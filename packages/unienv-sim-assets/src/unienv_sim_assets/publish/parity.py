@@ -1,5 +1,6 @@
 """Adapter for the core asset parity CLI's JSON report, and the G7 policy."""
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -677,9 +678,49 @@ def _part_geometry_items(items, links, asset):
     return True
 
 
-def _kit_sdf_repx_inventory(ir, repx):
+def _kit_sdf_part_paths(asset):
+    """Expected owners and colliders for Kit's generated USD part references."""
+    from unienv_sim.assets.exporters.primitives import usd_identifier
+
+    # Kit's one-entity audit instantiates each part USD at MountN/SourceN
+    # in graft order. For portable exports the USD writer's /Asset/Li_name
+    # owner is namespace-edited to /Asset/PartN_Li_name. Pin the entire path
+    # against that recipe and the exact part IR, not a receipt-owned alias.
+    parts = asset.composition.parts
+    order = dict.fromkeys(asset.composition_names[link.name][0] for link in asset.ir.links)
+    owners, colliders = {}, {}
+    for n, name in enumerate(order):
+        part = parts[name]
+        if (part.composition is not None or part.has_alternatives
+                or any(Path(source).suffix.lower() in {'.usd', '.usda', '.usdc', '.usdz'} for source in part.sources.values())):
+            return None  # No deterministic portable-export namespace to attest.
+        by_inner = {inner: outer for outer, (owner, inner) in asset.composition_names.items() if owner == name}
+        for i, link in enumerate(part.ir.links):
+            outer = by_inner[link.name]
+            prefix = outer.removesuffix(link.name)
+            relative = f'Asset/Mount{n}/Source{n}/Asset/Part{n}_L{i}_{usd_identifier(link.name)}'
+            path = owners[outer] = f'/World/envs/env_0/Entity0/{relative}'
+            for slot, geom in enumerate(link.collisions):
+                colliders[outer, prefix + geom.name] = f'{path}/C{slot}_{usd_identifier(geom.name)}'
+    return owners, colliders
+
+
+def _kit_reference_path(path):
+    return isinstance(path, str) and re.match(r"^/World/envs/env_0/Entity0/Asset/Mount\d+/Source\d+/", path)
+
+
+def _kit_sdf_repx_inventory(ir, repx, part_paths=None):
     """Join the full native shape inventory to the opaque RepX filter words."""
     from unienv_sim.assets.exporters.primitives import usd_identifier
+
+    if part_paths is not None:
+        owners, collider_paths = part_paths
+        observed = repx['observed_owners']
+        required = {owners[link.name] for link in ir.links if link.collisions}
+        if not isinstance(observed, list) or len(observed) != len(set(observed)) or not required <= set(observed):
+            return {}
+    elif any(_kit_reference_path(path) for path in repx.get('observed_owners', ())):
+        return {}  # Native references cannot use the flattened basename check.
 
     shapes = repx["shapes"]
     if shapes.keys() != {link.name for link in ir.links}:
@@ -696,7 +737,14 @@ def _kit_sdf_repx_inventory(ir, repx):
                     or (link.name, slot) in by_slot):
                 return {}
             geom = link.collisions[slot]
-            if (shape.get("original_name") or path.rsplit("/", 1)[-1]) != f"C{slot}_{usd_identifier(geom.name)}":
+            canonical = f"C{slot}_{usd_identifier(geom.name)}"
+            basename = path.rsplit("/", 1)[-1]
+            # Locked overlays are articulations, not welded shapes with an
+            # original_name alias. Check the native path itself.
+            if part_paths is not None:
+                if path != collider_paths.get((link.name, geom.name)):
+                    return {}
+            elif basename != canonical or _kit_reference_path(path):
                 return {}
             by_path[path] = link.name, slot
             by_slot[link.name, slot] = shape
@@ -736,7 +784,34 @@ def _kit_sdf_evidence(backend, asset, evidence, checks):
         tol = ParityTolerances()
         geometry = {(link.name, geom.name): (slot, geom) for link in asset.ir.links
                     for slot, geom in enumerate(link.collisions)}
-        inventory = _kit_sdf_repx_inventory(asset.ir, evidence.get("physx_repx", {}))
+        selection = evidence.get("asset_selection", {}).get("isaaclab:physics", {})
+        realization = evidence.get("realization", {})
+        # Leaf basenames only occur when the checked native stage references
+        # the pinned parts verbatim. Supplied or flattened USD stays strict.
+        part_paths = None
+        marker = any(item.get("rule_id") == "asset.composition.verbatim" for item in selection.get("decisions", ()))
+        reported_reference = (asset.composition is not None and selection.get("native") is True
+                              and selection.get("source_key") == "*" and selection.get("path") is None)
+        if reported_reference and not marker:
+            return False
+        if marker:
+            from unienv_sim.assets.convert import AssetError
+
+            try:
+                handle = asset.handle("isaaclab", "physics")
+                canonical_reference = handle.composition is not None and handle.composition.realization == "verbatim"
+            except AssetError:
+                return False
+            if (not canonical_reference or selection.get("native") is not True
+                    or selection.get("target") != "usd" or selection.get("source_key") != "*"
+                    or selection.get("path") is not None or realization.get("supplied") is not None
+                    or realization.get("status") != "passed" or realization.get("differences") != []
+                    or realization.get("native_differences") != []):
+                return False
+            part_paths = _kit_sdf_part_paths(asset)
+            if part_paths is None:
+                return False
+        inventory = _kit_sdf_repx_inventory(asset.ir, evidence.get("physx_repx", {}), part_paths)
         for (link, name), digest in locked.items():
             row = witnessed[f"{link}/{name}"]
             slot, geom = geometry[link, name]

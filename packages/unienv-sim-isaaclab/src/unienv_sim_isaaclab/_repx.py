@@ -222,6 +222,33 @@ def _stage_excluded_pairs(stage, owners, ir, *, collider_paths=()):
     return sorted(pairs)
 
 
+def _bind_canonical_slots(observed, ir, collider_paths):
+    from unienv_sim.assets.exporters.primitives import usd_identifier
+
+    exact = {str(path): key for path, key in collider_paths}
+    exact_keys = set(exact.values())
+    filters = {item['shape']: item for item in observed['filter_words'] if item['shape']}
+    for link in ir.links:
+        slots = {geom.name: i for i, geom in enumerate(link.collisions)}
+        generated = {f'C{i}_{usd_identifier(name)}': name for name, i in slots.items()}
+        for shape in observed['geoms'].get(link.name, ()):
+            path = shape['shape_path']
+            if (key := exact.get(path)) is not None:
+                owner, name = key
+                if owner != link.name or name not in slots:
+                    raise ValueError(f'RepX shape does not match its selected USD collider at {path}')
+            else:
+                # Generated prim names encode the slot; for a welded shape
+                # that name was read from the real source prim before RepX.
+                original = shape.get('original_name')
+                name = generated.get(original or (path or '').rsplit('/', 1)[-1])
+                if name is None or (original is None and (link.name, name) in exact_keys):
+                    continue  # A checked path cannot be replaced by a guessed basename.
+            slot = shape['canonical_slot'] = slots[name]
+            if path in filters:
+                filters[path]['canonical_slot'] = slot
+
+
 # UPSTREAM(asset_parity.cooked_collision_pair_table)
 def snapshot_disposable_kit_world(world, entity):
     """Terminal observation for an isolated audit only. Never resume this world."""
@@ -298,7 +325,6 @@ def snapshot_disposable_kit_world(world, entity):
         if not get_physx_interface().save_scene_to_repx(str(path)):
             raise RuntimeError('PhysX failed to save the disposable scene to RepX')
         observed = read_shapes(path, owners, static_links=static_links, sdf_shapes=sdf_witness)
-    from unienv_sim.assets.exporters.primitives import usd_identifier
     from unienv_sim.state.kinematics import compose_pose
 
     for link in bind.ir.links:
@@ -320,18 +346,7 @@ def snapshot_disposable_kit_world(world, entity):
             if (transfer := welded.get(item['shape'])) is not None:
                 item['link'], _, item['original_name'] = transfer
 
-    # Associate the shape with its canonical collision slot only if the
-    # generated USD exporter name matches. For a welded shape this name is
-    # read from the actual source prim before RepX, never guessed from order.
-    filters = {item['shape']: item for item in observed['filter_words'] if item['shape']}
-    for link in bind.ir.links:
-        expected = {f'C{i}_{usd_identifier(geom.name)}': i for i, geom in enumerate(link.collisions)}
-        for shape in observed['geoms'].get(link.name, ()):
-            short_name = shape.get('original_name') or (shape['shape_path'] or '').rsplit('/', 1)[-1]
-            if short_name in expected:
-                slot = shape['canonical_slot'] = expected[short_name]
-                if shape['shape_path'] in filters:
-                    filters[shape['shape_path']]['canonical_slot'] = slot
+    _bind_canonical_slots(observed, bind.ir, world._collider_paths[entity])
     if sdf_witness:
         from unienv_sim.assets.importers.primitives import rotation
 

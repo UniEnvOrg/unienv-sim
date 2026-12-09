@@ -319,6 +319,20 @@ def test_repx_rebases_supplied_composition_collider_paths_not_graft_locations(tm
     _kit_stage_pairs(audit, {'stage_excluded_pairs': excluded})
     assert audit.result()['checks']['collision_filter.stage_declarations'] == {('failed' if drop_pair else 'passed'): 1}
 
+    from unienv_sim_isaaclab._repx import _bind_canonical_slots
+
+    # RepX may use a namespace unrelated to the canonical collider name.
+    # Reverse the reported order so a positional fallback cannot pass.
+    second, first = (str(owner.AppendChild(short)) for short in ('second', 'first'))
+    shapes = [{'shape_path': path} for path in (second, first)]
+    filters = [{'shape': path} for path in (second, first)]
+    observed = {'geoms': {'arm': shapes}, 'filter_words': filters}
+    _bind_canonical_slots(observed, handle.ir, paths)
+    assert [s['canonical_slot'] for s in shapes] == [1, 0]
+    assert [f['canonical_slot'] for f in filters] == [1, 0]
+    with pytest.raises(ValueError, match='does not match its selected USD collider'):
+        _bind_canonical_slots({**observed, 'geoms': {'g_hand': shapes}}, handle.ir, paths)
+
 
 @pytest.mark.parametrize('opinion', ['points', 'collider_transform', 'owner_transform', 'animated_orientation',
                                      'holes', 'left_handed', 'owner_scale', 'reduction', 'remesh',
