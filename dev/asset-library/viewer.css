@@ -61,7 +61,7 @@
   font: inherit; font-size: .62rem; font-weight: 600; color: var(--ue-muted);
   transition: background .12s, color .12s;
 }
-.md-typeset .av-tab-class { white-space: nowrap; }
+.md-typeset .av-tab-class { max-width: 100%; overflow-wrap: anywhere; }
 .md-typeset .av-tab-name {
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: .54rem; font-weight: 400; color: var(--ue-muted);
