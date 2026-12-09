@@ -1662,20 +1662,24 @@
             }
           },
           "hand": {
-            "status": "failed",
+            "status": "incomplete",
             "items": 2,
             "causes": [
-              "unexplained"
+              "unverified_closed_chain_transient"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "failed": 1
+              "unavailable": 1
             },
             "passive_spring_preload": {
-              "failed": 1
+              "unavailable": 1
             },
             "closed_chain_sustained": {
               "passed": 2
+            },
+            "matched_control": {
+              "asset": "RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged)",
+              "fingers_actuator": "RK4 only, with authored equality solref and solimp"
             }
           }
         },
