@@ -102,6 +102,8 @@ DIAGNOSTIC_RULES = {
     "URDF_UNUSED_AXIS_IGNORED": ("exact", "ignore axis on fixed joint"),
     "URDF_MASSLESS_INERTIAL": ("exact", "canonicalize explicit massless inertial"),
     "MJCF_FREE_BASE": ("exact", "store free base as entity root"),
+    "USD_FREE_BASE": ("exact", "store free body as entity root"),
+    "USD_FREE_BASE_REBASED": ("exact", "preserve stage frame on the entity root"),
     "MJCF_MULTI_JOINT_BODY": ("exact", "preserve canonical joint coordinates"),
     "URDF_EXTENSION_IGNORED": ("approximated", "ignore unsupported URDF extension"),
     "INERTIA_REPAIRED": ("approximated", "recompute inertial from collision volumes"),

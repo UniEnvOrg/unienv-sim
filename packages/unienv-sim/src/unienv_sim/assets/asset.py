@@ -1127,6 +1127,10 @@ class AssetHandle:
             # Other transports must materialize the edited IR.
             convert |= not ((target == "mjcf" and self._verbatim(True, target)) or
                             (target == "usd" and self._transports_usd(path)))
+        if target == "usd" and (source := self._asset._alternative_imports.get(path)) is not None:
+            # Native actor and render bindings read body-frame poses. A source
+            # with a rebased free body must transport the stage frame instead.
+            convert |= any(d.code == "USD_FREE_BASE_REBASED" for d in source.diagnostics)
         return bool(not convert and target and not proxy and target == _format(path)
                     and (not accepted or target in accepted))
 

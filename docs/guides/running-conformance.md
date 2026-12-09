@@ -77,7 +77,8 @@ and horizon are identical for every backend. It reuses the standard G7 position
 tolerance (10 μm) at the point anchors and the joint limit tolerance (10⁻⁵ m or
 rad) for affine errors. The absolute travel tolerance is the G7 response
 velocity resolution times 100 ms, with the same relative response tolerance.
-Contact and stops are outside the local model's coverage. Non-default MJCF equality `solref` and `solimp` are carried by the IR.
+Contact and stops are outside the local model's coverage. Non-default MJCF
+equality `solref` and `solimp` are carried by the IR.
 MuJoCo-family and Newton restore the native parameters; Genesis maps the
 positive time-constant/damping-ratio form and refuses the unsupported direct
 form. Plain USD, URDF, GLB and the PhysX build report the unsupported tuning

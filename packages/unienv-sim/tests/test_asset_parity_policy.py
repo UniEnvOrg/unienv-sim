@@ -280,3 +280,45 @@ def test_newton_static_weld_checks_native_hulls_once_and_rejects_real_extra_shap
         assert report['status'] == 'failed'
     else:
         assert report['status'] == 'passed'
+
+
+def test_loaded_collision_probe_refuses_convexified_usd_decomposition(tmp_path):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('pxr')
+    from pxr import Gf, Sdf, Usd, UsdGeom as G, UsdPhysics as P
+    from trimesh.creation import box
+    from trimesh.util import concatenate
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    path = tmp_path / 'separated.usda'
+    stage = Usd.Stage.CreateNew(str(path))
+    G.SetStageUpAxis(stage, G.Tokens.z)
+    G.SetStageMetersPerUnit(stage, 1.)
+    body = G.Xform.Define(stage, '/Body').GetPrim()
+    stage.SetDefaultPrim(body)
+    P.RigidBodyAPI.Apply(body)
+    mass = P.MassAPI.Apply(body)
+    mass.CreateMassAttr(1.)
+    mass.CreateDiagonalInertiaAttr(Gf.Vec3f(.01, .01, .01))
+    collider = G.Mesh.Define(stage, '/Body/Cubes')
+    collider.CreateSubdivisionSchemeAttr('none')
+    P.CollisionAPI.Apply(collider.GetPrim())
+    token = collider.GetPrim().CreateAttribute('physics:approximation', Sdf.ValueTypeNames.Token)
+    # One collider contains two separate cubes with 0.2 m of empty space.
+    left = box(extents=(.1, .1, .1)).apply_translation((-.15, 0., 0.))
+    right = box(extents=(.1, .1, .1)).apply_translation((.15, 0., 0.))
+    mesh = concatenate((left, right))
+    collider.CreatePointsAttr([tuple(v) for v in mesh.vertices])
+    collider.CreateFaceVertexCountsAttr([3] * len(mesh.faces))
+    collider.CreateFaceVertexIndicesAttr(mesh.faces.ravel().tolist())
+    for approximation in ('convexDecomposition', 'convexHull', 'sdf'):
+        token.Set(approximation)
+        stage.GetRootLayer().Save()
+        row = run_loaded(Asset.load(path), 'mujoco', device='cpu', samples=1)
+        assert row['checks']['native_build'] == {'passed': 1}
+        if approximation == 'convexHull':
+            assert row['status'] == 'passed' and row['checks']['collision_geometry.signed_distance'] == {'passed': 1}
+        else:
+            assert row['status'] == 'incomplete' and 'collision_geometry.signed_distance' not in row['checks']
+            assert any('transport is inexact' in (item['detail'] or '') for item in row['items'])
