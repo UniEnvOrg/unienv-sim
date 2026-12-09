@@ -24,7 +24,7 @@ RUNTIMES = {
     "isaaclab-newton": {"isaaclab": "isaaclab", "newton": "newton", "warp-lang": "warp"},
     "ovphysx": {"isaaclab": "isaaclab", "ovphysx": "ovphysx"},
 }
-COMMON_IMPORTS = ("mujoco", "numpy", "scipy", "trimesh", "unienv", "unienv_interface", "xbarray")
+COMMON_IMPORTS = ("mujoco", "numpy", "pxr", "scipy", "trimesh", "unienv", "unienv_interface", "xbarray")
 RUNTIME_IMPORTS = {"genesis": ("torch", "warp", "gs_madrona"), "mjwarp": ("torch", "unienv_sim_mujoco"),
                    "mjx": ("warp", "unienv_sim_mujoco"), "isaaclab": ("omni", "pxr", "torch", "warp"),
                    "isaaclab-newton": ("newton_usd_schemas", "pxr", "torch"), "ovphysx": ("pxr", "torch")}
@@ -134,6 +134,7 @@ def runtime_fingerprints(backends, host_env, *, supervisor=None):
     environments = dict(value.split("=", 1) for value in host_env)
     probes = {(sys.executable, ()): {}}
     plan = {}
+    workers = {}
     if supervisor is not None and supervisor._context is None:
         supervisor = supervisor._snapshot()
     cwd, base_env = supervisor._context if supervisor is not None else (Path.cwd(), dict(os.environ))
@@ -148,6 +149,10 @@ def runtime_fingerprints(backends, host_env, *, supervisor=None):
                 cell = supervisor.cells[backend]
                 plan[backend] = asdict(cell)
                 interpreter, patch = cell.interpreter, cell.env
+                if cell.host_python is not None:
+                    workers.setdefault((interpreter, patch), []).append(backend)
+                    probes.setdefault((interpreter, patch), {})
+                    interpreter = cell.host_python
             probes.setdefault((interpreter, patch), {})[backend] = RUNTIMES[backend]
         result = {}
         for (interpreter, patch), required in probes.items():
@@ -156,6 +161,8 @@ def runtime_fingerprints(backends, host_env, *, supervisor=None):
             info = store.parse_json(proc.stdout)
             if interpreter == sys.executable and not patch:
                 result["controller"] = info["controller"]
+            for backend in workers.get((interpreter, patch), ()):
+                result.setdefault("workers", {})[backend] = info["controller"]
             result.setdefault("backends", {}).update(info["backends"])
         if set(result["backends"]) != set(backends):
             return None
