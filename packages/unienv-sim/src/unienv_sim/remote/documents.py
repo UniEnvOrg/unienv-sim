@@ -24,6 +24,19 @@ def scene_document(scene):
                    slots=tuple(replace(s, choices=tuple(map(strip, s.choices))) for s in scene.slots)).to_dict()
 
 
+def _kit_sdf_lock(asset):
+    from ..assets._kit_sdf import authored_hulls
+
+    # The tuple of identities in the IR isn't enough: an unchanged geometry
+    # file can be opened under a manifest that no longer declares its overlay.
+    return sorted((link, geom, digest) for (link, geom), digest in authored_hulls(asset).items())
+
+
+def _require_kit_sdf_lock(asset, expected):
+    if _kit_sdf_lock(asset) != [tuple(row) for row in expected]:
+        raise ValueError(f"Hosted Kit SDF lock for {asset.name!r} differs from the client's verified colliders")
+
+
 def archive_assets(spec, physics, visual, roles, *, target_versions=None):
     archive = {}
     bundles = {}
@@ -37,6 +50,7 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
             if id(handle) in by_handle:
                 docs[name] = by_handle[id(handle)]
                 continue
+            kitsdf = _kit_sdf_lock(handle._asset) if targets and role == "physics" and spec.name == "isaaclab" else None
             if (targets and role == "physics" and handle.composition is not None and
                     any(verbatim_composition(spec.name, role, _FORMATS.get(t, t)) for t in targets)):
                 # The host runs the same realization and check, including for a
@@ -45,6 +59,8 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
                 docs[name] = {"composition": handle.composition_document(), "backend": spec.name,
                               "graft": handle.ir.content_hash(), "realization": handle.composition.realization,
                               "replaying": handle.composition.replaying, "versions": target_versions}
+                if kitsdf is not None:
+                    docs[name]["kit_sdf_lock"] = kitsdf
                 by_handle[id(handle)] = docs[name]
                 continue
             # A prepared ranked handle is already bound to this consumer and
@@ -70,16 +86,9 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
                               consistency_passed=bool(consistency is not None and consistency.ok),
                               source_key=handle.source_key, source_path=str(handle.source_path.absolute()) if handle.source_path else None,
                               joint_map=dict(handle.joint_map), body_map=dict(handle.body_map), overrides=handle.overrides.to_dict())
-            if spec.name == "isaaclab" and role == "physics" and handle._asset.manifest is not None:
-                from ..assets._kit_sdf import authored_hulls
-
-                if authored_hulls(handle._asset):
-                    # A file-backed hosted handle can revalidate the same
-                    # package pin rather than trusting unbound geometry over RPC.
-                    from ..assets.ir import file_hash
-
-                    path = handle._asset.manifest.path
-                    docs[name]["kit_sdf_manifest"] = (str(path), file_hash(path))
+            if kitsdf:
+                docs[name]["kit_sdf_manifest"] = str(handle._asset.manifest.path)
+                docs[name]["kit_sdf_lock"] = kitsdf
             by_handle[id(handle)] = docs[name]
     return archive
 
@@ -121,15 +130,9 @@ class FileHandle:
 
     @cached_property
     def kit_sdf_asset(self):
-        if record := self._doc.get("kit_sdf_manifest"):
-            from ..assets.ir import file_hash
-
-            path, digest = Path(record[0]), record[1]
-            if file_hash(path) != digest:
-                raise ValueError("Hosted Kit SDF manifest differs from the client's verified pin")
-            asset = Asset.load(path)
-            if file_hash(path) != digest:
-                raise ValueError("Hosted Kit SDF manifest changed during load")
+        if expected := self._doc.get("kit_sdf_lock"):
+            asset = Asset.load(self._doc["kit_sdf_manifest"])
+            _require_kit_sdf_lock(asset, expected)
             return asset
         return None
 
@@ -158,11 +161,18 @@ def open_assets(archive):
 
     def open_handle(doc, role):
         if "composition" not in doc:
-            return FileHandle(doc, load)
+            handle = FileHandle(doc, load)
+            # Check before passing this handle to anyone who may rebuild an
+            # ordinary USD collider from the same IR.
+            if doc.get("kit_sdf_lock"):
+                _ = handle.kit_sdf_asset
+            return handle
         cache_key = id(doc), role
         if cache_key in handles:
             return handles[cache_key]
         asset = Asset.from_dict(doc["composition"], replaying=doc["replaying"])
+        if doc["backend"] == "isaaclab" and role == "physics":
+            _require_kit_sdf_lock(asset, doc.get("kit_sdf_lock", ()))
         handle = asset.handle(doc["backend"], role)
         if doc["versions"] is not None:
             handle.for_target_versions(doc["versions"])

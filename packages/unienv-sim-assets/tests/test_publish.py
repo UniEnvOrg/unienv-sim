@@ -2334,8 +2334,9 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
 @pytest.mark.parametrize('fault', [None, 'missing_cooked_counts', 'wrong_marker', 'filter_failure',
                                    'approximated_geometry', 'missing_geometry', 'stage_pair_failure',
                                    'sdf_valid', 'sdf_missing', 'sdf_bad_hash', 'sdf_bad_sign', 'sdf_bad_distance',
-                                   'sdf_bad_volume', 'sdf_no_filters', 'sdf_wrong_shape'])
-def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault):
+                                   'sdf_bad_volume', 'sdf_no_filters', 'sdf_wrong_shape',
+                                   'sdf_missing_item', 'sdf_wrong_scope', 'sdf_partial_membership'])
+def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkeypatch):
     sdf = fault is not None and fault.startswith('sdf_')
     if sdf:
         from unienv_sim import Asset
@@ -2379,7 +2380,21 @@ def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault):
         kit['items'].append(dict(check='collision_geometry', status='unavailable', cause='coverage',
                                  detail='RepX contains this shape and its filter data but no solver geometry'))
     if sdf:
+        checks['collision_geometry.count'] = {'passed': len(a.ir.links)}
+        checks['collision_filter.shape_pair_membership'] = {'passed': len(a.ir.links)}
+        checks['collision_filter'] = {'unavailable': 1}
         checks['collision_geometry.sdf'] = {'passed': 1}
+        if fault == 'sdf_missing_item':
+            checks['collision_geometry'] = {'unavailable': 1}
+        elif fault == 'sdf_partial_membership':
+            assert len(a.ir.links) > 1
+            checks['collision_filter.shape_pair_membership']['passed'] = 1
+        elif fault == 'sdf_wrong_scope':
+            from unienv_sim import _coverage_ledger
+
+            records = _coverage_ledger.entries('isaaclab')
+            records[item['ledger_key']]['coverage_checks'] = ['collision_geometry']
+            monkeypatch.setattr(_coverage_ledger, 'entries', lambda _: records)
         if fault != 'sdf_no_filters':
             checks['collision_filter.stage_declarations'] = {'passed': 1}
         path = '/World/Env/asset/C0_hull'

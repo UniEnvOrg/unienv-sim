@@ -318,3 +318,63 @@ def test_repx_rebases_supplied_composition_collider_paths_not_graft_locations(tm
     audit = Audit('isaaclab', handle.ir, ParityTolerances())
     _kit_stage_pairs(audit, {'stage_excluded_pairs': excluded})
     assert audit.result()['checks']['collision_filter.stage_declarations'] == {('failed' if drop_pair else 'passed'): 1}
+
+
+@pytest.mark.parametrize('animated', ['points', 'collider_transform', 'owner_transform', 'orientation'])
+def test_kit_sdf_preserves_only_static_effective_collider_data(tmp_path, monkeypatch, animated):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('pxr.Usd')
+    from pxr import Gf, Usd, UsdGeom, UsdPhysics, Vt
+    from unienv_sim import Asset
+    from unienv_sim.assets._kit_sdf import canonical_hull, triangle_hash
+    from unienv_sim_isaaclab import _sdf
+
+    # The native USD reference and its composition are real; only the final
+    # Kit schema authoring is stubbed to keep this a CPU-only test.
+    applied = []
+    monkeypatch.setattr(_sdf, '_apply_sdf_schema', applied.append)
+    (tmp_path / 'mesh.obj').write_text('v 0 0 0\nv .1 0 0\nv 0 .1 0\nv 0 0 .1\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n')
+    source = tmp_path / 'model.xml'
+    source.write_text('''<mujoco><asset><mesh name="m" file="mesh.obj"/>
+      </asset><worldbody><body name="arm"><joint name="hinge"/><geom name="hull" type="mesh" mesh="m"/>
+      </body></worldbody></mujoco>''')
+    asset = Asset.load(source)
+    geom, = next(link.collisions for link in asset.ir.links if link.name == 'arm')
+    points, faces = canonical_hull(asset.ir, geom)
+    digest = triangle_hash(points, faces)
+    monkeypatch.setattr(_sdf, 'authored_hulls', lambda asset: {('arm', 'hull'): digest})
+
+    upstream = Usd.Stage.CreateNew(str(tmp_path / 'provided.usda'))
+    owner = UsdGeom.Xform.Define(upstream, '/Arm')
+    upstream.SetDefaultPrim(owner.GetPrim())
+    mesh = UsdGeom.Mesh.Define(upstream, '/Arm/C0_hull')
+    mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(points))
+    mesh.CreateFaceVertexCountsAttr([3] * len(faces))
+    mesh.CreateFaceVertexIndicesAttr(faces.ravel().tolist())
+    UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
+    UsdPhysics.MeshCollisionAPI.Apply(mesh.GetPrim()).CreateApproximationAttr('convexHull')
+    if animated in {'collider_transform', 'owner_transform'}:
+        op = (mesh if animated == 'collider_transform' else owner).AddTranslateOp()
+        op.Set(Gf.Vec3d(0))
+        op.Set(Gf.Vec3d(.010, .020, .030), 0)
+    elif animated == 'orientation':
+        mesh.CreateOrientationAttr('rightHanded').Set('leftHanded', 0)
+    else:
+        mesh.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(points * 2), 0)
+    upstream.GetRootLayer().Save()
+
+    live = Usd.Stage.CreateInMemory()
+    link = live.DefinePrim('/Asset/arm', 'Xform')
+    link.GetReferences().AddReference(upstream.GetRootLayer().identifier)
+    collider = live.GetPrimAtPath('/Asset/arm/C0_hull')
+    handle = SimpleNamespace(_asset=asset, ir=asset.ir)
+    if animated != 'points':
+        with pytest.raises(ValueError, match='time-sampled (transform|collider data)'):
+            _sdf.author(handle, live, {'arm': link}, ())
+        assert not applied
+    else:
+        _sdf.author(handle, live, {'arm': link}, ())
+        assert applied == [collider]
+        result = UsdGeom.Mesh(collider)
+        assert not result.GetPointsAttr().GetNumTimeSamples()
+        assert triangle_hash(result.GetPointsAttr().Get(0), faces) == digest

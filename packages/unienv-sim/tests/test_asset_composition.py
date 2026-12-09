@@ -440,3 +440,60 @@ def test_mujoco_composite_second_build_reuses_check(tmp_path, monkeypatch):
         assert second.physics_assets["robot"].composition.realization == "verbatim"
     finally:
         second.close()
+
+
+@pytest.mark.parametrize('composite', [False, True], ids=['file', 'graft'])
+@pytest.mark.parametrize('fault', [None, 'before_archive', 'after_archive'])
+def test_host_kit_sdf_refuses_a_lost_manifest_lock(tmp_path, composite, fault):
+    """The same source/IR can appear valid after losing the overlay's only lock."""
+    from unienv_sim.assets import Assets
+    from unienv_sim.assets._kit_sdf import authored_hulls, canonical_hull, triangle_hash
+    from unienv_sim.assets.ir import file_hash
+    from unienv_sim.remote.documents import archive_assets, open_assets
+
+    pytest.importorskip('pxr.Usd')
+    kit = pytest.importorskip('unienv_sim_isaaclab.spec').KIT
+    recipe = _recipe(tmp_path)
+    # Use a genuine file-backed convex collider so the pinned source closure
+    # includes both the MJCF and the vendor mesh.
+    arm = tmp_path / 'arm'
+    mesh = arm / 'mesh.obj'
+    mesh.write_text('v 0 0 0\nv .1 0 0\nv 0 .1 0\nv 0 0 .1\n'
+                    'f 1 3 2\nf 1 2 4\nf 2 3 4\nf 3 1 4\n')
+    source = arm / 'model.xml'
+    xml = source.read_text().replace('<worldbody>', '<asset><mesh name="m" file="mesh.obj"/></asset><worldbody>')
+    source.write_text(xml.replace('type="box" size=".1 .1 .1"', 'type="mesh" mesh="m"'))
+    unpinned = Asset.load(source)
+    geom, = next(link.collisions for link in unpinned.ir.links if link.name == 'wrist')
+    digest = triangle_hash(*canonical_hull(unpinned.ir, geom))
+    package = arm / 'package.json'
+    package.write_text(json.dumps({'attribution': {'kit_sdf': {'wrist/wrist_shape': digest}}}))
+    manifest = arm / 'manifest.json'
+    form = json.loads(manifest.read_text())
+    form['hashes'] = {p.name: file_hash(p) for p in (source, mesh, package)}
+    manifest.write_text(json.dumps(form))
+    leaf = Asset.load(manifest)
+    asset = Asset.compose(replace(recipe, parts={**recipe.parts, 'arm': leaf}), name='arm_and_hand') if composite else leaf
+    before = authored_hulls(asset)
+    assert before == {('wrist', 'wrist_shape'): digest}
+
+    def remove_lock():
+        del form['hashes']['package.json']
+        manifest.write_text(json.dumps(form))
+        assert authored_hulls(asset) == before  # The client's known lock remains.
+        assert Asset.load(manifest).ir.content_hash() == leaf.ir.content_hash()
+
+    if fault == 'before_archive':
+        remove_lock()
+    handle = asset.handle('isaaclab', 'physics')
+    doc = archive_assets(kit, Assets({'asset': handle}, 'physics'), Assets({}, 'render'), {'physics'})
+    wire = json.loads(json.dumps(doc))
+    if fault == 'after_archive':
+        remove_lock()
+    if fault is not None:
+        with pytest.raises(ValueError, match='Hosted Kit SDF lock.*differs from the client'):
+            open_assets(wire)
+    else:
+        handles, _ = open_assets(wire)
+        hosted = handles['asset']
+        assert authored_hulls(hosted._asset if composite else hosted.kit_sdf_asset) == before

@@ -477,6 +477,23 @@ def _observation_gap(backend, raw, items, checks):
     return all(map(known, items))
 
 
+def _kit_sdf_pair_table_gap(backend, report, items, evidence, asset):
+    """Use the exact existing RepX limitation only after every other shape check."""
+    if not evidence.get("kit_sdf"):
+        return True  # This restriction applies only to the locked Kit path.
+    from unienv_sim import _coverage_ledger
+
+    count = len(asset.ir.links)
+    checks = report.get("checks", {})
+    key = "asset_parity.cooked_collision_pair_table"
+    return (backend == "isaaclab" and _blocking_items_complete(report, items)
+            and checks.get("collision_geometry.count") == {"passed": count}
+            and checks.get("collision_filter.shape_pair_membership") == {"passed": count}
+            and len(items) == 1 and items[0].get("check") == "collision_filter"
+            and items[0].get("ledger_key") == key
+            and _coverage_ledger.observation_key(items[0], backend, _coverage_ledger.entries(backend), legacy=True) == key)
+
+
 def _documented_impedance_gap(backend, items, checks, raw_items, drive_count):
     """The drive response was measured; only readback of live resistance is missing."""
     from unienv_sim import _coverage_ledger
@@ -848,6 +865,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
 
             status, cause, admissible = "incomplete", TRANSIENT_CAUSE, True
         elif (cause in (None, "coverage") and _observation_gap(backend, raw, items, report.get("checks", {}))
+              and _kit_sdf_pair_table_gap(backend, report, items, evidence, asset)
               and not variant.get("changed") and not part_changed and not measured.get("different")):
             # Keep coverage incomplete; this row does not count as a pass and
             # cannot certify a changed physical representation.

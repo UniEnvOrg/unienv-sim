@@ -5,6 +5,35 @@ from unienv_sim.assets._kit_sdf import (BAND, RESOLUTION, VOLUME_SAMPLES, VOLUME
                                        hull_triangles, triangle_hash)
 
 
+def _require_static_collider(prim, owner, collision, mesh_api):
+    from pxr import UsdGeom
+
+    # These topology/activation opinions aren't all replaced by the overlay.
+    # In particular Kit may evaluate a transform at time zero, not Default.
+    mesh = UsdGeom.Mesh(prim)
+    attributes = (collision.GetCollisionEnabledAttr(), mesh_api.GetApproximationAttr(), mesh.GetHoleIndicesAttr(),
+                  mesh.GetOrientationAttr(), mesh.GetSubdivisionSchemeAttr())
+    if any(attr.GetNumTimeSamples() for attr in attributes):
+        raise ValueError(f'Kit SDF: time-sampled collider data at {prim.GetPath()}')
+    path = prim.GetPath()
+    if not path.HasPrefix(owner.GetPath()):
+        raise ValueError(f'Kit SDF: collider {path} is not under its canonical rigid link')
+    while prim and not prim.IsPseudoRoot():
+        xform = UsdGeom.Xformable(prim)
+        if xform and (xform.GetXformOpOrderAttr().GetNumTimeSamples()
+                      or any(op.GetAttr().GetNumTimeSamples() for op in xform.GetOrderedXformOps())):
+            raise ValueError(f'Kit SDF: time-sampled transform of {path} at {prim.GetPath()}')
+        prim = prim.GetParent()
+
+
+def _apply_sdf_schema(prim):
+    from pxr import PhysxSchema
+
+    sdf = PhysxSchema.PhysxSDFMeshCollisionAPI.Apply(prim)
+    sdf.CreateSdfResolutionAttr(RESOLUTION)
+    sdf.CreateSdfNarrowBandThicknessAttr(BAND)
+
+
 def author(handle, stage, links, collider_paths):
     """Keep the original collider prim, pose, filters, materials and ownership."""
     asset = getattr(handle, '_asset', None) or getattr(handle, 'kit_sdf_asset', None)
@@ -13,7 +42,7 @@ def author(handle, stage, links, collider_paths):
         return {}
     if not handle.ir.movable_joints or handle.ir.scene_base:
         raise ValueError('Kit SDF: locked overlays require an articulation with ordinary rigid links')
-    from pxr import PhysxSchema, UsdGeom, UsdPhysics, Vt
+    from pxr import UsdGeom, UsdPhysics, Vt
 
     from unienv_sim.assets.exporters.primitives import usd_identifier
     from unienv_sim.assets.importers.primitives import rotation
@@ -33,8 +62,9 @@ def author(handle, stage, links, collider_paths):
             mesh_api = UsdPhysics.MeshCollisionAPI(prim)
             if not collision or not collision.GetCollisionEnabledAttr().Get() or not mesh_api:
                 raise ValueError(f'Kit SDF: no active USD mesh collider at {path}')
+            _require_static_collider(prim, owner, collision, mesh_api)
             if (mesh_api.GetApproximationAttr().Get() != 'convexHull'
-                    or prim.HasAPI(PhysxSchema.PhysxSDFMeshCollisionAPI)):
+                    or 'PhysxSDFMeshCollisionAPI' in prim.GetAppliedSchemas()):
                 raise ValueError(f'Kit SDF: not an unmodified convex-hull collider at {path}')
             # Check the transform even on a supplied USD, which otherwise
             # could carry the same local points on a different link frame.
@@ -53,10 +83,11 @@ def author(handle, stage, links, collider_paths):
             mesh.GetExtentAttr().Set(Vt.Vec3fArray.FromNumpy(np.stack((points.min(axis=0), points.max(axis=0)))))
             mesh.GetFaceVertexCountsAttr().Set(Vt.IntArray.FromNumpy(np.full(len(faces), 3, dtype=np.int32)))
             mesh.GetFaceVertexIndicesAttr().Set(Vt.IntArray.FromNumpy(faces.ravel()))
+            for attr in (mesh.GetPointsAttr(), mesh.GetExtentAttr(), mesh.GetFaceVertexCountsAttr(), mesh.GetFaceVertexIndicesAttr()):
+                if attr.GetNumTimeSamples():
+                    raise ValueError(f'Kit SDF: authored defaults did not replace time samples on {attr.GetPath()}')
             mesh_api.GetApproximationAttr().Set('sdf')
-            sdf = PhysxSchema.PhysxSDFMeshCollisionAPI.Apply(prim)
-            sdf.CreateSdfResolutionAttr(RESOLUTION)
-            sdf.CreateSdfNarrowBandThicknessAttr(BAND)
+            _apply_sdf_schema(prim)
             paths[str(path)] = (key, selected[key], geom.origin)
     if len(paths) != len(selected):
         raise ValueError('Kit SDF: selected USD changed the locked collider identities')
