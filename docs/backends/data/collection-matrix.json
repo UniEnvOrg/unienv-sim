@@ -1367,7 +1367,39 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "unloaded_anchor_tolerance_mm": 0.1
+        "unloaded_anchor_tolerance_mm": 0.1,
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.1615170706401,
+              73.85192518294082,
+              52.32656688788155,
+              29.399001064006253,
+              8.841503754016317,
+              93.08638772353736
+            ],
+            "worst_pad_symmetry_mm": 0.03222015904142172,
+            "worst_closure_mm": 0.1433718354136444
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.1615170706401,
+              73.85192518294082,
+              52.32656688788155,
+              29.399001064006253,
+              8.841503754016317,
+              93.08638772353736
+            ],
+            "worst_pad_symmetry_mm": 0.03222015904142172,
+            "worst_closure_mm": 0.1433718354136444
+          }
+        }
       }
     },
     "mjwarp": {
@@ -1455,7 +1487,39 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "unloaded_anchor_tolerance_mm": 0.1
+        "unloaded_anchor_tolerance_mm": 0.1,
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.16180674572759,
+              73.85181110199156,
+              52.32649207630163,
+              29.39900010953556,
+              8.841598201636176,
+              93.08641866299946
+            ],
+            "worst_pad_symmetry_mm": 0.02780314937890786,
+            "worst_closure_mm": 0.14235581868560548
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.16180674572759,
+              73.85181110199156,
+              52.32649207630163,
+              29.39900010953556,
+              8.841598201636176,
+              93.08641866299946
+            ],
+            "worst_pad_symmetry_mm": 0.02780314937890786,
+            "worst_closure_mm": 0.14235581868560548
+          }
+        }
       }
     },
     "mjx": {
@@ -1551,6 +1615,38 @@
         "closure_guard": {
           "fresh": "CompositionMismatch names missing left_four_bar",
           "compatible_replay": "warns that physics differs; selects the same source"
+        },
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.16154588566125,
+              73.85135001157673,
+              52.32597940511444,
+              29.398288999963945,
+              8.86714533231885,
+              93.0800889321853
+            ],
+            "worst_pad_symmetry_mm": 0.02816707830753906,
+            "worst_closure_mm": 0.14355552500430022
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.16154588566125,
+              73.85131355288144,
+              52.325978267581256,
+              29.39837024920979,
+              8.867390997013485,
+              93.0800819607368
+            ],
+            "worst_pad_symmetry_mm": 0.028254451271724993,
+            "worst_closure_mm": 0.14361843957588816
+          }
         }
       }
     },
@@ -1682,7 +1778,39 @@
           }
         },
         "realization_reason": "Generated URDF geometry and point loops; a fixed native position target realizes the pinned preloaded spring without a new actuator.",
-        "spring_rule": "physics.genesis.joint_spring.drive"
+        "spring_rule": "physics.genesis.joint_spring.drive",
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.10944149185767,
+              73.76956497736515,
+              52.225181959700315,
+              29.283803639554066,
+              8.330474098178128,
+              93.02634252423935
+            ],
+            "worst_pad_symmetry_mm": 0.10437269749564572,
+            "worst_closure_mm": 0.369214696036085
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.10944149185767,
+              73.76956497736515,
+              52.225181959700315,
+              29.283803639554066,
+              8.330474098178128,
+              93.02634252423935
+            ],
+            "worst_pad_symmetry_mm": 0.10437269749564572,
+            "worst_closure_mm": 0.369214696036085
+          }
+        }
       }
     },
     "isaaclab": {
@@ -1781,7 +1909,39 @@
           }
         },
         "realization_reason": "Strict supplied USD retains both loop anchors. A build-bound PhysX force drive on each unactuated knee carries the preload without a new actuator.",
-        "spring_rule": "physics.isaac.joint_spring.drive"
+        "spring_rule": "physics.isaac.joint_spring.drive",
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.1626876033548,
+              73.85746740492623,
+              52.33461671706041,
+              29.40884274103043,
+              9.112924987565895,
+              93.0877606148616
+            ],
+            "worst_pad_symmetry_mm": 0.00437940465678851,
+            "worst_closure_mm": 0.008946674741154088
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.1626876033548,
+              73.85746740492623,
+              52.33461671706041,
+              29.40884274103043,
+              9.112924987565895,
+              93.0877606148616
+            ],
+            "worst_pad_symmetry_mm": 0.00437940465678851,
+            "worst_closure_mm": 0.008946674741154088
+          }
+        }
       }
     },
     "isaaclab-newton": {
@@ -1886,7 +2046,39 @@
           }
         },
         "realization_reason": "The same strict supplied USD now transports both pinned knee springs through the core IR. Newton uses native passive MuJoCo solver attributes.",
-        "spring_rule": "physics.isaac.joint_spring.native"
+        "spring_rule": "physics.isaac.joint_spring.native",
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              92.98353709922236,
+              73.56731494324097,
+              51.95668830807108,
+              28.951030902844565,
+              8.149405135808795,
+              92.9166131563755
+            ],
+            "worst_pad_symmetry_mm": 0.10947438808346444,
+            "worst_closure_mm": 0.471325538297408
+          },
+          "masked": {
+            "pad_centers_mm": [
+              92.98353709922236,
+              73.56731494324097,
+              51.95668830807108,
+              28.951030902844565,
+              8.149405135808795,
+              92.9166131563755
+            ],
+            "worst_pad_symmetry_mm": 0.10947438808346444,
+            "worst_closure_mm": 0.471325538297408
+          }
+        }
       }
     },
     "ovphysx": {
@@ -1985,7 +2177,38 @@
           }
         },
         "realization_reason": "Strict supplied USD retains both loop anchors. A build-bound PhysX force drive on each unactuated knee carries the preload without a new actuator.",
-        "spring_rule": "physics.isaac.joint_spring.drive"
+        "spring_rule": "physics.isaac.joint_spring.drive",
+        "post_reset": {
+          "num_envs": 1,
+          "mask": [
+            true
+          ],
+          "masked_reset_scope": "Explicit single-row mask; this supplied USD refuses a second clone because of its native nested collision groups (physics.isaac.clone_groups.unsupported).",
+          "full": {
+            "pad_centers_mm": [
+              93.16285251389347,
+              73.85756197412158,
+              52.33451169616129,
+              29.409088046762825,
+              9.113014075826664,
+              93.08770120154256
+            ],
+            "worst_pad_symmetry_mm": 0.004432669413728275,
+            "worst_closure_mm": 0.008843608009143498
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.16285251389347,
+              73.85756197412158,
+              52.33451169616129,
+              29.409088046762825,
+              9.113014075826664,
+              93.08770120154256
+            ],
+            "worst_pad_symmetry_mm": 0.004432669413728275,
+            "worst_closure_mm": 0.008843608009143498
+          }
+        }
       }
     }
   },

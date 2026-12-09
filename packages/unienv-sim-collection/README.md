@@ -278,8 +278,13 @@ vendor knee preload is carried through the IR without adding actuators. Genesis,
 Kit and OvPhysX bind dedicated native drives to the unactuated knees; Newton
 uses its solver's passive-DoF attributes. All three previously stalled
 backends now close within the B7 acceptance band (Genesis 8.33 mm, Kit and
-OvPhysX 9.11 mm, versus MuJoCo 8.84 mm between pad centres). The
-E2 MuJoCo contact settings (`implicitfast`, elliptic cone,
+OvPhysX 9.11 mm, versus MuJoCo 8.84 mm between pad centres). B7 repeats the
+travel, symmetry and loop-anchor checks after full and masked resets. OvPhysX
+uses an explicit one-row mask: its rigid replicator refuses multiple copies of
+the supplied USD's nested collision groups. The other backends reset one of
+two rows and verify that the unselected row is unchanged.
+
+The E2 MuJoCo contact settings (`implicitfast`, elliptic cone,
 `impratio=10`) are scene-owned: pass `CONTACT_OPTIONS` from `stage_robotiq` as
 `PhysicsSpec.backends[backend]["option"]` to reproduce the loaded-grasp fixture.
 

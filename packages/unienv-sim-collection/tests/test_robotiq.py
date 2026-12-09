@@ -142,7 +142,10 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
     options = {"timestep": .002} if backend in ("genesis", "isaaclab-newton") else None
     native_options = {backend: {"option": CONTACT_OPTIONS}} if backend in ("mujoco", "mjwarp") else {}
     scene = SceneSpec(.02, physics=PhysicsSpec(gravity=(0., 0., 0.), backends=native_options))
-    world = make_world(scene, physics=backend, device=device, options=options)
+    # OvPhysX's rigid replicator refuses the native USD's nested collision
+    # groups for more than one environment. Keep the same supplied source.
+    num_envs = 1 if backend == "ovphysx" else 2
+    world = make_world(scene, physics=backend, device=device, options=options, num_envs=num_envs)
     with closing(world):
         handle = emb.attach(world)
         initialize(world, seed=0)
@@ -185,27 +188,49 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
         profile = emb.eefs["arm"].gripper
         drive = GripperActionNode(world, "gripper", handle.entity, profile)
         drive.after_reload()
-        measurements = []
-        for action in (-1., -.5, 0., .5, 1., -1.):
-            drive.set_next_action([[action]])
+
+        def measure(action):
+            drive.set_next_action([[action]] * num_envs)
             drive.pre_environment_step(world.world_timestep)
             for _ in range(round(.7 / world.world_timestep)):
                 world.step()
+            return _geometry(world, handle.entity, robot, world.state()[handle.entity], backend)
+
+        def state_rows():
             state = world.state()[handle.entity]
-            measurements.append(_geometry(world, handle.entity, robot, state, backend))
-        assert np.isfinite(measurements).all()
-        widths, symmetries, closure_errors = np.asarray(measurements).T
-        record_property("pad_centers_mm", (1000 * widths).tolist())
-        record_property("worst_pad_symmetry_mm", 1000 * symmetries.max())
-        record_property("worst_closure_mm", 1000 * closure_errors.max())
-        assert .087 < widths[0] < .094 and abs(widths[0] - widths[5]) < .003, widths
-        assert (np.diff(widths[:5]) < 0).all(), widths
-        if backend in ("mujoco", "mjwarp"):
-            # The vendor pad boxes make contact at the 0.8 rad stop. Keep the
-            # original E2 unloaded bound everywhere except that loaded endpoint.
-            assert np.max(np.delete(closure_errors, 4)) < .0001, closure_errors
-        assert closure_errors.max() < .0007, closure_errors
-        assert .002 < widths[4] < .010 and symmetries.max() < .0005, (widths, symmetries)
+            return {key: host(state[key]).copy() for key in (fields.JOINT_POS, fields.JOINT_VEL, fields.ACTUATOR_TARGET_POS)}
+
+        home = state_rows()
+        for reset in ("full", "masked"):
+            # Start all envs away from home, so the reset cannot pass by
+            # resetting no rows (or, for the two-row mask, by resetting both).
+            measure(1.)
+            before = state_rows()
+            assert (np.max(abs(before[fields.JOINT_POS] - home[fields.JOINT_POS]), axis=1) > .1).all()
+            mask = None if reset == "full" else np.arange(num_envs) == 0
+            world.reset(seed=0, mask=mask)
+            after = state_rows()
+            for key, values in after.items():
+                np.testing.assert_allclose(values if mask is None else values[mask],
+                                           home[key] if mask is None else home[key][mask], atol=3e-5)
+                if mask is not None:
+                    np.testing.assert_array_equal(values[~mask], before[key][~mask])
+
+            measurements = [measure(action) for action in (-1., -.5, 0., .5, 1., -1.)]
+            assert np.isfinite(measurements).all()
+            widths, symmetries, closure_errors = np.asarray(measurements).T
+            record_property(f"post_{reset}_reset", json.dumps({
+                "pad_centers_mm": (1000 * widths).tolist(),
+                "worst_pad_symmetry_mm": 1000 * symmetries.max(), "worst_closure_mm": 1000 * closure_errors.max(),
+            }))
+            assert .087 < widths[0] < .094 and abs(widths[0] - widths[5]) < .003, widths
+            assert (np.diff(widths[:5]) < 0).all(), widths
+            if backend in ("mujoco", "mjwarp"):
+                # The vendor pads contact at the stop. Keep the tighter E2
+                # unloaded anchor bound everywhere but that loaded endpoint.
+                assert np.max(np.delete(closure_errors, 4)) < .0001, closure_errors
+            assert closure_errors.max() < .0007, closure_errors
+            assert .002 < widths[4] < .010 and symmetries.max() < .0005, (widths, symmetries)
 
     if native_options:
         _loaded_grasp(emb, backend, device, tmp_path, record_property)
