@@ -69,7 +69,8 @@
 .md-typeset .av-tabs button:hover { color: var(--ue-ink); background: var(--ue-panel); }
 .md-typeset .av-approx { margin-left: .15rem; font-weight: 700; color: var(--av-qualified); }
 .md-typeset .av-tabs button[aria-selected="true"] { color: var(--ue-blue); background: var(--ue-blue-soft); }
-.md-typeset .av-tabs button:focus-visible, .md-typeset .av-filters button:focus-visible, .md-typeset .av-copy:focus-visible {
+.md-typeset .av-tabs button:focus-visible, .md-typeset .av-poses button:focus-visible,
+.md-typeset .av-filters button:focus-visible, .md-typeset .av-copy:focus-visible {
   outline: 2px solid var(--ue-blue); outline-offset: 1px;
 }
 
@@ -220,3 +221,15 @@
 .md-typeset .av-card--media h3.av-title { font-size: .78rem; }
 .md-typeset .av-card--media .av-licence-line { margin: 0; }
 .md-typeset .av-card--media .av-badge { align-self: flex-start; }
+
+/* Keyframe poses: a second row of tabs under the renderer tabs, one still per declared keyframe */
+.md-typeset .av-poses {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; padding: .25rem .45rem;
+  border-bottom: 1px solid var(--ue-rule); background: var(--ue-paper);
+}
+.md-typeset .av-poses .av-label { margin-right: .2rem; }
+.md-typeset .av-poses button {
+  padding: .05rem .5rem; border: 1px solid var(--ue-rule); border-radius: 1rem; cursor: pointer;
+  font-size: .6rem; line-height: 1.5; color: var(--ue-muted); background: none; overflow-wrap: anywhere;
+}
+.md-typeset .av-poses button[aria-selected="true"] { color: var(--ue-ink); border-color: var(--ue-blue); background: var(--ue-blue-soft); }
