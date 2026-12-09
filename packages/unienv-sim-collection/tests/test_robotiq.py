@@ -189,11 +189,11 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
 
             model = world.native.physics_manager.get_model()
             native = model.mujoco
-            driven = np.flatnonzero(host(native.actuator_trntype) == int(SolverMuJoCo.TrnType.TENDON))
+            driven = np.flatnonzero(native.actuator_trntype.numpy() == int(SolverMuJoCo.TrnType.TENDON))
             assert len(driven) == num_envs
             assert all(native.actuator_target_label[i].endswith("/UniEnvFixedTendon_0") for i in driven)
-            np.testing.assert_allclose(host(native.actuator_gainprm)[driven, 0], .3137255)
-            np.testing.assert_allclose(host(native.actuator_biasprm)[driven, 1:3], [[-100., -10.]] * num_envs)
+            np.testing.assert_allclose(native.actuator_gainprm.numpy()[driven, 0], .3137255)
+            np.testing.assert_allclose(native.actuator_biasprm.numpy()[driven, 1:3], [[-100., -10.]] * num_envs)
             assert any(row["rule_id"] == "physics.isaac.tendon.drive" for row in report["decisions"])
         if backend in ("mujoco", "mjwarp", "mjx"):
             assert realization == "verbatim" and part.native and selection.consistency.ok
