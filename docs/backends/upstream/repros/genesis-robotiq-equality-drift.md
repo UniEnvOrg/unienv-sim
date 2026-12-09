@@ -27,6 +27,15 @@ With the vendor values transported, the loaded hand gives **5.47 μm / 42.20
 μrad**, close to the native-only control; the loaded FR3 assembly gives **5.63
 μm / 41.34 μrad**. Point closure is within the existing 10 μm G7 limit. The
 separate affine error remains above 10 μrad and is attributable to the native
-equality realization, not loss of the authored tuning. This reference does
-not explain all one-step preload or dynamics results or make either sustained
-row admissible. The long B7 closure/reset fixture is a different check.
+equality realization, not loss of the authored tuning.
+
+The script also prints the first 2 ms baseline velocity in joint order. The
+only coordinate outside G7 tolerance in both the native and loaded hand is
+`right_coupler_joint`: **0.01742 rad/s** in native Genesis and **0.01644 rad/s**
+through UniEnv, versus **0.00862 rad/s** for the hard-tangent prediction.
+Changing only the native equality impedance to near-hard (`--mode near-hard`)
+brings that velocity to **0.00864 rad/s**, with the whole eight-DOF vector
+then in tolerance. The authored knee preload is applied in all three trials;
+the miss comes from the native compliant equality, not a dropped preload.
+The sustained check still fails, and the long B7 closure/reset fixture is a
+different check.

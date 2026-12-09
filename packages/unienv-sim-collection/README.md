@@ -291,9 +291,9 @@ The seed-0 G7 rows separate the strict one-step full-DOF probe from the
 
 | Backend | Sustained (hand and assembly) | One-step and remaining gaps |
 | --- | --- | --- |
-| MuJoCo | Both pass | Finger transient unverified on both; standalone preload also unverified. Matched controls reproduced the misses with the loaded model and resolved them with RK4 (and near-hard equality for standalone preload). |
-| MJWarp, MJX | Both pass | Finger transient fails on both; standalone preload also fails. There is no matched native control for these rows. |
-| Genesis | Both fail | Drive transients pass, as does assembly preload. Restoring vendor tuning reduced 40–46 μm terminal point gaps to 5.47–5.63 μm. The 41–42 μrad affine drift still exceeds 10 μrad and matches the [native Genesis 1.5 control](../../docs/backends/upstream/repros/genesis-robotiq-equality-drift.md). The hand preload remains out of tolerance for a separate, unexplained reason. |
+| MuJoCo, MJWarp | Both pass | The matched loaded control reproduces each miss. RK4 alone resolves the finger transients; RK4 **plus near-hard `solimp`** resolves the standalone preload. Both checks remain unverified transients, not passes. |
+| MJX | Both pass | Finger transient fails on both; standalone preload also fails. |
+| Genesis | Both fail | Drive transients pass, as does assembly preload. Restoring vendor tuning reduced 40–46 μm terminal point gaps to 5.47–5.63 μm. The 41–42 μrad affine drift still exceeds 10 μrad and matches the [native Genesis 1.5 control](../../docs/backends/upstream/repros/genesis-robotiq-equality-drift.md). The same native-only repro isolates the hand preload miss to the native compliant equality: a near-hard diagnostic resolves the full one-step vector without changing the preload. |
 | Kit, OvPhysX | Both pass | Drive and preload transients pass; existing native readback gaps keep both rows incomplete. |
 | Newton | Both fail | Vendor tuning in the live Newton USD reduces terminal point gaps from 151–170 μm to 21–22 μm, still above 10 μm. At 5 ms the driven left joint moves at 0.0210 rad/s and the coupled right joint at 0.1885–0.1886 rad/s, versus 0.0401 rad/s expected on both. The matched RK4 control reduces the mismatch between joints but still overshoots on both (0.0685–0.0752 rad/s); the transient variant effort is `gave_up`, not a waiver. |
 
