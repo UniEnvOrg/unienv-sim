@@ -1308,9 +1308,9 @@
             "check": "closed_chain_sustained",
             "subject": "asset",
             "status": "failed",
-            "cause": "unexplained",
+            "cause": "upstream",
             "category": "approximated",
-            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure; travel and point residual within tolerance, affine drift exceeds tolerance in native Genesis 1.5",
             "expected": [
               0.0009487288899953459,
               0.034178266084586774,
@@ -1336,15 +1336,17 @@
               "relative": 0.3,
               "point_gap_m": 1e-05,
               "affine_gap": 1e-05
-            }
+            },
+            "raw_cause": "unexplained",
+            "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md"
           },
           {
             "check": "closed_chain_sustained",
             "subject": "fingers_actuator",
             "status": "failed",
-            "cause": "unexplained",
+            "cause": "upstream",
             "category": "approximated",
-            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure; travel and point residual within tolerance, affine drift exceeds tolerance in native Genesis 1.5",
             "expected": [
               0.0031138576859776118,
               -0.0016839937059002288,
@@ -1370,7 +1372,9 @@
               "relative": 0.3,
               "point_gap_m": 1e-05,
               "affine_gap": 1e-05
-            }
+            },
+            "raw_cause": "unexplained",
+            "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md"
           }
         ],
         "closed_chain_sustained": {
@@ -1460,6 +1464,14 @@
               ]
             ]
           }
+        },
+        "native_affine_control": {
+          "cause": "upstream",
+          "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
+          "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
+          "native_terminal_point_um": 5.47,
+          "native_terminal_affine_urad": 41.04,
+          "scope": "terminal affine drift only; not the hand one-step spring-preload mismatch"
         }
       }
     },
@@ -4160,9 +4172,9 @@
             "check": "closed_chain_sustained",
             "subject": "asset",
             "status": "failed",
-            "cause": "unexplained",
+            "cause": "upstream",
             "category": "approximated",
-            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure; travel and point residual within tolerance, affine drift exceeds tolerance in native Genesis 1.5",
             "expected": [
               -4.225003962139707e-14,
               -8.722350532813784e-14,
@@ -4202,15 +4214,17 @@
               "relative": 0.3,
               "point_gap_m": 1e-05,
               "affine_gap": 1e-05
-            }
+            },
+            "raw_cause": "unexplained",
+            "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md"
           },
           {
             "check": "closed_chain_sustained",
             "subject": "g_fingers_actuator",
             "status": "failed",
-            "cause": "unexplained",
+            "cause": "upstream",
             "category": "approximated",
-            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure; travel and point residual within tolerance, affine drift exceeds tolerance in native Genesis 1.5",
             "expected": [
               6.172501745838083e-16,
               1.591375035220337e-15,
@@ -4250,7 +4264,9 @@
               "relative": 0.3,
               "point_gap_m": 1e-05,
               "affine_gap": 1e-05
-            }
+            },
+            "raw_cause": "unexplained",
+            "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md"
           }
         ],
         "closed_chain_sustained": {
@@ -4389,6 +4405,14 @@
               ]
             ]
           }
+        },
+        "native_affine_control": {
+          "cause": "upstream",
+          "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
+          "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
+          "native_terminal_point_um": 5.47,
+          "native_terminal_affine_urad": 41.04,
+          "scope": "terminal affine drift only; not the hand one-step spring-preload mismatch"
         }
       }
     },

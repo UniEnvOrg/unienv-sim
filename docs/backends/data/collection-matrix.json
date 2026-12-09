@@ -1821,7 +1821,7 @@
             "status": "failed",
             "items": 2,
             "causes": [
-              "unexplained"
+              "upstream"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
@@ -1842,13 +1842,22 @@
                 "point_um": 5.63,
                 "affine_rad": 4.13358211517334e-05
               }
+            },
+            "native_affine_control": {
+              "cause": "upstream",
+              "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
+              "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
+              "native_terminal_point_um": 5.47,
+              "native_terminal_affine_urad": 41.04,
+              "scope": "terminal affine drift only; not the hand one-step spring-preload mismatch"
             }
           },
           "hand": {
             "status": "failed",
             "items": 3,
             "causes": [
-              "unexplained"
+              "unexplained",
+              "upstream"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
@@ -1869,6 +1878,14 @@
                 "point_um": 5.47,
                 "affine_rad": 4.220008850097656e-05
               }
+            },
+            "native_affine_control": {
+              "cause": "upstream",
+              "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
+              "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
+              "native_terminal_point_um": 5.47,
+              "native_terminal_affine_urad": 41.04,
+              "scope": "terminal affine drift only; not the hand one-step spring-preload mismatch"
             }
           }
         },
