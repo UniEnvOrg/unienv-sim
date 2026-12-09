@@ -1256,6 +1256,14 @@ def _parity_references(row, pid) -> list[dict]:
     return found
 
 
+def _parity_give_up(row, pid) -> dict:
+    """Why a ``gave_up`` row stopped: its ``give_up.reason`` detail and reference (screened like the other fields)."""
+    give_up = row.get("give_up") if isinstance(row.get("give_up"), dict) else {}
+    reason = give_up.get("reason") if isinstance(give_up.get("reason"), dict) else {}
+    return {key: reason[key] for key in ("detail", "reference")
+            if isinstance(reason.get(key), str) and reason[key].strip() and _public(reason[key], f"give-up {key}", pid)}
+
+
 def _staged(stages, meta, own) -> dict:
     """The release-stage sidecar of exactly this staged tree (same id, version and digest), else {}."""
     return (stages or {}).get((meta["id"], meta["version"], f"sha256:{own}"), {}) if own else {}
@@ -1322,7 +1330,8 @@ def _card(package, sidecar, packages, store, files, stages=None):
             source = {"url": url, "rev": rev[:8] if re.fullmatch(r"[0-9a-fA-F]{7,64}", rev) else ""}
     parity = {backend: {**{f: str(row[f]) for f in PARITY_FIELDS
                            if row.get(f) not in (None, "") and _public(str(row[f]), f"parity {f}", pid)},
-                        **({"references": references} if (references := _parity_references(row, pid)) else {})}
+                        **({"references": references} if (references := _parity_references(row, pid)) else {}),
+                        **({"give_up": give_up} if (give_up := _parity_give_up(row, pid)) else {})}
               for backend, row in (_parity_rows(meta.get("parity"))
                                    or _parity_rows(_staged(stages, meta, own).get("parity"))).items()}
     return {
