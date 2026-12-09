@@ -16,6 +16,9 @@ _SDF_COOK = {f'{_SDF_PREFIX}{name}': value for name, value in {
 _ALTERNATE_COOK = ('physxCookedData:', 'physxMeshMergeCollision:', 'physxTriangleMeshCollision:',
                    'physxTriangleMeshSimplificationCollision:', 'physxConvexHullCollision:',
                    'physxConvexDecompositionCollision:', 'physxSphereFillCollision:')
+# Scratch-buffer sizes, not limits on the canonical hull or sample count.
+_QUERY_BATCH = 4096
+_PLANE_BATCH = 64
 
 
 def _require_static_collider(prim, owner, collision, mesh_api):
@@ -160,8 +163,7 @@ def observe(stage, overlays):
         _check_sdf_cook(prim, UsdPhysics.MeshCollisionAPI(prim).GetApproximationAttr())
         points = np.asarray(mesh.GetPointsAttr().Get(), dtype=np.float64)
         counts = np.asarray(mesh.GetFaceVertexCountsAttr().Get())
-        if (not len(counts) or np.any(counts != 3) or len(points) > 4096
-                or not np.isfinite(points).all()):
+        if not len(counts) or np.any(counts != 3) or not np.isfinite(points).all():
             raise ValueError(f'Kit SDF: live triangles invalid at {path}')
         indices = np.asarray(mesh.GetFaceVertexIndicesAttr().Get()).reshape(-1, 3)
         digest = triangle_hash(points, indices)
@@ -170,6 +172,19 @@ def observe(stage, overlays):
         rows[path] = dict(triangles_sha256=digest, resolution=api.GetSdfResolutionAttr().Get(),
                           band=api.GetSdfNarrowBandThicknessAttr().Get(), **_sample(sim, path, points))
     return rows
+
+
+def _inside_count(points, equations):
+    # Bound the dense point × plane scratch array, and stop testing points
+    # once any supporting plane has proved them outside.
+    for offset in range(0, len(equations), _PLANE_BATCH):
+        planes = equations[offset:offset + _PLANE_BATCH]
+        distances = points @ planes[:, :3].T
+        distances += planes[:, 3]
+        points = points[(distances <= 0).all(axis=1)]
+        if not len(points):
+            break
+    return len(points)
 
 
 def _sample(sim, path, points):
@@ -189,33 +204,36 @@ def _sample(sim, path, points):
     lo, hi = points.min(axis=0), points.max(axis=0)
     probes = np.random.default_rng(0).uniform(lo, hi, (48, 3))
 
-    def view(count):
-        v = sim.create_sdf_shape_view(path, count)
-        if getattr(v, 'count', None) != 1:
-            raise ValueError(f'Kit SDF: expected one live GPU solver shape at {path}')
-        return v
+    view = sim.create_sdf_shape_view(path, _QUERY_BATCH)
+    if getattr(view, 'count', None) != 1:
+        raise ValueError(f'Kit SDF: expected one live GPU solver shape at {path}')
 
-    def signed(v, positions):
+    def signed(positions):
+        n = len(positions)
+        if n < _QUERY_BATCH:
+            # The native view requires a fixed tensor shape, even for the tail.
+            positions = np.pad(positions, ((0, _QUERY_BATCH - n), (0, 0)), mode='edge')
         q = torch.as_tensor(positions[None], device=sim.device, dtype=torch.float32)
         # Lane 3 is signed distance (verified against an analytic cube in Kit).
-        values = v.get_sdf_and_gradients(q)[0, :, 3].cpu().numpy()
+        values = view.get_sdf_and_gradients(q)[0, :n, 3].cpu().numpy()
         if not np.isfinite(values).all():
             raise ValueError(f'Kit SDF: native signed query failed at {path}')
         return values
 
     positions = np.concatenate((surface, probes, inside, outside))
-    measured = signed(view(len(positions)), positions)
+    measured = np.empty(len(positions), dtype=np.float32)
+    for offset in range(0, len(positions), _QUERY_BATCH):
+        batch = slice(offset, offset + _QUERY_BATCH)
+        measured[batch] = signed(positions[batch])
     limits = lo - .002, hi + .002
     box = limits[1] - limits[0]
-    obs = view(4096)
     volume_errors = []
     for seed in range(VOLUME_TRIALS):
         q = limits[0] + qmc.Sobol(d=3, scramble=True, seed=seed).random_base2(VOLUME_SAMPLES.bit_length() - 1) * box
         count = 0
-        for batch in np.split(q, len(q) // 4096):
-            real = signed(obs, batch) <= 0
-            ideal = (batch @ normals.T + hull.equations[:, 3] <= 0).all(axis=1)
-            count += int(real.sum()) - int(ideal.sum())
+        for offset in range(0, len(q), _QUERY_BATCH):
+            batch = q[offset:offset + _QUERY_BATCH]
+            count += int((signed(batch) <= 0).sum()) - _inside_count(batch, hull.equations)
         volume_errors.append(float(count * np.prod(box) / (len(q) * hull.volume)))
     first, n = len(surface), len(center)
     return dict(surface_samples=first, distance_samples=len(probes), volume_samples_per_trial=VOLUME_SAMPLES,
