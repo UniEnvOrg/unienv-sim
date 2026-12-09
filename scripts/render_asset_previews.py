@@ -1235,6 +1235,27 @@ def _parity_rows(parity) -> dict:
             if isinstance(row, dict) and any(row.get(f) not in (None, "") for f in PARITY_FIELDS)}
 
 
+def _parity_references(row, pid) -> list[dict]:
+    """The named triage of a parity row: each attributed item's upstream reference (or adapter-refusal tracker)
+    with its check and subject (``evidence.item_triage``), else the row's legacy ``evidence.reference``."""
+    evidence = row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
+
+    def text(value, what):
+        return isinstance(value, str) and bool(value.strip()) and _public(value, what, pid)
+
+    found = []
+    for item in evidence.get("item_triage") if isinstance(evidence.get("item_triage"), list) else ():
+        reference = item.get("reference") or item.get("tracking") if isinstance(item, dict) else None
+        if text(reference, "parity reference"):
+            entry = {"reference": reference, **{key: item[key] for key in ("check", "subject")
+                                                if text(item.get(key), f"parity triage {key}")}}
+            if entry not in found:
+                found.append(entry)
+    if not found and text(evidence.get("reference"), "parity reference"):
+        found.append({"reference": evidence["reference"]})
+    return found
+
+
 def _staged(stages, meta, own) -> dict:
     """The release-stage sidecar of exactly this staged tree (same id, version and digest), else {}."""
     return (stages or {}).get((meta["id"], meta["version"], f"sha256:{own}"), {}) if own else {}
@@ -1299,8 +1320,9 @@ def _card(package, sidecar, packages, store, files, stages=None):
         else:
             rev = str(attribution.get("rev") or "")
             source = {"url": url, "rev": rev[:8] if re.fullmatch(r"[0-9a-fA-F]{7,64}", rev) else ""}
-    parity = {backend: {f: str(row[f]) for f in PARITY_FIELDS
-                        if row.get(f) not in (None, "") and _public(str(row[f]), f"parity {f}", pid)}
+    parity = {backend: {**{f: str(row[f]) for f in PARITY_FIELDS
+                           if row.get(f) not in (None, "") and _public(str(row[f]), f"parity {f}", pid)},
+                        **({"references": references} if (references := _parity_references(row, pid)) else {})}
               for backend, row in (_parity_rows(meta.get("parity"))
                                    or _parity_rows(_staged(stages, meta, own).get("parity"))).items()}
     return {

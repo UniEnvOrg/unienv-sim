@@ -105,6 +105,7 @@ def _parity(rows, label, note=""):
         for field in ("rung", "cause", "tracking"):
             if row.get(field):
                 detail.append(f"{field} {row[field]}")
+        detail += [f"reference {reference}" for reference in _references(row)]
         chips.append(f'<li class="av-chip av-chip--{css}" title="{escape("; ".join(detail))}">'
                      f'<span class="av-dot" aria-hidden="true"></span>{escape(name)}'
                      f'<span class="av-sr"> {escape(text)}</span></li>')
@@ -125,6 +126,27 @@ def _tracking(value):
     return f"<code>{escape(value)}</code>"
 
 
+def _references(row):
+    """A parity row's named triage references, each with the checks (and their subjects) it explains:
+    {reference: {check: [subject, ...]}}, in snapshot order. A legacy reference names no check."""
+    grouped = {}
+    for entry in row.get("references") or ():
+        if isinstance(entry, dict) and isinstance(entry.get("reference"), str) and entry["reference"]:
+            checks = grouped.setdefault(entry["reference"], {})
+            if entry.get("check"):
+                subjects = checks.setdefault(str(entry["check"]), [])
+                if entry.get("subject") and str(entry["subject"]) not in subjects:
+                    subjects.append(str(entry["subject"]))
+    return grouped
+
+
+def _reference(reference, checks):
+    """One triage reference as a link, followed by the checks it explains."""
+    explained = "; ".join(f"{check}: {', '.join(subjects)}" if subjects else check for check, subjects in checks.items())
+    return (f'<span class="av-muted">reference</span> {_tracking(reference)}'
+            + (f' <span class="av-muted">({escape(explained)})</span>' if explained else ""))
+
+
 def _notes(rows):
     """Each backend's status and notes as readable text, in a block that starts closed. A plain pass
     with nothing to add is listed on one line."""
@@ -134,11 +156,13 @@ def _notes(rows):
         css, text = _status_class(row)
         fields = [(field, str(row[field])) for field in ("variant", "rung", "cause", "tracking")
                   if row.get(field) and not (field == "variant" and row[field] == "*")]
-        if css == "ok" and not fields:
+        references = _references(row)
+        if css == "ok" and not fields and not references:
             plain.append(name)
             continue
-        detail = " · ".join(f'<span class="av-muted">{field}</span> '
-                            f'{_tracking(value) if field == "tracking" else escape(value)}' for field, value in fields)
+        detail = " · ".join([*(f'<span class="av-muted">{field}</span> '
+                               f'{_tracking(value) if field == "tracking" else escape(value)}' for field, value in fields),
+                             *(_reference(reference, checks) for reference, checks in references.items())])
         detail = f'<span class="av-note-detail">{detail}</span>' if detail else ""
         items.append(f'<li class="av-note--{css}"><span class="av-note-head"><span class="av-dot" aria-hidden="true">'
                      f'</span><span class="av-note-name">{escape(name)}</span> {escape(text)}</span>{detail}</li>')
