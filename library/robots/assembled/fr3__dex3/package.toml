@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__dex3"
-version = "0.1.1"
+version = "0.2.0"
 kind = "assembled"
 
 [frame]
@@ -11,7 +11,7 @@ origin = "base"
 
 [composition]
 "frames" = [{ "link" = "g_palm", "name" = "tcp", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }]
-"mounts" = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0, 0.0, 0.0], quat = [0.5, -0.5, -0.5, -0.5] }, keyframes = "source", exclude = [["fr3_link7", "g_housing"]] }]
+"mounts" = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0, 0.0, 0.0], quat = [0.7071067811865476, 0.0, -0.7071067811865476, 0.0] }, keyframes = "source", exclude = [["fr3_link7", "g_housing"]] }]
 "parts" = { "body" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.1#sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843", "eef_arm" = "robots/parts/eefs/dex3@0.1.2" }
 "root" = "body"
 "overrides" = { "actuators" = { "g_index_0" = { "kd" = 0.08, "kind" = "position", "kp" = 5.0 }, "g_index_1" = { "kd" = 0.05, "kind" = "position", "kp" = 3.0 }, "g_middle_0" = { "kd" = 0.08, "kind" = "position", "kp" = 5.0 }, "g_middle_1" = { "kd" = 0.05, "kind" = "position", "kp" = 3.0 }, "g_thumb_0" = { "kd" = 0.1, "kind" = "position", "kp" = 4.0 }, "g_thumb_1" = { "kd" = 0.08, "kind" = "position", "kp" = 4.0 }, "g_thumb_2" = { "kd" = 0.05, "kind" = "position", "kp" = 3.0 } } }
@@ -24,7 +24,7 @@ origin = "base"
 "**" = "Apache-2.0"
 
 [attribution]
-"changes" = "Align the Unitree G1 wrist housing mating face with the FR3 flange. This flush simulation fit does not claim a vendor FR3 fastener pattern; retain existing gains and palm TCP."
+"changes" = "Align the Unitree G1 wrist housing mating face with the FR3 flange. Clock palm-to-thumb along the flange +Y axis, the Franka Hand finger axis shared by the Allegro and ALOHA pairings. This flush simulation fit does not claim a vendor FR3 fastener pattern; retain existing gains and palm TCP."
 "parts" = ["robots/parts/arms/fr3", "robots/parts/eefs/dex3"]
 "text" = "UniEnv FR3 × dex3 audited pairing. The source licences and material attribution are pinned on the component packages."
 "notices" = ["LICENSE", "NOTICE"]

@@ -22,11 +22,11 @@ signed MuJoCo collider distance at home across the actual mating pairs using
 | --- | ---: | --- | ---: |
 | Allegro | +5.2 | Ø75 stepped riser fills the space, nominally flush at both ends; 50 mm effective projection; native +Z with no extra yaw | 0.00 at hand; +0.16 at FR3 |
 | ALOHA | +5.2 | Ø63 × 5 plate fills the intended gap; wrist centred, +90° legacy tool clock retained | 0.00 at hand; +0.16 at FR3 |
-| Dex3 | +3.8 | Housing face flush, housing +X along flange +Z; clocked with housing +Y along flange +X (simulation fit) | +0.17 |
+| Dex3 | +3.8 | Housing face flush, housing +X along flange +Z; `0.2.0` clocks palm-to-thumb (housing +Y) along flange +Y, the Franka Hand finger axis (simulation fit; `0.1.x` had it along flange +X) | +0.16 |
 | LEAP v1 | +40.3 | Dorsal lid centred and nominally flush (ray hits the lid at the datum); retains 180° roll, aligns radial slots; on this planar lid a minimum over mesh *vertices* alone misses its large triangles | −0.035 on a remaining palm proxy at the welded seam |
 | Wuji 2.2 | +6.2 | OEM slotted flange flush; flipped +Z into tool and clocked 45° so the diagonal hand slots line up with the FR3 flange's cardinal hole axes | +0.16 |
 | Franka Hand | −2.3 | Published pairing unchanged; keyed native seating/spigot, not a floating spacer | −23.2 in conservative fixed collision hulls; not a fit measurement |
-| Robotiq 2F-85 (local E2) | −6.8 | Existing coupling rear face now flush; +7 mm translation and original +45° clock, no extra spacer | +0.16 (previously −6.84) |
+| Robotiq 2F-85 (local E2) | −6.8 | Existing coupling rear face now flush; +7 mm translation, no extra spacer; `0.2.0` clocks +135° about the flange Z so the opening axis lies along link7 ±Y as on DROID (`0.1.0`: +45°, along link7 X) | +0.16 (previously −6.84) |
 
 The LEAP native residual is 35 µm on an existing coarse collision envelope,
 not visual geometry interference. Its two proxies that originally pierced the
@@ -100,3 +100,13 @@ loaded grasp and masked reset. The Wuji right standalone's existing G13
 mirror check reports 5.22 mm vs 4.19 mm tolerance; mount geometry was not
 changed. The previous FR3 × Wuji MJX `gave_up` data is historical and must not
 be reused for the new digest.
+
+## Clocking (2026-12-09)
+
+The finger axis of each pairing about the flange Z was checked against
+real-world references in `unienv-sim-audits/fr3-eef-orientation-audit.md`.
+The Franka Hand (finger axis at +45° in `fr3_link7`, flange +Y) matches the
+Franka Hand manual. ALOHA, Allegro and LEAP already share that axis. The
+Robotiq follows the DROID platform instead (link7 ±Y). Wuji's OEM slot plate
+only admits 90° steps on the A50 holes, so it cannot reach the Franka Hand
+axis; it is unchanged.
