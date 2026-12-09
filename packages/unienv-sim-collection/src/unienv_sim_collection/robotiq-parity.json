@@ -1,15 +1,15 @@
 {
   "robots/parts/eefs/robotiq_2f85": {
     "mujoco": {
-      "status": "incomplete",
+      "status": "passed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "passed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 1
           },
           "collision_filter": {
             "passed": 66
@@ -55,28 +55,62 @@
           "count": 2,
           "seed": 0
         },
-        "items": [
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+        "items": [],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
           }
-        ]
+        }
       }
     },
     "mjwarp": {
-      "status": "incomplete",
+      "status": "passed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "passed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 1
           },
           "collision_filter": {
             "passed": 66
@@ -122,28 +156,62 @@
           "count": 2,
           "seed": 0
         },
-        "items": [
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+        "items": [],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
           }
-        ]
+        }
       }
     },
     "mjx": {
-      "status": "incomplete",
+      "status": "passed",
       "variant": "mjx",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "passed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 1
           },
           "collision_filter": {
             "passed": 66
@@ -201,33 +269,67 @@
             "measurements": 43
           }
         },
-        "items": [
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
-          }
-        ],
+        "items": [],
         "hull_fit": {
           "six_meshes": true,
           "worst_directed_distance_mm": 0.69895,
           "worst_volume_loss_pct": 2.4013
+        },
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
+          }
         }
       }
     },
     "genesis": {
-      "status": "incomplete",
+      "status": "passed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "passed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 1
           },
           "collision_filter": {
             "passed": 66
@@ -273,16 +375,45 @@
           "count": 2,
           "seed": 0
         },
-        "items": [
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+        "items": [],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
           }
-        ]
+        }
       }
     },
     "isaaclab": {
@@ -294,7 +425,7 @@
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 1
           },
           "collision_filter": {
             "unavailable": 1
@@ -340,6 +471,7 @@
             "subject": "robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
@@ -348,30 +480,61 @@
             "subject": "robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "ledger_key": "asset_parity.cooked_collision_readback"
-          },
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
           }
-        ]
+        ],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 3.6999931664254847e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3426549892632576,
+              -0.33232430225880255,
+              0.04168083346958387,
+              0.4558643019172481,
+              0.3426549892632576,
+              -0.3136021927390534,
+              0.06304154512420448,
+              0.4005757522289056
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        }
       }
     },
     "isaaclab-newton": {
-      "status": "incomplete",
+      "status": "failed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "failed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "failed": 1
           },
           "collision_filter": {
             "passed": 66
@@ -420,13 +583,57 @@
         "items": [
           {
             "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "subject": "fingers_actuator",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "position, one control interval (0.005 s), command step 0.005; canonical M(q), drive gains and dry friction",
+            "expected": 0.04005913536381267,
+            "actual": 0.022163189947605133,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
           }
-        ]
+        ],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        }
       }
     },
     "ovphysx": {
@@ -438,7 +645,7 @@
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 1
           },
           "collision_filter": {
             "unavailable": 1
@@ -478,6 +685,7 @@
             "subject": "asset",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "backend does not expose loaded link poses"
           },
           {
@@ -485,6 +693,7 @@
             "subject": "robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
@@ -493,32 +702,63 @@
             "subject": "robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "ledger_key": "asset_parity.cooked_collision_readback"
-          },
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
           }
-        ]
+        ],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        }
       }
     }
   },
   "robots/assembled/fr3__robotiq_2f85": {
     "mujoco": {
-      "status": "incomplete",
+      "status": "passed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "passed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 8
           },
           "collision_filter": {
             "passed": 190
@@ -614,29 +854,70 @@
           "differences": [],
           "native_differences": []
         },
-        "items": [
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+        "items": [],
+        "collection_validation": "See collection-matrix.json E2.mujoco; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
           }
-        ],
-        "collection_validation": "See collection-matrix.json E2.mujoco; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        }
       }
     },
     "mjwarp": {
-      "status": "incomplete",
+      "status": "passed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "passed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 8
           },
           "collision_filter": {
             "passed": 190
@@ -732,29 +1013,70 @@
           "differences": [],
           "native_differences": []
         },
-        "items": [
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+        "items": [],
+        "collection_validation": "See collection-matrix.json E2.mjwarp; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
           }
-        ],
-        "collection_validation": "See collection-matrix.json E2.mjwarp; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        }
       }
     },
     "mjx": {
-      "status": "incomplete",
+      "status": "passed",
       "variant": "mjx",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "passed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 8
           },
           "collision_filter": {
             "passed": 190
@@ -862,34 +1184,75 @@
             "measurements": 69
           }
         },
-        "items": [
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
-          }
-        ],
+        "items": [],
         "hull_fit": {
           "six_meshes": true,
           "worst_directed_distance_mm": 0.69895,
           "worst_volume_loss_pct": 2.4013
         },
-        "collection_validation": "See collection-matrix.json E2.mjx; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.mjx; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
+          }
+        }
       }
     },
     "genesis": {
-      "status": "incomplete",
+      "status": "passed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "passed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 8
           },
           "collision_filter": {
             "passed": 190
@@ -984,17 +1347,53 @@
           "status": "not_run",
           "reason": "adapter did not report check_realization"
         },
-        "items": [
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+        "items": [],
+        "collection_validation": "See collection-matrix.json E2.genesis; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
           }
-        ],
-        "collection_validation": "See collection-matrix.json E2.genesis; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        }
       }
     },
     "isaaclab": {
@@ -1006,7 +1405,7 @@
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 8
           },
           "collision_filter": {
             "unavailable": 1
@@ -1101,6 +1500,7 @@
             "subject": "fr3__robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
@@ -1109,31 +1509,70 @@
             "subject": "fr3__robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "ledger_key": "asset_parity.cooked_collision_readback"
-          },
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
           }
         ],
-        "collection_validation": "See collection-matrix.json E2.isaaclab; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.isaaclab; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.6182731196613175e-12,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -3.7581934868708174e-08,
+              9.473323569940813e-10,
+              -3.828766748964909e-08,
+              -1.5969499974579116,
+              4.90797010643736e-07,
+              2.5306999985122296,
+              4.1137756389170755e-07,
+              0.34107294824761936,
+              -0.33700194010940815,
+              0.034263872911591,
+              0.47262659557279685,
+              0.34107294824761936,
+              -0.33700194009632567,
+              0.03426387292704339,
+              0.4726265955324158
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        }
       }
     },
     "isaaclab-newton": {
-      "status": "incomplete",
+      "status": "failed",
       "variant": "isaaclab-newton:physics",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "failed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 7,
+            "failed": 1
           },
           "collision_filter": {
             "passed": 190
@@ -1231,14 +1670,65 @@
         "items": [
           {
             "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "subject": "g_fingers_actuator",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "position, one control interval (0.005 s), command step 0.005; canonical M(q), drive gains and dry friction",
+            "expected": 0.040056925378124116,
+            "actual": 0.022181052714586258,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
           }
         ],
-        "collection_validation": "See collection-matrix.json E2.isaaclab-newton; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.isaaclab-newton; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        }
       }
     },
     "ovphysx": {
@@ -1250,7 +1740,7 @@
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 8
           },
           "collision_filter": {
             "unavailable": 1
@@ -1339,6 +1829,7 @@
             "subject": "asset",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "backend does not expose loaded link poses"
           },
           {
@@ -1346,6 +1837,7 @@
             "subject": "fr3__robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
@@ -1354,19 +1846,57 @@
             "subject": "fr3__robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "ledger_key": "asset_parity.cooked_collision_readback"
-          },
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
           }
         ],
-        "collection_validation": "See collection-matrix.json E2.ovphysx; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.ovphysx; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        }
       }
     }
   }

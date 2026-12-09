@@ -1351,20 +1351,22 @@
         "closed_pad_centres_delta_from_mujoco_mm": 0.0,
         "g7": {
           "assembly": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "coverage"
-            ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "status": "passed",
+            "items": 0,
+            "causes": [],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 8
+            }
           },
           "hand": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "coverage"
-            ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "status": "passed",
+            "items": 0,
+            "causes": [],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 1
+            }
           }
         },
         "unloaded_anchor_tolerance_mm": 0.1,
@@ -1471,20 +1473,22 @@
         "closed_pad_centres_delta_from_mujoco_mm": 9.444761985832884e-05,
         "g7": {
           "assembly": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "coverage"
-            ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "status": "passed",
+            "items": 0,
+            "causes": [],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 8
+            }
           },
           "hand": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "coverage"
-            ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "status": "passed",
+            "items": 0,
+            "causes": [],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 1
+            }
           }
         },
         "unloaded_anchor_tolerance_mm": 0.1,
@@ -1592,20 +1596,22 @@
         "closed_pad_centres_delta_from_mujoco_mm": 0.025729316965641402,
         "g7": {
           "assembly": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "coverage"
-            ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "status": "passed",
+            "items": 0,
+            "causes": [],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 8
+            }
           },
           "hand": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "coverage"
-            ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "status": "passed",
+            "items": 0,
+            "causes": [],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 1
+            }
           }
         },
         "scene_option_losses": {
@@ -1761,20 +1767,22 @@
         "closed_pad_centres_delta_from_mujoco_mm": -0.5110278026046728,
         "g7": {
           "assembly": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "coverage"
-            ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "status": "passed",
+            "items": 0,
+            "causes": [],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 8
+            }
           },
           "hand": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "coverage"
-            ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "status": "passed",
+            "items": 0,
+            "causes": [],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 1
+            }
           }
         },
         "realization_reason": "Generated URDF geometry and point loops; a fixed native position target realizes the pinned preloaded spring without a new actuator.",
@@ -1893,19 +1901,25 @@
         "g7": {
           "assembly": {
             "status": "incomplete",
-            "items": 3,
+            "items": 2,
             "causes": [
               "coverage"
             ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 8
+            }
           },
           "hand": {
             "status": "incomplete",
-            "items": 3,
+            "items": 2,
             "causes": [
               "coverage"
             ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 1
+            }
           }
         },
         "realization_reason": "Strict supplied USD retains both loop anchors. A build-bound PhysX force drive on each unactuated knee carries the preload without a new actuator.",
@@ -2029,20 +2043,27 @@
         "closed_pad_centres_delta_from_mujoco_mm": -0.6920395707480509,
         "g7": {
           "assembly": {
-            "status": "incomplete",
+            "status": "failed",
             "items": 1,
             "causes": [
-              "coverage"
+              "unexplained"
             ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 7,
+              "failed": 1
+            }
           },
           "hand": {
-            "status": "incomplete",
+            "status": "failed",
             "items": 1,
             "causes": [
-              "coverage"
+              "unexplained"
             ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "failed": 1
+            }
           }
         },
         "realization_reason": "The same strict supplied USD now transports both pinned knee springs through the core IR. Newton uses native passive MuJoCo solver attributes.",
@@ -2161,19 +2182,25 @@
         "g7": {
           "assembly": {
             "status": "incomplete",
-            "items": 4,
+            "items": 3,
             "causes": [
               "coverage"
             ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 8
+            }
           },
           "hand": {
             "status": "incomplete",
-            "items": 4,
+            "items": 3,
             "causes": [
               "coverage"
             ],
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "actuator_response": {
+              "passed": 1
+            }
           }
         },
         "realization_reason": "Strict supplied USD retains both loop anchors. A build-bound PhysX force drive on each unactuated knee carries the preload without a new actuator.",

@@ -284,6 +284,13 @@ uses an explicit one-row mask: its rigid replicator refuses multiple copies of
 the supplied USD's nested collision groups. The other backends reset one of
 two rows and verify that the unselected row is unchanged.
 
+The seed-0 G7 transient probe passes all drives on MuJoCo, MJWarp, MJX,
+Genesis, Kit and OvPhysX. Kit and OvPhysX still have native readback gaps.
+Newton's finger drive responds at about 0.022 rad/s against a 0.040 rad/s
+ideal closed-chain prediction over 5 ms, so G7 fails for both the hand and
+the assembly. Its B7 travel and symmetry still pass; that is not a substitute
+for transient parity.
+
 The E2 MuJoCo contact settings (`implicitfast`, elliptic cone,
 `impratio=10`) are scene-owned: pass `CONTACT_OPTIONS` from `stage_robotiq` as
 `PhysicsSpec.backends[backend]["option"]` to reproduce the loaded-grasp fixture.
