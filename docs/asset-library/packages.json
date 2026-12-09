@@ -1521,7 +1521,16 @@
    },
    "nc": false,
    "parity": {
-    "triage": {}
+    "mjx": {
+     "cause": "upstream",
+     "rung": "loaded",
+     "status": "gave_up"
+    },
+    "mujoco": {
+     "rung": "loaded",
+     "status": "passed",
+     "variant": "*"
+    }
    },
    "published": false,
    "render_key": "d9bd9c967829f768af4f97e317cc65c4f5b2b4d351d761d2c21c05cde14afb35",
