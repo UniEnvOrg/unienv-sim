@@ -34,7 +34,9 @@ The action layout is `(N, L * (3 + R) + G)`: for each of the `L` links, position
 
 ## Solvers
 
-MuJoCo has no built-in IK, so the default there is the portable solver (on Genesis, the default is its native batched IK override): PyRoki when the `ik` extra is installed, NumPy damped least squares otherwise. The example passes `NumpyDampedLeastSquaresIK()` explicitly to skip JAX compilation in a short script. Pass `solver="portable"` when actions must give identical joint targets on every backend, for comparisons and drift checks. The solver used is in `env.action_space.metadata["solver"]`.
+The bundled backends default to bounded portable IK: PyRoki when the `ik` extra is installed, NumPy damped least squares otherwise. The example passes `NumpyDampedLeastSquaresIK()` explicitly to skip JAX compilation in a short script. Use `solver="native"` to opt into Genesis or Isaac's local IK. It can stall near joint limits even when another joint configuration reaches the target. The action space's `metadata["solver"]` identifies the implementation actually used.
+
+**Native IK follow-up:** make the native iterations account for active joint bounds and retain the lowest-residual feasible result instead of clipping an unconstrained update. The side-on drawer pregrasp is a regression case. `unreachable` is a residual diagnostic, not proof that the pose is infeasible.
 
 Both portable solvers bound the solution by the joint limits intersected with the actuators' control ranges, start from the controller's warm start and the current joints, and report `unreachable` when the residual stays above 1 mm or 0.01 rad. That flag is local: another IK branch might reach the pose. Portable IK does not avoid collisions.
 

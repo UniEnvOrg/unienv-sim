@@ -128,9 +128,16 @@ standalone USD distribution. Do not set this up in the CPU task interpreter.
 The adapter keeps separate mapping tables for canonical and native
 joint/body names. Scalar joints and floating roots use SI coordinates;
 angular USD drive gains are written per degree and native target writes use
-radians. The EEF override uses Isaac Lab's differential IK math over the
-canonical chain without perturbing native physics for intermediate IK
-iterations. Set `solver="portable"` to opt out of the override.
+radians. The EEF controller defaults to bounded portable IK. Opt into Isaac
+Lab's differential IK with `solver="native"`. It solves over the canonical
+chain without perturbing native physics but can stall at joint limits. The
+action metadata identifies the solver used.
+
+Dynamic rigid objects without articulation must have one canonical mobile link.
+Multiple welded links are refused with `physics.isaac.dynamic_weld.unsupported`.
+For a single loose MJCF body, author `<freejoint/>` on that body; for an object
+that should be stationary, use `ObjectSpec(fixed=True)`. If it has an inner
+free joint in an otherwise anchored scene, remove or weld that joint as well.
 
 ## Sensors and native scene elements
 

@@ -453,6 +453,14 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         key = self._variant_assets.get(entity, entity)
         return self._built_asset_irs[key] if key in self._built_asset_irs else self.physics_assets[key].ir
 
+    def _eef_solver_ir(self, ir: AssetIR) -> AssetIR:
+        """Expose lowered backend constraints to IK setup without changing the canonical asset."""
+        if (hook := self.physics_plan.eef_solver_ir) is None:
+            return ir
+        from ..plugins.registry import load_symbol
+
+        return load_symbol(hook)(ir)
+
     def rest_geometry(self, entity: str):
         """Immutable canonical vertices and elements of a deformable or particle entity."""
         from ..assets.deformables import rest_geometry

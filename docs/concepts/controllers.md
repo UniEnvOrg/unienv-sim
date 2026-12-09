@@ -31,14 +31,14 @@ The action space metadata records `control="eef_pose"`, the mode, frame and rota
 
 | `solver` | Behavior |
 | --- | --- |
-| `None` (default) | The backend's native controller if one is registered, otherwise the portable solver |
+| `None` (default) | Bounded portable IK on the bundled backends |
 | `"native"` | The registered native override; an error if there is none |
 | `"portable"` | `PortableIK`: PyRoki if the `ik` extra is installed, NumPy damped least squares otherwise |
 | a `Solver` instance | Used as given, e.g. `NumpyDampedLeastSquaresIK()` or `PyRokiIK()` |
 
 The portable solvers build their robot model from the same asset IR the simulator uses, so their kinematics can't disagree with it. Use `solver="portable"` when the same action must produce the same joint targets on every simulator (comparisons, drift checks). Portable IK optimizes scalar joints only, uses current coordinates for passive ancestors (including floating bases), and does not avoid collisions.
 
-On `main`, Genesis registers a native override (batched Genesis IK, the default there); MuJoCo and MuJoCo Warp use the portable solver. To use a custom solver, pass a `Solver` instance directly.
+Genesis and the Isaac family offer native IK as an opt-in with `solver="native"`. To use a custom solver, pass a `Solver` instance directly.
 
 ## Warm start as L1 state
 

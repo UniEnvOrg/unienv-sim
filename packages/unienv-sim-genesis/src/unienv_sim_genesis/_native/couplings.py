@@ -5,6 +5,7 @@ from collections import defaultdict
 import numpy as np
 
 from unienv_sim.assets import JointCoupling
+from unienv_sim.assets._resources import replace_ir
 from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 
 
@@ -55,3 +56,10 @@ def tendon_couplings(ir, entity):
         if not exists:
             rows.append((f"tendon_{tendon.name}", constraint))
     return rows
+
+
+def eef_solver_ir(ir):
+    """Expose Genesis's fixed-length tendon equalities to open-tree IK guards."""
+    if not ir.tendons:
+        return ir
+    return replace_ir(ir, couplings=tuple(c for _, c in tendon_couplings(ir, ir.name)))

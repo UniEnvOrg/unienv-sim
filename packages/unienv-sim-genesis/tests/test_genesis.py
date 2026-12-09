@@ -9,6 +9,7 @@ from genesis_test_helpers import box_link as _link
 from unienv_sim import (
     Asset,
     CameraSpec,
+    HostConfig,
     Intrinsics,
     ObjectSlot,
     ObjectSpec,
@@ -389,22 +390,57 @@ def test_taxels_preserve_contact_on_rows_with_inactive_parked_assets(genesis_dev
         env.close()
 
 
+@pytest.mark.parametrize(("hosted", "solver"), [
+    (False, None), (False, "portable"), (False, "native"),
+    pytest.param(True, None, marks=pytest.mark.hosting),
+    pytest.param(True, "portable", marks=pytest.mark.hosting),
+])
+def test_genesis_ik_refuses_actuated_slide_locked_by_tendon(genesis_device, hosted, solver):
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.controllers import EEFPoseController
+
+    joint = Joint("slide", "prismatic", "base", "tip", axis=(1, 0, 0), limits=JointLimits(0., .2))
+    asset = Asset(AssetIR("locked_slide", "base", tuple(_link(n, collision=False) for n in ("base", "tip")),
+                          (joint,), actuators=(Actuator("drive", "slide", "position", kp=150., kd=8.),),
+                          tendons=(Tendon("lock", (("slide", 1.),), range=(.025, .025)),)))
+    robot = RobotSpec("arm", asset, initial_joint_positions={"slide": .025})
+    world = make_world(SceneSpec(.02, robots=[robot]), physics="genesis",
+                       device="cpu" if hosted else genesis_device, physics_host=HostConfig() if hosted else None)
+    node = EEFPoseController(world, "eef", "arm", "tip", **({} if solver is None else {"solver": solver}))
+    try:
+        initialize(world)
+        assert world.hosted_physics == hosted
+        assert not world.asset_ir("arm").couplings  # The equality was authored as a tendon only.
+        # Reject at bind time rather than accepting (for example) a .125 m
+        # EEF target for an axis locked to .025 m.
+        with pytest.raises(ValueError, match="does not enforce joint couplings on controlled paths"):
+            node.after_reload()
+    finally:
+        world.close()
+
+
 def test_native_genesis_ik_receives_clipped_gripper_and_preserves_live_state(genesis_device):
     from unienv_sim import PhysicsSpec
     from unienv_sim.conformance.controllers import contract_arm
     from unienv_sim.conformance.scenes import initialize
     from unienv_sim.controllers import EEFPoseController
     from unienv_sim.state import fields as f
+    from unienv_sim.controllers.ik import PortableIK
     from unienv_sim_genesis.controllers import GenesisEEFPoseController, GenesisIK
 
     scene = SceneSpec(.02, robots=[RobotSpec("arm", Asset(contract_arm()))],
                       physics=PhysicsSpec(gravity=(0., 0., 0.)))
     world = make_world(scene, physics="genesis", device=genesis_device, num_envs=2)
-    node = EEFPoseController(world, "tip", "arm", "tcp", gripper_joints=("q6",))
+    node = EEFPoseController(world, "tip", "arm", "tcp", gripper_joints=("q6",), solver="native")
+    default = EEFPoseController(world, "tip_default", "arm", "tcp", gripper_joints=("q6",))
     try:
         initialize(world)
+        default.after_reload()
         node.after_reload()
+        assert isinstance(default.solver, PortableIK)
+        assert default.action_space.metadata["solver"] == default.solver.name
         assert isinstance(node, GenesisEEFPoseController) and isinstance(node.solver, GenesisIK)
+        assert node.action_space.metadata["solver"] == "genesis-native"
         host = world.backend.to_numpy
         before = host(world.state()["arm"][f.JOINT_POS]).copy()
         command = world.backend.asarray([[.02, 0, 0, 0, 0, 0, 1.]] * 2, device=world.device)

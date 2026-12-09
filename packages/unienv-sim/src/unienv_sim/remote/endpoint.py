@@ -323,7 +323,8 @@ class Endpoint(LeasedEndpoint):
 
             requested, _ = render_groups(spec, scene.render.backends, variants)
         if "physics" in roles:
-            obj.adopt(PhysicsPlan(spec.name, roles, spec.physics.capabilities, modes))
+            obj.adopt(PhysicsPlan(spec.name, roles, spec.physics.capabilities, modes,
+                                  eef_solver_ir=spec.physics.eef_solver_ir))
         obj.configure(replace(obj.render_plan, backend_name=spec.name, roles=roles, graphics_paths=graphics,
                               options=render_options or {}, requested_options=requested))
         self.sensor_choices = sensor_choices or {}

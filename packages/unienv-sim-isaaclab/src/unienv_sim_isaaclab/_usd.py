@@ -11,8 +11,10 @@ from unienv_sim.assets.handles import AdapterAssetHandle
 from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd_identifier
 from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
 from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
+from unienv_sim.errors import unsupported
 
 from ._drives import bound, drive_plan, native_tendon_drives, physical_speed_cap, physx_drive_damping
+from ._parity import PHYSICS_RULES
 from ._refusals import NEWTON_SPEED_CAP, refuse
 from ._tendons import author_tendons, author_tendon_drives
 from ._usd_joints import joint_axis
@@ -601,8 +603,6 @@ def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
 
 
 def _finalize_rigid(canonical_root, links, roots, fixed):
-    if len(links) != 1 and not fixed:
-        raise NotImplementedError("A welded multi-link object cannot use the single-body dynamic path")
     for p in roots:
         p.RemoveAPI(UsdPhysics.ArticulationRootAPI)
     for p in links.values():
@@ -746,11 +746,25 @@ def _author_frame_inertia(ir, links):
 
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
                   replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False):
-    collider_paths, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
     ir = handle.ir
     scene_base = ir.scene_base_joint
-    canonical_root = links[scene_base.child if scene_base else ir.root]
     articulated = any(j is not scene_base for j in ir.movable_joints)
+    fixed_rigid = fixed and scene_base is None
+    if not articulated and not fixed_rigid and len(ir.mobile_links) != 1:
+        if scene_base is None:
+            remedy = ("Author it as one rigid link (for a single loose MJCF body, add <freejoint/> to that body), "
+                      "or use ObjectSpec(fixed=True) if it should be stationary.")
+        else:
+            stationary = f"remove or weld the inner free joint {scene_base.name!r}"
+            if not fixed:
+                stationary += " and use ObjectSpec(fixed=True)"
+            remedy = f"Author the mobile subtree as one rigid link, or {stationary} if it should be stationary."
+        message = (f"{consumer}: asset {ir.name!r} at {base} has multiple welded links and cannot use the "
+                   f"single-body dynamic route. {remedy}")
+        raise unsupported(PHYSICS_RULES, "physics.isaac.dynamic_weld.unsupported", base, message,
+                          consumer=f"{consumer}:physics", role="physics")
+    collider_paths, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
+    canonical_root = links[scene_base.child if scene_base else ir.root]
     prims = list(Usd.PrimRange(root))
     if newton and (not handle.native or resolved is not None):
         _tune_newton_colliders(prims)
@@ -781,7 +795,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
         joints = _author_drives(stage, root, prims, handle, newton, overrides, consumer)
     else:
         mobile_links = {name: links[name] for name in ir.mobile_links} if scene_base else links
-        _finalize_rigid(canonical_root, mobile_links, roots, fixed and scene_base is None)
+        _finalize_rigid(canonical_root, mobile_links, roots, fixed_rigid)
         joints = {}
     mapped = tuple(_newton_restitution(prims)) if newton else ()
     _restore_plane_geometry(stage, links, handle)

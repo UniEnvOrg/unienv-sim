@@ -133,9 +133,7 @@ def test_open_drawer_policy(collection_backend, monkeypatch, record_property):
         task = OpenArticulatedJointTask(world, robot, 'drawer', joint.name, 'handle',
                                        initial=Fixed(.18), target=Fixed(.45), success_hold=2,
                                        success_terminates=False)
-        # Native IK can stall before reaching this side-on pregrasp. The
-        # portable solver uses the same canonical limits and live pose.
-        controls = robot.nodes(frame='world', observe=('tcp',), solver='portable')
+        controls = robot.nodes(frame='world', observe=('tcp',))
         with make_env(world, [*controls, pads, task], direct_return=False, render_mode=None) as env:
             candidate = _Handle((.010, 0., 0.), (-1., 0., 0.), (0., 0., -1.), .018)
             table = _table(env, drawer, gripper, candidate)

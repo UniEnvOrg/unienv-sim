@@ -986,6 +986,23 @@ def test_scaled_asset_retains_value_hash_and_empty_overrides():
     assert a == b and hash(a) == hash(b)
 
 
+@pytest.mark.parametrize("backend", ["isaaclab", "isaaclab-newton", "ovphysx"])
+def test_isaac_eef_defaults_to_portable_without_loading_simulator(backend):
+    from types import SimpleNamespace
+
+    from unienv_sim.controllers import EEFPoseController
+    from unienv_sim.controllers.ik import PortableIK
+
+    pytest.importorskip("torch")
+    from unienv_sim_isaaclab.controllers import IsaacDifferentialIK, IsaacEEFPoseController
+
+    world = SimpleNamespace(backend_name=backend, scene=SimpleNamespace(control_dt=.02))
+    args = (world, "eef", "robot", "tcp")
+    assert isinstance(EEFPoseController(*args).solver, PortableIK)
+    assert isinstance(IsaacEEFPoseController(*args).solver, PortableIK)
+    assert isinstance(EEFPoseController(*args, solver="native").solver, IsaacDifferentialIK)
+
+
 def test_native_isaac_solver_rejects_missing_gripper_command_without_loading_kit():
     from types import SimpleNamespace
 

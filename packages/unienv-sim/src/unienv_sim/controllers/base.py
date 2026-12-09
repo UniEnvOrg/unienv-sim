@@ -10,10 +10,10 @@ orientation deltas are composed on the left in ``frame``; targets outside the re
 joint-limit range are projected onto feasible joint configurations (locally minimizing pose error
 for iterative IK). The output is position targets for the arm joints in canonical order.
 
-``solver``: ``"native"`` (the backend's built-in controller, registered as an override of this node;
-the default where one exists), ``"portable"`` (a backend-independent solver, the default where there is
-none, and the choice for identical joint targets across simulators), or a ``Solver`` instance. The
-solver actually used is recorded in the action metadata.
+``solver``: ``"native"`` (the backend's built-in controller, where registered), ``"portable"``
+(the backend-independent bounded solver), or a ``Solver`` instance. The default is portable for
+Genesis, the Isaac family, and backends without a native override. The solver actually used is
+recorded in the action metadata.
 """
 
 from __future__ import annotations
@@ -65,7 +65,9 @@ class _ControllerKind(type(GenericNode)):
         if cls.__dict__.get("_override_kind") and (solver is None or isinstance(solver, str) and solver == "native"):
             _, override = cls._provider(world, impl, kwargs, automatic_fallback=False)
             if override is not cls:
-                return override(world, *args, solver="native", **kwargs)
+                if solver is None:
+                    solver = getattr(override, "_default_solver", "native")
+                return override(world, *args, solver=solver, **kwargs)
         return super().__call__(world, *args, solver=solver, impl="generic", **kwargs)
 
 
@@ -99,7 +101,7 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
                  gripper_joints: Optional[Sequence[str]] = None,
                  max_joint_speed: float | Mapping[str, float] | None = None,
                  home_joint_speed: float | None = None):
-        """``solver=None``: native where the backend has a built-in controller, otherwise portable."""
+        """``solver=None`` uses the default for the selected provider."""
         super().__init__(world, name)
         if (mode not in {"absolute", "delta"} or frame not in {"base", "world"}
                 or rotation not in {"quat_wxyz", "axis_angle"}):
@@ -145,7 +147,7 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             raise ValueError("EEF control requires scalar joints with position actuators")
         limits = position_limits(ir, controlled)
         self._ir = ir
-        self.solver.setup(ir, self.links, arm)
+        self.solver.setup(self.world._eef_solver_ir(ir), self.links, arm)
         q_space = self.world.state_space[self.entity][f.JOINT_POS]
         self._dtype = dtype = q_space.dtype
         self._body_ids = self._index([self.world.index[self.entity].body_names.index(body) for body in bodies])

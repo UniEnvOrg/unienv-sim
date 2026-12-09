@@ -40,6 +40,9 @@ class PhysicsRole:
     #: Optional pure "module:callable" mapping (base capabilities, resolved options)
     #: to the active declaration for a selectable implementation of this role.
     select_capabilities: Optional[str] = None
+    #: Optional pure "module:callable" mapping an effective asset IR to the IR
+    #: passed to EEF solvers, including when they run on a hosted world's client.
+    eef_solver_ir: str | None = None
 
 
 @dataclass(frozen=True)

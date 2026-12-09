@@ -47,6 +47,7 @@ class PhysicsPlan:
     recorded_options: Mapping[str, Any] = field(default_factory=dict)
     physics_sections: Mapping = field(default_factory=dict)
     render_sections: Mapping = field(default_factory=dict)
+    eef_solver_ir: str | None = None
 
 
 @dataclass(frozen=True)

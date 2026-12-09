@@ -9,8 +9,8 @@
   <text x="26" y="84" font-size="12" fill="#1f2328" opacity=".78">joint, gripper (normalized)</text>
   <rect x="270" y="20" width="250" height="70" rx="9" fill="#ece3f3" stroke="#2f5d8a" stroke-width="1.6"/>
   <text x="286" y="48" font-size="14" font-weight="650" fill="#1f2328">Controller node</text>
-  <text x="286" y="70" font-size="12" fill="#1f2328" opacity=".78">default: backend built-in</text>
-  <text x="286" y="84" font-size="12" fill="#1f2328" opacity=".78">fallback: PyRoki / cuRobo</text>
+  <text x="286" y="70" font-size="12" fill="#1f2328" opacity=".78">default: bounded portable IK</text>
+  <text x="286" y="84" font-size="12" fill="#1f2328" opacity=".78">PyRoki or NumPy</text>
   <rect x="580" y="20" width="200" height="70" rx="9" fill="#e3efe2" stroke="#9aa3ad"/>
   <text x="596" y="48" font-size="14" font-weight="650" fill="#1f2328">Joint targets</text>
   <text x="596" y="70" font-size="12" fill="#1f2328" opacity=".78">canonical order, SI,</text>
@@ -28,7 +28,7 @@
   <line x1="395" y1="118" x2="395" y2="94" stroke="#7a8492" stroke-width="1.4" marker-end="url(#ar2)"/>
   <line x1="600" y1="118" x2="500" y2="94" stroke="#7a8492" stroke-width="1.4" marker-end="url(#ar2)"/>
   <rect x="580" y="120" width="450" height="62" rx="9" fill="#ffffff" stroke="#9aa3ad" stroke-dasharray="4 3"/>
-  <text x="596" y="146" font-size="14" font-weight="650" fill="#1f2328">Built-in controllers (default where present)</text>
+  <text x="596" y="146" font-size="14" font-weight="650" fill="#1f2328">Built-in controllers (opt-in)</text>
   <text x="596" y="166" font-size="12" fill="#1f2328" opacity=".78">Isaac DifferentialIK, Genesis IK; held to the shared definition</text>
   </g>
 </svg>
