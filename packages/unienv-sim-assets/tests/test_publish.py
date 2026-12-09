@@ -2338,9 +2338,11 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
                                    'sdf_valid', 'sdf_missing', 'sdf_bad_hash', 'sdf_bad_sign', 'sdf_bad_distance',
                                    'sdf_bad_volume', 'sdf_no_filters', 'sdf_wrong_shape',
                                    'sdf_missing_item', 'sdf_wrong_scope', 'sdf_partial_membership',
-                                   'sdf_missing_filter_words', 'sdf_wrong_filter_word', 'sdf_missing_unlocked_shape'])
+                                   'sdf_missing_filter_words', 'sdf_wrong_filter_word', 'sdf_missing_unlocked_shape',
+                                   'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference'])
 def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkeypatch):
     sdf = fault is not None and fault.startswith('sdf_')
+    composed = fault in {'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference'}
     if sdf:
         from unienv_sim import Asset
         from unienv_sim.assets._kit_sdf import canonical_hull, triangle_hash
@@ -2357,9 +2359,33 @@ def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkey
         a = Asset.load(inputs / 'model.xml')
         g, = next(link.collisions for link in a.ir.links if link.name == 'base')
         digest = triangle_hash(*canonical_hull(a.ir, g))
-        root = project.author(xml=xml, file_extra='"mesh.obj" = "repo:mesh.obj"',
-                              attribution=f'[attribution.kit_sdf]\n"base/hull" = "{digest}"')
+        hand = 'robots/parts/eefs/test'
+        root = project.author(id=hand if composed else ID, kind='eef' if composed else 'object',
+                              xml=xml, file_extra='"mesh.obj" = "repo:mesh.obj"',
+                              attribution=f'[attribution.kit_sdf]\n"base/hull" = "{digest}"',
+                              extra='''[interface]
+role = "eef"
+frames.mount = { link = "base" }
+frames.tcp = { link = "pad" }
+''' if composed else '')
         shutil.copyfile(inputs / 'mesh.obj', root / 'mesh.obj')
+        if composed:
+            arm, robot = 'robots/parts/arms/test', 'robots/assembled/test'
+            project.author(id=arm, kind='arm', extra='''[interface]
+role = "arm"
+frames.flange = { link = "base" }
+''')
+            project.author(id=robot, kind='assembled', sources='', extra=f'''[composition]
+root = "arm"
+parts = {{ arm = "{arm}@0.1.0", hand = "{hand}@0.1.0" }}
+mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
+''')
+            project.stage(arm, hand, robot)
+            catalog = project.catalog()
+            for file in project.out.rglob(SIDECAR):
+                catalog.add(file.parent, store.read_json(file))
+            envelope = project.out / robot / '0.1.0'
+            a = Asset.load(catalog.recipe_tree(envelope / 'tree', store.read_json(envelope / SIDECAR), inputs))
     else:
         project.author()
     kit = next(row for row in project.rows if row['backend'] == 'isaaclab')
@@ -2402,31 +2428,52 @@ def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkey
             monkeypatch.setattr(_coverage_ledger, 'entries', lambda _: records)
         if fault != 'sdf_no_filters':
             checks['collision_filter.stage_declarations'] = {'passed': 1}
-        path = '/World/Env/asset/base/C0_hull'
+        prefix = 'g_' if composed else ''
+        path = f'/World/Env/asset/{prefix}base/C0_hull'
+        if fault == 'sdf_forged_alias':
+            path += '_unrelated'
         witness = dict(shape=path, triangles_sha256='0'*64 if fault == 'sdf_bad_hash' else digest, resolution=384, band=.05,
                        max_surface_residual_m=.0003, max_sampled_distance_error_m=.01 if fault == 'sdf_bad_distance' else .0005,
                        inside_median_m=.001 if fault == 'sdf_bad_sign' else -.001, outside_median_m=.001,
                        surface_samples=24, distance_samples=48, volume_samples_per_trial=16384,
                        paired_volume_error_fractions=[.001, .001, -.003, .06 if fault == 'sdf_bad_volume' else -.001])
         if fault != 'sdf_missing':
-            kit['evidence']['kit_sdf'] = {'base/hull': witness}
-            paths = {'base': path, 'pad': '/World/Env/asset/pad/C0_tip'}
+            kit['evidence']['kit_sdf'] = {f'{prefix}base/{prefix}hull': witness}
+            paths = {f'{prefix}base': path, f'{prefix}pad': f'/World/Env/asset/{prefix}pad/C0_tip'}
+            if composed:
+                from unienv_sim.assets.exporters.primitives import usd_identifier
+
+                body = next(link for link in a.ir.links if link.name == 'base')
+                paths['base'] = f'/World/Env/asset/base/C0_{usd_identifier(body.collisions[0].name)}'
+                kit['evidence']['asset_selection']['isaaclab:physics'].update(
+                    native=True, decisions=[dict(rule_id='asset.composition.verbatim')])
+                kit['evidence']['realization'] = dict(
+                    status='not_run' if fault == 'sdf_unchecked_reference' else 'passed', differences=[], native_differences=[])
+                kit['evidence']['part_selections'] = [
+                    dict(part=list(part), source_key='*', different=False, links=links)
+                    for part, links in parity._recipe_links(a, {link.name: link.name for link in a.ir.links})]
             observed = {link.name: [] for link in a.ir.links}
             filter_words = []
+            excluded = {name for pair in a.ir.collision_filter.exclude_pairs for name in pair}
             for link, name in paths.items():
                 if fault == 'sdf_missing_unlocked_shape' and link == 'pad':
                     continue
                 name += 'other' if link == 'base' and fault == 'sdf_wrong_shape' else ''
                 observed[link].append(dict(shape=name, canonical_slot=0,
-                                           type='repx_unserialized' if link == 'base' else 'box'))
-                filter_words.append(dict(link=link, shape=name, canonical_slot=0,
-                                         words=[0, 0 if link == 'base' and fault == 'sdf_wrong_filter_word' else 1, 0, 0]))
+                                           type='repx_unserialized' if link == f'{prefix}base' else 'box'))
+                if fault == 'sdf_forged_alias' and link == f'{prefix}base':
+                    observed[link][0]['original_name'] = 'C0_g_hull'
+                word = int(link in excluded and not (link == 'base' and fault == 'sdf_wrong_filter_word'))
+                filter_words.append(dict(link=link, shape=name, canonical_slot=0, words=[0, word, 0, 0]))
             repx = kit['evidence']['physx_repx'] = dict(shapes=observed, filter_words=filter_words)
             if fault == 'sdf_missing_filter_words':
                 del repx['filter_words']
-    project.stage()
-    report, = project.verify()
-    okay = fault in (None, 'sdf_valid')
+    if composed:
+        report = next(row for row in project.verify() if row['id'] == robot)
+    else:
+        project.stage()
+        report, = project.verify()
+    okay = fault in (None, 'sdf_valid', 'sdf_leaf_name')
     assert report['ok'] is okay, report['gates']['G7']
     assert report['parity']['isaaclab']['status'] == 'incomplete'
     assert report['parity']['isaaclab']['admissible'] is okay
