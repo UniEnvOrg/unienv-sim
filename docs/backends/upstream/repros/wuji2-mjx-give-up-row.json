@@ -1,9 +1,11 @@
 {
-  "id": "robots/assembled/fr3__wuji2",
-  "version": "0.1.0",
-  "digest": "sha256:9eb2a5cf99a0a437336eeb70b1138028e5bdaea5332621f485abfb2fdd385e33",
   "row": {
     "backend": "mjx",
+    "package": {
+      "id": "robots/assembled/fr3__wuji2",
+      "version": "0.1.0",
+      "digest": "sha256:9eb2a5cf99a0a437336eeb70b1138028e5bdaea5332621f485abfb2fdd385e33"
+    },
     "status": "gave_up",
     "cause": "upstream",
     "items": [],

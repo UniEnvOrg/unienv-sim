@@ -341,7 +341,11 @@ def test_g7_backend_rule(project, monkeypatch, scenario, ok):
     else:
         fail(p.rows[2])
     p.author(**kwargs)
-    p.stage()
+    envelope, = p.stage()
+    if scenario.startswith("give_up"):
+        sidecar = store.read_json(envelope / SIDECAR)
+        p.rows[2]["package"] = {key: sidecar[key] for key in ("id", "version", "digest")}
+        p.rows[2]["evidence"] = {}
     report, = p.verify()
     assert report["ok"] is ok, report["gates"]
     assert len(report["parity"]) == 7
@@ -350,6 +354,67 @@ def test_g7_backend_rule(project, monkeypatch, scenario, ok):
         assert report["parity"]["mjx"]["cause"] == "unexplained"
     if scenario == "variant_without_provenance":
         assert "without variant provenance" in report["gates"]["G7"]["detail"]
+
+
+@pytest.mark.parametrize("scenario", ["valid", "no_binding", "wrong_id", "wrong_version", "restaged",
+                                     "measured_failure", "duplicate", "claims_measurement", "missing",
+                                     "resource_budget", "worker_interrupted"])
+def test_g7_authored_give_up_is_bound_and_does_not_hide_loaded_rows(project, scenario):
+    p = project
+    triage = '''[parity.triage.mjx]
+status = "gave_up"
+give_up.reason = {kind = "upstream", detail = "No supported hull fit", reference = "local-repro.py"}
+give_up.attempts = [{remedy = "hull fit", variant = "mjx", params = {}, result = "out of budget", evidence = {peak_rss_bytes = 23000000000}}]
+'''
+    p.author(extra=triage)
+    envelope, = p.stage()
+    sidecar = store.read_json(envelope / SIDECAR)
+    package = {key: sidecar[key] for key in ("id", "version", "digest")}
+    admin = {"backend": "mjx", "status": "gave_up", "cause": "upstream", "evidence": {}, "items": [], "package": package}
+    index = next(i for i, row in enumerate(p.rows) if row["backend"] == "mjx")
+    if scenario in {"measured_failure", "duplicate"}:
+        fail(p.rows[index], "asset_defect")
+        if scenario == "duplicate":
+            p.rows.insert(index, admin)  # A failure must not be masked even when the administrative row comes first.
+    elif scenario in {"resource_budget", "worker_interrupted"}:
+        p.rows[index].update(status="incomplete", cause=scenario)
+    elif scenario == "missing":
+        del p.rows[index]
+    else:
+        p.rows[index] = admin
+        if scenario == "no_binding":
+            del admin["package"]
+        elif scenario == "wrong_id":
+            package["id"] = "objects/ycb/other"
+        elif scenario == "wrong_version":
+            package["version"] = "0.2.0"
+        elif scenario == "restaged":
+            p.author(xml=XML.replace('size=".02 .02 .02"', 'size=".03 .02 .02"'), extra=triage)
+            envelope, = p.stage(out=p.base / "restaged")
+            assert store.read_json(envelope / SIDECAR)["digest"] != package["digest"]
+        elif scenario == "claims_measurement":
+            fail(admin, "asset_defect")
+            admin.update(status="gave_up", cause="upstream")
+
+    report, = p.verify(envelope)
+    assert report["ok"] is (scenario == "valid"), report["gates"]
+    detail = report["gates"]["G7"].get("detail", "")
+    if scenario == "missing":
+        assert "mjx" not in report["parity"] and "Missing loaded parity rows for mjx" in detail
+        return
+    row = report["parity"]["mjx"]
+    assert row["admissible"] is (scenario == "valid")
+    if scenario in {"measured_failure", "duplicate"}:
+        assert (row["status"], row["cause"], row["give_up"]) == ("failed", "asset_defect", None)
+    elif scenario in {"resource_budget", "worker_interrupted"}:
+        assert (row["status"], row["cause"]) == ("incomplete", scenario)
+    elif scenario in {"no_binding", "wrong_id", "wrong_version", "restaged"}:
+        assert "must match the staged package id, version and digest" in detail
+    elif scenario == "claims_measurement":
+        assert "must not contain loaded measurements" in detail
+    else:
+        assert row["status"] == "gave_up" and row["evidence"]["package"] == package
+        assert row["give_up"]["attempts"][0]["evidence"]["peak_rss_bytes"] == 23000000000
 
 
 def test_external_never_archived(project, monkeypatch):

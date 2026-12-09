@@ -235,8 +235,11 @@ result. A refusal can supply a `reference` for an upstream finding or
 cause and supporting reference. A reference does not clear other findings, and
 infrastructure failures stay incomplete. All seven runner rows must be
 present; for non-rigid assets, a recorded `not_run` or unexplained secondary
-row needs the runner's reason. A time-boxed failure can use
-`status = "gave_up"` and `give_up = {reason = {...}, attempts = [...], hours = ...}`.
+row needs the runner's reason. After time-boxed attempts, a backend with no
+measurement can use an explicit administrative `status: "gave_up"` row with
+`package: {id, version, digest}` matching the staged package. It must not
+contain loaded checks or replace any measured row. Supply the `give_up`
+record in the row or in the package's `[parity.triage.<backend>]` table.
 The reason records `kind` (`upstream` or `unknown`), `detail`, and the upstream
 `reference` if applicable. Each attempt records `remedy`, `variant`, `params`,
 `result`, and `evidence`. At least one real loaded pass is always required for

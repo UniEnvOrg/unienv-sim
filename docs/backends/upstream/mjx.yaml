@@ -104,7 +104,7 @@
     [the guarded measurements](upstream/repros/mjx-mesh-pair-compile.md).
   checked_with: {mujoco-mjx: '4.1.0', jax: '0.12.1'}
   recheck_when: Upstream improves articulated collision compilation time or groups narrowphase across different mesh IDs.
-  probe: docs/backends/upstream/repros/mjx-mesh-pair-compile.py
+  probe: null
 - feature: sensor.jax_contact_fields
   rung: exact
   fallback: Keep JAX-specific contact enumeration and derived Data field access in the MJX compatibility module.

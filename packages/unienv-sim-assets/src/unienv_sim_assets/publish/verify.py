@@ -364,7 +364,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
 
                         def evaluate(payload):
                             return parity.evaluate(payload, spec, asset, physics_class, selected=backends,
-                                                   locked=inventory.external,
+                                                   digest=sidecar["digest"], locked=inventory.external,
                                                    resolve_part=resolve_part if spec.composition is not None else None)
 
                         def loaded_gate():

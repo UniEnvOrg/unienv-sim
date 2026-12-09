@@ -552,14 +552,18 @@ def _part_geometry_items(items, links, asset):
     return True
 
 
-def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=None, resolve_part=None):
-    """Normalize actual core rows; an absent row is not a backend outcome."""
+def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, locked=None, resolve_part=None):
+    """Normalize measured and explicitly bound administrative rows."""
     variants, errors = _variant_findings(spec.variants, asset, locked or {})
+    package = {"id": spec.id, "version": str(spec.version), "digest": digest}
     reports = {}
     for report in payload.get("reports", []):
         name = report["backend"]
         if name not in selected or name in reports:
             errors.append(f"Unexpected or repeated backend row {name}")
+            # Reject the duplicate, but don't let the administrative row hide the measurement.
+            if name in reports and reports[name].get("status") == "gave_up" and report.get("status") != "gave_up":
+                reports[name] = report
             continue
         reports[name] = report
     missing = set(BACKENDS) - reports.keys()
@@ -586,7 +590,7 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
         causes = {item.get("cause") for item in items}
         cause = report.get("cause") or (next(iter(causes)) if len(causes) == 1 else None)
         authored = triage.get(backend, {})
-        give_up = report.get("give_up") or authored.get("give_up")
+        give_up = None
         reason = report.get("reason") or report.get("detail") or evidence.get("reason")
         if reason:
             evidence["reason"] = reason
@@ -596,7 +600,7 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
             evidence["items"] = raw_items
         if report.get("evidence") and not isinstance(report["evidence"], dict):
             evidence["reported"] = report["evidence"]
-        realization = report.get("realization") or evidence.get("realization")
+        realization = reported_realization = report.get("realization") or evidence.get("realization")
         if spec.composition is not None:
             realization = realization or {"status": "not_run", "reason": "runner recorded no native check_realization"}
             evidence["realization"] = realization
@@ -699,8 +703,18 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
             admissible = ((status != "passed_with_approximation" or bool(evidence))
                           and (not items or status == "passed_with_approximation" and witnessed and _geometry_only_items(items)
                                and cause != "asset_defect" and "asset_defect" not in causes))
-        elif raw in {"failed", "refused", "gave_up", "unexplained"} and (raw == "gave_up" or authored.get("status") == "gave_up"):
-            status, admissible = "gave_up", _give_up(give_up)
+        elif raw == "gave_up":
+            admissible = False
+            if report.get("package") != package:
+                errors.append(f"{backend}: gave_up row must match the staged package id, version and digest")
+            elif (raw_items or report.get("checks") or key is not None or measured or selections
+                  or part_selections is not None or reported_realization):
+                errors.append(f"{backend}: administrative gave_up row must not contain loaded measurements")
+            else:
+                give_up = report.get("give_up") or authored.get("give_up")
+                admissible = _give_up(give_up)
+                if admissible:
+                    evidence["package"] = package
         else:
             admissible, cause = _nonpass(status, cause, items, evidence, report, authored)
         if admissible and key in variants and (status in PASS or realization_route and status == "incomplete"):
