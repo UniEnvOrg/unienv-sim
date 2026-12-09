@@ -116,6 +116,32 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
     return {**result, "compatibility_required": result["required"], "required": required, "previous": ref, "declared": declared}
 
 
+def _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, backends):
+    @cache
+    def resolve_part(path):
+        if not path:
+            raise ValueError("Runner part path is empty")
+        refs, part = inventory.parts, asset
+        for slot in path:
+            ref = refs[slot]
+            part = part.composition.parts[slot]
+            root, metadata = catalog.locate(ref, work)
+            refs = metadata["parts"]
+        # Provenance comes from the pinned part, not the raw runner report.
+        declarations = _variants(store.read_json(root / "package.json").get("variants", {}),
+                                 store.read_json(root / "manifest.json")["sources"],
+                                 assembled=part.composition is not None)
+        findings, errors = parity._variant_findings(declarations, part, store.Inventory.read(metadata).external)
+        return ref, part.manifest.sources, declarations, findings, errors
+
+    def evaluate(payload):
+        return parity.evaluate(payload, spec, asset, checks.physics_class(asset), selected=backends,
+                               digest=sidecar["digest"], locked=inventory.external,
+                               resolve_part=resolve_part if spec.composition is not None else None)
+
+    return evaluate
+
+
 def _dispositions(envelopes, rows, backends):
     if rows and set(backends) != set(parity.BACKENDS):
         raise ValueError("--disposition-row requires verify --backends all")
@@ -378,27 +404,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                           all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10"))):
                         portable = reports / "portable.json"
                         loaded = envelope / LOADED_REPORT
-                        @cache
-                        def resolve_part(path):
-                            if not path:
-                                raise ValueError("Runner part path is empty")
-                            refs, part = inventory.parts, asset
-                            for slot in path:
-                                ref = refs[slot]
-                                part = part.composition.parts[slot]
-                                root, metadata = catalog.locate(ref, work)
-                                refs = metadata["parts"]
-                            # Use provenance from package.json, which is part of the pinned digest.
-                            declarations = _variants(store.read_json(root / "package.json").get("variants", {}),
-                                                     store.read_json(root / "manifest.json")["sources"],
-                                                     assembled=part.composition is not None)
-                            findings, errors = parity._variant_findings(declarations, part, store.Inventory.read(metadata).external)
-                            return ref, part.manifest.sources, declarations, findings, errors
-
-                        def evaluate(payload):
-                            return parity.evaluate(payload, spec, asset, physics_class, selected=backends,
-                                                   digest=sidecar["digest"], locked=inventory.external,
-                                                   resolve_part=resolve_part if spec.composition is not None else None)
+                        evaluate = _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, backends)
 
                         def loaded_gate():
                             nonlocal rows, g7_run, reused_from, loaded_record
@@ -436,6 +442,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 if rows[backend]["status"] != "gave_up" or not rows[backend]["admissible"]:
                                     raise ValueError(f"{backend}: explicit gave_up disposition is not admissible")
                             if any(row["status"] == "gave_up" for row in rows.values()):
+                                raw = parity.validate_disposition_matrix(payload)
+                                parity.require_measured_pass(raw, rows)
                                 loaded_record = _g7_reuse.loaded_record(loaded, payload)
                                 if loaded_record is None:
                                     raise ValueError("Cannot bind the raw gave_up report to the staged envelope")

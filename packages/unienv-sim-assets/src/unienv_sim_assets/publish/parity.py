@@ -202,12 +202,14 @@ def _give_up(value):
     if not isinstance(value, dict):
         return False
     reason, attempts = value.get("reason"), value.get("attempts")
-    return (isinstance(reason, dict) and reason.get("kind") in {"upstream", "unknown"}
+    return (isinstance(reason, dict) and reason.get("kind") in ("upstream", "unknown")
             and _described(reason.get("detail"))
             and (reason["kind"] != "upstream" or _described(reason.get("reference")))
             and isinstance(attempts, list) and bool(attempts)
-            and all(isinstance(attempt, dict) and {"remedy", "variant", "params", "result", "evidence"} <= attempt.keys()
-                    and _described(attempt["remedy"]) and _described(attempt["result"]) and bool(attempt["evidence"])
+            and all(isinstance(attempt, dict) and _described(attempt.get("remedy"))
+                    and _described(attempt.get("variant")) and _described(attempt.get("result"))
+                    and isinstance(attempt.get("params"), dict)
+                    and isinstance(attempt.get("evidence"), dict) and bool(attempt["evidence"])
                     for attempt in attempts))
 
 
@@ -230,7 +232,44 @@ def validate_disposition(row, package, *, authored=None):
     give_up = row.get("give_up") if "give_up" in row else (authored or {}).get("give_up")
     if not _give_up(give_up):
         raise ValueError("gave_up requires a reason and evidenced attempts")
+    if any(attempt.get("backend") not in BACKENDS or attempt["backend"] != row["backend"]
+           for attempt in give_up["attempts"]):
+        raise ValueError("Every gave_up attempt must name the same stock backend as the row")
     return give_up
+
+
+def validate_disposition_matrix(payload):
+    """Require raw native observations beside administrative rows, before G7 policy."""
+    raw = {}
+    for row in payload["reports"]:
+        backend = row["backend"]
+        if backend not in BACKENDS or backend in raw:
+            raise ValueError(f"Unexpected or repeated backend row {backend} in raw parity")
+        raw[backend] = row
+    if raw.keys() != set(BACKENDS):
+        raise ValueError("Raw loaded parity must contain exactly one row per backend")
+
+    def measured(counts):
+        return isinstance(counts, dict) and any(type(count) is int and count > 0 for count in counts.values())
+
+    for backend, row in raw.items():
+        if row.get("status") == "gave_up":
+            continue
+        checks = row.get("checks", {})
+        build = checks.get("native_build") if isinstance(checks, dict) else None
+        if (build != {"passed": 1} or type(build["passed"]) is not int
+                or not any(name != "native_build" and measured(counts) for name, counts in checks.items())
+                or not isinstance(row.get("items"), list) or not isinstance(row.get("evidence"), dict)):
+            raise ValueError(f"{backend}: expected a native measured row alongside gave_up")
+    if not any(row.get("status") in PASS for row in raw.values()):
+        raise ValueError("No measured backend passed raw loaded parity")
+    return raw
+
+
+def require_measured_pass(raw, normalized):
+    if not any(row["admissible"] and row["status"] in PASS and raw[backend]["status"] in PASS
+               for backend, row in normalized.items()):
+        raise ValueError("No measured backend passed both raw and normalized loaded parity")
 
 
 def _collider_pairs(ir):

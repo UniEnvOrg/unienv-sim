@@ -22,7 +22,7 @@
       "attempts": [
         {
           "remedy": "Reproduce the original stock rest-state audit with compile logging",
-          "variant": "mjx-jax / canonical assembly",
+          "variant": "mjx-jax: canonical assembly",
           "params": {
             "code": "920b738d",
             "device": "cuda",
@@ -33,12 +33,13 @@
             "elapsed_s": 861.482,
             "peak_rss_bytes": 23544709120,
             "phase": "XLA compile: position_rows",
-            "reference": "wuji2-mjx-advance-log.json"
-          }
+            "reference": "wuji2-mjx-audit-trial-logs.json"
+          },
+          "backend": "mjx"
         },
         {
           "remedy": "Remove the fused JIT around the rest-state audit",
-          "variant": "mjx-jax / eager audit",
+          "variant": "mjx-jax: eager audit",
           "params": {
             "code": "10d98a5a",
             "device": "cuda",
@@ -48,12 +49,13 @@
           "evidence": {
             "elapsed_s": 2200.216,
             "peak_rss_bytes": 5960982528,
-            "reference": "wuji2-mjx-advance-log.json"
-          }
+            "reference": "wuji2-mjx-audit-trial-logs.json"
+          },
+          "backend": "mjx"
         },
         {
           "remedy": "JIT bounded collision blocks in the rest-state audit without pruning contacts",
-          "variant": "mjx-jax / bounded audit",
+          "variant": "mjx-jax: bounded audit",
           "params": {
             "code": "5c67005e",
             "device": "cuda",
@@ -65,12 +67,13 @@
             "elapsed_s": 1700.26,
             "peak_rss_bytes": 18069393408,
             "phase": "XLA compile: _advance",
-            "reference": "wuji2-mjx-advance-log.json"
-          }
+            "reference": "wuji2-mjx-audit-trial-logs.json"
+          },
+          "backend": "mjx"
         },
         {
           "remedy": "Retry stock MJX with the merged bounded audit and the full worker deadline",
-          "variant": "mjx-jax / canonical assembly",
+          "variant": "mjx-jax: canonical assembly",
           "params": {
             "code": "b7191daaa6fcae44d7cdf64060104d678bb1877b",
             "device": "cuda",
@@ -85,7 +88,8 @@
             "peak_vram_bytes": 1409286144,
             "phase": "XLA compile: _advance",
             "reference": "wuji2-mjx-advance-log.json"
-          }
+          },
+          "backend": "mjx"
         }
       ]
     }

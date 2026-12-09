@@ -34,6 +34,7 @@ class Project:
         self.target = base / "published"
         self.uri = f"dir://{self.target}"
         self.rows = [{"backend": b, "status": "passed", "items": [],
+                      "checks": {"native_build": {"passed": 1}, "joints": {"passed": 1}},
                       "evidence": {"asset_selection": {f"{b}:physics": {"source_key": "*"}}}} for b in parity.BACKENDS]
 
     def run(self, tree, output, *, backends=(), host_env=()):
@@ -548,8 +549,8 @@ def test_g7_backend_rule(project, monkeypatch, scenario, ok):
             fail(row)
     elif scenario.startswith("give_up"):
         p.rows[2].update(status="gave_up", give_up={"reason": {"kind": "unknown", "detail": "no viable hull"},
-                            "attempts": [] if scenario.endswith("without_attempts") else [{"remedy": "convex hull",
-                            "variant": "mjx", "params": {}, "result": "did not fit", "evidence": "test/42"}], "hours": 1.5})
+                            "attempts": [] if scenario.endswith("without_attempts") else [{"remedy": "convex hull", "backend": "mjx",
+                            "variant": "mjx", "params": {}, "result": "did not fit", "evidence": {"reference": "test/42"}}], "hours": 1.5})
     elif scenario == "timeout":
         fail(p.rows[2], "worker_timeout")
     elif scenario == "legacy_rule":
@@ -602,6 +603,7 @@ reference = "issue.md"
         sidecar = store.read_json(envelope / SIDECAR)
         p.rows[2]["package"] = {key: sidecar[key] for key in ("id", "version", "digest")}
         p.rows[2]["evidence"] = {}
+        p.rows[2].pop("checks", None)
     report, = p.verify()
     assert report["ok"] is ok, report["gates"]
     invalid = {"item_duplicate": "duplicate parity triage item", "item_no_reference": "requires an upstream reference"}
@@ -632,7 +634,7 @@ def test_g7_authored_give_up_is_bound_and_does_not_hide_loaded_rows(project, sce
     triage = '''[parity.triage.mjx]
 status = "gave_up"
 give_up.reason = {kind = "upstream", detail = "No supported hull fit", reference = "local-repro.py"}
-give_up.attempts = [{remedy = "hull fit", variant = "mjx", params = {}, result = "out of budget", evidence = {peak_rss_bytes = 23000000000}}]
+give_up.attempts = [{remedy = "hull fit", backend = "mjx", variant = "mjx", params = {}, result = "out of budget", evidence = {peak_rss_bytes = 23000000000}}]
 '''
     p.author(extra=triage)
     envelope, = p.stage()
@@ -692,13 +694,19 @@ def _disposition(envelope):
             "evidence": {"kind": "authored_disposition", "native_measurement": False},
             "give_up": {"reason": {"kind": "upstream", "detail": "Cold compile crossed the RSS guard",
                                     "reference": "repro.md"},
-                        "attempts": [{"remedy": "Bound the audit compile", "variant": "mjx", "params": {},
+                        "attempts": [{"remedy": "Bound the audit compile", "backend": "mjx", "variant": "JAX, bounded audit", "params": {},
                                       "result": "Step compile still exceeded the guard",
                                       "evidence": {"peak_rss_bytes": 23613886464}}]}}
 
 
 @pytest.mark.parametrize("scenario, error", [("valid", None), ("wrong_digest", "must match the staged package"),
                                              ("passed", "Expected one gave_up row"),
+                                             ("wrong_backend", "same stock backend"),
+                                             ("mixed_attempts", "same stock backend"),
+                                             ("noncanonical_backend", "same stock backend"),
+                                             ("variant", "requires a reason and evidenced attempts"),
+                                             ("params", "requires a reason and evidenced attempts"),
+                                             ("evidence", "requires a reason and evidenced attempts"),
                                              ("measured", "must not contain loaded measurements"),
                                              ("duplicate", "Repeated disposition")])
 def test_cli_disposition_row(project, monkeypatch, capsys, scenario, error):
@@ -710,6 +718,13 @@ def test_cli_disposition_row(project, monkeypatch, capsys, scenario, error):
         admin["package"]["digest"] = "sha256:" + "0" * 64
     elif scenario == "passed":
         admin["status"] = "passed"
+    elif scenario == "wrong_backend":
+        admin["backend"] = "mujoco"
+    elif scenario in {"mixed_attempts", "noncanonical_backend"}:
+        attempts = admin["give_up"]["attempts"]
+        attempts.append({**attempts[0], "backend": "mujoco" if scenario == "mixed_attempts" else "mjx-jax"})
+    elif scenario in {"variant", "params", "evidence"}:
+        admin["give_up"]["attempts"][0][scenario] = True if scenario == "evidence" else None
     elif scenario == "measured":
         admin["evidence"]["native_measurement"] = True
     calls = []
@@ -742,8 +757,14 @@ def test_cli_disposition_row(project, monkeypatch, capsys, scenario, error):
 
 
 @pytest.mark.parametrize("tamper, error", [("digest", "must match the staged package"),
-                                          ("status", "backends disagree"),
-                                          ("duplicate", "Repeated gave_up backend"),
+                                          ("status", "expected a native measured row"),
+                                          ("duplicate", "repeated backend row"),
+                                          ("no_measured_rows", "exactly one row per backend"),
+                                          ("unmeasured", "expected a native measured row"),
+                                          ("no_raw_pass", "No measured backend passed raw"),
+                                          ("tracking", "Raw and normalized parity rows disagree"),
+                                          ("reason", "Raw and normalized parity rows disagree"),
+                                          ("measured_drift", "Raw and normalized parity rows disagree"),
                                           ("attempts", "requires a reason and evidenced attempts"),
                                           ("rehash_absent", "changed since verification")])
 def test_publish_revalidates_raw_disposition(project, tamper, error):
@@ -761,6 +782,20 @@ def test_publish_revalidates_raw_disposition(project, tamper, error):
         payload["reports"].append({"backend": "mjx", "status": "failed"})
     elif tamper == "attempts":
         admin["give_up"]["attempts"] = []
+    elif tamper == "no_measured_rows":
+        payload["reports"] = [admin]
+    elif tamper == "unmeasured":
+        next(row for row in payload["reports"] if row is not admin).pop("checks")
+    elif tamper == "no_raw_pass":
+        for row in payload["reports"]:
+            if row is not admin:
+                row["status"] = "incomplete"
+    elif tamper == "tracking":
+        admin["tracking"] = "changed-repro.md"
+    elif tamper == "reason":
+        admin["evidence"]["reason"] = "changed explanation"
+    elif tamper == "measured_drift":
+        next(row for row in payload["reports"] if row is not admin)["evidence"]["clock"] = 0.02
     else:
         admin["package"]["digest"] = "sha256:" + "0" * 64
     write(path, payload)
@@ -937,7 +972,8 @@ def test_pack_split_2_gib_without_allocating_2_gib(toolchain_paths):
     assert names == ["1.png", "2.png", "3.png"]
 
 
-def test_composition_pins_same_release_and_reuses_published_parts(project):
+@pytest.mark.parametrize("disposed", [False, True])
+def test_composition_pins_same_release_and_reuses_published_parts(project, disposed):
     p = project
     arm = "robots/parts/arms/test"
     robot = "robots/assembled/test"
@@ -955,7 +991,8 @@ mounts = []
     _, recipe_path = p.stage(robot, arm)
     manifest = store.read_json(recipe_path / "tree/composition.json")
     assert manifest["parts"]["arm"].startswith(f"hf://{REPOS['public']}/{arm}@0.1.0#sha256:")
-    assert all(r["ok"] for r in p.verify())
+    assert all(r["ok"] for r in p.verify(disposition_rows=[_disposition(recipe_path)] if disposed else []))
+    assert p.publish(dry_run=True)["packages"]
     with pytest.raises(FileNotFoundError, match="Part must be published"):
         p.publish(recipe_path)
     p.publish()

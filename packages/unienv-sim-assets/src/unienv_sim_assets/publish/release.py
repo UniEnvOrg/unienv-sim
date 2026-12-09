@@ -1,5 +1,6 @@
 """Publish a verified release or mark an immutable version yanked."""
 from copy import deepcopy
+from dataclasses import replace
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
@@ -10,12 +11,12 @@ from ..layout import LAYOUT_METADATA, check_layout_documents, check_layout_paylo
 from ..licenses import LicensePolicyError
 from ..ref import Version, parse_ref
 from ..resolver import _exact, _repo
+from ..spec import package_json, read_spec
+from . import checks, frame, parity
 from .checks import privacy, version_transition
-from ..spec import read_spec
-from . import frame, parity
 from .common import FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
 from .pack import record
-from .verify import GATES
+from .verify import GATES, _loaded_evaluator
 
 
 def _now():
@@ -51,31 +52,33 @@ def _read_bound_json(path, expected, error):
     return store.parse_json(payload)
 
 
-def _check_dispositions(envelope, sidecar, inputs):
-    admitted = {backend: row for backend, row in sidecar["parity"].items() if row.get("status") == "gave_up"}
+def _check_dispositions(envelope, sidecar, inputs, inventory, catalog):
+    admitted = {backend for backend, row in sidecar["parity"].items() if row.get("status") == "gave_up"}
     if not admitted and LOADED_REPORT not in inputs:
         return
     if LOADED_REPORT not in inputs:
         raise ValueError("Missing bound raw gave_up evidence; rerun verify")
     payload = _read_bound_json(envelope / LOADED_REPORT, inputs[LOADED_REPORT], "Raw gave_up report changed")
-    raw_rows = payload["reports"]
-    if {row["backend"] for row in raw_rows if row.get("status") == "gave_up"} != admitted.keys():
+    raw = parity.validate_disposition_matrix(payload)
+    if {backend for backend, row in raw.items() if row.get("status") == "gave_up"} != admitted:
         raise ValueError("Raw and normalized gave_up backends disagree")
-    package = {key: sidecar[key] for key in ("id", "version", "digest")}
-    triage = read_spec(envelope / "package.toml").parity.get("triage", {})
-    for backend, normalized in admitted.items():
-        matching = [row for row in raw_rows if row["backend"] == backend]
-        if len(matching) != 1:
-            raise ValueError(f"Repeated gave_up backend in raw parity: {backend}")
-        raw, = matching
-        give_up = parity.validate_disposition(raw, package, authored=triage.get(backend))
-        if (normalized.get("admissible") is not True or normalized.get("variant") is not None
-                or normalized.get("rung") != "loaded" or normalized.get("evidence", {}).get("package") != package
-                or normalized.get("give_up") != parity._sanitize(give_up)
-                or normalized.get("cause") != parity._sanitize(raw.get("cause") or "unexplained")):
-            raise ValueError(f"Raw and normalized gave_up evidence disagree: {backend}")
-    if not any(row.get("status") in parity.PASS and row.get("admissible") is True for row in sidecar["parity"].values()):
-        raise ValueError("A gave_up row cannot replace all loaded passes")
+    spec = read_spec(envelope / "package.toml")
+    tree = envelope / "tree"
+    if (tree / "package.json").read_bytes() != package_json(replace(spec, licenses=checks.labels(spec, inventory.hashes))):
+        raise ValueError("package.toml and digested package.json disagree")
+    with TemporaryDirectory(prefix="unienv-publish-g7-") as tmp:
+        work = Path(tmp)
+        recipe = catalog.recipe_tree(tree, sidecar, work)
+        asset = checks.canonical(recipe, spec.kind, inventory.hashes)
+        if checks.physics_class(asset) != sidecar["physics_class"]:
+            raise ValueError("Verification is not bound to the canonical physics class")
+        evaluate = _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, parity.BACKENDS)
+        rows, errors = evaluate(payload)
+    if errors:
+        raise ValueError("; ".join(errors))
+    if rows != sidecar["parity"]:
+        raise ValueError("Raw and normalized parity rows disagree")
+    parity.require_measured_pass(raw, rows)
 
 
 def _verified(envelope, tier, parent):
@@ -116,7 +119,6 @@ def _verified(envelope, tier, parent):
     inventory = store.Inventory.read(sidecar)
     layout = sidecar["kind"] == "layout"
     _check_inputs(envelope, report["inputs"], inventory, layout=layout)
-    _check_dispositions(envelope, sidecar, report["inputs"])
     if layout:
         # A passing report from an older verifier did not enforce this policy.
         tree = envelope / "tree"
@@ -178,6 +180,10 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     for sidecar in sidecars:
         for value in sidecar["parts"].values():
             catalog.select(value)
+    # Complete the catalog before revalidating raw G7: a recipe can reference
+    # another envelope in this release regardless of staging traversal order.
+    for envelope, (sidecar, report, inventory) in verified.items():
+        _check_dispositions(envelope, sidecar, report["inputs"], inventory, catalog)
     description = {"repo": REPOS[tier], "release": tag, "parent": snapshot.parent,
                    "paths": [*sorted(changes), "index.json"],
                    "packages": [{**s, **attestations.get((s["id"], s["version"]), {})} for s in sidecars]}

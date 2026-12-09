@@ -17,8 +17,10 @@ package, its geometry, the solver, or parity tolerances.
 | Bounded rest-state audit (`5c67005e`) | 18.069 GB | 1700.260 s | Audit finished; time box in XLA `jit(_advance)` |
 | Merged bounded audit, stock 3600 s deadline (`b7191daa`) | 23.614 GB | 1829.817 s | RSS guard in XLA `jit(_advance)`, before the first native step |
 
-The merged audit uses independent blocks of at most eight mesh pairs. It
-completed without pruning contacts or changing dynamics. In the final run
+The [earlier audit-trial logs](wuji2-mjx-audit-trial-logs.json) are separate
+from the final merged run. The merged audit uses independent blocks of at
+most eight mesh pairs. It completed without pruning contacts or changing
+dynamics. In the final run,
 `_advance` tracing took 156.322 s and peaked at 11.884 GB; MLIR lowering took
 29.233 s and peaked at 12.715 GB. XLA compile rose from about 13.0 GB to
 23.614 GB. The stop was a sampled crossing of the **23.5 GB guard**, not an
