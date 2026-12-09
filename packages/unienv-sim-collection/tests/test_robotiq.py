@@ -135,6 +135,9 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
     frames = {f.name: compose(poses[f.link], f.origin) for f in robot.frames}
     np.testing.assert_allclose(frames["g_mount_face"].position, frames["flange"].position, atol=1e-9)
     np.testing.assert_allclose(matrix(frames["g_mount_face"])[:3, 2], matrix(frames["flange"])[:3, 2], atol=1e-9)
+    # DROID clocking: the opening axis (base_mount +X) lies along fr3_link7 +/-Y.
+    opening = matrix(poses["fr3_link7"])[:3, :3].T @ matrix(poses["g_base_mount"])[:3, 0]
+    np.testing.assert_allclose(np.abs(opening), [0., 1., 0.], atol=1e-9)
     drive, = hand.ir.actuators
     assert (drive.joint, drive.kp, drive.kd, drive.effort_limit) == ("left_driver_joint", 100., 10., 5.)
     assert drive.tendon == "split"
