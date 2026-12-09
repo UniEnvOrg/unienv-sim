@@ -1,5 +1,6 @@
 """Adapter for the core asset parity CLI's JSON report, and the G7 policy."""
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -704,6 +705,10 @@ def _kit_sdf_part_paths(asset):
     return owners, colliders
 
 
+def _kit_reference_path(path):
+    return isinstance(path, str) and re.match(r"^/World/envs/env_0/Entity0/Asset/Mount\d+/Source\d+/", path)
+
+
 def _kit_sdf_repx_inventory(ir, repx, part_paths=None):
     """Join the full native shape inventory to the opaque RepX filter words."""
     from unienv_sim.assets.exporters.primitives import usd_identifier
@@ -714,6 +719,8 @@ def _kit_sdf_repx_inventory(ir, repx, part_paths=None):
         required = {owners[link.name] for link in ir.links if link.collisions}
         if not isinstance(observed, list) or len(observed) != len(set(observed)) or not required <= set(observed):
             return {}
+    elif any(_kit_reference_path(path) for path in repx.get('observed_owners', ())):
+        return {}  # Native references cannot use the flattened basename check.
 
     shapes = repx["shapes"]
     if shapes.keys() != {link.name for link in ir.links}:
@@ -737,7 +744,7 @@ def _kit_sdf_repx_inventory(ir, repx, part_paths=None):
             if part_paths is not None:
                 if path != collider_paths.get((link.name, geom.name)):
                     return {}
-            elif basename != canonical:
+            elif basename != canonical or _kit_reference_path(path):
                 return {}
             by_path[path] = link.name, slot
             by_slot[link.name, slot] = shape
@@ -782,7 +789,12 @@ def _kit_sdf_evidence(backend, asset, evidence, checks):
         # Leaf basenames only occur when the checked native stage references
         # the pinned parts verbatim. Supplied or flattened USD stays strict.
         part_paths = None
-        if any(item.get("rule_id") == "asset.composition.verbatim" for item in selection.get("decisions", ())):
+        marker = any(item.get("rule_id") == "asset.composition.verbatim" for item in selection.get("decisions", ()))
+        reported_reference = (asset.composition is not None and selection.get("native") is True
+                              and selection.get("source_key") == "*" and selection.get("path") is None)
+        if reported_reference and not marker:
+            return False
+        if marker:
             from unienv_sim.assets.convert import AssetError
 
             try:

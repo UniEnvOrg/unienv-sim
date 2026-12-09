@@ -2340,11 +2340,13 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
                                    'sdf_missing_item', 'sdf_wrong_scope', 'sdf_partial_membership',
                                    'sdf_missing_filter_words', 'sdf_wrong_filter_word', 'sdf_missing_unlocked_shape',
                                    'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
-                                   'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route'])
+                                   'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route',
+                                   'sdf_no_reference_marker', 'sdf_reference_as_flattened'])
 def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkeypatch):
     sdf = fault is not None and fault.startswith('sdf_')
-    composed = fault in {'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
-                         'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route'}
+    removed_marker = fault in {'sdf_no_reference_marker', 'sdf_reference_as_flattened'}
+    composed = removed_marker or fault in {'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
+                                           'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route'}
     if sdf:
         from unienv_sim import Asset
         from unienv_sim.assets._kit_sdf import canonical_hull, triangle_hash
@@ -2438,11 +2440,12 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
             owners = {name: f'{base_path}/Mount{part}/Source{part}/Asset/Part{part}_L{i}_{leaf}'
                       for name, part, i, leaf in [('base', 0, 1, 'base'), ('g_base', 1, 1, 'base'), ('g_pad', 1, 2, 'pad')]}
             arm_geom = next(link.collisions[0] for link in a.ir.links if link.name == 'base')
-            path = owners['base' if fault == 'sdf_wrong_owner' else 'g_base'] + '/C0_hull'
+            path = owners['base' if fault == 'sdf_wrong_owner' else 'g_base'] + ('/C0_g_hull' if removed_marker else '/C0_hull')
             if fault == 'sdf_forged_alias':
                 path += '_unrelated'
+            pad = owners['base' if fault == 'sdf_wrong_unlocked_owner' or removed_marker else 'g_pad']
             paths = {'base': f"{owners['base']}/C0_{usd_identifier(arm_geom.name)}", 'g_base': path,
-                     'g_pad': owners['base' if fault == 'sdf_wrong_unlocked_owner' else 'g_pad'] + '/C0_tip'}
+                     'g_pad': pad + ('/C0_g_tip' if removed_marker else '/C0_tip')}
         else:
             path = '/World/Env/asset/base/C0_hull'
             paths = {'base': path, 'pad': '/World/Env/asset/pad/C0_tip'}
@@ -2455,7 +2458,8 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
             kit['evidence']['kit_sdf'] = {f'{prefix}base/{prefix}hull': witness}
             if composed:
                 kit['evidence']['asset_selection']['isaaclab:physics'].update(
-                    native=True, decisions=[dict(rule_id='asset.composition.verbatim')],
+                    native=fault != 'sdf_reference_as_flattened',
+                    decisions=[] if removed_marker else [dict(rule_id='asset.composition.verbatim')],
                     target='obj' if fault == 'sdf_wrong_route' else 'usd',
                     source_key='other' if fault == 'sdf_wrong_route' else '*')
                 kit['evidence']['realization'] = dict(
