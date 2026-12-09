@@ -20,10 +20,15 @@ class ProbeUnavailable(ValueError):
     """Coverage is missing; measurements made at an unscreened pose cannot pass."""
 
 
-def _intervals(ir):
+def _intervals(ir, limit_interiors=None):
     joints = {j.name: j for j in ir.movable_joints}
     bounds = {n: (j.limits.lower, j.limits.upper) if j.limits else (-np.inf, np.inf)
               for n, j in joints.items()}
+    for name, (lo, hi) in (limit_interiors or {}).items():
+        low, high = bounds[name]
+        bounds[name] = max(lo, low), min(hi, high)
+        if bounds[name][0] > bounds[name][1]:
+            raise ProbeUnavailable(f'no interior probe interval for joint {name!r} outside its authored limit margin')
     for drive in ir.actuators:
         if drive.kind == 'position' and drive.ctrl_range and drive.gear:
             ratio = drive.control_scale / drive.gear
@@ -62,8 +67,8 @@ def _intervals(ir):
     return joints, bounds, roots, affine
 
 
-def _candidates(ir, seed, budget):
-    joints, bounds, roots, affine = _intervals(ir)
+def _candidates(ir, seed, budget, *, intervals=None):
+    joints, bounds, roots, affine = _intervals(ir) if intervals is None else intervals
     lower, upper, reference, midpoint = [], [], [], []
     home = ir.keyframes.get(ir.default_keyframe, {})
     for name, (lo, hi) in roots.items():
@@ -132,6 +137,21 @@ def active_pairs(data):
     return hits
 
 
+def active_limits(mj, model, data):
+    """Name independently active unilateral joint/tendon rows, not contacts."""
+    limits = []
+    for kind, index in zip(data.efc_type[:data.nefc], data.efc_id[:data.nefc]):
+        if kind == mj.mjtConstraint.mjCNSTR_LIMIT_JOINT:
+            limits.append({'kind': 'joint', 'name': model.joint(int(index)).name or f'#{index}'})
+        elif kind == mj.mjtConstraint.mjCNSTR_LIMIT_TENDON:
+            limits.append({'kind': 'tendon', 'name': model.tendon(int(index)).name or f'#{index}'})
+    return limits
+
+
+def _has_active_limits(observation):
+    return bool(observation and observation.get('active_limits'))
+
+
 def _blocks_collision_reference(loss):
     # An explicitly exact collision translation can still refuse a different
     # feature, such as an actuator. Unknown refusals remain fail-closed.
@@ -190,6 +210,16 @@ class CanonicalContacts:
         joints = self._names('joint', self.model.njnt)
         self.qadr = [int(self.model.jnt_qposadr[joints[j.name]]) for j in ir.movable_joints]
 
+        self.limit_interiors = {}
+        for joint in ir.movable_joints:
+            index = joints[joint.name]
+            margin = float(self.model.jnt_margin[index])
+            if margin > 0 and self.model.jnt_limited[index]:
+                lo, hi = self.model.jnt_range[index]
+                # A pose on the margin itself is not a strict interior.
+                self.limit_interiors[joint.name] = (float(np.nextafter(lo + margin, np.inf)),
+                                                    float(np.nextafter(hi - margin, -np.inf)))
+
         if floors:
             # This model was exported from the lowered diagnostic IR. Raise the
             # identified floor planes *only in the screen* to enforce clearance.
@@ -213,7 +243,8 @@ class CanonicalContacts:
         self.mj.mj_fwdPosition(self.model, self.data)
         hits = active_pairs(self.data)
         deepest = sorted(hits, key=lambda pair: (hits[pair], pair))[:4]
-        return {'active_pairs': len(hits), 'deepest': [
+        limits = active_limits(self.mj, self.model, self.data)
+        return {**({'active_limits': limits} if limits else {}), 'active_pairs': len(hits), 'deepest': [
             {'distance_m': hits[pair], 'geoms': [self.model.geom(i).name or f'#{i}' for i in pair],
              'bodies': [self.model.body(self.model.geom_bodyid[i]).name for i in pair]}
             for pair in deepest]}
@@ -222,10 +253,12 @@ class CanonicalContacts:
 def select_configuration(ir, seed, canonical, native, evidence, *, budget=BUDGET, project=None):
     """Take the first admissible pose, without choosing by measured drive response."""
     evidence.update(seed=seed, budget=budget, screened=0, canonical_rejections=0, native_rejections=0, trials=[])
+    intervals = _intervals(ir, getattr(canonical, 'limit_interiors', None))
+    _, bounds, _, affine = intervals
     if project is not None:
-        _, bounds, _, affine = _intervals(ir)
         evidence['loop_rejections'] = 0
-    for attempt, q in _candidates(ir, seed, budget):
+    rejected_limits = set()
+    for attempt, q in _candidates(ir, seed, budget, intervals=intervals):
         trial = {'attempt': attempt}
         if project is not None:
             fit = project(q)
@@ -239,17 +272,24 @@ def select_configuration(ir, seed, canonical, native, evidence, *, budget=BUDGET
         evidence['screened'] += 1
         result = canonical(q)
         trial.update(q=q[0].tolist(), canonical=result)
-        if result['active_pairs']:
+        if result['active_pairs'] or _has_active_limits(result):
             evidence['canonical_rejections'] += 1
         else:
             trial['native'] = native(q)
-            if trial['native'] is None or not trial['native']['active_pairs']:
+            if trial['native'] is None or not (trial['native']['active_pairs'] or _has_active_limits(trial['native'])):
                 evidence['selected'] = trial
                 return q if project is None else (q, tangent)
             evidence['native_rejections'] += 1
+        active = [f"{row['kind']} {row['name']}" for state in (result, trial.get('native'))
+                  for row in (state or {}).get('active_limits', ())]
+        if active:
+            evidence['limit_rejections'] = evidence.get('limit_rejections', 0) + 1
+            rejected_limits.update(active)
         if len(evidence['trials']) < 8:
             evidence['trials'].append(trial)
     if project is not None and not evidence['screened']:
         raise ProbeUnavailable(f'no feasible interior scalar point-loop pose with a usable tangent within {budget} candidates')
-    raise ProbeUnavailable(f'no contact-free actuator probe pose within {budget} deterministic candidates '
-                           f"({evidence['screened']} in range and screened); the linear oracle has no contact Jacobian")
+    limits = '; active limit rows seen: ' + ', '.join(sorted(rejected_limits)) if rejected_limits else ''
+    raise ProbeUnavailable(f'no contact-free actuator probe pose without active limit rows within {budget} '
+                           f"deterministic candidates ({evidence['screened']} in range and screened); "
+                           f'the linear oracle has no contact or limit Jacobian{limits}')

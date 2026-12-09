@@ -1129,7 +1129,7 @@ def _loop_transient(a, check, subject, expected, observed, controls, detail):
 def _step_response(a, world, entity, initial, configuration, effort, adapter, asset, *, host,
                    stepped_contacts, neutralize, isolated_root_pin=False):
     from ._closed_chain_probe import linked_joints, native_integration_control
-    from ._probe_configurations import ProbeUnavailable
+    from ._probe_configurations import ProbeUnavailable, _has_active_limits
     from ._soft_equality_probe import reference
 
     a.evidence['transient_oracle'] = {'mode': 'hard_tangent'}
@@ -1400,6 +1400,11 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
                 probe['native_response'] = actual
             detail = f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q), drive gains and dry friction'
             after = effort() if before is not None else None
+            if _has_active_limits(perturbed_contacts):
+                a.item('actuator_response', d.name, 'unavailable', cause='coverage',
+                       detail='Joint/tendon limit active during the perturbed step; the oracle has no limit Jacobian',
+                       explanation=perturbed_contacts)
+                continue
             if _has_contact(perturbed_contacts):
                 a.item('actuator_response', d.name, 'unavailable', cause='coverage',
                        expected=expected, actual=actual, tolerance={'absolute': resolution, 'relative': a.tol.response_rtol},
@@ -1503,7 +1508,7 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
 
 def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=False, floors=(), reference_ir=None,
                     isolated_root_pin=False):
-    from ._probe_configurations import CanonicalContacts, ProbeUnavailable, select_configuration
+    from ._probe_configurations import CanonicalContacts, ProbeUnavailable, _has_active_limits, select_configuration
 
     entity = 'asset'
     adapter = world._composed_world
@@ -1532,7 +1537,7 @@ def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=Fals
             native_drives = trial = None
             world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
             same_q = observe_contacts()
-            if not hard_tree or _has_contact(same_q):
+            if not hard_tree or _has_contact(same_q) or _has_active_limits(same_q):
                 return same_q
             native_drives = neutralize()
             if native_drives and native_drives['unresolved']:
@@ -1543,7 +1548,9 @@ def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=Fals
             trial = (_host_state(world, entity)[f.JOINT_VEL][0], elapsed, observed)
             if same_q is None and observed is None:
                 return None
-            return {'active_pairs': int(_has_contact(observed)), 'same_q': same_q, 'stepped': observed}
+            limits = (observed or {}).get('active_limits')
+            return {**({'active_limits': limits} if limits else {}),
+                    'active_pairs': int(_has_contact(observed)), 'same_q': same_q, 'stepped': observed}
 
         project = None
         if a.ir.loop_closures:
