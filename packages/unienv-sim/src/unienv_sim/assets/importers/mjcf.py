@@ -81,7 +81,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "26"  # preserve lexical include directories, including symlink aliases
+    version = "27"  # fail closed on ambiguous XML and pin compiled asset paths
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -165,17 +165,16 @@ class _Reader:
             return None
         from .._stat_cache import snapshot
 
-        # Native resource paths are resolved by MuJoCo (including compiler
-        # meshdir/texturedir). They may include files not represented in the IR.
-        for name in self.model.paths.split(b"\0"):
-            if name:
-                path = self.f.path.parent / os.fsdecode(name)
-                self._snapshot(path)
+        from .._resources import mjcf_model_paths
+
+        # Native paths can include files not represented in the IR.
+        required = mjcf_model_paths(self.f.path, self.model)
+        for path in required:
+            self._snapshot(path)
         try:
             # Native paths were discovered after compiling. Refuse to publish
             # files changed during import, as well as unresolved resources.
-            required = [self.f.path.parent / os.fsdecode(name) for name in self.model.paths.split(b"\0") if name]
-            if any(self.inputs.get(str(Path(os.path.abspath(p)))) is None for p in required):
+            if any(self.inputs.get(str(p)) is None for p in required):
                 return None
             if all(snapshot(Path(p)) == s and (s is None or s[-1] <= self.started_ns) for p, s in self.inputs.items()):
                 return self.inputs
@@ -184,7 +183,7 @@ class _Reader:
         return None
 
     def source_hashes(self, inputs, source_hash):
-        """Pin the walker closure plus paths reported by the native compiler."""
+        """Pin audited includes, compiled asset paths, and their side files."""
         from .._resources import resource_files
         from .._stat_cache import snapshot
         from ..ir import file_hash
@@ -192,7 +191,11 @@ class _Reader:
         if inputs is None:
             return None
         try:
-            paths = sorted(set(resource_files(self.f.path, _missing_precedence=True)) | {Path(p) for p in inputs})
+            paths = {Path(p) for p in inputs}
+            for path in tuple(paths):
+                if path.suffix.lower() not in {'.xml', '.mjcf'} and path.is_file():
+                    paths.update(resource_files(path))
+            paths = sorted(paths)
             before = {str(p): snapshot(p) for p in paths}
             if any(before[p] != stat for p, stat in inputs.items()):
                 return None
@@ -417,14 +420,15 @@ class _Reader:
                     self.kind_locations[kind].append((loc, item.get("name", ""), owners[item]))
                 if item.get("name") and item.get("name") != item.tag:
                     self.locations[item.get("name")].append(loc)
-                if item.tag == "include" and item.get("file"):
-                    paths = mjcf_include_paths(self.f.path.parent, path.parent, item.get("file"))
-                    if paths is None:
-                        self.unindexed_includes.append(loc)
-                        self.cache_supported = False
+                if item.tag == "include":
+                    try:
+                        first, local, chosen = mjcf_include_paths(self.f.path.parent, path.parent, item.get("file"))
+                    except ValueError as exc:
+                        self.f.add("error", "MJCF_INCLUDE_UNVERIFIED", str(exc), loc,
+                                   "Flatten the model or use one unambiguous local include.")
                     else:
-                        first, chosen = paths
                         self._snapshot(first)
+                        self._snapshot(local)
                         todo.append((chosen, loc, ancestry))
                 if item.tag == "attach":
                     self.attachments.append(loc)

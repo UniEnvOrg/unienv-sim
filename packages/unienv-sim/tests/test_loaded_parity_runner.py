@@ -363,21 +363,26 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     assert retimed['evidence']['timestep']['world_timestep_s'] == .004
     assert retimed['evidence']['timestep']['native_timestep_s'] == .0044
 
-    # The native compiler resolves a nested include against the top-level
-    # directory first. Do not derive its step from our diagnostics XML walk.
+    # The source-effective step follows the compiler for either unique
+    # nested include. Changing a missing candidate must invalidate the
+    # import cache; when both exist the asset is no longer auditable.
+    import mujoco
+    from unienv_sim.assets._probe_clock import ProbeClock
+    from unienv_sim.assets.convert import AssetError
+
     nested = tmp_path / 'nested'
     nested.mkdir()
     (nested / 'l1.xml').write_text('<mujocoinclude><include file="clock.xml"/></mujocoinclude>')
     competing = nested / 'clock.xml'
     saved = timed.read_text()
     timed.write_text(saved.replace('file="clock.xml"', 'file="nested/l1.xml"'))
-    from unienv_sim.assets._probe_clock import ProbeClock
-
-    for root_step, nested_step in ((.004, .002), (.002, .004)):
-        clock.write_text(f'<mujocoinclude><option timestep="{root_step}"/></mujocoinclude>')
-        competing.write_text(f'<mujocoinclude><option timestep="{nested_step}"/></mujocoinclude>')
-        timing = ProbeClock.source(Asset.load(timed))
-        assert timing.mode == 'mjcf_effective' and timing.timestep_s == root_step
+    assert ProbeClock.source(Asset.load(timed)).timestep_s == .004
+    competing.write_text('<mujocoinclude><option timestep=".002"/></mujocoinclude>')
+    assert mujoco.MjModel.from_xml_path(str(timed)).opt.timestep == .004
+    with pytest.raises(AssetError, match='Ambiguous MJCF include'):
+        Asset.load(timed)
+    clock.unlink()
+    assert ProbeClock.source(Asset.load(timed)).timestep_s == .002
 
     # The independent soft oracle does not authorize a contact-contaminated
     # transient, even if the same-q canonical and native screens are empty.

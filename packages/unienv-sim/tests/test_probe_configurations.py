@@ -594,7 +594,7 @@ def test_mjcf_attachment_scan_uses_native_nested_include_precedence(tmp_path):
     with pytest.raises(AssetError) as exc:
         Asset.load(root)
     detail = ' '.join(str(d) for d in exc.value.diagnostics)
-    assert 'MJCF_ATTACHMENT_UNVERIFIED' in detail and str(tmp_path / 'part.xml') in detail
+    assert 'MJCF_INCLUDE_UNVERIFIED' in detail and 'Ambiguous MJCF include' in detail
 
 
 def test_mjcf_symlinked_includes_keep_each_lexical_directory(tmp_path):
@@ -619,8 +619,62 @@ def test_mjcf_symlinked_includes_keep_each_lexical_directory(tmp_path):
                                       '</body></worldbody></mujoco>')
     compiled = mj.MjModel.from_xml_path(str(root))
     assert {compiled.body(i).name for i in range(1, 3)} == {'child_part', 'ordinary'} and not compiled.nsensor
-    assert {x / 'part.xml', y / 'part.xml', x / 'child.xml'} <= resource_files(root).keys()
+    with pytest.raises(ValueError, match='File-backed MJCF <attach>'):
+        resource_files(root)
     with pytest.raises(AssetError) as exc:
         Asset.load(root)
     detail = ' '.join(str(d) for d in exc.value.diagnostics)
     assert 'MJCF_ATTACHMENT_UNVERIFIED' in detail and str(x / 'part.xml') in detail
+
+
+
+def test_mjcf_rejects_native_backslash_include_with_literal_decoy(tmp_path):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets._resources import native_source_hashes
+    from unienv_sim.assets.convert import AssetError
+
+    sub = tmp_path / 'sub'
+    sub.mkdir()
+    root = tmp_path / 'root.xml'
+    name = r'sub\part.xml'
+    root.write_text(f'<mujoco><include file="{name}"/></mujoco>')
+    (tmp_path / name).write_text('<mujocoinclude><worldbody><body name="decoy"><geom size=".05"/>'
+                                 '</body></worldbody></mujocoinclude>')
+    (sub / 'part.xml').write_text('<mujocoinclude><asset><model name="child" file="child.xml"/></asset>'
+                                 '<worldbody><attach model="child" body="part" prefix="child_"/>'
+                                 '</worldbody></mujocoinclude>')
+    (sub / 'child.xml').write_text('<mujoco><worldbody><body name="part"><geom size=".05"/>'
+                                  '</body></worldbody></mujoco>')
+    assert mj.MjModel.from_xml_path(str(root)).body(1).name == 'child_part'
+    with pytest.raises(AssetError) as exc:
+        Asset.load(root)
+    assert any(d.code == 'MJCF_INCLUDE_UNVERIFIED' for d in exc.value.diagnostics)
+    with pytest.raises(ValueError, match='Unsafe MJCF include'):
+        native_source_hashes(root)
+
+
+def test_mjcf_hashes_compiled_asset_path_after_included_compiler_override(tmp_path):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets._resources import native_source_hashes
+
+    a, b = tmp_path / 'a', tmp_path / 'b'
+    a.mkdir()
+    b.mkdir()
+    tetrahedron = 'v 0 0 0\nv {k} 0 0\nv 0 {k} 0\nv 0 0 {k}\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n'
+    (a / 'object.obj').write_text(tetrahedron.format(k=10))
+    actual = b / 'object.obj'
+    actual.write_text(tetrahedron.format(k=2))
+    root, inc = tmp_path / 'root.xml', tmp_path / 'compiler.xml'
+    body = ('<asset><mesh name="shape" file="object.obj"/></asset>'
+            '<worldbody><body name="b"><geom type="mesh" mesh="shape"/></body></worldbody>')
+    inc.write_text('<mujocoinclude><compiler assetdir="b"/></mujocoinclude>')
+    root.write_text('<mujoco><compiler meshdir="a"/><include file="compiler.xml"/>' + body + '</mujoco>')
+    model = mj.MjModel.from_xml_path(str(root))
+    assert b'b/object.obj' in model.paths and model.body(1).mass.item() == pytest.approx(4000. / 3.)
+    before = native_source_hashes(root)
+    assert {'compiler.xml', 'b/object.obj'} <= before.keys() and 'a/object.obj' not in before
+    assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(4000. / 3.)
+    actual.write_text(tetrahedron.format(k=4))
+    after = native_source_hashes(root)
+    assert after['b/object.obj'] != before['b/object.obj'] and after['root.xml'] == before['root.xml']
+    assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(32000. / 3.)

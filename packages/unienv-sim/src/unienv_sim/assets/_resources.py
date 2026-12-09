@@ -113,21 +113,25 @@ def dependencies(path):
                 yield unquote(node.text.strip())
 
 
-# MuJoCo 4.1 XML schema and xml_native_reader.cc (Asset, OneSkin, OneTexture,
-# OneMesh and OneFlexcomp). Keep file-valued attributes, not named-asset links.
-_MJCF_FILE_DIR = {"mesh": "meshdir", "flexcomp": "meshdir", "texture": "texturedir",
-                  "hfield": "assetdir", "skin": "assetdir"}
-_MJCF_TEXTURE_FILES = ("file", "fileback", "filedown", "filefront", "fileleft", "fileright", "fileup")
-
-
+# XML declarations are not exposed in MjModel. Admit only unambiguous local
+# includes; the compiler remains authoritative for its binary/mesh assets.
 def mjcf_include_paths(base, directory, name):
-    """MuJoCo tries the top-level model directory before the including directory."""
-    if name.startswith("file://"):
-        name = unquote(urlsplit(name).path)
-    elif "://" in name:
-        return None
-    first = Path(os.path.abspath(base / name))
-    return first, first if first.is_file() else Path(os.path.abspath(directory / name))
+    """Two local include candidates, accepted only when native selection is unambiguous."""
+    if (not name or any(c in name for c in '\\:%?#') or any(ord(c) < 32 for c in name)
+            or any(piece in ('', '.', '..') for piece in name.split('/'))):
+        raise ValueError(f'Unsafe MJCF include file {name!r}; use an unambiguous relative POSIX path')
+    first, local = (Path(os.path.abspath(parent / name)) for parent in (base, directory))
+    first_exists, local_exists = first.is_file(), local.is_file()
+    if first != local and first_exists and local_exists:
+        # Even aliases of the same file have different lexical child bases.
+        raise ValueError(f'Ambiguous MJCF include {name!r}: both {first} and {local} exist')
+    return first, local, first if first_exists else local
+
+
+def mjcf_model_paths(path, model):
+    """Files the MuJoCo compiler actually resolved, including compiler paths."""
+    return tuple(dict.fromkeys(Path(os.path.abspath(path.parent / os.fsdecode(raw)))
+                               for raw in model.paths.split(b"\0") if raw))
 
 
 def mjcf_include_visit(path, seen, active):
@@ -145,74 +149,54 @@ def mjcf_include_visit(path, seen, active):
     return active | {key}, False
 
 
-def _mjcf_files(path, *, missing=False):
+def _mjcf_files(path, *, missing=False, xml_only=False):
     from xml.etree import ElementTree as ET
 
-    def xml(file):
-        try:
-            return ET.parse(file).getroot()
-        except (FileNotFoundError, ET.ParseError):
-            return None  # The importer owns source diagnostics.
-
-    def local(name):
-        return name and ("://" not in name or name.startswith("file://"))
-
-    def filename(name):
-        return unquote(urlsplit(name).path) if name.startswith("file://") else name
-
-    def absolute(file):
-        return Path(os.path.abspath(file))
-
-    path = absolute(path)
-    root = xml(path)
-    if root is None or root.tag.lower() not in {"mujoco", "mujocoinclude"}:
+    path = Path(os.path.abspath(path))
+    # Do not compile unrelated XML formats that use the same suffix.
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError:
+        if path.suffix.lower() != '.mjcf':
+            return
+        raise
+    if root.tag.lower() not in {'mujoco', 'mujocoinclude'}:
         return
-    pending, models, files = [(path, root)], set(), set()
-    while pending:
-        model, document = pending.pop()
-        model_chain, _ = mjcf_include_visit(model, models, frozenset())
-        if model_chain is None:
+    if root.tag == 'mujocoinclude':
+        raise ValueError(f'MJCF fragment {path} needs its top-level model to resolve dependencies')
+
+    files, seen = set(), set()
+    queue = [(path, root, frozenset())]
+    while queue:
+        document, xml, active = queue.pop()
+        ancestry, cycle = mjcf_include_visit(document, seen, active)
+        if cycle:
+            raise ValueError(f'Cyclic MJCF include at {document}')
+        if ancestry is None:
             continue
-        base = model.parent
-        included, compiler, assets = set(), {}, []
-
-        def walk(node, directory, active):
-            kind = node.tag.lower()
-            if kind == "include" and local(name := node.get("file")):
-                first, chosen = mjcf_include_paths(base, directory, name)
+        for node in xml.iter():
+            if node.tag == 'include':
+                first, local, chosen = mjcf_include_paths(path.parent, document.parent, node.get('file'))
                 if missing:
-                    files.add(first)  # Detect creation of a higher-precedence include in the digest cache.
+                    files.update((first, local))
                 files.add(chosen)
-                ancestry, _ = mjcf_include_visit(chosen, included, active)
-                if ancestry is not None and (included_xml := xml(chosen)) is not None:
-                    for child in included_xml:
-                        walk(child, chosen.parent, ancestry)
-                return
-            if kind == "compiler":
-                compiler.update(node.attrib)
-            elif kind == "model" and local(name := node.get("file")):
-                child = absolute(directory / filename(name))
-                files.add(child)
-                if (child_xml := xml(child)) is not None:
-                    pending.append((child, child_xml))
-            elif kind in _MJCF_FILE_DIR:
-                attrs = _MJCF_TEXTURE_FILES if kind == "texture" else ("file",)
-                assets.extend((kind, filename(name)) for attr in attrs if local(name := node.get(attr)))
-            for child in node:
-                walk(child, directory, active)
+                queue.append((chosen, ET.parse(chosen).getroot(), ancestry))
+            elif node.tag == 'attach':
+                raise ValueError(f'File-backed MJCF <attach> cannot be audited: {document}')
 
-        walk(document, base, model_chain)
-        for kind, name in assets:
-            directory = compiler.get(_MJCF_FILE_DIR[kind]) or compiler.get("assetdir", "")
-            authored = absolute(base / directory / name)
-            if compiler.get("strippath") == "true":
-                stripped = absolute(base / directory / Path(name).name)
-                files.add(stripped)
-                if missing or authored.is_file():
-                    files.add(authored)
-            else:
-                files.add(authored)
-    yield from (str(file) for file in sorted(files - {path}))
+    if xml_only:
+        yield from sorted(files)
+        return
+
+    # Never infer effective assetdir/meshdir from XML ordering. This function
+    # may also be called for native source hashing outside the asset importer.
+    from ..mujoco_gl import default_mujoco_gl
+
+    default_mujoco_gl()
+    import mujoco
+
+    files.update(mjcf_model_paths(path, mujoco.MjSpec.from_file(str(path)).compile()))
+    yield from sorted(files - {path})
 
 
 def resource_files(path, *, _missing_precedence=False):
@@ -225,9 +209,16 @@ def resource_files(path, *, _missing_precedence=False):
             continue
         visited[item] = item.resolve()
         if item.is_file():
-            refs = (_mjcf_files(item, missing=_missing_precedence) if item.suffix.lower() in {".xml", ".mjcf"}
-                    else dependencies(item))
-            todo.extend(Path(os.path.abspath(item.parent / ref)) for ref in refs)
+            if item.suffix.lower() in {".xml", ".mjcf"}:
+                for ref in _mjcf_files(item, missing=_missing_precedence):
+                    # _mjcf_files already walked the XML with its top-level
+                    # context. Do not recompile includes as separate models.
+                    if ref.suffix.lower() in {".xml", ".mjcf"}:
+                        visited[ref] = ref.resolve()
+                    else:
+                        todo.append(ref)
+            else:
+                todo.extend(Path(os.path.abspath(item.parent / ref)) for ref in dependencies(item))
     return visited
 
 
@@ -245,7 +236,7 @@ def _resource_hashes(path, root):
     from . import _stat_cache as cache
     from .ir import file_hash
 
-    version = 5 if path.suffix.lower() in {".usd", ".usda", ".usdc"} else 4
+    version = 6 if path.suffix.lower() in {".xml", ".mjcf"} else 5 if path.suffix.lower() in {".usd", ".usda", ".usdc"} else 4
     manifest = cache.entry(root, f"{version}:{path}") if root is not None else None
     data = cache.read(manifest) if manifest else None
     if isinstance(data, list):
