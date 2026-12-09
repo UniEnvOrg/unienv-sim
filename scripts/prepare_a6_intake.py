@@ -19,23 +19,35 @@ def checked(path, digest):
     return data
 
 
-def shade(source, materials, *, marvin_base):
-    """Edit only MJCF material entries and the previously inline white base colour."""
+def shade(source, materials):
+    """Write visual factors only; a mesh-scoped entry can declare a new material."""
     doc = ET.fromstring(source)
-    seen = set()
-    for material in doc.findall("./asset/material"):
-        name = material.get("name")
-        if name in materials:
-            row = materials[name]
-            material.set("metallic", str(row["metallic"]))
-            material.set("roughness", str(row["roughness"]))
-            seen.add(name)
-    if seen != materials.keys():
-        raise ValueError(f"Missing MJCF materials: {materials.keys() - seen}")
-    if marvin_base:
-        for geom in doc.findall(".//geom[@mesh='BASE_696']"):
-            geom.set("material", "arm_white")
-            geom.attrib.pop("rgba", None)
+    assets = doc.find("asset")
+    for name, row in materials.items():
+        material = assets.find(f"material[@name='{name}']")
+        if meshes := row.get("meshes"):
+            used = set()
+            for geom in doc.findall("./worldbody//geom"):
+                if geom.get("mesh") in meshes:
+                    used.add(geom.get("mesh"))
+                    geom.set("material", name)
+                    geom.attrib.pop("rgba", None)  # MJCF geom rgba would override the material.
+            if used != set(meshes):
+                raise ValueError(f"Missing MJCF meshes for {name}: {set(meshes) - used}")
+            if material is None:
+                material = ET.SubElement(assets, "material", name=name)
+        if material is None:
+            raise ValueError(f"Missing MJCF material {name}")
+        material.set("metallic", str(row["metallic"]))
+        material.set("roughness", str(row["roughness"]))
+        if "rgba" in row:
+            material.set("rgba", " ".join(map(str, row["rgba"])))
+    if any(row.get("meshes") for row in materials.values()):
+        # The base's legacy arm_white is now unused. Do not report a stale
+        # shade that another renderer may accidentally select by name.
+        unused = assets.find("material[@name='arm_white']")
+        if unused is not None and not doc.findall("./worldbody//geom[@material='arm_white']"):
+            assets.remove(unused)
     ET.indent(doc, space="  ")
     return ET.tostring(doc, encoding="utf-8") + b"\n"
 
@@ -67,7 +79,7 @@ def prepare(out, *, fr3=None, marvin=None, tier=None, library=LIBRARY):
                 incoming = source_dir / relative
                 data = checked(incoming, unshaded.get(name, locked.files[name]))
                 if name in unshaded:
-                    data = shade(data, spec.attribution["materials"], marvin_base=spec.id.endswith("/marvin_base"))
+                    data = shade(data, spec.attribution["materials"])
                 if sha256(data).hexdigest() != locked.files[name]:
                     raise ValueError(f"Generated intake differs from package lock: {relative}")
                 dest = root / relative
