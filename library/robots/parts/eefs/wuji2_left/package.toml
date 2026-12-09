@@ -2,6 +2,14 @@ id = "robots/parts/eefs/wuji2_left"
 version = "0.1.0"
 kind = "eef"
 
+[frame]
+approach = "-z"
+open = "+x"
+palm = "palm_site"
+thumb = "thumb_tip"
+side = "left"
+mirror = "robots/parts/eefs/wuji2_right@0.1.0"
+
 [sources]
 "*" = "wuji2_left.xml"
 
