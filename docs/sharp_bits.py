@@ -1,6 +1,7 @@
 """Validate route ledgers and insert their measured Sharp bits into backend pages."""
 import ast
 import json
+import re
 from collections import defaultdict
 from math import isfinite
 from pathlib import Path
@@ -65,6 +66,31 @@ def _cell(text):
     return text.replace("|", r"\|").replace("\n", " ")
 
 
+def _inspection_sections(backend_docs, route):
+    """Render scoped observation limitations from the upstream ledger, not the timing registry."""
+    path = backend_docs / "upstream" / f"{route}.yaml"
+    if not path.is_file():
+        return []
+    entries = yaml.safe_load(path.read_text(encoding="utf-8"))
+    blocks, seen = [], set()
+    for row in entries or ():
+        checks = row.get("coverage_checks")
+        if checks is None:
+            continue
+        feature = row.get("feature", "")
+        if (not isinstance(feature, str) or not re.fullmatch(r"[a-z0-9_.-]+", feature) or feature in seen
+                or row.get("rung") != "refused" or not isinstance(checks, list) or not checks
+                or not all(isinstance(check, str) and check.strip() for check in checks)
+                or not all(isinstance(row.get(k), str) and row[k].strip() for k in ("reason", "fallback"))):
+            raise ValueError(f"{path.name}: invalid inspection coverage entry {feature!r}")
+        seen.add(feature)
+        anchor = f"inspection-{route}-{feature}"
+        scoped = ", ".join(f"`{check}`" for check in checks)
+        blocks.extend((f"##### `{feature}` {{ #{anchor} }}", f"**Checks affected:** {scoped}.",
+                       row["reason"], f"**How to read the result:** {row['fallback']}"))
+    return ["#### Inspection coverage", *blocks] if blocks else []
+
+
 def on_config(config):
     root = Path(__file__).resolve().parents[1]
     backend_docs = root / "docs/backends"
@@ -106,6 +132,7 @@ def on_config(config):
         for route in page_routes:
             blocks.extend((f"### `{route}`", "\n".join(("| What | Impact | What to do | Status | Evidence |",
                            "| --- | --- | --- | --- | --- |", *rows[route]))))
+            blocks.extend(_inspection_sections(backend_docs, route))
         _tables[f"backends/{page}"] = "\n\n".join(blocks)
     return config
 

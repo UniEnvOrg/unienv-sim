@@ -499,3 +499,84 @@ def test_keyframe_export_adds_a_class_and_keeps_the_remote_poses_without_the_sto
     again = rap.export_docs(None, docs=docs)
     assert len(again["kept"]) == 2 and not again["upload"]
     assert (docs / rap.SNAPSHOT).read_bytes() == snapshot
+
+
+def test_export_inspection_notes_for_current_and_exact_legacy_readback():
+    ledger_key = "asset_parity.cooked_collision_readback"
+    detail = "PhysX tensor view does not expose cooked hulls"
+    note = {"check": "collision_geometry", "detail": detail, "ledger_key": ledger_key}
+    item = {**note, "status": "unavailable", "cause": "coverage"}
+    row = {"status": "passed", "admissible": True, "cause": None, "inspection_notes": [note]}
+    assert rap._parity_inspection(row, "isaaclab", "cube") == {"inspection_notes": [note]}
+
+    legacy = {"status": "incomplete", "admissible": True, "cause": "coverage", "rung": "loaded",
+              "checks": {"native_build": {"passed": 1}}, "evidence": {"items": [item]}}
+    assert rap._parity_inspection(legacy, "ovphysx", "cube") == {"inspection_notes": [note]}
+    assert (legacy["status"], legacy["cause"]) == ("incomplete", "coverage")
+    for changed in ({**legacy, "admissible": False}, {**legacy, "checks": {"native_build": {"failed": 1}}},
+                    {**legacy, "checks": {"native_build": {"passed": 1}, "mass": {"approximated": 1}}},
+                    {**legacy, "evidence": {"items": [{**item, "detail": "probe resolution too low"}]}}):
+        assert "coverage_gaps" in rap._parity_inspection(changed, "ovphysx", "cube")
+
+
+def test_export_legacy_ovphysx_pose_readback_only_with_exact_cooked_gaps():
+    key = "asset_parity.cooked_collision_readback"
+    pose = {"check": "kinematics", "detail": "backend does not expose loaded link poses"}
+    shapes = {"check": "collision_geometry", "detail": "PhysX tensor view does not expose cooked hulls", "ledger_key": key}
+    pairs = {"check": "collision_filter", "detail": "PhysX tensor view does not expose per-pair cooked filter state", "ledger_key": key}
+
+    def row(*notes):
+        return {"status": "incomplete", "admissible": True, "cause": "coverage", "rung": "loaded",
+                "evidence": {"items": [{**note, "status": "unavailable", "cause": "coverage"} for note in notes]}}
+
+    assert rap._parity_inspection(row(pose, shapes, pairs), "ovphysx", "cube") == {
+        "inspection_notes": [{**pose, "ledger_key": None}, shapes, pairs]}
+    assert "coverage_gaps" in rap._parity_inspection(row(pose, shapes), "ovphysx", "cube")
+    assert "coverage_gaps" in rap._parity_inspection(row(pose, shapes, pairs), "isaaclab", "cube")
+    assert "coverage_gaps" in rap._parity_inspection(row(pose, shapes, pairs,
+        {"check": "actuator_response", "detail": "probe resolution too low"}), "ovphysx", "cube")
+
+
+def test_export_documents_only_backend_scoped_impedance():
+    key = "asset_parity.live_constraint_rows"
+    note = {"check": "actuator_response.impedance", "detail": "No public readback of same-pose live constraint impedance",
+            "ledger_key": key}
+    item = {"check": note["check"], "detail": note["detail"], "status": "unavailable", "cause": "upstream_observation_unavailable",
+            "coverage": "documented_limitation", "limitation": f"docs/backends/upstream/genesis.yaml:{key}"}
+    row = {"status": "incomplete", "admissible": True, "cause": "coverage", "rung": "loaded", "evidence": {"items": [item]}}
+    assert rap._parity_inspection(row, "genesis", "arm") == {"inspection_notes": [note]}
+    assert "coverage_gaps" in rap._parity_inspection(row, "isaaclab-newton", "arm")
+
+    nested = {**item, "evidence": {field: item[field] for field in ("coverage", "limitation")}}
+    del nested["coverage"], nested["limitation"]
+    row["evidence"]["items"] = [nested]
+    assert rap._parity_inspection(row, "genesis", "arm") == {"inspection_notes": [note]}
+
+
+def test_test_asset_group_uses_authored_metadata_not_kind_or_id():
+    ordinary = {"id": "tests/robot", "kind": "arm"}
+    assert rap._catalog_group(ordinary) is None
+    assert rap._catalog_group({**ordinary, "metadata": {"catalog": {"group": "test"}}}) == "test"
+    assert rap._catalog_group({**ordinary, "metadata": {"catalog": {"group": "test-fixture"}}}) is None
+    assert rap._catalog_group({**ordinary, "metadata": {"catalog": "test"}}) is None
+
+
+def test_render_catalogue_separates_test_assets_and_retains_old_rows(tmp_path):
+    from types import SimpleNamespace
+
+    def card(asset_id, **extra):
+        return {"id": asset_id, "version": "0.1.0", "licenses": ["MIT"], "tier": "public", "nc": False,
+                "attribution": "", "media": {"frame": {}}, **extra}
+
+    ordinary, test = card("objects/cube"), card("tests/pid_reference", group="test")
+    first = rap._readme(None, "repo", None, [ordinary, test])
+    regular, tests = first.split(rap.README_TESTS)
+    assert "objects/cube" in regular and "tests/pid_reference" not in regular
+    assert "tests/pid_reference" in tests and "objects/cube" not in tests
+    cache = tmp_path / "README"
+    cache.write_text(first)
+    api = SimpleNamespace(hf_hub_download=lambda *a, **kw: cache)
+    second = rap._readme(api, "repo", "main", [card("robots/reference_arm", group="test")])
+    regular, tests = second.split(rap.README_TESTS)
+    assert "objects/cube" in regular and "robots/reference_arm" not in regular
+    assert "tests/pid_reference" in tests and "robots/reference_arm" in tests

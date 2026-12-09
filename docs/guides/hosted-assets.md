@@ -75,3 +75,10 @@ pad and TCP sites. `[frame]` can also name landmarks using `tips`, `thumb`,
 `pads` and `tcp`. A declared link reference is shown as a link origin, not
 as a fingertip or pad centre. Missing points are listed on the sheet; no
 unlabelled fingers or mesh-derived contact points are drawn.
+### Test assets in the catalogue
+
+Reference assets for simulator or controller tests can declare
+`[metadata.catalog]` with `group = "test"` in `package.toml`. They keep their
+physical kind and normal package gates, but appear under **Test assets** in
+both the Asset Library and the render catalogue, not in the normal robot or
+object sections.

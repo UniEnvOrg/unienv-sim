@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from html import escape
 from pathlib import Path
 
@@ -42,7 +43,8 @@ SECTIONS = (("assembled", "Assembled robots", "Arm and end-effector compositions
             ("part", "Robot parts", "Arms and end effectors that the assembled robots are built from."),
             ("object", "Objects", "Rigid objects from the object catalogue."),
             ("hdri", "Environment maps", "HDRIs for dome lighting and backgrounds, shown as tonemapped panoramas."),
-            ("texture", "Textures", "Surface textures, shown as swatches."))
+            ("texture", "Textures", "Surface textures, shown as swatches."),
+            ("test", "Test assets", "Reference assets for testing simulators and controllers, separate from the asset catalogue."))
 #: Kinds without geometry: a compact card with the package's own image (class ``preview``), no parity (G7-exempt).
 MEDIA_KINDS = {"hdri", "texture"}
 GRID = {"assembled": " av-grid--wide", "hdri": " av-grid--media", "texture": " av-grid--media av-grid--swatch"}
@@ -80,6 +82,8 @@ def _media_ref(value):
 
 
 def _section(card):
+    if card.get("group") == "test":
+        return "test"
     if card["kind"] in MEDIA_KINDS:
         return card["kind"]
     if card["kind"] == "assembled":
@@ -87,8 +91,53 @@ def _section(card):
     return "part" if card["id"].startswith("robots/") else "object"
 
 
+INSPECTION_LABEL = "inspection coverage"
+INSPECTION_PAGES = {"genesis": "genesis", "isaaclab": "isaac-lab", "isaaclab-newton": "isaac-lab", "ovphysx": "isaac-lab"}
+INSPECTION_EXPLANATIONS = {
+    "collision_geometry": "The audit could not compare the collision shapes the simulator actually uses.",
+    "collision_filter": "The audit could not verify which pairs of shapes the simulator allows to collide.",
+    "equality_parameters": "The audit could not verify the solver settings for constraints that tie parts together.",
+    "actuator_response.impedance": "The drive response was measured, but the audit could not inspect the solver's resistance at that pose.",
+    "kinematics": "The older OvPhysX harness could not read back the loaded link poses to compare them.",
+}
+
+
+def _cause_text(value):
+    return INSPECTION_LABEL if value == "coverage" else str(value)
+
+
+def _inspection(row, backend):
+    """Expandable note body for passed readback-only gaps, or for a legacy incomplete coverage diagnosis."""
+    if not row.get("inspection_notes") and row.get("cause") != "coverage":
+        return ""
+    notes = row.get("inspection_notes") or row.get("coverage_gaps") or []
+    if row.get("inspection_notes") and _status_class(row)[0] == "ok":
+        intro = ("The checks that could be inspected were measured and passed. The checks below could not be inspected; "
+                 "no pass is claimed for them.")
+    elif notes:
+        intro = "This result remains incomplete. The recorded gaps are listed below."
+    else:
+        intro = "This result remains incomplete. No per-check inspection notes were recorded."
+    items = []
+    for note in notes:
+        check, detail = note["check"], note["detail"]
+        key = note.get("ledger_key")
+        page = INSPECTION_PAGES.get(backend)
+        if page and isinstance(key, str) and re.fullmatch(r"[a-z0-9_.-]+", key):
+            ref = f'<a href="../backends/{page}/#inspection-{backend}-{key}">Sharp bits: <code>{escape(key)}</code></a>'
+        else:
+            ref = '<span class="av-muted">No Sharp bits reference recorded for this check.</span>'
+        plain = INSPECTION_EXPLANATIONS.get(check, "The backend did not expose enough information to inspect this check.")
+        items.append(f'<li><code>{escape(check)}</code><span>{escape(detail)}</span><span>{escape(plain)}</span>{ref}</li>')
+    listed = f'<ul class="av-inspection-list">{"".join(items)}</ul>' if items else ""
+    return f'<div class="av-inspection-body"><p>{intro}</p>{listed}</div>'
+
+
 def _status_class(row):
-    status = (row or {}).get("status", "")
+    row = row or {}
+    status = row.get("status", "")
+    if status == "incomplete" and row.get("cause") == "coverage" and row.get("inspection_notes"):
+        return "ok", "passed"  # legacy display only; the published row and snapshot stay unchanged
     if not status:
         return "none", "not run"
     if status == "not_verified":  # admissible but outside the release gate's checks: neutral, not a failure
@@ -114,13 +163,20 @@ def _parity(rows, label, note=""):
             detail.append(f"variant {row['variant']}")
         for field in ("rung", "cause", "tracking"):
             if row.get(field):
-                detail.append(f"{field} {row[field]}")
+                value = _cause_text(row[field]) if field == "cause" else row[field]
+                detail.append(f"{field} {value}")
         detail += [f"reference {reference}" for reference in _references(row)]
         if isinstance(row.get("give_up"), dict) and row["give_up"].get("reference"):
             detail.append(f"reference {row['give_up']['reference']}")
-        chips.append(f'<li class="av-chip av-chip--{css}" title="{escape("; ".join(detail))}">'
-                     f'<span class="av-dot" aria-hidden="true"></span>{escape(name)}'
-                     f'<span class="av-sr"> {escape(text)}</span></li>')
+        chip = (f'<span class="av-dot" aria-hidden="true"></span>{escape(name)}'
+                f'<span class="av-sr"> {escape(text)}</span>')
+        tooltip = escape("; ".join(detail))
+        if inspection := _inspection(row, key):
+            badge = f'{chip}<span class="av-inspection-tag">{escape(text)} · inspection notes</span>'
+            chips.append(f'<li class="av-inspection-chip"><details class="av-inspection"><summary class="av-chip av-chip--{css}"'
+                         f' title="{tooltip}">{badge}</summary>{inspection}</details></li>')
+        else:
+            chips.append(f'<li class="av-chip av-chip--{css}" title="{tooltip}">{chip}</li>')
     note = f' <span class="av-muted">{escape(note)}</span>' if note else ""
     return (f'<div class="av-parity"><div class="av-label">{escape(label)}{note}</div><ul>{"".join(chips)}</ul>'
             f'{_notes(rows)}</div>')
@@ -178,11 +234,13 @@ def _notes(rows):
     for key, name in BACKENDS.items():
         row = rows.get(key) or {}
         css, text = _status_class(row)
-        fields = [(field, str(row[field])) for field in ("variant", "rung", "cause", "tracking")
+        fields = [(field, _cause_text(row[field]) if field == "cause" else str(row[field]))
+                  for field in ("variant", "rung", "cause", "tracking")
                   if row.get(field) and not (field == "variant" and row[field] == "*")]
         references = _references(row)
         give_up = row.get("give_up") if isinstance(row.get("give_up"), dict) else {}
-        if css == "ok" and not fields and not references and not give_up:
+        inspection = _inspection(row, key)
+        if css == "ok" and not fields and not references and not give_up and not inspection:
             plain.append(name)
             continue
         if row.get("status") == "not_verified" and not fields and not references and not give_up:
@@ -195,8 +253,10 @@ def _notes(rows):
                                if give_up.get("detail") else []),
                              *([_reference(str(give_up["reference"]), {})] if give_up.get("reference") else [])])
         detail = f'<span class="av-note-detail">{detail}</span>' if detail else ""
+        more = (f'<details class="av-inspection av-note-inspection"><summary>Inspection notes</summary>{inspection}</details>'
+                if inspection else "")
         items.append(f'<li class="av-note--{css}"><span class="av-note-head"><span class="av-dot" aria-hidden="true">'
-                     f'</span><span class="av-note-name">{escape(name)}</span> {escape(text)}</span>{detail}</li>')
+                     f'</span><span class="av-note-name">{escape(name)}</span> {escape(text)}</span>{detail}{more}</li>')
     passed = (f'<p class="av-note--ok av-notes-plain"><span class="av-dot" aria-hidden="true"></span>'
               f'Passed, no notes: {escape(", ".join(plain))}</p>' if plain else "")
     passed += (f'<p class="av-note--none av-notes-plain"><span class="av-dot" aria-hidden="true"></span>'
@@ -343,7 +403,9 @@ def _card(card, classes, matrix):
                   if matrix_row and matrix_row in matrix else "")
     summary = (f'<p class="av-licence-line"><span class="av-label">Licences</span> {escape(", ".join(card["licenses"]))}</p>'
                if card["licenses"] else '<p class="av-missing-data">No licence data</p>')
-    search = " ".join([pid, card["title"], *card["annotations"], tier_name]).lower()
+    has_inspection = any(r.get("inspection_notes") or r.get("cause") == "coverage" for r in card["parity"].values())
+    search = " ".join([pid, card["title"], *card["annotations"], tier_name,
+                       INSPECTION_LABEL if has_inspection else ""]).lower()
     return (f'<article class="av-card" id="{slug}" data-av-card data-kind="{_section(card)}" data-search="{escape(search)}">'
             f'{media}<div class="av-body"><header class="av-head"><h3 class="av-title">{escape(card["title"])}</h3>'
             f'<span class="av-version" title="Exact version">v{escape(card["version"])}</span></header>'
@@ -372,22 +434,27 @@ def main():
     cards, classes = snapshot["packages"], snapshot["classes"]
     _check_media(cards)
     matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
+    grouped = {key: [] for key, _, _ in SECTIONS}
+    for card in cards:
+        grouped[_section(card)].append(card)
     filters = "".join(f'<button type="button" aria-pressed="false" data-av-filter="{key}">{title}</button>'
-                      for key, title, _ in SECTIONS)
+                      for key, title, _ in SECTIONS if key != "test" or grouped[key])
     toolbar = ('<div class="av-toolbar" data-av-toolbar><div class="av-filters" role="group" aria-label="Filter by kind">'
                f'<button type="button" aria-pressed="true" data-av-filter="all">All</button>{filters}</div>'
-               '<input type="search" class="av-search" placeholder="Filter by id or name" aria-label="Filter assets"'
+               '<input type="search" class="av-search" placeholder="Filter by id, name, or parity note" aria-label="Filter assets"'
                ' data-av-search></div>')
     legend = "".join(f'<span class="av-chip av-chip--{css}"><span class="av-dot"></span>{text}</span>' for css, text in (
         ("ok", "passed"), ("qualified", "passed with approximation or documented gaps"),
-        ("refused", "refused with evidence"), ("bad", "unexplained"), ("none", "not run or not verified")))
+        ("ok", "passed with inspection notes"), ("refused", "refused with evidence"),
+        ("bad", "unexplained"), ("none", "not run or not verified")))
     lines = ["---", "hide:", "  - navigation", "  - toc", "---", "", "# Asset Library", "", INTRO, "", toolbar, "",
-             f'<div class="av-legend" aria-label="Parity legend">{legend}</div>', ""]
+             f'<div class="av-legend" aria-label="Parity legend">{legend}</div>', "",
+             "Inspection coverage describes what a backend could not inspect. A passed row with inspection notes passed "
+             "the checks that were measured; the listed gaps were not checked.", ""]
     if not cards:
         lines += ['!!! note "No packages yet"', "", f"    {EMPTY}", ""]
     for key, title, blurb in SECTIONS:
-        group = [card for card in cards if _section(card) == key]
-        if group:
+        if group := grouped[key]:
             lines += [f"## {title} {{ data-av-section=\"{key}\" }}", "", blurb, "",
                       f'<div class="av-grid{GRID.get(key, "")}" data-av-section="{key}">',
                       *(_card(card, classes, matrix) for card in group), "</div>", ""]
