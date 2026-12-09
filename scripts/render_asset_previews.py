@@ -45,7 +45,10 @@ Run it in the renderer's own environment, with the asset packages on
     python scripts/render_asset_previews.py --renderer mujoco.filament --ref local://objects/ycb/hammer@1.0.0
     python scripts/render_asset_previews.py --export-docs
 
-``--all`` renders each missing asset in its own subprocess. Videos need ``ffmpeg``
+``--all`` renders the missing assets in one renderer process, a fresh world per card (so the imports and
+renderer start-up are paid once); after a failure, or with ``--one-process-per-card``, the assets still missing
+are rendered one subprocess each. Each card's JSON line carries the process's ``rss_mb`` and ``peak_rss_mb``, so
+memory growth over a long batch shows card by card. Videos need ``ffmpeg``
 with libvpx-vp9 on ``PATH`` (or ``--ffmpeg``). The camera is framed from the
 asset's visual geometry over its whole motion, so it is the same for every renderer.
 
@@ -61,6 +64,8 @@ are stored with each output and shown on the viewer tab. Download the HDRI once
 from __future__ import annotations
 
 import argparse
+import contextlib
+import gc
 import json
 import os
 import posixpath
@@ -109,6 +114,15 @@ FRAME = "g13.frame"
 MOTION_VERSION = 1   # bump only when the showcase motion below changes
 RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
+#: libvpx-vp9 speed settings (quality is set by -crf): preset 4 with 8 threads encodes a showcase clip about 2.3x
+#: faster than libvpx's default preset 0, at SSIM -0.0007; clips grow 2-9% (OVRTX, GL) to about 40% (Filament).
+VP9_SPEED = ("-row-mt", "1", "-threads", "8", "-cpu-used", "4")
+#: Muxer flags for byte-reproducible clips: without them each run writes a fresh WebM segment UID, so re-rendering
+#: the same frames gives different bytes (and a different sha256 on the Hub). The encoded frames are unchanged.
+WEBM_BITEXACT = ("-fflags", "+bitexact")
+#: Routes rendered with TorchScript off (PYTORCH_JIT=0): Isaac Lab's import compiles torch.jit.script functions
+#: (about 10 s per process) that a preview render never needs compiled; the outputs are unchanged.
+NO_TORCH_JIT = frozenset({"isaaclab-newton.ovrtx"})
 ARM_SWEEP = .15   # share of the way from home to each joint limit
 VFOV_DEG, AZIMUTH_DEG, ELEVATION_DEG, MARGIN = 30.0, -38.0, 22.0, .08
 STILL_FILL = .72   # the home pose's largest share of the frame width or height
@@ -150,6 +164,48 @@ def discover(roots=None) -> list[Package]:
             ref = f"local://{metadata['id']}@{metadata['version']}"
             found.setdefault(ref, Package(ref, folder, metadata))
     return sorted((p for p in found.values() if _listable(p, found)), key=lambda p: p.ref)
+
+
+def _find(ref: str) -> Package:
+    """The staged package ``ref`` names, without scanning the library. The resolver selects it and every part its
+    recipe names (its root order, each ``<root>/<id>`` contained in its root after symlinks), and that selection is
+    what is screened by ``discover``'s rules (licence tier, denylist, parts): the trees that will be rendered. A
+    local package must also lie in one of ``discover``'s roots (``UNIENV_SIM_ASSETS_LOCAL``)."""
+    from unienv_sim_assets import (
+        GatedAccessRequired,
+        IntegrityError,
+        PackageNotFound,
+        resolve,
+    )
+    from unienv_sim_assets.ref import parse_ref
+
+    roots = [Path(r).expanduser().resolve() for r in os.environ.get("UNIENV_SIM_ASSETS_LOCAL", "").split(os.pathsep)
+             if r]
+    found = {}
+
+    def refuse(why):
+        raise SystemExit(f"{ref}: not a listable staged package ({why})")
+
+    def add(text):  # keyed by the ref as written, so _listable's part lookup finds the resolved tree
+        if text in found:
+            return
+        try:
+            resolved = resolve(text, offline=True)
+        except (PackageNotFound, IntegrityError, GatedAccessRequired, PermissionError) as exc:
+            refuse(f"{text}: {exc}")
+        path = Path(resolved.path).resolve()
+        if parse_ref(text).local and not any(path.is_relative_to(root) for root in roots):
+            refuse(f"{text} resolves to {path}, outside UNIENV_SIM_ASSETS_LOCAL")
+        if not (path / "package.json").is_file():
+            refuse(f"{text}: {path} has no package.json")
+        found[text] = package = Package(text, path, json.loads((path / "package.json").read_text(encoding="utf-8")))
+        for part in part_refs(package):
+            add(part)
+
+    add(ref)
+    if not _listable(found[ref], found):
+        refuse("local-only licence, a denylisted file, or a part that is not listable")
+    return found[ref]
 
 
 def _listable(package, found, seen=()):
@@ -242,13 +298,38 @@ def outputs(folder: Path, animated: bool) -> dict[str, Path]:
     return files
 
 
-def _publish(tmp: Path, final: Path) -> bool:
-    """Move a finished file into place unless the key already exists (never overwrite)."""
-    final.parent.mkdir(parents=True, exist_ok=True)
+def _committed(media: Path) -> bool:
+    """A store output exists once its provenance record (``<output>.json``) does: ``_commit`` writes it last."""
+    return media.is_file() and media.with_suffix(".json").is_file()
+
+
+@contextlib.contextmanager
+def _key_lock(final: Path):
+    """An exclusive lock on one output key across processes (a ``.<name>.lock`` file next to it, kept)."""
     try:
-        os.link(tmp, final)
-    except FileExistsError:
-        return False
+        import fcntl  # POSIX; renders run on Linux
+    except ImportError:
+        yield
+        return
+    with open(final.with_name(f".{final.name}.lock"), "a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def _commit(media: Path, record: Path, final: Path) -> bool:
+    """Expose one finished output (media and record, both complete in scratch): the media, then its record as the
+    commit marker, under the key's lock. A committed output is never replaced. What an interrupted commit left is:
+    its record goes first, so a record only ever sits next to the media it was written for."""
+    final.parent.mkdir(parents=True, exist_ok=True)
+    with _key_lock(final):
+        if _committed(final):  # checked under the lock: another writer may have committed this key meanwhile
+            return False
+        final.with_suffix(".json").unlink(missing_ok=True)
+        os.replace(media, final)
+        os.replace(record, final.with_suffix(".json"))
     return True
 
 
@@ -515,9 +596,18 @@ def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting)
                      physics=PhysicsSpec(gravity=(0., 0., 0.)))
 
 
+def _encode_motion(ffmpeg: str | None, frames, out: Path) -> None:
+    """Encode RGB frames (H x W x 3 uint8, RESOLUTION) as the showcase VP9 WebM; same frames give the same bytes."""
+    subprocess.run([ffmpeg or shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-y",
+                    "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RESOLUTION[0]}x{RESOLUTION[1]}",
+                    "-r", str(FPS), "-i", "-", "-an", "-c:v", "libvpx-vp9", "-crf", "35", "-b:v", "0",
+                    *VP9_SPEED, "-pix_fmt", "yuv420p", *WEBM_BITEXACT, str(out)],
+                   input=b"".join(f.tobytes() for f in frames), check=True)
+
+
 def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics: str | None = None,
                hdri: str | None = None) -> dict:
-    """Render one asset with one renderer, writing only keys that do not exist yet."""
+    """Render one asset with one renderer, writing only outputs not committed yet, all or none of them."""
     import numpy as np
     from PIL import Image
     from unienv_sim import make_world
@@ -525,12 +615,12 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
 
     if renderer == FRAME:
         return render_frame(ref, store)
-    package = next(p for p in discover() if p.ref == ref)
+    package = _find(ref)
     digest = content_hash(ref)
     asset, embodiment = _load(package)
     trajectory = motion(asset.ir, package, embodiment)
     files = outputs(render_dir(store / digest, renderer), animated=len(trajectory) > 1)
-    todo = {k: v for k, v in files.items() if not v.exists()}
+    todo = {k: v for k, v in files.items() if not _committed(v)}
     if not todo:
         return {"ref": ref, "renderer": renderer, "skipped": sorted(files)}
     lighting, studio_values = studio(hdri_path(hdri))
@@ -555,29 +645,22 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                          "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
     finally:
         world.close()
-    with tempfile.TemporaryDirectory(dir=store) as scratch:
+    with tempfile.TemporaryDirectory(dir=store) as scratch:  # every output complete here before any is committed
         scratch = Path(scratch)
-        written = []
+        media = {"still": scratch / "still.webp", "motion": scratch / "motion.webm"}
         if "still" in todo:
-            Image.fromarray(frames[0]).save(scratch / "still.webp", quality=90, method=6)
-            written += ["still"] if _publish(scratch / "still.webp", todo["still"]) else []
+            Image.fromarray(frames[0]).save(media["still"], quality=90, method=6)
         if "motion" in todo:
-            raw = scratch / "motion.webm"
-            subprocess.run([ffmpeg or shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-y",
-                            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RESOLUTION[0]}x{RESOLUTION[1]}",
-                            "-r", str(FPS), "-i", "-", "-an", "-c:v", "libvpx-vp9", "-crf", "35", "-b:v", "0",
-                            "-row-mt", "1", "-pix_fmt", "yuv420p", str(raw)],
-                           input=b"".join(f.tobytes() for f in frames), check=True)
-            written += ["motion"] if _publish(raw, todo["motion"]) else []
+            _encode_motion(ffmpeg, frames, media["motion"])
         record = {"ref": ref, "content_hash": digest, "renderer": renderer,
                   "render_epoch": RENDERERS[renderer].render_epoch, "motion_version": MOTION_VERSION,
                   "physics": physics or RENDERERS[renderer].physics, "frames": len(frames), "fps": FPS,
                   "resolution": RESOLUTION, "camera": {"pose": [*pose.position, *pose.quat], "distance": distance},
                   "studio": studio_values, "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(renderer)}
-        for key in written:  # provenance next to each output: <output>.json
+        for key in todo:  # provenance next to each output: <output>.json
             (scratch / f"{key}.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
-            _publish(scratch / f"{key}.json", todo[key].with_suffix(".json"))
+        written = [key for key in todo if _commit(media[key], scratch / f"{key}.json", todo[key])]
     return {"ref": ref, "renderer": renderer, "written": written,
             "sizes": {k: todo[k].stat().st_size for k in written}, "frames": len(frames)}
 
@@ -604,7 +687,7 @@ def plan(renderer: str, store: Path):
         asset, embodiment = _load(package)
         animated = renderer != FRAME and len(motion(asset.ir, package, embodiment)) > 1
         files = outputs(render_dir(store / content_hash(package.ref), renderer), animated)
-        rows.append((package.ref, sorted(k for k, v in files.items() if not v.exists())))
+        rows.append((package.ref, sorted(k for k, v in files.items() if not _committed(v))))
     return rows
 
 # ------------------------------------------------------------------ frame sheet (G13)
@@ -874,10 +957,10 @@ def render_frame(ref: str, store: Path) -> dict:
     """The Frame class: one still per content hash (the declaration is in package.json, so in the key)."""
     from PIL import Image
 
-    package = next(p for p in discover() if p.ref == ref)
+    package = _find(ref)
     digest = content_hash(ref)
     files = outputs(render_dir(store / digest, FRAME), animated=False)
-    if files["still"].exists():
+    if _committed(files["still"]):
         return {"ref": ref, "renderer": FRAME, "skipped": ["still"]}
     from unienv_sim_assets.publish import frame as g13
 
@@ -889,15 +972,13 @@ def render_frame(ref: str, store: Path) -> dict:
         model = asset.export("mjcf", scratch / "model").path
         _draw_sheet(model, g13._home_name(asset.ir), marks, bounds, legend, scratch / "sheet.png")
         Image.open(scratch / "sheet.png").save(scratch / "still.webp", quality=92, method=6)
-        written = ["still"] if _publish(scratch / "still.webp", files["still"]) else []
         note = "" if (package.metadata.get("frame") or {}) else "no [frame] declared yet: measured axes only"
         record = {"ref": ref, "content_hash": digest, "renderer": FRAME, "render_epoch": RENDERERS[FRAME].render_epoch,
                   "frame": package.metadata.get("frame"), "findings": findings, "note": note,
                   "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(FRAME)}
-        if written:
-            (scratch / "still.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
-            _publish(scratch / "still.json", files["still"].with_suffix(".json"))
+        (scratch / "still.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
+        written = ["still"] if _commit(scratch / "still.webp", scratch / "still.json", files["still"]) else []
     return {"ref": ref, "renderer": FRAME, "written": written, "outcome": findings.get("outcome")}
 
 
@@ -1172,11 +1253,13 @@ def _card(package, sidecar, packages, store, files, stages=None):
     except (OSError, ValueError, KeyError) as exc:  # a broken package still gets a card, without renders
         _say(f"cannot hash {pid}: {type(exc).__name__}")
         digest = own = None
-    roots = [*([package.path / "renders"] if published else []), *([store / digest] if store and digest else [])]
+    # A published version's own renders/ are complete as shipped; in the store, only committed outputs count.
+    roots = [*([(package.path / "renders", Path.is_file)] if published else []),
+             *([(store / digest, _committed)] if store and digest else [])]
     media = {}
     for route, renderer in VIEWER.items():
-        found = [outputs(render_dir(root, route), animated=True) for root in roots]
-        hit = next((f for f in found if f["still"].is_file()), None)
+        found = [(outputs(render_dir(root, route), animated=True), ready) for root, ready in roots]
+        hit, ready = next(((f, ready) for f, ready in found if ready(f["still"])), (None, None))
         if hit is None:
             continue
         folder = Path(MEDIA, *pid.split("/"), meta["version"], class_key(renderer))
@@ -1184,7 +1267,7 @@ def _card(package, sidecar, packages, store, files, stages=None):
                  "note": renderer.note or (_frame_note(hit["still"].with_suffix(".json")) if route == FRAME
                                            else _lighting_note(hit["still"].with_suffix(".json")))}
         files[entry["still"]] = hit["still"]
-        if hit["motion"].is_file():
+        if ready(hit["motion"]):
             entry["motion"] = (folder / "motion.webm").as_posix()
             files[entry["motion"]] = hit["motion"]
         media[class_key(renderer)] = entry
@@ -1547,6 +1630,20 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     return {**summary, "commit": sha}
 
 
+def _rss_mb() -> dict:
+    """This process's resident memory now and at its peak, in MB (None where the platform does not report it)."""
+    try:
+        import resource  # POSIX only
+    except ImportError:
+        return {"rss_mb": None, "peak_rss_mb": None}
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2**20 if sys.platform == "darwin" else 2**10)  # B / KiB
+    try:
+        now = int(Path("/proc/self/statm").read_text().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 2**20
+    except (OSError, ValueError, IndexError):
+        now = None
+    return {"rss_mb": None if now is None else round(now), "peak_rss_mb": round(peak)}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--renderer", choices=sorted(RENDERERS))
@@ -1555,9 +1652,15 @@ def main(argv=None):
     parser.add_argument("--ffmpeg", help="ffmpeg with libvpx-vp9 (default: from PATH)")
     parser.add_argument("--hdri", help=f"local copy of the pinned HDRI (default: ${HDRI_ENV})")
     what = parser.add_mutually_exclusive_group(required=True)
-    what.add_argument("--ref", help="exact local ref of one staged package")
-    what.add_argument("--all", action="store_true", help="every staged package, one subprocess each")
+    what.add_argument("--ref", action="append",
+                      help="exact local ref of a staged package (repeatable: rendered in order in this process, "
+                           "a fresh world each)")
+    what.add_argument("--all", action="store_true",
+                      help="every staged package with missing outputs, in one renderer process")
     what.add_argument("--plan", action="store_true", help="list missing outputs and exit")
+    parser.add_argument("--one-process-per-card", action="store_true",
+                        help="with --all: render each package in its own subprocess (also the fallback after a "
+                             "failed batch)")
     what.add_argument("--export-docs", action="store_true",
                       help=f"upload card media to {RENDERS_REPO} and write docs/asset-library/{SNAPSHOT}")
     parser.add_argument("--dry-run", action="store_true", help="with --export-docs: list the upload, write nothing")
@@ -1569,6 +1672,8 @@ def main(argv=None):
     parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
                                          "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")
     args = parser.parse_args(argv)
+    if args.renderer in NO_TORCH_JIT:  # before anything imports torch; also inherited by the per-card processes
+        os.environ.setdefault("PYTORCH_JIT", "0")
     store = store_root(args.store)
     if args.export_docs:
         value = args.published or os.environ.get("UNIENV_SIM_ASSETS_PUBLISHED", "")
@@ -1587,18 +1692,27 @@ def main(argv=None):
             print(f"{ref:60s} {', '.join(missing) or 'complete'}")
         return 0
     if args.ref:
-        print(json.dumps(render_one(args.ref, args.renderer, store, args.ffmpeg, args.physics, args.hdri)), flush=True)
+        for ref in args.ref:  # a failure stops the batch; --all then renders what is left one card per process
+            result = render_one(ref, args.renderer, store, args.ffmpeg, args.physics, args.hdri)
+            gc.collect()
+            print(json.dumps({**result, **_rss_mb()}), flush=True)  # growth across a batch shows card by card
         return 0
-    status = 0
-    for ref, missing in plan(args.renderer, store):
-        if not missing:
-            continue
-        cmd = [sys.executable, __file__, "--renderer", args.renderer, "--store", str(store), "--ref", ref,
+
+    def run(refs):
+        cmd = [sys.executable, __file__, "--renderer", args.renderer, "--store", str(store),
+               *[arg for ref in refs for arg in ("--ref", ref)],
                *(["--ffmpeg", args.ffmpeg] if args.ffmpeg else []), *(["--physics", args.physics] if args.physics else []),
                *(["--hdri", args.hdri] if args.hdri else [])]
         rc = subprocess.run(cmd, check=False).returncode
-        print(f"{ref} {args.renderer} exit={rc}", flush=True)
-        status = status or rc
+        print(f"{' '.join(refs)} {args.renderer} exit={rc}", flush=True)
+        return rc
+
+    todo = [ref for ref, missing in plan(args.renderer, store) if missing]
+    if todo and not args.one_process_per_card and run(todo) == 0:
+        return 0
+    status = 0
+    for ref in [ref for ref, missing in plan(args.renderer, store) if missing and ref in todo]:
+        status = run([ref]) or status
     return status
 
 

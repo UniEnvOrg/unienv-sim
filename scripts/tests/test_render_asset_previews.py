@@ -1,6 +1,7 @@
 """Regressions for the render export's guards on published (frozen) render folders."""
 import importlib.util
 import json
+import os
 import posixpath
 import sys
 from pathlib import Path
@@ -215,3 +216,168 @@ def test_export_refuses_writes_for_a_published_assembly_with_draft_parts(tmp_pat
     else:
         with pytest.raises(SystemExit, match="published recipe"):
             rap.export_docs(None, (), docs=tmp_path, dry_run=True)
+
+
+def _vp9_ffmpeg():
+    import os
+    import shutil
+    import subprocess
+    ffmpeg = os.environ.get("UNIENV_SIM_TEST_FFMPEG") or shutil.which("ffmpeg")
+    if not ffmpeg:
+        return None
+    probe = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True, check=False)
+    return ffmpeg if "libvpx-vp9" in probe.stdout else None
+
+
+def test_motion_clips_are_byte_reproducible(tmp_path):
+    ffmpeg = _vp9_ffmpeg()
+    if ffmpeg is None:
+        pytest.skip("needs ffmpeg with libvpx-vp9 (PATH or UNIENV_SIM_TEST_FFMPEG)")
+    import numpy as np
+    rng = np.random.default_rng(0)
+    w, h = rap.RESOLUTION
+    frames = [rng.integers(0, 256, (h, w, 3), dtype=np.uint8) for _ in range(6)]
+    first, second = tmp_path / "a.webm", tmp_path / "b.webm"
+    rap._encode_motion(ffmpeg, frames, first)
+    rap._encode_motion(ffmpeg, frames, second)
+    assert first.read_bytes() == second.read_bytes()  # no per-run segment UID: re-renders keep their sha256
+
+
+@pytest.mark.parametrize("denied", [True, False])
+def test_ref_lookup_screens_the_tree_the_resolver_selects(tmp_path, monkeypatch, denied):
+    # Root 1's <id> is a symlink escaping root 1, so the resolver skips it and selects root 2's copy: that copy,
+    # not the symlink's clean target, is what --ref renders and so what must be screened.
+    pid, version = "objects/test/cube", "0.1.0"
+
+    def stage(folder, extra=None):
+        folder.mkdir(parents=True)
+        (folder / "package.json").write_text(json.dumps(
+            {"id": pid, "version": version, "kind": "object", "licenses": {"**": "MIT"}}))
+        (folder / "manifest.json").write_text(json.dumps({"sources": {"*": "model.xml"}}))
+        (folder / "model.xml").write_text("<mujoco/>")
+        if extra:
+            (folder / extra).parent.mkdir(parents=True)
+            (folder / extra).write_text("legacy")
+        return folder
+
+    clean = stage(tmp_path / "outside" / "cube")
+    (tmp_path / "r1" / "objects" / "test").mkdir(parents=True)
+    (tmp_path / "r1" / pid).symlink_to(clean, target_is_directory=True)
+    selected = stage(tmp_path / "r2" / pid, "wuji/notes.txt" if denied else None)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", os.pathsep.join(str(tmp_path / r) for r in ("r1", "r2")))
+    ref = f"local://{pid}@{version}"
+    if denied:
+        with pytest.raises(SystemExit, match="not a listable"):
+            rap._find(ref)
+    else:
+        assert rap._find(ref).path == selected.resolve()
+
+
+def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path, monkeypatch):
+    # The renderer and scene are stand-ins; output planning, scratch encoding, records and commit are the real code.
+    import subprocess
+    import types
+
+    import numpy as np
+    import unienv_sim
+    from unienv_sim.conformance import scenes
+
+    ref, key, route = "local://objects/test/cube@0.1.0", "c" * 64, "mujoco.gl"
+    package = rap.Package(ref, tmp_path, {"id": "objects/test/cube", "version": "0.1.0"})
+    pose = types.SimpleNamespace(position=(0., 0., 1.), quat=(1., 0., 0., 0.))
+    for name, value in {"_find": lambda r: package, "content_hash": lambda r: key,
+                        "_load": lambda p: (types.SimpleNamespace(ir=None), None),
+                        "motion": lambda ir, p, e: np.zeros((3, 1)), "studio": lambda h: (None, {}),
+                        "hdri_path": lambda h: None, "_points": lambda *a, **k: None,
+                        "framing": lambda *a: (pose, None, 0., 1.), "_scene": lambda *a: None,
+                        "_versions": lambda r: {}}.items():
+        monkeypatch.setattr(rap, name, value)
+
+    class World:
+        backend, device = types.SimpleNamespace(asarray=lambda a, device=None: a), None
+        render_pipeline = types.SimpleNamespace(
+            render=lambda names: {"preview": {"rgb": np.zeros((1, 4, 4, 3), np.uint8)}},
+            output_metadata=lambda *a: {})
+
+        def write_state(self, state):
+            pass
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(unienv_sim, "make_world", lambda *a, **k: World())
+    monkeypatch.setattr(scenes, "initialize", lambda world: None)
+    monkeypatch.setattr(scenes, "host", lambda a: a)
+
+    def failing(ffmpeg, frames, out):
+        raise subprocess.CalledProcessError(1, "ffmpeg")
+
+    store = tmp_path / "store"
+    store.mkdir()
+    files = rap.outputs(rap.render_dir(store / key, route), animated=True)
+    monkeypatch.setattr(rap, "_encode_motion", failing)
+    with pytest.raises(subprocess.CalledProcessError):
+        rap.render_one(ref, route, store, None)
+    assert not any(path.exists() for path in files.values())  # the still was not exposed without its motion
+
+    files["still"].parent.mkdir(parents=True)
+    files["still"].write_bytes(b"left by an interrupted commit")  # media without its record: not an output
+    monkeypatch.setattr(rap, "_encode_motion", lambda ffmpeg, frames, out: out.write_bytes(b"webm"))
+    assert rap.render_one(ref, route, store, None)["written"] == ["still", "motion"]
+    assert all(rap._committed(path) for path in files.values())
+    assert files["still"].read_bytes() != b"left by an interrupted commit"
+    assert json.loads(files["still"].with_suffix(".json").read_text())["ref"] == ref
+    assert rap.render_one(ref, route, store, None)["skipped"] == ["motion", "still"]
+
+
+def _scratch_output(folder, writer):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "still.webp").write_text(f"media {writer}")
+    (folder / "still.json").write_text(f"record {writer}")
+    return folder / "still.webp", folder / "still.json"
+
+
+def test_two_writers_of_one_key_leave_a_matching_media_and_record(tmp_path, monkeypatch):
+    # A pauses between its two renames while B commits the same key: B must wait for A, then find it committed.
+    import threading
+
+    final = tmp_path / "store" / "key" / "still.webp"
+    a, b = _scratch_output(tmp_path / "a", "A"), _scratch_output(tmp_path / "b", "B")
+    real_replace, results = os.replace, {}
+
+    def writer_b():
+        results["B"] = rap._commit(*b, final)
+
+    def replace(src, dst):
+        real_replace(src, dst)
+        if src == a[0]:  # A's media is in place, its record not yet
+            thread = threading.Thread(target=writer_b)
+            thread.start()
+            thread.join(timeout=0.5)
+            results["thread"] = thread
+
+    monkeypatch.setattr(os, "replace", replace)
+    results["A"] = rap._commit(*a, final)
+    results["thread"].join(timeout=10)
+    assert results == {"A": True, "B": False, "thread": results["thread"]}
+    assert final.read_text() == "media A" and final.with_suffix(".json").read_text() == "record A"
+
+
+def test_an_interrupted_commit_never_pairs_new_media_with_a_stale_record(tmp_path, monkeypatch):
+    final = tmp_path / "store" / "key" / "still.webp"
+    final.parent.mkdir(parents=True)
+    final.with_suffix(".json").write_text("record of an earlier, interrupted render")  # its media never landed
+    media, record = _scratch_output(tmp_path / "scratch", "new")
+    real_replace = os.replace
+
+    def interrupted(src, dst):
+        if src == record:
+            raise KeyboardInterrupt  # between the media and the record
+        real_replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        rap._commit(media, record, final)
+    assert final.read_text() == "media new" and not rap._committed(final)  # a retry renders it again
