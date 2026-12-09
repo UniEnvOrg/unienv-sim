@@ -53,14 +53,18 @@ def _read_bound_json(path, expected, error):
     return store.parse_json(payload)
 
 
-def _check_dispositions(envelope, sidecar, inputs, inventory, catalog):
+def _check_dispositions(envelope, sidecar, report, inventory, catalog):
+    inputs, selected = report['inputs'], report['backends']
     admitted = {backend for backend, row in sidecar["parity"].items() if row.get("status") == "gave_up"}
     if not admitted and LOADED_REPORT not in inputs:
         return
     if LOADED_REPORT not in inputs:
         raise ValueError("Missing bound raw gave_up evidence; rerun verify")
     payload = _read_bound_json(envelope / LOADED_REPORT, inputs[LOADED_REPORT], "Raw gave_up report changed")
-    raw = parity.validate_disposition_matrix(payload) if parity.has_explicit_disposition(payload) else None
+    explicit = parity.has_explicit_disposition(payload)
+    if admitted.intersection(parity.RELEASE_BACKENDS) and not explicit:
+        raise ValueError("Release backend gave_up requires a bound explicit disposition row")
+    raw = parity.validate_disposition_matrix(payload, selected) if explicit else None
     if {row["backend"] for row in payload["reports"] if row.get("status") == "gave_up"} != admitted:
         raise ValueError("Raw and normalized gave_up backends disagree")
     spec = read_spec(envelope / "package.toml")
@@ -73,7 +77,7 @@ def _check_dispositions(envelope, sidecar, inputs, inventory, catalog):
         asset = checks.canonical(recipe, spec.kind, inventory.hashes)
         if checks.physics_class(asset) != sidecar["physics_class"]:
             raise ValueError("Verification is not bound to the canonical physics class")
-        evaluate = _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, parity.BACKENDS)
+        evaluate = _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, selected)
         rows, errors = evaluate(payload)
     if errors:
         raise ValueError("; ".join(errors))
@@ -101,7 +105,7 @@ def _verified(envelope, tier, parent):
     if sidecar["tier"] != tier or report["repo"] != tier or (tier == "nc" and public_only()):
         raise LicensePolicyError(f"Cannot publish staged tier {sidecar['tier']} to {tier}")
     if report.get("gates", {}).get("G7", {}).get("status") == "deferred":
-        raise ValueError("G7 is deferred; publish requires MuJoCo, OvPhysX and an OVRTX still")
+        raise ValueError("G7 is deferred; publish requires release parity and an OVRTX still or no-usable-USD disposition")
     ver = Version.parse(sidecar["version"])
     frame_status = "skipped" if sidecar["kind"] in frame.NO_FRAME else "passed" if frame.required(ver) else "reported"
     if report.get("gates", {}).get("G13", {}).get("status") != frame_status:
@@ -119,13 +123,14 @@ def _verified(envelope, tier, parent):
     if sidecar["kind"] not in NO_PHYSICS:
         selected = set(report["backends"])
         rows = sidecar["parity"]
-        if (not set(parity.REQUIRED_BACKENDS) <= selected <= set(parity.BACKENDS) or set(rows) != set(parity.BACKENDS)
+        if (not set(parity.RELEASE_BACKENDS) <= selected <= set(parity.BACKENDS) or set(rows) != set(parity.BACKENDS)
                 or any(rows[b] != parity.not_verified() for b in rows.keys() - selected)
                 or any(rows[b]['status'] == 'not_verified' for b in selected)
-                or any(not rows[b]['admissible'] or rows[b]['status'] == 'gave_up' for b in parity.REQUIRED_BACKENDS)
-                or not any(rows[b]['status'] in parity.PASS and rows[b]['admissible'] for b in parity.REQUIRED_BACKENDS)):
-            raise ValueError("Publish requires measured MuJoCo and OvPhysX evidence")
-        ovrtx.check_inputs(envelope, report['inputs'])
+                or any(not rows[b]['admissible'] for b in parity.RELEASE_BACKENDS)
+                or not parity.has_release_pass(rows)):
+            raise ValueError("Publish requires at least one measured pass among MuJoCo and OvPhysX")
+        if ovrtx.needs_still(report):
+            ovrtx.check_inputs(envelope, report['inputs'])
     inventory = store.Inventory.read(sidecar)
     layout = sidecar["kind"] == "layout"
     _check_inputs(envelope, report["inputs"], inventory, layout=layout)
@@ -209,8 +214,8 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     # Complete the catalog before revalidating raw G7: a recipe can reference
     # another envelope in this release regardless of staging traversal order.
     for envelope, (sidecar, report, inventory) in verified.items():
-        _check_dispositions(envelope, sidecar, report["inputs"], inventory, catalog)
-        if sidecar['kind'] not in NO_PHYSICS:
+        _check_dispositions(envelope, sidecar, report, inventory, catalog)
+        if sidecar['kind'] not in NO_PHYSICS and ovrtx.needs_still(report):
             ovrtx.check(envelope, sidecar, report['inputs'], catalog)
     description = {"repo": REPOS[tier], "release": tag, "parent": snapshot.parent,
                    "paths": [*sorted(changes), "index.json"],
@@ -231,7 +236,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     for envelope, (sidecar, report, inventory) in verified.items():
         smoke = set(report['backends']) != set(parity.BACKENDS)
         _g7_reuse.validate_publish(envelope, report, sidecar, checkout, runtimes.get(smoke))
-        if sidecar['kind'] not in NO_PHYSICS:
+        if sidecar['kind'] not in NO_PHYSICS and ovrtx.needs_still(report):
             ovrtx.check_inputs(envelope, report['inputs'])
         _check_inputs(envelope, report["inputs"], inventory, layout=report["kind"] == "layout", when="during approval")
         if store.read_json(envelope / REPORT) != report:
