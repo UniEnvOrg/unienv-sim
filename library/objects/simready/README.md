@@ -57,36 +57,42 @@ Loaded parity should be run on the six package manifests, not on every USD
 inside the staged trees (payloads and upstream runner scenes are not the
 package's selected source).
 
-
 ## Loaded parity results
 
 The stock runner measured each of the seven backends against the exact staged
 package manifests. MuJoCo ran on CPU; GPU backends ran serially on CUDA device
-0, with Isaac Lab in a separate host. A coverage result is not a measured pass.
+0, with Isaac Lab in a separate host. The USD importer now represents an
+isolated free body by the entity pose and twist without inventing an internal
+floating joint or `world` link. It preserves the original stage datum, and all
+three USD packages build on every tested backend.
 
 | Package suffix | MuJoCo | MJX | MJWarp | Genesis | Isaac Lab | Isaac Lab–Newton | OVPhysX |
 |---|---|---|---|---|---|---|---|
 | `box_cardboard_a01_glb` | Pass | Pass | Pass | Pass | Coverage | Pass | Coverage |
-| `box_cardboard_a01_usd` | Pass | Pass | Pass | Pass | Floating | World link | Floating |
+| `box_cardboard_a01_usd` | Pass | Pass | Pass | Pass | Coverage | Pass | Build only |
 | `dishware_bowl_a01_glb` | Pass | Pass | Pass | Pass | Coverage | Pass | Coverage |
-| `dishware_bowl_a01_usd` | Pass | Pass | Pass | Hull mismatch | Floating | World link | Floating |
+| `dishware_bowl_a01_usd` | Pass | Pass | Pass | Hull mismatch | Coverage | Hull mismatch | Build only |
 | `dishware_mug_a01_glb` | Pass | Pass | Pass | Pass | Coverage | Pass | Coverage |
-| `dishware_mug_a01_usd` | Pass | Pass | Pass | Hull mismatch | Floating | World link | Floating |
+| `dishware_mug_a01_usd` | Pass | Pass | Pass | Hull mismatch | Coverage | Hull mismatch | Build only |
 
-- **Coverage:** loaded GLB, but the PhysX tensor interface does not expose the
-  cooked collision hulls or per-pair filter state; OVPhysX also lacks loaded
-  link poses for these rows. G7 admits those existing observation gaps as
-  incomplete, not as passes.
-- **Floating:** the USD import has an internal floating coordinate that the
-  backend refuses. **World link:** the USD route on Isaac Lab–Newton cannot
-  match the synthetic `world` link to a prim in the loaded asset.
-- **Hull mismatch:** Genesis resolves the USD bowl and mug to 16 and 19 hulls,
-  respectively, vs. one in the canonical probe. The native collision distance
-  deviations were about 58 mm and 74 mm (1 mm tolerance). These remain G7
-  failures; no candidate was changed to make its parity pass.
+- **Coverage:** the PhysX tensor interface does not expose cooked collision
+  hulls or per-pair filter state. OVPhysX also lacks loaded link poses. G7
+  admits these rows as incomplete, not as passes, when another loaded check
+  succeeds. **Build only:** OVPhysX loaded the USD asset but had no successful
+  observation beyond the native build; the incomplete row does not clear G7.
+- **Hull mismatch:** the USD bowl and mug explicitly author
+  `convexDecomposition` even without `MeshCollisionAPI`. The importer now
+  retains that selection. The source collider vertices and the imported
+  vertices coincide in stage coordinates. Genesis cooks 16 and 19 hulls for
+  the bowl and mug respectively; Isaac Lab–Newton cooks 87 and 150. Against
+  the parity check's single convex reference per collider, the measured
+  signed-distance deviations were 57.6/74.4 mm in Genesis and 95.1/83.7 mm in
+  Newton (1 mm tolerance). These are G7 failures, not a comparison against the
+  original concave mesh or a test of which decomposition is more accurate.
 
-The GLB packages clear G7 with the admitted coverage gaps; the USD packages
-remain blocked. None are published.
+The GLB packages clear G7 with the admitted coverage gaps. The USD cardboard
+box is blocked by OVPhysX readback; the USD bowl and mug also have measured
+hull mismatches. None are published.
 
 [usd]: https://huggingface.co/datasets/nvidia/simready-assets
 [glb]: https://huggingface.co/datasets/codepawl/simready-glb
