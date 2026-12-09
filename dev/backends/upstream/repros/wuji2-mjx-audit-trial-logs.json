@@ -1,0 +1,66 @@
+{
+  "package": {
+    "id": "robots/assembled/fr3__wuji2",
+    "version": "0.1.0",
+    "digest": "sha256:f2677e0ed05081ee187ff5d703b55d3ac01895f7c3f93d4b23459efe206af664"
+  },
+  "backend": "mjx",
+  "runs": [
+    {
+      "code": "920b738d",
+      "variant": "mjx-jax: canonical assembly",
+      "result": "resource_budget: stopped in the position_rows XLA compilation; no native result",
+      "final_rss_sample": {
+        "elapsed_s": 861.482,
+        "rss_bytes": 23544709120,
+        "vram_bytes": 1226833920
+      },
+      "worker_compile_log_excerpt": [
+        "Finished tracing position_rows for jit in 102.806665897 sec",
+        "Finished jaxpr to MLIR module conversion jit(position_rows) in 72.914362669 sec"
+      ],
+      "preserved_log_sha256": {
+        "driver.log": "8f6116c6355823167a2d125bb2cf83ce630e15ccf5bc3c5c32f2a89d40bc3ef8",
+        "worker-compile.log": "95cb41e81183914ecd88a3bac1766eb07dfd8d7c305a6e46345e5aa03366c6a1",
+        "rss-timeline.jsonl": "5585a0585643573f6356d77bfcfc1f8d337d9f7a7e69d7424439a65e33a0c5c1"
+      }
+    },
+    {
+      "code": "10d98a5a",
+      "variant": "mjx-jax: eager audit",
+      "result": "diagnostic time box: ended after entering the drive probe; no completed MJX row",
+      "final_rss_sample": {
+        "elapsed_s": 2200.216,
+        "rss_bytes": 5960982528,
+        "vram_bytes": 5052039168
+      },
+      "worker_compile_log_excerpt": [
+        "Finished XLA compilation of jit(_set_targets) in 0.073206425 sec"
+      ],
+      "preserved_log_sha256": {
+        "driver.log": "3619211b92100d91e06fabc9a8d1f8db3ff67d18e6d91b2b49622f662ed2fb99",
+        "worker-compile.log": "480c46eadf1f0e926606580b90ed620307413a2c71c066789e86072f79d8cba2",
+        "rss-timeline.jsonl": "bf3b3913fa1a6316adb73be642a222e2cb8f864b7c02ab98c79059be92e7193f"
+      }
+    },
+    {
+      "code": "5c67005e",
+      "variant": "mjx-jax: bounded audit",
+      "result": "diagnostic time box: bounded rest-state audit finished, stopped during _advance compile; no native result",
+      "final_rss_sample": {
+        "elapsed_s": 1700.26,
+        "rss_bytes": 18069393408,
+        "vram_bytes": 1409286144
+      },
+      "worker_compile_log_excerpt": [
+        "Finished XLA compilation of jit(make_constraint) in 0.907222748 sec",
+        "Finished jaxpr to MLIR module conversion jit(_advance) in 32.978946686 sec"
+      ],
+      "preserved_log_sha256": {
+        "driver.log": "1e29ad18f76d97be6017e69ba34d60a0ddc0139413a933f56fbb291ecad5b429",
+        "worker-compile.log": "5adaa44e6d8f0a16ce6bf39029be82b5bc537ca7f244d48de82b0ad96fa93ba2",
+        "rss-timeline.jsonl": "7931a97b9ef3636454990f9cf3c2f128d18e3d3d3a7cb2a672a182e3b5b364e7"
+      }
+    }
+  ]
+}
