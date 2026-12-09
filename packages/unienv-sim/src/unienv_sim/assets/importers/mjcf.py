@@ -81,7 +81,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "23"  # classify read-only sensor omissions independently of colliders
+    version = "24"  # compiled sensor inventory; refuse unverified file-backed attachments
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -122,7 +122,7 @@ class MJCFImporter:
 _XML_UNSUPPORTED = {
     "extension": "plugins", "plugin": "plugins", "flexcomp": "flex", "composite": "composite",
     "flex": "flex", "skin": "skin", "spatial": "spatial_tendon",
-    "sensor": "sensor", "light": "light", "camera": "camera",
+    "light": "light", "camera": "camera",
     "custom": "custom_data", "hfield": "height_field", "deformable": "deformable",
 }
 
@@ -137,6 +137,7 @@ class _Reader:
         self.locations = defaultdict(list)
         self.kind_locations = defaultdict(list)
         self.xml_errors = {}
+        self.attachments = []
         self.equality_declarations = {}
         self.equality_defaults = set()
         self.geom_mass_declarations = set()
@@ -242,10 +243,10 @@ class _Reader:
                            for kind, attr in (("body", "bodies"), ("joint", "joints"), ("geom", "geoms"),
                                               ("site", "sites"), ("actuator", "actuators"), ("mesh", "meshes"),
                                               ("material", "materials"), ("texture", "textures"),
-                                              ("tendon", "tendons"), ("equality", "equalities"))}
+                                              ("tendon", "tendons"), ("equality", "equalities"), ("sensor", "sensors"))}
         self.names = {kind: self.object_names(kind, n) for kind, n in
                       (("body", m.nbody), ("joint", m.njnt), ("geom", m.ngeom), ("site", m.nsite),
-                       ("actuator", m.nu), ("tendon", m.ntendon), ("equality", m.neq))}
+                       ("actuator", m.nu), ("tendon", m.ntendon), ("equality", m.neq), ("sensor", m.nsensor))}
         self.body_names_used = set(self.names["body"])
         self.joint_names_used = set(self.names["joint"])
         self.groups = {}
@@ -256,6 +257,17 @@ class _Reader:
                    "are visual (a geom can be both); explicit contact pairs require separate support",
                    Location("mujoco/worldbody"), "Use contact masks and geom groups to separate visuals from collisions.")
         self.native_locations = self.match_locations()
+        # Enumerate the compiled sensors rather than the XML section. Replicate,
+        # includes and attachment can introduce additional native observations.
+        for i, name in enumerate(self.names['sensor']):
+            kind = self.mj.mjtSensor(int(m.sensor_type[i])).name.removeprefix('mjSENS_').lower()
+            self.unsupported('sensor', f'sensor {name!r} ({kind}) is not represented in the rigid asset IR',
+                             self.loc('sensor', i), collision_exact=True)
+        for loc in self.attachments:
+            self.f.add('error', 'MJCF_ATTACHMENT_UNVERIFIED',
+                       'File-backed <attach> is not supported: child declarations and omissions cannot be audited',
+                       loc, 'Flatten the attachment to a reviewed MJCF or use a UniEnv composition.')
+        self.f.check()
         for i, (a, b) in enumerate(zip(m.pair_geom1, m.pair_geom2)):
             ga, gb = (self.names["geom"][g] for g in (a, b))
             self.unsupported("explicit_contact_pair", f"{ga!r} / {gb!r}: native pair overrides masks and contact parameters",
@@ -384,12 +396,12 @@ class _Reader:
                 in_world[item] = item.tag in ("worldbody", "body") or in_world.get(owner, False)
                 self.locations[item.tag].append(loc)
                 kind = item.tag
-                if owner is not None and owner.tag in ("actuator", "equality", "tendon"):
+                if owner is not None and owner.tag in ("actuator", "equality", "tendon", "sensor"):
                     kind = owner.tag
                 elif kind == "freejoint":
                     kind = "joint"
                 if (kind in ("geom", "body", "site", "joint") and in_world[item]
-                    or kind in ("actuator", "equality", "tendon", "mesh", "material", "texture")):
+                    or kind in ("actuator", "equality", "tendon", "mesh", "material", "texture", "sensor")):
                     self.kind_locations[kind].append((loc, item.get("name", ""), owners[item]))
                 if item.get("name") and item.get("name") != item.tag:
                     self.locations[item.get("name")].append(loc)
@@ -402,6 +414,8 @@ class _Reader:
                     if candidate != fallback and candidate.is_file() and fallback.is_file():
                         # Could index a different nested include from the one MuJoCo chose.
                         self.cache_supported = False
+                if item.tag == "attach":
+                    self.attachments.append(loc)
                 if item.tag in {"plugin", "extension", "attach", "model"}:
                     self.cache_supported = False  # Additional dependencies may not be in MjModel.paths.
                 known_custom = item.tag == "custom" and len(item) and all(
@@ -418,10 +432,7 @@ class _Reader:
                     self.f.add("warning", "MJCF_SCENE_CONTACT_MIX", "Scene-wide contact mixing is not an asset property", loc,
                                "Set option.solmix and option.fricmix in PhysicsSpec.backends for the destination backend.")
                 if item.tag in _XML_UNSUPPORTED and not (known_custom or generated_flex):
-                    # Sensors are read-only observations. Preserve the refusal
-                    # to transport them without claiming that colliders changed.
-                    self.unsupported(_XML_UNSUPPORTED[item.tag], f"<{item.tag}> is not represented in the rigid asset IR", loc,
-                                     collision_exact=True if item.tag == "sensor" else None)
+                    self.unsupported(_XML_UNSUPPORTED[item.tag], f"<{item.tag}> is not represented in the rigid asset IR", loc)
 
     def match_locations(self):
         """Map compiled objects to original XML rather than the expanded include text.

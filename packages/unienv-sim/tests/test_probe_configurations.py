@@ -538,6 +538,8 @@ def test_mjcf_read_only_sensor_loss_does_not_prevent_measuring_colliders(tmp_pat
     source = asset._imports[source_key]
     refusal, = [loss for loss in source.loss.entries if loss.feature == 'sensor']
     assert refusal.collision_exact is True and refusal.category == 'refused'
+    assert "sensor 'position' (framepos)" in refusal.detail
+    assert "framepos[@name='position']" in refusal.item
     report = run_loaded(asset, 'mujoco', samples=1, device='cpu')
     assert report['checks']['collision_geometry.volume'] == {'passed': 1}
     assert report['checks']['collision_geometry.signed_distance'] == {'passed': 1}
@@ -547,3 +549,25 @@ def test_mjcf_read_only_sensor_loss_does_not_prevent_measuring_colliders(tmp_pat
     else:
         assert report['checks']['sensor.native_only'] == {'unavailable': 1}
         assert report['status'] == 'incomplete'
+
+
+@pytest.mark.parametrize('source_key', ['*', 'mujoco:physics'])
+def test_mjcf_file_attachment_fails_closed_with_compiled_sensor_diagnostic(tmp_path, source_key):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets.convert import AssetError
+
+    (tmp_path / 'sensor.xml').write_text('''<mujoco><worldbody><body name="part">
+        <geom name="g" size=".05"/><site name="sample"/></body></worldbody>
+        <sensor><framepos name="position" objtype="site" objname="sample"/></sensor></mujoco>''')
+    direct = tmp_path / 'passive.xml'
+    direct.write_text('''<mujoco><worldbody><body name="child_part">
+        <geom name="child_g" size=".05"/><site name="child_sample"/></body></worldbody></mujoco>''')
+    attached = tmp_path / 'attached.xml'
+    attached.write_text('''<mujoco><asset><model name="child" file="sensor.xml"/></asset><worldbody>
+        <attach model="child" body="part" prefix="child_"/></worldbody></mujoco>''')
+    compiled = mj.MjModel.from_xml_path(str(attached))
+    assert compiled.nsensor == 1 and compiled.sensor(0).name == 'child_position'
+    with pytest.raises(AssetError) as exc:
+        Asset.load({'*': direct, source_key: attached})
+    detail = ' '.join(str(d) for d in exc.value.diagnostics)
+    assert 'MJCF_ATTACHMENT_UNVERIFIED' in detail and "sensor 'child_position' (framepos)" in detail
