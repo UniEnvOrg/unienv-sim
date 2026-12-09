@@ -56,5 +56,36 @@ Loaded parity should be run on the six package manifests, not on every USD
 inside the staged trees (payloads and upstream runner scenes are not the
 package's selected source).
 
+
+## Loaded parity results
+
+The stock runner measured each of the seven backends against the exact staged
+package manifests. MuJoCo ran on CPU; GPU backends ran serially on CUDA device
+0, with Isaac Lab in a separate host. A coverage result is not a measured pass.
+
+| Package suffix | MuJoCo | MJX | MJWarp | Genesis | Isaac Lab | Isaac Lab–Newton | OVPhysX |
+|---|---|---|---|---|---|---|---|
+| `box_cardboard_a01_glb` | Pass | Pass | Pass | Pass | Coverage | Pass | Coverage |
+| `box_cardboard_a01_usd` | Pass | Pass | Pass | Pass | Floating | World link | Floating |
+| `dishware_bowl_a01_glb` | Pass | Pass | Pass | Pass | Coverage | Pass | Coverage |
+| `dishware_bowl_a01_usd` | Pass | Pass | Pass | Hull mismatch | Floating | World link | Floating |
+| `dishware_mug_a01_glb` | Pass | Pass | Pass | Pass | Coverage | Pass | Coverage |
+| `dishware_mug_a01_usd` | Pass | Pass | Pass | Hull mismatch | Floating | World link | Floating |
+
+- **Coverage:** loaded GLB, but the PhysX tensor interface does not expose the
+  cooked collision hulls or per-pair filter state; OVPhysX also lacks loaded
+  link poses for these rows. G7 admits those existing observation gaps as
+  incomplete, not as passes.
+- **Floating:** the USD import has an internal floating coordinate that the
+  backend refuses. **World link:** the USD route on Isaac Lab–Newton cannot
+  match the synthetic `world` link to a prim in the loaded asset.
+- **Hull mismatch:** Genesis resolves the USD bowl and mug to 16 and 19 hulls,
+  respectively, vs. one in the canonical probe. The native collision distance
+  deviations were about 58 mm and 74 mm (1 mm tolerance). These remain G7
+  failures; no candidate was changed to make its parity pass.
+
+The GLB packages clear G7 with the admitted coverage gaps; the USD packages
+remain blocked. None are published.
+
 [usd]: https://huggingface.co/datasets/nvidia/simready-assets
 [glb]: https://huggingface.co/datasets/codepawl/simready-glb
