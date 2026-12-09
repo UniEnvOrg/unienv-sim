@@ -26,7 +26,8 @@ the exact package digest (with its resolved external locks; for an assembled
 package, also its parts' digests). An unpublished version whose digest changed is
 re-rendered and its folder replaced; a version published on the Hub is add-only:
 a class folder it does not have yet may be added (showing the published digest),
-but a change to any existing file stops the export, as does a Hub index that
+but a change to any existing file stops the export (except a re-render at a higher renderer epoch of
+the published digest, or a one-time correction listed in ``CORRECTIONS``), as does a Hub index that
 cannot be read or is not a valid schema 1 index. Published packages come
 from A4 repos (``--published dir://PATH`` or ``UNIENV_SIM_ASSETS_PUBLISHED``),
 staged ones from ``UNIENV_SIM_ASSETS_LOCAL``. A staged composite whose parts are
@@ -1256,6 +1257,25 @@ def _record_bytes(entry, route) -> bytes:
     return (json.dumps(_record(entry, route), indent=1, sort_keys=True) + "\n").encode()
 
 
+#: One-time corrections to published render folders, each approved individually; not a rule. Each entry names one
+#: class folder of one published version, the render key it wrongly shows and the published one that replaces it.
+CORRECTIONS = {
+    ("objects/gso/2_of_jenga_classic_game", "0.1.0", key): (
+        "4cc221ee5b48920aa01debd132b6d47bfd7e6d67e5f612c2040969443b707c2c",
+        "d92709a44c5f88127c1c71600fc082fc000fb31638839f4043045acac4391b5e",
+        "media were rendered from a pre-publish staging that doesn't match the published digest (approved 2026-12-08)")
+    for key in ("frame", "raster-no-pbr", "raster-pbr", "ray-traced-pbr")
+}
+
+
+def _corrected(record, entry, card, key, published) -> bool:
+    """A recorded one-time correction: this exact folder, from exactly the recorded wrong render key, to the
+    published digest's own render."""
+    old, want, _ = CORRECTIONS.get((card["id"], card["version"], key), (None, None, None))
+    return bool(old and record and entry and record.get("render_key") == old and card["digest"] == published
+                and entry["render_key"] == card["render_key"] == want)
+
+
 def _epoch_bump(record, entry, route, card, published) -> bool:
     """The one exception to a published version's frozen folders: a pipeline fix re-rendered it at a higher
     renderer epoch, recorded in render.json, from the very package digest that was published."""
@@ -1322,7 +1342,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
 
     routes = {class_key(renderer): route for route, renderer in VIEWER.items()}
     folders = {path.rsplit("/", 1)[0] for path in remote}  # class folders that already hold a file
-    new, reused, kept, replaced, conflicts = {}, 0, [], [], []
+    new, reused, kept, replaced, conflicts, corrected = {}, 0, [], [], [], []
     for card in (card for card in cards if card["id"] not in held):
         for key, route in routes.items():
             folder = f"{MEDIA}/{card['id']}/{card['version']}/{key}"
@@ -1348,11 +1368,14 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 writes = {path: ours[path] for path, value in state.items() if value != "same"}
                 writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route)
             published = frozen.get((card["id"], card["version"]))
-            if writes and published is not None and folder in folders and not _epoch_bump(record, entry, route, card,
-                                                                                         published):
-                conflicts.append(folder)  # an existing folder of a published version: nothing, render.json included, changes
-            else:
-                new.update(writes)
+            if writes and published is not None and folder in folders:
+                if _corrected(record, entry, card, key, published):
+                    corrected.append({"folder": folder, "from": record["render_key"], "to": entry["render_key"],
+                                      "reason": CORRECTIONS[(card["id"], card["version"], key)][2]})
+                elif not _epoch_bump(record, entry, route, card, published):
+                    conflicts.append(folder)  # an existing folder of a published version: nothing, render.json included, changes
+                    continue
+            new.update(writes)
     if conflicts:
         raise SystemExit("export-docs: these package versions are published on the Hub, so their existing render "
                          "folders are frozen, and this export would change them (bump the package version):\n  "
@@ -1361,7 +1384,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         if path not in remote or not _same(remote[path], text.encode()):
             new[path] = text.encode()
     summary = {"repo": repo, "parent": head, "packages": len(cards), "media": len(files), "reused": reused,
-               "kept": kept, "replaced": replaced, "upload": sorted(new), "upload_mb": round(sum(map(len, new.values())) / 2**20, 2)}
+               "kept": kept, "replaced": replaced, "corrected": corrected, "upload": sorted(new), "upload_mb": round(sum(map(len, new.values())) / 2**20, 2)}
     if dry_run:
         return summary
     if head is None:
