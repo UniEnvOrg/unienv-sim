@@ -1,9 +1,12 @@
 """Adapter for the core asset parity CLI's JSON report, and the G7 policy."""
+import os
+import signal
 import subprocess
 import sys
+from time import monotonic, sleep
 
-from dataclasses import fields, replace
-from pathlib import PurePosixPath
+from dataclasses import dataclass, fields, replace
+from pathlib import Path, PurePosixPath
 
 from ..bump import _B7, _content, _dynamics_changes, _geometry_equal
 from ..external import external_files
@@ -15,19 +18,153 @@ PASS = {"passed", "passed_with_approximation", "passed_with_documented_gaps"}
 INFRA = {"infrastructure", "worker_timeout", "resource_budget", "worker_interrupted", "environment"}
 
 
-def run(tree, output, *, backends=(), host_env=()):
-    command = [sys.executable, "-m", "unienv_sim", "assets", "parity", str(tree),
+def _command(tree, output, *, interpreter=sys.executable, backends=(), host_env=(), device=None, timeout=None):
+    command = [interpreter, "-m", "unienv_sim", "assets", "parity", str(tree),
                "--out", str(output), "--workers", "1"]
     if backends:
         command.extend(("--backends", ",".join(backends)))
         for value in host_env:
             command.extend(("--host-env", value))
-    result = subprocess.run(command, check=False)
-    # The runner exits nonzero for individual failed rows. The report, not
-    # its aggregate return code, tells us whether those rows are admissible.
+    if device is not None:
+        command.extend(("--device", device))
+    if timeout is not None:
+        command.extend(("--timeout", str(timeout)))
+    return command
+
+
+def _collect(output, returncode):
+    # Nonzero is allowed: G7 assesses the individual rows.
     if not output.is_file():
-        raise ValueError(f"Core parity emitted no report (exit {result.returncode})")
+        raise ValueError(f"Core parity emitted no report (exit {returncode})")
     return read_json(output)
+
+
+def run(tree, output, *, backends=(), host_env=()):
+    result = subprocess.run(_command(tree, output, backends=backends, host_env=host_env), check=False)
+    return _collect(output, result.returncode)
+
+
+_stock_run = run  # Runtime probes describe this dispatcher, not a replaced runner.
+
+
+@dataclass(frozen=True)
+class Cell:
+    """One supervised stock runner, with an optional retry after a runner timeout."""
+    interpreter: str
+    device: str
+    env: tuple[tuple[str, str], ...] = ()
+    timeout: float = 120.
+    retry_timeout: float | None = None
+
+
+class SupervisedRunner:
+    """Run stock parity serially, letting the caller enforce process resource caps.
+
+    The verifier starts and owns the exact stock subprocess. ``before(backend)``
+    may wait for resources; ``observe(backend, pid)`` may raise or return True
+    to stop the owned child. Neither hook receives its command, environment,
+    evidence path or return code. A stopped child never yields G7 evidence.
+    Hooks are trusted in-process code: the launch snapshot prevents accidental
+    changes to dispatch, not deliberate tampering with the verifier.
+    """
+    def __init__(self, cells, *, observe, before=None):
+        from math import isfinite
+        from types import MappingProxyType
+
+        for name, cell in cells.items():
+            if (name not in BACKENDS or not Path(cell.interpreter).is_absolute() or not cell.device
+                    or not isinstance(cell.env, tuple) or any(not isinstance(item, tuple) or len(item) != 2
+                       or not all(isinstance(v, str) for v in item) for item in cell.env)
+                    or any(not isfinite(t) or t <= 0 for t in (cell.timeout, cell.retry_timeout) if t is not None)):
+                raise ValueError(f"Invalid supervised parity cell for {name}")
+        self.cells = MappingProxyType(dict(cells))
+        self.observe = observe
+        self.before = before
+        self._context = None
+
+    def _snapshot(self):
+        from types import MappingProxyType
+
+        runner = SupervisedRunner(self.cells, before=self.before, observe=self.observe)
+        runner._context = (Path.cwd(), MappingProxyType(dict(os.environ)))
+        return runner
+
+    def run(self, tree, output, *, backends=(), host_env=()):
+        from collections import Counter
+        from tempfile import TemporaryDirectory
+        from .common import write
+
+        if host_env:
+            raise ValueError("Supervised parity cells already specify the runtime interpreters; do not pass --host-env")
+        if self._context is None:
+            return self._snapshot().run(tree, output, backends=backends)
+        cwd, base_env = self._context
+        tree, output = cwd / tree, cwd / output
+        if not backends:
+            result = subprocess.run(_command(tree, output), cwd=cwd, env=base_env, check=False)
+            return _collect(output, result.returncode)
+        cells = tuple((backend, self.cells[backend]) for backend in backends)
+        rows = []
+        with TemporaryDirectory(prefix="g7-cells-", dir=output.parent) as tmp:
+            for backend, cell in cells:
+                env = {**base_env, **dict(cell.env)}
+
+                def attempt(timeout, tag):
+                    path = Path(tmp) / f"{backend}-{tag}.json"
+                    command = _command(tree, path, interpreter=cell.interpreter, backends=(backend,),
+                                       device=cell.device, timeout=timeout)
+                    if self.before is not None:
+                        self.before(backend)
+                    with output.with_name(f"{backend}-{tag}.log").open("wb") as log:
+                        with subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, cwd=cwd, env=env,
+                                              start_new_session=os.name == "posix") as child:
+                            deadline = monotonic() + timeout + 120.
+                            try:
+                                while (code := child.poll()) is None:
+                                    if self.observe(backend, child.pid):
+                                        raise ValueError(f"{backend} G7 resource supervisor stopped its child")
+                                    if monotonic() >= deadline:
+                                        raise ValueError(f"{backend} G7 runner exceeded its dispatch deadline")
+                                    sleep(.5)
+                            finally:
+                                _stop_owned(child)
+                    if code < 0:
+                        raise ValueError(f"{backend} G7 runner was terminated by signal {-code}; discarded its output")
+                    return _collect(path, code)["reports"]
+
+                measured = attempt(cell.timeout, "first")
+                if any(row.get("backend") != backend for row in measured):
+                    raise ValueError(f"Supervised cell returned rows for a different backend: {backend}")
+                if cell.retry_timeout is not None and any(item.get("cause") == "worker_timeout" or
+                        "TimeoutExpired" in item.get("detail", "") for row in measured for item in row["items"]):
+                    measured = attempt(cell.retry_timeout, "retry")
+                    if any(row.get("backend") != backend for row in measured):
+                        raise ValueError(f"Supervised retry returned rows for a different backend: {backend}")
+                rows.extend(measured)
+        payload = {"schema": 1, "reports": rows, "failed": sum(row["status"] == "failed" for row in rows),
+                   "incomplete": sum(row["status"] == "incomplete" for row in rows),
+                   "failure_causes": dict(Counter(item.get("cause", "unexplained") for row in rows
+                                                  for item in row["items"] if item["status"] == "failed"))}
+        write(output, payload)
+        return payload
+
+
+def _stop_owned(child):
+    if child.poll() is not None:
+        return
+    # Allow the runner to clean up its isolated native workers on SIGTERM.
+    child.terminate()
+    try:
+        child.wait(timeout=15.)
+    except subprocess.TimeoutExpired:
+        if os.name == "posix":
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        else:
+            child.kill()
+        child.wait()
 
 
 def _sanitize(value):

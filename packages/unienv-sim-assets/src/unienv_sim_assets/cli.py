@@ -65,7 +65,7 @@ def _approve(plan):
     return input("Type 'yes' to commit these changes: ").strip() == "yes"
 
 
-def main(argv=None):
+def main(argv=None, *, supervisor=None):
     args = _parser().parse_args(argv)
     try:
         if args.command == "licenses":
@@ -78,7 +78,7 @@ def main(argv=None):
         elif args.command == "verify":
             backends = {"all": parity.BACKENDS, "none": ()}.get(args.backends, args.backends.split(","))
             reports = verify.verify(args.staging.resolve(), catalog=catalog, backends=backends,
-                                    host_env=args.host_env, library=args.library, frame_sheets=args.frame_sheets)
+                                    host_env=args.host_env, library=args.library, frame_sheets=args.frame_sheets, supervisor=supervisor)
             for report in reports:
                 for gate, result in report["gates"].items():
                     if result["status"] == "failed":
