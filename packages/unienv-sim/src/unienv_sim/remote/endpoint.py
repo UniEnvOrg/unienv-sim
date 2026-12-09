@@ -30,7 +30,7 @@ from .nodes import HostNodes
 from .sensors import HostSensors
 
 # Simulator protocol: the explicitly allowed operations and reply framing are in _OPS.
-WIRE_VERSION = 20
+WIRE_VERSION = 21
 
 
 class MainThread:
@@ -127,8 +127,10 @@ class _Op(NamedTuple):
 
 
 class Endpoint(LeasedEndpoint):
-    def __init__(self, spec, executor):
+    def __init__(self, spec, executor, *, disposable_asset_audit=False):
         super().__init__(spec, executor)
+        self._disposable_asset_audit = disposable_asset_audit
+        self._audit_terminal = False
         self.roles = frozenset()
         self.sensors = self.components = self.nodes = None
         self.sensor_choices = {}
@@ -144,6 +146,8 @@ class Endpoint(LeasedEndpoint):
             return False, (*payload, "unsupported") if isinstance(exc, UnsupportedError) else payload
 
     def _dispatch(self, op, args, kw):
+        if self._audit_terminal and op != "close":
+            raise RuntimeError("The disposable RepX audit has consumed this host")
         entry = _OPS.get(op)
         if (entry is None
                 or (entry.role == "render_only" and self.roles != {"render"})
@@ -219,13 +223,26 @@ class Endpoint(LeasedEndpoint):
         primitives = tuple(DebugPrimitive(**{**d, "batched": frozenset(d["batched"])}) for d in primitives)
         return self.obj.draw_debug(primitives, *args, **kw)
 
-    def _loaded_parity(self, *args, **kw):
-        from ..assets._actuator_probe import native_effort
-        from ..assets._loaded_model import contact_evidence, link_poses, snapshot
-
-        if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in ("model", "poses", "contacts", "effort"):
+    def _loaded_parity(self, entity, view):
+        """Audit-only native views; neutral_drives mutates ctrl, and RepX consumes the world."""
+        if not isinstance(entity, str) or not isinstance(view, str):
             raise ValueError("loaded_parity needs a bound entity and a supported observation")
-        return {"model": snapshot, "poses": link_poses, "contacts": contact_evidence, "effort": native_effort}[args[1]](self.obj, args[0])
+        if view == "terminal_repx":
+            if not self._disposable_asset_audit or self.spec.name != "isaaclab":
+                raise ValueError("RepX is forbidden on non-disposable simulator hosts")
+            from unienv_sim_isaaclab._repx import snapshot_disposable_kit_world
+
+            self._audit_terminal = True
+            return snapshot_disposable_kit_world(self.obj, entity)
+        from ..assets._actuator_probe import native_effort
+        from ..assets._loaded_model import (contact_evidence, link_poses, neutralize_unprobed_drives,
+                                            snapshot, stepped_contact_evidence)
+
+        observations = {"model": snapshot, "poses": link_poses, "contacts": contact_evidence, "effort": native_effort,
+                        "neutral_drives": neutralize_unprobed_drives, "stepped_contacts": stepped_contact_evidence}
+        if view not in observations:
+            raise ValueError("loaded_parity needs a bound entity and a supported observation")
+        return observations[view](self.obj, entity)
 
     def _native_options(self):
         return effective_native_options(self.obj)

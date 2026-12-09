@@ -74,6 +74,8 @@ class PhysicsCapabilities:
     #: Explicit exceptions to the canonical internal joint-coordinate contract.
     #: Floating entity roots are not internal joints.
     unsupported_internal_joints: FrozenSet[Literal["planar", "floating"]] = frozenset()
+    #: Lower a marked scene placement onto a native free articulation root.
+    scene_base_lowering: bool = False
 
     #: Sensor node kinds supported by core derived implementations. Native kinds are role overrides.
     derived_sensors: FrozenSet[str] = frozenset()

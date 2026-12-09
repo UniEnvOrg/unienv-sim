@@ -179,6 +179,7 @@ def test_canonical_collision_reference_preserves_both_coupled_slide_coordinates(
     assert asset.ir.couplings == (JointCoupling('b', 'a'),) and len(asset.ir.actuators) == 1
 
 
+
 @pytest.mark.parametrize('approximation', ('boundingSphere', 'convexHull'))
 def test_canonical_collision_screen_checks_usd_mesh_approximation(tmp_path, approximation):
     pytest.importorskip('mujoco')
@@ -329,3 +330,39 @@ def PhysicsCollisionGroup "Group" (prepend apiSchemas = ["CollectionAPI:collider
     part._imports[part._canonical] = replace(source, loss=replace(source.loss, entries=(replace(loss, collision_exact=None),)))
     with pytest.raises(ProbeUnavailable, match='usd_collision_group'):
         CanonicalContacts(assembly, assembly.ir)
+
+
+def test_diagnostic_wrapper_pin_only_clears_floors(tmp_path):
+    pytest.importorskip('mujoco')
+    from unienv_sim.assets._probe_configurations import (
+        CanonicalContacts, FLOOR_CLEARANCE_M, FLOOR_DROP_M, pinned_surrogate,
+    )
+
+    path = tmp_path / 'scene.xml'
+    path.write_text('''<mujoco model="grounded">
+      <compiler angle="radian"/>
+      <worldbody><geom name="floor" type="plane" size="1 1 .01"/>
+        <geom name="obstacle" type="box" size=".01 .01 .01" pos=".15 0 .06"/>
+        <body name="base" pos="0 0 .06"><freejoint name="floating"/>
+          <geom name="base_geom" type="sphere" size=".06"/>
+          <body name="tip" pos=".15 0 0"><joint name="z" type="slide" range="-.12 .12"/>
+            <geom name="finger" size=".005"/></body>
+        </body>
+      </worldbody><actuator><position name="servo" joint="z" kp="1"/></actuator>
+    </mujoco>''')
+    asset = Asset.load(path)
+    ir, floors = pinned_surrogate(asset.ir)
+    assert floors == ('floor',) and asset.ir.scene_base == 'floating' and ir.scene_base is None
+    original, obstacle = asset.ir.links[0].collisions
+    lowered, unchanged = ir.links[0].collisions
+    assert unchanged == obstacle
+    assert lowered.origin.position[2] == original.origin.position[2] - FLOOR_DROP_M
+    pinned = Asset(ir)
+    screen = CanonicalContacts(pinned, ir, floors=floors)
+    assert any('obstacle' in geom for geom in screen(np.array([[0.]]))['deepest'][0]['geoms'])
+    assert screen(np.array([[.03]]))['active_pairs'] == 0
+    q = np.array([[.005 - .06 - FLOOR_DROP_M + FLOOR_CLEARANCE_M / 2]])
+    assert CanonicalContacts(pinned, ir)(q)['active_pairs'] == 0
+    hit, = screen(q)['deepest']
+    assert any('finger' in geom for geom in hit['geoms'])
+    assert hit['distance_m'] == pytest.approx(-FLOOR_CLEARANCE_M / 2)

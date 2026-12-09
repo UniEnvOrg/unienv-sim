@@ -84,13 +84,16 @@ class HostCallUncertain(UnienvSimError, ConnectionError):
 
 
 class Session:
-    def __init__(self, spec, config, *, kill_on_owner_exit=False):
+    def __init__(self, spec, config, *, kill_on_owner_exit=False, disposable_asset_audit=False):
         from unienv_interface.remote import RemoteClient
         from unienv_interface.remote.transport import connect
 
         self.client = self.process = self.directory = self.log = self.cid = None
         self.config = config
         self._kill_on_owner_exit = kill_on_owner_exit
+        self._disposable_asset_audit = disposable_asset_audit
+        if disposable_asset_audit and (config.address or config.docker or not kill_on_owner_exit or spec.name != "isaaclab"):
+            raise ValueError("RepX requires an owned disposable Kit host")
         self.failure = None
         self.container = None
         try:
@@ -117,6 +120,8 @@ class Session:
         address = f"unix://{run / 'rpc'}" if os.name == "posix" else "tcp://127.0.0.1:0"
         args = ["-u", "-m", "unienv_sim", "host", spec.name, "--address", address,
                 "--ready-file", str(ready), "--parent-stdin"]
+        if self._disposable_asset_audit:
+            args.insert(-1, "--disposable-asset-audit")
         if cfg.docker:
             image = spec.hosting.docker if cfg.docker is True else cfg.docker
             if not image:

@@ -15,6 +15,24 @@ from pathlib import Path
 from types import MethodType
 
 
+def _collision_sources(morph, patch, link_name, cols, assets):
+    if len(assets) == 1:
+        return assets * len(cols)
+    from xml.etree import ElementTree as ET
+
+    by_name = {geom.name: geom for geom in assets}
+    names = [info['mesh'].metadata.get('name') for info in cols]
+    if all(name is None for name in names) and len(assets) == len(cols):
+        source_name = patch.alias if patch.alias and link_name == patch.root else link_name
+        link = next((node for node in ET.parse(morph.file).findall('link') if node.get('name') == source_name), None)
+        if link is not None:
+            names = [collision.get('name') for collision in link.findall('collision')]
+    if len(names) != len(cols) or set(names) != by_name.keys():
+        raise ValueError(f'Genesis {patch.name}/{link_name}: cannot map collision sources '
+                         f'{names!r} to {list(by_name)!r}')
+    return [by_name[name] for name in names]
+
+
 # UPSTREAM(adapter.rigid_description)
 def _resolve_description(scene, morph, patch, compensation):
     import genesis as gs
@@ -39,19 +57,11 @@ def _resolve_description(scene, morph, patch, compensation):
                         # URDF parser, replacing only its meshed plane collider.
                         cols = [plane_info(from_assets[0], morph.scale)]
                         geoms[i] = [g for g in geoms[i] if not (g["contype"] or g["conaffinity"])] + cols
-                    # Genesis's unified parser retains the compiled source
-                    # name on each collision mesh. A legacy parse can split
-                    # one source into several pieces but carries no such name;
-                    # safely broadcast only on a single-source link.
-                    if len(from_assets) == 1:
-                        ordered = from_assets * len(cols)
-                    else:
-                        by_name = {g.name: g for g in from_assets}
-                        names = [info["mesh"].metadata.get("name") for info in cols]
-                        if set(names) != by_name.keys():
-                            raise ValueError(f"Genesis {patch.name}/{link_name}: cannot map named collision sources "
-                                             f"{names!r} to {list(by_name)!r}")
-                        ordered = [by_name[n] for n in names]
+                    # Prefer names from the unified parser. Genesis 1.5's
+                    # legacy URDF fallback emits collisions in XML order,
+                    # without names. A 1:1 count is required: never apply a
+                    # per-source setting by index to split collision meshes.
+                    ordered = _collision_sources(morph, patch, link_name, cols, from_assets)
                     if not cols:
                         raise ValueError(f"Genesis {patch.name}/{link_name}: cannot map contact settings to native collisions")
                     for info, geom in zip(cols, ordered, strict=True):
@@ -59,6 +69,8 @@ def _resolve_description(scene, morph, patch, compensation):
                             analytic = plane_info(geom, morph.scale)
                             info.clear()
                             info.update(analytic)
+                        if (link_name, geom.name) in patch.hulls:
+                            info.update(convexify=True, decimate=False, decompose_error_threshold=float("inf"))
                         target = f"{link_name}/{geom.name}"
                         info["mesh"].metadata["unienv_collision"] = target
                         apply_contact(info, geom.contact, f"{patch.name}/{target}", patch.substep_dt)
@@ -153,6 +165,46 @@ def add_rigid_description(scene, morph, patch, ir, excluded, compensation):
     if morph.visualization:
         restore_glb_materials(desc)
     return _add_description(scene, desc)
+
+
+# UPSTREAM(asset_parity.approximate_implicitfast_friction)
+# UPSTREAM(asset_parity.noslip_friction)
+def audit_friction_controls(world, ir):
+    """Same-pose public solver ablations, keyed to immutable Menagerie IR."""
+    if ir.name not in ('robot_soccer_kit', 'talos', 'talos motor scene', 'talos position scene'):
+        return None
+    rigid = world.native.options.rigid
+    if version('genesis-world') != '1.5.0' or rigid.integrator.name != 'approximate_implicitfast' or rigid.noslip_iterations:
+        return None
+    identity = ir.content_hash()
+    ledger = 'docs/backends/upstream/genesis.yaml:asset_parity.'
+    if identity == '6d2fa88ba305df866a9f11660b0f2bfcb032ddb8d9a02a00735789b190f8367c':
+        return {
+            'case': 'soccer', 'integrator': rigid.integrator.name,
+            'actuators': {f'wheel{i}_speed': [.03199877, .029872568] for i in (1, 2, 3)},
+            'dt_s': .002, 'command_delta': .05, 'reference_position': [0.] * 63 + [-.005],
+            'control': {'integrator': 'implicitfast'},
+            'frictionless_rad_s': .033194888, 'frictionless_canonical_rad_s': .0331945,
+            'ledger': ledger + 'approximate_implicitfast_friction',
+        }
+    if identity in {'0377dff2cd7e82c77a6132872956c8e09a611be5f93a8a1dcfe73654cdf31340',
+                    '3c7a08804ddc4d55a7adb784aa1ae711876d44a8d3e43ebc5f5231459e2bcf02'}:
+        drives = {'arm_left_2_joint_torque': [.00850622, .00330788],
+                  'arm_right_2_joint_torque': [.00864273, .00328765]}
+        delta = 2.5
+    elif identity in {'9de5b5da8bb82788be826e45dcd3da7671ce74fa4952b1519e72a66858ca0312',
+                      '8ddc27e511a795b216bc128a4ff83577d18413e84434bcc3256ebfbfe7b7a477'}:
+        drives = {'arm_left_3_joint_position': [.02272520, .01137710],
+                  'arm_right_3_joint_position': [.02365739, .01166605]}
+        delta = .02
+    else:
+        return None
+    return {
+        'case': 'talos', 'integrator': rigid.integrator.name, 'actuators': drives,
+        'dt_s': .002, 'command_delta': delta,
+        'reference_position_sha256': '31606f01612e756787d12136f2f98622b04fe409599166eb4afefb2b21003839',
+        'control': {'noslip_iterations': 16}, 'ledger': ledger + 'noslip_friction',
+    }
 
 
 def _add_description(scene, desc):

@@ -38,6 +38,7 @@ from ..ir import (
     Sphere,
     Tendon,
     VisualGeom,
+    find_scene_base,
 )
 from .primitives import (
     Findings,
@@ -79,7 +80,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "14"  # preserve authored mesh hull collision semantics
+    version = "15"  # collision exactness and scene-base annotations
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -237,7 +238,8 @@ class _Reader:
         top = [joint for joint in joints if joint.parent == links[0].name]
         world = links[0]
         world_tree = self.spec.text("unienv_sim_explicit_world_tree")
-        if (not (world_tree and world_tree.data == "1") and len(top) == 1 and top[0].type == "floating"
+        explicit_tree = world_tree is not None and world_tree.data == "1"
+        if (not explicit_tree and len(top) == 1 and top[0].type == "floating"
                 and not world.visuals and not world.collisions
                 and not any(frame.link == world.name for frame in frames)
                 and not any(world.name in (loop.link_a, loop.link_b) for loop in loops)
@@ -245,6 +247,11 @@ class _Reader:
             links, joints = links[1:], [joint for joint in joints if joint != top[0]]
             self.f.add("info", "MJCF_FREE_BASE", "isolated free base is represented by the scene root pose and twist",
                        Location("mujoco/worldbody"), "Set initial placement with SceneSpec.")
+        scene_base = None
+        if not explicit_tree and links[0] is world and (wrapper := find_scene_base(world.name, links, joints)) is not None:
+            scene_base = wrapper[0].name
+            self.f.add("info", "MJCF_SCENE_FREE_BASE", "a free root separates the moving asset from anchored scenery",
+                       self.loc("body", 0), "Keep the world root anchored; the free coordinate places its mobile subtree.")
         scalar = {j.name for j in joints if j.type in SCALAR_JOINT_TYPES}
         columns = tuple((name, m.jnt_qposadr[i]) for i, name in enumerate(self.names["joint"]) if name in scalar)
         keys = {}
@@ -271,7 +278,7 @@ class _Reader:
                       Provenance(str(self.f.path), "mjcf", "", importer, version))
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
                      tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt, provenance=provenance,
-                     keyframes=keys, default_keyframe=default_name if default_name in keys else None)
+                     scene_base=scene_base, keyframes=keys, default_keyframe=default_name if default_name in keys else None)
         return self.f.result(ir)
 
     def index_xml(self):

@@ -267,7 +267,8 @@ def test_newton_static_weld_checks_native_hulls_once_and_rejects_real_extra_shap
     native = NS(root_view=NS(frequency_layouts={Body(): NS(slice=slice(7, 8), offset=0)}))
     world = NS(native=NS(physics_manager=NS(get_model=lambda: model)))
     index = NS(body_names=('world', 'body'), native_body_ids=(0, 0))
-    observed = _newton_collisions(world, native, index, welded_root='world')
+    binding = NS(native=native, index=index, fixed=True, welded_static=True, ir=ir)
+    observed = _newton_collisions(world, 'asset', binding)
     assert calls == [7] and 'filters' not in observed
     audit = Audit('isaaclab-newton', ir, ParityTolerances())
     _collisions(audit, observed, seed=0)

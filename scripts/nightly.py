@@ -348,8 +348,8 @@ def markdown(summary):
     lines.extend(("", "## Asset parity and pairings", ""))
     for job in (*summary["assets"], *summary["pairings"]):
         gpu = f", GPU {job['gpu']}" if "gpu" in job else ""
-        documented = job.get("documented_incomplete", ())
-        coverage = f" — {len(documented)} documented incomplete" if documented else ""
+        documented = job.get("documented_coverage", ())
+        coverage = f" — {len(documented)} with documented coverage gaps" if documented else ""
         lines.append(f"- [{job['name']}]({job['log']}): **{job['status']}** ({job['seconds']:.1f} s{gpu}){coverage}")
     lines.extend(("", "## Drift regressions", ""))
     lines.extend(f"- `{r['metric']}`: {r['baseline']:.6g} → {r['current']:.6g} (gate {r['threshold']:.6g})"
@@ -506,8 +506,8 @@ def run_assets(directory, python, env, args, selected, specs):
 
 
 def documented_coverage(rows, backend):
-    incomplete = [row for row in rows if row["status"] == "incomplete"]
-    if not incomplete:
+    candidates = [row for row in rows if row["status"] in {"incomplete", "passed_with_documented_gaps"}]
+    if not candidates:
         return []
     ledger = ROOT / "docs/backends/upstream" / f"{backend}.yaml"
     try:
@@ -525,12 +525,25 @@ def documented_coverage(rows, backend):
             and all(isinstance(record.get(field), str) and record[field].strip() for field in fields)
             and isinstance(record.get("checked_with"), dict) and record["checked_with"]
             and "probe" in record} if isinstance(records, list) else set()
+    def verified_key(item):
+        if item["status"] != "unavailable":
+            return None
+        if item.get("coverage") == "documented_limitation" and isinstance(item.get("limitation"), str):
+            prefix = f"docs/backends/upstream/{backend}.yaml:"
+            reference = item["limitation"]
+            key = reference[len(prefix):] if reference.startswith(prefix) else None
+        elif item.get("cause") == "coverage":  # Reports from the previous nightly runner.
+            key = item.get("ledger_key")
+        else:
+            return None
+        return key if key in keys else None
+
     documented = []
-    for row in incomplete:
-        items = [item for item in row.get("items", ()) if item["status"] != "skipped"]
-        if items and all(item["status"] == "unavailable" and item.get("cause") == "coverage"
-                         and item.get("ledger_key") in keys for item in items):
-            documented.append({"source": row["source"], "ledger_keys": sorted({item["ledger_key"] for item in items})})
+    for row in candidates:
+        gaps = [item for item in row.get("items", ()) if item["status"] not in {"skipped", "approximated"}]
+        matched = {verified_key(item) for item in gaps}
+        if matched and None not in matched:
+            documented.append({"source": row["source"], "ledger_keys": sorted(matched)})
     return documented
 
 
@@ -563,20 +576,28 @@ def loaded_asset_job(directory, env, args, backend, spec, packages):
         counts = Counter(row["status"] for row in rows)
         if (data["schema"] != 1 or not expected <= sources or len(rows) != len(sources)
                 or any(row["backend"] != backend for row in rows)
-                or counts.keys() - {"passed", "failed", "incomplete"}
-                or counts["failed"] != data["failed"] or counts["incomplete"] != data["incomplete"]):
+                or counts.keys() - {"passed", "passed_with_approximation", "passed_with_documented_gaps", "failed", "incomplete", "excluded"}
+                or counts["failed"] != data["failed"] or counts["incomplete"] != data["incomplete"]
+                or counts["excluded"] != data.get("excluded", 0)):
             raise ValueError("missing or inconsistent loaded asset parity evidence")
-        job.update(assets=len(rows), counts=dict(counts), failure_causes=data.get("failure_causes", {}))
-        if job["status"] != "passed":
+        job.update(assets=len(rows), counts=dict(counts), failure_causes=data.get("failure_causes", {}),
+                   exclusion_causes=data.get("exclusion_causes", {}), approximation_causes=data.get("approximation_causes", {}),
+                   incomplete_causes=data.get("incomplete_causes", {}),
+                   documented_unavailable=data.get("documented_unavailable", {}))
+        if counts["failed"] or counts["excluded"]:
+            job.update(status="failed", reason=f"loaded parity: {counts['failed']} failed, {counts['incomplete']} incomplete, "
+                       f"{counts['excluded']} excluded of {len(rows)} assets")
             return job
-        if job.get("returncode") != 0:
-            raise ValueError("loaded parity did not exit normally")
+        if job["status"] != "passed" or job.get("returncode") != 0:
+            raise ValueError(job.get("reason") or "loaded parity did not exit normally")
         documented = documented_coverage(rows, backend)
         if documented:
-            job["documented_incomplete"] = documented
-        remaining = counts["incomplete"] - len(documented)
-        if counts["failed"] or remaining:
-            job.update(status="failed", reason=f"loaded parity: {counts['failed']} failed, {remaining} incomplete of {len(rows)} assets")
+            job["documented_coverage"] = documented
+        covered_sources = {record["source"] for record in documented}
+        missing = sum(row["status"] in {"incomplete", "passed_with_documented_gaps"}
+                      and row["source"] not in covered_sources for row in rows)
+        if missing:
+            job.update(status="failed", reason=f"loaded parity: {missing} incomplete or unverified coverage of {len(rows)} assets")
     except (ImportError, KeyError, OSError, TypeError, ValueError) as exc:
         job.update(status="failed", reason=str(exc))
     return job

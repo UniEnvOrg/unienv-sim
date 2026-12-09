@@ -722,6 +722,7 @@ def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     session = launch.Session.__new__(launch.Session)
     session.config = HostConfig(docker="smoke:local", gpus="device=0")
     session.client = None
+    session._disposable_asset_audit = False
     try:
         session._launch(SimpleNamespace(name="test-renderer", hosting=Hosting(
             docker_gpu_env={"NVIDIA_DRIVER_CAPABILITIES": "compute,utility,graphics"})))

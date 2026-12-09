@@ -91,36 +91,128 @@ an asset's canonical IR. This is separate from portable file parity and the
 corpus `load` smoke test. Pass manifest paths or package directories as
 positional arguments, and add standalone files or corpus roots with `--source`:
 
-Run the command once per backend with the interpreter where you installed it.
-For example, set `ISAAC_PYTHON` to the absolute path to the Kit interpreter:
+Run the command once per backend. When the backend and canonical importer
+share an environment, invoke its Python directly. Otherwise run from an
+environment with the canonical importer (MuJoCo 4 for MJCF) and set
+`--host-python BACKEND=/ABS/PYTHON`. For example, set `ISAAC_PYTHON` to the
+absolute path to Kit's Python and `IMPORT_PYTHON` to the MuJoCo 4 Python:
 
 ```bash
-"$ISAAC_PYTHON" -m unienv_sim assets parity path/to/hosted-packages \
+"$IMPORT_PYTHON" -m unienv_sim assets parity path/to/hosted-packages \
   --source "$MENAGERIE_DIR" --pattern 'franka_fr3/fr3.xml' \
-  --backends isaaclab --device cuda:0 \
+  --backends isaaclab --host-python "isaaclab=$ISAAC_PYTHON" --device cuda:0 \
   --samples 4 --out reports/loaded-parity-isaaclab.json
 ```
 
 Each asset/backend pair runs serially in a fresh subprocess, so native
-allocators and asset caches cannot accumulate across a sweep. Source packages
-and the derivative cache must be readable by the worker. `--timeout` limits
-its runtime. Only set `OMNI_KIT_ACCEPT_EULA=YES` if you
-accept NVIDIA's EULA; otherwise the PhysX check records a refused native build.
+allocators and asset caches cannot accumulate across a sweep. An explicitly
+hosted backend starts a separate host for each pair. The worker and host must
+be able to read the source packages and shared derivative cache. `--timeout`
+limits the worker's runtime. Set `OMNI_KIT_ACCEPT_EULA=YES` where NVIDIA's EULA has been accepted;
+otherwise the generic parity CLI reports that Kit could not start. The serial
+verification launcher sets this for its approved Kit runs.
 
 The JSON report (`schema: 1`) contains one `reports` row per source/backend
 pair. Each has a status, counts by check and outcome, tolerances, and mismatch
 or unavailable items with a parity-ladder `category`, a `cause`, and detail.
 `failure_causes` summarizes failed items, not assets. An explicit adapter refusal
-is distinct from a demonstrated upstream limitation. Discovery can also find
-non-standalone MJCF fragments; those are retained as failed inputs with a
-`non_standalone_candidate` cause. A missing dependency is an `asset_defect`;
-checks without an established explanation remain `unexplained`. The exit
-status is nonzero on a mismatch, failed load, or worker interruption. An interrupted pair is marked incomplete, not failed; later pairs still run.
-The report is published periodically, after each backend, and at completion.
-On SIGTERM it saves every completed pair before exiting. Use
-`--require-coverage` to also require that all requested observations were available.
-A skipped operation, such as a motor response for a rigid box without actuators,
-is not a missing observation.
+is distinct from a demonstrated upstream limitation. When a typed build refusal
+is available, the item retains its rule ID, consumer and refusal code in
+`decision`. Discovery can also find
+non-standalone MJCF fragments, including include sections which compile into
+an empty world. They are retained as `excluded` inputs with a
+`non_standalone_candidate` cause. A missing dependency is excluded as an
+`asset_defect` only when it resolves to an absent local file. An include exclusion
+requires a `<mujocoinclude>` root, a traced `<include>` site, a body-free
+overlay with external state/transmission references, or an empty compiled
+include section. These are corpus input problems, not simulator mismatches.
+Checks without an established explanation remain `unexplained`. The exit
+status is nonzero on a mismatch, failed load, or worker interruption. A timed
+out or resource-limited pair is marked incomplete and later pairs still run.
+To enforce a resource budget, run under an OS memory limit inherited by the
+worker and its host. With MJX, disable XLA GPU preallocation if you share the
+device (`XLA_PYTHON_CLIENT_PREALLOCATE=false`). The report
+is published periodically, after each backend, and at completion. On SIGTERM
+it saves every completed pair before exiting. Use `--require-coverage` to
+also fail on exclusions or unapproved gaps in coverage. Kit compares cooked
+shapes and whether each shape carries a pair-filter identity using a terminal
+RepX capture on an owned, disposable load. The eligible pair table is absent
+from RepX. It remains `unavailable` with `coverage: documented_limitation`
+and a named upstream reference. If a RepX extension shape lacks a geometry
+record, the audit still compares its count and filter membership, and marks
+only its geometry unavailable. A matched single convex shape is attributed to
+PhysX's GPU complexity cap only when the canonical hull exceeds 64 vertices or
+64 polygons and the reduced cooked hull meets both limits. Thin-shape inflation
+is a separate finding, with canonical and cooked thickness measured along the
+same axis. The report preserves hull counts, volume, sampled signed-distance
+residual, and unchanged gates; it does not count an out-of-gate approximation
+as a measured pass.
+An asset with only documented gaps is
+`passed_with_documented_gaps`, not `passed`; verified numerical approximations
+are counted as `passed_with_approximation` when no other gaps apply.
+
+For a revision-pinned Linux/NVIDIA sweep, use `scripts/asset_parity_sweep.py`
+from a clean checkout. Pass `--source` for each corpus root, `--package` for
+hosted manifests, `--gpu-index` for the dedicated 20 GiB verification GPU,
+and `--host-python backend=/absolute/path/to/python` for each Isaac backend.
+The launcher runs one asset subprocess (plus an isolated host when needed) at
+a time, reserves enough VRAM to keep the device below 20 decimal GB available,
+and records the observed per-process peaks and commit on each row. An RSS
+watchdog terminates a pair at 23.5 decimal GB to leave headroom below the 24 GB
+limit between samples. If a dedicated cgroup with `MemoryMax` at or below
+24 decimal GB and `MemorySwapMax=0` is already in effect, it provides an
+additional kernel-enforced bound; systemd is not required. JSON snapshots
+never combine rows from different revisions. Restart an interrupted run with
+`--resume` and the same arguments to continue from the last recorded pair.
+Resume rejects a changed checkout, settings, or source plan. A budget breach
+is a finding.
+
+Reproduce this upstream limitation on a box with the Isaac Lab interpreter:
+
+```bash
+OMNI_KIT_ACCEPT_EULA=YES "$ISAAC_PYTHON" -m unienv_sim assets parity \
+  --source packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf \
+  --backends isaaclab --device cuda:0 \
+  --require-coverage --out /tmp/physx-cooked-box.json
+```
+
+Expect the cooked geometry check to run and only the eligible collision-pair
+table to be `unavailable`. A measured shape/filter-membership mismatch is still
+a failure. A separate missing observation still fails strict coverage.
+
+To compare Kit's single-hull and native decomposition modes, export the asset
+as an `ir-json` bundle with the standard MuJoCo 4 importer, then use the Kit
+interpreter to run `scripts/measure_physx_hulls.py <bundle> --mode hull|default|tight
+--out <json>`. Run each mode in a fresh budgeted process. The script measures
+initial build/reset time and median synchronized step time and compares solver
+pieces from terminal RepX. Its full-vertex coverage and excess distances are
+necessary conditions, not proof of equivalence for a union of hulls. The Spot,
+Panda hand, and Flexiv examples remained above 1 mm with decomposition, so it
+is not the automatic replacement for an over-budget hull. `--mode sdf` probes
+signed distances directly from the live GPU solver, including interior/exterior
+points. The tuned 384-voxel probe reduced the Spot surface residual to 0.575 mm,
+but the signed-distance residual remained 1.573 mm; the default is unchanged.
+
+A skipped operation (`no_actuators` for a rigid box, for example) is not a missing
+observation. `incomplete_causes` counts each cause once per incomplete asset;
+these counts overlap if an asset has multiple missing observations. The
+coverage causes are:
+
+| Cause | Meaning |
+| --- | --- |
+| `oracle_pinned_build_unavailable` | The separately built, evidence-only fixed-base diagnostic could not be initialized. It cannot contribute to the original asset’s parity. |
+| `coverage` | No verified native pin, no contact-free sampled pose, an observed contact during a perturbation, or a response below resolution. The report names the missing observation; none of these is a measured pass. |
+| `oracle_singular_inertia` / `oracle_no_interior_command` | The scalar oracle has no nonsingular canonical inertia or no admissible small-signal perturbation. |
+| `oracle_unrepresented_native_drive` | An active native-only drive (such as a plugin) has no verifiable neutral command in the scalar oracle. |
+| `inconsistent_step_duration` | The native baseline and excitations ran for different elapsed times and cannot be subtracted. |
+| `native_observation_unavailable` | The backend cannot expose the indicated native state, shape, limit or filter. |
+| `canonical_representation_gap` | The observed native feature has no canonical equivalent to compare. |
+| `native_welded_ownership` | A fixed multi-link assembly is represented as one native body, so per-link pose, inertia, and collider ownership or internal pair eligibility are not observable. |
+| `native_zero_inertia_unspecified` | USD MassAPI treats an authored zero diagonal on a fixed root as unspecified in both Isaac runtimes. The measured tensor is recorded, but there is no portable oracle for the substitute. |
+| `oracle_geometry_budget` / `oracle_degenerate_hull` | Shape correspondence would exceed the bounded comparison budget, or no solid hull exists. |
+| `visual_route_unavailable` / `visual_oracle_unsupported` | Requested RGB/ID output is unavailable, or the asset exceeds the independent raster oracle's finite opaque geometry contract. Visuals not requested are not missing observations. |
+| `worker_timeout` / `resource_budget` | The worker or host exceeded its time or resource budget. |
+| `unexplained` | No demonstrated cause, including unexpected checker exceptions. This is not a known coverage limitation. |
 
 - FK compares written joint state and native link transforms at the authored
   configuration and deterministic random configurations. The report identifies
@@ -131,19 +223,54 @@ is not a missing observation.
   the difference between baseline and perturbed velocities after one native
   world step against a linearized canonical rigid-body model. It accounts for
   damping, ideal bounded dry friction, and affine couplings, not dynamic contact
-  or loop closures. For MuJoCo, MJWarp, and MJX, the assembled CPU MuJoCo model
-  screens deterministic interior poses for penetrating contacts. It is a pose
-  screen, not evidence that two narrowphase implementations produce identical
-  contacts. If no screened pose is suitable, or a command has insufficient
-  predicted signal with dry friction, the probe reports missing coverage.
-  Native constraint regularization can also affect a measured response even
-  without contact. For example, on MuJoCo Talos, making just the friction
-  constraints nearly rigid in an isolated diagnostic reproduces the canonical
-  prediction; the standard audit leaves the native settings untouched.
+  or loop closures. The audit screens deterministic interior poses for contacts
+  against an independent CPU MuJoCo collision reference. The deterministic
+  candidates intersect joint and position-drive control ranges with affine
+  coupling limits. The native same-configuration or stepped observations
+  can veto a pose; PhysX and Newton screen for positive solver forces after
+  a baseline step. PhysX reports net forces per body; Newton's sensor enables
+  the public per-contact force buffer. Neither check establishes that two
+  narrowphase implementations produce identical contact sets, and zero net
+  force alone is not evidence of no contacts. If a nominal command has too
+  little predicted signal, the probe grows it using the canonical generalized
+  inertia, drive gains and friction—not by selecting the command that best fits
+  the backend. The initial command is capped at 10% of remaining effort; a single retry
+  is capped at twice the nominal perturbation, half the available travel, and
+  20% of remaining effort. Predictions below resolution still get a measured
+  comparison. A corroborated deadband requires measured native effort and
+  near-zero native speeds; it remains missing transient coverage. If no
+  contact-free pose exists within 128 attempts, the report records exhaustion.
+  Only a source-verified isolated native MJCF root pin may contribute a
+  loaded result. An internal free-base wrapper has no verified pin; a separate
+  surrogate may lower only upward-facing anchored floor planes by 10 mm and
+  screen for another 1 mm of clearance. Its findings are diagnostic only.
+  Kit opens a fresh process for the surrogate after terminal RepX and never
+  resumes operations on the consumed host. A native-only fixed-tendon servo can load verbatim
+  even when it has no canonical command. The probe selects an audit-only neutral
+  baseline and verifies the fixed-tendon damping against the original MJCF; it reports
+  the missing canonical drive separately instead of treating a biased
+  friction baseline as a mismatch of the portable drives. A native plugin
+  with no verifiable neutral command refuses the transient probe.
+  On MuJoCo, MJWarp and MJX JAX, the audit can also test whether native equality or friction
+  impedance explains a contact-free discrepancy. It first verifies
+  the constraint manifold and friction bounds against the IR and matches
+  native resistance rows against an independent forward-position compile of
+  the original MJCF. If that evidence cannot certify the resistance, or if the
+  real baseline or perturbed step has active contacts or no contact readback,
+  the mismatch is not waived. Otherwise a second prediction uses the verified
+  impedance with the same canonical inertia, damping, and commanded force. Only a substantially
+  better match at a tighter tolerance earns an `approximated` item rather than
+  a failure. The report preserves authored and native rows, their residuals, and the measured response;
+  no native parameters are modified. Genesis and Isaac Newton retain the measured
+  hard-oracle comparison and report that the live same-pose impedance cannot
+  be inspected through the public API.
 - Collision checks compare convex hull volumes and sample signed Euclidean
   distances in the link frame; they do not establish concave mesh equivalence.
   Pair checks report whether at least one collider pair is eligible between two
-  links. Backend claims without readable native shapes or pairs are unavailable.
+  links. Explicit MJCF `<pair>` overrides are recorded separately from the
+  mask-based graph: a verbatim native source preserves them, but the canonical
+  IR cannot check their parameters. Backend claims without readable native
+  shapes or pairs are unavailable.
 - `--visuals` additionally checks an opaque finite-geometry silhouette against
   independent canonical triangle projection. Mean RGB by visual ID is evidence,
   not a color-equivalence claim (lighting and tone mapping are not calibrated).

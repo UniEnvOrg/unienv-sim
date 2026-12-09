@@ -1,12 +1,19 @@
 """CPU-only pose selection for the loaded-parity small-signal oracle."""
+from dataclasses import replace
+import re
 from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from .importers.primitives import name_for
+from ..state.kinematics import link_pose_map
+from ._resources import replace_ir
+from .importers.primitives import name_for, rotation
+from .ir import Plane
 from .overrides import AssetOverrides
 
 BUDGET = 128
+FLOOR_DROP_M = .01
+FLOOR_CLEARANCE_M = .001
 
 
 class ProbeUnavailable(ValueError):
@@ -90,6 +97,33 @@ def _candidates(ir, seed, budget):
             yield attempt, q[None, :]
 
 
+def pinned_surrogate(ir):
+    """Diagnostic-only wrapper pin; clear anchored upward planes, not other contacts."""
+    fixed = ir.with_pinned_scene_base()
+    if ir.scene_base is None:
+        return fixed, ()
+    anchors = ir.anchored_links
+    poses = link_pose_map(ir)
+    floors = []
+    links = []
+    for link in fixed.links:
+        if link.name not in anchors:
+            links.append(link)
+            continue
+        orientation = rotation(poses[link.name].quat)
+        vertical = orientation[2]
+        shapes = []
+        for geom in link.collisions:
+            if isinstance(geom.geometry, Plane) and np.allclose(orientation @ rotation(geom.origin.quat)[:, 2],
+                                                               (0., 0., 1.), atol=1e-8, rtol=0.):
+                floors.append(geom.name)
+                pos = np.asarray(geom.origin.position) - FLOOR_DROP_M * vertical
+                geom = replace(geom, origin=replace(geom.origin, position=tuple(map(float, pos))))
+            shapes.append(geom)
+        links.append(replace(link, collisions=tuple(shapes)))
+    return replace_ir(fixed, links=tuple(links)), tuple(floors)
+
+
 def active_pairs(data):
     hits = {}
     for contact in data.contact[:data.ncon]:
@@ -110,7 +144,7 @@ def _blocking_source_losses(asset):
 
 
 class CanonicalContacts:
-    def __init__(self, asset, ir):
+    def __init__(self, asset, ir, *, floors=()):
         import mujoco as mj
 
         self.mj = mj
@@ -144,6 +178,18 @@ class CanonicalContacts:
         self.source = 'canonical_mjcf' if native else 'canonical_ir_to_mjcf'
         joints = self._names('joint', self.model.njnt)
         self.qadr = [int(self.model.jnt_qposadr[joints[j.name]]) for j in ir.movable_joints]
+
+        if floors:
+            # This model was exported from the lowered diagnostic IR. Raise the
+            # identified floor planes *only in the screen* to enforce clearance.
+            ids = [i for i in range(self.model.ngeom) if self.model.geom_type[i] == mj.mjtGeom.mjGEOM_PLANE
+                   and (m := re.fullmatch(r'collision_\d+_(.+)', self.model.geom(i).name)) and m[1] in floors]
+            if native or len(ids) != len(floors):
+                raise ProbeUnavailable('could not identify the lowered floor planes in the diagnostic collision model')
+            for i in ids:
+                # A plane's local Z follows its normal in the body frame.
+                self.model.geom_pos[i] += FLOOR_CLEARANCE_M * rotation(self.model.geom_quat[i])[:, 2]
+            mj.mj_setConst(self.model, self.data)
 
     def _names(self, kind, count):
         get = getattr(self.model, kind)

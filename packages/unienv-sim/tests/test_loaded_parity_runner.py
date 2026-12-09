@@ -13,7 +13,7 @@ def test_asset_interruption_does_not_leak_previous_result_or_stop_sweep(tmp_path
     requests = []
 
     def fake_process(command, log, timeout):
-        assert timeout == 2
+        assert 0 < timeout <= 2
         from pathlib import Path
 
         request, result = map(Path, command[-2:])
