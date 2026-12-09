@@ -31,6 +31,10 @@ _FRAME_DATUMS = {
 _ARM_XML = {"left": "tianji_marvin_arms/tianji_marvin_base_left_arm.xml",
             "right": "tianji_marvin_arms/tianji_marvin_right_arm.xml"}
 _STAND_XML = "tianji_marvin_stand/tianji_stand.xml"
+_RIGHT_SHOULDER_CONTACT = (
+    "The original Tianji dual MJCF excludes base/Link1_R at the shoulder. "
+    "After splitting the right shoulder shell from base, preserve that adjacent exclusion as right_arm_mount/Link1_R."
+)
 # The runtime legacy arm controller uses these values, rather than the
 # embedded source keyframe and lower drive gains found in its source models.
 _HOME = {"left": (.2, -.963, 0., -.85, .356, 0., 0.),
@@ -128,7 +132,9 @@ def _package(folder, key, kind, manifest, *, variants=None):
     _write(folder / "package.json", {"id": key, "kind": kind, "version": VERSION, "licenses": {"**": LICENSE},
                                     "frame": {"up": "+z", "front": "+x", "origin": datum, "reason": reason},
                                     "attribution": {"source": "Tianji Marvin CCS 696 via lab collaboration, UniEnv legacy collection",
-                                                    "notice": "LICENSE-Tianji-Marvin"}, "parity": parity.get(key, {}),
+                                                    "notice": "LICENSE-Tianji-Marvin",
+                                                    **({"right_shoulder_contact": _RIGHT_SHOULDER_CONTACT}
+                                                       if key == ARM["right"] else {})}, "parity": parity.get(key, {}),
                                     **({"variants": variants} if variants else {})})
 
 
@@ -153,7 +159,13 @@ def stage(legacy: Path, library: Path) -> Path:
     left.append(shoulder)
     contact = docs["left"].find("contact")
     contact.remove(contact.find("exclude[@body1='base']"))
-    docs["right"].remove(docs["right"].find("custom"))
+    right = docs["right"]
+    right.remove(right.find("custom"))
+    # Base_R was a geom on the original combined base. The legacy split
+    # rebased it under right_arm_mount but dropped the supplier's contact filter.
+    right.find("./worldbody/body/geom[@mesh='Base_R']").set("name", "right_shoulder_shell")
+    right.find("./worldbody/body/body/geom[@mesh='Link1_R']").set("name", "right_shoulder_link1")
+    ET.SubElement(right.find("contact"), "exclude", body1="right_arm_mount", body2="Link1_R")
     for side, doc in docs.items():
         # Match the legacy Genesis arm controller's authored home, not q=0
         # or the old supplier keyframe. No difference to the mounting poses.

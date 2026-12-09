@@ -95,6 +95,12 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
         home = body.composition.parts[side].ir.keyframes["home"]
         assert home == {name.removeprefix(side + "_"): value for name, value in body.ir.keyframes["home"].items()
                         if name.startswith(side + "_")}
+    # The supplier's right shoulder exclusion follows the reparented shell
+    # into the part and propagates through the stand-free assembly.
+    right = body.composition.parts["right"]
+    pair = {"right_arm_mount", "Link1_R"}
+    assert any(set(excluded) == pair for excluded in right.ir.collision_filter.exclude_pairs)
+    assert any(set(excluded) == {"right_" + name for name in pair} for excluded in body.ir.collision_filter.exclude_pairs)
     stand = ObjectSpec("tianji_stand", f"local://{STAND}@{VERSION}", fixed=True)
     hand = Asset.load("local://robots/parts/eefs/aloha_gripper@0.1.0")
     bare = marvin(left=None, right=None)

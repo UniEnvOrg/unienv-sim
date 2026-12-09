@@ -35,10 +35,13 @@ reason = "The arm preserves its vendor shoulder mounting datum and is installed 
 "text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. The home keyframe uses the legacy Genesis runtime controller joint values."
 "notices" = ["LICENSE"]
 modified = ["model.xml"]
-material_input_sha256 = { "model.xml" = "07b1b54764dc8a92064fb438a57bc647499ab462f614d298ff46e2e29c9dcd7e" }
+material_input_sha256 = { "model.xml" = "a17372f9bbb422a543a80c55d5f37ccf32d66c04bb1f3420061453debdf1c21c" }
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
 base_color_source = "Legacy Tianji Marvin colours retained by E4 (NC only)."
 
 [attribution.materials]
 arm_white = { metallic = 0, roughness = 0.42, rationale = "White coated joint housing." }
+
+[attribution.contact]
+right_shoulder = "Restore the original Tianji CCS 696 MJCF base/Link1_R shoulder exclusion after Base_R was reparented to right_arm_mount by the legacy split. Only this adjacent pair is excluded; names added to the two geoms, no changes to meshes, transforms, masses or joints."

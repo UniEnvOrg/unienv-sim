@@ -95,9 +95,9 @@ edits. This is interchange evidence, not GPU renderer acceptance.
 | `robots/assembled/fr3__franka_hand` | public | `44abd362bcd0` | deferred |
 | `robots/parts/arms/fr3` | public | `c679a60c233e` | deferred |
 | `robots/parts/eefs/franka_hand` | public | `4f88480f13ad` | deferred |
-| `robots/assembled/marvin_dual` | nc | `75a5274d5962` | deferred |
+| `robots/assembled/marvin_dual` | nc | `297e6532e88e` | deferred |
 | `robots/parts/arms/marvin_left` | nc | `ada239514be6` | deferred |
-| `robots/parts/arms/marvin_right` | nc | `b0295a939fe8` | deferred |
+| `robots/parts/arms/marvin_right` | nc | `cba54a8cbd00` | deferred |
 | `robots/parts/mounts/marvin_base` | nc | `ad1293c87abe` | deferred |
 | `robots/parts/mounts/tianji_stand` | nc | `6cc9f1581521` | deferred |
 
