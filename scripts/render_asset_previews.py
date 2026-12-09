@@ -27,7 +27,8 @@ package, also its parts' digests). An unpublished version whose digest changed i
 re-rendered and its folder replaced; a version published on the Hub is add-only:
 a class folder it does not have yet may be added (showing the published digest),
 but a change to any existing file stops the export (except a re-render at a higher renderer epoch of
-the published digest, or a one-time correction listed in ``CORRECTIONS``), as does a Hub index that
+the published digest, or a one-time correction listed in ``CORRECTIONS``; any existing folder of a published
+version that shows another render key is reported as ``published_mismatch``), as does a Hub index that
 cannot be read or is not a valid schema 1 index. Published packages come
 from A4 repos (``--published dir://PATH`` or ``UNIENV_SIM_ASSETS_PUBLISHED``),
 staged ones from ``UNIENV_SIM_ASSETS_LOCAL`` (with parity rows from their release stage sidecars,
@@ -1402,6 +1403,18 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     conflicts.append(folder)  # an existing folder of a published version: nothing, render.json included, changes
                     continue
             new.update(writes)
+    mismatched = []  # existing folders of a published version that this export leaves showing another render key
+    for card in cards:
+        if card["id"] in held or not card["digest"] or frozen.get((card["id"], card["version"])) != card["digest"]:
+            continue
+        for key in routes:
+            folder = f"{MEDIA}/{card['id']}/{card['version']}/{key}"
+            record = record_at(folder) if folder in folders and f"{folder}/{RECORD}" not in new else None
+            if record and record.get("render_key") != card["render_key"]:
+                mismatched.append({"folder": folder, "shows": record.get("render_key"), "published": card["render_key"]})
+    if mismatched:
+        _say("published versions with render folders of another digest (each needs an approved CORRECTIONS entry):\n  "
+             + "\n  ".join(f"{m['folder']}: {m['shows']}" for m in mismatched))
     if conflicts:
         raise SystemExit("export-docs: these package versions are published on the Hub, so their existing render "
                          "folders are frozen, and this export would change them (bump the package version):\n  "
@@ -1410,7 +1423,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         if path not in remote or not _same(remote[path], text.encode()):
             new[path] = text.encode()
     summary = {"repo": repo, "parent": head, "packages": len(cards), "media": len(files), "reused": reused,
-               "kept": kept, "replaced": replaced, "corrected": corrected, "upload": sorted(new), "upload_mb": round(sum(map(len, new.values())) / 2**20, 2)}
+               "kept": kept, "replaced": replaced, "corrected": corrected,
+               "published_mismatch": mismatched, "upload": sorted(new), "upload_mb": round(sum(map(len, new.values())) / 2**20, 2)}
     if dry_run:
         return summary
     if head is None:
