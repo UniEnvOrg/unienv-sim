@@ -31,20 +31,28 @@ def test_mount_datums(load_mount_recipe, name):
     ir = asset.ir
     poses = link_pose_map(ir, ir.keyframes['home'])
     frames = {f.name: matrix(poses[f.link]) @ matrix(f.origin) for f in ir.frames}
-    for a, b in [('a_parent', 'flange'), ('g_mount_face', 'a_child')]:
+    mates = ([('g_mount_face', 'flange')] if name == 'wuji2' else
+             [('a_parent', 'flange'), ('g_mount_face', 'a_child')])
+    for a, b in mates:
         np.testing.assert_allclose(frames[a][:3, 3], frames[b][:3, 3], atol=1e-8)
         np.testing.assert_allclose(frames[a][:3, 2], frames[b][:3, 2], atol=1e-8)
     assert 'tcp' in frames
     if name == 'umi_gripper':
         relative = matrix(poses['fr3_link7'])[:3, :3].T @ matrix(poses['g_umi_gripper'])[:3, :3]
         np.testing.assert_allclose(relative[:, 0], [2**-.5, 2**-.5, 0], atol=1e-8)
-    elif name in ('leap_v1', 'wuji2'):
-        root, axes = {
-            'leap_v1': ('g_leap_palm', ([1, 0, 0], [0, 0, -1], [0, 1, 0])),
-            'wuji2': ('g_mount', ([0, 0, -1], [0, 1, 0], [1, 0, 0])),
-        }[name]
-        relative = frames['flange'][:3, :3].T @ matrix(poses[root])[:3, :3]
-        np.testing.assert_allclose(relative @ np.asarray(axes).T, np.eye(3)[:, [2, 0, 1]], atol=1e-8)
+    elif name == 'leap_v1':
+        relative = frames['flange'][:3, :3].T @ matrix(poses['g_leap_palm'])[:3, :3]
+        np.testing.assert_allclose(relative[:, 0], [0, 0, 1], atol=1e-8)
+        np.testing.assert_allclose(-relative[:, 2], [1, 0, 0], atol=1e-8)
+        np.testing.assert_allclose(relative[:, 1], [0, 1, 0], atol=1e-8)
+    elif name == 'wuji2':
+        assert 'a_parent' not in frames
+        relative = frames['flange'][:3, :3].T @ matrix(poses['g_mount'])[:3, :3]
+        np.testing.assert_allclose(-relative[:, 2], [0, 0, 1], atol=1e-8)
+        # The diagonal OEM slots fit A50 at 90° steps: thumb has positive
+        # flange Y with the 45° residual, pad direction likewise retains +X.
+        np.testing.assert_allclose(relative[:, 0], [2**-.5, 2**-.5, 0], atol=1e-8)
+        np.testing.assert_allclose(relative[:, 1], [2**-.5, -2**-.5, 0], atol=1e-8)
 
 
 def test_umi_fingers_close_and_reopen(load_mount_recipe, tmp_path):

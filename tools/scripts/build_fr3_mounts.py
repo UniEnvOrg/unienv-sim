@@ -21,7 +21,6 @@ import trimesh
 
 
 ROOT = Path(__file__).resolve().parents[2] / 'library/robots/parts/mounts'
-C, D = cos(radians(22.5)), sin(radians(22.5))
 PL = (1, 0, 0, 0)
 # z=0 is the FR3 mating face; +Z toward the EEF. The pilot/rim may project
 # behind it, but is not included in the collision envelope of the adapter.
@@ -155,50 +154,34 @@ def leap():
     return blank, hulls, (0, 0, 26, *PL)
 
 
-def wuji():
-    # Distal face supports the four OEM ears. No 92 mm transverse cantilever:
-    # that number belonged to the withdrawn dorsal layout.
-    blank = lathe([(-1.5, 15.4), (-1.25, 15.6), (0, 15.6), (0, 32.5), (0.5, 33), (7, 33), (10, 40), (13.3, 40), (14, 39.3)])
-    # In flange coordinates the rotated OEM slots are on the diagonals;
-    # the A50 holes stay cardinal.
-    a50(blank, 14)
-    cut(blank, box(-5, 5, -42, -16, -1, 2.4, bevel=0.45))
-    for xy in circle(28.5, [45, 135, 225, 315]):
-        drill(blank, xy, 5.0, 6, 15)  # M6 threaded, usable depth 8 mm
-    # A 11×30 shallow keyed boss fits the OEM centre window; its cable lumen
-    # stays open. There is no native pin hole in the OEM slotted plate.
-    join(blank, box(-5.5, 5.5, -15, 15, 13.5, 15.2, bevel=0.28))
-    drill(blank, (0, 0), 9.0, -3, 16, 48)
-    hulls = [disk(33, 0, 7, n=24, bevel=0), lathe([(7, 33), (10, 40), (14, 40)], 16)]
-    return blank, hulls, (0, 0, 14, C, 0, 0, D)
-
-
 def umi():
-    blank = disk(33, 0, 10)
-    join(blank, box(25.20, 32, -20, 20, 6, 28.5, bevel=0.8))
-    a50(blank, 31, pilot_bore=13, side_exit=True)
-    # Local UMI y=-22.2 is the flush side of the two rear bosses. Screw centres
-    # are x=±13.3, z=-18.1 in the tessellation (legacy placeholders use ±13.7).
-    # Drill across the bridge, not into the A50 bolts beneath it.
-    for y in [-13.3, 13.3]:
-        for lo, hi, diam in [(24, 35, 3.7), (29.1, 35, 6.5)]:
-            tool = lathe([(lo, diam/2), (hi, diam/2)], 40)
-            # Map cutter Z→X and cutter X→−Z.
-            tool.rotation_euler[1] = radians(90)
-            tool.location = (0, y, 23.9)
-            cut(blank, tool)
-    cut(blank, box(24, 35, -5, 5, 14, 33, bevel=0.6))
-    hulls = [disk(33, 0, 10, n=24, bevel=0),
-             box(25.2, 32, -20, -5, 10, 28.5), box(25.2, 32, 5, 20, 10, 28.5)]
-    return blank, hulls, (25.2, 0, 23.9, 0.5, -0.5, -0.5, 0.5)
+    # WPG-0000 rear M3 pattern. WSG +X (jaw traverse) corresponds to
+    # flange +Y; the +/-21-mm cross-rows appear along flange X.
+    blank = disk(33, 0, 12)
+    join(blank, box(-24.7, 24.7, -69, 55, 5.0, 12, bevel=0.9))
+    # Camera shelf (proposed two-screw cradle interface, not GoPro OEM holes).
+    join(blank, box(21, 61, -4, 43, 4.5, 8, bevel=0.7))
+    a50(blank, 12, pilot_bore=12, side_exit=True)
+    for x in [-21, 21]:
+        for y in [-62, 48]:
+            drill(blank, (x, y), 3.4, 4, 13)
+            drill(blank, (x, y), 6.0, 4, 9.2)
+    for y in [3, 33]:
+        drill(blank, (51, y), 3.4, 4, 9)
+    # One of the WSG auxiliary Ø6 register bores is at x=+35 mm on the
+    # long axis. Model the press pin as a seat in the adapter, not an
+    # integral spigot; its flange-side counterpart remains at +45 degrees.
+    drill(blank, (0, 35), 6.0, 8, 13)
+    hulls = [disk(33, 0, 12, n=24, bevel=0), box(-24.7, 24.7, -69, -19, 5, 12),
+             box(-24.7, 24.7, 19, 55, 5, 12), box(24.7, 61, -4, 43, 4.5, 8)]
+    return blank, hulls, (0, 0, 12, cos(radians(45)), 0, 0, sin(radians(45)))
 
 
 DESIGNS = {
     'allegro': ('0.2.0', allegro, 'Inria-pattern 50 mm wrist riser: Ø75 base, Ø63 rim register, 6×M3 on Ø30 and Ø22 bore.'),
     'aloha': ('0.2.0', aloha, 'A50 to measured ViperX prop: Ø16 eight-hole circle and Ø12.2 centring recess.'),
     'leap_v1': ('0.1.0', leap, 'A50 to LEAP v1 proximal end cap; proposed non-OEM four-insert pattern.'),
-    'wuji2': ('0.1.0', wuji, 'A50 clocking plate for the Wuji Hand 2.2 OEM right stack, with separate Ø57 four-slot pattern.'),
-    'umi_gripper': ('0.1.0', umi, 'A50 to the two rear bosses on the simulated Menagerie UMI hand-held housing, not the WSG-50.'),
+    'umi_gripper': ('0.1.0', umi, 'FR3 A50 to the four WSG 50-110 rear M3 holes from Weiss WPG-0000, with an original GoPro shelf.'),
 }
 # Existing ALOHA mount ID is aloha_fr3_adapter, not aloha_gripper_fr3_adapter.
 
