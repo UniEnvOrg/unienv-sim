@@ -14,17 +14,31 @@ from ...scene.spec import Pose
 from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure, Provenance,
-                  PBRMaterial, Plane, SCALAR_JOINT_TYPES, Sphere, TriangleMesh, VisualGeom)
-from ..repair import inertia_from_collisions
+                   PBRMaterial, Plane, SCALAR_JOINT_TYPES, Sphere, TriangleMesh, VisualGeom)
+from ..repair import derive_missing_inertia, inertia_from_collisions
 from .primitives import Findings, Location, compose_pose, inverse, name_for, rotation, tensor_components, vec
 
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "9"  # isolated free bodies and explicit scene-base markers
+    version = "12"  # explicit scene bases and portable inertia policy
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
+
+
+def _scene_timesteps(stage, physics):
+    """Physics step opinions, not the stage's animation timeCodesPerSecond."""
+    values = []
+    for prim in stage.Traverse():
+        if not prim.IsA(physics.Scene):
+            continue
+        for name in ('physxScene:timeStepsPerSecond', 'timeStepsPerSecond'):
+            attr = prim.GetAttribute(name)
+            if attr and attr.HasAuthoredValueOpinion():
+                hz = attr.Get()
+                values.append(1. / hz if isinstance(hz, (float, int)) and isfinite(hz) and hz > 0 else 0.)
+    return tuple(sorted(set(values)))
 
 
 def read_stage(stage, *, root=None, subtree=None, articulation=False, joint_collision=None) -> AssetIR:
@@ -60,8 +74,9 @@ def _read_stage(f, stage=None, *, root=None, subtree=None, articulation=False, j
             result = _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade, subtree, articulation,
                              not articulation if joint_collision is None else joint_collision).load(
                                  USDImporter.version, file_backed, root)
+            timesteps = _scene_timesteps(stage, UsdPhysics) if file_backed else ()
         f.check()
-        return replace(result, diagnostics=tuple(f.diagnostics))
+        return replace(result, diagnostics=tuple(f.diagnostics), source_timesteps=timesteps)
     except AssetError as exc:
         if exc.diagnostics == tuple(f.diagnostics):
             raise
@@ -286,10 +301,18 @@ class _Reader:
             if free is not None:
                 body, frames = free
                 pseudo_world, links, ordered = body.name, [body], []
-        return self.f.result(AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
-                                    loop_closures=tuple(loops), collision_filter=filt,
-                                    provenance=(self.f.provenance("usd", "usd", version) if file_backed else
-                                                Provenance(str(self.f.path), "usd", "", "usd", version)), scene_base=scene_base))
+        ir = AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
+                     loop_closures=tuple(loops), collision_filter=filt,
+                     provenance=(self.f.provenance("usd", "usd", version) if file_backed else
+                                 Provenance(str(self.f.path), "usd", "", "usd", version)), scene_base=scene_base)
+        # Derivation is a portable import policy. An effective stage readback
+        # must expose what is actually authored, not repair the realization.
+        # The synthetic world and an explicit scene placement's anchor are
+        # not rigid bodies, even when they hold finite-volume colliders.
+        skip = {self.link_names[self.world]}
+        if scene_base is not None:
+            skip.add(ir.root)
+        return self.f.result(derive_missing_inertia(ir, self.f, skip=skip) if file_backed else ir)
 
     def _isolated_free_body(self, links, joints, frames, loops, filt, model, paths):
         # An unjointed single rigid USD body has an entity pose/twist, not an
@@ -355,16 +378,18 @@ class _Reader:
                 return None
             return Inertial(mass, com, tensor_components(I))
         density = float(api.GetDensityAttr().Get() or 0.) * self.kg / self.m**3
+        notes = []
         try:
-            inertial, _ = inertia_from_collisions(collisions, self.f.path.parent, mass=mass)
-            if mass <= 0 and density > 0:
-                factor = density / 1000
-                inertial = replace(inertial, mass=inertial.mass * factor, inertia=tuple(i * factor for i in inertial.inertia))
+            inertial, hull = inertia_from_collisions(collisions, self.f.path.parent, mass=mass,
+                                                     density=density if density > 0 else 1000., notes=notes)
         except ValueError as exc:
             self.loss(prim, "usd_inertia", f"no explicit inertia and {exc}; link left massless")
             return None
-        self.f.add("warning", "USD_INERTIA_COMPUTED", "computed inertia from collision volumes because no diagonal tensor was authored",
-                   _loc(prim), "Author UsdPhysics mass and diagonal inertia explicitly for reproducible dynamics.")
+        assumption = f'{mass:g} kg authored mass' if mass > 0 else f'{density if density > 0 else 1000.:g} kg/m³'
+        self.f.loss("USD_INERTIA_COMPUTED", "derived_inertia", f"computed inertia from collision volumes using {assumption}"
+                    + (" (convex hull for non-volume meshes)" if hull else "")
+                    + ("; " + "; ".join(notes) if notes else ""), _loc(prim),
+                    "Author UsdPhysics mass and diagonal inertia explicitly for reproducible dynamics.", action="approximated")
         return inertial
 
     def local_linear(self, path):

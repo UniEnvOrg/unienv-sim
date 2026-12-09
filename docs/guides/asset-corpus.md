@@ -235,7 +235,8 @@ coverage causes are:
   response, spring preload when authored, and travel and closure over a
   100 ms hold. Singular or unsupported loops remain unavailable. Authored
   equality settings can use an independently loaded, digest-pinned MJCF
-  reference on MuJoCo, MJWarp, and MJX at a matching 2 ms timestep. The audit screens
+  reference on MuJoCo, MJWarp, MJX and Newton SolverMuJoCo at the canonical
+  source timestep. The audit screens
   deterministic interior poses for contacts
   against an independent CPU MuJoCo collision reference. The deterministic
   candidates intersect joint and position-drive control ranges with affine

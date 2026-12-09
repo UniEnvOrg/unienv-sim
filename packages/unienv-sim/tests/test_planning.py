@@ -31,7 +31,17 @@ def test_planning_requires_built_scene_and_fixed_base(tmp_path):
     world = make_world(scene, physics="reference")
     with pytest.raises(ValueError, match="Build the world"):
         CuRoboPlanner(world, "robot", "tcp")
-    world = initialize(make_world(replace(scene, robots=(replace(scene.robots[0], fixed_base=False),)), physics="reference"))
+    from unienv_sim import Asset
+    from unienv_sim.assets import Inertial
+
+    robot, = scene.robots
+    ir = robot.asset.ir
+    # A floating physics fixture needs an inertial on its collidable base.
+    base = Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.))
+    floating = Asset(replace(ir, links=tuple(replace(link, inertial=base) if link.name == ir.root else link
+                                             for link in ir.links)))
+    world = initialize(make_world(replace(scene, robots=(replace(robot, asset=floating, fixed_base=False),)),
+                                  physics="reference"))
     try:
         with pytest.raises(ValueError, match="fixed-base"):
             PlanningScene(world, "robot", "tcp", tmp_path, .05)

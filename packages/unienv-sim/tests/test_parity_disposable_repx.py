@@ -172,3 +172,59 @@ def test_repx_compares_live_stage_pair_identities_not_membership_counts(monkeypa
     assert report['checks']['collision_filter'] == {'unavailable': 1}
     assert report['checks']['collision_filter.stage_declarations'] == {('failed' if swap else 'passed'): 1}
     assert report['status'] == ('failed' if swap else 'incomplete')
+
+
+@pytest.mark.parametrize('swap', [False, True])
+def test_repx_rebases_native_usd_collider_paths_with_duplicate_display_names(tmp_path, swap):
+    pytest.importorskip('pxr')
+    from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _kit_stage_pairs
+    from unienv_sim_isaaclab._repx import _stage_excluded_pairs
+    from unienv_sim_isaaclab._usd import _prepare_asset_prim
+
+    path = tmp_path / 'native.usda'
+    authored = Usd.Stage.CreateNew(str(path))
+    authored.SetDefaultPrim(UsdGeom.Xform.Define(authored, '/Native').GetPrim())
+    authored.GetDefaultPrim().SetDisplayName('world')
+    authored.GetDefaultPrim().SetCustomDataByKey('unienvSimLink', True)
+    UsdGeom.SetStageUpAxis(authored, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(authored, 1.)
+    for link, count in [('base', 2), ('tip', 1)]:
+        prim = UsdGeom.Xform.Define(authored, f'/Native/{link}').GetPrim()
+        UsdPhysics.RigidBodyAPI.Apply(prim)
+        for i in range(count):
+            collider = UsdGeom.Cube.Define(authored, f'/Native/{link}/native{i}').GetPrim()
+            collider.SetDisplayName('box')
+            UsdPhysics.CollisionAPI.Apply(collider)
+    joint = UsdPhysics.PrismaticJoint.Define(authored, '/Native/slide')
+    joint.GetBody0Rel().SetTargets(['/Native/base'])
+    joint.GetBody1Rel().SetTargets(['/Native/tip'])
+    joint.CreateCollisionEnabledAttr(True)
+    original = UsdPhysics.FilteredPairsAPI.Apply(authored.GetPrimAtPath('/Native/base/native0'))
+    original.CreateFilteredPairsRel().SetTargets(['/Native/tip/native0'])
+    authored.GetRootLayer().Save()
+
+    handle = Asset.load({'*': path}).handle('isaaclab', 'physics')
+    live = Usd.Stage.CreateInMemory()
+    source, root, links = _prepare_asset_prim(live, '/World/env_0/Asset0', handle, (0., 0., 0., 1., 0., 0., 0.),
+                                              False, consumer='isaaclab')
+    assert handle.native
+    ir = handle.ir
+    base = next(link for link in ir.links if link.name == 'base')
+    assert [(g.name, g.source.element_path) for g in base.collisions] == [
+        ('box', '/Native/base/native0'), ('box_2', '/Native/base/native1')]
+    owners = {str(p.GetPath()): link for link, p in links.items()}
+    if swap:
+        # Only the live stage changes. Both source prims have the same display
+        # name; switching the exclusion must still be reported as a failure.
+        base_path, tip_path = (links[n].GetPath() for n in ('base', 'tip'))
+        live.GetPrimAtPath(base_path.AppendChild('native0')).GetRelationship('physics:filteredPairs').SetTargets([])
+        other = UsdPhysics.FilteredPairsAPI.Apply(live.GetPrimAtPath(base_path.AppendChild('native1')))
+        other.CreateFilteredPairsRel().SetTargets([tip_path.AppendChild('native0')])
+    assert source == Sdf.Path('/Native') and root.GetPath() != source
+    excluded = _stage_excluded_pairs(live, owners, ir, collider_namespace=(source, root.GetPath()))
+    assert excluded == [(('base', 'box_2' if swap else 'box'), ('tip', 'box'))]
+    a = Audit('isaaclab', ir, ParityTolerances())
+    _kit_stage_pairs(a, {'stage_excluded_pairs': excluded})
+    assert a.result()['checks']['collision_filter.stage_declarations'] == {('failed' if swap else 'passed'): 1}

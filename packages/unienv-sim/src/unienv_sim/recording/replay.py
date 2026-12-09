@@ -70,10 +70,11 @@ class StateReplay:
 
     def _check_sources(self):
         if self._verify_assets and self._checked_handles is not self.world.physics_assets:
-            from ..assets._resources import fingerprint
+            from ._asset_fingerprint import matches_recorded_asset
 
             for name, asset in self.episode.metadata["assets"]["physics"].items():
-                if name not in self.world.physics_assets or fingerprint(self.world.physics_assets[name].ir) != asset["content_hash"]:
+                if (name not in self.world.physics_assets
+                        or not matches_recorded_asset(self.world.physics_assets[name].ir, asset)):
                     # The state space was already checked; a different asset is worth a warning, not a refusal.
                     logging.getLogger(__name__).warning(
                         "Replay asset %r differs from the recording (canonical content hash)", name)

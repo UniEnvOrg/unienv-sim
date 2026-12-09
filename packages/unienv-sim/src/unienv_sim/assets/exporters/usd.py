@@ -9,7 +9,7 @@ from ...scene.spec import Pose
 from ...state.kinematics import joint_motion_pose, link_pose_map
 from .._kinematics import compose, inverse, quaternion, tensor
 from ..convert import AssetError, Diagnostic
-from ..ir import Box, Capsule, Cylinder, Plane, Sphere
+from ..ir import Box, Capsule, Cylinder, MINIMAL_LINK_INERTIAL, Plane, Sphere
 from .primitives import Output, collision_groups_exclude, groups_for, usd_identifier
 from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
@@ -161,8 +161,10 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
                 prim.CreateAttribute("mjc:gravcomp", Sdf.ValueTypeNames.Float, custom=False).Set(link.gravity_compensation)
             if scene is not None and articulated and link.name == scene.child:
                 UsdPhysics.ArticulationRootAPI.Apply(prim)
-            if link.inertial and (scene is None or dynamic):
-                inertial = link.inertial
+            inertial = MINIMAL_LINK_INERTIAL if link.fixed_massless else link.inertial
+            if inertial and (scene is None or dynamic):
+                if link.fixed_massless:
+                    out.loss("inertia", link.name, "authored the common floor for an explicitly massless fixed link", "approximated")
                 mass = UsdPhysics.MassAPI.Apply(prim)
                 principal, axes = np.linalg.eigh(tensor(inertial.inertia))
                 if np.linalg.det(axes) < 0:

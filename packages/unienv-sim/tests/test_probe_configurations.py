@@ -395,6 +395,7 @@ def test_usd_preserves_a_marked_free_scene_wrapper(tmp_path):
     path = tmp_path / 'scene.xml'
     path.write_text('''<mujoco model="scene"><worldbody>
       <geom name="ground" type="plane" size="1 1 .01"/>
+      <geom name="curb" type="box" size=".05 .05 .05" pos=".5 0 .05"/>
       <body name="base" pos="0 0 .1"><freejoint name="floating"/>
         <geom type="sphere" size=".03"/>
         <body name="tip" pos="0 0 .1"><joint name="slide" type="slide"/><geom size=".03"/></body>
@@ -407,6 +408,7 @@ def test_usd_preserves_a_marked_free_scene_wrapper(tmp_path):
     assert realized.ir.scene_base_joint.parent == realized.ir.root == original.ir.root
     assert realized.ir.scene_base_joint.child == 'base'
     assert realized.ir.mobile_links == original.ir.mobile_links
+    assert realized.ir.links[0].inertial is None  # The anchor's curb has volume, but is not a rigid body.
     assert type(realized.ir.links[0].collisions[0].geometry).__name__ == 'Plane'
     assert not any(d.code == 'USD_FREE_BASE' for d in realized.diagnostics)
 
@@ -430,3 +432,25 @@ def test_unmarked_scene_base_keeps_legacy_recording_fingerprint():
     assert AssetIR.from_dict(marked.to_dict()) == marked
     assert fingerprint(marked) != fingerprint(ir)
     assert marked.content_hash() != ir.content_hash()
+
+
+@pytest.mark.parametrize('floor', [False, True])
+def test_source_clock_survives_pinned_probe_paths(tmp_path, floor):
+    pytest.importorskip('mujoco')
+    from unienv_sim import HostConfig
+
+    path = _floating_slide(tmp_path / 'pin.xml', floor=floor)
+    path.write_text(path.read_text().replace('<worldbody>', '<option timestep=".004"/><worldbody>'))
+    report = run_loaded(Asset.load(path), 'mujoco', device='cpu', samples=1, host=HostConfig())
+    timing = report['evidence']['timestep']
+    assert timing['timestep_s'] == timing['native_subtimestep_s'] == .004, report['items']
+    assert timing['control_dt_s'] == .012
+    if floor:
+        _assert_unpinned(report)
+        surrogate = report['evidence']['actuator_surrogate']
+        assert surrogate['evidence_only']
+        assert surrogate['evidence']['timestep'] == timing
+    else:
+        pin = report['evidence']['actuator_probe_pin']
+        assert pin['source_match'] and pin['native_subtimestep_s'] == .004, report['items']
+        assert 'physics_timestep' not in report['checks']

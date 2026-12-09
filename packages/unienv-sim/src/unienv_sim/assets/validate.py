@@ -99,8 +99,12 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
         if not exists:
             error(code, f"file not found: {path!r}", element, "Fix the path relative to the asset or restore the file.", item)
 
+    fixed_children = {j.child for j in ir.joints if j.type == 'fixed'}
     for link in ir.links:
         path = f"link[{link.name!r}]"
+        if link.fixed_massless and (link.inertial is not None or link.name not in fixed_children):
+            error('INERTIA_FIXED_MASSLESS', 'only a child of a fixed joint without an inertial may be explicitly massless',
+                  path, 'Remove the marker or supply a fixed joint and omit the inertial.', link)
         if link.inertial is not None:
             i = link.inertial
             if not isfinite(i.mass) or i.mass <= 0:

@@ -81,7 +81,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "18"  # native tendon/equality semantics plus scene-base annotations
+    version = "21"  # explicit scene bases and portable inertia policy
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -106,7 +106,8 @@ class MJCFImporter:
             result = reader.load()
             inputs = reader.cache_inputs()
             files = reader.source_hashes(inputs, result.ir.provenance.source_hash)
-            result = replace(result, native_files=files, authored_equality_tuning=reader.authored_equality_tuning(result.ir))
+            result = replace(result, native_files=files, authored_equality_tuning=reader.authored_equality_tuning(result.ir),
+                             source_timesteps=(float(reader.model.opt.timestep),))
             return result, inputs if track_inputs and files is not None else None
         except AssetError:
             raise
@@ -138,6 +139,9 @@ class _Reader:
         self.xml_errors = {}
         self.equality_declarations = {}
         self.equality_defaults = set()
+        self.geom_mass_declarations = set()
+        self.geom_mass_defaults = set()
+        self.mass_authored_bodies = set()
         self.default_parents = {}
         self.geometry = {}
         self.materials = {}
@@ -311,6 +315,12 @@ class _Reader:
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
                      tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt, provenance=provenance,
                      scene_base=scene_base, keyframes=keys, default_keyframe=default_name if default_name in keys else None)
+        if file_backed:
+            from ..repair import derive_missing_inertia
+
+            # MuJoCo already applied authored mass properties, including zero
+            # on fixed bodies. Only fill in properties the source left unspecified.
+            ir = derive_missing_inertia(ir, self.f, skip=self.mass_authored_bodies | {world.name})
         return self.f.result(ir)
 
     def authored_equality_tuning(self, ir):
@@ -365,6 +375,11 @@ class _Reader:
                         self.equality_defaults.add(name)
                     if owner is not None and owner.tag == 'default' and item.get('class'):
                         self.default_parents[name] = owner.get('class', 'main')
+                if item.tag == 'geom' and item.attrib.keys() & {'mass', 'density'}:
+                    if owner is not None and owner.tag == 'default':
+                        self.geom_mass_defaults.add(owner.get('class', 'main'))
+                    else:
+                        self.geom_mass_declarations.add(loc)
                 owners[item] = (owner.get("name", "") if owner.tag == "body" else owners[owner]) if owner is not None else "world"
                 in_world[item] = item.tag in ("worldbody", "body") or in_world.get(owner, False)
                 self.locations[item.tag].append(loc)
@@ -452,6 +467,23 @@ class _Reader:
         used = set(filter(None, names))
         return [n or name_for(f"__mj_{kind}_{i}", used) for i, n in enumerate(names)]
 
+    def geom_mass_authored(self, i):
+        if self.loc("geom", i) in self.geom_mass_declarations:
+            return True
+        geom = self.spec_by_id["geom"].get(i)
+        if geom is None:
+            return False
+        # Compiled effective values also handle generated or replicated geoms
+        # that have no unambiguous location in the XML.
+        if np.isfinite(geom.mass) or geom.density != 1000.:
+            return True
+        name = geom.classname.name if geom.classname is not None else 'main'
+        while name is not None:
+            if name in self.geom_mass_defaults:
+                return True
+            name = self.default_parents.get(name)
+        return False
+
     def links_and_joints(self):
         m = self.model
         links, joints = [], []
@@ -481,14 +513,16 @@ class _Reader:
                 if m.body_mocapid[i] >= 0:
                     self.unsupported("mocap", "mocap body is represented as a fixed link", self.current)
             inertial = None
+            spec_body = self.spec_by_id["body"].get(i)
+            authored = spec_body is not None and spec_body.explicitinertial
             if m.body_mass[i] > 0:
                 R = rotation(m.body_iquat[i])
                 I = (R * m.body_inertia[i]) @ R.T
-                spec_body = self.spec_by_id["body"].get(i)
-                authored = spec_body is not None and spec_body.explicitinertial
                 inertia_from_geom = int(self.spec.compiler.inertiafromgeom) == 1
                 inertial = Inertial(float(m.body_mass[i]), vec(m.body_ipos[i]), tensor_components(I),
                                     "file" if authored and not inertia_from_geom else "computed")
+            elif authored or any(self.geom_mass_authored(g) for g in geoms[i]):
+                self.mass_authored_bodies.add(name)
             visuals, collisions = [], []
             for g in geoms[i]:
                 self.current = self.loc("geom", g)

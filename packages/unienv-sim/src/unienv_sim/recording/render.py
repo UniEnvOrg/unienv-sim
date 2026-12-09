@@ -144,7 +144,7 @@ class EpisodeRenderer:
                  native_replay=None, batch=None, frame_packet=None, fallback_camera=None, local=False):
         from unienv_interface.space.space_utils.batch_utils import batch_space
 
-        from ..assets._resources import fingerprint
+        from ._asset_fingerprint import matches_recorded_asset
         from ..plugins import BackendSpec, PhysicsRole, backends
         from ..world._compose import _compose_playback
         from ..world.make import _HostPlacement, _resolve_host_placement
@@ -187,7 +187,7 @@ class EpisodeRenderer:
             if native_replay is None:
                 for source in self.episodes:
                     for name, data in source.metadata["assets"]["physics"].items():
-                        if fingerprint(world.physics_assets[name].ir) != data["content_hash"]:
+                        if not matches_recorded_asset(world.physics_assets[name].ir, data):
                             raise ValueError(f"Recorded canonical asset {name!r} no longer matches its recorded content hash")
             world._packet = self._frame_rows(None, "physics")
             space = (getattr(episode, "state_space", None) if native_replay is None else

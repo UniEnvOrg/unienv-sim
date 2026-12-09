@@ -138,3 +138,44 @@ def name_for(preferred, used, next_suffix=None):
     if next_suffix is not None:
         next_suffix[preferred] = i
     return name
+
+
+def solid_mesh(mesh):
+    """Get positive volume without turning consistently wound cavities into solids."""
+    from scipy.spatial import QhullError
+
+    def signed_volume(value):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return float(value.volume)
+
+    closed = mesh.is_watertight and mesh.is_winding_consistent
+    volume = signed_volume(mesh)
+    changed = None
+    if not closed:
+        mesh = mesh.copy()
+        mesh.fix_normals(multibody=True)
+        corrected = signed_volume(mesh)
+        if not np.isclose(corrected, volume, rtol=1e-12, atol=0., equal_nan=True):
+            changed = f"winding repair changed signed collision volume from {volume:.9g} to {corrected:.9g} m³"
+        volume = corrected
+        closed = mesh.is_watertight and mesh.is_winding_consistent
+    if closed:
+        if not np.isfinite(volume) or volume == 0.:
+            return None, False, changed
+        if volume < 0.:
+            # Reverse the entire solid, not each connected component: cavity
+            # shells must retain the opposite sign from their outer shells.
+            mesh = mesh.copy()
+            mesh.invert()
+            inversion = f"winding repair inverted the whole mesh (signed collision volume {volume:.9g} to {-volume:.9g} m³)"
+            changed = f"{changed}; {inversion}" if changed else inversion
+        return mesh, False, changed
+    points = mesh.vertices[mesh.referenced_vertices]
+    if len(points) < 4 or np.linalg.matrix_rank(points - points[0]) < 3:
+        return None, False, changed
+    try:
+        hull = mesh.convex_hull
+    except QhullError:
+        return None, False, changed
+    volume = signed_volume(hull)
+    return (hull, True, changed) if np.isfinite(volume) and volume > 0. else (None, False, changed)

@@ -30,7 +30,7 @@ from .nodes import HostNodes
 from .sensors import HostSensors
 
 # Simulator protocol: the explicitly allowed operations and reply framing are in _OPS.
-WIRE_VERSION = 21
+WIRE_VERSION = 22
 
 
 class MainThread:
@@ -259,10 +259,11 @@ class Endpoint(LeasedEndpoint):
         from ..assets._actuator_probe import native_effort
         from ..assets._loaded_model import (contact_evidence, link_poses, neutralize_unprobed_drives,
                                             snapshot, stepped_contact_evidence)
-
+        from ..assets._probe_clock import loaded_clock
         from ..assets._soft_equality_probe import loaded_equalities
 
-        observations = {"model": snapshot, "poses": link_poses, "contacts": contact_evidence, "effort": native_effort, "equalities": loaded_equalities,
+        observations = {"model": snapshot, "poses": link_poses, "contacts": contact_evidence, "effort": native_effort,
+                        "equalities": loaded_equalities, "clock": loaded_clock,
                         "neutral_drives": neutralize_unprobed_drives, "stepped_contacts": stepped_contact_evidence}
         if view not in observations:
             raise ValueError("loaded_parity needs a bound entity and a supported observation")

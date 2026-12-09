@@ -328,7 +328,8 @@ def _author_welded_mass(root, ir):
     from unienv_sim.state.kinematics import link_pose_map
 
     poses = link_pose_map(ir)
-    aggregate = aggregate_inertial((link.inertial, poses[link.name]) for link in ir.links)
+    aggregate = aggregate_inertial((MINIMAL_LINK_INERTIAL if link.fixed_massless else link.inertial, poses[link.name])
+                                   for link in ir.links)
     if aggregate is None:
         return  # No canonical mass; leave native static geometry handling intact.
     mass, com, tensor = aggregate
@@ -465,7 +466,7 @@ def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None, *, con
     if handle.native and disables_colliders(handle.overrides):
         _disable_native_colliders(asset, root, handle, consumer)
     links = find_links(stage, root, handle)
-    return source, root, links
+    return asset.GetDefaultPrim().GetPath(), root, links
 
 
 def _newton_restitution(prims):
@@ -727,7 +728,7 @@ def _author_frame_inertia(ir, links):
 
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
                   replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False):
-    _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
+    source_root, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
     ir = handle.ir
     scene_base = ir.scene_base_joint
     canonical_root = links[scene_base.child if scene_base else ir.root]
@@ -778,7 +779,10 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     _author_gravity(consumer, handle.ir, links, prims, disable_gravity, newton=newton)
     groups = _replicable_native_groups(base, list(Usd.PrimRange(root))) if replicate_rigids and handle.native else ()
     _hide_physics_visuals(prims)
-    return links, joints, mapped, groups, empty_frames
+    # Only a verbatim standalone reference uses the selected IR's authored
+    # prim paths. Generated grafts use the exporter's collider identifiers.
+    collider_namespace = (source_root, root.GetPath()) if handle.native and resolved is None else None
+    return links, joints, mapped, groups, empty_frames, collider_namespace
 
 
 def _copy_material_binding(stage, file, source, target):

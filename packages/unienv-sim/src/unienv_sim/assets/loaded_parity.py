@@ -249,7 +249,8 @@ def _welded_aggregate(a, observed, placement):
     a.compare('kinematics.orientation', label, 0., float(_angle(native_pose[3:], np.asarray(placement.quat))),
               atol=a.tol.rotation_rad, detail=detail)
     poses = link_pose_map(ir)
-    reference = aggregate_inertial((link.inertial, poses[link.name]) for link in ir.links)
+    reference = aggregate_inertial((MINIMAL_LINK_INERTIAL if link.fixed_massless else link.inertial, poses[link.name])
+                                   for link in ir.links)
     if reference is None:
         a.item('inertia.welded', label, 'unavailable', cause='native_welded_ownership',
                detail='canonical welded tree has no positive mass to define aggregate COM and inertia')
@@ -287,7 +288,7 @@ def _static(a, model, placement=None):
         observed = model.get('bodies', {}).get(link.name)
         i = link.inertial
         if i is None:
-            if link.name in frames:
+            if link.fixed_massless or link.name in frames:
                 _massless_inertia(a, link.name, observed or {})
             continue
         if observed is None:
@@ -1620,7 +1621,7 @@ def _pin_identity(world):
     return (source.source_key, source.resolved_path, source_fingerprint(source.resolved_path, handle.ir))
 
 
-def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed):
+def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed, clock, options):
     from .. import PhysicsSpec, RobotSpec, SceneSpec, make_world
     from ..conformance.scenes import initialize
 
@@ -1629,12 +1630,13 @@ def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed):
                detail='cannot identify the selected MJCF source for the isolated base pin')
         return
     a.evidence['actuator_probe_pin'] = {'mode': 'isolated_entity_root', 'source_match': False}
-    scene = SceneSpec(.01, robots=[RobotSpec('asset', asset, fixed_base=True)],
+    scene = SceneSpec(clock.control_dt_s, robots=[RobotSpec('asset', asset, fixed_base=True)],
                       physics=PhysicsSpec(gravity=(0., 0., 0.)))
     audit_world = make_world(scene, physics=backend, render=False, device=device, physics_host=host,
-                             options=_rigid_probe_options(backend, a.ir))
+                             options=options)
     try:
         initialize(audit_world, seed=seed)
+        clock.observe(audit_world, a.evidence['actuator_probe_pin'], host=host)
         if _pin_identity(audit_world) != original:
             a.item('actuator_response', 'asset', 'unavailable', cause='coverage',
                    detail='isolated base pin did not retain the selected native physics source and dependencies')
@@ -1643,6 +1645,7 @@ def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed):
         # outer placement from a free joint to mocap. Internal joints cannot be pinned here.
         a.evidence['actuator_probe_pin']['source_match'] = True
         _actuator_probe(a, asset, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed)
+        clock.observe(audit_world, a.evidence['actuator_probe_pin'], host=host)
     finally:
         audit_world.close()
 
@@ -1653,7 +1656,8 @@ def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, to
     from ..conformance.scenes import initialize
     from ..remote.launch import HostCallUncertain
 
-    from ._probe_configurations import FLOOR_CLEARANCE_M, FLOOR_DROP_M, _blocking_source_losses, pinned_surrogate
+    from ._probe_clock import ProbeClock
+    from ._probe_configurations import FLOOR_CLEARANCE_M, FLOOR_DROP_M, ProbeUnavailable, _blocking_source_losses, pinned_surrogate
 
     reference, floors = pinned_surrogate(asset.ir)
     ir = reference.with_pinned_scene_base()
@@ -1669,18 +1673,26 @@ def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, to
         probe.evidence['pin'].update(lowered_planes=list(floors), floor_drop_m=FLOOR_DROP_M,
                                      floor_clearance_m=FLOOR_CLEARANCE_M)
     sensors = _probe_sensors(backend, ir, True)
-    scene = SceneSpec(.01, robots=[RobotSpec('asset', pinned)], physics=PhysicsSpec(gravity=(0., 0., 0.)),
-                      native_elements=sensors)
     audit_world = None
     try:
-        audit_world = make_world(scene, physics=backend, render=False, device=device, physics_host=host,
-                                 options=_rigid_probe_options(backend, ir))
+        clock = ProbeClock.source(asset)  # Never infer timing from the diagnostic replacement.
+        probe.evidence['timestep'] = asdict(clock)
+        scene = SceneSpec(clock.control_dt_s, robots=[RobotSpec('asset', pinned)],
+                          physics=PhysicsSpec(gravity=(0., 0., 0.)), native_elements=sensors)
+        options = _rigid_probe_options(backend, ir)
+        if clock.timestep_s is not None:
+            options['timestep'] = clock.timestep_s
+        audit_world = make_world(scene, physics=backend, render=False, device=device, physics_host=host, options=options)
         initialize(audit_world, seed=seed)
+        clock.observe(audit_world, probe.evidence['timestep'], host=host)
         _actuator_probe(probe, pinned, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed,
                            contact_sensor=bool(sensors), floors=floors,
                            reference_ir=reference if asset.ir.scene_base is not None else None)
+        clock.observe(audit_world, probe.evidence.setdefault('timestep_after_probe', {}), host=host)
     except HostCallUncertain:
         raise
+    except ProbeUnavailable as exc:
+        probe.item('physics_timestep', asset.name, 'unavailable', cause='coverage', detail=str(exc))
     except Exception as exc:
         probe.item('actuator_response', 'asset', 'unavailable', cause='oracle_pinned_build_unavailable',
                    detail=f'Audit-only pinned build: {type(exc).__name__}: {exc}')
@@ -1696,6 +1708,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     from ..plugins import get_backend
     from ..remote.launch import HostCallUncertain
     from ..conformance.scenes import initialize
+    from ._probe_clock import ProbeClock
+    from ._probe_configurations import ProbeUnavailable
 
     if not isinstance(samples, int) or samples < 1:
         raise ValueError('samples must be a positive integer')
@@ -1719,21 +1733,25 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                                   or (a.ir.scene_base is not None and not a.ir.loop_closures
                                       and all(j.type in SCALAR_JOINT_TYPES for j in movable_joints if j.name != a.ir.scene_base)))
     sensors = _probe_sensors(backend, a.ir, not pin and bool(a.ir.actuators) and scalar)
-    scene = SceneSpec(.01, cameras=cams, physics=PhysicsSpec(gravity=(0., 0., 0.)),
-                      native_elements=sensors, **kwargs)
     world = None
     loaded = False
     try:
+        clock = ProbeClock.source(asset)
+        a.evidence['timestep'] = asdict(clock)
+        scene = SceneSpec(clock.control_dt_s, cameras=cams, physics=PhysicsSpec(gravity=(0., 0., 0.)),
+                          native_elements=sensors, **kwargs)
         probe_options = _rigid_probe_options(backend, asset.ir)
         if backend == 'mjx' and not movable_joints and not free_base and str(device).split(':', 1)[0] in {'cuda', 'gpu'}:
             # MJX-JAX cannot scan a zero-DoF model; native MJX-Warp can on CUDA.
             probe_options = {'adapter': {'impl': 'warp'}}
-        world = make_world(scene, physics=backend, render=None if cams else False,
-                           device=device, physics_host=host,
-                           render_host=host if cams else None, options=probe_options)
+        if clock.timestep_s is not None:
+            probe_options['timestep'] = clock.timestep_s
+        world = make_world(scene, physics=backend, render=None if cams else False, device=device,
+                           physics_host=host, render_host=host if cams else None, options=probe_options)
         if probe_options:
             a.evidence['native_probe_options'] = probe_options
-        initialize(world,seed=seed)
+        initialize(world, seed=seed)
+        clock.observe(world, a.evidence['timestep'], host=host)
         loaded = True
         a.item('native_build',asset.name,'passed')
         state = _host_state(world, 'asset')
@@ -1787,6 +1805,10 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                 raise
             except Exception as exc:
                 a.item(name,asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
+        if not pin and a.ir.actuators and scalar:
+            # Also inspect after integration, when e.g. SolverMuJoCo has set
+            # its effective native model timestep from NewtonManager's clock.
+            clock.observe(world, a.evidence.setdefault('timestep_after_probe', {}), host=host)
         if visual:
             from ._loaded_visual import SilhouetteUnsupported, collect
 
@@ -1811,8 +1833,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                 original = _pin_identity(world)
                 world.close()
                 world = None
-                _pinned_actuator_probe(a, asset, backend, original, device=device, host=host, seed=seed)
-            except HostCallUncertain:
+                _pinned_actuator_probe(a, asset, backend, original, device=device, host=host, seed=seed,
+                                       clock=clock, options=probe_options)
+            except (HostCallUncertain, ProbeUnavailable):
                 raise
             except Exception as exc:
                 a.item('actuator_response', asset.name, 'unavailable', cause='coverage',
@@ -1825,6 +1848,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                 _audit_kit_repx(a, adapter, host, seed, losses=collision_losses, handle=handle)
     except HostCallUncertain:
         raise
+    except ProbeUnavailable as exc:
+        a.item('physics_timestep', asset.name, 'unavailable', cause='coverage', detail=str(exc))
     except Exception as exc:
         from ..scene.alternatives import SelectionError
         from ._parity_triage import classify_build

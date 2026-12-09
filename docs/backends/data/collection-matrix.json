@@ -2349,151 +2349,253 @@
         "closed_pad_centres_delta_from_mujoco_mm": -0.3354423207242334,
         "g7": {
           "assembly": {
-            "status": "failed",
-            "items": 7,
-            "causes": [
-              "unexplained"
-            ],
+            "status": "passed",
+            "items": 0,
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 4,
-              "failed": 4
-            },
-            "passive_spring_preload": {
-              "failed": 1
-            },
-            "closed_chain_sustained": {
-              "failed": 2
-            },
-            "terminal_gap": {
-              "point_um": 21.90489706415235,
-              "affine_urad": 0.029802322387695312
-            },
-            "admissibility": {
-              "status": "blocked",
-              "reason": "Native split restored; 5 ms hard-tangent and 100 ms point-gap checks still fail."
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.002,
+              "native_subtimestep_s": 0.002,
+              "after_probe": {
+                "world_timestep_s": 0.002,
+                "world_subtimestep_s": 0.002,
+                "native_timestep_s": 0.002,
+                "native_subtimestep_s": 0.0020000000949949026
+              }
             },
             "transient_oracle": {
-              "mode": "hard_tangent",
-              "reason": "no matched canonical native reference for this backend/step"
-            },
-            "split_tendon": {
-              "timestep_s": 0.005,
-              "hold_s": 0.1,
-              "newton_version": "1.6.1",
+              "mode": "canonical_mjcf_soft_equality",
+              "solver": "SolverMuJoCo",
+              "integrator": "mjINT_IMPLICITFAST",
               "mujoco_version": "3.12.0",
-              "max_loaded_minus_native_newton_transient_rad_s": 3.0547380447387695e-07,
-              "max_loaded_minus_native_newton_preload_rad_s": 0.00021389499306678772,
-              "native_controls": {
-                "mujoco": {
-                  "max_point_um": 21.961247837175375,
-                  "max_affine_urad": 0.006950837461161541,
-                  "finger_driver_delta_rad_s": [
-                    0.061309320508435176,
-                    0.06131007829367016
-                  ]
-                },
-                "newton": {
-                  "max_point_um": 21.898851772647504,
-                  "max_affine_urad": 0.0,
-                  "finger_driver_delta_rad_s": [
-                    0.06130928359925747,
-                    0.0613100603222847
-                  ]
-                }
+              "maximum_absolute_velocity_error_rad_s": {
+                "passive_spring_preload": 0.00011080713363222777,
+                "actuator_response": 1.13969655872459e-06
+              }
+            },
+            "equality_parameters": {
+              "passed": 1
+            },
+            "actuator_response": {
+              "passed": 8
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
+            },
+            "terminal_gap": {
+              "point_um": 5.526659302073365,
+              "affine_urad": 0.0
+            },
+            "admissibility": {
+              "status": "passed",
+              "reason": "Genuine loaded pass with the source-default 2 ms clock and a separate, pinned native MJCF reference."
+            },
+            "before_source_timestep": {
+              "timestep_s": 0.005,
+              "status": "failed",
+              "items": 7,
+              "causes": [
+                "unexplained"
+              ],
+              "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+              "actuator_response": {
+                "passed": 4,
+                "failed": 4
               },
-              "before_one_sided_finger_delta_rad_s": [
-                0.18849575519561768,
-                0.021031133830547333
-              ],
-              "after_split_finger_delta_rad_s": [
-                0.06130940467119217,
-                0.061310186982154846
-              ],
+              "passive_spring_preload": {
+                "failed": 1
+              },
+              "closed_chain_sustained": {
+                "failed": 2
+              },
               "terminal_gap": {
-                "point_um": 21.871693615860316,
-                "affine_urad": 0.0
+                "point_um": 21.90489706415235,
+                "affine_urad": 0.029802322387695312
               },
-              "note": "This isolates the force distribution bug, not a G7 waiver. The 5 ms point gap also occurs in plain MuJoCo, and the hard-tangent items remain failures. The matched controls above used the pre-seat FR3 recipe; see reseated_loaded for the rerun using the mount-face recipe.",
-              "reseated_loaded": {
-                "finger_delta_rad_s": [
-                  0.06130983680486679,
-                  0.06131061911582947
+              "admissibility": {
+                "status": "blocked",
+                "reason": "Native split restored; 5 ms hard-tangent and 100 ms point-gap checks still fail."
+              },
+              "transient_oracle": {
+                "mode": "hard_tangent",
+                "reason": "no matched canonical native reference for this backend/step"
+              },
+              "split_tendon": {
+                "timestep_s": 0.005,
+                "hold_s": 0.1,
+                "newton_version": "1.6.1",
+                "mujoco_version": "3.12.0",
+                "max_loaded_minus_native_newton_transient_rad_s": 3.0547380447387695e-07,
+                "max_loaded_minus_native_newton_preload_rad_s": 0.00021389499306678772,
+                "native_controls": {
+                  "mujoco": {
+                    "max_point_um": 21.961247837175375,
+                    "max_affine_urad": 0.006950837461161541,
+                    "finger_driver_delta_rad_s": [
+                      0.061309320508435176,
+                      0.06131007829367016
+                    ]
+                  },
+                  "newton": {
+                    "max_point_um": 21.898851772647504,
+                    "max_affine_urad": 0.0,
+                    "finger_driver_delta_rad_s": [
+                      0.06130928359925747,
+                      0.0613100603222847
+                    ]
+                  }
+                },
+                "before_one_sided_finger_delta_rad_s": [
+                  0.18849575519561768,
+                  0.021031133830547333
+                ],
+                "after_split_finger_delta_rad_s": [
+                  0.06130940467119217,
+                  0.061310186982154846
                 ],
                 "terminal_gap": {
-                  "point_um": 21.90489706415235,
-                  "affine_urad": 0.029802322387695312
+                  "point_um": 21.871693615860316,
+                  "affine_urad": 0.0
                 },
-                "supplied_usda_sha256": "bb08d7e107eec963c2af8a840996322deb07030c01c3dce5facd78d52d3ccae2"
+                "note": "This isolates the force distribution bug, not a G7 waiver. The 5 ms point gap also occurs in plain MuJoCo, and the hard-tangent items remain failures. The matched controls above used the pre-seat FR3 recipe; see reseated_loaded for the rerun using the mount-face recipe.",
+                "reseated_loaded": {
+                  "finger_delta_rad_s": [
+                    0.06130983680486679,
+                    0.06131061911582947
+                  ],
+                  "terminal_gap": {
+                    "point_um": 21.90489706415235,
+                    "affine_urad": 0.029802322387695312
+                  },
+                  "supplied_usda_sha256": "bb08d7e107eec963c2af8a840996322deb07030c01c3dce5facd78d52d3ccae2"
+                }
               }
             }
           },
           "hand": {
-            "status": "failed",
-            "items": 4,
-            "causes": [
-              "unexplained"
-            ],
+            "status": "passed",
+            "items": 0,
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "failed": 1
-            },
-            "passive_spring_preload": {
-              "failed": 1
-            },
-            "closed_chain_sustained": {
-              "failed": 2
-            },
-            "terminal_gap": {
-              "point_um": 21.079332949967796,
-              "affine_urad": 2.4437904357910156
-            },
-            "admissibility": {
-              "status": "blocked",
-              "reason": "Native split restored; 5 ms hard-tangent and 100 ms point-gap checks still fail."
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.002,
+              "native_subtimestep_s": 0.002,
+              "after_probe": {
+                "world_timestep_s": 0.002,
+                "world_subtimestep_s": 0.002,
+                "native_timestep_s": 0.002,
+                "native_subtimestep_s": 0.0020000000949949026
+              }
             },
             "transient_oracle": {
-              "mode": "hard_tangent",
-              "reason": "no matched canonical native reference for this backend/step"
-            },
-            "split_tendon": {
-              "timestep_s": 0.005,
-              "hold_s": 0.1,
-              "newton_version": "1.6.1",
+              "mode": "canonical_mjcf_soft_equality",
+              "solver": "SolverMuJoCo",
+              "integrator": "mjINT_IMPLICITFAST",
               "mujoco_version": "3.12.0",
-              "max_loaded_minus_native_newton_transient_rad_s": 8.940696716308594e-07,
-              "max_loaded_minus_native_newton_preload_rad_s": 0.00014051049947738647,
-              "native_controls": {
-                "mujoco": {
-                  "max_point_um": 21.447666624388162,
-                  "max_affine_urad": 2.4301438306673084,
-                  "finger_driver_delta_rad_s": [
-                    0.061354533016550875,
-                    0.06130291143853339
-                  ]
-                },
-                "newton": {
-                  "max_point_um": 20.931932859145718,
-                  "max_affine_urad": 2.4139881134033203,
-                  "finger_driver_delta_rad_s": [
-                    0.06135428696870804,
-                    0.061302656307816505
-                  ]
-                }
+              "maximum_absolute_velocity_error_rad_s": {
+                "passive_spring_preload": 0.00012079910471911141,
+                "actuator_response": 1.3474792753126463e-07
+              }
+            },
+            "equality_parameters": {
+              "passed": 1
+            },
+            "actuator_response": {
+              "passed": 1
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
+            },
+            "terminal_gap": {
+              "point_um": 5.441173816737725,
+              "affine_urad": 0.5662441253662109
+            },
+            "admissibility": {
+              "status": "passed",
+              "reason": "Genuine loaded pass with the source-default 2 ms clock and a separate, pinned native MJCF reference."
+            },
+            "before_source_timestep": {
+              "timestep_s": 0.005,
+              "status": "failed",
+              "items": 4,
+              "causes": [
+                "unexplained"
+              ],
+              "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+              "actuator_response": {
+                "failed": 1
               },
-              "before_one_sided_finger_delta_rad_s": [
-                0.18857921659946442,
-                0.021024277433753014
-              ],
-              "after_split_finger_delta_rad_s": [
-                0.06135454773902893,
-                0.06130290776491165
-              ],
+              "passive_spring_preload": {
+                "failed": 1
+              },
+              "closed_chain_sustained": {
+                "failed": 2
+              },
               "terminal_gap": {
                 "point_um": 21.079332949967796,
                 "affine_urad": 2.4437904357910156
               },
-              "note": "This isolates the force distribution bug, not a G7 waiver. The 5 ms point gap also occurs in plain MuJoCo, and the hard-tangent items remain failures."
+              "admissibility": {
+                "status": "blocked",
+                "reason": "Native split restored; 5 ms hard-tangent and 100 ms point-gap checks still fail."
+              },
+              "transient_oracle": {
+                "mode": "hard_tangent",
+                "reason": "no matched canonical native reference for this backend/step"
+              },
+              "split_tendon": {
+                "timestep_s": 0.005,
+                "hold_s": 0.1,
+                "newton_version": "1.6.1",
+                "mujoco_version": "3.12.0",
+                "max_loaded_minus_native_newton_transient_rad_s": 8.940696716308594e-07,
+                "max_loaded_minus_native_newton_preload_rad_s": 0.00014051049947738647,
+                "native_controls": {
+                  "mujoco": {
+                    "max_point_um": 21.447666624388162,
+                    "max_affine_urad": 2.4301438306673084,
+                    "finger_driver_delta_rad_s": [
+                      0.061354533016550875,
+                      0.06130291143853339
+                    ]
+                  },
+                  "newton": {
+                    "max_point_um": 20.931932859145718,
+                    "max_affine_urad": 2.4139881134033203,
+                    "finger_driver_delta_rad_s": [
+                      0.06135428696870804,
+                      0.061302656307816505
+                    ]
+                  }
+                },
+                "before_one_sided_finger_delta_rad_s": [
+                  0.18857921659946442,
+                  0.021024277433753014
+                ],
+                "after_split_finger_delta_rad_s": [
+                  0.06135454773902893,
+                  0.06130290776491165
+                ],
+                "terminal_gap": {
+                  "point_um": 21.079332949967796,
+                  "affine_urad": 2.4437904357910156
+                },
+                "note": "This isolates the force distribution bug, not a G7 waiver. The 5 ms point gap also occurs in plain MuJoCo, and the hard-tangent items remain failures."
+              }
             }
           }
         },

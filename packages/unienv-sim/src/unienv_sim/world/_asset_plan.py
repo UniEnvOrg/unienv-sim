@@ -220,7 +220,7 @@ def _plan_backdrops(scene, render):
     return backdrop_plans
 
 
-def _check_physics_assets(spec, handles, scene):
+def _check_physics_assets(spec, handles, scene, *, simulate=True):
     physics = spec.name
     def refuse_asset(feature, entity, message):
         item = ASSET_RULES.decide(f"asset.{feature}.unsupported", f"entity/{entity}", subject=entity,
@@ -232,6 +232,31 @@ def _check_physics_assets(spec, handles, scene):
     fixed.update((slot_asset_key(slot.name, choice.name), choice.fixed) for slot in scene.slots for choice in slot.choices)
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
+        if simulate and entity in fixed:
+            # A fixed scene placement only restrains the root's fixed-joint
+            # island. Descendants of a movable joint still need mass properties.
+            stationary = set()
+            if fixed[entity]:
+                children = {}
+                for joint in ir.joints:
+                    if joint.type == 'fixed':
+                        children.setdefault(joint.parent, []).append(joint.child)
+                pending = [ir.root]
+                while pending:
+                    link = pending.pop()
+                    if link not in stationary:
+                        stationary.add(link)
+                        pending.extend(children.get(link, ()))
+            undefined_mass = [l.name for l in ir.links if l.name not in stationary and l.collisions
+                              and l.inertial is None and not l.fixed_massless]
+            if undefined_mass:
+                path = handle.input_path
+                supplied_usd = path is not None and path.suffix.lower() in ('.usd', '.usda', '.usdc', '.usdz')
+                if supplied_usd:
+                    handle.prepare()
+                if not (supplied_usd and handle.native):
+                    raise ValueError(f'{entity!r}: moving colliders lack usable mass properties: {undefined_mass}. '
+                                     'Author explicit mass and inertia or repair the source collision volume.')
         caps = spec.physics.capabilities
         if ir.scene_base is not None and not fixed.get(entity, True):
             refuse_asset('joint_type', entity, f'{entity!r}: the scene wrapper must have an anchored world root (fixed_base=True)')
@@ -268,7 +293,7 @@ def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate):
                                                       caps.renderers[0], backdrop_plans.get(name, {}))
             handles[name] = (handles[name][0], by_variant[groups[0][0]])
             render_asset_variants[name], render_groups[name] = by_variant, groups
-    _check_physics_assets(spec, handles, scene)
+    _check_physics_assets(spec, handles, scene, simulate=simulate)
     override_plans = {entity: bind_overrides(handle.ir, assets[entity].overrides, entity)
              for entity, handle in handles[physics][0].items()} if simulate else {}
     split = split_slot_assets(scene, handles[physics][0])
