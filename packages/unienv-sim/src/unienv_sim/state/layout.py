@@ -82,9 +82,9 @@ def resolve_actuator_ids(ir, entity: str, kind: str, ids: Sequence[int] | None, 
     ``on_invalid`` optionally constructs a backend-specific validation error.
     """
     if ids is None:
-        return [i for i, a in enumerate(ir.actuators) if a.kind == kind]
+        return [i for i, a in enumerate(ir.actuators) if getattr(a, "command_kind", a.kind) == kind]
     targets = list(ids)
-    if any(not isinstance(i, (int, np.integer)) or not 0 <= i < len(ir.actuators) or ir.actuators[i].kind != kind
+    if any(not isinstance(i, (int, np.integer)) or not 0 <= i < len(ir.actuators) or getattr(ir.actuators[i], "command_kind", ir.actuators[i].kind) != kind
            for i in targets) or len(set(targets)) != len(targets):
         if on_invalid is not None:
             raise on_invalid(targets)

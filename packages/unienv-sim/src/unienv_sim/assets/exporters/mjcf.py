@@ -141,6 +141,7 @@ def _next_index(spec, out, collection):
 
 
 def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy=None):
+    out.require_supported_drives()
     import mujoco as mj
 
     ir = out.ir

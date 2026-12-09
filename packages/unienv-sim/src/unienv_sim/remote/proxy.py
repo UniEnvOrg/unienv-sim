@@ -529,7 +529,7 @@ class RemoteSimWorld(_Remote, SimWorld):
             if (field := f.ACTUATOR_TARGET_FIELDS.get(kind)) is None:
                 raise ValueError(f"Unknown actuator target kind {kind!r}")
             actuators = self.asset_ir(entity).actuators
-            matching = tuple(i for i, a in enumerate(actuators) if a.kind == kind)
+            matching = tuple(i for i, a in enumerate(actuators) if a.command_kind == kind)
             ids = matching if actuator_ids is None else tuple(actuator_ids)
             if any(not isinstance(i, (int, np.integer)) or i not in matching for i in ids) or len(set(ids)) != len(ids):
                 raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")

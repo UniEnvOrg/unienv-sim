@@ -37,6 +37,12 @@ class Output:
         if ir.deformable_rest:
             self.loss("deformable_rest", ir.name, "rigid asset exporter")
 
+    def require_supported_drives(self):
+        if self.physics:
+            drives = [a.name for a in self.ir.actuators if a.kind == 'pid']
+            if drives:
+                raise self.fail('UNSUPPORTED_PID', f'{self.target} export cannot preserve the PID actuators {drives}')
+
     def report_equality_tuning_loss(self):
         if self.physics:
             for constraint in (*self.ir.couplings, *self.ir.loop_closures):

@@ -81,7 +81,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "28"  # do not reuse a stat cache across native asset search directories
+    version = "30"  # typed bundled PID and torque sensor metadata
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -270,6 +270,10 @@ class _Reader:
         # Enumerate the compiled sensors rather than the XML section. Replicate,
         # includes and attachment can introduce additional native observations.
         for i, name in enumerate(self.names['sensor']):
+            if m.sensor_type[i] == int(self.mj.mjtSensor.mjSENS_JOINTACTFRC):
+                self.f.add('info', 'MJCF_TORQUE_SENSOR_METADATA', f'jointactuatorfrc telemetry {name!r} stays native',
+                           self.loc('sensor', i), 'Inspect the telemetry only on the native route.')
+                continue
             kind = self.mj.mjtSensor(int(m.sensor_type[i])).name.removeprefix('mjSENS_').lower()
             self.unsupported('sensor', f'sensor {name!r} ({kind}) is not represented in the rigid asset IR',
                              self.loc('sensor', i), collision_exact=True)
@@ -368,6 +372,7 @@ class _Reader:
         return False
 
     def index_xml(self):
+        from .._mujoco_pid import PLUGIN
         from .._resources import mjcf_has_compiler_asset_dir, mjcf_include_paths, mjcf_include_visit
 
         todo = [(self.f.path, None, frozenset())]
@@ -441,8 +446,12 @@ class _Reader:
                     self.attachments.append(loc)
                 if mjcf_has_compiler_asset_dir(item):
                     self.stat_cacheable = False
-                if item.tag in {"plugin", "extension", "attach", "model"}:
-                    self.cache_supported = False  # Additional dependencies may not be in MjModel.paths.
+                pid_extension = (item.tag == 'extension' and all(child.get('plugin') == PLUGIN for child in item))
+                pid_plugin = (item.tag == 'plugin' and owner is not None and (
+                    (owner.tag == 'extension' and item.get('plugin') == PLUGIN)
+                    or (owner.tag == 'actuator' and item.get('plugin', PLUGIN) == PLUGIN)))
+                if item.tag in {'plugin', 'extension', 'attach', 'model'} and not (pid_extension or pid_plugin):
+                    self.cache_supported = False  # Arbitrary plugins can load untracked files.
                 known_custom = item.tag == "custom" and len(item) and all(
                     (field.tag == "text" and field.get("name") in {
                         "unienv_sim_explicit_world_tree", "unienv_sim_default_keyframe", "unienv_sim_no_default_keyframe"})
@@ -456,7 +465,7 @@ class _Reader:
                 if item.tag == "option" and item.attrib.keys() & {"solmix", "fricmix"}:
                     self.f.add("warning", "MJCF_SCENE_CONTACT_MIX", "Scene-wide contact mixing is not an asset property", loc,
                                "Set option.solmix and option.fricmix in PhysicsSpec.backends for the destination backend.")
-                if item.tag in _XML_UNSUPPORTED and not (known_custom or generated_flex):
+                if item.tag in _XML_UNSUPPORTED and not (known_custom or generated_flex or pid_extension or pid_plugin):
                     self.unsupported(_XML_UNSUPPORTED[item.tag], f"<{item.tag}> is not represented in the rigid asset IR", loc)
 
     def match_locations(self):
@@ -749,6 +758,18 @@ class _Reader:
             self.current = self.loc("actuator", i)
             source = int(m.actuator_trnid[i, 0])
             trn = m.actuator_trntype[i]
+            if m.actuator_plugin[i] >= 0:
+                from .._mujoco_pid import read_pid
+
+                try:
+                    gear, controls, pid = read_pid(m, i)
+                except ValueError as exc:
+                    self.unsupported('actuator', f'plugin actuator {name!r}: {exc}', self.current, collision_exact=True)
+                    continue
+                out.append(Actuator(name, self.names['joint'][source], 'pid', pid.kp * gear**2, pid.kd * gear**2,
+                                    max(map(abs, pid.force_range)) * abs(gear) if pid.force_range else None,
+                                    ctrl_range=controls, gear=gear, source=self.f.source(self.current), pid=pid))
+                continue
             tendon_name = (self.names["tendon"][source]
                            if trn == int(mj.mjtTrn.mjTRN_TENDON) and source >= 0 else None)
             if (m.actuator_dyntype[i] != int(mj.mjtDyn.mjDYN_NONE) or m.actuator_gaintype[i] != int(mj.mjtGain.mjGAIN_FIXED)

@@ -165,7 +165,7 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
     def after_reload(self, *, priority=0, mask=None):
         ir = self.world.asset_ir(self.entity)
         ancestors, bodies, offsets = link_paths(ir, self.links)
-        position_joints = {a.joint for a in ir.actuators if a.kind == "position"}
+        position_joints = {a.joint for a in ir.actuators if a.command_kind == "position"}
         by_name = {j.name: j for j in ir.movable_joints}
         gripper = self.gripper_joints
         group = self.joints if self.joints is not None else tuple(
@@ -193,7 +193,7 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         self._replace_ids = self._substitute_ids(q_space.shape[-1], qi)
         self._grip_replace_ids = self._substitute_ids(q_space.shape[-1], qi[len(arm):])
         self._lo, self._hi = [self._array([getattr(limits[j], k) for j in controlled], dtype) for k in ("lower", "upper")]
-        self._actuator_ids = tuple(i for i, a in enumerate(ir.actuators) if a.kind == "position" and a.joint in controlled)
+        self._actuator_ids = tuple(i for i, a in enumerate(ir.actuators) if a.command_kind == "position" and a.joint in controlled)
         self._target_ids = self._index([controlled.index(ir.actuators[i].joint) for i in self._actuator_ids])
         command_joints = tuple(ir.actuators[i].joint for i in self._actuator_ids)
         self._max_change, speed_metadata = bind_max_joint_speed(

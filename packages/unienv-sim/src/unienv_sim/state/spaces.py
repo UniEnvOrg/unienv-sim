@@ -63,7 +63,7 @@ def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None
         names = [a.name for a in ir.actuators]
         targets = [joint_units(joints[a.joint].type) for a in ir.actuators]
         semantic = dict(actuator_names=names, actuator_joints=[a.joint for a in ir.actuators],
-                        actuator_kinds=[a.kind for a in ir.actuators], names=names)
+                        actuator_kinds=[a.command_kind for a in ir.actuators], names=names)
         shape = (len(names),)
         spaces[f.ACTUATOR_TARGET_POS] = leaf(shape, units=[q[0] if len(q) == 1 else "1" for q, _, _ in targets], **semantic)
         spaces[f.ACTUATOR_TARGET_VEL] = leaf(shape, units=[v[0] if len(v) == 1 else "1" for _, v, _ in targets], **semantic)

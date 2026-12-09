@@ -639,7 +639,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             if f.JOINT_VEL in patch:
                 sim.set_data_field(rows, "qvel", (part.v_columns,), patch[f.JOINT_VEL])
             for i, (aid, scale) in enumerate(part.control):
-                key = f.ACTUATOR_TARGET_FIELDS[part.ir.actuators[i].kind]
+                key = f.ACTUATOR_TARGET_FIELDS[part.ir.actuators[i].command_kind]
                 if key in patch:
                     sim.set_data_field(rows, "ctrl", (aid,), scale * patch[key][:, i])
         sim.set_data_field(rows, "qacc_warmstart", (), 0)
@@ -682,7 +682,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             sim.field(row, "qpos")[part.q] = state[f.JOINT_POS][row]
             sim.field(row, "qvel")[part.v] = 0 if park else state[f.JOINT_VEL][row]
         for i, (aid, scale) in enumerate(part.control):
-            sim.field(row, "ctrl")[aid] = 0 if park else scale * state[f.ACTUATOR_TARGET_FIELDS[part.ir.actuators[i].kind]][row, i]
+            sim.field(row, "ctrl")[aid] = 0 if park else scale * state[f.ACTUATOR_TARGET_FIELDS[part.ir.actuators[i].command_kind]][row, i]
 
     def park_slot_choice(self, slot, choice, pose, mask):
         part = self._slots[slot][choice]

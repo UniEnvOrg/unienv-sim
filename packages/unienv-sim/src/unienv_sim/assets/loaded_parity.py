@@ -1515,6 +1515,11 @@ def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=Fals
                     isolated_root_pin=False):
     from ._probe_configurations import CanonicalContacts, ProbeUnavailable, _has_active_limits, select_configuration
 
+    if any(d.kind == 'pid' for d in a.ir.actuators):
+        from ._pid_probe import observe
+
+        return observe(a, asset, world, host=host, seed=seed)
+
     entity = 'asset'
     adapter = world._composed_world
 
