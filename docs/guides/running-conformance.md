@@ -84,13 +84,26 @@ positive time-constant/damping-ratio form and refuses the unsupported direct
 form. Plain USD, URDF, GLB and the PhysX build report the unsupported tuning
 as a loss; they do not silently change the closure or certify the transient.
 
-The one-step check models ideal constraints, not finite compliance. A mismatch
-remains a failure unless a matched native control reproduces it and isolates
-an integration or equality realization difference. Such a transient remains
-`incomplete` (`unverified_closed_chain_transient`); G7 can admit the row only
-with passing sustained evidence and no other blocking results. Weld closures,
-non-scalar joints, and point loops without a feasible pose or usable tangent
-are still coverage gaps.
+For authored MJCF equality tuning, MuJoCo and MJWarp can instead compare the
+one-step response against a separate native MuJoCo solve of the pinned
+canonical file or verbatim recipe. Plain MuJoCo compiles the original files,
+without the tested adapter's model loader or controller binding. The reference
+checks includes and native resources against the import-time hashes and any
+release manifest hashes; changed dependencies fail the equality audit. Hosted
+runs return equality readback, not native handles. The solve uses the same scene
+options, integrator and 2 ms step; the report records the MuJoCo version, source hashes, compiled
+equality parameters and full-DOF responses. This also checks absolute spring
+preload, independently of the command response. The hard-tangent prediction
+remains a diagnostic. This path does not certify a different collision source
+and does not change the 100 ms check or the tolerances.
+
+Otherwise, the hard-tangent one-step check assumes ideal constraints. A
+mismatch remains a failure unless a matched native control reproduces it and
+isolates an integration or equality realization difference. Such a transient
+remains `incomplete` (`unverified_closed_chain_transient`); G7 can admit the row
+only with passing sustained evidence and no other blocking results. Weld
+closures, non-scalar joints, and point loops without a feasible pose or usable
+tangent are still coverage gaps.
 
 ## Refreshing the reports on this site
 

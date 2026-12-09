@@ -1,0 +1,333 @@
+"""Independent, native MJCF reference for the one-step equality probe."""
+
+from os.path import relpath
+
+import numpy as np
+from unienv_interface.remote import RemoteError
+
+from ._probe_configurations import ProbeUnavailable, active_pairs
+from ._resources import resource_files
+from .importers.primitives import name_for
+from .ir import file_hash
+from .overrides import AssetOverrides
+from ..state.fields import ROOT_POSE
+
+MODE = 'canonical_mjcf_soft_equality'
+_FIELDS = ('eq_type', 'eq_obj1id', 'eq_obj2id', 'eq_objtype', 'eq_active0', 'eq_data', 'eq_solref', 'eq_solimp')
+
+
+def _declares_tuning(asset):
+    if asset.composition is not None:
+        return any(_declares_tuning(part) for part in asset.composition.parts.values())
+    imported = asset._alternative_imports.get(asset._canonical_path)
+    return imported is not None and imported.authored_equality_tuning
+
+class SourceChanged(ProbeUnavailable):
+    """The reference is no longer the source bound to the imported asset."""
+
+
+def _digest(path):
+    try:
+        return file_hash(path)
+    except FileNotFoundError:
+        return None
+
+
+def _verify_leaf(asset, path):
+    imported = asset._alternative_imports.get(path)
+    files = imported.native_files if imported is not None else None
+    if not files or files.get(path.name) != asset.ir.provenance.source_hash:
+        raise ProbeUnavailable('no complete import-time pin for canonical MJCF dependencies')
+    # Hash all pinned files, including native compiler paths the XML walker may
+    # not see. Also compare the walk to detect a new higher-priority include.
+    deps = resource_files(path, _missing_precedence=True)
+    new = {relpath(p, path.parent) for p in deps} - files.keys()
+    changed = sorted(new | {name for name, digest in files.items() if _digest(path.parent / name) != digest})
+    if changed:
+        raise SourceChanged('canonical MJCF dependency changed after import: ' + ', '.join(changed))
+    manifest = asset.manifest
+    if manifest is not None and (manifest.hashes or manifest.resolved_digest):
+        for name, digest in files.items():
+            if digest is None:  # E.g. a missing include search candidate or ignored OBJ mtllib.
+                continue
+            try:
+                relative = (path.parent / name).resolve().relative_to(manifest.path.parent).as_posix()
+            except ValueError:
+                raise SourceChanged(f'canonical MJCF dependency is outside the pinned package: {name}') from None
+            if manifest.hashes.get(relative, '').lower() != digest:
+                raise SourceChanged(f'canonical MJCF dependency does not match the release manifest: {relative}')
+    return files
+
+
+def _pin(asset, realized, prefix, inputs, checks):
+    """Bind the original recipe and all native leaf files, not a selected derivative."""
+    if asset.overrides != AssetOverrides():
+        raise ProbeUnavailable('soft equality reference does not apply asset overrides')
+    if (recipe := asset.composition) is not None:
+        if realized.composition is None or realized.composition.realization != 'verbatim':
+            raise ProbeUnavailable('loaded composition does not use the canonical native part tree')
+        manifest = asset.manifest
+        if manifest is not None and manifest.composition is not None and manifest.hashes:
+            path = manifest.composition
+            name = path.relative_to(manifest.path.parent).as_posix()
+            def verify_recipe(name=name):
+                want = manifest.hashes.get(name)
+                if not want or _digest(path) != want.lower():
+                    raise SourceChanged(f'canonical recipe does not match the release manifest: {name}')
+                return {name: want.lower()}
+            inputs.append({'part': list(prefix), 'recipe': verify_recipe()})
+            checks.append(verify_recipe)
+        for name, part in recipe.parts.items():
+            _pin(part, realized.composition.parts[name], (*prefix, name), inputs, checks)
+        return
+    path = asset._canonical_path
+    if path is None or asset.ir.provenance is None or asset.ir.provenance.source_format != 'mjcf':
+        raise ProbeUnavailable('canonical component has no native MJCF file')
+    if realized.input_path != path or not realized.native or realized.body_map or realized.joint_map:
+        raise ProbeUnavailable('loaded MJCF source or aliases differ from the pinned canonical source')
+    def verify_source():
+        return _verify_leaf(asset, path)
+    inputs.append({'part': list(prefix), 'files': verify_source()})
+    checks.append(verify_source)
+
+
+def _native_spec(mj, asset):
+    if (recipe := asset.composition) is None:
+        spec = mj.MjSpec.from_file(str(asset._canonical_path))
+        # The importer derives stable names from the native index for anonymous
+        # DoFs and drives. Assign these in each leaf before adding recipe prefixes.
+        for kind, elements in (('joint', spec.joints), ('actuator', spec.actuators), ('body', spec.bodies)):
+            used = {element.name for element in elements if element.name}
+            for i, element in enumerate(elements):
+                if not element.name:
+                    element.name = name_for(f'__mj_{kind}_{i}', used)
+        return spec
+
+    # Compile the original leaf files, grafting only the recipe's fixed SE(3)
+    # transforms. No adapters, selected IR export, runtime merge, or controller
+    # binding participates. Limit this path to world-rooted fixed parts; a
+    # free or rebased native root needs a separate reference construction.
+    spec = mj.MjSpec()
+    spec.copy_during_attach = True
+    attached = set()
+    mounts = {m.child: m for m in recipe.mounts}
+    joints = {j.name: j for j in asset.ir.joints}
+    while len(attached) < len(recipe.parts):
+        ready = [name for name in recipe.parts if name not in attached and
+                 (name == recipe.root or mounts[name].parent in attached)]
+        if not ready:
+            raise ProbeUnavailable('canonical native recipe has an unresolved mount')
+        for name in ready:
+            part = recipe.parts[name]
+            if part.ir.root != 'world':
+                raise ProbeUnavailable('native reference requires world-rooted composition parts')
+            child = _native_spec(mj, part)
+            for key in tuple(child.keys):
+                child.delete(key)  # The probe supplies its own qpos and controls.
+            prefix, body = '', spec.worldbody
+            if name != recipe.root:
+                prefix = mounts[name].prefix
+                edge = joints[prefix + 'mount']
+                body = spec.body(edge.parent).add_body(name=edge.child, pos=edge.origin.position,
+                                                      quat=edge.origin.quat)
+            # A reference to an attached part's world means its mount body.
+            # MjSpec retains the literal "world" for these special endpoints.
+            for row in child.equalities:
+                if row.objtype == mj.mjtObj.mjOBJ_BODY and (
+                        'world' in (row.name1, row.name2) or not row.name2) and body != spec.worldbody:
+                    raise ProbeUnavailable('native reference cannot move a world-anchored equality into a mount')
+            if body != spec.worldbody and any('world' in (e.bodyname1, e.bodyname2) for e in child.excludes):
+                raise ProbeUnavailable('native reference cannot move a world-body exclusion into a mount')
+            spec.attach(child, prefix=prefix, frame=body.add_frame())
+            attached.add(name)
+    return spec
+
+
+_OPTIONS = ('timestep', 'integrator', 'gravity', 'solver', 'iterations', 'ls_iterations', 'cone',
+            'jacobian', 'impratio', 'disableflags', 'enableflags', 'noslip_iterations',
+            'tolerance', 'ls_tolerance', 'noslip_tolerance', 'wind', 'viscosity', 'density')
+
+
+def _options(opt):
+    return {key: np.asarray(getattr(opt, key)).tolist() for key in _OPTIONS}
+
+
+def _signature(model, fields, mj, *, prefix='', wrapper='', root='world'):
+    def name(kind, index):
+        if index < 0:
+            return None
+        value = mj.mj_id2name(model, kind, int(index))
+        if value is None:
+            return f'#{index}'
+        return root if wrapper and value == wrapper else value.removeprefix(prefix)
+
+    result = {}
+    for i in range(model.neq):
+        row = {field: values[i].tolist() for field, values in fields.items()}
+        kind = {int(mj.mjtEq.mjEQ_JOINT): mj.mjtObj.mjOBJ_JOINT,
+                int(mj.mjtEq.mjEQ_TENDON): mj.mjtObj.mjOBJ_TENDON}.get(row['eq_type'], row['eq_objtype'])
+        row['objects'] = [name(kind, row.pop(field)) for field in ('eq_obj1id', 'eq_obj2id')]
+        result[name(mj.mjtObj.mjOBJ_EQUALITY, i)] = row
+    return result
+
+
+def loaded_equalities(adapter, entity):
+    """Read-only observation of the tested model, also available over hosting."""
+    import mujoco as mj
+
+    got = adapter.native_binding(entity).model
+    part = adapter._parts[entity]
+    native = {field: getattr(got, field) for field in _FIELDS}
+    if adapter.backend_name == 'mjwarp':
+        runtime, _ = adapter.native
+        for field in _FIELDS:
+            value = getattr(runtime, field).numpy()
+            native[field] = value[0] if value.ndim > native[field].ndim else value
+    return {'scene_options': _options(got.opt), 'fixed': part.fixed, 'scale': part.scale,
+            'equalities': _signature(got, native, mj, prefix=part.prefix, wrapper=part.wrapper, root=part.ir.root)}
+
+
+def _check_equalities(expected, actual):
+    def same(a, b):
+        return all(np.allclose(a[k], b[k], rtol=1e-6, atol=1e-14) if k in ('eq_data', 'eq_solref', 'eq_solimp')
+                   else a[k] == b[k] for k in a)
+    return sorted(name for name in expected.keys() | actual.keys()
+                  if name not in expected or name not in actual or not same(expected[name], actual[name]))
+
+
+def _control(mj, model, drive, aid, jid):
+    """Translate one SI command using only the pinned model's native actuator."""
+    def unavailable():
+        return ProbeUnavailable(f'unsupported stateless scalar transmission in canonical MJCF: {drive.name}')
+
+    if (model.actuator_gaintype[aid] != int(mj.mjtGain.mjGAIN_FIXED) or
+            model.actuator_dyntype[aid] != int(mj.mjtDyn.mjDYN_NONE) or
+            model.actuator_biastype[aid] not in (int(mj.mjtBias.mjBIAS_NONE), int(mj.mjtBias.mjBIAS_AFFINE))):
+        raise unavailable()
+    target = model.actuator_trnid[aid, 0]
+    trn = model.actuator_trntype[aid]
+    gear, gain = model.actuator_gear[aid, 0], model.actuator_gainprm[aid, 0]
+    if trn == int(mj.mjtTrn.mjTRN_TENDON):
+        # Fixed tendons can include an affine follower (as on the 2F-85).
+        start = model.tendon_adr[target]
+        ratios = {jid: 1.}
+        for i in range(model.neq):
+            if (model.eq_active0[i] and model.eq_type[i] == int(mj.mjtEq.mjEQ_JOINT) and
+                    model.eq_obj2id[i] == jid and not np.any(model.eq_data[i, 2:5])):
+                ratios[model.eq_obj1id[i]] = model.eq_data[i, 1]
+        slope = 0.
+        for i in range(start, start + model.tendon_num[target]):
+            if model.wrap_type[i] != int(mj.mjtWrap.mjWRAP_JOINT) or model.wrap_objid[i] not in ratios:
+                raise unavailable()
+            slope += model.wrap_prm[i] * ratios[model.wrap_objid[i]]
+        gear *= slope
+    elif trn not in (int(mj.mjtTrn.mjTRN_JOINT), int(mj.mjtTrn.mjTRN_JOINTINPARENT)) or target != jid:
+        raise unavailable()
+    if gear == 0. or gain == 0.:
+        raise unavailable()
+    if drive.kind == 'effort':
+        return 1. / (gear * gain)
+    bias = -model.actuator_biasprm[aid, 1 if drive.kind == 'position' else 2]
+    if not bias or model.actuator_biastype[aid] != int(mj.mjtBias.mjBIAS_AFFINE):
+        raise unavailable()
+    return gear * bias / gain
+
+
+class SoftEqualityReference:
+    def __init__(self, asset, world, entity, initial, observe):
+        import mujoco as mj
+
+        self.mj = mj
+        if not np.allclose(initial[ROOT_POSE][0], [0., 0., 0., 1., 0., 0., 0.], rtol=0., atol=1e-12):
+            raise ProbeUnavailable('soft equality reference needs an isolated, unplaced asset')
+        # Independently declare the G7 scene. Compare to an observation of the
+        # tested world, never use that world's solver settings as the oracle.
+        opt = mj.MjSpec().option
+        opt.timestep, opt.gravity = .002, (0., 0., 0.)
+        opt.integrator, opt.solver = mj.mjtIntegrator.mjINT_IMPLICITFAST, mj.mjtSolver.mjSOL_NEWTON
+        opt.cone = mj.mjtCone.mjCONE_PYRAMIDAL
+        opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
+        if any(j.friction > 0. for j in asset.ir.movable_joints):
+            opt.noslip_iterations = 3
+        want_options = _options(opt)
+        observed = observe()
+        if not observed['fixed'] or observed['scale'] != 1.:
+            raise ProbeUnavailable('soft equality reference requires a fixed, unscaled probe')
+        if observed['scene_options'] != want_options:
+            raise ProbeUnavailable('loaded scene options differ from the native 2 ms G7 scene')
+        inputs, checks = [], []
+        _pin(asset, world.physics_assets[entity], (), inputs, checks)
+        try:
+            spec = _native_spec(mj, asset)
+            existing = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
+            for a, b in asset.ir.collision_filter.exclude_pairs:
+                if frozenset((a, b)) not in existing:
+                    spec.add_exclude(bodyname1=a, bodyname2=b)
+            spec.option = opt
+            spec.compiler.fusestatic = False
+            spec.compiler.alignfree = False
+            model = spec.compile()
+        except (ValueError, OSError, KeyError, AttributeError) as exc:
+            raise ProbeUnavailable(f'plain MuJoCo could not compile the pinned recipe: {exc}') from exc
+        for verify in checks:  # Also reject a source which changed during the independent native compile.
+            verify()
+        self.model, self.data = model, mj.MjData(model)
+        joint_order = [j.name for j in asset.ir.movable_joints]
+        jids = [mj.mj_name2id(model, mj.mjtObj.mjOBJ_JOINT, name) for name in joint_order]
+        if (-1 in jids or model.nq != len(jids) or model.nv != len(jids) or
+                any(model.jnt_type[j] not in (int(mj.mjtJoint.mjJNT_SLIDE), int(mj.mjtJoint.mjJNT_HINGE)) for j in jids)):
+            raise ProbeUnavailable('canonical MJCF does not match the named scalar probe coordinates')
+        self.q, self.v = model.jnt_qposadr[jids], model.jnt_dofadr[jids]
+        drives = asset.ir.actuators
+        self.aids = [mj.mj_name2id(model, mj.mjtObj.mjOBJ_ACTUATOR, d.name) for d in drives]
+        if -1 in self.aids or model.nu != len(self.aids):
+            raise ProbeUnavailable('canonical MJCF does not match the named probe actuators')
+        self.scales = [_control(mj, model, drive, aid, jids[joint_order.index(drive.joint)])
+                       for drive, aid in zip(drives, self.aids)]
+        self.expected_constraints = _signature(model, {field: getattr(model, field) for field in _FIELDS}, mj)
+        self.native_constraints = observed['equalities']
+        self.changed = _check_equalities(self.expected_constraints, self.native_constraints)
+        self.evidence = {'mode': MODE, 'construction': 'plain_mujoco_pinned_files', 'mujoco_version': mj.__version__,
+                         'timestep_s': opt.timestep, 'integrator': mj.mjtIntegrator(int(opt.integrator)).name,
+                         'scene_options': want_options, 'canonical_sources': inputs, 'joint_order': joint_order,
+                         'canonical_equalities': self.expected_constraints}
+
+    def step(self, q, targets):
+        mj, model, data = self.mj, self.model, self.data
+        mj.mj_resetData(model, data)
+        data.qpos[self.q] = np.asarray(q, dtype=np.float32)[0]
+        data.ctrl[self.aids] = np.asarray(targets, dtype=np.float32) * np.asarray(self.scales)
+        mj.mj_fwdPosition(model, data)
+        if active_pairs(data):
+            raise ProbeUnavailable('canonical soft equality reference has contact at the probe pose')
+        mj.mj_step(model, data)
+        if active_pairs(data):
+            raise ProbeUnavailable('canonical soft equality reference makes contact on the probe step')
+        return data.qvel[self.v].copy()
+
+
+def reference(a, asset, world, adapter, entity, initial, *, host):
+    """Decide the oracle before stepping; never use native reference for a variant."""
+    record = a.evidence['transient_oracle'] = {'mode': 'hard_tangent'}
+    if not (asset.ir.loop_closures or asset.ir.couplings):
+        return None
+    if adapter.backend_name not in {'mujoco', 'mjwarp'} or not np.isclose(world.world_timestep, .002):
+        record['reason'] = 'no matched canonical native reference for this backend/step'
+        return None
+    if not _declares_tuning(asset):
+        return None
+    try:
+        observe = (lambda: adapter._loaded_parity(entity, 'equalities')) if host is not None else (
+            lambda: loaded_equalities(adapter, entity))
+        oracle = SoftEqualityReference(asset, world, entity, initial, observe)
+    except (ProbeUnavailable, OSError, RemoteError) as exc:
+        record['reason'] = str(exc)
+        a.item('equality_parameters', entity, 'failed' if isinstance(exc, SourceChanged) else 'unavailable',
+               detail=str(exc))
+        return None
+    a.evidence['transient_oracle'] = oracle.evidence
+    a.item('equality_parameters', entity, 'failed' if oracle.changed else 'passed',
+           expected=oracle.expected_constraints, actual=oracle.native_constraints,
+           detail='native equality topology or tuning differs from canonical: ' + ', '.join(oracle.changed)
+           if oracle.changed else 'native equality topology and tuning match canonical')
+    return oracle

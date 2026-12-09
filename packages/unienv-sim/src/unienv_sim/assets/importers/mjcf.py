@@ -99,10 +99,14 @@ class MJCFImporter:
             findings.add("error", "MJCF_MUJOCO_UNAVAILABLE", str(exc), None,
                          "Install unienv-sim[mjcf] (requires MuJoCo 4.1).")
             findings.check()
-        reader = _Reader(findings, mujoco, track_inputs=track_inputs)
+        # Snapshot the same native dependencies with or without the disk cache.
+        reader = _Reader(findings, mujoco, track_inputs=True)
         try:
             result = reader.load()
-            return result, reader.cache_inputs()
+            inputs = reader.cache_inputs()
+            files = reader.source_hashes(inputs, result.ir.provenance.source_hash)
+            result = replace(result, native_files=files, authored_equality_tuning=reader.authored_equality_tuning(result.ir))
+            return result, inputs if track_inputs and files is not None else None
         except AssetError:
             raise
         except Exception as exc:
@@ -131,6 +135,9 @@ class _Reader:
         self.locations = defaultdict(list)
         self.kind_locations = defaultdict(list)
         self.xml_errors = {}
+        self.equality_declarations = {}
+        self.equality_defaults = set()
+        self.default_parents = {}
         self.geometry = {}
         self.materials = {}
         self.textures = {}
@@ -167,6 +174,30 @@ class _Reader:
                 return self.inputs
         except (OSError, ValueError):
             pass
+        return None
+
+    def source_hashes(self, inputs, source_hash):
+        """Pin the walker closure plus paths reported by the native compiler."""
+        from .._resources import resource_files
+        from .._stat_cache import snapshot
+        from ..ir import file_hash
+
+        if inputs is None:
+            return None
+        try:
+            paths = sorted(set(resource_files(self.f.path, _missing_precedence=True)) | {Path(p) for p in inputs})
+            before = {str(p): snapshot(p) for p in paths}
+            if any(before[p] != stat for p, stat in inputs.items()):
+                return None
+            if any(stat is not None and stat[-1] > self.started_ns for stat in before.values()):
+                return None
+            hashes = {os.path.relpath(p, self.f.path.parent): file_hash(p) if before[str(p)] is not None else None
+                      for p in paths}
+            if hashes[self.f.path.name] == source_hash and all(snapshot(Path(p)) == stat for p, stat in before.items()):
+                inputs.update(before)
+                return hashes
+        except (OSError, ValueError):
+            pass  # An otherwise valid import need not be usable as a native oracle.
         return None
 
     def load(self):
@@ -275,6 +306,25 @@ class _Reader:
                      keyframes=keys, default_keyframe=default_name if default_name in keys else None)
         return self.f.result(ir)
 
+    def authored_equality_tuning(self, ir):
+        # Compiled values equal to MuJoCo's defaults are elided from the IR.
+        # Remember explicit authoring at the import boundary, not at probe time.
+        for constraint in (*ir.loop_closures, *ir.couplings):
+            if constraint.solver_parameters is not None:
+                return True
+            loc = constraint.source
+            row = self.equality_declarations.get((loc.file, loc.line, loc.column)) if loc else None
+            if row is None:
+                continue
+            name, authored = row
+            if authored or 'main' in self.equality_defaults:
+                return True
+            while name is not None:
+                if name in self.equality_defaults:
+                    return True
+                name = self.default_parents.get(name)
+        return False
+
     def index_xml(self):
         todo = [self.f.path]
         seen = set()
@@ -299,6 +349,15 @@ class _Reader:
             owners = {}
             for item, loc in index.items():
                 owner = parents.get(item)
+                if owner is not None and owner.tag == 'equality':
+                    self.equality_declarations[str(path), loc.line, loc.column] = (
+                        item.get('class', 'main'), bool(item.attrib.keys() & {'solref', 'solimp'}))
+                if item.tag == 'default':
+                    name = item.get('class', 'main')
+                    if any(row.attrib.keys() & {'solref', 'solimp'} for row in item.findall('equality')):
+                        self.equality_defaults.add(name)
+                    if owner is not None and owner.tag == 'default' and item.get('class'):
+                        self.default_parents[name] = owner.get('class', 'main')
                 owners[item] = (owner.get("name", "") if owner.tag == "body" else owners[owner]) if owner is not None else "world"
                 in_world[item] = item.tag in ("worldbody", "body") or in_world.get(owner, False)
                 self.locations[item.tag].append(loc)

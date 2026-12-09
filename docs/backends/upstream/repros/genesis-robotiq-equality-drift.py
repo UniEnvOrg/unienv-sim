@@ -53,8 +53,12 @@ def measure(source, mode):
         entity.set_dofs_position(Q - offsets, dofs, zero_velocity=True)
         entity.control_dofs_position(reference.qpos_spring[springs] - offsets[springs], knees)
         entity.control_dofs_position([Q[0] + delta - offsets[0]], dofs[:1])
-        for _ in range(round(.1 / DT)):
+        for i in range(round(.1 / DT)):
             scene.step()
+            if i == 0 and not delta:
+                velocity = entity.get_dofs_velocity(dofs).cpu().numpy()
+                print(json.dumps(dict(genesis=gs.__version__, mode=mode, timestep_s=DT,
+                                      joint_names=names, preload_velocity_rad_s=velocity.tolist())))
             # This is only an FK/contact observation of the Genesis state;
             # no MuJoCo integration, forces or pose corrections are used.
             data.qpos[:] = entity.get_dofs_position(dofs).cpu().numpy() + offsets
