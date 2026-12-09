@@ -13,6 +13,7 @@ from unienv_sim.assets.ir import (
     Link,
     PBRMaterial,
     Plane,
+    SourceLocation,
     VisualGeom,
 )
 from unienv_sim.assets.overrides import AssetOverrides, GeomOverride
@@ -118,9 +119,14 @@ class TableHandle:
         return Pose((x + dx, y + dy, z + self.top.height), (cos(a), 0, 0, sin(a)))
 
 
-_TOP = PBRMaterial(base_color=(0.51, 0.31, 0.16, 1), roughness=0.8)
-_LEGS = PBRMaterial(base_color=(0.15, 0.16, 0.17, 1))
-_FLOOR = PBRMaterial(base_color=(0.52, 0.55, 0.58, 1))
+# Original UniEnv scalar finishes; see "Material provenance" in the collection README.
+_SOURCE = "unienv_sim_collection/scenes/table.py"
+_TOP = PBRMaterial(name="satin_wood", base_color=(0.51, 0.31, 0.16, 1), metallic=0, roughness=.62,
+                   source=SourceLocation(file=_SOURCE, element_path="_TOP"))
+_LEGS = PBRMaterial(name="powdercoated_steel", base_color=(0.15, 0.16, 0.17, 1), metallic=0, roughness=.53,
+                    source=SourceLocation(file=_SOURCE, element_path="_LEGS"))
+_FLOOR = PBRMaterial(name="concrete", base_color=(0.52, 0.55, 0.58, 1), metallic=0, roughness=.81,
+                     source=SourceLocation(file=_SOURCE, element_path="_FLOOR"))
 
 
 def _table_handle(name, recipe, pose):
@@ -141,7 +147,7 @@ def _table_spec(name, recipe, pose):
     for ns, sy in (("s", -1), ("n", 1)):
         for ew, sx in (("w", -1), ("e", 1)):
             pieces.append((f"leg_{ns}{ew}", Box((t, t, lh)), _LEGS, Pose((sx * (w - t) / 2, sy * (d - t) / 2, lh / 2))))
-    link = Link("base", visuals=tuple(VisualGeom(label, shape, origin, color) for label, shape, color, origin in pieces),
+    link = Link("base", visuals=tuple(VisualGeom(label, shape, origin, finish) for label, shape, finish, origin in pieces),
                 collisions=tuple(CollisionGeom(label, shape, origin) for label, shape, _, origin in pieces))
     asset = Asset(AssetIR(name, "base", (link,)))
     overrides = AssetOverrides(geoms={"base/top": GeomOverride(material=alternatives)}) if alternatives else None

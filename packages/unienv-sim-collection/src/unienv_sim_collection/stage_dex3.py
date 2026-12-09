@@ -15,6 +15,7 @@ from unienv_sim.assets._resources import resource_files
 from unienv_sim.assets.composition import Mount
 from unienv_sim.assets.manifest import read_manifest
 
+from ._stage_materials import attribution as material_attribution, finish, mjcf_materials, pinned_files
 from .embodiments._profiles import EEFS
 
 ARM = "robots/parts/arms/fr3"
@@ -85,6 +86,20 @@ def _stage_hand(folder, unitree, legacy):
     for mesh in doc.findall("./asset/mesh"):
         mesh.set("file", f"meshes/{Path(mesh.get('file')).name}")
     doc.getroot().insert(0, ET.Comment(f" UniEnv: normalize mesh filenames; modified from {LEGACY_MODEL}@{UNIENV_REV}. "))
+    finishes = {"dex3_shell": finish(0, .63, "Low sheen dark-coated housing and finger links."),
+                "dex3_fingertip": finish(0, .88, "Matte fingertip finish; each distal link is one undifferentiated mesh.")}
+    assets = doc.find("asset")
+    shades = {}
+    for geom in doc.findall("./worldbody//geom[@group='2']"):
+        name = "dex3_fingertip" if geom.attrib["mesh"].endswith("_distal") else "dex3_shell"
+        rgba = geom.attrib["rgba"]
+        if shades.setdefault(name, rgba) != rgba:
+            raise ValueError(f"Unexpected source colour mismatch for {name}")
+        geom.set("material", name)
+    for name, rgba in shades.items():
+        ET.SubElement(assets, "material", name=name, rgba=rgba)
+    mjcf_materials(doc, folder, finishes)
+    audit.update(material_attribution(finishes, "Retained per-geom colours from the pinned UniEnv Dex3-1 MJCF."))
     path = folder / "dex3.xml"
     doc.write(path, encoding="utf-8")
     resources = resource_files(path)
@@ -94,7 +109,9 @@ def _stage_hand(folder, unitree, legacy):
     licences = {f.relative_to(folder).as_posix(): "BSD-3-Clause" if f.suffix == ".STL" or f.name == "LICENSE-Unitree"
                 else "Apache-2.0" for f in sorted(files)}
     hashes = {f.relative_to(folder).as_posix(): sha256(f.read_bytes()).hexdigest() for f in sorted(files)}
-    _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences,
+    meshes = {k: v for k, v in hashes.items() if k.startswith("meshes/")}
+    upstream = pinned_files("unitree-dex3", audit["unitree"]["url"], UNITREE_REV, VENDOR_PATH, meshes)
+    _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences, "external": [upstream],
                                      "attribution": audit, "parity": json.loads(_PARITY.read_text(encoding="utf-8"))["dex3"]})
     _write(folder / "manifest.json", {"name": "dex3", "sources": {"*": path.name}, "licenses": licences, "hashes": hashes,
                                      "interface": {"role": "eef", "frames": {"mount": {"link": "housing"}, "tcp": {"link": "palm"}}}})
