@@ -192,6 +192,9 @@ class RefFuncPolicy(FuncPolicy):
             if isinstance(phase, (MoveTo, Hold)) and phase.gripper is not None and phase.arm not in grip_arms:
                 raise ValueError(f"No gripper action for {phase.arm!r}")
         self._repeat_ids, self._repeat = self._bind_repeats(phases)
+        separate_paths = {span.start: path for path, span, _ in self._separate}
+        self._repeat_grip = tuple((path, None if path is not None else self._repeat[separate_paths[span.start]])
+                                  for path, span, *_ in self._grip) if self._repeat and self._motion else ()
         paths = {c.path for c in self._codecs} | {p for p, _, _ in separate}
         if self._motion and {path for path, _ in _boxes(action_space)} != paths:
             raise ValueError("Motion programs must bind all action leaves (use Combined for independent actions)")
@@ -410,7 +413,13 @@ class RefFuncPolicy(FuncPolicy):
             cmd = xp.where(active[..., None], lead[:, None], cmd)
             if self._repeat:
                 cmd = _select(xp, kind == REPEAT, tcp, cmd)
-                grip = _select(xp, kind == REPEAT, self._measure_grip(obs), grip)
+                if self._repeat_grip:
+                    # Measured grips can rebase from a raw action. Without a
+                    # measurement, retain the separate normalized command.
+                    raw_idx = self._repeat_ids[p]
+                    repeated = xp.concat([_read(obs, path) if path is not None else raw[raw_idx, row]
+                                          for path, raw in self._repeat_grip], axis=-1)
+                    grip = _select(xp, kind == REPEAT, repeated, grip)
         current = {**state, "tcp": tcp, "base": base, "cmd": cmd, "t": t, "settled": settled, "grip": grip}
         duration = table["duration"][p]
         ok = move_ok | ((duration != _NO_DEADLINE) & (t >= duration))

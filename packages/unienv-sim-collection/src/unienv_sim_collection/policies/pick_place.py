@@ -94,8 +94,19 @@ class _BoundGrasp:
         self.failure = failure
         self.obj, self.choices, self.joints = obj, choices, joints
         self.count = spec.table.values.shape[1]
+        self.cost_for_rows = self._bind_scorer(spec.cost)
+        self.filter_for_rows = self._bind_scorer(spec.filter)
         if spec.rerank:
             self.columns = xp.arange(self.count, dtype=xp.default_index_dtype, device=device)
+
+    @staticmethod
+    def _bind_scorer(scorer):
+        # Custom scorers may expose for_rows(xp, view, rows) for batched
+        # inputs. Plain functions already receive a packed GraspView.
+        select = getattr(scorer, "for_rows", None)
+        if select is None:
+            return lambda rows: scorer
+        return lambda rows: lambda xp, view: select(xp, view, rows)
 
     def bind_check(self, check, space):
         if not isinstance(check, _ForceCheck):
@@ -105,7 +116,14 @@ class _BoundGrasp:
         if len(box.shape) != 3 or box.shape[-1] != 3 or box.shape[1] < check.pads:
             raise ValueError("Grasp check needs object-partner pad forces [N, pads, 3]")
         minimum = check.minimum ** 2
-        return lambda xp, obs, _: xp.sum(xp.sum(_read(obs, path) ** 2, axis=-1) > minimum, axis=-1) >= check.pads
+
+        def has_contact(xp, obs, _):
+            force = _read(obs, path)
+            known = xp.all(xp.isfinite(force), axis=-1)
+            loaded = xp.sum(force * force, axis=-1) > minimum
+            return xp.sum(known & loaded, axis=-1) >= check.pads
+
+        return has_contact
 
     def _rank(self, state, obs, rows, exclude=None):
         xp, spec = self.xp, self.spec
@@ -114,7 +132,7 @@ class _BoundGrasp:
             q = None if self.joints is None else self.joints(obs)[rows]
             reach = reach.bind(base_pose=state["base"][rows, self.arm], joint_pos=q)
         return _rank(xp, spec.table, self.choices(obs)[rows], self.obj(xp, obs)[rows], state["tcp"][rows, self.arm],
-                     k=spec.attempts, filter=spec.filter, cost=spec.cost, reach=reach, exclude=exclude)
+                     k=spec.attempts, filter=self.filter_for_rows(rows), cost=self.cost_for_rows(rows), reach=reach, exclude=exclude)
 
     def reset(self, fresh, obs, *, previous=None, mask=None, rows=None):
         xp = self.xp
@@ -180,7 +198,8 @@ def grasp(obj, provider: GraspTable, *, pad_force, gripper, arm="arm", asset_cho
     is optional for one fixed asset; for object slots it selects a table row.
     Reset ranks the selected rows. Targets follow the live object in pregrasp,
     approach and closing. Failed pad checks walk the saved rank, without any
-    host synchronization on the default path.
+    host synchronization on the default path. Custom filter/cost callbacks
+    that capture batch data can implement ``for_rows(xp, view, rows)``.
     """
     if type(attempts) is not int or attempts < 1 or type(min_pads) is not int or min_pads < 1:
         raise ValueError("Grasp needs at least one attempt and one pad")

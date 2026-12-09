@@ -147,6 +147,10 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
                               mask=[False, True])
             policy.reset(None, env.node.get_observation(), mask=[False, True])
             opened = xp.full((2, 1), gripper.open, dtype=xp.float32, device=env.device)
+            # In the Hand fixture seed 0's second candidate remains transferable
+            # after a physical miss. Public Robotiq exercises recovery on seed 1.
+            miss_row = 0 if variant == 'franka_hand' else 1
+            miss_mask = xp.asarray([miss_row == 0, miss_row == 1], dtype=xp.bool, device=env.device)
             lift = next(i for i, p in enumerate(graph.phases) if p.name == 'lift')
             record = []
             for force_miss in (False, True):
@@ -161,8 +165,8 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
                     with _assert_async_cuda(policy.state['tcp'], lambda *_: None):
                         action = policy.get_action()
                     if force_miss:
-                        # Hold row 1 open on its first closing attempt, so it physically misses.
-                        first = (policy.state['retry'] == 0) & mask
+                        # Hold the chosen row open until its first attempt fails.
+                        first = (policy.state['retry'] == 0) & miss_mask
                         action['robot_gripper'] = xp.where(first[:, None], opened, action['robot_gripper'])
                     obs, _, _, _, info = env.step(action)
                     with _assert_async_cuda(policy.state['tcp'], lambda *_: None):
@@ -182,4 +186,6 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
             print(json.dumps(record), flush=True)
             assert all(record[0]['grasped']) and all(record[0]['placed']), record
             assert all(record[0]['graph_completed']), record
-            assert record[1]['retry'][1] >= 1, record
+            recovery = record[1]
+            assert recovery['retry'][miss_row] >= 1, record
+            assert recovery['grasped'][miss_row] and recovery['placed'][miss_row], record

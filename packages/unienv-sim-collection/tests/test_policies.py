@@ -1,5 +1,6 @@
 import ast
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -16,6 +17,7 @@ from unienv_sim_collection.policies import (
     EntryTCP,
     Fn,
     Graph,
+    GraspTable,
     Hold,
     ObsMap,
     RefFuncPolicy,
@@ -23,8 +25,11 @@ from unienv_sim_collection.policies import (
     Slot,
     compile_graph,
     goto,
+    grasp,
     move_object,
     repeat,
+    tabletop_cost,
+    tabletop_filter,
 )
 
 
@@ -54,6 +59,70 @@ def eef(xp, mode="absolute", frame="world", rotation="quat_wxyz", *, links=("tcp
 def pose(xp, xs, angle=0.):
     return xp.asarray([[x, 0., 0., np.cos(angle / 2), 0., 0., np.sin(angle / 2)] for x in xs], dtype=xp.float32)
 
+
+
+@pytest.fixture
+def jaw_program(engine):
+    xp, jit = engine
+    space = DictSpace(xp, {"tcp": box(xp, 7), "obj": box(xp, 7), "pad_force": box(xp, 2, 3)})
+    action = DictSpace(xp, {"arm": eef(xp), "grip": box(xp, 1, control="gripper", mode="absolute", normalized=True)})
+
+    def bind(graph):
+        return RefFuncPolicy(graph, ObsMap(tcp={"arm": "tcp"}), ActionMap({"arm": ("arm",)}, {"grip": "arm"}),
+                             observation_space=space, action_space=action, batch_size=3)
+
+    obs = dict(tcp=pose(xp, (0, 0, 0)), obj=pose(xp, (0, 0, 0)), pad_force=xp.zeros((3, 2, 3), dtype=xp.float32))
+    values = xp.asarray([[[0, 0, 0, 0, 0, -1, 0, 1, 0, .02, 1],
+                          [.1, 0, 0, 0, 0, -1, 0, 1, 0, .02, 1]]], dtype=xp.float32)
+    quats = xp.asarray([[[1, 0, 0, 0], [1, 0, 0, 0]]], dtype=xp.float32)
+    table = GraspTable(values, xp.asarray([2], dtype=xp.default_index_dtype), quats)
+    return xp, jit, bind, obs, table
+
+
+def test_grasp_rank_masks_batched_scorer_inputs(jaw_program):
+    xp, _, bind, obs, table = jaw_program
+    aabb = xp.asarray([[[-.02, -.02, -.02], [.02, .02, .02]],
+                       [[.08, -.02, -.02], [.12, .02, .02]],
+                       [[-.02, -.02, -.02], [.02, .02, .02]]], dtype=xp.float32)
+    gripper = SimpleNamespace(open=-1., close=1., width=.08, depth=.03, finger_width=.02, finger_thickness=.004)
+    filt = tabletop_filter(gripper, table_z=xp.asarray([-.05, -.06, -.07], dtype=xp.float32))
+    ref = bind(grasp("obj", table, gripper=gripper, pad_force="pad_force", cost=tabletop_cost(aabb), filter=filt))
+    state = ref.initial(None, obs)
+    full_rank = np.array([[0, 1, -1, -1], [1, 0, -1, -1], [0, 1, -1, -1]])
+    np.testing.assert_array_equal(xp.to_numpy(state["rank"]), full_rank)
+    stale = dict(state, rank=xp.zeros_like(state["rank"]))
+    for observation in (obs, {k: v[1:2] for k, v in obs.items()}):
+        result = ref.reset(stale, None, observation, mask=[False, True, False])
+        np.testing.assert_array_equal(xp.to_numpy(result["rank"]), [np.zeros(4), full_rank[1], np.zeros(4)])
+
+
+def test_grasp_rejects_nonfinite_pad_force(jaw_program):
+    xp, jit, bind, obs, table = jaw_program
+    ref = bind(grasp("obj", table, gripper=SimpleNamespace(open=-1., close=1.), pad_force="pad_force",
+                     open_seconds=.01, close_seconds=.01, check_seconds=.1))
+    state = ref.initial(None, obs)
+    tick = jit(ref.observe_transition)
+    for z in (0., .075, 0., 0.):
+        tcp = obs["tcp"] + xp.asarray([0., 0., z, 0., 0., 0., 0.], dtype=xp.float32)
+        state = tick(state, None, dict(obs, tcp=tcp), .02)
+    np.testing.assert_array_equal(xp.to_numpy(state["phase"]), [4, 4, 4])
+    force = xp.asarray([[[np.inf, 0, 0], [np.inf, 0, 0]],
+                        [[.3, 0, 0], [0, .3, 0]],
+                        [[.3, 0, 0], [0, np.nan, 0]]], dtype=xp.float32)
+    state = tick(state, None, dict(obs, pad_force=force), .02)
+    np.testing.assert_array_equal(xp.to_numpy(ref.status(state)["success"]), [False, True, False])
+
+
+def test_repeat_holds_last_unobserved_gripper_command(jaw_program):
+    xp, jit, bind, obs, _ = jaw_program
+    graph = repeat({"arm": obs["tcp"], "grip": [1.]}, duration=.01).then(Graph((Hold("hold", .2),)))
+    ref = bind(graph)
+    state = ref.initial(None, obs)
+    _, action = ref.get_action(state)
+    np.testing.assert_array_equal(xp.to_numpy(action["grip"]), np.ones((3, 1)))
+    state = jit(ref.observe_transition)(state, action, obs, .02)
+    _, action = ref.get_action(state)
+    np.testing.assert_array_equal(xp.to_numpy(action["grip"]), np.ones((3, 1)))
 
 def test_row_divergence_recovery_settle_and_mask(engine):
     xp, jit = engine
