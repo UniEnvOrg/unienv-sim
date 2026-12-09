@@ -1950,6 +1950,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         if not defer_surrogate and backend != 'isaaclab':
             a.evidence['actuator_surrogate'] = {'evidence_only': True, **run_actuator_surrogate(
                 asset, backend, device=device, host=host, seed=seed, tolerances=a.tol)}
+    from ._soft_equality_probe import finish_referenced_equality
+
+    finish_referenced_equality(a)
     report = a.result()
     if pin and loaded and defer_surrogate and disposable and backend == 'isaaclab':
         report['_request_surrogate'] = True

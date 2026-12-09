@@ -12,7 +12,11 @@ def loaded_soft_equalities(world, entity):
     from newton.solvers import SolverMuJoCo
     from unienv_sim.assets._loaded_model import array, realization_evidence
     from unienv_sim.assets._probe_configurations import ProbeUnavailable
-    from unienv_sim.assets._soft_equality_probe import _FIELDS, _signature
+    from unienv_sim.assets._soft_equality_probe import (
+        _FIELDS,
+        _signature,
+        checked_referenced_usd,
+    )
 
     sim = world.native
     # _solver is part of NewtonManager's subclass contract (see below).
@@ -51,9 +55,11 @@ def loaded_soft_equalities(world, entity):
         key = field.name
         value = getattr(model.opt, key)
         options[key] = array(value)[0].tolist() if hasattr(value, 'numpy') else array(value).tolist()
+    handle = world.physics_assets[entity]
+    realization = realization_evidence(handle)
     return {'solver': family, 'mujoco_version': mj.__version__, 'scene_options': options,
             'fixed': bind.fixed, 'scale': world.built_asset_scales.get(entity, 1.), 'equalities': equalities,
-            'realization': realization_evidence(world.physics_assets[entity])}
+            'realization': realization, 'checked_referenced_usd': checked_referenced_usd(handle, realization)}
 
 
 def checkpoint_solver_arrays(manager, rows):

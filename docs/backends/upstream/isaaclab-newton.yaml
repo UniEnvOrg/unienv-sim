@@ -193,6 +193,18 @@
   recheck_when: Newton exposes a public same-pose constraint readback.
   probe: null
 
+- feature: asset_parity.referenced_equality_oracle
+  coverage_checks: [equality_parameters]
+  rung: refused
+  fallback: Report admissible incomplete only when the native equality signature matches the independently compiled manifest-pinned MJCF recipe and all drive probes pass. Do not treat this as a transient-oracle pass.
+  reason: >-
+    The adapter can check an assembled USD stage that references conversions of canonical MJCF parts, but this does not pin the bytes of the actual referenced USD closure for the independent one-step oracle.
+    On FR3 × ALOHA and FR3 × Franka Hand, native SolverMuJoCo preserves the directed finger coupling and its tuning; that readback is measured separately, not inferred from the USD realization check.
+    The publisher resolves the stock route again and recompiles the pinned MJCF before admitting this gap; worker-provided expected values alone are not evidence.
+    Generated grafts, replay fallbacks and selected alternate parts are outside this scope.
+  checked_with: {newton: '1.6.1', isaaclab: '3.0.0'}
+  recheck_when: The adapter can attest each referenced USD closure against its pinned canonical input and prove isolation for the transient oracle.
+  probe: test_loaded_parity_runner.py::test_newton_referenced_assembly_measures_equality_without_transient_oracle
 
 - feature: physics.native_state
   rung: approximated

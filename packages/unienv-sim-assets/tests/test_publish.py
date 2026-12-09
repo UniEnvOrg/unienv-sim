@@ -328,6 +328,142 @@ def test_g7_upstream_impedance_requires_scoped_ledger_and_measured_response(proj
         assert "No backend passed loaded parity" in report["gates"]["G7"]["detail"]
 
 
+@pytest.mark.parametrize("scenario", ["matched", "wrong_value", "missing_witness", "missing_drive", "failed_drive",
+                                      "generated", "unchecked", "extra_gap", "no_other_pass", "both_sides", "missing_pin",
+                                      "wrong_pin", "wrong_route_marker", "wrong_key", "wrong_part_key", "supplied_spoof"])
+def test_g7_newton_referenced_equality_is_only_admissible_incomplete(project, monkeypatch, scenario):
+    from copy import deepcopy
+
+    from unienv_sim.assets import Asset
+    from unienv_sim.assets._soft_equality_probe import REFERENCED_EQ, REFERENCED_SIGNATURE, pinned_referenced_signature
+    from unienv_sim.assets.composition import Composition
+
+    p = project
+    arm, robot = "robots/parts/arms/test", "robots/assembled/test"
+    part = p.author(id=arm, kind="arm", xml="""<mujoco><worldbody><body name="base"><geom size=".1"/>
+      <body name="left"><joint name="left"/><geom size=".01"/></body>
+      <body name="right"><joint name="right"/><geom size=".01"/></body></body>
+      </worldbody><equality><joint joint1="right" joint2="left" solref=".005 1"/></equality>
+      <actuator><motor joint="left"/></actuator></mujoco>""", extra="""[interface]
+role = "arm"
+frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
+""")
+    recipe = f"""[composition]
+root = "arm"
+parts = {{ arm = "{arm}@0.1.0" }}
+mounts = []
+"""
+    if scenario == "supplied_spoof":
+        pytest.importorskip("pxr")
+        (part / "manifest.json").write_text('{"sources":{"*":"model.xml"},"interface":{"role":"arm","frames":{"flange":{"link":"base"}}}}')
+        asset = Asset.compose(Composition("arm", {"arm": Asset.load(part)}, ()), name="test")
+        usd = asset.export("usd", p.base / "supplied", role="physics").path
+        p.author(id=robot, kind="assembled", name="asset.usda", xml=usd.read_text(),
+                 sources='"*" = "asset.usda"', extra=recipe)
+    else:
+        p.author(id=robot, kind="assembled", sources="", extra=recipe)
+    p.stage(arm, robot)
+    backend = "isaaclab-newton"
+
+    def run(tree, output, *, backends=(), host_env=()):
+        payload = p.run(tree, output, backends=backends, host_env=host_env)
+        if backends and (tree / "composition.json").is_file():
+            row = next(r for r in payload["reports"] if r["backend"] == backend)
+            asset = Asset.load(tree)
+            if scenario == "supplied_spoof":
+                assert asset.handle(backend, "physics").composition.realization == "supplied"
+            expected, sources = pinned_referenced_signature(asset, step=.002)
+            evidence = row["evidence"]
+            evidence.update(realization={"status": "passed", "differences": [], "native_differences": []},
+                            transient_oracle={"mode": "hard_tangent", "solver": "SolverMuJoCo"})
+            witness = evidence[REFERENCED_SIGNATURE] = {
+                "canonical_sources": sources, "expected": expected, "actual": deepcopy(expected),
+            }
+            choice = {"source_key": "*", "target": "usd", "native": True, "path": None,
+                      "decisions": [{"rule_id": "asset.composition.verbatim"}]}
+            evidence["asset_selection"] = {f"{backend}:physics": choice}
+            checks = {"native_build": {"passed": 1}, "actuator_response": {"passed": 1},
+                      "equality_parameters": {"unavailable": 1}, "actuator_response.impedance": {"unavailable": 1},
+                      REFERENCED_SIGNATURE: {"passed": 1}}
+            items = [{"check": "equality_parameters", "status": "unavailable", "cause": "coverage", "ledger_key": REFERENCED_EQ},
+                     {"check": "actuator_response.impedance", "status": "unavailable", "cause": "upstream_observation_unavailable",
+                      "coverage": "documented_limitation", "limitation": f"docs/backends/upstream/{backend}.yaml:asset_parity.live_constraint_rows"}]
+            row.update(status="incomplete", checks=checks, items=items)
+            if scenario == "wrong_value":   # A claimed pass cannot hide changed tuning.
+                witness["actual"]["#0"]["eq_solref"][0] = .02
+            elif scenario == "both_sides":
+                for rows in (witness["expected"], witness["actual"]):
+                    rows["#0"].update(eq_solref=[.02, 1.], objects=["nonexistent_1", "nonexistent_2"])
+            elif scenario == "missing_pin":
+                del witness["canonical_sources"]
+            elif scenario == "wrong_pin":
+                witness["canonical_sources"][1]["files"]["model.xml"] = "0" * 64
+            elif scenario == "wrong_route_marker":
+                del choice["decisions"]
+            elif scenario == "wrong_key":
+                choice["source_key"] = "imaginary"
+            elif scenario == "wrong_part_key":
+                evidence["part_selections"][0]["source_key"] = None
+            elif scenario == "missing_witness":
+                del evidence[REFERENCED_SIGNATURE]
+            elif scenario == "missing_drive":
+                del checks["actuator_response"]
+            elif scenario == "failed_drive":
+                row["status"] = "failed"
+                checks["actuator_response"] = {"failed": 1}
+                items.append({"check": "actuator_response", "status": "failed", "cause": "unexplained"})
+            elif scenario == "generated":
+                evidence["asset_selection"][f"{backend}:physics"].update(native=False, path="asset.usdc")
+            elif scenario == "unchecked":
+                evidence["realization"]["status"] = "not_run"
+            elif scenario == "extra_gap":
+                checks["kinematics"] = {"unavailable": 1}
+                items.append({"check": "kinematics", "status": "unavailable", "cause": "unexplained"})
+            elif scenario == "no_other_pass":
+                for other in payload["reports"]:
+                    if other is not row:
+                        fail(other, "upstream_limitation", upstream="https://example.org/unit-test")
+            write(output, payload)
+        return payload
+
+    monkeypatch.setattr(parity, "run", run)
+    report = next(row for row in p.verify() if row["id"] == robot)
+    assert report["gates"]["G7"]["status"] in {"failed", "passed"}, report["gates"]
+    observed = report["parity"][backend]
+    if scenario == "supplied_spoof":
+        assert report["gates"]["G7"]["detail"] == "isaaclab-newton: incomplete (unexplained) is not admissible"
+    assert observed["admissible"] == (scenario in {"matched", "no_other_pass"})
+    if observed["admissible"]:
+        assert (observed["status"], observed["cause"]) == ("incomplete", "coverage")
+    assert report["ok"] == (scenario == "matched"), report["gates"]["G7"]
+    if scenario == "no_other_pass":
+        assert "No backend passed loaded parity" in report["gates"]["G7"]["detail"]
+    if scenario == "matched":
+        # Re-evaluate exactly the same receipt against a new Catalog scratch
+        # directory (the part paths in its composition.json will differ).
+        saved_run = parity.run
+        captured = {}
+
+        def capture(tree, output, *, backends=(), host_env=()):
+            payload = saved_run(tree, output, backends=backends, host_env=host_env)
+            if backends and (tree / "composition.json").is_file():
+                captured.update(tree=tree, receipt=deepcopy(payload))
+            return payload
+
+        monkeypatch.setattr(parity, "run", capture)
+        assert next(row for row in p.verify() if row["id"] == robot)["ok"]
+
+        def reuse(tree, output, *, backends=(), host_env=()):
+            if backends and (tree / "composition.json").is_file():
+                assert tree != captured["tree"]
+                write(output, captured["receipt"])
+                return captured["receipt"]
+            return saved_run(tree, output, backends=backends, host_env=host_env)
+
+        monkeypatch.setattr(parity, "run", reuse)
+        assert next(row for row in p.verify() if row["id"] == robot)["ok"]
+
+
 @pytest.mark.parametrize("scenario,ok", [("matched", True), ("no_control", False),
                                          ("wrong_subject", False), ("hold_failed", False), ("other_failure", False),
                                          ("false_control", False), ("no_travel", False), ("bad_gap", False),

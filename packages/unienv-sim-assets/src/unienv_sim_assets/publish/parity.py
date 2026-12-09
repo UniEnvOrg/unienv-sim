@@ -497,10 +497,7 @@ def _kit_sdf_pair_table_gap(backend, report, items, evidence, asset):
             and _coverage_ledger.observation_key(items[0], backend, _coverage_ledger.entries(backend), legacy=True) == key)
 
 
-def _documented_impedance_gap(backend, items, checks, raw_items, drive_count):
-    """The drive response was measured; only readback of live resistance is missing."""
-    from unienv_sim import _coverage_ledger
-
+def _all_drives_measured(items, checks, raw_items, drive_count):
     if (not items or not drive_count or not _blocking_items_complete({"checks": checks}, items)
             or any(item.get("status") not in {"unavailable", "skipped"}
                    or item.get("check") == "actuator_response" for item in raw_items)
@@ -508,13 +505,84 @@ def _documented_impedance_gap(backend, items, checks, raw_items, drive_count):
         return False
     built = checks.get("native_build", {}).get("passed")
     response = checks.get("actuator_response", {})
-    if (type(built) is not int or built <= 0 or type(response.get("passed")) is not int
-            or response != {"passed": drive_count}):
+    return (type(built) is int and built > 0 and type(response.get("passed")) is int
+            and response == {"passed": drive_count})
+
+
+def _is_impedance_gap(item, backend, ledger):
+    from unienv_sim import _coverage_ledger
+
+    return (item.get("check") == "actuator_response.impedance"
+            and item.get("cause") == "upstream_observation_unavailable"
+            and _coverage_ledger.observation_key(item, backend, ledger) == "asset_parity.live_constraint_rows")
+
+
+def _documented_impedance_gap(backend, items, checks, raw_items, drive_count):
+    """The drive response was measured; only readback of live resistance is missing."""
+    from unienv_sim import _coverage_ledger
+
+    if not _all_drives_measured(items, checks, raw_items, drive_count):
         return False
     ledger = _coverage_ledger.entries(backend)
-    return all(item.get("check") == "actuator_response.impedance"
-               and item.get("cause") == "upstream_observation_unavailable"
-               and _coverage_ledger.observation_key(item, backend, ledger) is not None for item in items)
+    return all(_is_impedance_gap(item, backend, ledger) for item in items)
+
+
+def _referenced_equality_gap(backend, items, checks, raw_items, evidence, asset, physics):
+    from unienv_sim import _coverage_ledger
+    from unienv_sim.assets._soft_equality_probe import (
+        REFERENCED_EQ,
+        REFERENCED_SIGNATURE,
+        pinned_referenced_signature,
+        referenced_signature_matches,
+    )
+    from unienv_sim.assets._probe_clock import ProbeClock
+    from unienv_sim.assets.convert import AssetError
+    from unienv_sim.assets.loaded_parity import ParityTolerances
+
+    if (backend != "isaaclab-newton" or asset.composition is None or not asset.composition.strict
+            or not _all_drives_measured(items, checks, raw_items, len(asset.ir.actuators))
+            or checks.get(REFERENCED_SIGNATURE) != {"passed": 1}
+            or evidence.get("realization") != {"status": "passed", "differences": [], "native_differences": []}
+            or physics.get("target") != "usd" or physics.get("native") is not True or physics.get("path") is not None):
+        return False
+    ledger = _coverage_ledger.entries(backend)
+    gaps = [item for item in items if item.get("check") == "equality_parameters"]
+    if (len(gaps) != 1 or gaps[0].get("cause") != "coverage"
+            or _coverage_ledger.observation_key(gaps[0], backend, ledger, legacy=True) != REFERENCED_EQ
+            or any(not _is_impedance_gap(item, backend, ledger) for item in items if item is not gaps[0])):
+        return False
+    try:
+        # Resolve this package's own route before trusting a worker's realized
+        # route. The latter must additionally show that the adapter did not
+        # fall back after trying the references. No simulator setup is needed.
+        handle = asset.handle(backend, "physics")
+        recipe = handle.composition
+        if recipe.realization != "verbatim" or not recipe.strict or recipe.replaying:
+            return False
+        handle.prepare()
+        selection = handle.provenance
+        if (selection.target != "usd" or physics.get("source_key") != selection.source_key
+                or not any(item.get("rule_id") == "asset.composition.verbatim" for item in physics["decisions"])):
+            return False
+        selections = {tuple(part["part"]): part["source_key"] for part in evidence["part_selections"]}
+        if (selections != {(name,): part.source_key for name, part in recipe.parts.items()}
+                or any(part.composition is not None or part.input_path is None
+                       or part.input_path != part._asset._canonical_path for part in recipe.parts.values())):
+            return False
+        witness = evidence[REFERENCED_SIGNATURE]
+        transient = evidence["transient_oracle"]
+        if transient["mode"] != "hard_tangent" or transient["solver"] != "SolverMuJoCo":
+            return False
+        step = ProbeClock.source(asset).timestep_s
+        if step is None:
+            return False
+        expected, sources = pinned_referenced_signature(asset, step=step)
+        point_atol = ParityTolerances().position_m
+        return (witness["canonical_sources"] == sources
+                and referenced_signature_matches(expected, witness["expected"], point_atol=0.)
+                and referenced_signature_matches(expected, witness["actual"], point_atol=point_atol))
+    except (AssetError, AttributeError, ImportError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+        return False
 
 
 def _certified_closed_chain(backend, raw, items, checks, evidence, ir):
@@ -987,6 +1055,10 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
             status, cause, admissible = "failed", "asset_defect", False
         elif invalid_evidence:
             status, admissible = "incomplete", False
+        elif (raw == "incomplete" and asset is not None and resolve_part is not None
+              and not variant and not used and not part_changed and not measured.get("different")
+              and _referenced_equality_gap(backend, items, report.get("checks", {}), raw_items, evidence, asset, physics)):
+            status, cause, admissible = "incomplete", "coverage", True
         elif raw == DOCUMENTED_GAPS:
             native_checks = report.get("checks", {})
             evidence["documented_coverage"] = {"raw_status": raw, "checks": native_checks}
