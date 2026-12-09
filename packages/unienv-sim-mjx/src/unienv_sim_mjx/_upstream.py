@@ -84,16 +84,14 @@ def audit_position_constraints(row_model, state):
     if fwd_position is None:
         return None
 
-    def position_rows(data, params):
-        model = row_model(data, params)
-        data = fwd_position(model, data)
-        return tuple(data_field(data, key) for key in (
-            "efc_type", "efc_J", "efc_D", "efc_pos", "efc_frictionloss"))
-
-    # Bounded by the caller before dispatch. No native mass or actuator
-    # Jacobian is returned: the predictor must use the canonical model.
-    return jax.jit(position_rows)(jax.tree.map(lambda a: a[0], state.data),
-                                  jax.tree.map(lambda a: a[0], state.parameters))
+    data, params = jax.tree.map(lambda a: a[0], (state.data, state.parameters))
+    # Keep the one-shot audit eager. Jitting all of fwd_position fuses every
+    # static collision group and constraint row into one compile; on large
+    # mesh assemblies that can dwarf the memory cost of the actual rows.
+    # This is still MJX's own position pipeline, without pruning any contacts.
+    data = fwd_position(row_model(data, params), data)
+    return tuple(data_field(data, key) for key in (
+        "efc_type", "efc_J", "efc_D", "efc_pos", "efc_frictionloss"))
 
 
 def audit_active_contacts(data):

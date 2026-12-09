@@ -775,6 +775,42 @@ def test_mjx_warp_masked_mass_recomputes_only_edited_rows(monkeypatch):
         world.close()
 
 
+def test_eager_position_constraint_audit_matches_fused_rows():
+    from types import SimpleNamespace
+
+    import mujoco
+    from mujoco import mjx
+    from unienv_sim_mjx._upstream import audit_position_constraints, data_field
+
+    host_model = mujoco.MjModel.from_xml_string('''<mujoco><worldbody>
+        <geom type="plane" size="1 1 0.1"/>
+        <body name="base" pos="0 0 .04">
+          <freejoint/><geom type="box" size=".05 .05 .05"/>
+          <body name="tip" pos=".1 0 0">
+            <joint name="tip_joint" limited="true" range="-30 30"/>
+            <geom type="sphere" size=".01"/>
+          </body>
+        </body>
+        </worldbody></mujoco>''')
+    model = mjx.put_model(host_model, impl="jax")
+    first = mjx.make_data(model)
+    second = first.replace(qpos=first.qpos.at[2].set(.1))
+    state = SimpleNamespace(data=jax.tree.map(lambda a, b: jnp.stack((a, b)), first, second), parameters={})
+    fields = ("efc_type", "efc_J", "efc_D", "efc_pos", "efc_frictionloss")
+
+    def rows(d):
+        d = mjx.fwd_position(model, d)
+        return tuple(data_field(d, name) for name in fields)
+
+    fused = jax.jit(rows)(first)
+    eager = audit_position_constraints(lambda _data, _params: model, state)
+    assert np.any(np.asarray(fused[3]) < 0.)  # The first world has real penetrating contacts.
+    np.testing.assert_array_equal(eager[0], fused[0])
+    for actual, expected in zip(eager[1:], fused[1:]):
+        assert actual.dtype == expected.dtype and actual.shape == expected.shape
+        np.testing.assert_allclose(actual, expected, rtol=1e-6, atol=1e-7)
+
+
 def test_mjx_derived_data_rejects_unverified_wheels(monkeypatch):
     from unienv_sim.errors import UnienvSimError
     from unienv_sim_mjx import _upstream
