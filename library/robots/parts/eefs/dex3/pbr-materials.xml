@@ -1,0 +1,4 @@
+<mujocoinclude>
+  <material name="dex3_shell" rgba="0.2 0.2 0.2 1" metallic="0" roughness="0.63" />
+  <material name="dex3_fingertip" rgba="0.2 0.2 0.2 1" metallic="0" roughness="0.88" />
+</mujocoinclude>

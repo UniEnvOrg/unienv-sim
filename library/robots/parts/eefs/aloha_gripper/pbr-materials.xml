@@ -1,0 +1,5 @@
+<mujocoinclude>
+  <material name="aloha_black" rgba="0.15 0.15 0.15 1" metallic="0" roughness="0.52" />
+  <material name="aloha_camera" rgba="0.15 0.15 0.15 1" metallic="0" roughness="0.68" />
+  <material name="aloha_finger" rgba="0.15 0.15 0.15 1" metallic="0" roughness="0.8" />
+</mujocoinclude>

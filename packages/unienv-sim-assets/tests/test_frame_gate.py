@@ -88,6 +88,24 @@ def test_eef_checks_signed_pads_and_mirrored_peer():
     assert inferred["checks"]["mirror"]["status"] == "inconclusive"
 
 
+def test_dexterous_pads_define_approach_separately_from_palm_to_thumb_opening():
+    from unienv_sim_assets.spec import _frame
+
+    a = hand(home=True)
+    a._interface = PartInterface("eef", {
+        **a.interface.frames,
+        "palm_centre": Frame("palm_centre", "base", Pose((0, 0, .03))),
+        "thumb_tip": Frame("thumb_tip", "base", Pose((.04, 0, .03))),
+    })
+    declared = _frame({"approach": "+z", "open": "+x", "pads": ["negative_pad", "positive_pad"],
+                       "palm": "palm_centre", "thumb": "thumb_tip"})
+    good = frame.inspect(a, "eef", declared)
+    assert good["outcome"] == "passed"
+    assert good["inferred"]["approach"]["nearest_axis"] == "+z"
+    assert good["inferred"]["open"]["nearest_axis"] == "+x"
+    assert frame.inspect(a, "eef", {**declared, "open": "+y"})["checks"]["open"]["status"] == "failed"
+
+
 def test_support_edge_is_inconclusive_even_if_a_different_face_is_stable():
     from scipy.spatial import ConvexHull
     from unienv_sim.assets.ir import TriangleMesh

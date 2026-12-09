@@ -169,7 +169,9 @@ For dexterous hands, `palm` and `thumb` name a palm-centre link or frame and
 a thumb link or frame. A palm link uses the centre of its geometry bounds
 **in the mount frame** (not its link origin); use an explicit palm-centre frame when it has no geometry.
 `open` is the unique signed cardinal axis nearest to palm-to-thumb at the
-authored home keyframe, measured in the mount frame.
+authored home keyframe, measured in the mount frame. When `palm` and `thumb`
+are declared, `pads` can also name two or more canonical pad references for
+the approach centroid; their order does not define opening.
 Canonical names can be inferred for audits, but are not a declaration.
 A mirrored EEF declares `side = "left"` or `"right"` and `mirror` as an exact
 selector for the opposite side staged together or already indexed. The peer

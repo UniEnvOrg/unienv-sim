@@ -1,0 +1,99 @@
+<mujoco model="eef_dex3_right">
+  
+  
+  <!-- UniEnv: normalize mesh filenames; modified from unienv_genesis_collection/assets/robots/eef/dex3_right.xml@e8d053069f8bcec5f7e45d248f964576d9ae85f7. --><compiler angle="radian" autolimits="true" />
+  <option integrator="implicitfast" />
+  <default>
+    <default class="dex3">
+      <joint damping="0.04" armature="0.001" frictionloss="0.015" />
+    </default>
+  </default>
+  <asset>
+    <mesh name="dex3_housing" file="meshes/right_hand_palm_link.STL" />
+    <mesh name="dex3_thumb_base" file="meshes/right_hand_thumb_0_link.STL" />
+    <mesh name="dex3_thumb_middle" file="meshes/right_hand_thumb_1_link.STL" />
+    <mesh name="dex3_thumb_distal" file="meshes/right_hand_thumb_2_link.STL" />
+    <mesh name="dex3_index_proximal" file="meshes/right_hand_index_0_link.STL" />
+    <mesh name="dex3_index_distal" file="meshes/right_hand_index_1_link.STL" />
+    <mesh name="dex3_middle_proximal" file="meshes/right_hand_middle_0_link.STL" />
+    <mesh name="dex3_middle_distal" file="meshes/right_hand_middle_1_link.STL" />
+  <include file="pbr-materials.xml" /></asset>
+  <worldbody>
+    <body name="housing" childclass="dex3">
+      <inertial pos="0.06214634836 0.00050869656 -0.00058171093" mass="0.37283854" fullinertia="0.00027535181027 0.00053951827219 0.00039623390907 0.00001595519465 -0.00000242161890 0.00000042279435" />
+      <geom name="housing_visual0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_housing" group="2" contype="0" conaffinity="0" rgba="0.2 0.2 0.2 1" material="dex3_shell" />
+      <geom name="housing_collision0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_housing" group="3" contype="1" conaffinity="1" friction="1.3 0.01 0.001" rgba="0 0 0 0" density="0" />
+      <body name="thumb_base" pos="0.0255 0 0" quat="1 0 0 0">
+        <joint name="thumb_0" type="hinge" axis="0 1 0" limited="true" range="-1.04719755 1.04719755" actuatorfrclimited="true" actuatorfrcrange="-2.45 2.45" />
+        <inertial pos="-0.00088424580 0.00863407079 0.00094429336" mass="0.08623657" fullinertia="0.00001602919238 0.00001451795012 0.00001637877663 -0.00000010683177 0.00000016728875 0.00000051094752" />
+        <geom name="thumb_base_visual0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_thumb_base" group="2" contype="0" conaffinity="0" rgba="0.2 0.2 0.2 1" material="dex3_shell" />
+        <geom name="thumb_base_collision0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_thumb_base" group="3" contype="1" conaffinity="1" friction="1.3 0.01 0.001" rgba="0 0 0 0" density="0" />
+        <body name="thumb_middle" pos="-0.0025 0.0193 0" quat="1 0 0 0">
+          <joint name="thumb_1" type="hinge" axis="0 0 1" limited="true" range="-1.04719755 0.61086523" actuatorfrclimited="true" actuatorfrcrange="-1.4 1.4" />
+          <inertial pos="-0.00082788768 0.03547435774 -0.00038089960" mass="0.05885070" fullinertia="0.00001274699945 0.00000601573947 0.00001234543582 0.00000050770784 0.00000016088850 0.00000027839003" />
+          <geom name="thumb_middle_visual0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_thumb_middle" group="2" contype="0" conaffinity="0" rgba="0.2 0.2 0.2 1" material="dex3_shell" />
+          <geom name="thumb_middle_collision0" pos="-0.001 0.032 0" quat="1 0 0 0" type="box" size="0.01 0.015 0.01" group="3" contype="1" conaffinity="1" friction="1.3 0.01 0.001" rgba="0 0 0 0" density="0" />
+          <body name="thumb_distal" pos="0 0.0458 0" quat="1 0 0 0">
+            <joint name="thumb_2" type="hinge" axis="0 0 1" limited="true" range="-1.74532925 0" actuatorfrclimited="true" actuatorfrcrange="-1.4 1.4" />
+            <inertial pos="-0.00171735242 0.02628192939 0.00010778879" mass="0.02030626" fullinertia="0.00000461267817 0.00000153561368 0.00000386625776 0.00000003422130 -0.00000000823881 0.00000002549885" />
+            <geom name="thumb_distal_visual0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_thumb_distal" group="2" contype="0" conaffinity="0" rgba="0.2 0.2 0.2 1" material="dex3_fingertip" />
+            <geom name="thumb_distal_collision0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_thumb_distal" group="3" contype="1" conaffinity="1" friction="1.3 0.01 0.001" rgba="0 0 0 0" density="0" />
+          </body>
+        </body>
+      </body>
+      <body name="index_proximal" pos="0.0777 -0.0016 0.0285" quat="1 0 0 0">
+        <joint name="index_0" type="hinge" axis="0 0 1" limited="true" range="0 1.57079632" actuatorfrclimited="true" actuatorfrcrange="-1.4 1.4" />
+        <inertial pos="0.03547435774 -0.00082788768 0.00038089960" mass="0.05885070" fullinertia="0.00000601573947 0.00001274699945 0.00001234543582 0.00000050770784 -0.00000027839003 -0.00000016088850" />
+        <geom name="index_proximal_visual0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_index_proximal" group="2" contype="0" conaffinity="0" rgba="0.2 0.2 0.2 1" material="dex3_shell" />
+        <geom name="index_proximal_collision0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_index_proximal" group="3" contype="1" conaffinity="1" friction="1.3 0.01 0.001" rgba="0 0 0 0" density="0" />
+        <body name="index_distal" pos="0.0458 0 0" quat="1 0 0 0">
+          <joint name="index_1" type="hinge" axis="0 0 1" limited="true" range="0 1.74532925" actuatorfrclimited="true" actuatorfrcrange="-1.4 1.4" />
+          <inertial pos="0.02628192939 -0.00171735242 -0.00010778879" mass="0.02030626" fullinertia="0.00000153561368 0.00000461267817 0.00000386625776 0.00000003422130 -0.00000002549885 0.00000000823881" />
+          <geom name="index_distal_visual0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_index_distal" group="2" contype="0" conaffinity="0" rgba="0.2 0.2 0.2 1" material="dex3_fingertip" />
+          <geom name="index_distal_collision0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_index_distal" group="3" contype="1" conaffinity="1" friction="1.3 0.01 0.001" rgba="0 0 0 0" density="0" />
+        </body>
+      </body>
+      <body name="middle_proximal" pos="0.0777 -0.0016 -0.0285" quat="1 0 0 0">
+        <joint name="middle_0" type="hinge" axis="0 0 1" limited="true" range="0 1.57079632" actuatorfrclimited="true" actuatorfrcrange="-1.4 1.4" />
+        <inertial pos="0.03547435774 -0.00082788768 0.00038089960" mass="0.05885070" fullinertia="0.00000601573947 0.00001274699945 0.00001234543582 0.00000050770784 -0.00000027839003 -0.00000016088850" />
+        <geom name="middle_proximal_visual0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_middle_proximal" group="2" contype="0" conaffinity="0" rgba="0.2 0.2 0.2 1" material="dex3_shell" />
+        <geom name="middle_proximal_collision0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_middle_proximal" group="3" contype="1" conaffinity="1" friction="1.3 0.01 0.001" rgba="0 0 0 0" density="0" />
+        <body name="middle_distal" pos="0.0458 0 0" quat="1 0 0 0">
+          <joint name="middle_1" type="hinge" axis="0 0 1" limited="true" range="0 1.74532925" actuatorfrclimited="true" actuatorfrcrange="-1.4 1.4" />
+          <inertial pos="0.02628192939 -0.00171735242 -0.00010778879" mass="0.02030626" fullinertia="0.00000153561368 0.00000461267817 0.00000386625776 0.00000003422130 -0.00000002549885 0.00000000823881" />
+          <geom name="middle_distal_visual0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_middle_distal" group="2" contype="0" conaffinity="0" rgba="0.2 0.2 0.2 1" material="dex3_fingertip" />
+          <geom name="middle_distal_collision0" pos="0 0 0" quat="1 0 0 0" type="mesh" mesh="dex3_middle_distal" group="3" contype="1" conaffinity="1" friction="1.3 0.01 0.001" rgba="0 0 0 0" density="0" />
+        </body>
+      </body>
+      <body name="palm" pos="0 0 0" quat="0.5 0.5 0.5 0.5">
+        <site name="palm_site" size="0.005" rgba="1 0.5 0 0.5" group="4" />
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="dex3_thumb_0" joint="thumb_0" forcelimited="true" forcerange="-2.45 2.45" />
+    <motor name="dex3_thumb_1" joint="thumb_1" forcelimited="true" forcerange="-1.4 1.4" />
+    <motor name="dex3_thumb_2" joint="thumb_2" forcelimited="true" forcerange="-1.4 1.4" />
+    <motor name="dex3_index_0" joint="index_0" forcelimited="true" forcerange="-1.4 1.4" />
+    <motor name="dex3_index_1" joint="index_1" forcelimited="true" forcerange="-1.4 1.4" />
+    <motor name="dex3_middle_0" joint="middle_0" forcelimited="true" forcerange="-1.4 1.4" />
+    <motor name="dex3_middle_1" joint="middle_1" forcelimited="true" forcerange="-1.4 1.4" />
+  </actuator>
+  <contact>
+    <exclude body1="housing" body2="thumb_base" />
+    <exclude body1="thumb_base" body2="thumb_middle" />
+    <exclude body1="thumb_middle" body2="thumb_distal" />
+    <exclude body1="housing" body2="index_proximal" />
+    <exclude body1="index_proximal" body2="index_distal" />
+    <exclude body1="housing" body2="middle_proximal" />
+    <exclude body1="middle_proximal" body2="middle_distal" />
+  </contact>
+  <keyframe>
+    <key name="home" qpos="0 0 0 0 0 0 0" />
+  </keyframe>
+  <custom>
+    
+    <numeric name="mount_pos" data="-0.04 0 0.025" />
+    <numeric name="mount_quat" data="0.707107 0.707107 -1.3836e-07 -1.3836e-07" />
+  </custom>
+</mujoco>

@@ -1,0 +1,28 @@
+id = "robots/assembled/fr3__dex3"
+version = "0.1.0"
+kind = "assembled"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[composition]
+"frames" = [{ "link" = "g_palm", "name" = "tcp", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }]
+"mounts" = [{ "at" = "flange", "child" = "eef_arm", "exclude" = [["fr3_link7", "g_housing"], ["fr3_link6", "g_housing"]], "keyframes" = "source", "parent" = "body", "pose" = { "position" = [-0.04, 0.0, 0.025], "quat" = [0.707107, 0.707107, -1.3836e-07, -1.3836e-07] }, "prefix" = "g_" }]
+"parts" = { "body" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.0#sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480", "eef_arm" = "robots/parts/eefs/dex3@0.1.0" }
+"root" = "body"
+"overrides" = { "actuators" = { "g_index_0" = { "kd" = 0.08, "kind" = "position", "kp" = 5.0 }, "g_index_1" = { "kd" = 0.05, "kind" = "position", "kp" = 3.0 }, "g_middle_0" = { "kd" = 0.08, "kind" = "position", "kp" = 5.0 }, "g_middle_1" = { "kd" = 0.05, "kind" = "position", "kp" = 3.0 }, "g_thumb_0" = { "kd" = 0.1, "kind" = "position", "kp" = 4.0 }, "g_thumb_1" = { "kd" = 0.08, "kind" = "position", "kp" = 4.0 }, "g_thumb_2" = { "kd" = 0.05, "kind" = "position", "kp" = 3.0 } } }
+
+[files]
+"LICENSE" = "repo:LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+"changes" = "Legacy housing-to-flange mount, palm TCP and legacy position gains."
+"parts" = ["robots/parts/arms/fr3", "robots/parts/eefs/dex3"]
+"text" = "UniEnv FR3 × dex3 audited pairing. The source licences and material attribution are pinned on the component packages."
+"notices" = ["LICENSE", "NOTICE"]
