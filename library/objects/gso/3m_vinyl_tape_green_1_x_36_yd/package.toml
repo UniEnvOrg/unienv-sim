@@ -1,0 +1,63 @@
+id = "objects/gso/3m_vinyl_tape_green_1_x_36_yd"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model_freejoint.xml"
+
+[[external]]
+name = "gso-scan"
+url = "github:kevinzakka/mujoco_scanned_objects"
+rev = "6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c"
+path = "models/3M_Vinyl_Tape_Green_1_x_36_yd"
+include = ["model.obj", "model_collision_0.obj", "model_collision_1.obj", "model_collision_10.obj", "model_collision_11.obj", "model_collision_12.obj", "model_collision_13.obj", "model_collision_14.obj", "model_collision_15.obj", "model_collision_16.obj", "model_collision_17.obj", "model_collision_18.obj", "model_collision_19.obj", "model_collision_2.obj", "model_collision_20.obj", "model_collision_21.obj", "model_collision_22.obj", "model_collision_23.obj", "model_collision_24.obj", "model_collision_25.obj", "model_collision_26.obj", "model_collision_27.obj", "model_collision_28.obj", "model_collision_29.obj", "model_collision_3.obj", "model_collision_30.obj", "model_collision_31.obj", "model_collision_4.obj", "model_collision_5.obj", "model_collision_6.obj", "model_collision_7.obj", "model_collision_8.obj", "model_collision_9.obj", "texture.png"]
+
+[[external]]
+name = "license"
+url = "github:kevinzakka/mujoco_scanned_objects"
+rev = "6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c"
+path = "."
+include = ["LICENSE"]
+
+[files]
+"model_freejoint.xml" = "repo:model_freejoint.xml"
+"material_0.mtl" = "repo:material_0.mtl"
+"unienv/LICENSE" = "repo:unienv/LICENSE"
+
+[licenses]
+"*.obj" = "CC-BY-4.0"
+"texture.png" = "CC-BY-4.0"
+"material_0.mtl" = "Apache-2.0"
+"unienv/LICENSE" = "Apache-2.0"
+"**" = "MIT"
+
+[attribution]
+text = "Google LLC / Google Research, Google Scanned Objects (L. Downs et al., ICRA 2022), CC BY 4.0. Kevin Zakka (copyright 2022, MIT) prepared the MJCF and V-HACD collision pieces. UniEnv adds a freejoint, collision datum and explicit mass/inertia, closes the upstream OBJ-to-texture binding and adds visual-only scalar PBR estimates. Scan bytes are unchanged."
+source = "https://github.com/kevinzakka/mujoco_scanned_objects/tree/6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c/models/3M_Vinyl_Tape_Green_1_x_36_yd"
+source_mjcf_sha256 = "b5fe63794f7fe8c0bc16b77aacb2e653f0b4acc0348d0b761e5fc1d1151fa6ff"
+scan_license_url = "https://creativecommons.org/licenses/by/4.0/"
+scan_project = "https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/"
+notices = ["LICENSE", "unienv/LICENSE"]
+modified = ["model_freejoint.xml", "material_0.mtl"]
+base_color_source = "Pinned upstream GSO texture.png."
+
+[attribution.materials]
+material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
+
+[attribution.mass]
+source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
+source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
+method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, clamped to [0.02, 5.0] kg."
+inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
+
+[metadata]
+source_id = "3M_Vinyl_Tape_Green_1_x_36_yd"
+language_annotations = ["3m vinyl tape, green, 1\" x 36 yd"]
+tags = ["box_gripper_graspable"]
+graspable = true
+mass = 0.025170141766534843

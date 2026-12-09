@@ -1,0 +1,19 @@
+<mujoco model="model">
+  <!-- Derived from the pinned Kevin Zakka (MIT) MJCF; see package attribution. -->
+  <compiler inertiagrouprange="3 3" />
+  <asset>
+    <texture type="2d" name="texture" file="texture.png" />
+    <material name="material_0" texture="texture" specular="0.5" shininess="0.5" metallic="0" roughness="0.72" />
+    <mesh name="model" file="model.obj" />
+    <mesh name="model_collision_0" file="model_collision_0.obj" />
+  </asset>
+  <worldbody>
+    <body name="model">
+      <freejoint name="freejoint" />
+      <inertial pos="-0.00022161063686158375 -0.00012446530567974555 0.13088395511423737" quat="0.50005691728417812 0.49940576493674815 0.50329809802844416 0.49722025898502903" mass="0.40000000000000002" diaginertia="0.0069799557299591881 0.0049140822291745987 0.0023681398285483324" />
+      <!-- Collision-only inferred COM/tensor with legacy mass policy; translate the whole scan to its collision datum. -->
+      <geom material="material_0" mesh="model" type="mesh" contype="0" conaffinity="0" group="2" name="visual" pos="-5.9999500000004757e-05 3.0004999999992676e-06 -0.000388" />
+      <geom mesh="model_collision_0" type="mesh" group="3" name="model_collision_0" pos="-5.9999500000004757e-05 3.0004999999992676e-06 -0.000388" />
+    </body>
+  </worldbody>
+</mujoco>
