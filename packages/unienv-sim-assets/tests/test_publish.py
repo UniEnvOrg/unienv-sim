@@ -834,7 +834,6 @@ generated = {{tool = "fixture", version = "1", params = {{}}}}
 
 def test_g12_reports_native_composition_check_differences_under_g7(project, monkeypatch):
     from unienv_sim.assets import Asset
-    from unienv_sim.assets.asset import ConsistencyReport
     from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _publication_evidence
 
     p = project
@@ -857,9 +856,9 @@ strict = false
         if backends and (tree / "composition.json").is_file():
             asset = Asset.load(tree)
             audit = Audit("mujoco", asset.ir, ParityTolerances())
-            native = ConsistencyReport("composition", False, ("flange differs from graft",))
-            handle = SimpleNamespace(consistency=native, selected_part_ir=lambda: asset.ir)
-            _publication_evidence(audit, handle, {}, 0, assembled=True)
+            native = {"status": "failed", "differences": ["flange differs from graft"], "native_differences": []}
+            handle = SimpleNamespace(selected_part_ir=lambda: asset.ir)
+            _publication_evidence(audit, handle, {"realization": native}, 0, assembled=True)
             audit.evidence["part_selections"] = payload["reports"][0]["evidence"]["part_selections"]
             payload["reports"][0] = audit.result()
             write(output, payload)
@@ -1403,3 +1402,86 @@ def test_supervisor_cannot_supply_a_launcher_or_accept_rows_after_a_stop(project
     result, = p.verify(supervisor=parity.SupervisedRunner(cells, observe=lambda backend, pid: True))
     assert stopped == [12345] and not result["ok"]
     assert "stopped its child" in result["gates"]["G7"]["detail"] and "g7_run" not in result
+
+
+@pytest.mark.parametrize("scenario", ["strict", "no_declaration", "wrong_lock", "wrong_worker", "changed_collision", "bad_response"])
+def test_g7_strict_supplied_usd_requires_locked_worker_proof(project, monkeypatch, scenario):
+    pytest.importorskip("pxr")
+    import json
+    from hashlib import sha256
+
+    from pxr import Usd, UsdGeom
+    from unienv_sim.assets import Asset
+    from unienv_sim.assets.composition import Composition
+
+    p = project
+    arm, robot = "robots/parts/arms/test", "robots/assembled/test"
+    key = "ovphysx:physics"
+    part = p.author(id=arm, kind="arm", name="model.urdf", xml=_box_urdf(.04), extra='''[interface]
+role = "arm"
+frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
+''')
+    (part / 'manifest.json').write_text(json.dumps({"sources": {"*": "model.urdf"}, "interface": {
+        "role": "arm", "frames": {"flange": {"link": "base"}}}}))
+    asset = Asset.compose(Composition("arm", {"arm": Asset.load(part)}, ()), name="test")
+    usd = asset.export("usd", p.base / "supplied", role="physics").path
+    if scenario == "changed_collision":
+        stage = Usd.Stage.Open(str(usd))
+        shape = next(UsdGeom.Cube(prim) for prim in stage.Traverse() if prim.IsA(UsdGeom.Cube))
+        shape.GetSizeAttr().Set(shape.GetSizeAttr().Get() * 2)
+        stage.GetRootLayer().Save()
+    files = {"asset.usda": sha256(usd.read_bytes()).hexdigest()}
+    digest = "0" * 64 if scenario == "wrong_lock" else files["asset.usda"]
+    declaration = '' if scenario == "no_declaration" else f'''
+[variants."{key}".realization]
+tool = "fixture"
+version = "1"
+recipe = "strict USD transport"
+author = "UniEnv"
+license = "MIT"
+files = {{ "asset.usda" = "{digest}" }}
+'''
+    authored = p.author(id=robot, kind="assembled", name="asset.usda", xml=usd.read_text(),
+                        sources=f'"{key}" = "asset.usda"', extra=f'''[composition]
+root = "arm"
+parts = {{ arm = "{arm}@0.1.0" }}
+mounts = []
+''' + declaration)
+    # The supplied file is the only physics USD; all recipe part pins are intact.
+    assert (authored / usd.name).read_bytes() == usd.read_bytes()
+    p.stage(arm, robot)
+
+    def runner(tree, output, *, backends=(), host_env=()):
+        payload = p.run(tree, output, backends=backends, host_env=host_env)
+        if backends and (tree / "composition.json").is_file():
+            row = next(r for r in payload['reports'] if r['backend'] == 'ovphysx')
+            evidence = row['evidence']
+            evidence['asset_selection'] = {key: {'source_key': key, 'native': True}}
+            evidence['part_selections'][0]['source_key'] = None
+            worker_files = {"asset.usda": "1" * 64} if scenario == "wrong_worker" else files
+            evidence['realization'] = {'status': 'passed', 'differences': [], 'native_differences': [],
+                                       'supplied': {'source_key': key, 'files': worker_files}}
+            row['checks'] = {'native_build': {'passed': 1}, 'actuator_response': {'passed': 1}}
+            row['status'] = 'incomplete'
+            row['items'] = [{'check': 'kinematics', 'status': 'unavailable', 'cause': 'coverage',
+                             'detail': 'backend does not expose loaded link poses'}]
+            if scenario == 'bad_response':
+                row.update(status='failed', items=[{'check': 'actuator_response', 'status': 'failed', 'cause': 'unexplained'}])
+            write(output, payload)
+        return payload
+
+    monkeypatch.setattr(parity, 'run', runner)
+    report = next(row for row in p.verify() if row['id'] == robot)
+    assert report['gates']['G7']['status'] == ('passed' if scenario == 'strict' else 'failed'), report['gates']
+    row = report['parity']['ovphysx']
+    if scenario == 'strict':
+        assert row['admissible'] and row['status'] == 'incomplete'
+        assert row['evidence']['realization_provenance']['files'] == files
+    else:
+        assert {
+            'no_declaration': 'without variant provenance',
+            'wrong_lock': 'do not match the supplied USD closure',
+            'wrong_worker': 'lacks matching native proof',
+            'changed_collision': 'changes canonical collider geometry',
+            'bad_response': 'failed (unexplained) is not admissible',
+        }[scenario] in report['gates']['G7']['detail']

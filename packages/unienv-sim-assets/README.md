@@ -266,8 +266,17 @@ sources. `evidence.part_variants` lists the actual part paths, exact refs,
 selected variant keys, provenance, and affected graft links. An
 assembly can report a geometry-only approximation without a top-level variant
 if every deviation is explained by those measured part variants.
-Composition rows show the adapter's native realization check and differences,
-or explicitly say why none was reported. Published evidence is privacy-checked;
+An explicit, strict supplied assembly Physics USD can use
+`[variants."<backend>:physics".realization]` instead of a collision variant.
+Declare `tool`, `version`, `recipe`, `author`, `license`, and `files` (the
+source and its local dependency SHA-256s, relative to the source directory).
+The gate checks the locked licensed closure and compares its collider geometry,
+contact parameters, and pair eligibility against the canonical Physics USD
+export. The worker must report a passing native realization check for those
+same files; an unrelated failure, including an actuator mismatch, still
+blocks that row. An admitted PhysX readback gap remains `incomplete`, not a
+pass. Composition rows show the native check and differences, or why none was
+reported. Published evidence is privacy-checked;
 raw verification reports are local, not additional files in the version.
 
 The version-relative **`renders/`** directory is reserved for A8's renderer

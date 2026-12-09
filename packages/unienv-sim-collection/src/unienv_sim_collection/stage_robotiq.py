@@ -10,7 +10,7 @@ from xml.etree import ElementTree as ET
 
 from unienv_sim import Asset, Pose
 from unienv_sim.assets import Frame
-from unienv_sim.assets._resources import resource_files
+from unienv_sim.assets._resources import native_source_hashes, resource_files
 from unienv_sim.assets.composition import Composition, CompositionMismatch, Mount
 from unienv_sim.assets.manifest import read_manifest
 
@@ -268,6 +268,10 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     directory.mkdir(parents=True)
     usd = _isaac_usd(Asset.compose(recipe, name=name), directory)
     sources = {f"{backend}:physics": usd for backend in ("isaaclab", "isaaclab-newton", "ovphysx")}
+    realization = {"tool": "unienv_sim_collection.stage_robotiq._isaac_usd", "version": "3",
+                   "recipe": "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; "
+                             "retain both out-of-tree point closures and the canonical scalar spring attributes.",
+                   "author": "UniEnv", "license": APACHE, "files": native_source_hashes(directory / usd)}
     _json(directory / "composition.json", {"root": recipe.root, "parts": {
         "body": f"local://{FR3}@{VERSION}", "eef_arm": f"local://{ROBOTIQ}@{VERSION}",
     }, "mounts": [asdict(mount)], "frames": [asdict(frame)]})
@@ -283,6 +287,7 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
                                                        "contact_options": CONTACT_OPTIONS,
                                                        "notices": ["LICENSE-FR3", "LICENSE-Robotiq"],
                                                        "passive_springs": f"{VENDOR}/{SOURCE}@{REV}#default.spring_link"},
+                                       "variants": {key: {"realization": realization} for key in sources},
                                        "parity": parity[ASSEMBLY]})
     _json(directory / "manifest.json", {"name": name, "composition": "composition.json", "licenses": licenses,
                                         "hashes": _hashes(directory, licenses), "sources": sources})

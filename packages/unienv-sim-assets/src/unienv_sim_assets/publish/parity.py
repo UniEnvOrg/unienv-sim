@@ -194,6 +194,33 @@ def _give_up(value):
                     for attempt in attempts))
 
 
+def _realization_finding(asset, source, declaration):
+    from unienv_sim.assets._resources import native_source_hashes
+    from unienv_sim.assets.asset import _read
+    from unienv_sim.assets.composition import eligible_pairs
+    from unienv_sim.assets.convert import get_exporter
+    from unienv_sim.assets.export_cache import export_cached
+
+    root = asset.manifest.path.parent
+    expected = native_source_hashes(source)
+    if expected != declaration["files"] or any(
+            not (file := (source.parent / name).resolve()).is_relative_to(root.resolve())
+            or asset.manifest.licenses.get(file.relative_to(root.resolve()).as_posix()) != declaration["license"]
+            for name in expected):
+        raise ValueError("declared realization files or licenses do not match the supplied USD closure")
+    canonical = export_cached(asset.ir, get_exporter("usd"), "physics", False)
+    if any(entry.feature.startswith("collision") and entry.category != "exact" for entry in canonical.loss.entries):
+        raise ValueError("cannot certify collision equivalence: canonical USD export changes collision data")
+    a, b = (_read(path, cached=True).ir for path in (canonical.path, source))
+    left = {(link.name, g.name): g for link in a.links for g in link.collisions}
+    right = {(link.name, g.name): g for link in b.links for g in link.collisions}
+    if (left.keys() != right.keys() or eligible_pairs(a) != eligible_pairs(b)
+            or any(not _geometry_equal(a, b, geom, right[key]) or geom.contact != right[key].contact
+                   for key, geom in left.items())):
+        raise ValueError("supplied USD changes canonical collider geometry, contact parameters, or pair eligibility")
+    return {"realization": declaration, "files": expected, "changed": False, "links": [], "geometry_only": False}
+
+
 def _variant_findings(declarations, asset, locked):
     from unienv_sim.assets._resources import replace_ir
     from unienv_sim.assets.asset import _read
@@ -227,6 +254,12 @@ def _variant_findings(declarations, asset, locked):
         source = asset.manifest.sources[key]
         if not hasattr(source, "is_file"):
             errors.append(f"Variant {key!r} must name one physics source file")
+            continue
+        if "realization" in provenance:
+            try:
+                findings[key] = _realization_finding(asset, source, provenance["realization"])
+            except (ValueError, OSError) as exc:
+                errors.append(f"Realization {key!r}: {exc}")
             continue
         ir = _read(source, cached=True).ir
         a, b = asset.ir, ir
@@ -366,6 +399,9 @@ def _part_variants(selections, resolve_part):
                 errors.append(f"Selected part {'/'.join(path)} source {key!r} differs from canonical without variant provenance")
             continue
         variant = findings[key]
+        if "realization" in variant:
+            errors.append(f"Selected nested realization {'/'.join(path)} lacks independent native proof")
+            continue
         changed |= variant["changed"] or selection["different"]
         links = sorted(outer for outer, inner in selection["links"].items() if inner in variant["links"])
         used.append({"part": list(path), "ref": ref, "variant": key, "provenance": declarations[key], "links": links})
@@ -469,8 +505,19 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
                 invalid_evidence = True
             if used:
                 evidence["part_variants"] = used
-        if key in variants:
-            variant = variants[key]
+        variant = variants.get(key, {})
+        realization_route = "realization" in variant
+        if realization_route:
+            checked = (realization.get("status") == "passed" and realization.get("differences") == []
+                       and realization.get("native_differences") == []
+                       and realization.get("supplied") == {"source_key": key, "files": variant["files"]}
+                       and physics.get("native") is True and physics.get("source_key") == key)
+            if checked and not measured.get("different") and not part_changed:
+                evidence["realization_provenance"] = variant["realization"]
+            else:
+                errors.append(f"{backend}: strict supplied USD realization lacks matching native proof for {key!r}")
+                invalid_evidence = True
+        elif key in variants:
             evidence["variant_differences"] = variant["differences"]
             if witnessed and canonical_check["status"] == "failed" and variant["geometry_only"] and (
                     (status in {"failed", "passed_with_approximation"} and _geometry_only_items(items)) or status == "passed"):
@@ -510,8 +557,7 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
         elif invalid_evidence:
             status, admissible = "incomplete", False
         elif (cause in (None, "coverage") and _observation_gap(backend, raw, items, report.get("checks", {}))
-              and not (key in variants and (measured.get("different") or variants[key]["changed"]))
-              and not part_changed and not measured.get("different")):
+              and not variant.get("changed") and not part_changed and not measured.get("different")):
             # Keep coverage incomplete; this row does not count as a pass and
             # cannot certify a changed physical representation.
             status, cause, admissible = "incomplete", "coverage", True
@@ -519,12 +565,14 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
             admissible = ((status != "passed_with_approximation" or bool(evidence))
                           and (not items or status == "passed_with_approximation" and witnessed and _geometry_only_items(items)
                                and cause != "asset_defect" and "asset_defect" not in causes))
-            if admissible and key in variants:
-                exercised.add(key)
         elif raw in {"failed", "refused", "gave_up", "unexplained"} and (raw == "gave_up" or authored.get("status") == "gave_up"):
             status, admissible = "gave_up", _give_up(give_up)
         else:
             admissible, cause = _nonpass(status, cause, items, evidence, report, authored)
+        if admissible and key in variants and (status in PASS or realization_route and status == "incomplete"):
+            # Verified PhysX observation gaps do not prevent proving that an
+            # equivalent realization was exercised. They still are not passes.
+            exercised.add(key)
         reason_recorded = _described(reason) or any(_described(item.get("detail")) for item in items)
         if physics_class == "nonrigid" and (raw in {"not_run", "unexplained"} or
                 status in {"failed", "refused", "incomplete"} and (cause == "unexplained" or "unexplained" in causes
