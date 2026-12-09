@@ -10,7 +10,7 @@ from unienv_sim.state.kinematics import rotate
 from ..state import Leaf
 from . import Task, TaskSignals
 from ._fixtures import bounds
-from .predicates import at_rest, dist
+from .predicates import at_rest, dist, upright
 
 BRUSH_XY = (.46, .10)
 BRUSH_YAW = pi / 2 + radians(37.5)
@@ -34,8 +34,8 @@ class SweepTrashTask(Task):
     gated NC collection refs for Tianji-derived props; none are bundled.
     Pan-local +X is into the mouth, +Z rises from its floor. The legacy
     open-box interior test follows the current pan pose, not its spawn pose.
-    The port additionally requires each piece's world speed to be below
-    0.02 m/s and angular speed below 0.10 rad/s.
+    The port also requires the pan to be upright (+Z within 15°) and each
+    piece's world speed below 0.02 m/s and angular speed below 0.10 rad/s.
     """
 
     def __init__(self, world, table, *, brush, dustpan, paper, randomize_layout=True,
@@ -126,7 +126,7 @@ class SweepTrashTask(Task):
         inside = (x > .015) & (x < PAN_DEPTH) & (xp.abs(y) < PAN_HALF_WIDTH) & (z > 0.) & (z < PAN_HEIGHT)
         twist = xp.stack(tuple(state[f'{key}/twist'] for key in self.paper), axis=1)
         settled = at_rest(xp, twist, .02, .10)
-        success = xp.all(inside & settled, axis=-1)
+        success = upright(xp, quat, radians(15)) & xp.all(inside & settled, axis=-1)
         if self._dense:
             centre = pan[:, :3] + rotate(quat, xp.asarray((PAN_DEPTH / 2., 0., 0.), device=self.device, dtype=pan.dtype), xp)
             reward = xp.mean(xp.exp(-8. * dist(xp, poses[..., :3], centre[:, None])), axis=-1)

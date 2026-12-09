@@ -475,7 +475,7 @@ in world space; the handle supplies the tabletop height. Use the regular
   target; success is tip proximity within 18 mm, not insertion.
 - `SweepTrashTask(world, support, brush=..., dustpan=..., paper=[...])` adds
   caller-supplied props. It succeeds when every paper piece is inside the
-  moving pan and at rest. Seeded layout jitter is enabled by default.
+  upright pan and at rest. Seeded layout jitter is enabled by default.
 
 Use the local staged YCB packages for the first two tasks (default URIs are
 `local://objects/ycb/hammer@0.1.0` and `local://objects/ycb/power_drill@0.1.0`).

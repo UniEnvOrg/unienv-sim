@@ -151,6 +151,20 @@ def test_sweep_trash(collection_backend):
             _step(env, [True, False])
             np.testing.assert_array_equal(host(task.get_info()['paper_in_pan']), np.ones((2, 2), dtype=bool))
             np.testing.assert_array_equal(host(task.get_info()['paper_at_rest']), [[True, True], [True, False]])
+            env.reset()
+            # Same containing pan-local coordinates and zero velocities,
+            # but the second pan now faces down. Neither geometry nor the
+            # hold alone should authorize success for that row.
+            pan_pose[1, 3:] = (0., 1., 0., 0.)
+            updates = {task.dustpan: {f.ROOT_POSE: pan_pose}}
+            for key, x, y in zip(task.paper, (.06, .12), (-.025, .025)):
+                paper_pose = compose_pose(pan_pose, _rows((x, y, .012)))
+                updates[key] = {f.ROOT_POSE: paper_pose, f.ROOT_TWIST: np.zeros((2, 6))}
+            world.write_state(updates)
+            _step(env, [False, False], reward=[1., 0.])
+            _step(env, [True, False])
+            for label in ('paper_in_pan', 'paper_at_rest'):
+                np.testing.assert_array_equal(host(task.get_info()[label]), np.ones((2, 2), dtype=bool))
             # Reset only row zero; layout and task draws for row one stay put.
             states = _layout(world, entities)
             params = {key: host(value).copy() for key, value in task.parameters.items()}

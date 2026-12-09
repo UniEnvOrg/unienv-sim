@@ -23,9 +23,10 @@ class HammerOnShelfTask(ToolTask):
 
     The task's XY coordinates are in the world/robot-base frame; ``table``
     supplies the support height. ``hammer`` can point at a local staged YCB
-    package. Success uses the legacy AABB centre and bottom tolerances, and
-    additionally requires upright (+Z within 15°) and rest (<0.02 m/s and
-    <0.10 rad/s), as specified by the port design.
+    package. Success uses the legacy AABB centre and bottom tolerances, but
+    computes bounds from collision hulls rather than the legacy textured
+    scan. The port also requires upright (+Z within 15°) and rest
+    (<0.02 m/s and <0.10 rad/s).
     """
 
     def __init__(self, world, table, hammer='local://objects/ycb/hammer@0.1.0', *, robot=None, side=None,
