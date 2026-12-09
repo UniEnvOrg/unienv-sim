@@ -217,8 +217,6 @@ def _frame(value):
             _string(value[key], f"frame.{key}")
     if ("palm" in value) != ("thumb" in value) or ("palm" in value and value["palm"] == value["thumb"]):
         raise ValueError("frame.palm and frame.thumb must specify two distinct links or frames")
-    if "palm" in value and "pads" in value:
-        raise ValueError("Frame opening uses either palm/thumb links or a pair of gripper pads, not both")
     if "side" in value and value["side"] not in ("left", "right"):
         raise ValueError("frame.side must be 'left' or 'right'")
     if "mirror" in value:
