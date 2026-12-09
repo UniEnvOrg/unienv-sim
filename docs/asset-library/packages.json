@@ -20,12 +20,20 @@
    "render_epoch": 1,
    "renderer": "OVRTX",
    "route": "isaaclab-newton.ovrtx"
+  },
+  {
+   "key": "frame",
+   "label": "Frame",
+   "render_epoch": 1,
+   "renderer": "G13 frame sheet",
+   "route": "g13.frame"
   }
  ],
  "packages": [
   {
    "annotations": [],
    "attribution": "Original UniEnv synthetic drawer fixture. Uses analytic shapes and no meshes or materials from RoboCasa or other external collections.",
+   "digest": "361886a1d30a5d2611a854030e79f458b3fdc8df8b7abc1e110632459d7b254c",
    "id": "fixtures/drawer",
    "kind": "fixture",
    "license_complete": true,
@@ -51,30 +59,37 @@
     "Apache-2.0"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "361886a1d30a5d2611a854030e79f458b3fdc8df8b7abc1e110632459d7b254c",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/fixtures/drawer/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/fixtures/drawer/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/fixtures/drawer/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "361886a1d30a5d2611a854030e79f458b3fdc8df8b7abc1e110632459d7b254c",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/fixtures/drawer/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/fixtures/drawer/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/fixtures/drawer/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/fixtures/drawer/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "361886a1d30a5d2611a854030e79f458b3fdc8df8b7abc1e110632459d7b254c",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/fixtures/drawer/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/fixtures/drawer/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/fixtures/drawer/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/fixtures/drawer/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "361886a1d30a5d2611a854030e79f458b3fdc8df8b7abc1e110632459d7b254c",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/fixtures/drawer/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/fixtures/drawer/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
    "parity": {},
-   "published": false,
+   "published": true,
+   "render_key": "361886a1d30a5d2611a854030e79f458b3fdc8df8b7abc1e110632459d7b254c",
    "snippet": {
-    "local": "local://fixtures/drawer@0.1.0",
+    "local": null,
     "ref": "fixtures/drawer@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -95,6 +110,7 @@
     "non-skid feet help keep stand in place"
    ],
    "attribution": "Sources: <https://amazon-berkeley-objects.s3.amazonaws.com/index.html>.",
+   "digest": "d5132adf9bbb00108c48436072aac26fd6c4c8fe25ace86e2afccbb56e230a98",
    "id": "objects/abo/b00x4sccfg",
    "kind": "object",
    "license_complete": true,
@@ -108,28 +124,35 @@
     "CC-BY-NC-4.0"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "d5132adf9bbb00108c48436072aac26fd6c4c8fe25ace86e2afccbb56e230a98",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/abo/b00x4sccfg/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
      "motion": null,
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "d5132adf9bbb00108c48436072aac26fd6c4c8fe25ace86e2afccbb56e230a98",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/objects/abo/b00x4sccfg/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/abo/b00x4sccfg/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
      "motion": null,
      "note": "",
      "render_key": "d5132adf9bbb00108c48436072aac26fd6c4c8fe25ace86e2afccbb56e230a98",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/objects/abo/b00x4sccfg/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/abo/b00x4sccfg/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
      "motion": null,
      "note": "",
      "render_key": "d5132adf9bbb00108c48436072aac26fd6c4c8fe25ace86e2afccbb56e230a98",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/objects/abo/b00x4sccfg/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/abo/b00x4sccfg/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": true,
    "parity": {},
    "published": false,
+   "render_key": "d5132adf9bbb00108c48436072aac26fd6c4c8fe25ace86e2afccbb56e230a98",
    "snippet": {
     "local": "local://objects/abo/b00x4sccfg@0.1.0",
     "ref": "objects/abo/b00x4sccfg@^0.1",
@@ -144,9 +167,84 @@
   {
    "annotations": [
     "household item",
+    "2 of jenga classic game"
+   ],
+   "attribution": "Sources: <https://github.com/kevinzakka/mujoco_scanned_objects/tree/6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c/models/2_of_Jenga_Classic_Game>.",
+   "digest": "4cc221ee5b48920aa01debd132b6d47bfd7e6d67e5f612c2040969443b707c2c",
+   "id": "objects/gso/2_of_jenga_classic_game",
+   "kind": "object",
+   "license_complete": true,
+   "license_rows": [
+    {
+     "file": "**",
+     "license": "CC-BY-4.0"
+    },
+    {
+     "file": "*.xml",
+     "license": "MIT"
+    },
+    {
+     "file": "LICENSE",
+     "license": "MIT"
+    },
+    {
+     "file": "material_0.mtl",
+     "license": "Apache-2.0"
+    }
+   ],
+   "licenses": [
+    "Apache-2.0",
+    "CC-BY-4.0",
+    "MIT"
+   ],
+   "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "4cc221ee5b48920aa01debd132b6d47bfd7e6d67e5f612c2040969443b707c2c",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/2_of_jenga_classic_game/0.1.0/frame/still.webp"
+    },
+    "raster-no-pbr": {
+     "motion": null,
+     "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
+     "render_key": "4cc221ee5b48920aa01debd132b6d47bfd7e6d67e5f612c2040969443b707c2c",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/2_of_jenga_classic_game/0.1.0/raster-no-pbr/still.webp"
+    },
+    "raster-pbr": {
+     "motion": null,
+     "note": "",
+     "render_key": "4cc221ee5b48920aa01debd132b6d47bfd7e6d67e5f612c2040969443b707c2c",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/2_of_jenga_classic_game/0.1.0/raster-pbr/still.webp"
+    },
+    "ray-traced-pbr": {
+     "motion": null,
+     "note": "",
+     "render_key": "4cc221ee5b48920aa01debd132b6d47bfd7e6d67e5f612c2040969443b707c2c",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/2_of_jenga_classic_game/0.1.0/ray-traced-pbr/still.webp"
+    }
+   },
+   "nc": false,
+   "parity": {},
+   "published": false,
+   "render_key": "4cc221ee5b48920aa01debd132b6d47bfd7e6d67e5f612c2040969443b707c2c",
+   "snippet": {
+    "local": "local://objects/gso/2_of_jenga_classic_game@0.1.0",
+    "ref": "objects/gso/2_of_jenga_classic_game@^0.1",
+    "repo": "UniEnvOrg/unienv-sim-assets"
+   },
+   "source": null,
+   "subtitle": "household item",
+   "tier": "public",
+   "title": "2 Of Jenga Classic Game",
+   "version": "0.1.0"
+  },
+  {
+   "annotations": [
+    "household item",
     "ace coffee mug, kristen, 16 oz cup"
    ],
    "attribution": "Sources: <https://github.com/kevinzakka/mujoco_scanned_objects/tree/6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c/models/ACE_Coffee_Mug_Kristen_16_oz_cup>.",
+   "digest": "97c736ea34b17192e3968beba9a33057893c1833926017f3fe0c3eba1e4c77b9",
    "id": "objects/gso/ace_coffee_mug_kristen_16_oz_cup",
    "kind": "object",
    "license_complete": true,
@@ -174,28 +272,35 @@
     "MIT"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "97c736ea34b17192e3968beba9a33057893c1833926017f3fe0c3eba1e4c77b9",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/ace_coffee_mug_kristen_16_oz_cup/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
      "motion": null,
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "97c736ea34b17192e3968beba9a33057893c1833926017f3fe0c3eba1e4c77b9",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/objects/gso/ace_coffee_mug_kristen_16_oz_cup/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/ace_coffee_mug_kristen_16_oz_cup/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
      "motion": null,
      "note": "",
      "render_key": "97c736ea34b17192e3968beba9a33057893c1833926017f3fe0c3eba1e4c77b9",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/objects/gso/ace_coffee_mug_kristen_16_oz_cup/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/ace_coffee_mug_kristen_16_oz_cup/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
      "motion": null,
      "note": "",
      "render_key": "97c736ea34b17192e3968beba9a33057893c1833926017f3fe0c3eba1e4c77b9",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/objects/gso/ace_coffee_mug_kristen_16_oz_cup/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/ace_coffee_mug_kristen_16_oz_cup/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
    "parity": {},
    "published": false,
+   "render_key": "97c736ea34b17192e3968beba9a33057893c1833926017f3fe0c3eba1e4c77b9",
    "snippet": {
     "local": "local://objects/gso/ace_coffee_mug_kristen_16_oz_cup@0.1.0",
     "ref": "objects/gso/ace_coffee_mug_kristen_16_oz_cup@^0.1",
@@ -210,6 +315,7 @@
   {
    "annotations": [],
    "attribution": "Google LLC / Google Research, Google Scanned Objects (L. Downs et al., ICRA 2022), https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/ . Geometry, texture and derivative collision meshes are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). MJCF and hull preparation by Kevin Zakka, https://github.com/kevinzakka/mujoco_scanned_objects/tree/6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c , copyright 2022, MIT. UniEnv supplies the missing lightweight MTL to bind the same PNG for OBJ consumers. UniEnv also authors PBR scalar factors in the wrapper. Scan data and physics are unchanged.",
+   "digest": "09e487950838774c5b4f5aa5579b1ec961f7b2181a2d3f9937c5a855a48f7648",
    "id": "objects/gso/geometric_peg_board",
    "kind": "object",
    "license_complete": true,
@@ -376,28 +482,35 @@
     "MIT"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "09e487950838774c5b4f5aa5579b1ec961f7b2181a2d3f9937c5a855a48f7648",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/geometric_peg_board/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
      "motion": null,
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "09e487950838774c5b4f5aa5579b1ec961f7b2181a2d3f9937c5a855a48f7648",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/objects/gso/geometric_peg_board/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/geometric_peg_board/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
      "motion": null,
      "note": "",
      "render_key": "09e487950838774c5b4f5aa5579b1ec961f7b2181a2d3f9937c5a855a48f7648",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/objects/gso/geometric_peg_board/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/geometric_peg_board/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
      "motion": null,
      "note": "",
      "render_key": "09e487950838774c5b4f5aa5579b1ec961f7b2181a2d3f9937c5a855a48f7648",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/objects/gso/geometric_peg_board/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/gso/geometric_peg_board/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
    "parity": {},
    "published": false,
+   "render_key": "09e487950838774c5b4f5aa5579b1ec961f7b2181a2d3f9937c5a855a48f7648",
    "snippet": {
     "local": "local://objects/gso/geometric_peg_board@0.1.0",
     "ref": "objects/gso/geometric_peg_board@^0.1",
@@ -411,7 +524,8 @@
   },
   {
    "annotations": [],
-   "attribution": "Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the model wrapper only to author PBR scalar factors. Scan texture, original geometry, inertia and contact are unchanged.",
+   "attribution": "Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the wrapper to author PBR scalar factors and translate the root datum. Scan texture, mesh geometry, inertia about the COM and contact parameters are unchanged.",
+   "digest": "3e6fc46d034d5531bd48a55bfad208aaf2abc401fe810d4d3b8735547e1c28b3",
    "id": "objects/ycb/cracker_box",
    "kind": "object",
    "license_complete": true,
@@ -457,10 +571,36 @@
     "CC-BY-4.0",
     "MIT"
    ],
-   "media": {},
+   "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "3e6fc46d034d5531bd48a55bfad208aaf2abc401fe810d4d3b8735547e1c28b3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/cracker_box/0.1.0/frame/still.webp"
+    },
+    "raster-no-pbr": {
+     "motion": null,
+     "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
+     "render_key": "3e6fc46d034d5531bd48a55bfad208aaf2abc401fe810d4d3b8735547e1c28b3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/cracker_box/0.1.0/raster-no-pbr/still.webp"
+    },
+    "raster-pbr": {
+     "motion": null,
+     "note": "",
+     "render_key": "3e6fc46d034d5531bd48a55bfad208aaf2abc401fe810d4d3b8735547e1c28b3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/cracker_box/0.1.0/raster-pbr/still.webp"
+    },
+    "ray-traced-pbr": {
+     "motion": null,
+     "note": "",
+     "render_key": "3e6fc46d034d5531bd48a55bfad208aaf2abc401fe810d4d3b8735547e1c28b3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/cracker_box/0.1.0/ray-traced-pbr/still.webp"
+    }
+   },
    "nc": false,
    "parity": {},
    "published": false,
+   "render_key": "3e6fc46d034d5531bd48a55bfad208aaf2abc401fe810d4d3b8735547e1c28b3",
    "snippet": {
     "local": "local://objects/ycb/cracker_box@0.1.0",
     "ref": "objects/ycb/cracker_box@^0.1",
@@ -474,7 +614,8 @@
   },
   {
    "annotations": [],
-   "attribution": "Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the model wrapper only to author PBR scalar factors. Scan texture, original geometry, inertia and contact are unchanged.",
+   "attribution": "Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the wrapper to author PBR scalar factors and translate the root datum. Scan texture, mesh geometry, inertia about the COM and contact parameters are unchanged.",
+   "digest": "3b7ca39c77acff98cc3036bc5972f326835f677c95b0bdda242fe862be0ba0c2",
    "id": "objects/ycb/hammer",
    "kind": "object",
    "license_complete": true,
@@ -532,10 +673,36 @@
     "CC-BY-4.0",
     "MIT"
    ],
-   "media": {},
+   "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "3b7ca39c77acff98cc3036bc5972f326835f677c95b0bdda242fe862be0ba0c2",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/hammer/0.1.0/frame/still.webp"
+    },
+    "raster-no-pbr": {
+     "motion": null,
+     "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
+     "render_key": "3b7ca39c77acff98cc3036bc5972f326835f677c95b0bdda242fe862be0ba0c2",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/hammer/0.1.0/raster-no-pbr/still.webp"
+    },
+    "raster-pbr": {
+     "motion": null,
+     "note": "",
+     "render_key": "3b7ca39c77acff98cc3036bc5972f326835f677c95b0bdda242fe862be0ba0c2",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/hammer/0.1.0/raster-pbr/still.webp"
+    },
+    "ray-traced-pbr": {
+     "motion": null,
+     "note": "",
+     "render_key": "3b7ca39c77acff98cc3036bc5972f326835f677c95b0bdda242fe862be0ba0c2",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/hammer/0.1.0/ray-traced-pbr/still.webp"
+    }
+   },
    "nc": false,
    "parity": {},
    "published": false,
+   "render_key": "3b7ca39c77acff98cc3036bc5972f326835f677c95b0bdda242fe862be0ba0c2",
    "snippet": {
     "local": "local://objects/ycb/hammer@0.1.0",
     "ref": "objects/ycb/hammer@^0.1",
@@ -549,7 +716,8 @@
   },
   {
    "annotations": [],
-   "attribution": "Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the model wrapper only to author PBR scalar factors. Scan texture, original geometry, inertia and contact are unchanged.",
+   "attribution": "Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the wrapper to author PBR scalar factors and translate the root datum. Scan texture, mesh geometry, inertia about the COM and contact parameters are unchanged.",
+   "digest": "600e44d6848be47017b0ac5eca84c8468be20de48bf97d0409b775cf345db119",
    "id": "objects/ycb/power_drill",
    "kind": "object",
    "license_complete": true,
@@ -607,10 +775,36 @@
     "CC-BY-4.0",
     "MIT"
    ],
-   "media": {},
+   "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "600e44d6848be47017b0ac5eca84c8468be20de48bf97d0409b775cf345db119",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/power_drill/0.1.0/frame/still.webp"
+    },
+    "raster-no-pbr": {
+     "motion": null,
+     "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
+     "render_key": "600e44d6848be47017b0ac5eca84c8468be20de48bf97d0409b775cf345db119",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/power_drill/0.1.0/raster-no-pbr/still.webp"
+    },
+    "raster-pbr": {
+     "motion": null,
+     "note": "",
+     "render_key": "600e44d6848be47017b0ac5eca84c8468be20de48bf97d0409b775cf345db119",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/power_drill/0.1.0/raster-pbr/still.webp"
+    },
+    "ray-traced-pbr": {
+     "motion": null,
+     "note": "",
+     "render_key": "600e44d6848be47017b0ac5eca84c8468be20de48bf97d0409b775cf345db119",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/objects/ycb/power_drill/0.1.0/ray-traced-pbr/still.webp"
+    }
+   },
    "nc": false,
    "parity": {},
    "published": false,
+   "render_key": "600e44d6848be47017b0ac5eca84c8468be20de48bf97d0409b775cf345db119",
    "snippet": {
     "local": "local://objects/ycb/power_drill@0.1.0",
     "ref": "objects/ycb/power_drill@^0.1",
@@ -625,6 +819,7 @@
   {
    "annotations": [],
    "attribution": "Composed of the part packages listed in this table.",
+   "digest": "a02ae923fe9858620c0017fbe0291d2e8834d3a7d18d6108b7cfb05f6d80ff85",
    "id": "robots/assembled/fr3__allegro",
    "kind": "assembled",
    "license_complete": true,
@@ -647,23 +842,29 @@
     "BSD-2-Clause"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "31818eb2dcf83ee695a02aba142afccc51f4ba96bb7079636b780dc309d900cd",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__allegro/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__allegro/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__allegro/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "31818eb2dcf83ee695a02aba142afccc51f4ba96bb7079636b780dc309d900cd",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__allegro/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__allegro/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__allegro/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__allegro/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "31818eb2dcf83ee695a02aba142afccc51f4ba96bb7079636b780dc309d900cd",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__allegro/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__allegro/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__allegro/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__allegro/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "31818eb2dcf83ee695a02aba142afccc51f4ba96bb7079636b780dc309d900cd",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__allegro/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__allegro/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
@@ -698,6 +899,7 @@
     }
    },
    "published": false,
+   "render_key": "31818eb2dcf83ee695a02aba142afccc51f4ba96bb7079636b780dc309d900cd",
    "snippet": {
     "local": "local://robots/assembled/fr3__allegro@0.1.0",
     "ref": "robots/assembled/fr3__allegro@^0.1",
@@ -712,6 +914,7 @@
   {
    "annotations": [],
    "attribution": "Composed of the part packages listed in this table.",
+   "digest": "deab73f59554a3727902316cb1d2711177ca28f95fab4f28b8dc077f5422c3ee",
    "id": "robots/assembled/fr3__aloha_gripper",
    "kind": "assembled",
    "license_complete": true,
@@ -734,23 +937,29 @@
     "BSD-3-Clause"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "642f48b30e14f61ca6683f3b40c75cdaaec3886f2d30e9d77e22f4866a31e0f1",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__aloha_gripper/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__aloha_gripper/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__aloha_gripper/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "642f48b30e14f61ca6683f3b40c75cdaaec3886f2d30e9d77e22f4866a31e0f1",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__aloha_gripper/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__aloha_gripper/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__aloha_gripper/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__aloha_gripper/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "642f48b30e14f61ca6683f3b40c75cdaaec3886f2d30e9d77e22f4866a31e0f1",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__aloha_gripper/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__aloha_gripper/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__aloha_gripper/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__aloha_gripper/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "642f48b30e14f61ca6683f3b40c75cdaaec3886f2d30e9d77e22f4866a31e0f1",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__aloha_gripper/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__aloha_gripper/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
@@ -786,6 +995,7 @@
     }
    },
    "published": false,
+   "render_key": "642f48b30e14f61ca6683f3b40c75cdaaec3886f2d30e9d77e22f4866a31e0f1",
    "snippet": {
     "local": "local://robots/assembled/fr3__aloha_gripper@0.1.0",
     "ref": "robots/assembled/fr3__aloha_gripper@^0.1",
@@ -800,6 +1010,7 @@
   {
    "annotations": [],
    "attribution": "Composed of the part packages listed in this table.",
+   "digest": "bee5b75848a15c4593c7ddbaeddca065714218aa26ff5acf82a90eddd6025a97",
    "id": "robots/assembled/fr3__dex3",
    "kind": "assembled",
    "license_complete": true,
@@ -822,23 +1033,29 @@
     "BSD-3-Clause"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "1e507f804d76a98053e4ee446857cb468f7154ad91e288c92f951825d32d347a",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__dex3/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__dex3/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__dex3/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "1e507f804d76a98053e4ee446857cb468f7154ad91e288c92f951825d32d347a",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__dex3/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__dex3/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__dex3/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__dex3/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "1e507f804d76a98053e4ee446857cb468f7154ad91e288c92f951825d32d347a",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__dex3/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__dex3/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__dex3/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__dex3/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "1e507f804d76a98053e4ee446857cb468f7154ad91e288c92f951825d32d347a",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__dex3/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__dex3/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
@@ -873,6 +1090,7 @@
     }
    },
    "published": false,
+   "render_key": "1e507f804d76a98053e4ee446857cb468f7154ad91e288c92f951825d32d347a",
    "snippet": {
     "local": "local://robots/assembled/fr3__dex3@0.1.0",
     "ref": "robots/assembled/fr3__dex3@^0.1",
@@ -886,7 +1104,85 @@
   },
   {
    "annotations": [],
+   "attribution": "UniEnv FR3 × Franka Hand pairing: E1 flange, TCP, and open hand home. Component model licences and attribution are pinned separately.",
+   "digest": "44abd362bcd0e29a243ae3057da2f577a9ed924d9d9a9450983728737bb55112",
+   "id": "robots/assembled/fr3__franka_hand",
+   "kind": "assembled",
+   "license_complete": true,
+   "license_rows": [
+    {
+     "file": "LICENSE",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "composition.json",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "manifest.json",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "package.json",
+     "license": "Apache-2.0"
+    },
+    {
+     "license": "Apache-2.0",
+     "part": "robots/parts/arms/fr3@0.1.0"
+    },
+    {
+     "license": "Apache-2.0",
+     "part": "robots/parts/eefs/franka_hand@0.1.0"
+    }
+   ],
+   "licenses": [
+    "Apache-2.0"
+   ],
+   "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "afc1da72e54bbe07e4f9523360f3dcd7764a6a112c04b1ec05d4108817aaa037",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__franka_hand/0.1.0/frame/still.webp"
+    },
+    "raster-no-pbr": {
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__franka_hand/0.1.0/raster-no-pbr/motion.webm",
+     "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
+     "render_key": "afc1da72e54bbe07e4f9523360f3dcd7764a6a112c04b1ec05d4108817aaa037",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__franka_hand/0.1.0/raster-no-pbr/still.webp"
+    },
+    "raster-pbr": {
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__franka_hand/0.1.0/raster-pbr/motion.webm",
+     "note": "",
+     "render_key": "afc1da72e54bbe07e4f9523360f3dcd7764a6a112c04b1ec05d4108817aaa037",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__franka_hand/0.1.0/raster-pbr/still.webp"
+    },
+    "ray-traced-pbr": {
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__franka_hand/0.1.0/ray-traced-pbr/motion.webm",
+     "note": "",
+     "render_key": "afc1da72e54bbe07e4f9523360f3dcd7764a6a112c04b1ec05d4108817aaa037",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__franka_hand/0.1.0/ray-traced-pbr/still.webp"
+    }
+   },
+   "nc": false,
+   "parity": {},
+   "published": true,
+   "render_key": "afc1da72e54bbe07e4f9523360f3dcd7764a6a112c04b1ec05d4108817aaa037",
+   "snippet": {
+    "local": null,
+    "ref": "robots/assembled/fr3__franka_hand@^0.1",
+    "repo": "UniEnvOrg/unienv-sim-assets"
+   },
+   "source": null,
+   "subtitle": "",
+   "tier": "public",
+   "title": "FR3 × Franka Hand",
+   "version": "0.1.0"
+  },
+  {
+   "annotations": [],
    "attribution": "Composed of the part packages listed in this table.",
+   "digest": "21eec79882260dd736afb1e0ce19e2c07d8210829e6ba3a0dba3958690de8cab",
    "id": "robots/assembled/fr3__leap_v1",
    "kind": "assembled",
    "license_complete": true,
@@ -909,23 +1205,29 @@
     "MIT"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "09b5620b5de03bad54e25a6e6f5b598bce845986e0a2d1d2272932d8d960c363",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__leap_v1/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__leap_v1/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__leap_v1/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "09b5620b5de03bad54e25a6e6f5b598bce845986e0a2d1d2272932d8d960c363",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__leap_v1/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__leap_v1/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__leap_v1/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__leap_v1/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "09b5620b5de03bad54e25a6e6f5b598bce845986e0a2d1d2272932d8d960c363",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__leap_v1/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__leap_v1/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__leap_v1/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__leap_v1/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "09b5620b5de03bad54e25a6e6f5b598bce845986e0a2d1d2272932d8d960c363",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__leap_v1/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__leap_v1/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
@@ -974,6 +1276,7 @@
     }
    },
    "published": false,
+   "render_key": "09b5620b5de03bad54e25a6e6f5b598bce845986e0a2d1d2272932d8d960c363",
    "snippet": {
     "local": "local://robots/assembled/fr3__leap_v1@0.1.0",
     "ref": "robots/assembled/fr3__leap_v1@^0.1",
@@ -987,13 +1290,30 @@
   },
   {
    "annotations": [],
-   "attribution": "Composed of the part packages listed in this table.",
+   "attribution": "UniEnv FR3 × Wuji Hand 2.2 right pairing: the audited legacy wrist pose and right palm TCP on the Menagerie FR3 flange. Component model licences and attribution are pinned separately.",
+   "digest": "fd1a6f6557456a6c9c4601ad762f1f343521c3b8c39f22aa27704b6244b5a7be",
    "id": "robots/assembled/fr3__wuji2",
    "kind": "assembled",
    "license_complete": true,
    "license_rows": [
     {
-     "file": "**",
+     "file": "LICENSE",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "NOTICE",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "composition.json",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "manifest.json",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "package.json",
      "license": "Apache-2.0"
     },
     {
@@ -1010,58 +1330,35 @@
     "MIT"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "8d1daa6b7b60e89f98dce581454107fede5ef224919733cb0d1a7cb2605fe16d",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__wuji2/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__wuji2/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__wuji2/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
-     "render_key": "fbab0799fade39a29b3bf3339a0e9a610a22d3614c8646845d427cdd62530637",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__wuji2/0.1.0/raster-no-pbr/still.webp"
+     "render_key": "8d1daa6b7b60e89f98dce581454107fede5ef224919733cb0d1a7cb2605fe16d",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__wuji2/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__wuji2/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__wuji2/0.1.0/raster-pbr/motion.webm",
      "note": "",
-     "render_key": "fbab0799fade39a29b3bf3339a0e9a610a22d3614c8646845d427cdd62530637",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__wuji2/0.1.0/raster-pbr/still.webp"
+     "render_key": "8d1daa6b7b60e89f98dce581454107fede5ef224919733cb0d1a7cb2605fe16d",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__wuji2/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__wuji2/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__wuji2/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
-     "render_key": "fbab0799fade39a29b3bf3339a0e9a610a22d3614c8646845d427cdd62530637",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/assembled/fr3__wuji2/0.1.0/ray-traced-pbr/still.webp"
+     "render_key": "8d1daa6b7b60e89f98dce581454107fede5ef224919733cb0d1a7cb2605fe16d",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/fr3__wuji2/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
-   "parity": {
-    "genesis": {
-     "status": "passed_with_documented_gaps",
-     "variant": "*"
-    },
-    "isaaclab": {
-     "status": "passed_with_documented_gaps",
-     "variant": "*"
-    },
-    "isaaclab-newton": {
-     "status": "passed_with_documented_gaps",
-     "variant": "*"
-    },
-    "mjwarp": {
-     "status": "passed_with_documented_gaps",
-     "variant": "*"
-    },
-    "mjx": {
-     "cause": "resource_budget",
-     "status": "gave_up",
-     "variant": "*"
-    },
-    "mujoco": {
-     "status": "passed_with_documented_gaps",
-     "variant": "*"
-    },
-    "ovphysx": {
-     "status": "passed_with_documented_gaps",
-     "variant": "*"
-    }
-   },
+   "parity": {},
    "published": false,
+   "render_key": "8d1daa6b7b60e89f98dce581454107fede5ef224919733cb0d1a7cb2605fe16d",
    "snippet": {
     "local": "local://robots/assembled/fr3__wuji2@0.1.0",
     "ref": "robots/assembled/fr3__wuji2@^0.1",
@@ -1075,7 +1372,89 @@
   },
   {
    "annotations": [],
+   "attribution": "UniEnv E4 pairing of licensed Tianji Marvin CCS 696 parts on their common base mount (stand separate): preserved shoulder poses, bilateral flanges, controller home and joint gains. The recipe itself contains no model meshes.",
+   "digest": "297e6532e88ee4a1500e8ff516f452a47c66293284ba433064c5103fb9c4d518",
+   "id": "robots/assembled/marvin_dual",
+   "kind": "assembled",
+   "license_complete": true,
+   "license_rows": [
+    {
+     "file": "LICENSE",
+     "license": "LicenseRef-Tianji-Marvin"
+    },
+    {
+     "file": "composition.json",
+     "license": "LicenseRef-Tianji-Marvin"
+    },
+    {
+     "file": "manifest.json",
+     "license": "LicenseRef-Tianji-Marvin"
+    },
+    {
+     "file": "package.json",
+     "license": "LicenseRef-Tianji-Marvin"
+    },
+    {
+     "license": "LicenseRef-Tianji-Marvin",
+     "part": "robots/parts/mounts/marvin_base@0.1.0"
+    },
+    {
+     "license": "LicenseRef-Tianji-Marvin",
+     "part": "robots/parts/arms/marvin_left@0.1.0"
+    },
+    {
+     "license": "LicenseRef-Tianji-Marvin",
+     "part": "robots/parts/arms/marvin_right@0.1.0"
+    }
+   ],
+   "licenses": [
+    "LicenseRef-Tianji-Marvin"
+   ],
+   "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "33faabc5b2cc84a1c38d50dcf8694ce52aaec1a41b4e1ef364a1c96f9cb34b3a",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/marvin_dual/0.1.0/frame/still.webp"
+    },
+    "raster-no-pbr": {
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/marvin_dual/0.1.0/raster-no-pbr/motion.webm",
+     "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
+     "render_key": "33faabc5b2cc84a1c38d50dcf8694ce52aaec1a41b4e1ef364a1c96f9cb34b3a",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/marvin_dual/0.1.0/raster-no-pbr/still.webp"
+    },
+    "raster-pbr": {
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/marvin_dual/0.1.0/raster-pbr/motion.webm",
+     "note": "",
+     "render_key": "33faabc5b2cc84a1c38d50dcf8694ce52aaec1a41b4e1ef364a1c96f9cb34b3a",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/marvin_dual/0.1.0/raster-pbr/still.webp"
+    },
+    "ray-traced-pbr": {
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/marvin_dual/0.1.0/ray-traced-pbr/motion.webm",
+     "note": "",
+     "render_key": "33faabc5b2cc84a1c38d50dcf8694ce52aaec1a41b4e1ef364a1c96f9cb34b3a",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/assembled/marvin_dual/0.1.0/ray-traced-pbr/still.webp"
+    }
+   },
+   "nc": true,
+   "parity": {},
+   "published": false,
+   "render_key": "33faabc5b2cc84a1c38d50dcf8694ce52aaec1a41b4e1ef364a1c96f9cb34b3a",
+   "snippet": {
+    "local": "local://robots/assembled/marvin_dual@0.1.0",
+    "ref": "robots/assembled/marvin_dual@^0.1",
+    "repo": "UniEnvOrg/unienv-sim-assets-nc"
+   },
+   "source": null,
+   "subtitle": "",
+   "tier": "nc",
+   "title": "Marvin Dual",
+   "version": "0.1.0"
+  },
+  {
+   "annotations": [],
    "attribution": "Franka FR3, upstream MuJoCo Menagerie at https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/franka_fr3 (Apache-2.0). UniEnv keeps upstream geometry, inertia, drives and home qpos. The derived MJCF uses package-relative mesh paths and lets core restore the identical drive targets from qpos. Dangling MTL lines were removed from the affected OBJs; MJCF materials are unchanged.",
+   "digest": "c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
    "id": "robots/parts/arms/fr3",
    "kind": "arm",
    "license_complete": true,
@@ -1245,30 +1624,37 @@
     "Apache-2.0"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/fr3/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/fr3/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/fr3/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/fr3/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/fr3/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/fr3/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/fr3/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/fr3/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/fr3/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/fr3/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/fr3/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/fr3/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/fr3/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
    "parity": {},
-   "published": false,
+   "published": true,
+   "render_key": "c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
    "snippet": {
-    "local": "local://robots/parts/arms/fr3@0.1.0",
+    "local": null,
     "ref": "robots/parts/arms/fr3@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -1280,7 +1666,8 @@
   },
   {
    "annotations": [],
-   "attribution": "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms.",
+   "attribution": "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. The home keyframe uses the legacy Genesis runtime controller joint values.",
+   "digest": "ada239514be697a8b3ae9de1ba02d17e99adb094580f280b2cc8848cc6217dd3",
    "id": "robots/parts/arms/marvin_left",
    "kind": "arm",
    "license_complete": true,
@@ -1334,28 +1721,35 @@
     "LicenseRef-Tianji-Marvin"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "ada239514be697a8b3ae9de1ba02d17e99adb094580f280b2cc8848cc6217dd3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_left/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_left/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_left/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
-     "render_key": "add18dd82e151b888df56b04fba81bd4af88b0e3c6606f556882c9ce26e4c77d",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_left/0.1.0/raster-no-pbr/still.webp"
+     "render_key": "ada239514be697a8b3ae9de1ba02d17e99adb094580f280b2cc8848cc6217dd3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_left/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_left/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_left/0.1.0/raster-pbr/motion.webm",
      "note": "",
-     "render_key": "add18dd82e151b888df56b04fba81bd4af88b0e3c6606f556882c9ce26e4c77d",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_left/0.1.0/raster-pbr/still.webp"
+     "render_key": "ada239514be697a8b3ae9de1ba02d17e99adb094580f280b2cc8848cc6217dd3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_left/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_left/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_left/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
-     "render_key": "add18dd82e151b888df56b04fba81bd4af88b0e3c6606f556882c9ce26e4c77d",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_left/0.1.0/ray-traced-pbr/still.webp"
+     "render_key": "ada239514be697a8b3ae9de1ba02d17e99adb094580f280b2cc8848cc6217dd3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_left/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": true,
    "parity": {},
    "published": false,
+   "render_key": "ada239514be697a8b3ae9de1ba02d17e99adb094580f280b2cc8848cc6217dd3",
    "snippet": {
     "local": "local://robots/parts/arms/marvin_left@0.1.0",
     "ref": "robots/parts/arms/marvin_left@^0.1",
@@ -1369,7 +1763,8 @@
   },
   {
    "annotations": [],
-   "attribution": "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms.",
+   "attribution": "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. The home keyframe uses the legacy Genesis runtime controller joint values.",
+   "digest": "cba54a8cbd000e422ad75aacef70544c65bcaa334ce817e4dc0fe8c00ebfc13d",
    "id": "robots/parts/arms/marvin_right",
    "kind": "arm",
    "license_complete": true,
@@ -1427,28 +1822,35 @@
     "LicenseRef-Tianji-Marvin"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "cba54a8cbd000e422ad75aacef70544c65bcaa334ce817e4dc0fe8c00ebfc13d",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_right/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_right/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_right/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
-     "render_key": "bddac18e1ecb669691676d49a971f41432c4c26477bc967e3b34b8c48bbb7d3c",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_right/0.1.0/raster-no-pbr/still.webp"
+     "render_key": "cba54a8cbd000e422ad75aacef70544c65bcaa334ce817e4dc0fe8c00ebfc13d",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_right/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_right/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_right/0.1.0/raster-pbr/motion.webm",
      "note": "",
-     "render_key": "bddac18e1ecb669691676d49a971f41432c4c26477bc967e3b34b8c48bbb7d3c",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_right/0.1.0/raster-pbr/still.webp"
+     "render_key": "cba54a8cbd000e422ad75aacef70544c65bcaa334ce817e4dc0fe8c00ebfc13d",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_right/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_right/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_right/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
-     "render_key": "bddac18e1ecb669691676d49a971f41432c4c26477bc967e3b34b8c48bbb7d3c",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/arms/marvin_right/0.1.0/ray-traced-pbr/still.webp"
+     "render_key": "cba54a8cbd000e422ad75aacef70544c65bcaa334ce817e4dc0fe8c00ebfc13d",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/arms/marvin_right/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": true,
    "parity": {},
    "published": false,
+   "render_key": "cba54a8cbd000e422ad75aacef70544c65bcaa334ce817e4dc0fe8c00ebfc13d",
    "snippet": {
     "local": "local://robots/parts/arms/marvin_right@0.1.0",
     "ref": "robots/parts/arms/marvin_right@^0.1",
@@ -1463,6 +1865,7 @@
   {
    "annotations": [],
    "attribution": "Sources: <https://github.com/google-deepmind/mujoco_menagerie>.",
+   "digest": "d6544145d92c69e1fc040382e9efb43649cb50fde0142e5925c6d904b072ad1c",
    "id": "robots/parts/eefs/allegro",
    "kind": "eef",
    "license_complete": true,
@@ -1533,23 +1936,29 @@
     "BSD-2-Clause"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "d6544145d92c69e1fc040382e9efb43649cb50fde0142e5925c6d904b072ad1c",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/allegro/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/allegro/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/allegro/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "d6544145d92c69e1fc040382e9efb43649cb50fde0142e5925c6d904b072ad1c",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/allegro/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/allegro/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/allegro/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/allegro/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "d6544145d92c69e1fc040382e9efb43649cb50fde0142e5925c6d904b072ad1c",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/allegro/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/allegro/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/allegro/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/allegro/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "d6544145d92c69e1fc040382e9efb43649cb50fde0142e5925c6d904b072ad1c",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/allegro/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/allegro/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
@@ -1584,6 +1993,7 @@
     }
    },
    "published": false,
+   "render_key": "d6544145d92c69e1fc040382e9efb43649cb50fde0142e5925c6d904b072ad1c",
    "snippet": {
     "local": "local://robots/parts/eefs/allegro@0.1.0",
     "ref": "robots/parts/eefs/allegro@^0.1",
@@ -1601,6 +2011,7 @@
   {
    "annotations": [],
    "attribution": "Sources: <https://github.com/google-deepmind/mujoco_menagerie>.",
+   "digest": "78b13f1ec7b36a639b3b39dd9dcf265dff888ebec78d46ee77413fcef82b7629",
    "id": "robots/parts/eefs/aloha_gripper",
    "kind": "eef",
    "license_complete": true,
@@ -1667,23 +2078,29 @@
     "BSD-3-Clause"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "78b13f1ec7b36a639b3b39dd9dcf265dff888ebec78d46ee77413fcef82b7629",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/aloha_gripper/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/aloha_gripper/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/aloha_gripper/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "78b13f1ec7b36a639b3b39dd9dcf265dff888ebec78d46ee77413fcef82b7629",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/aloha_gripper/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/aloha_gripper/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/aloha_gripper/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/aloha_gripper/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "78b13f1ec7b36a639b3b39dd9dcf265dff888ebec78d46ee77413fcef82b7629",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/aloha_gripper/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/aloha_gripper/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/aloha_gripper/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/aloha_gripper/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "78b13f1ec7b36a639b3b39dd9dcf265dff888ebec78d46ee77413fcef82b7629",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/aloha_gripper/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/aloha_gripper/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
@@ -1719,6 +2136,7 @@
     }
    },
    "published": false,
+   "render_key": "78b13f1ec7b36a639b3b39dd9dcf265dff888ebec78d46ee77413fcef82b7629",
    "snippet": {
     "local": "local://robots/parts/eefs/aloha_gripper@0.1.0",
     "ref": "robots/parts/eefs/aloha_gripper@^0.1",
@@ -1733,6 +2151,7 @@
   {
    "annotations": [],
    "attribution": "Sources: <https://github.com/unitreerobotics/unitree_ros>.",
+   "digest": "20598b7e90341d495b41eaf976ed8a2ede79546bdc962b9ad70309f76d745cc6",
    "id": "robots/parts/eefs/dex3",
    "kind": "eef",
    "license_complete": true,
@@ -1795,23 +2214,29 @@
     "BSD-3-Clause"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "20598b7e90341d495b41eaf976ed8a2ede79546bdc962b9ad70309f76d745cc6",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/dex3/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/dex3/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/dex3/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "20598b7e90341d495b41eaf976ed8a2ede79546bdc962b9ad70309f76d745cc6",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/dex3/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/dex3/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/dex3/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/dex3/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "20598b7e90341d495b41eaf976ed8a2ede79546bdc962b9ad70309f76d745cc6",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/dex3/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/dex3/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/dex3/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/dex3/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "20598b7e90341d495b41eaf976ed8a2ede79546bdc962b9ad70309f76d745cc6",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/dex3/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/dex3/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
@@ -1846,6 +2271,7 @@
     }
    },
    "published": false,
+   "render_key": "20598b7e90341d495b41eaf976ed8a2ede79546bdc962b9ad70309f76d745cc6",
    "snippet": {
     "local": "local://robots/parts/eefs/dex3@0.1.0",
     "ref": "robots/parts/eefs/dex3@^0.1",
@@ -1860,6 +2286,7 @@
   {
    "annotations": [],
    "attribution": "Franka Hand from MuJoCo Menagerie at https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/franka_emika_panda (Apache-2.0). UniEnv normalizes the mounting orientation and paths, retains the finger equality, and authors E1 dual position drives and open home. The authored MTL only closes OBJ dependencies not supplied by upstream.",
+   "digest": "4f88480f13ad98924a2b3d041c1d33157a24777c390e47cb2fe659a7a2dc07df",
    "id": "robots/parts/eefs/franka_hand",
    "kind": "eef",
    "license_complete": true,
@@ -1921,30 +2348,37 @@
     "Apache-2.0"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "4f88480f13ad98924a2b3d041c1d33157a24777c390e47cb2fe659a7a2dc07df",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/franka_hand/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/franka_hand/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/franka_hand/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "4f88480f13ad98924a2b3d041c1d33157a24777c390e47cb2fe659a7a2dc07df",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/franka_hand/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/franka_hand/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/franka_hand/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/franka_hand/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "4f88480f13ad98924a2b3d041c1d33157a24777c390e47cb2fe659a7a2dc07df",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/franka_hand/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/franka_hand/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/franka_hand/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/franka_hand/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "4f88480f13ad98924a2b3d041c1d33157a24777c390e47cb2fe659a7a2dc07df",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/franka_hand/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/franka_hand/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
    "parity": {},
-   "published": false,
+   "published": true,
+   "render_key": "4f88480f13ad98924a2b3d041c1d33157a24777c390e47cb2fe659a7a2dc07df",
    "snippet": {
-    "local": "local://robots/parts/eefs/franka_hand@0.1.0",
+    "local": null,
     "ref": "robots/parts/eefs/franka_hand@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -1957,6 +2391,7 @@
   {
    "annotations": [],
    "attribution": "Sources: <https://github.com/google-deepmind/mujoco_menagerie>.",
+   "digest": "c0ca005c47dbb2b1d01ec963c7a22a85c416fad24ebeb4b6968e3403daf6e4d8",
    "id": "robots/parts/eefs/leap_v1",
    "kind": "eef",
    "license_complete": true,
@@ -2027,23 +2462,29 @@
     "MIT"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "no [frame] declared yet: measured axes only",
+     "render_key": "c0ca005c47dbb2b1d01ec963c7a22a85c416fad24ebeb4b6968e3403daf6e4d8",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/leap_v1/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/leap_v1/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/leap_v1/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
      "render_key": "c0ca005c47dbb2b1d01ec963c7a22a85c416fad24ebeb4b6968e3403daf6e4d8",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/leap_v1/0.1.0/raster-no-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/leap_v1/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/leap_v1/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/leap_v1/0.1.0/raster-pbr/motion.webm",
      "note": "",
      "render_key": "c0ca005c47dbb2b1d01ec963c7a22a85c416fad24ebeb4b6968e3403daf6e4d8",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/leap_v1/0.1.0/raster-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/leap_v1/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/leap_v1/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/leap_v1/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
      "render_key": "c0ca005c47dbb2b1d01ec963c7a22a85c416fad24ebeb4b6968e3403daf6e4d8",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/leap_v1/0.1.0/ray-traced-pbr/still.webp"
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/leap_v1/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
@@ -2086,6 +2527,7 @@
     }
    },
    "published": false,
+   "render_key": "c0ca005c47dbb2b1d01ec963c7a22a85c416fad24ebeb4b6968e3403daf6e4d8",
    "snippet": {
     "local": "local://robots/parts/eefs/leap_v1@0.1.0",
     "ref": "robots/parts/eefs/leap_v1@^0.1",
@@ -2099,21 +2541,22 @@
   },
   {
    "annotations": [],
-   "attribution": "Sources: <https://github.com/wuji-technology/wuji-description>.",
+   "attribution": "Wuji Technology, Wuji Hand 2.2 left side, MIT, from https://github.com/wuji-technology/wuji-description/tree/4feaeb69bac8e06325b090abfbb3d784a5a9194a/hand2/hand2_2/body. UniEnv normalizes wrist and palm frames, mesh paths and names, authors the legacy controller gains and PBR estimates; the included Apache notice covers UniEnv contributions. The vendor mount has its original 69 g inertia and active collision.",
+   "digest": "f15f73d435eca01a7b1206f0feceb0e88a507b5c8945dae65d9aeb264eb857f0",
    "id": "robots/parts/eefs/wuji2_left",
    "kind": "eef",
    "license_complete": true,
    "license_rows": [
     {
-     "file": "LICENSE-UniEnv",
-     "license": "Apache-2.0"
-    },
-    {
-     "file": "LICENSE-Wuji",
+     "file": "LICENSE",
      "license": "MIT"
     },
     {
      "file": "NOTICE",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "manifest.json",
      "license": "Apache-2.0"
     },
     {
@@ -2225,6 +2668,14 @@
      "license": "MIT"
     },
     {
+     "file": "package.json",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "unienv/LICENSE",
+     "license": "Apache-2.0"
+    },
+    {
      "file": "wuji2_left.xml",
      "license": "MIT"
     }
@@ -2234,66 +2685,41 @@
     "MIT"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "f15f73d435eca01a7b1206f0feceb0e88a507b5c8945dae65d9aeb264eb857f0",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_left/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_left/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_left/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
-     "render_key": "67b684b9e66d329a74a0f0e1c18fe478c687141118994d789ef9fb1ef9d85c27",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_left/0.1.0/raster-no-pbr/still.webp"
+     "render_key": "f15f73d435eca01a7b1206f0feceb0e88a507b5c8945dae65d9aeb264eb857f0",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_left/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_left/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_left/0.1.0/raster-pbr/motion.webm",
      "note": "",
-     "render_key": "67b684b9e66d329a74a0f0e1c18fe478c687141118994d789ef9fb1ef9d85c27",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_left/0.1.0/raster-pbr/still.webp"
+     "render_key": "f15f73d435eca01a7b1206f0feceb0e88a507b5c8945dae65d9aeb264eb857f0",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_left/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_left/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_left/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
-     "render_key": "67b684b9e66d329a74a0f0e1c18fe478c687141118994d789ef9fb1ef9d85c27",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_left/0.1.0/ray-traced-pbr/still.webp"
+     "render_key": "f15f73d435eca01a7b1206f0feceb0e88a507b5c8945dae65d9aeb264eb857f0",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_left/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
-   "parity": {
-    "genesis": {
-     "status": "passed",
-     "variant": "*"
-    },
-    "isaaclab": {
-     "status": "passed_with_documented_gaps",
-     "variant": "*"
-    },
-    "isaaclab-newton": {
-     "status": "passed",
-     "variant": "*"
-    },
-    "mjwarp": {
-     "status": "passed",
-     "variant": "*"
-    },
-    "mjx": {
-     "status": "passed",
-     "variant": "*"
-    },
-    "mujoco": {
-     "status": "passed",
-     "variant": "*"
-    },
-    "ovphysx": {
-     "status": "passed_with_documented_gaps",
-     "variant": "*"
-    }
-   },
+   "parity": {},
    "published": false,
+   "render_key": "f15f73d435eca01a7b1206f0feceb0e88a507b5c8945dae65d9aeb264eb857f0",
    "snippet": {
     "local": "local://robots/parts/eefs/wuji2_left@0.1.0",
     "ref": "robots/parts/eefs/wuji2_left@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
-   "source": {
-    "rev": "4feaeb69",
-    "url": "https://github.com/wuji-technology/wuji-description"
-   },
+   "source": null,
    "subtitle": "",
    "tier": "public",
    "title": "WUJI2 Left",
@@ -2301,21 +2727,22 @@
   },
   {
    "annotations": [],
-   "attribution": "Sources: <https://github.com/wuji-technology/wuji-description>.",
+   "attribution": "Wuji Technology, Wuji Hand 2.2 right side, MIT, from https://github.com/wuji-technology/wuji-description/tree/4feaeb69bac8e06325b090abfbb3d784a5a9194a/hand2/hand2_2/body. UniEnv normalizes wrist and palm frames, mesh paths and names, authors the legacy controller gains and PBR estimates; the included Apache notice covers UniEnv contributions. The vendor mount has its original 69 g inertia and active collision.",
+   "digest": "7a03e1e15b2f9f9ab8c658f2b77a2124dc0265fa3cfe055c2a330f017e5c0d7a",
    "id": "robots/parts/eefs/wuji2_right",
    "kind": "eef",
    "license_complete": true,
    "license_rows": [
     {
-     "file": "LICENSE-UniEnv",
-     "license": "Apache-2.0"
-    },
-    {
-     "file": "LICENSE-Wuji",
+     "file": "LICENSE",
      "license": "MIT"
     },
     {
      "file": "NOTICE",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "manifest.json",
      "license": "Apache-2.0"
     },
     {
@@ -2427,6 +2854,14 @@
      "license": "MIT"
     },
     {
+     "file": "package.json",
+     "license": "Apache-2.0"
+    },
+    {
+     "file": "unienv/LICENSE",
+     "license": "Apache-2.0"
+    },
+    {
      "file": "wuji2_right.xml",
      "license": "MIT"
     }
@@ -2436,66 +2871,41 @@
     "MIT"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "7a03e1e15b2f9f9ab8c658f2b77a2124dc0265fa3cfe055c2a330f017e5c0d7a",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_right/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_right/0.1.0/raster-no-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_right/0.1.0/raster-no-pbr/motion.webm",
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
-     "render_key": "04e8218552f87b96ae76d19a2ffd32deff6737617eaaf128297a5d3ed2c1f3a0",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_right/0.1.0/raster-no-pbr/still.webp"
+     "render_key": "7a03e1e15b2f9f9ab8c658f2b77a2124dc0265fa3cfe055c2a330f017e5c0d7a",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_right/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_right/0.1.0/raster-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_right/0.1.0/raster-pbr/motion.webm",
      "note": "",
-     "render_key": "04e8218552f87b96ae76d19a2ffd32deff6737617eaaf128297a5d3ed2c1f3a0",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_right/0.1.0/raster-pbr/still.webp"
+     "render_key": "7a03e1e15b2f9f9ab8c658f2b77a2124dc0265fa3cfe055c2a330f017e5c0d7a",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_right/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
-     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_right/0.1.0/ray-traced-pbr/motion.webm",
+     "motion": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_right/0.1.0/ray-traced-pbr/motion.webm",
      "note": "",
-     "render_key": "04e8218552f87b96ae76d19a2ffd32deff6737617eaaf128297a5d3ed2c1f3a0",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/eefs/wuji2_right/0.1.0/ray-traced-pbr/still.webp"
+     "render_key": "7a03e1e15b2f9f9ab8c658f2b77a2124dc0265fa3cfe055c2a330f017e5c0d7a",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/eefs/wuji2_right/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": false,
-   "parity": {
-    "genesis": {
-     "status": "passed",
-     "variant": "*"
-    },
-    "isaaclab": {
-     "status": "passed_with_documented_gaps",
-     "variant": "*"
-    },
-    "isaaclab-newton": {
-     "status": "passed",
-     "variant": "*"
-    },
-    "mjwarp": {
-     "status": "passed",
-     "variant": "*"
-    },
-    "mjx": {
-     "status": "passed",
-     "variant": "*"
-    },
-    "mujoco": {
-     "status": "passed",
-     "variant": "*"
-    },
-    "ovphysx": {
-     "status": "passed_with_documented_gaps",
-     "variant": "*"
-    }
-   },
+   "parity": {},
    "published": false,
+   "render_key": "7a03e1e15b2f9f9ab8c658f2b77a2124dc0265fa3cfe055c2a330f017e5c0d7a",
    "snippet": {
     "local": "local://robots/parts/eefs/wuji2_right@0.1.0",
     "ref": "robots/parts/eefs/wuji2_right@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
-   "source": {
-    "rev": "4feaeb69",
-    "url": "https://github.com/wuji-technology/wuji-description"
-   },
+   "source": null,
    "subtitle": "",
    "tier": "public",
    "title": "WUJI2 Right",
@@ -2504,6 +2914,7 @@
   {
    "annotations": [],
    "attribution": "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. Genesis uses explicitly authored convex collision hulls; visual meshes and inertia are unchanged.",
+   "digest": "ad1293c87abed80ed6571be9622421c372860578261173d818f7d0c0c7e368f3",
    "id": "robots/parts/mounts/marvin_base",
    "kind": "mount",
    "license_complete": true,
@@ -2549,28 +2960,35 @@
     "LicenseRef-Tianji-Marvin"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "ad1293c87abed80ed6571be9622421c372860578261173d818f7d0c0c7e368f3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/mounts/marvin_base/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
      "motion": null,
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
-     "render_key": "fce7fbd8dfafcadd9f3076f3442ea43edea4f49ad5e4ad65138cf8e9bccca0d6",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/mounts/marvin_base/0.1.0/raster-no-pbr/still.webp"
+     "render_key": "ad1293c87abed80ed6571be9622421c372860578261173d818f7d0c0c7e368f3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/mounts/marvin_base/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
      "motion": null,
      "note": "",
-     "render_key": "fce7fbd8dfafcadd9f3076f3442ea43edea4f49ad5e4ad65138cf8e9bccca0d6",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/mounts/marvin_base/0.1.0/raster-pbr/still.webp"
+     "render_key": "ad1293c87abed80ed6571be9622421c372860578261173d818f7d0c0c7e368f3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/mounts/marvin_base/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
      "motion": null,
      "note": "",
-     "render_key": "fce7fbd8dfafcadd9f3076f3442ea43edea4f49ad5e4ad65138cf8e9bccca0d6",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/mounts/marvin_base/0.1.0/ray-traced-pbr/still.webp"
+     "render_key": "ad1293c87abed80ed6571be9622421c372860578261173d818f7d0c0c7e368f3",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/mounts/marvin_base/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": true,
    "parity": {},
    "published": false,
+   "render_key": "ad1293c87abed80ed6571be9622421c372860578261173d818f7d0c0c7e368f3",
    "snippet": {
     "local": "local://robots/parts/mounts/marvin_base@0.1.0",
     "ref": "robots/parts/mounts/marvin_base@^0.1",
@@ -2585,6 +3003,7 @@
   {
    "annotations": [],
    "attribution": "Illustrative Tianji stand by the UniEnv project, produced procedurally (including textures) in the legacy collection. Ships only in the gated non-commercial Marvin pilot. SOURCE.txt records the generation method and coordinate system.",
+   "digest": "6cc9f15815213b647982e27f570a7933b2f0911cafcddbbfa0a1df50f37673d4",
    "id": "robots/parts/mounts/tianji_stand",
    "kind": "mount",
    "license_complete": true,
@@ -2702,28 +3121,35 @@
     "LicenseRef-Tianji-Marvin"
    ],
    "media": {
+    "frame": {
+     "motion": null,
+     "note": "",
+     "render_key": "6cc9f15815213b647982e27f570a7933b2f0911cafcddbbfa0a1df50f37673d4",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/mounts/tianji_stand/0.1.0/frame/still.webp"
+    },
     "raster-no-pbr": {
      "motion": null,
      "note": "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials",
-     "render_key": "aede90aa9948fe4a57a297d5fbe83244028ce1f38f653edc44f47eebb497d481",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/mounts/tianji_stand/0.1.0/raster-no-pbr/still.webp"
+     "render_key": "6cc9f15815213b647982e27f570a7933b2f0911cafcddbbfa0a1df50f37673d4",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/mounts/tianji_stand/0.1.0/raster-no-pbr/still.webp"
     },
     "raster-pbr": {
      "motion": null,
      "note": "",
-     "render_key": "aede90aa9948fe4a57a297d5fbe83244028ce1f38f653edc44f47eebb497d481",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/mounts/tianji_stand/0.1.0/raster-pbr/still.webp"
+     "render_key": "6cc9f15815213b647982e27f570a7933b2f0911cafcddbbfa0a1df50f37673d4",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/mounts/tianji_stand/0.1.0/raster-pbr/still.webp"
     },
     "ray-traced-pbr": {
      "motion": null,
      "note": "",
-     "render_key": "aede90aa9948fe4a57a297d5fbe83244028ce1f38f653edc44f47eebb497d481",
-     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e5494594451aafa196c2f5982ee242e7ddaf9640/renders/robots/parts/mounts/tianji_stand/0.1.0/ray-traced-pbr/still.webp"
+     "render_key": "6cc9f15815213b647982e27f570a7933b2f0911cafcddbbfa0a1df50f37673d4",
+     "still": "https://huggingface.co/datasets/UniEnvOrg/unienv-sim-asset-renders/resolve/e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21/renders/robots/parts/mounts/tianji_stand/0.1.0/ray-traced-pbr/still.webp"
     }
    },
    "nc": true,
    "parity": {},
    "published": false,
+   "render_key": "6cc9f15815213b647982e27f570a7933b2f0911cafcddbbfa0a1df50f37673d4",
    "snippet": {
     "local": "local://robots/parts/mounts/tianji_stand@0.1.0",
     "ref": "robots/parts/mounts/tianji_stand@^0.1",
@@ -2737,7 +3163,7 @@
   }
  ],
  "renders": {
-  "commit": "e5494594451aafa196c2f5982ee242e7ddaf9640",
+  "commit": "e9314ee1fa2146dedd2ec89cdff8ea152e1d4e21",
   "repo": "UniEnvOrg/unienv-sim-asset-renders"
  },
  "schema": 1

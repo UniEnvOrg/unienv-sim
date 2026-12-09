@@ -44,11 +44,14 @@ TIER_TEXT = {"public": ("Public", "Redistributable for any use"),
              "nc": ("Non-commercial", "At least one file or part is licensed for non-commercial use only")}
 INTRO = ("Every asset package in three rendering classes: a classic rasterizer without PBR (MuJoCo GL), a PBR "
          "rasterizer (MuJoCo Filament) and a PBR ray tracer (OVRTX), with its licences and its per-backend loaded "
-         "parity. Robots play a short kinematic showcase when in view.")
+         "parity. Robots play a short kinematic showcase when in view. The Frame tab draws the package's declared "
+         "coordinate frame (G13) on its home pose: up, front and origin, and for end effectors the mount frame, "
+         "approach and opening axes and palm and thumb landmarks.")
 EMPTY = ("No asset package has been exported to the docs yet. Run "
          "`python scripts/render_asset_previews.py --export-docs` after rendering.")
-FOOTER = ("Renders are made once per package content hash, renderer and renderer `render_epoch`, and never "
-          "regenerated; the docs carry the latest version's renders, exported by `scripts/render_asset_previews.py`.")
+FOOTER = ("Renders are keyed by the exact package digest, renderer and renderer `render_epoch`; once a version is "
+          "published its renders never change, though a missing rendering class may be added. The docs carry the latest version's renders, exported by "
+          "`scripts/render_asset_previews.py`.")
 GOOD = {"passed", "pass"}
 QUALIFIED = {"passed_with_approximation", "passed_with_documented_gaps", "approximated"}
 PLACEHOLDER = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 17H7V3h14m0-2H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 '
@@ -155,7 +158,8 @@ def _media(card, classes, slug):
                     f'<span class="av-tab-name">{escape(klass["renderer"])}</span></button>')
         if entry:
             body = (f'<img src="{escape(entry["still"])}" loading="lazy" decoding="async" width="{RESOLUTION[0]}" '
-                    f'height="{RESOLUTION[1]}" alt="{escape(card["title"])} rendered with {escape(klass["renderer"])}">')
+                    f'height="{RESOLUTION[1]}" alt="{escape(card["title"])} '
+                    f'{"frame sheet" if klass["key"] == "frame" else "rendered with " + escape(klass["renderer"])}">')
             if _media_ref(entry.get("motion")):
                 body += (f'<video muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" '
                          f'data-src="{escape(entry["motion"])}" data-poster="{escape(entry["still"])}"></video>'
