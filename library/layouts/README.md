@@ -10,9 +10,10 @@ package attribution. Both passed the G13 preflight.
 
 A layout ships only `layout.json`, generated `manifest.json` and `package.json`,
 and root-level licence or notice files listed in `attribution.notices`. Notices
-are inert UTF-8 text (at most 64 KiB per file) and may use Markdown. The room
-builder reads only `layout.json` from the resolved layout; it loads geometry
-and physics only from the referenced shell and fixture packages. Additional
+are inert UTF-8 text (at most 64 KiB per file) and may use Markdown, but their
+first non-whitespace character cannot be `<`. The room builder reads only
+`layout.json` from the resolved layout; it loads geometry and physics only
+from the referenced shell and fixture packages. Additional
 payloads and external files are not allowed. Layout metadata has a closed
 schema, and local resolution takes the staged `tree`, not the authoring directory
 or staging envelope. The JSON `version` is the recipe schema (`1`), separate

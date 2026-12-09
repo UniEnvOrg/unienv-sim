@@ -5,7 +5,6 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path, PurePosixPath
-import re
 import shutil
 import stat
 import warnings
@@ -263,6 +262,16 @@ def record_yank(path, yanked):
             pending.write_text(json.dumps({**metadata[1], "yanked": yanked}), encoding="utf-8")
             pending.replace(path / SIDECAR)
 
+
+def _check_layout_revision(value):
+    # Git ref format (allowing single-component names and commit hashes). Do
+    # not impose a character allowlist that excludes legal Hub tags like +mirror.
+    if (not isinstance(value, str) or value == '@' or value.endswith('.') or '..' in value or '@{' in value
+            or any(not part or part.startswith('.') or part.endswith('.lock') for part in value.split('/'))
+            or any(ord(c) < 32 or ord(c) == 127 or c in ' ~^:?*[\\' for c in value)):
+        raise ValueError('Invalid layout release revision')
+
+
 def _check_layout_cache(path, stamp, stored, actual):
     """Cache bookkeeping is not part of a layout's released inventory."""
     if stamp.keys() != {'digest', 'files'}:
@@ -272,9 +281,7 @@ def _check_layout_cache(path, stamp, stored, actual):
             not isinstance(stats, list) or len(stats) != 2 or any(type(x) is not int for x in stats)
             or stats[0] != actual[name][0] for name, stats in files.items()):
         raise ValueError('Invalid layout .complete file records')
-    if (stored.keys() not in ({'release', 'sidecar'}, {'release', 'sidecar', 'yanked'})
-            or type(stored.get('yanked', False)) is not bool
-            or not isinstance(stored['release'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_./-]{0,127}', stored['release'])):
+    if stored.keys() not in ({'release', 'sidecar'}, {'release', 'sidecar', 'yanked'}) or type(stored.get('yanked', False)) is not bool:
         raise ValueError('Invalid layout .sidecar.json schema')
     if (path / '.last-use').exists() and (path / '.last-use').stat().st_size != 0:
         raise ValueError('Layout .last-use must be empty')
@@ -282,6 +289,12 @@ def _check_layout_cache(path, stamp, stored, actual):
 
 def materialize(path, *, digest, sidecar, inventory, fetch=None, validate, strict=False, layout=False):
     """Publish one version under the same entry lock used by cache eviction."""
+    if layout:
+        try:
+            # Apply the same policy before installing or using an existing entry.
+            _check_layout_revision(sidecar.get('release'))
+        except ValueError as exc:
+            raise IntegrityError(str(exc)) from exc
     with lock(entry_lock(path)):
         _recover(path)
         if path.exists() or path.is_symlink():

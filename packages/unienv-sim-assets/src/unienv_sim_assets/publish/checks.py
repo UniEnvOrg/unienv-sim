@@ -209,7 +209,8 @@ def privacy(tree, paths, *, external=()):
     for name in paths:
         path = tree / name
         suffix = path.suffix.lower().lstrip(".")
-        legal = is_notice_filename(path.name)
+        legal = (is_notice_filename(path.name)
+                 or path.stem.upper() in {"LICENSE", "LICENCE", "COPYING", "NOTICE", "ATTRIBUTION"})
         # Preserve locked upstream USD shader closures. Never pack authored MDL
         # or execute it; inspect these files as text, just like USDA.
         locked_mdl = suffix == "mdl" and name in external

@@ -51,6 +51,8 @@ def check_layout_payload(files, attribution, *, external=(), metadata=(), root=N
                 raise ValueError(f'Layout notice {name!r} must be plain UTF-8 text') from exc
             if not text.strip() or any((ord(c) < 32 and c not in '\t\n\r') or 127 <= ord(c) <= 159 for c in text):
                 raise ValueError(f'Layout notice {name!r} must be nonempty text without control characters')
+            if text.lstrip().startswith('<'):
+                raise ValueError(f'Layout notice {name!r} must not begin with markup (<)')
 
 
 def check_layout_documents(metadata, manifest, *, id, version, files, hashes=None):

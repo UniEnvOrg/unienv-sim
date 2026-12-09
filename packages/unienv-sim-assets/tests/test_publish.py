@@ -1669,7 +1669,7 @@ def Cube "Box" {
 
 def test_layout_pins_and_resolves_parts_without_running_g7(project, monkeypatch):
     import huggingface_hub
-    from unienv_sim_assets import resolve
+    from unienv_sim_assets import IntegrityError, resolve
     from unienv_sim_assets.layout import read_layout
 
     p = project
@@ -1699,6 +1699,8 @@ def test_layout_pins_and_resolves_parts_without_running_g7(project, monkeypatch)
 
     monkeypatch.setattr(parity, 'run', run)
     hub = FakeHub(p.base / 'hf')
+    tag = 'release/2026-12-08+mirror'
+    monkeypatch.setattr(release, '_release', lambda *_: tag)
     monkeypatch.setattr(huggingface_hub, 'HfApi', lambda: hub)
     monkeypatch.setattr(huggingface_hub, 'hf_hub_download', hub.download)
     monkeypatch.setenv('UNIENV_SIM_CACHE', str(p.base / 'cache'))
@@ -1710,12 +1712,26 @@ def test_layout_pins_and_resolves_parts_without_running_g7(project, monkeypatch)
         release.publish(envelope, catalog=Catalog('public'), create_repo=True, approve=lambda _: True)
     release.publish(p.out, catalog=Catalog('public'), create_repo=True, approve=lambda _: True)
     pkg = resolve(f'hf://{REPOS["public"]}/{room}@0.1.0', strict=True)
-    assert read_layout(pkg.path / 'layout.json', pinned=True) == locked
+    assert pkg.release == tag and read_layout(pkg.path / 'layout.json', pinned=True) == locked
+    assert resolve(pkg.ref, offline=True, strict=True) == pkg
     assert all(resolve(ref, offline=True, strict=True).id in {shell, fixture} for ref in locked.parts.values())
     local = p.base / 'local'
     shutil.copytree(envelope / 'tree', local / room)
     monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', str(local))
     assert resolve(f'local://{room}@0.1.0', offline=True, strict=True).digest == pkg.digest
+
+    # A revision rejected in an existing cache must not install fresh either.
+    repo = REPOS['public']
+    bad_tag = '<mujoco model="embedded"/>'
+    hub.refs[repo, bad_tag] = hub.refs[repo, tag]
+    path = hub.root / repo / hub.head[repo] / 'index.json'
+    index = store.read_json(path)
+    index['packages'][room]['0.1.0']['release'] = bad_tag
+    write(path, index)
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(p.base / 'fresh-cache'))
+    with pytest.raises(IntegrityError, match='Invalid layout release revision'):
+        resolve(pkg.ref, strict=True)
+    assert not (store.repo_store(repo) / room / '0.1.0').exists()
 
 
 @pytest.mark.parametrize('invalid, detail', [
@@ -1789,7 +1805,8 @@ _LAYOUT_RECIPE = '{"version": 1, "shell": {"ref": "scenes/test@0.1.0"}, "fixture
 @pytest.mark.parametrize('name, notice, extra, detail', [
     ('extra.xml', '', '', 'only layout.json'),
     ('extra.xml', 'notices = ["extra.xml"]', '', 'plain root-level license or notice files'),
-    ('NOTICE.txt', 'notices = ["NOTICE.txt"]', '', 'without control characters'),
+    ('NOTICE.txt', 'notices = ["NOTICE.txt"]', '', 'must not begin with markup'),
+    ('NOTICE.md', 'notices = ["NOTICE.md"]', '', 'without control characters'),
     ('LICENSE-MIT', 'notices = ["LICENSE-MIT"]', '', 'exceeds 64 KiB'),
     (None, '', external_spec(), 'cannot contain external payloads'),
 ])
@@ -1799,7 +1816,8 @@ def test_layout_stage_rejects_physics_payload(project, name, notice, extra, deta
     author = p.author(id='layouts/test', kind='layout', name='layout.json', xml=_LAYOUT_RECIPE,
                       attribution=notice, extra=extra, file_extra=f'"{name}" = "repo:{name}"' if name else '')
     if name:
-        (author / name).write_text({'NOTICE.txt': 'broken\x00notice', 'LICENSE-MIT': 'a' * 65537}.get(name, XML))
+        contents = {'NOTICE.txt': '\ufeff \n' + XML, 'NOTICE.md': 'broken\x00notice', 'LICENSE-MIT': 'a' * 65537}
+        (author / name).write_text(contents.get(name, XML))
     with pytest.raises(ValueError, match=detail):
         p.stage('layouts/test', 'scenes/test')
 
@@ -1828,7 +1846,7 @@ def test_verify_and_resolve_refuse_preexisting_layout_with_invalid_payload(proje
     manifest = store.read_json(tree / 'manifest.json')
     meta = store.read_json(tree / 'package.json')
     if name in ('extra.xml', 'NOTICE.txt'):
-        (tree / name).write_text('broken\x00notice' if name == 'NOTICE.txt' else XML)
+        (tree / name).write_text('\ufeff \n' + XML if name == 'NOTICE.txt' else XML)
         manifest['hashes'][name] = record(tree / name)['sha256']
         manifest['licenses'][name] = meta['licenses'][name] = 'MIT'
     elif name == 'package.json':
@@ -1852,7 +1870,7 @@ def test_verify_and_resolve_refuse_preexisting_layout_with_invalid_payload(proje
                                            'external': {}, 'parts': sidecar['parts']})
     gate, detail = {
         'extra.xml': ('G11', 'only layout.json'),
-        'NOTICE.txt': ('G1', 'without control characters'),
+        'NOTICE.txt': ('G1', 'must not begin with markup'),
         'package.json': ('G1', 'layout package.json:.*unknown fields'),
         'raw package.json': ('G1', 'Expecting value'),
         'manifest.json': ('G1', 'layout manifest.json:.*unknown fields'),
@@ -1897,6 +1915,7 @@ def test_verify_and_resolve_refuse_preexisting_layout_with_invalid_payload(proje
     (store.SIDECAR, 'Invalid layout .sidecar.json schema'),
     ('.last-use', 'Layout .last-use must be empty'),
     ('embedded sidecar', 'layout sidecar:.*unknown fields'),
+    ('invalid release', 'Invalid layout release revision'),
 ])
 def test_layout_cache_rejects_payload_in_bookkeeping(project, monkeypatch, name, detail):
     from unienv_sim_assets import IntegrityError, resolve
@@ -1920,9 +1939,12 @@ def test_layout_cache_rejects_payload_in_bookkeeping(project, monkeypatch, name,
     if name == '.last-use':
         (root / name).write_text(XML)
     else:
-        path = root / (store.SIDECAR if name == 'embedded sidecar' else name)
+        path = root / (store.SIDECAR if name in ('embedded sidecar', 'invalid release') else name)
         record = store.read_json(path)
-        (record['sidecar'] if name == 'embedded sidecar' else record)['surprise'] = XML
+        if name == 'invalid release':
+            record['release'] = '<mujoco model="embedded"/>'
+        else:
+            (record['sidecar'] if name == 'embedded sidecar' else record)['surprise'] = XML
         write(path, record)
     with pytest.raises(IntegrityError, match=detail):
         resolve(str(layout_ref), offline=True, strict=True)
@@ -1933,3 +1955,12 @@ def test_layout_cache_rejects_payload_in_bookkeeping(project, monkeypatch, name,
     monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', str(local))
     with pytest.raises(IntegrityError, match='only layout.json'):
         resolve(f'local://{room}@0.1.0', offline=True, strict=True)
+
+
+@pytest.mark.parametrize('name', ['LICENSE.rst', 'NOTICE.rst'])
+def test_non_layout_legal_basename_accepts_rst(project, name):
+    author = project.author(file_extra=f'"{name}" = "repo:{name}"', attribution=f'notices = ["{name}"]')
+    (author / name).write_text('Copyright 2026 UniEnv contributors. Licensed under MIT.\n')
+    project.stage()
+    report, = project.verify()
+    assert report['ok'], report['gates']
