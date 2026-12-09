@@ -81,7 +81,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "21"  # explicit scene bases and portable inertia policy
+    version = "22"  # report collision exactness of actuator-only import losses
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -716,9 +716,9 @@ class _Reader:
                 or m.actuator_biastype[i] not in (int(mj.mjtBias.mjBIAS_NONE), int(mj.mjtBias.mjBIAS_AFFINE))):
                 message = f"actuator {name!r}: only stateless motors and affine servos are represented"
                 if tendon_name is not None:
-                    self.unsupported("tendon_actuator", f"{message} (tendon {tendon_name!r})", self.current)
+                    self.unsupported("tendon_actuator", f"{message} (tendon {tendon_name!r})", self.current, collision_exact=True)
                 else:
-                    self.unsupported("actuator", message, self.current)
+                    self.unsupported("actuator", message, self.current, collision_exact=True)
                 continue
             slope, offset = 1., 0.
             if trn in (int(mj.mjtTrn.mjTRN_JOINT), int(mj.mjtTrn.mjTRN_JOINTINPARENT)) and source >= 0:
@@ -735,21 +735,21 @@ class _Reader:
                     offset = terms[pair.follower] * pair.offset
                 else:
                     self.unsupported("tendon_actuator", f"actuator {name!r}: tendon {tendon_name!r} does not reduce to one scalar "
-                                     "coordinate (requires one joint or two joints with an explicit affine coupling)", self.current)
+                                     "coordinate (requires one joint or two joints with an explicit affine coupling)", self.current, collision_exact=True)
                     continue
                 if not slope or joint_types.get(joint) not in scalar_types:
                     self.unsupported("tendon_actuator", f"actuator {name!r}: tendon {tendon_name!r} has no nonzero scalar "
-                                     "transmission along its joint equality", self.current)
+                                     "transmission along its joint equality", self.current, collision_exact=True)
                     continue
                 self.f.loss("MJCF_TENDON_TRANSMISSION_REDUCED", "tendon_actuator", f"actuator {name!r}: tendon {tendon_name!r} "
                             f"transmission reduced to joint {joint!r} on its equality manifold", self.current,
                             "Use the original MJCF if force distribution away from the equality manifold matters.",
                             action="approximated")
             else:
-                self.unsupported("actuator", "only scalar joint or reducible fixed-tendon transmissions are represented", self.current)
+                self.unsupported("actuator", "only scalar joint or reducible fixed-tendon transmissions are represented", self.current, collision_exact=True)
                 continue
             if joint_types.get(joint) not in scalar_types:
-                self.unsupported("actuator", f"actuator {name!r} does not drive a scalar joint", self.current)
+                self.unsupported("actuator", f"actuator {name!r} does not drive a scalar joint", self.current, collision_exact=True)
                 continue
             b0, b1, b2 = (vec(m.actuator_biasprm[i, :3]) if m.actuator_biastype[i] == int(mj.mjtBias.mjBIAS_AFFINE) else (0.,)*3)
             source_gear = float(m.actuator_gear[i, 0]); gain = float(m.actuator_gainprm[i, 0])
@@ -768,7 +768,7 @@ class _Reader:
                             self.current, "Use a symmetric range for equivalent bidirectional limits.", action="approximated")
             spec = self.spec_by_id["actuator"].get(i)
             if spec is not None and (spec.delay or spec.armature or np.any(spec.damping)):
-                self.unsupported("actuator_dynamics", "actuator delay, armature or passive damping was not converted", self.current)
+                self.unsupported("actuator_dynamics", "actuator delay, armature or passive damping was not converted", self.current, collision_exact=True)
             out.append(Actuator(name, joint, kind, kp * gear**2, kd * gear**2, force,
                                 ctrl_range=vec(m.actuator_ctrlrange[i]) if m.actuator_ctrllimited[i] else None,
                                 gear=gear, effort_gain=gain if kind == "effort" else 1., control_scale=scale, effort_bias=b0 * gear,
