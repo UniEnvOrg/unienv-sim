@@ -521,3 +521,242 @@ def test_g7_records_omitted_actuators_only_from_the_selected_native_sources(tmp_
             assert gap['subject'].startswith('arm/')
     else:
         assert report['status'] == 'passed', report['items']
+
+
+@pytest.mark.parametrize('source_key', ['*', 'mujoco:physics', 'mujoco:render'])
+def test_mjcf_read_only_sensor_loss_does_not_prevent_measuring_colliders(tmp_path, source_key):
+    pytest.importorskip('mujoco')
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    passive = '''<mujoco><worldbody><body name="part"><geom name="ball" size=".05"/>
+        <site name="sample" size=".01"/></body></worldbody></mujoco>'''
+    path, with_sensor = tmp_path / 'passive.xml', tmp_path / 'sensor.xml'
+    path.write_text(passive)
+    with_sensor.write_text(passive.replace('</mujoco>',
+        '<sensor><framepos name="position" objtype="site" objname="sample"/></sensor></mujoco>'))
+    asset = Asset.load({'*': path, source_key: with_sensor})
+    source = asset._imports[source_key]
+    refusal, = [loss for loss in source.loss.entries if loss.feature == 'sensor']
+    assert refusal.collision_exact is True and refusal.category == 'refused'
+    assert "sensor 'position' (framepos)" in refusal.detail
+    assert "framepos[@name='position']" in refusal.item
+    report = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    assert report['checks']['collision_geometry.volume'] == {'passed': 1}
+    assert report['checks']['collision_geometry.signed_distance'] == {'passed': 1}
+    if source_key == 'mujoco:render':
+        assert 'sensor.native_only' not in report['checks']
+        assert report['status'] == 'passed'
+    else:
+        assert report['checks']['sensor.native_only'] == {'unavailable': 1}
+        assert report['status'] == 'incomplete'
+
+
+@pytest.mark.parametrize('source_key', ['*', 'mujoco:physics'])
+def test_mjcf_file_attachment_fails_closed_with_compiled_sensor_diagnostic(tmp_path, source_key):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets.convert import AssetError
+
+    (tmp_path / 'sensor.xml').write_text('''<mujoco><worldbody><body name="part">
+        <geom name="g" size=".05"/><site name="sample"/></body></worldbody>
+        <sensor><framepos name="position" objtype="site" objname="sample"/></sensor></mujoco>''')
+    direct = tmp_path / 'passive.xml'
+    direct.write_text('''<mujoco><worldbody><body name="child_part">
+        <geom name="child_g" size=".05"/><site name="child_sample"/></body></worldbody></mujoco>''')
+    attached = tmp_path / 'attached.xml'
+    attached.write_text('''<mujoco><asset><model name="child" file="sensor.xml"/></asset><worldbody>
+        <attach model="child" body="part" prefix="child_"/></worldbody></mujoco>''')
+    compiled = mj.MjModel.from_xml_path(str(attached))
+    assert compiled.nsensor == 1 and compiled.sensor(0).name == 'child_position'
+    with pytest.raises(AssetError) as exc:
+        Asset.load({'*': direct, source_key: attached})
+    detail = ' '.join(str(d) for d in exc.value.diagnostics)
+    assert 'MJCF_ATTACHMENT_UNVERIFIED' in detail and "sensor 'child_position' (framepos)" in detail
+
+
+def test_mjcf_attachment_scan_uses_native_nested_include_precedence(tmp_path):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets.convert import AssetError
+
+    sub = tmp_path / 'sub'
+    sub.mkdir()
+    root = tmp_path / 'root.xml'
+    root.write_text('<mujoco><include file="sub/nest.xml"/></mujoco>')
+    (sub / 'nest.xml').write_text('<mujocoinclude><include file="part.xml"/></mujocoinclude>')
+    (sub / 'part.xml').write_text('<mujocoinclude><worldbody><body name="decoy"><geom size=".05"/>'
+                                '</body></worldbody></mujocoinclude>')
+    (tmp_path / 'part.xml').write_text('<mujocoinclude><asset><model name="child" file="child.xml"/></asset>'
+                                     '<worldbody><attach model="child" body="part" prefix="child_"/>'
+                                     '</worldbody></mujocoinclude>')
+    (tmp_path / 'child.xml').write_text('<mujoco><worldbody><body name="part"><geom size=".05"/>'
+                                      '</body></worldbody></mujoco>')
+    compiled = mj.MjModel.from_xml_path(str(root))
+    assert compiled.body(1).name == 'child_part' and not compiled.nsensor
+    with pytest.raises(AssetError) as exc:
+        Asset.load(root)
+    detail = ' '.join(str(d) for d in exc.value.diagnostics)
+    assert 'MJCF_INCLUDE_UNVERIFIED' in detail and 'Ambiguous MJCF include' in detail
+
+
+def test_mjcf_symlinked_includes_keep_each_lexical_directory(tmp_path):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets._resources import resource_files
+    from unienv_sim.assets.convert import AssetError
+
+    x, y, shared = (tmp_path / p for p in ('x', 'y', 'shared'))
+    for directory in (x, y, shared):
+        directory.mkdir()
+    (shared / 'nest.xml').write_text('<mujocoinclude><include file="part.xml"/></mujocoinclude>')
+    for directory in (x, y):
+        (directory / 'nest.xml').symlink_to(shared / 'nest.xml')
+    root = tmp_path / 'root.xml'
+    root.write_text('<mujoco><include file="x/nest.xml"/><include file="y/nest.xml"/></mujoco>')
+    (x / 'part.xml').write_text('<mujocoinclude><asset><model name="child" file="child.xml"/></asset>'
+                               '<worldbody><attach model="child" body="part" prefix="child_"/>'
+                               '</worldbody></mujocoinclude>')
+    (y / 'part.xml').write_text('<mujocoinclude><worldbody><body name="ordinary"><geom size=".05"/>'
+                               '</body></worldbody></mujocoinclude>')
+    (x / 'child.xml').write_text('<mujoco><worldbody><body name="part"><geom size=".05"/>'
+                                      '</body></worldbody></mujoco>')
+    compiled = mj.MjModel.from_xml_path(str(root))
+    assert {compiled.body(i).name for i in range(1, 3)} == {'child_part', 'ordinary'} and not compiled.nsensor
+    with pytest.raises(ValueError, match='File-backed MJCF <attach>'):
+        resource_files(root)
+    with pytest.raises(AssetError) as exc:
+        Asset.load(root)
+    detail = ' '.join(str(d) for d in exc.value.diagnostics)
+    assert 'MJCF_ATTACHMENT_UNVERIFIED' in detail and str(x / 'part.xml') in detail
+
+
+
+def test_mjcf_rejects_native_backslash_include_with_literal_decoy(tmp_path):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets._resources import native_source_hashes
+    from unienv_sim.assets.convert import AssetError
+
+    sub = tmp_path / 'sub'
+    sub.mkdir()
+    root = tmp_path / 'root.xml'
+    name = r'sub\part.xml'
+    root.write_text(f'<mujoco><include file="{name}"/></mujoco>')
+    (tmp_path / name).write_text('<mujocoinclude><worldbody><body name="decoy"><geom size=".05"/>'
+                                 '</body></worldbody></mujocoinclude>')
+    (sub / 'part.xml').write_text('<mujocoinclude><asset><model name="child" file="child.xml"/></asset>'
+                                 '<worldbody><attach model="child" body="part" prefix="child_"/>'
+                                 '</worldbody></mujocoinclude>')
+    (sub / 'child.xml').write_text('<mujoco><worldbody><body name="part"><geom size=".05"/>'
+                                  '</body></worldbody></mujoco>')
+    assert mj.MjModel.from_xml_path(str(root)).body(1).name == 'child_part'
+    with pytest.raises(AssetError) as exc:
+        Asset.load(root)
+    assert any(d.code == 'MJCF_INCLUDE_UNVERIFIED' for d in exc.value.diagnostics)
+    with pytest.raises(ValueError, match='Unsafe MJCF include'):
+        native_source_hashes(root)
+
+
+def test_mjcf_hashes_compiled_asset_path_after_included_compiler_override(tmp_path, monkeypatch):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets._resources import native_source_hashes
+
+    a, b = tmp_path / 'a', tmp_path / 'b'
+    a.mkdir()
+    b.mkdir()
+    tetrahedron = 'v 0 0 0\nv {k} 0 0\nv 0 {k} 0\nv 0 0 {k}\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n'
+    (a / 'object.obj').write_text(tetrahedron.format(k=10))
+    actual = b / 'object.obj'
+    actual.write_text(tetrahedron.format(k=2))
+    root, inc = tmp_path / 'root.xml', tmp_path / 'compiler.xml'
+    body = ('<asset><mesh name="shape" file="object.obj"/></asset>'
+            '<worldbody><body name="b"><geom type="mesh" mesh="shape"/></body></worldbody>')
+    inc.write_text('<mujocoinclude><compiler assetdir="b"/></mujocoinclude>')
+    root.write_text('<mujoco><compiler meshdir="a"/><include file="compiler.xml"/>' + body + '</mujoco>')
+    model = mj.MjModel.from_xml_path(str(root))
+    assert b'b/object.obj' in model.paths and model.body(1).mass.item() == pytest.approx(4000. / 3.)
+    before = native_source_hashes(root)
+    assert {'compiler.xml', 'b/object.obj'} <= before.keys() and 'a/object.obj' not in before
+    assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(4000. / 3.)
+    # Advance the effective native filesystem stamp without a sleep.
+    import os
+
+    st = actual.stat()
+    actual.write_text(tetrahedron.format(k=4))
+    os.utime(actual, ns=(st.st_atime_ns, st.st_mtime_ns + 2_000_000_000))
+
+    def reject_global_eviction(*_):
+        pytest.fail('bypassed imports must not evict unrelated native assets')
+
+    monkeypatch.setattr(mj, 'mj_clearCache', reject_global_eviction)
+    after = native_source_hashes(root)
+    assert after['b/object.obj'] != before['b/object.obj'] and after['root.xml'] == before['root.xml']
+    assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(32000. / 3.)
+
+
+@pytest.mark.parametrize('compiler_dir', [None, 'meshdir', 'assetdir'])
+def test_mjcf_does_not_cache_an_asset_search_fallback(tmp_path, monkeypatch, compiler_dir):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets._resources import source_fingerprint
+
+    monkeypatch.setenv('XDG_CACHE_HOME', str(tmp_path / 'cache'))
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache' / 'unienv_sim'))
+    root = tmp_path / 'root.xml'
+    if compiler_dir is None:
+        include_dir = fallback = tmp_path / 'sub'
+        preferred = tmp_path
+        include_dir.mkdir()
+        root.write_text('<mujoco><include file="sub/body.xml"/></mujoco>')
+    else:
+        include_dir = fallback = tmp_path
+        preferred = tmp_path / 'meshes'
+        preferred.mkdir()
+        root.write_text(f'<mujoco><compiler {compiler_dir}="meshes"/><include file="body.xml"/></mujoco>')
+    (include_dir / 'body.xml').write_text('''<mujocoinclude><asset><mesh name="shape" file="object.obj"/></asset>
+        <worldbody><body name="b"><geom type="mesh" mesh="shape"/></body></worldbody></mujocoinclude>''')
+    tetrahedron = 'v 0 0 0\nv {k} 0 0\nv 0 {k} 0\nv 0 0 {k}\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n'
+    fallback_file, preferred_file = fallback / 'object.obj', preferred / 'object.obj'
+    fallback_file.write_text(tetrahedron.format(k=2))
+    old = Asset.load(root)
+    before = source_fingerprint(root, old.ir)
+    assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(4000. / 3.)
+    assert source_fingerprint(root, old.ir) == before
+    assert fallback_file.relative_to(tmp_path).as_posix() in old._imports['*'].native_files
+
+    # No existing dependency changed, but the compiled search winner did.
+    preferred_file.write_text(tetrahedron.format(k=4))
+    native = mj.MjModel.from_xml_path(str(root))
+    assert native.body(1).mass.item() == pytest.approx(32000. / 3.)
+    assert bytes(preferred_file.relative_to(tmp_path).as_posix(), 'utf-8') in native.paths
+    assert source_fingerprint(root, old.ir) != before  # even with the previous IR
+    updated = Asset.load(root)
+    assert updated.ir.links[-1].inertial.mass == pytest.approx(32000. / 3.)
+    assert preferred_file.relative_to(tmp_path).as_posix() in updated._imports['*'].native_files
+
+
+@pytest.mark.parametrize('force_policy', [False, True])
+def test_mjcf_uncached_import_preserves_reference_texture(tmp_path, monkeypatch, force_policy):
+    mj = pytest.importorskip('mujoco')
+    from PIL import Image
+
+    assets = tmp_path / 'assets'
+    assets.mkdir()
+    tex = assets / 'tex.png'
+    Image.new('RGB', (2, 2), (23, 42, 61)).save(tex)
+    root = tmp_path / 'root.xml'
+    embed = 'auto' if force_policy else 'false'
+    root.write_text(f'''<mujoco><compiler texturedir="assets"/><asset>
+        <texture name="tex" type="2d" file="tex.png" embed="{embed}"/>
+        <material name="finish" texture="tex"/></asset>
+        <worldbody><body name="b"><geom size=".05" material="finish"/></body></worldbody></mujoco>''')
+    if force_policy:
+        class NativeSpec:
+            @staticmethod
+            def from_file(*args, native=mj.MjSpec.from_file, **kwargs):
+                spec = native(*args, **kwargs)
+                spec.compiler.passthrough = mj.mjtPassthrough.mjPASSTHROUGH_TEXTURES
+                return spec
+
+        monkeypatch.setattr(mj, 'MjSpec', NativeSpec)
+    model = mj.MjSpec.from_file(str(root)).compile()
+    assert model.tex_adr.tolist() == [-1]
+    asset = Asset.load(root)
+    import_result = asset._imports['*']
+    assert import_result.native_files['assets/tex.png']
+    assert asset.ir.links[-1].visuals[0].material.base_color_texture == 'assets/tex.png'

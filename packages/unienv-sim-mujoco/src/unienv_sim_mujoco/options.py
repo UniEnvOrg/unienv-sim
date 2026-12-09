@@ -150,10 +150,10 @@ def apply_physics_options(opt: mj.MjOption, scene: SceneSpec, step: float, parse
 
 def scene_option_differences(path, source, scene, backend, subject):
     """Report authored solver choices discarded by native attachment, not XML defaults."""
-    from unienv_sim.assets._resources import resource_files
+    from unienv_sim.assets._resources import _mjcf_files
     from unienv_sim.assets.loss_policy import ASSET_RULES
 
-    authored = {field for dep in resource_files(path) if dep.suffix.lower() in {".xml", ".mjcf"} and dep.is_file()
+    authored = {field for dep in (path, *_mjcf_files(path, xml_only=True))
                 for option in ET.parse(dep).getroot().findall("option") for field in option.attrib}
     for field in ("integrator", "cone", "impratio"):
         if field not in authored:
