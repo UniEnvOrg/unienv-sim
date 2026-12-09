@@ -97,7 +97,7 @@ def main(argv=None, *, supervisor=None):
             for path in stage.stage(args.ids, library=args.library, intake=args.intake, out=args.out, catalog=catalog):
                 print(path)
         elif args.command == "verify":
-            backends = {"release": parity.REQUIRED_BACKENDS, "all": parity.BACKENDS, "none": ()}.get(args.backends, args.backends.split(","))
+            backends = {"release": parity.RELEASE_BACKENDS, "all": parity.BACKENDS, "none": ()}.get(args.backends, args.backends.split(","))
             rows = []
             for path in args.disposition_row:
                 document = store.read_json(path)

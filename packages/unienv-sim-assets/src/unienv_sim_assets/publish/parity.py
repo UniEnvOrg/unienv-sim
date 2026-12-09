@@ -18,8 +18,9 @@ from ..store import read_json
 from .checks import scrub
 
 BACKENDS = tuple(_B7)
-REQUIRED_BACKENDS = ('mujoco', 'ovphysx')
+RELEASE_BACKENDS = ('mujoco', 'ovphysx')
 PASS = {"passed", "passed_with_approximation"}
+NO_USABLE_USD = "no_usable_usd"
 DOCUMENTED_GAPS = "passed_with_documented_gaps"
 INFRA = {"infrastructure", "worker_timeout", "resource_budget", "worker_interrupted", "environment"}
 
@@ -246,12 +247,22 @@ def _described(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def _specific_reason(value):
+    # A disposition names the actual problem, not just the status or a TODO.
+    return _described(value) and ' '.join(re.findall(r'\w+', value.casefold())) not in {
+        '', 'failed', 'failure', 'gave up', 'unknown', 'unspecified', 'unsupported', 'not supported',
+        'unavailable', 'n a', 'na', 'none', 'todo', 'tbd', 'placeholder', 'not verified', 'not tested',
+        'no reason', 'not available', 'backend failed', 'check failed', 'does not work', 'did not work', 'not working',
+    }
+
+
 def _give_up(value, *, explicit=False):
     if not isinstance(value, dict):
         return False
     reason, attempts = value.get("reason"), value.get("attempts")
-    return (isinstance(reason, dict) and reason.get("kind") in ("upstream", "unknown")
-            and _described(reason.get("detail"))
+    kinds = ("upstream", "unknown", NO_USABLE_USD) if explicit else ("upstream", "unknown")
+    return (isinstance(reason, dict) and reason.get("kind") in kinds
+            and _specific_reason(reason.get("detail"))
             and (reason["kind"] != "upstream" or _described(reason.get("reference")))
             and isinstance(attempts, list) and bool(attempts)
             and all(isinstance(attempt, dict) and _described(attempt.get("remedy"))
@@ -281,7 +292,9 @@ def validate_disposition(row, package):
         raise ValueError("gave_up cause must not be an infrastructure failure")
     give_up = row.get("give_up")
     if not _give_up(give_up, explicit=True):
-        raise ValueError("gave_up requires a reason and evidenced attempts")
+        raise ValueError("gave_up requires a reason and evidenced attempts; the reason must be specific and non-empty")
+    if give_up["reason"]["kind"] == NO_USABLE_USD and row["backend"] != "ovphysx":
+        raise ValueError("no_usable_usd is an OvPhysX disposition only")
     if any(attempt.get("backend") not in BACKENDS or attempt["backend"] != row["backend"]
            for attempt in give_up["attempts"]):
         raise ValueError("Every gave_up attempt must name the same stock backend as the row")
@@ -292,7 +305,7 @@ def has_explicit_disposition(payload):
     return any(row.get("status") == "gave_up" and row.get("give_up") for row in payload["reports"])
 
 
-def validate_disposition_matrix(payload):
+def validate_disposition_matrix(payload, selected):
     """Require raw native observations beside administrative rows, before G7 policy."""
     from unienv_sim.assets.loaded_parity import _audit_status
 
@@ -302,8 +315,8 @@ def validate_disposition_matrix(payload):
         if backend not in BACKENDS or backend in raw:
             raise ValueError(f"Unexpected or repeated backend row {backend} in raw parity")
         raw[backend] = row
-    if raw.keys() != set(BACKENDS):
-        raise ValueError("Raw loaded parity must contain exactly one row per backend")
+    if raw.keys() != set(selected):
+        raise ValueError("Raw loaded parity must contain exactly one row per backend selected for verification")
 
     def measured(counts):
         return isinstance(counts, dict) and any(type(count) is int and count > 0 for count in counts.values())
@@ -320,14 +333,26 @@ def validate_disposition_matrix(payload):
         outcome = _audit_status(checks, row["items"])
         if row.get("status") != outcome:
             raise ValueError(f"{backend}: raw status {row.get('status')!r} disagrees with audit outcome {outcome!r}")
-    if not any(row.get("status") in PASS for row in raw.values()):
-        raise ValueError("No measured backend passed raw loaded parity")
+    # A real measured raw failure still has to establish a normalized,
+    # evidenced approximation in require_measured_pass.
+    if not any(raw.get(b, {}).get("status") in PASS | {"failed"} for b in RELEASE_BACKENDS):
+        raise ValueError("No measured backend passed raw loaded parity or can establish an approximation")
     return raw
 
 
+def has_release_pass(rows):
+    return any((row := rows.get(b, {})).get("admissible") and row.get("status") in PASS
+               and (row["status"] != "passed_with_approximation" or bool(row.get("evidence")))
+               for b in RELEASE_BACKENDS)
+
+
 def require_measured_pass(raw, normalized):
-    if not any(row["admissible"] and row["status"] in PASS and raw[backend]["status"] in PASS
-               for backend, row in normalized.items()):
+    # A measured raw failure can qualify only through the normalizer's native
+    # comparison for an admissible approximation; a disposition cannot count.
+    matched = {b: normalized[b] for b in RELEASE_BACKENDS
+               if raw[b]["status"] in PASS or
+               (raw[b]["status"] == "failed" and normalized[b]["status"] == "passed_with_approximation")}
+    if not has_release_pass(matched):
         raise ValueError("No measured backend passed both raw and normalized loaded parity")
 
 
@@ -1051,9 +1076,9 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
             continue
         reports[name] = report
     missing = set(selected) - reports.keys()
-    required = set(REQUIRED_BACKENDS) - set(selected)
+    required = set(RELEASE_BACKENDS) - set(selected)
     if required:
-        errors.append(f"Missing required G7 backends: {', '.join(sorted(required))}")
+        errors.append(f"Missing release G7 backend rows: {', '.join(sorted(required))}")
     if missing:
         errors.append(f"Missing loaded parity rows for {', '.join(sorted(missing))}")
     triage = spec.parity.get("triage", {})
@@ -1219,6 +1244,8 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
             # table, which already binds them to the backend by its key.
             elif report.get("package") != package:
                 errors.append(f"{backend}: gave_up row must match the staged package id, version and digest")
+            elif backend in RELEASE_BACKENDS:
+                errors.append(f"{backend}: release backend gave_up requires an explicit disposition row")
             elif (raw_items or report.get("checks") or key is not None or measured or selections
                   or part_selections is not None or reported_realization):
                 errors.append(f"{backend}: administrative gave_up row must not contain loaded measurements")
@@ -1244,26 +1271,29 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
                                    "cause": cause or (None if status in PASS else "unexplained"), "evidence": evidence,
                                    "tracking": report.get("tracking") or authored.get("tracking"), "give_up": give_up,
                                    "admissible": admissible})
-        if backend in REQUIRED_BACKENDS and raw == "gave_up":
-            errors.append(f"{backend}: a required G7 backend cannot have a gave_up disposition")
-        if (physics_class == "rigid" or backend in REQUIRED_BACKENDS) and not admissible:
+        if (physics_class == "rigid" or backend in RELEASE_BACKENDS) and not admissible:
             errors.append(f"{backend}: {status} ({rows[backend]['cause']}) is not admissible")
-    if not any(rows.get(backend, {}).get('status') in PASS and rows[backend]['admissible']
-               for backend in REQUIRED_BACKENDS):
-        errors.append("No backend passed loaded parity")
+    if not has_release_pass(rows):
+        errors.append("No backend passed loaded parity among MuJoCo and OvPhysX")
     if not missing:
         # Check all authored provenance statically; only selected simulator
         # routes can be required to show native evidence in this run.
         from unienv_sim.assets.source_selection import consumer_keys
         from unienv_sim.plugins import get_backend
 
-        if set(selected) == set(BACKENDS):
-            expected_variants = spec.variants.keys()
-        elif spec.variants:
-            keys = {key for backend in selected for key in consumer_keys(backend, 'physics', get_backend(backend).families)}
-            expected_variants = spec.variants.keys() & keys
-        else:
-            expected_variants = set()
+        def keys(backends):
+            return {key for backend in backends for key in consumer_keys(backend, 'physics', get_backend(backend).families)}
+
+        expected_variants = set(spec.variants)
+        if expected_variants:
+            if set(selected) != set(BACKENDS):
+                expected_variants.intersection_update(keys(selected))
+            disposed = {b for b in RELEASE_BACKENDS
+                        if (row := rows.get(b, {})).get("status") == "gave_up" and row["admissible"]}
+            if disposed:
+                # Waive only variants specific to a disposed route. A route
+                # still scheduled on another backend still needs its proof.
+                expected_variants.difference_update(keys(disposed) - keys(set(selected) - disposed))
         for key in expected_variants - exercised:
             errors.append(f"Variant {key!r} did not pass loaded parity")
     rows.update({backend: not_verified() for backend in BACKENDS if backend not in selected})

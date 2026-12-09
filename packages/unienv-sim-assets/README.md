@@ -107,14 +107,19 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   environments. The default release matrix runs the full MuJoCo audit and one
   native OvPhysX rest configuration (mass, inertia, pose and five steps; no
   collision/actuator sweeps). Genesis, Kit, Newton, MJX and MJWarp report
-  `not_verified`: admissible, but never passes. At least one required physics
-  row must pass and neither may be omitted. `--backends all` runs the full
-  seven-platform diagnostic, and `--backends none` is a simulator-free
-  preflight. A physics release also needs a nonblank A8 OVRTX still from the
-  exact package and part digests. Run the card renderer with
-  `--renderer isaaclab-newton.ovrtx --still-only` on the OVRTX lane and give
-  its `--store` to `verify --ovrtx-store`. Without the frame, a successful
-  physics run stays deferred. The publisher reopens the bound WebP and metadata.
+  `not_verified`: admissible, but never passes. MuJoCo and OvPhysX both need
+  an admissible row, but either can be an explicit `gave_up` disposition.
+  At least one must be a measured pass or a measured approximation with
+  evidence. `--backends all` runs the full seven-platform diagnostic, and
+  `--backends none` is a simulator-free preflight. A physics release also needs
+  a nonblank A8 OVRTX still from the exact package and part digests. Run the
+  card renderer with `--renderer isaaclab-newton.ovrtx --still-only` on the
+  OVRTX lane and give its `--store` to `verify --ovrtx-store`. Without the
+  frame, a successful physics run stays deferred unless OvPhysX has an
+  approved `no_usable_usd` disposition. That disposition names the actual USD
+  problem and the attempted route; the same reason is recorded for OVRTX.
+  Other OvPhysX give-ups still require the frame. The publisher reopens the
+  bound frame or independently checks the matching disposition.
   HDRI, texture and layout keep the existing G7 exemption. Core's raw
   portable and loaded outputs live under the envelope's `reports/`. All
   content checks and parity probes read a private snapshot reconstructed from
@@ -125,11 +130,14 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   pass. The publisher validates the backend and exact check against
   `docs/backends/upstream/` in its source checkout, shared with nightly.
   Without that ledger, the observation remains unverified.
-  To record an explicitly approved `gave_up`, pass `--disposition-row FILE`
-  with `--backends all`. Each file is a JSON object with one `row` for one
-  backend and the exact staged package ID, version, and digest. The row must
-  include a reason and evidenced attempts, each naming that same stock backend
-  ID with a variant label, parameters object, and nonempty evidence object. Verify
+  To record an explicitly approved `gave_up`, pass `--disposition-row FILE`.
+  Use the default release backend set for a MuJoCo or OvPhysX disposition;
+  dispositions for the other backends require `--backends all`. Each file is
+  a JSON object with one `row` for one backend and the exact staged package ID,
+  version, and digest. The row must include a specific non-empty
+  `give_up.reason.detail` (not a placeholder such as “failed”) and evidenced
+  attempts, each naming that same stock backend ID with a variant label,
+  parameters object, and nonempty evidence object. Verify
   skips only that backend for the matching package and binds the raw row into
   the envelope; publish validates it independently. `gave_up` is not a pass.
   A matrix with any `gave_up` row neither consumes nor seeds reuse receipts.

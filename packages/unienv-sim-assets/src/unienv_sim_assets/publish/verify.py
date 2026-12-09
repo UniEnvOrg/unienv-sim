@@ -145,8 +145,8 @@ def _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, backends):
 
 
 def _dispositions(envelopes, rows, backends):
-    if rows and set(backends) != set(parity.BACKENDS):
-        raise ValueError("--disposition-row requires verify --backends all")
+    if rows and not set(parity.RELEASE_BACKENDS) <= set(backends):
+        raise ValueError("--disposition-row requires the release backends")
     by_envelope = {}
     for row in rows:
         identity = row.get("package") if isinstance(row, dict) else None
@@ -160,15 +160,19 @@ def _dispositions(envelopes, rows, backends):
             raise ValueError("Cannot dispose a backend for a package without loaded parity")
         skipped = by_envelope.setdefault(path, {})
         backend = row["backend"]
+        if backend not in backends:
+            raise ValueError(f"Disposition backend {backend} was not selected for verification")
+        if backend not in parity.RELEASE_BACKENDS and set(backends) != set(parity.BACKENDS):
+            raise ValueError("Disposing a diagnostic backend requires verify --backends all")
         if backend in skipped:
             raise ValueError(f"Repeated disposition for {sidecar['id']}: {backend}")
         skipped[backend] = row
-        if set(skipped) == set(backends):
-            raise ValueError("G7 needs at least one measured backend per package")
+        if set(parity.RELEASE_BACKENDS) <= skipped.keys():
+            raise ValueError("G7 needs at least one measured backend among MuJoCo and OvPhysX")
     return by_envelope
 
 
-def verify(staging, *, catalog, backends=parity.REQUIRED_BACKENDS, host_env=(), library=None, frame_sheets=False,
+def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), library=None, frame_sheets=False,
            supervisor=None, disposition_rows=(), reuse_from=(), ovrtx_store=None):
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
@@ -474,7 +478,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                     raise ValueError(f"{backend}: explicit gave_up disposition is not admissible")
                             if any(row["status"] == "gave_up" for row in rows.values()):
                                 if parity.has_explicit_disposition(payload):
-                                    raw = parity.validate_disposition_matrix(payload)
+                                    raw = parity.validate_disposition_matrix(payload, backends)
                                     parity.require_measured_pass(raw, rows)
                                 loaded_record = _g7_reuse.loaded_record(loaded, payload)
                                 if loaded_record is None:
@@ -492,7 +496,9 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
 
                         gate("G7", loaded_gate)
                         if gates["G7"]["status"] == "passed":
-                            if ovrtx_store is None:
+                            if render_disposition := ovrtx.disposition(rows):
+                                gates["G7"]["evidence"] = {"ovrtx": render_disposition}
+                            elif ovrtx_store is None:
                                 gates["G7"] = {"status": "deferred", "detail": "Physics complete; rerun with --ovrtx-store to bind the OVRTX still"}
                                 pending_ovrtx = True
                             else:

@@ -37,7 +37,7 @@ class Project:
                       "checks": {"native_build": {"passed": 1}, "joints": {"passed": 1}},
                       "evidence": {"asset_selection": {f"{b}:physics": {"source_key": "*"}}}} for b in parity.BACKENDS]
 
-    def run(self, tree, output, *, backends=(), host_env=()):
+    def run(self, tree, output, *, backends=(), host_env=(), ovphysx_smoke=False):
         payload = {"schema": 1, "reports": [dict(r) for r in self.rows if r["backend"] in backends]}
         if payload["reports"] and (tree / "composition.json").is_file():
             from unienv_sim.assets import Asset
@@ -173,7 +173,7 @@ def test_cli_dir_round_trip(project, monkeypatch):
     assert before == {f.name: f.read_bytes() for f in version.iterdir()}
 
 
-def test_reduced_release_needs_ovrtx_and_only_measures_required_backends(project, monkeypatch):
+def test_reduced_release_needs_ovrtx_and_measures_both_by_default(project, monkeypatch):
     p = project
     p.author()
     envelope, = p.stage()
@@ -188,7 +188,7 @@ def test_reduced_release_needs_ovrtx_and_only_measures_required_backends(project
     monkeypatch.setattr(parity, 'run', run)
     target = ['--target', p.uri]
     assert main(['verify', str(p.out), *target]) == 0
-    assert measured == list(parity.REQUIRED_BACKENDS)
+    assert measured == list(parity.RELEASE_BACKENDS)
     report = store.read_json(envelope / REPORT)
     assert report['gates']['G7']['status'] == 'deferred' and report['g7_pending_ovrtx'] is True
     assert {b for b, r in report['parity'].items() if r == parity.not_verified()} == set(parity.BACKENDS) - set(measured)
@@ -644,7 +644,7 @@ def test_g7_backend_rule(project, monkeypatch, scenario, ok):
     elif scenario == "nonrigid":
         monkeypatch.setattr(checks, "physics_class", lambda asset: "nonrigid")
         for row in p.rows:
-            if row["backend"] not in parity.REQUIRED_BACKENDS:
+            if row["backend"] not in parity.RELEASE_BACKENDS:
                 fail(row)
     elif scenario.startswith("give_up"):
         p.rows[2].update(status="gave_up", give_up={"reason": {"kind": "unknown", "detail": "no viable hull"},
@@ -799,6 +799,92 @@ def _disposition(envelope):
                         "attempts": [{"remedy": "Bound the audit compile", "backend": "mjx", "variant": "JAX, bounded audit", "params": {},
                                       "result": "Step compile still exceeded the guard",
                                       "evidence": {"peak_rss_bytes": 23613886464}}]}}
+
+
+@pytest.mark.parametrize('backend,reason_kind,skip_still', [('mujoco', 'upstream', False),
+                                                          ('ovphysx', 'upstream', False),
+                                                          ('ovphysx', 'no_usable_usd', True)])
+def test_reduced_release_one_disposition(project, monkeypatch, backend, reason_kind, skip_still):
+    p = project
+    p.author()
+    envelope, = p.stage()
+    admin = _disposition(envelope)
+    admin['backend'] = admin['give_up']['attempts'][0]['backend'] = backend
+    detail = 'USD exporter cannot represent the authored pinned SDF' if skip_still else 'Native constraint drift exceeds the probe bound'
+    admin['give_up']['reason'] = {'kind': reason_kind, 'detail': detail, 'reference': 'native-repro.md'}
+    admin['give_up']['attempts'][0].update(remedy='Load pinned source', variant='canonical source', result=detail)
+    calls = []
+
+    def run(tree, output, *, backends=(), host_env=(), ovphysx_smoke=False):
+        if backends:
+            calls.extend(backends)
+        return p.run(tree, output, backends=backends, host_env=host_env)
+
+    monkeypatch.setattr(parity, 'run', run)
+    options = {'backends': parity.RELEASE_BACKENDS, 'disposition_rows': [admin]}
+    report, = p.verify(**options, ovrtx_store=None)
+    assert report['ok'] and calls == [b for b in parity.RELEASE_BACKENDS if b != backend]
+    assert report['parity'][backend]['admissible'] and report['parity'][backend]['status'] == 'gave_up'
+    assert report['parity'][backend]['give_up']['reason']['detail'] == detail
+    assert not report.get('g7_cells')
+    if skip_still:
+        assert report['gates']['G7']['evidence']['ovrtx'] == {'status': 'gave_up', 'reason': admin['give_up']['reason']}
+        assert set(ovrtx.INPUTS).isdisjoint(report['inputs'])
+    else:
+        assert report['gates']['G7']['status'] == 'deferred'
+        with pytest.raises(ValueError, match='OVRTX still'):
+            p.publish(dry_run=True)
+        report, = p.verify(**options)
+    assert report['gates']['G7']['status'] == 'passed'
+    assert p.publish(dry_run=True)['g7_cells'][ID][backend] == {'mode': 'disposition'}
+
+
+def test_reduced_release_both_dispositions_refused(project):
+    p = project
+    p.author()
+    envelope, = p.stage()
+    admins = []
+    for backend in parity.RELEASE_BACKENDS:
+        admin = _disposition(envelope)
+        admin['backend'] = admin['give_up']['attempts'][0]['backend'] = backend
+        admins.append(admin)
+    with pytest.raises(ValueError, match='at least one measured backend'):
+        p.verify(disposition_rows=admins, backends=parity.RELEASE_BACKENDS)
+
+    report, = p.verify(disposition_rows=admins[:1], backends=parity.RELEASE_BACKENDS)
+    # Even a matching report/sidecar and green gate status cannot override the pass rule.
+    other = admins[1]['backend']
+    report['parity'][other] = report['parity'][admins[0]['backend']]
+    sidecar = store.read_json(envelope / SIDECAR)
+    sidecar['parity'] = report['parity']
+    write(envelope / SIDECAR, sidecar)
+    report['inputs'][SIDECAR] = record(envelope / SIDECAR)
+    write(envelope / REPORT, report)
+    with pytest.raises(ValueError, match='at least one measured pass'):
+        p.publish(dry_run=True)
+
+
+@pytest.mark.parametrize('reason', ['', '  ', 'failed', 'TODO.'])
+def test_reduced_release_disposition_requires_specific_reason(project, reason):
+    p = project
+    p.author()
+    envelope, = p.stage()
+    admin = _disposition(envelope)
+    admin['backend'] = admin['give_up']['attempts'][0]['backend'] = 'ovphysx'
+    options = {'backends': parity.RELEASE_BACKENDS, 'disposition_rows': [admin]}
+    assert p.verify(**options)[0]['ok']
+    admin['give_up']['reason']['detail'] = reason
+    with pytest.raises(ValueError, match='specific and non-empty'):
+        p.verify(**options)
+    path = envelope / LOADED_REPORT
+    raw = store.read_json(path)
+    raw['reports'] = [admin if row['backend'] == 'ovphysx' else row for row in raw['reports']]
+    write(path, raw)
+    report = store.read_json(envelope / REPORT)
+    report['inputs'][LOADED_REPORT] = record(path)
+    write(envelope / REPORT, report)
+    with pytest.raises(ValueError, match='specific and non-empty'):
+        p.publish(dry_run=True)
 
 
 @pytest.mark.parametrize("scenario, error", [("valid", None), ("wrong_digest", "must match the staged package"),
@@ -2018,13 +2104,13 @@ def test_g7_backend_receipts(project, monkeypatch, change):
     monkeypatch.setattr(parity, '_stock_run', run)
     p.author()
     old, = p.stage()
-    options = {'backends': parity.REQUIRED_BACKENDS} if change == 'pending_ovrtx' else {}
+    options = {'backends': parity.RELEASE_BACKENDS} if change == 'pending_ovrtx' else {}
     previous, = p.verify(**options, **({'ovrtx_store': None} if options else {}))
     assert previous['ok'] and previous['g7_sha'] == previous_sha
     if not options:
         assert ('receipt_sha256' in previous['g7_cells']['isaaclab']) == (change != 'missing_host')
     else:
-        assert previous['g7_pending_ovrtx'] and set(previous['g7_cells']) == set(parity.REQUIRED_BACKENDS)
+        assert previous['g7_pending_ovrtx'] and set(previous['g7_cells']) == set(parity.RELEASE_BACKENDS)
     current = p.base / 'current'
     new, = p.stage(out=current)
     edited = {'loaded_python': mj, 'host_python': hosted, 'data': 'packages/mujoco/src/data.json',
