@@ -283,8 +283,9 @@ content digest (and to both part digests for the recipe). The first-publish
 candidate remains `0.1.0`; its earlier hull-based rows are historical only.
 
 The release recipe pins FR3 `0.1.1`. Only Kit overlays a GPU SDF (384 voxels,
-5% narrow band) on the four Robotiq and eight FR3 convex hulls for which its
-64-vertex/polygon convex cooker missed the existing G7 tolerance. The pinned
+5% narrow band) on all ten Robotiq and eight FR3 canonical convex hulls over
+its 64-vertex or 64-polygon GPU cooking cap. The selection is independent of
+measured cooking error or tolerance. The pinned
 hull triangles are derived from the original sources in place; canonical
 MJCF, vendor meshes and the shared supplied USD bytes are unchanged. Newton,
 OvPhysX and the MuJoCo family do not use the overlay. The older local E2

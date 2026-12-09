@@ -92,6 +92,27 @@ def canonical_hull(ir, geom):
     return hull_triangles(_cloud(geom.geometry, out))
 
 
+def cap_hull_locks(ir):
+    """Build the Kit SDF lock map for canonical convex meshes over the GPU cap.
+
+    Count convex polygons, not tessellation triangles. Selection never depends
+    on the cooked output, audit tolerances, or a live simulator.
+    """
+    from scipy.spatial import ConvexHull
+
+    from .loaded_parity import _convex_polygon_count
+
+    locks = {}
+    for link in ir.links:
+        for geom in link.collisions:
+            if not isinstance(geom.geometry, Mesh) or geom.mesh_approximation != 'convex_hull':
+                continue
+            points, faces = canonical_hull(ir, geom)
+            if len(points) > 64 or (len(faces) > 64 and _convex_polygon_count(ConvexHull(points)) > 64):
+                locks[f'{link.name}/{geom.name}'] = triangle_hash(points, faces)
+    return dict(sorted(locks.items()))
+
+
 def bounded_witness(row, digest, distance, volume):
     """Recompute the witness decision from native numeric samples, never its status label."""
     if not isinstance(row, Mapping) or row.get('triangles_sha256') != digest or type(row.get('resolution')) is not int:

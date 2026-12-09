@@ -36,10 +36,16 @@ kind = "eef"
 "modified" = ["model.xml"]
 
 [attribution.kit_sdf]
-'base_mount/__mj_geom_1' = '040895318c8de2957ffae7bf7b716901817888885a638aba24e5b93ccdabe149'
 'base/__mj_geom_3' = 'a8620b11ca4949e81f68cb25fd788259bbd7873449be40c358fef07eda759be8'
-'right_follower/__mj_geom_11' = '1c7b709bb3a2f749a2ddac12a60a9667e392399fd834ed070c0e35cc55c86c63'
+'base_mount/__mj_geom_1' = '040895318c8de2957ffae7bf7b716901817888885a638aba24e5b93ccdabe149'
+'left_coupler/__mj_geom_19' = '5251ce957cc1501974a03d53f03f334e6098a624b8385a1de518c96c9118e0d1'
+'left_driver/__mj_geom_17' = '58052c9cdaa22cc8eb3e2b429362b6d12f522b3af7a3f3e4bbee1f92942b326f'
 'left_follower/__mj_geom_23' = '1c7b709bb3a2f749a2ddac12a60a9667e392399fd834ed070c0e35cc55c86c63'
+'left_spring_link/__mj_geom_21' = 'f60a91cd6c4978f9cc4f76e0e9d326098b84925f73fd447ac6d25f21532065e4'
+'right_coupler/__mj_geom_7' = '5251ce957cc1501974a03d53f03f334e6098a624b8385a1de518c96c9118e0d1'
+'right_driver/__mj_geom_5' = '58052c9cdaa22cc8eb3e2b429362b6d12f522b3af7a3f3e4bbee1f92942b326f'
+'right_follower/__mj_geom_11' = '1c7b709bb3a2f749a2ddac12a60a9667e392399fd834ed070c0e35cc55c86c63'
+'right_spring_link/__mj_geom_9' = 'f60a91cd6c4978f9cc4f76e0e9d326098b84925f73fd447ac6d25f21532065e4'
 
 [[external]]
 "include" = ["assets/base_mount.stl", "assets/base.stl", "assets/driver.stl", "assets/coupler.stl", "assets/follower.stl", "assets/pad.stl", "assets/silicone_pad.stl", "assets/spring_link.stl"]
