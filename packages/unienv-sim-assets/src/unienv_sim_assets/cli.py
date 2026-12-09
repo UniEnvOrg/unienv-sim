@@ -28,9 +28,12 @@ def _parser():
     v.add_argument("--disposition-row", type=Path, action="append", default=[], metavar="FILE",
                    help="use a digest-bound administrative gave_up JSON row instead of running that backend")
     v.add_argument("--host-env", action="append", default=[], metavar="BACKEND=ENV")
+    v.add_argument("--reuse-from", type=Path, action="append", default=[], metavar="DIR",
+                   help="consider per-backend G7 receipts from a prior stock verify envelope")
     p = commands.add_parser("publish", help="Publish one verified immutable release after confirmation")
     p.add_argument("staging", type=Path)
     p.add_argument("--create-repo", action="store_true")
+    p.add_argument("--host-env", action="append", default=[], metavar="BACKEND=ENV")
     p.add_argument("--human-validated", action="store_true", help="explicitly attest to human validation and review of the verified frame sheet")
     p.add_argument("--approver", help="public approver name or role to record with --human-validated")
     y = commands.add_parser("yank", help="Flag an exact version without deleting its files")
@@ -69,6 +72,20 @@ def _approve(plan):
 
 
 def main(argv=None, *, supervisor=None):
+    if argv is None and supervisor is None and sys.argv[1:2] in (['verify'], ['publish']):
+        import os
+
+        from unienv_sim.assets._g7_inputs import isolated_bytecode
+
+        if not os.environ.get('_UNIENV_SIM_G7_CLI_CHILD'):
+            import subprocess
+
+            with parity.private_python(os.environ) as env:
+                return subprocess.call([sys.executable, '-m', 'unienv_sim_assets.cli', *sys.argv[1:]],
+                                       env={**env, '_UNIENV_SIM_G7_CLI_CHILD': '1'})
+        if not isolated_bytecode():
+            print('unienv-sim-assets: could not isolate Python bytecode', file=sys.stderr)
+            return 1
     args = _parser().parse_args(argv)
     try:
         if args.command == "licenses":
@@ -88,7 +105,7 @@ def main(argv=None, *, supervisor=None):
                 rows.append(document["row"])
             reports = verify.verify(args.staging.resolve(), catalog=catalog, backends=backends,
                                     host_env=args.host_env, library=args.library, frame_sheets=args.frame_sheets,
-                                    supervisor=supervisor, disposition_rows=rows)
+                                    supervisor=supervisor, disposition_rows=rows, reuse_from=args.reuse_from)
             for report in reports:
                 for gate, result in report["gates"].items():
                     if result["status"] == "failed":
@@ -97,7 +114,8 @@ def main(argv=None, *, supervisor=None):
         elif args.command == "publish":
             plan = release.publish(args.staging, catalog=catalog, dry_run=args.dry_run,
                                    create_repo=args.create_repo, approve=_approve,
-                                   human_validated=args.human_validated, approver=args.approver)
+                                   human_validated=args.human_validated, approver=args.approver,
+                                   host_env=args.host_env, supervisor=supervisor)
             if args.dry_run:
                 _show(plan)
             else:

@@ -226,3 +226,21 @@ backends are test doubles and do not receive a simulator tier.
 When adding tests, use `record_property("backend.<backend>.<key>", value)` for
 backend-specific observations. The report groups those under `backend_extensions`
 without requiring a change to the conformance plugin.
+
+## Reusing release G7 measurements
+
+Stock asset release verification accepts repeatable `--reuse-from DIR`
+arguments pointing to prior verification envelopes. It reuses individual
+backend receipts only when the package and pinned parts, dispatcher, worker and
+owned-host runtime fingerprints, effective audit parameters, G7 versions, and
+observed repo inputs match. Both code commits must belong to the first-parent
+history of `origin/main`. An old receipt, changed input, or missing host
+observation triggers a fresh cell. Reuse assumes a standard release CLI launch
+and unmodified installed distributions; it is not a check for shadowed packages
+or arbitrary environment manipulation. It assumes simulator results are
+consistent across supported hardware and devices; device selection, GPU model,
+and driver version are not reuse inputs.
+The publish dry-run identifies reused cells by source commit and receipt
+SHA-256; publish verifies those original receipts before accepting them.
+See the [asset publisher guide](https://github.com/UniEnvOrg/unienv-sim/tree/main/packages/unienv-sim-assets#readme)
+for the verification and publication commands.
