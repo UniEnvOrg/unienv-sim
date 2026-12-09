@@ -31,8 +31,11 @@ def test_static_adapter_grafted_between_articulated_parts(newton, tmp_path, monk
         Mount("plate", "arm", "flange", prefix="adapter_"), Mount("tool", "plate", "child", prefix="eef_"))), name="pair")
     backend = "isaaclab-newton" if newton else "isaaclab"
     handle = asset.handle(backend, "physics")
-    _, stage = composed_stage(handle, consumer=backend, newton=newton)
+    _, stage, colliders = composed_stage(handle, consumer=backend, newton=newton)
     assert handle.composition.realization == "verbatim"
+    root = stage.GetDefaultPrim().GetPath()
+    assert {key for _, key in colliders} == {(link.name, g.name) for link in handle.ir.links for g in link.collisions}
+    assert all(physics.CollisionAPI(stage.GetPrimAtPath(root.AppendPath(path))) for path, _ in colliders)
     names = {p.GetDisplayName(): p for p in stage.Traverse() if p.GetDisplayName()}
     for key in ("adapter_base", "eef_tool"):
         rigid = physics.RigidBodyAPI(names[key])

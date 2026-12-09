@@ -451,12 +451,30 @@ def _disable_native_colliders(asset, root, handle, consumer):
                f"{consumer}: cannot disable native USD collider {key!r} on the working stage")
 
 
+def source_collider_paths(ir, source_root):
+    """USD readback identities relative to the prim we will instantiate."""
+    paths = []
+    for link in ir.links:
+        for collider in link.collisions:
+            authored = collider.source.element_path if collider.source else None
+            if not authored or not Sdf.Path.IsValidPathString(authored):
+                continue
+            path = Sdf.Path(authored)
+            if path.IsPrimPath() and path.HasPrefix(source_root):
+                paths.append((path.MakeRelativePath(source_root), (link.name, collider.name)))
+    return tuple(paths)
+
+
 def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None, *, consumer):
     # Core's USD exporter also reaches into compute backend initialization.
     # Keep that dependency off the stage-reader/preflight import path.
     from unienv_sim.assets.exporters.usd import transform
 
-    source, asset = resolved if resolved is not None else open_asset(handle)
+    if resolved is None:
+        source, asset = open_asset(handle)
+        paths = source_collider_paths(handle.ir, asset.GetDefaultPrim().GetPath()) if handle.native else ()
+    else:
+        source, asset, paths = resolved
     if newton and handle.supplied and resolved is None:
         validate_newton_usd(source, asset)
     prim = UsdGeom.Xform.Define(stage, base).GetPrim()
@@ -466,7 +484,7 @@ def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None, *, con
     if handle.native and disables_colliders(handle.overrides):
         _disable_native_colliders(asset, root, handle, consumer)
     links = find_links(stage, root, handle)
-    return asset.GetDefaultPrim().GetPath(), root, links
+    return tuple((root.GetPath().AppendPath(path), key) for path, key in paths), root, links
 
 
 def _newton_restitution(prims):
@@ -728,7 +746,7 @@ def _author_frame_inertia(ir, links):
 
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
                   replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False):
-    source_root, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
+    collider_paths, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
     ir = handle.ir
     scene_base = ir.scene_base_joint
     canonical_root = links[scene_base.child if scene_base else ir.root]
@@ -779,10 +797,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     _author_gravity(consumer, handle.ir, links, prims, disable_gravity, newton=newton)
     groups = _replicable_native_groups(base, list(Usd.PrimRange(root))) if replicate_rigids and handle.native else ()
     _hide_physics_visuals(prims)
-    # Only a verbatim standalone reference uses the selected IR's authored
-    # prim paths. Generated grafts use the exporter's collider identifiers.
-    collider_namespace = (source_root, root.GetPath()) if handle.native and resolved is None else None
-    return links, joints, mapped, groups, empty_frames, collider_namespace
+    return links, joints, mapped, groups, empty_frames, collider_paths
 
 
 def _copy_material_binding(stage, file, source, target):

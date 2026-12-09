@@ -338,6 +338,7 @@ def _read_tendons(stage, graft, joints, *, newton):
 
 
 def composed_stage(handle, *, consumer, newton):
+    """Return the selected USD reference and its checked, root-relative collider identities."""
     from unienv_sim.assets.overrides import disables_colliders
 
     from ._usd import _disable_native_colliders, find_links, open_asset, validate_newton_usd
@@ -356,7 +357,7 @@ def composed_stage(handle, *, consumer, newton):
         else:
             handle.prepare()  # Record the selected reference realization without exporting the graft.
             source = stage.GetRootLayer().identifier
-            return _checked(handle, stage, links, source, consumer, newton)
+            return source, stage, _checked(handle, stage, links, consumer, newton)
     source, stage = open_asset(handle)
     if newton and handle.supplied:
         validate_newton_usd(source, stage)
@@ -371,11 +372,12 @@ def composed_stage(handle, *, consumer, newton):
     if handle.native and disables_colliders(handle.overrides):
         _disable_native_colliders(stage, root, handle, consumer)
     links = find_links(effective, root, handle)
-    _checked(handle, effective, links, source, consumer, newton)
-    return source, stage
+    return source, stage, _checked(handle, effective, links, consumer, newton)
 
 
-def _checked(handle, stage, links, source, consumer, newton):
+def _checked(handle, stage, links, consumer, newton):
+    from ._usd import source_collider_paths
+
     composition = handle.composition
     root = links[composition.ir.root]
     actual, differences = _readback(stage, root, composition.ir, newton=newton)
@@ -389,4 +391,7 @@ def _checked(handle, stage, links, source, consumer, newton):
     # enumerate a branched articulation in a different order from the graft.
     handle.record_composition_check(certify_realization(composition, actual, consumer, toolchain=(consumer, Usd.GetVersion()),
         inputs=composition.input_fingerprints(), native_differences=differences, state_by_name=True))
-    return source, stage
+    # The graft can point to leaf MJCF/URDF paths. The checked realization
+    # supplies both the collider identity and its USD prim at the reference
+    # boundary, which may have an entirely different namespace.
+    return source_collider_paths(actual, stage.GetDefaultPrim().GetPath())

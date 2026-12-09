@@ -127,7 +127,7 @@ def read_shapes(path, owners, *, static_links=None):
             'collision_source': 'PhysX RepX', 'repx_version': root.get('version')}
 
 
-def _stage_excluded_pairs(stage, owners, ir, *, collider_namespace=None):
+def _stage_excluded_pairs(stage, owners, ir, *, collider_paths=()):
     """Exact collider opt-outs declared on the live stage, not the solver's pairs."""
     from collections import defaultdict
 
@@ -138,21 +138,11 @@ def _stage_excluded_pairs(stage, owners, ir, *, collider_namespace=None):
     owners = {Sdf.Path(path): link for path, link in owners.items()}
     colliders, by_path, covered = {}, defaultdict(set), set()
     exact, exact_keys = {}, set()
-    if collider_namespace is not None:
-        source_root, live_root = collider_namespace
-        for link in ir.links:
-            for g in link.collisions:
-                raw = g.source.element_path if g.source else None
-                if not raw or not Sdf.Path.IsValidPathString(raw):
-                    continue
-                path = Sdf.Path(raw)
-                if not path.IsPrimPath() or not path.HasPrefix(source_root):
-                    continue
-                path = path.ReplacePrefix(source_root, live_root)
-                if path in exact:
-                    raise ValueError(f'duplicate selected USD collider path {path}')
-                exact[path] = key = (link.name, g.name)
-                exact_keys.add(key)
+    for path, key in collider_paths:
+        if path in exact or key in exact_keys:
+            raise ValueError(f'duplicate selected USD collider path or identity {path}: {key}')
+        exact[path] = key
+        exact_keys.add(key)
     for path, link in owners.items():
         prim = stage.GetPrimAtPath(path)
         if not prim:
@@ -171,8 +161,8 @@ def _stage_excluded_pairs(stage, owners, ir, *, collider_namespace=None):
             if parent != path:
                 continue
             if (key := exact.get(source)) is not None:
-                if key[0] != link:
-                    raise ValueError(f'wrong owner for selected USD collider {source}')
+                if key[0] != link or key[1] not in expected:
+                    raise ValueError(f'no canonical identity for selected USD collider {source}: {key}')
             else:
                 # Generated prim names identify the export slot. Display
                 # names are the last resort when no source path was recorded.
@@ -239,7 +229,7 @@ def snapshot_disposable_kit_world(world, entity):
     if not bind.welded_static:
         try:
             declared['stage_excluded_pairs'] = _stage_excluded_pairs(
-                stage, owners, bind.ir, collider_namespace=world._collider_namespaces[entity])
+                stage, owners, bind.ir, collider_paths=world._collider_paths[entity])
         except (ValueError, RuntimeError) as exc:
             declared['stage_pair_readback_unavailable'] = str(exc)
     welded, static_links = {}, {}

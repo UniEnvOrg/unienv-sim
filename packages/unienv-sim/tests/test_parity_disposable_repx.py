@@ -177,7 +177,7 @@ def test_repx_compares_live_stage_pair_identities_not_membership_counts(monkeypa
 @pytest.mark.parametrize('swap', [False, True])
 def test_repx_rebases_native_usd_collider_paths_with_duplicate_display_names(tmp_path, swap):
     pytest.importorskip('pxr')
-    from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+    from pxr import Usd, UsdGeom, UsdPhysics
     from unienv_sim import Asset
     from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _kit_stage_pairs
     from unienv_sim_isaaclab._repx import _stage_excluded_pairs
@@ -207,8 +207,8 @@ def test_repx_rebases_native_usd_collider_paths_with_duplicate_display_names(tmp
 
     handle = Asset.load({'*': path}).handle('isaaclab', 'physics')
     live = Usd.Stage.CreateInMemory()
-    source, root, links = _prepare_asset_prim(live, '/World/env_0/Asset0', handle, (0., 0., 0., 1., 0., 0., 0.),
-                                              False, consumer='isaaclab')
+    paths, root, links = _prepare_asset_prim(live, '/World/env_0/Asset0', handle, (0., 0., 0., 1., 0., 0., 0.),
+                                             False, consumer='isaaclab')
     assert handle.native
     ir = handle.ir
     base = next(link for link in ir.links if link.name == 'base')
@@ -222,9 +222,78 @@ def test_repx_rebases_native_usd_collider_paths_with_duplicate_display_names(tmp
         live.GetPrimAtPath(base_path.AppendChild('native0')).GetRelationship('physics:filteredPairs').SetTargets([])
         other = UsdPhysics.FilteredPairsAPI.Apply(live.GetPrimAtPath(base_path.AppendChild('native1')))
         other.CreateFilteredPairsRel().SetTargets([tip_path.AppendChild('native0')])
-    assert source == Sdf.Path('/Native') and root.GetPath() != source
-    excluded = _stage_excluded_pairs(live, owners, ir, collider_namespace=(source, root.GetPath()))
+    assert str(root.GetPath()) != '/Native'
+    excluded = _stage_excluded_pairs(live, owners, ir, collider_paths=paths)
     assert excluded == [(('base', 'box_2' if swap else 'box'), ('tip', 'box'))]
     a = Audit('isaaclab', ir, ParityTolerances())
     _kit_stage_pairs(a, {'stage_excluded_pairs': excluded})
     assert a.result()['checks']['collision_filter.stage_declarations'] == {('failed' if swap else 'passed'): 1}
+
+
+@pytest.mark.parametrize('drop_pair', [False, True])
+def test_repx_rebases_supplied_composition_collider_paths_not_graft_locations(tmp_path, drop_pair):
+    pytest.importorskip('pxr')
+    pytest.importorskip('mujoco')
+    from dataclasses import replace
+
+    from pxr import Usd, UsdPhysics
+    from unienv_sim import Asset
+    from unienv_sim.assets import Frame
+    from unienv_sim.assets.composition import Composition, Mount, PartInterface
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _kit_stage_pairs
+    from unienv_sim_isaaclab._composition import composed_stage
+    from unienv_sim_isaaclab._repx import _stage_excluded_pairs
+    from unienv_sim_isaaclab._usd import spawn_physics
+
+    arm_path, hand_path = tmp_path / 'arm.xml', tmp_path / 'hand.xml'
+    arm_path.write_text('''<mujoco model="arm"><worldbody><body name="arm"><joint name="slide" type="slide"/>
+      <geom name="box" type="box" size=".1 .1 .1"/><geom name="box_2" type="box" size=".1 .1 .1" pos=".3 0 0"/>
+      </body></worldbody></mujoco>''')
+    hand_path.write_text('''<mujoco model="hand"><worldbody><body name="hand">
+      <geom name="tip" type="box" size=".05 .05 .05"/></body></worldbody></mujoco>''')
+    arm, hand = Asset.load(arm_path), Asset.load(hand_path)
+    arm._interface = PartInterface('arm', {'flange': Frame('flange', 'arm')})
+    hand._interface = PartInterface('eef', {'mount': Frame('mount', 'hand'), 'tcp': Frame('tcp', 'hand')})
+    recipe = Composition('arm', {'arm': arm, 'eef': hand}, (Mount('eef', 'arm', 'flange', prefix='g_'),))
+    supplied = Asset.compose(recipe, name='demo').export('usd', tmp_path / 'supplied', role='physics').path
+    authored = Usd.Stage.Open(str(supplied))
+    for prim in list(authored.Traverse()):
+        if not prim or not prim.HasAPI(UsdPhysics.CollisionAPI) or prim.GetDisplayName() not in ('box', 'box_2'):
+            continue
+        short = 'first' if prim.GetDisplayName() == 'box' else 'second'
+        prim.SetDisplayName('box')
+        editor = Usd.NamespaceEditor(authored)
+        assert editor.MovePrimAtPath(prim.GetPath(), prim.GetPath().GetParentPath().AppendChild(short))
+        assert editor.ApplyEdits()
+    authored.GetRootLayer().Save()
+    original_bytes = supplied.read_bytes()
+
+    asset = Asset.compose(replace(recipe, sources={'isaaclab:physics': supplied}), name='demo')
+    handle = asset.handle('isaaclab', 'physics')
+    resolved = composed_stage(handle, consumer='isaaclab', newton=False)
+    assert handle.composition.realization == 'supplied' and handle.consistency_passed
+    live = Usd.Stage.CreateInMemory()
+    links, _, _, _, _, paths = spawn_physics(live, '/Env/Entity0', handle, (0, 0, 0, 1, 0, 0, 0), True,
+                                             resolved=resolved)
+    assert supplied.read_bytes() == original_bytes
+    for g in next(link for link in handle.ir.links if link.name == 'arm').collisions:
+        assert g.source.file == str(arm_path)  # The graft deliberately retains its leaf locations.
+    owner = links['arm'].GetPath()
+    assert dict(paths)[owner.AppendChild('first')] == ('arm', 'box')
+    assert dict(paths)[owner.AppendChild('second')] == ('arm', 'box_2')
+    if drop_pair:
+        # Replace the link-wide exclusion with one on only the first collider.
+        for prim in links.values():
+            if prim.HasAPI(UsdPhysics.FilteredPairsAPI):
+                prim.GetRelationship('physics:filteredPairs').SetTargets([])
+        first = live.GetPrimAtPath(owner.AppendChild('first'))
+        UsdPhysics.FilteredPairsAPI.Apply(first).CreateFilteredPairsRel().SetTargets([links['g_hand'].GetPath()])
+    owners = {str(prim.GetPath()): name for name, prim in links.items()}
+    excluded = _stage_excluded_pairs(live, owners, handle.ir, collider_paths=paths)
+    expected = [(('arm', 'box'), ('g_hand', 'g_tip'))]
+    if not drop_pair:
+        expected.append((('arm', 'box_2'), ('g_hand', 'g_tip')))
+    assert excluded == expected
+    audit = Audit('isaaclab', handle.ir, ParityTolerances())
+    _kit_stage_pairs(audit, {'stage_excluded_pairs': excluded})
+    assert audit.result()['checks']['collision_filter.stage_declarations'] == {('failed' if drop_pair else 'passed'): 1}
