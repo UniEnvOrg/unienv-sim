@@ -9118,6 +9118,11 @@
 <p><strong>Runtime validation:</strong> GPU state, actuator and property writes no longer synchronize to scan numeric inputs; callers must supply valid values and restore only trusted native packets. Genesis checks park safety at build, not every tick or frame. Host inputs retain numeric validation before upload. Newton restitution maps device coefficients to contact damping on the device, without validating their contents.</p>
 </li>
 <li>
+<p><strong>MJCF scene wrappers</strong> preserve the anchored scenery, free base, and per-geom collision graph in one asset. Isaac PhysX and Newton lower the scenery to static colliders and bind the mobile tree as a floating articulation. Loaded parity measures that tree as authored and records missing coverage when a native pin cannot be verified. Update both ends of hosted sessions to wire 21 for the new IR field.</p>
+</li>
+<li><strong>Loaded asset parity</strong> uses public native observations only for Genesis and Isaac Newton, and reports unavailable constraint or filter observations without waiving measured mismatches. Genesis accepts anchored world-link planes with moving descendants. PhysX GPU hull caps are documented and remain subject to the measured geometry gate. <code>assets parity --host-python BACKEND=/ABS/PYTHON</code> selects a separate native interpreter. Reports distinguish structurally excluded inputs from simulator failures; strict nightly coverage rejects exclusions. The revision-pinned sweep can run without systemd; it monitors local worker RSS and uses a dedicated memory cgroup for extra enforcement when available.</li>
+<li><strong>MuJoCo-family asset import</strong> preserves fitted primitive dimensions and poses when attaching a child MJCF with its own compiler settings. Embedded mocap bodies receive a typed refusal during planning. MJX JAX refuses non-finite cooked hull normals before stepping. Use <code>make_world(..., render=False)</code> to build without a renderer.</li>
+<li>
 <p><strong>Contact 1.1</strong>: <code>partner=(entity, bodies)</code> measures per-body world force from only the selected counterpart. Supported on MuJoCo, MJWarp, both MJX implementations (including <code>FuncContact</code>), Genesis and Isaac Lab Kit/Newton rigid solvers. A solved non-touching pair reports zero.</p>
 </li>
 <li>

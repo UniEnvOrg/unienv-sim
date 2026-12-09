@@ -9886,6 +9886,14 @@ stay unchanged.</p>
 <td>—</td>
 </tr>
 <tr>
+<td><code>physics.actuator.plugin</code></td>
+<td><strong>refused</strong>: Use native MuJoCo for models with plugin-defined actuators (e.g. Menagerie Shadow DEX-EE).</td>
+<td>The Warp model uploader rejects actuator plugins before the model can step.</td>
+<td><code>mujoco-warp 4.0.1</code></td>
+<td>The Warp uploader and solver implement equivalent actuator plugin state and forces.</td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>contact.device_force_decode</code></td>
 <td><strong>exact</strong>: Keep the existing device-callable force decoder isolated in the Warp compatibility module.</td>
 <td>The public contact_force API is a host launcher, not a Warp function callable inside the fused reducer.</td>

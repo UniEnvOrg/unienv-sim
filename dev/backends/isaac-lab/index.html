@@ -10605,9 +10605,41 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <tr>
 <td><code>asset_parity.cooked_collision_readback</code></td>
 <td><strong>refused</strong>: Inspect authored collision data separately; it is not evidence about the cooked solver shapes.</td>
-<td>The documented and installed Isaac Sim 6.2 PhysX tensor view has no cooked hull or eligible-pair table. The independent review obtained cooked hulls and per-shape filter words through save_scene_to_repx, which invalidated live views. Disposable-stage RepX readback is deferred to the asset-import work; the eligible-pair table is still not exposed.</td>
+<td>The PhysX tensor view has no cooked hull or eligible-pair table. Kit's separate, terminal RepX audit observes cooked geometry but not the eligible-pair table.</td>
 <td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
 <td>The tensor API exposes cooked geometry and per-pair filter state.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset_parity.cooked_collision_pair_table</code></td>
+<td><strong>refused</strong>: Compare cooked geometry and per-shape filter membership from a disposable RepX load; do not infer eligible pairs.</td>
+<td>Kit 6.2 save_scene_to_repx serializes cooked PxConvexMesh vertices and per-shape SimulationFilterData. Word1 was nonzero on shapes enrolled in the excluded-pair fixture, but neither the pair identities nor the filter shader's decisions are serialized. Export can invalidate tensor views, so it is the last native operation on an owned, disposable audit world. The non-terminal cooking query matches RepX hull counts on Spot, but can return newly authored points before a physics tick; it is not a guaranteed solver snapshot.</td>
+<td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
+<td>PhysX exposes a non-destructive cooked scene and collision-pair query.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset_parity.physx_convex_cooking</code></td>
+<td><strong>approximated</strong>: Compare the loaded hull against the unchanged geometry tolerance. Record an out-of-gate approximation only for a matched, reduced hull whose canonical vertex or polygon count exceeds the documented GPU cap.</td>
+<td>The GPU-compatible PhysX cooker caps each convex hull at 64 vertices and 64 polygons (see the Isaac Sim 6.2 physics limitations at https://docs.isaacsim.omniverse.nvidia.com/6.2.0/physics/physics_resources.html). Raising the USD hull vertex limit above 64 cannot bypass the GPU cap. Spot's body exports all 132 canonical hull vertices but loads 34; volume is 0.0306894 m³ rather than 0.0337233 m³, and the sampled signed-distance error is 14.6 mm against a 1 mm gate. This is not an unavailable observation. Native decomposition (including a 1,000,000-voxel, 64-piece, 0.25%-error run) did not bring Spot, Panda hand, Flexiv link0, or Aloha below 1 mm on the full-vertex coverage/excess probe. A live SDF at resolution 384 and a 5% narrow band improved Spot's sampled surface residual to 0.58 mm, but its signed-distance residual over the sampled volume was 1.57 mm (Aloha: 1.87 mm). Neither is enabled automatically.</td>
+<td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
+<td>The documented GPU per-hull face or vertex limit changes.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset_parity.physx_thin_convex_cooking</code></td>
+<td><strong>approximated</strong>: Retain the canonical mesh. In the parity report compare the actual cooked hull at the ordinary tolerances and report thickness inflation separately from the GPU hull complexity cap.</td>
+<td>The Kit 6.2 cooker reports adjusting thin meshes for GPU-compatible convex contacts. On Google Robot, link_base_1_14.stl has a 1.04 µm thickness on the canonical hull's minor axis and just 17 canonical hull vertices. The native collider has six vertices, 0.702 mm thickness on that same axis, and a volume of 3.74e-7 m³ rather than 1.17e-9 m³; sampled signed-distance error is 10.38 mm against the 1 mm gate. Setting the public hull minThickness to zero did not restore that source hull. Sharpa palm030/palm031 and two Seeed Rebot splinters also gained 0.61–0.70 mm along their canonical thin axis while remaining near their authored footprints. The audit requires that measured signature in the actual matched shape; it does not assign the cause to unmatched or shrinking hulls.</td>
+<td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
+<td>The Kit convex cooker can preserve near-planar GPU collision meshes without inflation.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset_parity.repx_extension_geometry</code></td>
+<td><strong>refused</strong>: Compare the shape count and filter words, and leave geometry unavailable only for the affected records.</td>
+<td>Kit 6.2 emitted shape paths, poses and SimulationFilterData but no Geometry node for 24 ANYmal B colliders, while serializing its standard box and sphere shapes normally. A missing geometry node is not a measured match.</td>
+<td><code>isaacsim 6.2.0.0</code></td>
+<td>RepX serializes extension geometry and its parameters.</td>
 <td>—</td>
 </tr>
 <tr>
@@ -10617,6 +10649,22 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>isaaclab 3.0.0</code></td>
 <td>The optimization in https://github.com/realquantumcookie/IsaacLab/tree/perf/reuse-validated-usd-xform-attributes is integrated or the USD pose writer changes.</td>
 <td><code>test_visual_xform_cache.py::test_split_visual_pose_writes_match_cpu_reference_and_repair_order</code></td>
+</tr>
+<tr>
+<td><code>asset_parity.floating_articulation_root</code></td>
+<td><strong>exact</strong>: On generated portable USD, author ArticulationRootAPI on the canonical root rigid body, not the enclosing container.</td>
+<td>A container-level tag lets PhysX choose a central actor as the floating articulation root. Spot Arm chose an arm link and Tiago chose an upper arm link; writing the requested root pose moved the whole canonical tree. Putting the API on the authored root actor cleared the 147 and 184 position/orientation mismatches respectively, across four randomized configurations without changing the FK tolerance. This does not retag supplied native USD.</td>
+<td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
+<td>PhysX deterministically preserves the authored root actor from a container-level articulation tag.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset_parity.fixed_root_zero_inertia</code></td>
+<td><strong>refused</strong>: Record the observed tensor as unavailable for equivalence; author a positive tensor to check exact agreement.</td>
+<td>USD MassAPI ignores an all-zero diagonal. The fixed Lite6 base measured (0.00530073, 0.00570438, 0.00389759) kg m² rather than zero, with no independent portable oracle for the replacement tensor.</td>
+<td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
+<td>PhysX exposes the native computed-inertia construction or the USD MassAPI semantics change.</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>deformable.physx_clone</code></td>
@@ -10955,12 +11003,44 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td>—</td>
 </tr>
 <tr>
+<td><code>physics.collision.plane_on_rigid_body</code></td>
+<td><strong>refused</strong>: Author the infinite plane directly on the world, or opt in to a finite collision proxy.</td>
+<td>Newton's MuJoCo bridge rejects plane shapes with a native body ID, including a plane attached to an articulation's fixed root.</td>
+<td><code>newton 1.6.1</code></td>
+<td>SolverMuJoCo accepts body-attached planes with fixed ancestry.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>assets.usd.inertia_regularization</code></td>
+<td><strong>approximated</strong>: Report the authored and loaded tensors; use a backend with exact readback if these moments are required.</td>
+<td>Newton inflates sub-threshold positive principal moments with an isotropic shift; USD zero diagonal inertia retains a computed tensor from colliders on a fixed root.</td>
+<td><code>newton 1.6.1</code></td>
+<td>Newton can preserve these moments through USD import and model finalization.</td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>performance.warp_camera_pose_transfers</code></td>
 <td><strong>exact</strong>: Install static camera extrinsics once at build or after an edit; keep scene and image invalidation independent.</td>
 <td>NewtonSiteFrameView uses Warp kernels to write site-local poses from world poses, not a USD round trip. The adapter skips redundant static writes without suppressing image refresh or mounted-camera motion.</td>
 <td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
 <td>The Newton device site view or the camera invalidation policy changes.</td>
 <td><code>test_isaaclab.py::test_static_camera_upload_once_but_scene_depth_refreshes</code></td>
+</tr>
+<tr>
+<td><code>asset_parity.welded_link_ownership</code></td>
+<td><strong>refused</strong>: Inspect the complete articulated model for per-link evidence; separately audit any static welded assembly that needs its own support.</td>
+<td>Fixed multi-link assemblies map to a single rigid native owner. The native model has a total collider count, not per-link pose, mass, shape or pair ownership; Flexiv's standalone link files reproduce this.</td>
+<td><code>newton 1.6.1</code></td>
+<td>Static imports retain link ownership or expose original link identities in the native view.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset_parity.live_constraint_rows</code></td>
+<td><strong>refused</strong>: Report the canonical drive comparison and an observation gap; do not infer that a response mismatch is due to solver regularization.</td>
+<td>Isaac Lab's public NewtonManager does not expose a synchronized, same-pose native constraint system. A registered contact sensor does enable the public per-contact force buffer after a solved step; a nonzero force disproves the contact-free premise of the actuator oracle, but does not explain a contact-free mismatch such as RBY1a's 0.01228 m/s measured response versus the ideal 0.02037 m/s.</td>
+<td><code>newton 1.6.1</code>, <code>isaaclab 3.0.0</code></td>
+<td>Newton exposes a public same-pose constraint readback.</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>physics.native_state</code></td>

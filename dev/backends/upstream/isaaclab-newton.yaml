@@ -152,6 +152,20 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: The USD importer preserves the filtered-groups graph directly.
   probe: null
+- feature: physics.collision.plane_on_rigid_body
+  rung: refused
+  fallback: Author the infinite plane directly on the world, or opt in to a finite collision proxy.
+  reason: Newton's MuJoCo bridge rejects plane shapes with a native body ID, including a plane attached to an articulation's fixed root.
+  checked_with: {newton: '1.6.1'}
+  recheck_when: SolverMuJoCo accepts body-attached planes with fixed ancestry.
+  probe: null
+- feature: assets.usd.inertia_regularization
+  rung: approximated
+  fallback: Report the authored and loaded tensors; use a backend with exact readback if these moments are required.
+  reason: Newton inflates sub-threshold positive principal moments with an isotropic shift; USD zero diagonal inertia retains a computed tensor from colliders on a fixed root.
+  checked_with: {newton: '1.6.1'}
+  recheck_when: Newton can preserve these moments through USD import and model finalization.
+  probe: null
 - feature: performance.warp_camera_pose_transfers
   rung: exact
   fallback: Install static camera extrinsics once at build or after an edit; keep scene and image invalidation independent.
@@ -159,6 +173,26 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: The Newton device site view or the camera invalidation policy changes.
   probe: test_isaaclab.py::test_static_camera_upload_once_but_scene_depth_refreshes
+- feature: asset_parity.welded_link_ownership
+  rung: refused
+  fallback: Inspect the complete articulated model for per-link evidence; separately audit any static welded assembly that needs its own support.
+  reason: Fixed multi-link assemblies map to a single rigid native owner. The native model has a total collider count, not per-link pose, mass, shape or pair ownership; Flexiv's standalone link files reproduce this.
+  checked_with: {newton: '1.6.1'}
+  recheck_when: Static imports retain link ownership or expose original link identities in the native view.
+  probe: null
+- feature: asset_parity.live_constraint_rows
+  rung: refused
+  fallback: Report the canonical drive comparison and an observation gap; do not infer that a response mismatch is due to solver regularization.
+  reason: >-
+    Isaac Lab's public NewtonManager does not expose a synchronized, same-pose native constraint system.
+    A registered contact sensor does enable the public per-contact force buffer after a solved step; a
+    nonzero force disproves the contact-free premise of the actuator oracle, but does not explain a
+    contact-free mismatch such as RBY1a's 0.01228 m/s measured response versus the ideal 0.02037 m/s.
+  checked_with: {newton: '1.6.1', isaaclab: '3.0.0'}
+  recheck_when: Newton exposes a public same-pose constraint readback.
+  probe: null
+
+
 - feature: physics.native_state
   rung: approximated
   fallback: Pack the public replicated rigid State/Control, model parameters, adapter and controller state. Snapshot managed IMU and net contact observations without writing upstream histories.

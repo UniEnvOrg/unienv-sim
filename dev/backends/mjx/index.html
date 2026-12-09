@@ -9535,6 +9535,22 @@ For measured throughput, first-call compilation, render sync and drift, see
 <td><code>test_mjx.py::test_mjx_warp_collision_pairs_denied_by_jax</code></td>
 </tr>
 <tr>
+<td><code>physics.collision.cylinder_mesh</code></td>
+<td><strong>refused</strong>: Select <code>impl="warp"</code> or native MuJoCo.</td>
+<td>MJX's JAX implementation refuses cylinder–mesh pairs at model upload; 42 Menagerie inputs hit this in the reviewed sweep. See the feature-parity table at https://mujoco.readthedocs.io/en/stable/mjx.html.</td>
+<td><code>mujoco-mjx 4.0.1</code></td>
+<td>MJX JAX implements cylinder–mesh narrowphase.</td>
+<td><code>test_mjx.py::test_mjx_warp_collision_pairs_denied_by_jax</code></td>
+</tr>
+<tr>
+<td><code>physics.collision.ellipsoid_box</code></td>
+<td><strong>refused</strong>: Select <code>impl="warp"</code> or native MuJoCo.</td>
+<td>MJX's JAX implementation refuses ellipsoid–box pairs at model upload; two Menagerie inputs hit this in the reviewed sweep. See the feature-parity table at https://mujoco.readthedocs.io/en/stable/mjx.html.</td>
+<td><code>mujoco-mjx 4.0.1</code></td>
+<td>MJX JAX implements ellipsoid–box narrowphase.</td>
+<td><code>test_mjx.py::test_mjx_warp_collision_pairs_denied_by_jax</code></td>
+</tr>
+<tr>
 <td><code>physics.static_only_model</code></td>
 <td><strong>mapped</strong>: Select <code>impl="warp"</code> on CUDA for zero-DoF worlds; the JAX implementation cannot advance them on CPU.</td>
 <td>Installed <code>mujoco-mjx</code> 4.1.0 <code>_src/scan.py::_check_input</code> rejects the assembled model when <code>m.nv == 0</code>. Public <code>mjx.put_model(..., impl="warp")</code> and <code>mjx.step</code> support this case on CUDA without adding dummy joints. The loaded-parity audit selects Warp for truly static fixtures on CUDA and uses its usual JAX route for MJCF assets with authored free bases, which the importer represents as scene-root poses and twists. See the <a href="https://mujoco.readthedocs.io/en/4.1.0/mjx.html">MJX 4.1.0 implementation guide</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a>.</td>
@@ -9565,6 +9581,38 @@ For measured throughput, first-call compilation, render sync and drift, see
 <td><code>mujoco-mjx 4.1.0</code></td>
 <td>MJX exposes stable derived Data fields and a batched contact-force reader returning contact IDs.</td>
 <td><code>test_sensors.py::test_sensor_analytics</code></td>
+</tr>
+<tr>
+<td><code>asset_parity.actuator_body_transmission</code></td>
+<td><strong>refused</strong>: Use native MuJoCo for models with body transmissions; do not replace them with a different transmission.</td>
+<td>The upstream MJX JAX uploader rejects mjTRN_BODY while lowering native actuator types. Menagerie Flybody reproduces this in both its base and scene files.</td>
+<td><code>mujoco-mjx 4.0.1</code></td>
+<td>JAX supports body transmissions at the same native actuation sites.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset_parity.mesh_and_heightfield_contact_margin</code></td>
+<td><strong>refused</strong>: Use native MuJoCo for mesh or height-field pairs with contact margins; do not erase the authored margin.</td>
+<td>The upstream MJX JAX uploader rejects contact margin/gap on mesh and height-field pairs. Menagerie MS Human 700 reproduces the mesh case.</td>
+<td><code>mujoco-mjx 4.0.1</code></td>
+<td>JAX supports authored mesh and height-field contact margins.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset_parity.convex_cooker_nonfinite_normals</code></td>
+<td><strong>refused</strong>: Use native MuJoCo or supply a replacement collision mesh whose MJX hull is finite. No automatic decimation is applied.</td>
+<td>WX250S's gripper bar has a finite upstream input hull but MJX 4.0.1 reduces two cooked facets to two distinct corners, producing two non-finite face normals. The adapter refuses the resulting model before the invalid normals can propagate into step results.</td>
+<td><code>mujoco-mjx 4.0.1</code></td>
+<td>The JAX mesh cooker keeps a valid nondegenerate polygon after merging and resampling coplanar facets.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>physics.actuator_response.constraint_impedance</code></td>
+<td><strong>approximated</strong>: Keep the canonical equality manifold and explain the loaded response using the JAX solver's measured constraint resistance.</td>
+<td>Across three Menagerie RBY1 models, the finger drives move at about 0.01118 m/s over a 2 ms step, rather than the 0.01731 m/s hard-equality prediction. Using the two active JAX equality rows with canonical inertia and drive gains explains all six measurements within 0.0000084 m/s. The audit does not change the solver.</td>
+<td><code>mujoco-mjx 4.0.1</code>, <code>jax 0.12.0.1</code></td>
+<td>JAX offers exact affine constraints or the portable contract describes native regularization.</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>physics.native_state</code></td>

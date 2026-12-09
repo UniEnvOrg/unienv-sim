@@ -9755,6 +9755,14 @@ through those attributes.</p>
 <td><code>test_loaded_parity_runner.py::test_rigid_parity_probe_uses_noslip_only_for_authored_dry_friction</code></td>
 </tr>
 <tr>
+<td><code>physics.actuator_response.constraint_impedance</code></td>
+<td><strong>approximated</strong>: Compare the native equality manifold exactly and report a separately corroborated impedance-dependent transient.</td>
+<td>Native equality constraints have diagonal regularization. RBY1's finger-drive delta was 0.01117 m/s at 2 ms; the canonical hard-equality model predicted 0.01731 m/s and the same canonical dynamics with measured equality impedance predicted 0.01118 m/s.</td>
+<td><code>mujoco 4.0.1</code></td>
+<td>Exact affine constraints are available, or the portable contract describes native solver regularization.</td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>performance.mjs_texture_constructor</code></td>
 <td><strong>exact</strong>: Construct the texture without data, then set its public data property from bytes.</td>
 <td>MjSpec.add_texture(data=...) converts large inputs through a Python sequence of integers and rejects bytes, although the property setter accepts bytes. An upstream generator patch built against MuJoCo 4.1.1 accepts contiguous unsigned-byte buffers (including NumPy); see realquantumcookie/mujoco:perf/mjs-byte-vec-constructor. This project does not depend on it.</td>
@@ -9776,6 +9784,22 @@ through those attributes.</p>
 <td>Context.render raised an unknown native exception when a second live model used the same Vulkan context. Separate contexts render successive frames independently; engines are retained for reuse because destroying one on NVIDIA can disrupt EGL in the same process.</td>
 <td><code>mujoco 4.1.0</code></td>
 <td>One engine can alternate between independently owned live scenes or can safely be destroyed while EGL is live.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset.mjcf.attached_fitted_primitive</code></td>
+<td><strong>exact</strong>: Compile the source's mesh-to-primitive fit once and attach the resolved primitive in the same local frame.</td>
+<td>MjSpec uses the destination compiler's fitaabb flag for attached geometries. A child fitted to its bounding box can shrink or move when the parent defaults to its inertia-based fit.</td>
+<td><code>mujoco 4.0.1</code></td>
+<td>The attachment compiler preserves the equivalent source-local primitive fits with mixed fitting flags.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset.mocap.unsupported</code></td>
+<td><strong>refused</strong>: Author the target as a separate scene object or native world-level node rather than embedding it inside an entity's MJCF tree.</td>
+<td>A native mocap body has to be a fixed direct child of the world. Entity placement adds a parent; stripping the mocap flag to make that model compile would change its kinematic role. Reproduced with the Menagerie Panda MJX single-cube scene.</td>
+<td><code>mujoco 4.0.1</code></td>
+<td>Top-level mocap bodies can be mapped to separate scene nodes with equivalent placement and state.</td>
 <td>—</td>
 </tr>
 <tr>

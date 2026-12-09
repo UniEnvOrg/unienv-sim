@@ -131,6 +131,54 @@
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: Raster supports independent camera extrinsics/intrinsics in a batched render call.
   probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: asset_parity.live_constraint_rows
+  rung: refused
+  fallback: Use measured drive response against the canonical hard-constraint oracle without certifying a resistance-based explanation.
+  reason: Public Genesis 1.5 getters expose contact samples and some inputs to the solver, but not the constraint resistance actually assembled at the audit pose.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: Genesis exposes the live constraint Jacobian and diagonal resistance.
+  probe: null
+- feature: asset_parity.approximate_implicitfast_friction
+  rung: approximated
+  fallback: Keep the native default integrator and report the measured out-of-gate free-space friction response.
+  reason: >-
+    On the pinned Menagerie Robot Soccer Kit (0.002 s, 0.05 rad/s velocity command), the canonical wheel
+    response is 0.019917 rad/s, while Genesis approximate_implicitfast measures 0.031999 rad/s with
+    no contacts. The same model and pose give 0.029873 rad/s with implicitfast, within the existing gate;
+    removing joint friction gives 0.033195 rad/s, agreeing to less than 1e-6 rad/s with the frictionless
+    oracle. These controls isolate friction integration in this specific fixture, not a general waiver
+    for other drive errors. The report still reads the default at runtime and retains the residual.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: The Genesis rigid default integrator or dry-friction update changes.
+  probe: null
+- feature: asset_parity.noslip_friction
+  rung: approximated
+  fallback: Keep Genesis's default friction solver; report the checked Talos response differences without treating them as exact.
+  reason: >-
+    In the isolated Talos arm probes, a +2.5 Nm effort step moves axis 2 by 0.008506/0.008643 rad/s
+    (left/right), versus 0.003348/0.003323 canonically. Neither Euler nor implicitfast alone resolves it.
+    With the public noslip_iterations=16 option, the same contact-free pose and command yield
+    0.003308/0.003288 rad/s. A +0.02 rad position command on axis 3 similarly changes the default
+    0.022725/0.023657 rad/s to 0.011377/0.011666, within 0.00042 rad/s of the hard oracle across both
+    standalone and scene-wrapped sources. The default remains unchanged; the report records each
+    measured residual and the corresponding control, and refuses to infer it on other content or steps.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: Genesis changes its default treatment of dry-friction constraints.
+  probe: null
+- feature: asset_parity.collision_pair_readback
+  rung: refused
+  fallback: Compare loaded geometry and test contact behavior separately; report eligible collision pairs as unavailable.
+  reason: Public collision queries return contacts at the probed configuration, not the set of eligible pairs. Absence of contact at one pose does not establish a filter decision.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: Genesis exposes the eligible collision-pair table.
+  probe: null
+- feature: asset_parity.plane_on_moving_link
+  rung: refused
+  fallback: Use an immovable owner for an analytic plane. A world-link floor with a floating descendant is supported.
+  reason: The adapter restores an infinite plane only on an immovable link; it does not substitute a finite collider for an authored moving infinite surface.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: Moving analytic planes have a verified Genesis contract.
+  probe: null
 - feature: render.raster.segmentation_decode
   rung: mapped
   fallback: Use Genesis's decoded IDs and map them into the canonical label table on the output device.
