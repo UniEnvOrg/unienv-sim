@@ -278,14 +278,15 @@ changed by the material pass. The stage
 neither downloads nor publishes anything. Restage into a new library; do not
 put a retired legacy stage on the same resolver path. The generated recipe
 uses the bottom face of the pinned Menagerie coupling, 7 mm behind its link
-origin. Old assembly parity rows do not apply to this corrected pose; the
-stager no longer copies them into the generated assembly metadata.
+origin. Loaded parity is kept outside the staged package, bound to each local
+content digest (and to both part digests for the recipe). The first-publish
+candidate remains `0.1.0`; its earlier hull-based rows are historical only.
 
 The assembly keeps both four-bar point closures and the 1:1 driver equality.
 One action commands the tendon coordinate with the original 100/10 drive gains
-and the vendor's 0–0.8 rad driver range. MuJoCo/MJWarp use the canonical MJCF;
-MJX selects a `strict=false` collision-only variant, and Kit, Newton and OvPhysX
-select the supplied physics USD. Prepare Kit before opening its USD. The pinned
+and the vendor's 0–0.8 rad driver range. MuJoCo, MJWarp and MJX use the same
+canonical MJCF and vendor meshes. Kit, Newton and OvPhysX still select the
+supplied physics USD. Prepare Kit before opening its USD. The pinned
 vendor knee preload is carried through the IR without adding actuators. Genesis,
 Kit and OvPhysX bind dedicated native drives to the unactuated knees; Newton
 uses its solver's passive-DoF attributes. All three previously stalled
@@ -297,23 +298,29 @@ uses an explicit one-row mask: its rigid replicator refuses multiple copies of
 the supplied USD's nested collision groups. The other backends reset one of
 two rows and verify that the unselected row is unchanged.
 
-The seed-0 G7 rows separate the strict one-step full-DOF probe from the
-100 ms sustained spring and command travel/closure checks:
+The [seed-0 G7 evidence](src/unienv_sim_collection/robotiq-parity.json) uses
+native 2 ms steps (the effective MJCF step) and a 10 ms control interval on
+all seven backends. It separates the strict one-step full-DOF probe from the
+100 ms sustained spring, command travel and closure checks. CPU MuJoCo used
+an independent MuJoCo 4.1.0 reference; the same reference also covers MJWarp
+and MJX with `implicitfast`. The hard-tangent comparison remains a diagnostic
+on these rows.
 
-| Backend | Sustained (hand and assembly) | One-step and remaining gaps |
-| --- | --- | --- |
-| MuJoCo, MJWarp | Both pass | Both assets pass loaded G7 against a separate MuJoCo 4.1.0 solve of the pinned canonical MJCF source or recipe, with the same 2 ms step and `implicitfast`. The full-DOF command response, absolute spring preload and native equality parameters match. The hard-tangent comparison remains in the evidence as a diagnostic. |
-| MJX, exact canonical scratch selection | Both pass | Both loaded rows pass against the same independent pinned-source MuJoCo reference. Seed 0 with MJX-JAX on CUDA: hand 86 s (4.32 GiB RSS); assembly 298 s (8.27 GiB RSS). The scratch selection retained the exact canonical model and meshes. It does not certify the currently selected hull variant. |
-| MJX, current hull variant | Both pass | RK4 alone resolves the finger transient on both models; RK4 **plus near-hard `solimp`** resolves the standalone preload. These witnesses do not qualify the changed collision representation for the gate's unchanged-source transient waiver. |
-| Genesis | Both fail | Drive transients pass, as does assembly preload. Restoring vendor tuning reduced 40–46 μm terminal point gaps to 5.47–5.63 μm. The 41–42 μrad affine drift still exceeds 10 μrad and matches the [native Genesis 1.5 control](../../docs/backends/upstream/repros/genesis-robotiq-equality-drift.md). The same native-only repro isolates the hand preload miss to the native compliant equality: a near-hard diagnostic resolves the full one-step vector without changing the preload. |
-| Kit, OvPhysX | Both pass | Drive and preload transients pass; existing native readback gaps keep both rows incomplete. |
-| Newton (source-default 2 ms G7) | Both pass | `SolverMuJoCo` matches the independent MuJoCo 3.12.0 solve of the pinned canonical MJCF, including native equality tuning, absolute preload and full-DOF response. Terminal point gaps are 5.44 μm (hand) and 5.53 μm (assembly). The previous 5 ms hard-tangent and 21–22 μm closure failures remain in the ledger as historical results. |
+| Backend | Loaded G7 (hand / assembly) | 100 ms point gap, μm (hand / assembly) | Details |
+| --- | --- | ---: | --- |
+| MuJoCo | Pass / Pass | 5.40 / 5.56 | Absolute spring preload, full-DOF command response and equality parameters match the independent reference. |
+| MJWarp | Pass / Pass | 5.39 / 5.53 | Same canonical collision source as MuJoCo. |
+| MJX | Pass / Pass | 5.19 / 5.80 | MJX-JAX uses the unchanged canonical source, not a hull variant. Both seed-0 rows completed serially in 345 s total (7.48 GiB peak RSS, 822 MiB GPU). |
+| Genesis | Failed / Failed | 5.47 / 5.65 | Affine drift is 42.20 / 41.31 μrad (limit 10 μrad); the hand also fails the preload probe. Both misses match the [native Genesis 1.5 control](../../docs/backends/upstream/repros/genesis-robotiq-equality-drift.md). |
+| Kit | Incomplete / Incomplete | 0.47 / 0.46 | Sustained and one-step checks pass; cooked hulls and per-pair filters are not exposed. |
+| Newton | Pass / Pass | 5.44 / 5.52 | `SolverMuJoCo` matches an independent MuJoCo 3.12.0 solve at 2 ms. The older 5 ms failures remain in the ledger as history. |
+| OvPhysX | Incomplete / Incomplete | 0.44 / 0.50 | Sustained and one-step checks pass; loaded link poses, cooked hulls and per-pair filters are not exposed. |
 
-Both assets have genuine loaded G7 passes on MuJoCo, MJWarp and Newton, but
-neither is ready for release. Genesis remains failed with native references for
-each failing item. Kit and OvPhysX are admissible with named readback gaps and
-matching supplied-USD proof for the assembly. MJX's changed collision variant
-still blocks release.
+The G7 gate admits all seven rows for each local content digest: four genuine
+passes, one upstream failure with a native reference for each failing item,
+and two coverage-limited rows. Each supplied Isaac assembly USD also passes
+the realization check. This does not certify the other release gates or a
+future published digest.
 
 The separate B7 closure, symmetry and reset fixtures still pass. Genesis and
 Newton apply the authored equality parameters without changing the supplied

@@ -169,7 +169,7 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
             assert option_losses == {"cone": "authored elliptic; scene pyramidal", "impratio": "authored 10.0; scene 1.0"}
         if backend == "mjx":
             decisions = asset_report["parts"]["eef_arm"]["decisions"]
-            assert any(row["rule_id"] == "asset.collision_variant" and row["category"] == "approximated" for row in decisions)
+            assert not any(row["rule_id"] == "asset.collision_variant" for row in decisions)
         if backend not in ("mujoco", "mjwarp", "mjx"):
             rule = "physics.genesis.joint_spring.drive" if backend == "genesis" else (
                 "physics.isaac.joint_spring.native" if backend == "isaaclab-newton" else "physics.isaac.joint_spring.drive")
@@ -182,9 +182,10 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
         if backend == "mjx":
             manifest = json.loads((library / ROBOTIQ / "manifest.json").read_text())
             package = json.loads((library / ROBOTIQ / "package.json").read_text())
-            assert manifest["sources"]["mjx"]["strict"] is False and "mjx" in package["variants"]
-            assert part.source_key == "mjx" and part.input_path.name == "model_mjx.xml"
-            record_property("variant", "mjx (strict=false)")
+            assert manifest["sources"] == {"*": "model.xml"} and "mjx" not in package.get("variants", {})
+            assert not (library / ROBOTIQ / "model_mjx.xml").exists() and not (library / ROBOTIQ / "mjx").exists()
+            assert part.source_key == "*" and part.input_path.name == "model.xml"
+            record_property("source", "canonical model.xml")
         if backend in _ISAAC:
             assert realization == "supplied" and selection.provenance.native and selection.consistency.ok
             assert selection.input_path.name == "asset.usda"
@@ -255,14 +256,18 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
         recorded = emb.asset.to_dict()
         broken = tmp_path / "missing-closure"
         shutil.copytree(library, broken)
-        variant = broken / ROBOTIQ / "model_mjx.xml"
-        xml = ET.parse(variant)
+        # Inject a bad alternate only in the scratch fixture. The shipped
+        # package has no MJX variant, but selected-source and replay guards stay tested.
+        variant = broken / ROBOTIQ / "missing_loop.xml"
+        xml = ET.parse(variant.with_name("model.xml"))
         equality = xml.find("equality")
         equality.remove(equality.find("connect[@name='left_four_bar']"))
         xml.write(variant, encoding="utf-8")
         lock = variant.with_name("manifest.json")
         data = json.loads(lock.read_text())
+        data["sources"]["mjx"] = {"file": variant.name, "strict": False}
         data["hashes"][variant.name] = sha256(variant.read_bytes()).hexdigest()
+        data["licenses"][variant.name] = data["licenses"]["model.xml"]
         lock.write_text(json.dumps(data), encoding="utf-8")
         monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", str(broken))
         malformed = Embodiment.from_assembled(f"local://{ASSEMBLY}@{VERSION}")
