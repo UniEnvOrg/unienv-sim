@@ -6300,7 +6300,7 @@
       }
     },
     "mjwarp": {
-      "status": "incomplete",
+      "status": "pass",
       "rung": "direct",
       "variant": "MuJoCo Warp 4.1.0 (CUDA)",
       "tuning": {
@@ -6409,8 +6409,75 @@
             "masked_reset_unselected_state_bitwise_retained": true
           },
           "robotiq_2f85": {
-            "status": "incomplete",
-            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
+            "status": "pass",
+            "peak_sampled_rss_gb": 5.277,
+            "peak_sampled_gpu_mib": 1438,
+            "test_elapsed_s": 73.978,
+            "torch_cuda_sync_debug": "pass",
+            "nominal": {
+              "steps": 322,
+              "grasped": [
+                true,
+                true
+              ],
+              "placed": [
+                true,
+                true
+              ],
+              "graph_completed": [
+                true,
+                true
+              ],
+              "retry": [
+                0,
+                0
+              ],
+              "final_xyz": [
+                [
+                  0.4793523848056793,
+                  0.12956015765666962,
+                  0.019892239943146706
+                ],
+                [
+                  0.47846105694770813,
+                  0.12998218834400177,
+                  0.019892234355211258
+                ]
+              ]
+            },
+            "induced_miss": {
+              "steps": 425,
+              "grasped": [
+                true,
+                true
+              ],
+              "placed": [
+                true,
+                true
+              ],
+              "graph_completed": [
+                true,
+                true
+              ],
+              "retry": [
+                0,
+                1
+              ],
+              "final_xyz": [
+                [
+                  0.4793523848056793,
+                  0.12956015765666962,
+                  0.019892239943146706
+                ],
+                [
+                  0.4798259437084198,
+                  0.1298375427722931,
+                  0.019892234355211258
+                ]
+              ]
+            },
+            "nominal_max_final_goal_error_mm": 1.543,
+            "masked_reset_unselected_state_bitwise_retained": true
           }
         },
         "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
@@ -6611,7 +6678,7 @@
       }
     },
     "genesis": {
-      "status": "incomplete",
+      "status": "pass",
       "rung": "direct",
       "variant": "Genesis 1.5.0 (CUDA)",
       "tuning": {
@@ -6720,8 +6787,75 @@
             "masked_reset_unselected_state_bitwise_retained": true
           },
           "robotiq_2f85": {
-            "status": "incomplete",
-            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
+            "status": "pass",
+            "peak_sampled_rss_gb": 3.301,
+            "peak_sampled_gpu_mib": 1962,
+            "test_elapsed_s": 80.986,
+            "torch_cuda_sync_debug": "pass",
+            "nominal": {
+              "steps": 322,
+              "grasped": [
+                true,
+                true
+              ],
+              "placed": [
+                true,
+                true
+              ],
+              "graph_completed": [
+                true,
+                true
+              ],
+              "retry": [
+                0,
+                0
+              ],
+              "final_xyz": [
+                [
+                  0.48055601119995117,
+                  0.12992236018180847,
+                  0.01997268758714199
+                ],
+                [
+                  0.48056209087371826,
+                  0.12992317974567413,
+                  0.01997268758714199
+                ]
+              ]
+            },
+            "induced_miss": {
+              "steps": 426,
+              "grasped": [
+                true,
+                true
+              ],
+              "placed": [
+                true,
+                true
+              ],
+              "graph_completed": [
+                true,
+                true
+              ],
+              "retry": [
+                0,
+                1
+              ],
+              "final_xyz": [
+                [
+                  0.48055601119995117,
+                  0.12992236018180847,
+                  0.01997268758714199
+                ],
+                [
+                  0.4796999990940094,
+                  0.13091792166233063,
+                  0.01997268758714199
+                ]
+              ]
+            },
+            "nominal_max_final_goal_error_mm": 0.568,
+            "masked_reset_unselected_state_bitwise_retained": true
           }
         },
         "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
