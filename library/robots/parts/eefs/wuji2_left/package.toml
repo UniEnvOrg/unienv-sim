@@ -1,0 +1,85 @@
+id = "robots/parts/eefs/wuji2_left"
+version = "0.1.0"
+kind = "eef"
+
+[sources]
+"*" = "wuji2_left.xml"
+
+[interface]
+role = "eef"
+frames = { mount = { link = "mount" }, tcp = { link = "palm" } }
+
+[[external]]
+name = "wuji_meshes"
+url = "github:wuji-technology/wuji-description"
+rev = "4feaeb69bac8e06325b090abfbb3d784a5a9194a"
+path = "hand2/hand2_2/body"
+mount = "."
+include = [
+    "meshes/left/l_index_finger_distal.STL",
+    "meshes/left/l_index_finger_middle.STL",
+    "meshes/left/l_index_finger_proximal.STL",
+    "meshes/left/l_index_finger_proximal_abd.STL",
+    "meshes/left/l_index_finger_tip_sensor_frame.STL",
+    "meshes/left/l_middle_finger_distal.STL",
+    "meshes/left/l_middle_finger_middle.STL",
+    "meshes/left/l_middle_finger_proximal.STL",
+    "meshes/left/l_middle_finger_proximal_abd.STL",
+    "meshes/left/l_middle_finger_tip_sensor_frame.STL",
+    "meshes/left/l_mount.STL",
+    "meshes/left/l_pinky_distal.STL",
+    "meshes/left/l_pinky_middle.STL",
+    "meshes/left/l_pinky_proximal.STL",
+    "meshes/left/l_pinky_proximal_abd.STL",
+    "meshes/left/l_pinky_tip_sensor_frame.STL",
+    "meshes/left/l_ring_finger_distal.STL",
+    "meshes/left/l_ring_finger_middle.STL",
+    "meshes/left/l_ring_finger_proximal.STL",
+    "meshes/left/l_ring_finger_proximal_abd.STL",
+    "meshes/left/l_ring_finger_tip_sensor_frame.STL",
+    "meshes/left/l_thumb_distal.STL",
+    "meshes/left/l_thumb_middle.STL",
+    "meshes/left/l_thumb_proximal.STL",
+    "meshes/left/l_thumb_proximal_abd.STL",
+    "meshes/left/l_thumb_tip_sensor_frame.STL",
+    "meshes/left/l_wrist.STL",
+]
+
+[[external]]
+name = "wuji_license"
+url = "github:wuji-technology/wuji-description"
+rev = "4feaeb69bac8e06325b090abfbb3d784a5a9194a"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"wuji2_left.xml" = "repo:wuji2_left.xml"
+"unienv/LICENSE" = "repo:unienv/LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"wuji2_left.xml" = "MIT"
+"meshes/**" = "MIT"
+"LICENSE" = "MIT"
+"unienv/LICENSE" = "Apache-2.0"
+"NOTICE" = "Apache-2.0"
+"manifest.json" = "Apache-2.0"
+"package.json" = "Apache-2.0"
+
+[attribution]
+text = "Wuji Technology, Wuji Hand 2.2 left side, MIT, from https://github.com/wuji-technology/wuji-description/tree/4feaeb69bac8e06325b090abfbb3d784a5a9194a/hand2/hand2_2/body. UniEnv normalizes wrist and palm frames, mesh paths and names, authors the legacy controller gains and PBR estimates; the included Apache notice covers UniEnv contributions. The vendor mount has its original 69 g inertia and active collision."
+notices = ["LICENSE", "unienv/LICENSE", "NOTICE"]
+modified = ["wuji2_left.xml"]
+frame_notes = "mount and tcp follow the physical wrist and palm with identity offsets. The right wrist-relative TCP basis is the left rotated 180° about z."
+upstream_model = "hand2/hand2_2/body/mjcf/left.xml"
+upstream_model_sha256 = "9276aa40127671318ffd8b381cfb21f98d0758c960734bfd3067ac8f486cb4d8"
+legacy_model = "unienv_genesis_collection/assets/robots/eef/wuji2_left.xml"
+legacy_rev = "e8d053069f8bcec5f7e45d248f964576d9ae85f7"
+legacy_model_sha256 = "1a570905ae38547ace8f0227c74e896b74f40b28654551ace1470b0963bee650"
+
+[attribution.materials]
+matte_black = { source = "Base colour from hand2/hand2_2/body/mjcf/left.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Matte black plastic housing.", metallic = 0.0, roughness = 0.72 }
+metal_silver = { source = "Base colour from hand2/hand2_2/body/mjcf/left.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Satin aluminium finger links.", metallic = 0.92, roughness = 0.42 }
+mount_white = { source = "UniEnv scalar authoring for the white physical mount; no texture.", rationale = "Matte white plastic wrist mount.", metallic = 0.0, roughness = 0.72 }
+sensor_pad = { source = "Base colour from hand2/hand2_2/body/mjcf/left.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Matte sensor pad elastomer.", metallic = 0.0, roughness = 0.92 }

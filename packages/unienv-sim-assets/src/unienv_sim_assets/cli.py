@@ -47,10 +47,16 @@ def _parser():
 
 def _show(plan):
     # Show the parity summary before asking for approval; raw runner output is local.
-    print(json.dumps({**plan, **({"packages": [{key: package[key] for key in
+    if "packages" in plan:
+        packages = []
+        for package in plan["packages"]:
+            summary = {key: package[key] for key in
                        ("id", "version", "digest", "tier", "licenses", "parity", "human_validated", "approver")
-                       if key in package} for package in plan["packages"]]}
-                       if "packages" in plan else {})}, indent=2), flush=True)
+                       if key in package}
+            summary["archive_bytes"] = sum(row["size"] for row in package["archives"])
+            packages.append(summary)
+        plan = {**plan, "packages": packages}
+    print(json.dumps(plan, indent=2), flush=True)
 
 
 def _approve(plan):

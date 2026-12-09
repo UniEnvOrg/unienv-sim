@@ -142,6 +142,27 @@ def _nonpass(status, cause, items, evidence, report, authored):
     return True, cause
 
 
+# These are gaps in the checker, not a refusal to load the asset. Match the
+# actual adapter/checker emissions, not arbitrary `coverage` claims.
+_PHYSX_OBSERVATION_GAPS = {
+    "collision_geometry": "PhysX tensor view does not expose cooked hulls",
+    "collision_filter": "PhysX tensor view does not expose per-pair cooked filter state",
+}
+_OVPHYSX_OBSERVATION_GAPS = {**_PHYSX_OBSERVATION_GAPS,
+    "kinematics": "backend does not expose loaded link poses"}
+
+
+def _observation_gap(backend, raw, items, checks):
+    gaps = {"isaaclab": _PHYSX_OBSERVATION_GAPS, "ovphysx": _OVPHYSX_OBSERVATION_GAPS}.get(backend, {})
+    # Core stores successful observations as counters, not in `items`.
+    passed = {name for name, counts in checks.items() if counts.get("passed", 0) > 0}
+    return (raw == "incomplete" and bool(items) and "native_build" in passed and bool(passed - {"native_build"})
+            and all(i.get("status") == "unavailable" and i.get("cause") == "coverage"
+                    and i.get("check") in gaps and i.get("detail") == gaps[i["check"]]
+                    and (i["check"] == "kinematics" or i.get("ledger_key") == "asset_parity.cooked_collision_readback")
+                    for i in items))
+
+
 def _geometry_only_items(items):
     checks = {"collision_geometry.count", "collision_geometry.volume", "collision_geometry.signed_distance",
               "collision_geometry.plane", "collision_geometry.plane_origin", "collision_geometry.plane_normal"}
@@ -351,6 +372,12 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
             status, cause, admissible = "failed", "asset_defect", False
         elif invalid_evidence:
             status, admissible = "incomplete", False
+        elif (cause in (None, "coverage") and _observation_gap(backend, raw, items, report.get("checks", {}))
+              and not (key in variants and (measured.get("different") or variants[key]["changed"]))
+              and not part_changed and not measured.get("different")):
+            # Keep coverage incomplete; this row does not count as a pass and
+            # cannot certify a changed physical representation.
+            status, cause, admissible = "incomplete", "coverage", True
         elif status in PASS:
             admissible = ((status != "passed_with_approximation" or bool(evidence))
                           and (not items or status == "passed_with_approximation" and witnessed and _geometry_only_items(items)

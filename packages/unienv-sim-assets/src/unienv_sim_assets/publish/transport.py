@@ -163,9 +163,12 @@ class HuggingFace:
                 header += ('extra_gated_heading: Non-commercial asset terms\n'
                            'extra_gated_prompt: By requesting access, you agree to use these assets only for non-commercial purposes and comply with every applicable source licence.\n'
                            'extra_gated_button_content: Accept terms\n')
-            card = (f"---\n{header}---\n# UniEnv Sim Assets ({self.tier})\n\n"
+            access = ("Access is gated and the assets are for non-commercial use only."
+                      if self.tier == "nc" else "The public tier contains assets with redistributable licences.")
+            card = (f"---\n{header}---\n# UniEnv Sim Assets ({self.tier})\n\n{access}\n\n"
                     "Each version's sidecar records source licences and attribution. "
-                    "The source licences govern use and redistribution.\n").encode()
+                    "The source licences govern use and redistribution.\n\n"
+                    "For citation, see the [UniEnv project site](https://unienvorg.github.io/).\n").encode()
         else:
             card = None
         if release:

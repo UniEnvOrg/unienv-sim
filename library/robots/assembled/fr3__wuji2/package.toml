@@ -1,0 +1,20 @@
+id = "robots/assembled/fr3__wuji2"
+version = "0.1.0"
+kind = "assembled"
+
+[composition]
+root = "body"
+parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.0#sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480", eef_arm = "robots/parts/eefs/wuji2_right@0.1.0" }
+mounts = [{ child = "eef_arm", parent = "body", at = "flange", prefix = "g_", pose = { position = [-0.0499999, 0.0, 0.023], quat = [0.5, 0.5, -0.5, -0.5] }, exclude = [["fr3_link7", "g_mount"], ["fr3_link6", "g_mount"]] }]
+frames = [{ name = "tcp", link = "g_palm" }]
+
+[files]
+"LICENSE" = "repo:LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "UniEnv FR3 × Wuji Hand 2.2 right pairing: the audited legacy wrist pose and right palm TCP on the Menagerie FR3 flange. Component model licences and attribution are pinned separately."
+notices = ["LICENSE", "NOTICE"]
