@@ -216,12 +216,13 @@ class _Reader:
         self.index_xml()
         self.f.check()
         try:
-            if not self.stat_cacheable:
-                # Here there is no saved input snapshot to trigger the usual
-                # native cache invalidation on a same-mtime asset edit.
-                self.mj.mj_clearCache(self.mj.mj_getCache())
             self.spec = self.mj.MjSpec.from_file(str(self.f.path))
-            self.model = self.spec.compile()
+            if self.stat_cacheable:
+                self.model = self.spec.compile()
+            else:
+                from .._resources import mjcf_compile_with_fresh_assets
+
+                self.model = mjcf_compile_with_fresh_assets(self.mj, self.spec)
         except Exception as exc:  # Native errors vary with the parser/compiler and OS.
             message = str(exc)
             match = re.search(r"\bElement(?: name)? ['\"]([^'\"]*)['\"]", message)

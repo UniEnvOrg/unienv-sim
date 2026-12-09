@@ -653,7 +653,7 @@ def test_mjcf_rejects_native_backslash_include_with_literal_decoy(tmp_path):
         native_source_hashes(root)
 
 
-def test_mjcf_hashes_compiled_asset_path_after_included_compiler_override(tmp_path):
+def test_mjcf_hashes_compiled_asset_path_after_included_compiler_override(tmp_path, monkeypatch):
     mj = pytest.importorskip('mujoco')
     from unienv_sim.assets._resources import native_source_hashes
 
@@ -674,7 +674,18 @@ def test_mjcf_hashes_compiled_asset_path_after_included_compiler_override(tmp_pa
     before = native_source_hashes(root)
     assert {'compiler.xml', 'b/object.obj'} <= before.keys() and 'a/object.obj' not in before
     assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(4000. / 3.)
+    import os
+
+    # MuJoCo's filesystem provider does not detect substitution at the same
+    # mtime. VFS overlay must use bytes and must never drop the shared cache.
+    st = actual.stat()
     actual.write_text(tetrahedron.format(k=4))
+    os.utime(actual, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+    def reject_global_eviction(*_):
+        pytest.fail('bypassed imports must not evict unrelated native assets')
+
+    monkeypatch.setattr(mj, 'mj_clearCache', reject_global_eviction)
     after = native_source_hashes(root)
     assert after['b/object.obj'] != before['b/object.obj'] and after['root.xml'] == before['root.xml']
     assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(32000. / 3.)

@@ -117,6 +117,8 @@ def dependencies(path):
 # includes; the compiler remains authoritative for its binary/mesh assets.
 def mjcf_include_paths(base, directory, name):
     """Two local include candidates, accepted only when native selection is unambiguous."""
+    while name and name.startswith('./'):
+        name = name[2:]
     if (not name or any(c in name for c in '\\:%?#') or any(ord(c) < 32 for c in name)
             or any(piece in ('', '.', '..') for piece in name.split('/'))):
         raise ValueError(f'Unsafe MJCF include file {name!r}; use an unambiguous relative POSIX path')
@@ -132,6 +134,45 @@ def mjcf_model_paths(path, model):
     """Files the MuJoCo compiler actually resolved, including compiler paths."""
     return tuple(dict.fromkeys(Path(os.path.abspath(path.parent / os.fsdecode(raw)))
                                for raw in model.paths.split(b"\0") if raw))
+
+
+def mjcf_compile_with_fresh_assets(mujoco, spec):
+    """Compile a parsed MJCF with content-stamped VFS entries for its file assets.
+
+    Keep XML search entirely native. MuJoCo 4.1.0's user_objects.cc and
+    user_mesh.cc join the *parsed* filename with the model and compiler
+    directories only at compile time (file paths can already be absolute).
+    BufferProvider stamps these exact file paths by content, whereas the
+    filesystem provider stamps only to the second. The local VFS leaves
+    the process-wide cache and its unrelated entries alone.
+    """
+    def resolved(directory, name):
+        if not name:
+            return None
+        name = name.replace('\\', '/')
+        if spec.strippath:
+            name = name.rsplit('/', 1)[-1]
+        return Path(os.path.abspath(Path(spec.modelfiledir.replace('\\', '/'))
+                                    / directory.replace('\\', '/') / name))
+
+    compiler = spec.compiler
+    files = {resolved(compiler.meshdir, asset.file)
+             for asset in (*spec.meshes, *spec.hfields, *spec.skins)}
+    files.update(resolved(compiler.texturedir, name)
+                 for texture in spec.textures for name in (texture.file, *texture.cubefiles))
+    files.discard(None)
+    if not files:
+        return spec.compile()
+    # A VFS falls back to case-insensitive basename lookup for an unmounted
+    # path. Never let such a match satisfy an unrelated, missing asset.
+    present = {file for file in files if file.is_file()}
+    missing_names = {file.name.lower() for file in files - present}
+    if any(file.name.lower() in missing_names for file in present):
+        raise ValueError('Cannot isolate MJCF assets with a missing path and a competing basename')
+    with mujoco.MjVfs() as vfs:
+        for file in sorted(present):
+            vfs[str(file)] = file.read_bytes()
+        return spec.compile(vfs=vfs)
 
 
 def mjcf_include_visit(path, seen, active):

@@ -7,7 +7,7 @@ import socket
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
-from unienv_sim.assets._resources import dependencies, references, resolve
+from unienv_sim.assets._resources import dependencies, references, resolve, resource_files
 from unienv_sim.assets.asset import _read
 
 from ..layout import is_notice_filename
@@ -141,12 +141,22 @@ def closure(manifest, hashes):
         name = path.relative_to(root).as_posix()
         if name not in hashes:
             raise ValueError(f"Unhashed dependency {name!r}")
+        if path.suffix.lower() in {".xml", ".mjcf"}:
+            # The core walker resolves every fragment in its root model's
+            # context. Do not enqueue the fragments as standalone models.
+            for lexical, target in resource_files(path).items():
+                if not lexical.is_relative_to(root) or not target.is_relative_to(root):
+                    raise ValueError(f"Dependency escapes the package: {name} → {lexical}")
+                if not target.is_file():
+                    raise ValueError(f"Missing dependency {lexical.relative_to(root)} in {name}")
+                if lexical.relative_to(root).as_posix() not in hashes:
+                    raise ValueError(f"Unhashed dependency {lexical.relative_to(root)} in {name}")
+                if target.suffix.lower() not in {".xml", ".mjcf"}:
+                    pending.append(target)
+            continue
         refs = _mdl_modules(path) if path.suffix.lower() == ".mdl" else dependencies(path)
         for ref in refs:
-            # For MJCF only, core returns resolved absolute paths after applying
-            # compiler directories and include precedence. Check their boundary.
-            if path.suffix.lower() not in {".xml", ".mjcf"}:
-                _literal(str(ref), path, root)
+            _literal(str(ref), path, root)
             target = (path.parent / ref).resolve()
             if not target.is_relative_to(root):
                 raise ValueError(f"Dependency escapes the package: {name} → {ref}")
