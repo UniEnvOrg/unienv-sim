@@ -71,6 +71,44 @@ def test_assembly_gripper_targets_use_author_prefix(tmp_path):
     assert grip.offset[0] + grip.scale[0] * grip.close == pytest.approx(.05)
 
 
+def test_panda_franka_hand_profile(tmp_path):
+    def part(name, role, model, frames):
+        path = tmp_path / name
+        path.mkdir()
+        (path / "model.xml").write_text(model)
+        (path / "manifest.json").write_text(json.dumps({
+            "package": {"id": f"robots/parts/{role}s/{name}"}, "sources": {"*": "model.xml"},
+            "interface": {"role": role, "frames": frames},
+        }))
+        return Asset.load(path)
+
+    joints = tuple(f"joint{i}" for i in range(1, 8))
+    chain = ''.join(f'<body name="link{i}"><joint name="{j}" range="-2 2"/>'
+                    '<geom size=".01" mass="1"/>' for i, j in enumerate(joints, 1))
+    drives = ''.join(f'<position name="{j}_drive" joint="{j}" forcerange="-12 12"/>' for j in joints)
+    arm = part("panda", "arm", '<mujoco><compiler angle="radian"/><worldbody><body name="link0">'
+               f'{chain}{"</body>" * 8}</worldbody><actuator>{drives}</actuator>'
+               '<keyframe><key name="home" qpos="0 0 0 -1.5 0 1.5 -.7"/></keyframe></mujoco>',
+               {"flange": {"link": "link7"}})
+    grip_body = ''.join(f'<body name="{side}_finger"><joint name="finger_joint{i}" type="slide" range="0 .04"/>'
+                        '<geom size=".01" mass="1"/></body>' for i, side in enumerate(("left", "right"), 1))
+    hand = part("franka_hand", "eef", f'<mujoco><worldbody><body name="hand">{grip_body}</body></worldbody></mujoco>',
+                {"mount": {"link": "hand"}, "tcp": {"link": "hand"}})
+    asset = Asset.compose(Composition("body", {"body": arm, "eef": hand},
+                                     (Mount("eef", "body", "flange", prefix="g_"),)), name="panda__franka_hand")
+    emb = Embodiment.from_assembled(asset)
+    assert emb.arms["arm"] == ArmControl(joints, reference_speed=.4)
+    assert emb.flanges == {"arm": "flange"}
+    grip = emb.eefs["arm"].gripper
+    assert grip.joints == ("g_finger_joint1", "g_finger_joint2")
+    assert grip.pads == ("g_left_finger", "g_right_finger")
+    assert [m * grip.open + b for m, b in zip(grip.scale, grip.offset)] == pytest.approx([.04, .04])
+    assert [m * grip.close + b for m, b in zip(grip.scale, grip.offset)] == pytest.approx([0., 0.])
+    assert all(emb.robot_spec().initial_joint_positions[j] == arm.ir.keyframes["home"][j] for j in joints)
+    assert [(j.limits.lower, j.limits.upper) for j in emb.asset.ir.movable_joints[:7]] == [(-2., 2.)] * 7
+    assert [a.effort_limit for a in emb.asset.ir.actuators[:7]] == [12.] * 7
+
+
 @pytest.mark.b7
 def test_fr3_franka_hand(collection_backend, tmp_path, fr3_parts, record_property):
     refs = fr3_parts
