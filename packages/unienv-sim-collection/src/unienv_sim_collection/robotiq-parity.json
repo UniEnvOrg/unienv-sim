@@ -2977,6 +2977,485 @@
             }
           }
         },
+        "before_split_tendon": {
+          "raw_status": "failed",
+          "checks": {
+            "actuator_response": {
+              "failed": 1
+            },
+            "closed_chain_sustained": {
+              "failed": 2
+            },
+            "collision_filter": {
+              "passed": 66
+            },
+            "collision_geometry.count": {
+              "passed": 15
+            },
+            "collision_geometry.signed_distance": {
+              "passed": 14
+            },
+            "collision_geometry.volume": {
+              "passed": 14
+            },
+            "inertia.com": {
+              "passed": 14
+            },
+            "inertia.mass": {
+              "passed": 15
+            },
+            "inertia.tensor": {
+              "passed": 15
+            },
+            "joint_limits.lower": {
+              "passed": 8
+            },
+            "joint_limits.upper": {
+              "passed": 8
+            },
+            "joint_state": {
+              "passed": 2
+            },
+            "kinematics.orientation": {
+              "passed": 32
+            },
+            "kinematics.position": {
+              "passed": 32
+            },
+            "native_build": {
+              "passed": 1
+            },
+            "passive_spring_preload": {
+              "failed": 1
+            }
+          },
+          "items": [
+            {
+              "check": "passive_spring_preload",
+              "subject": "asset",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+              "expected": [
+                0.012425935653018307,
+                0.027951238341126148,
+                0.07192701991338445,
+                -0.19452501117841334,
+                0.012425935653018307,
+                0.06924973323357184,
+                0.07842256587834748,
+                -0.1791612071350726
+              ],
+              "actual": [
+                0.06165681406855583,
+                0.02075718529522419,
+                0.12020037323236465,
+                -0.17868299782276154,
+                0.006128543987870216,
+                0.052049215883016586,
+                0.1241089478135109,
+                -0.16728666424751282
+              ],
+              "tolerance": {
+                "absolute": 0.002,
+                "relative": 0.3
+              }
+            },
+            {
+              "check": "closed_chain_sustained",
+              "subject": "asset",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "100 ms constant command: full-DOF travel and terminal closure",
+              "expected": [
+                0.0009487288899953594,
+                0.034178266084587086,
+                0.06545387462513655,
+                -0.19622755788080382,
+                0.0009487288899953594,
+                0.0751030159604632,
+                0.07133354057877397,
+                -0.17986349702703255
+              ],
+              "actual": [
+                0.0010742498994179006,
+                0.044888969353787,
+                0.07194415186257297,
+                -0.20370165461205458,
+                0.000980611002475762,
+                0.08095069209742001,
+                0.07284670330876636,
+                -0.1850839054369936
+              ],
+              "tolerance": {
+                "absolute": 0.0002,
+                "relative": 0.3,
+                "point_gap_m": 1e-05,
+                "affine_gap": 1e-05
+              }
+            },
+            {
+              "check": "closed_chain_sustained",
+              "subject": "fingers_actuator",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "100 ms constant command: full-DOF travel and terminal closure",
+              "expected": [
+                0.0031138576859776096,
+                -0.001683993705900208,
+                0.001766411458096112,
+                0.0004310747181581198,
+                0.0031138576859776096,
+                -0.001616315498329149,
+                0.0018968459824497408,
+                0.0002578364297491087
+              ],
+              "actual": [
+                0.0029207468032836914,
+                -0.0016004443168640137,
+                0.0016547143459320068,
+                0.00042253732681274414,
+                0.003166764974594116,
+                -0.0014826729893684387,
+                0.0018435567617416382,
+                0.00016964972019195557
+              ],
+              "tolerance": {
+                "absolute": 0.0002,
+                "relative": 0.3,
+                "point_gap_m": 1e-05,
+                "affine_gap": 1e-05
+              }
+            },
+            {
+              "check": "actuator_response",
+              "subject": "fingers_actuator",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "position, one control interval (0.005 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+              "expected": [
+                0.04005913536381266,
+                -0.021465577542770817,
+                0.023096245435770393,
+                0.004421275563940896,
+                0.04005913536381266,
+                -0.02027548586637793,
+                0.024887441199399424,
+                0.0020838145412779285
+              ],
+              "actual": [
+                0.18857921659946442,
+                -0.10699951648712158,
+                0.11866290122270584,
+                0.023222386837005615,
+                0.021024277433753014,
+                -0.11205889284610748,
+                0.14164406061172485,
+                0.012118101119995117
+              ],
+              "tolerance": {
+                "absolute": 0.002,
+                "relative": 0.3
+              }
+            }
+          ],
+          "closed_chain_sustained": {
+            "asset": {
+              "status": "failed",
+              "horizon_s": 0.1,
+              "expected_travel": [
+                0.0009487288899953594,
+                0.034178266084587086,
+                0.06545387462513655,
+                -0.19622755788080382,
+                0.0009487288899953594,
+                0.0751030159604632,
+                0.07133354057877397,
+                -0.17986349702703255
+              ],
+              "native_travel": [
+                0.0010742498994179006,
+                0.044888969353787,
+                0.07194415186257297,
+                -0.20370165461205458,
+                0.000980611002475762,
+                0.08095069209742001,
+                0.07284670330876636,
+                -0.1850839054369936
+              ],
+              "max_point_gap_m": 2.14465622382195e-05,
+              "max_affine_gap": 9.363889694213867e-05,
+              "native_endpoints": [
+                [
+                  0.3249203562736511,
+                  -0.37777405977249146,
+                  -0.03838387504220009,
+                  0.6413848400115967,
+                  0.324826717376709,
+                  -0.11543139070272446,
+                  0.2338140606880188,
+                  -0.06410247087478636
+                ]
+              ]
+            },
+            "fingers_actuator": {
+              "status": "failed",
+              "horizon_s": 0.1,
+              "expected_travel": [
+                0.0031138576859776096,
+                -0.001683993705900208,
+                0.001766411458096112,
+                0.0004310747181581198,
+                0.0031138576859776096,
+                -0.001616315498329149,
+                0.0018968459824497408,
+                0.0002578364297491087
+              ],
+              "native_travel": [
+                0.0029207468032836914,
+                -0.0016004443168640137,
+                0.0016547143459320068,
+                0.00042253732681274414,
+                0.003166764974594116,
+                -0.0014826729893684387,
+                0.0018435567617416382,
+                0.00016964972019195557
+              ],
+              "max_point_gap_m": 2.146980589127821e-05,
+              "max_affine_gap": 0.00015237927436828613,
+              "native_endpoints": [
+                [
+                  0.3249203562736511,
+                  -0.37777405977249146,
+                  -0.03838387504220009,
+                  0.6413848400115967,
+                  0.324826717376709,
+                  -0.11543139070272446,
+                  0.2338140606880188,
+                  -0.06410247087478636
+                ],
+                [
+                  0.3278411030769348,
+                  -0.37937450408935547,
+                  -0.03672916069626808,
+                  0.6418073773384094,
+                  0.3279934823513031,
+                  -0.1169140636920929,
+                  0.23565761744976044,
+                  -0.06393282115459441
+                ]
+              ]
+            }
+          },
+          "finger_transient_variant": {
+            "status": "gave_up",
+            "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
+            "seed": 0,
+            "backend": "Newton 1.6.1",
+            "control_interval_s": 0.005,
+            "position_command_step_rad": 0.005,
+            "gravity_m_s2": [
+              0,
+              0,
+              0
+            ],
+            "equality_solref": [
+              0.005,
+              1.0
+            ],
+            "equality_solimp": [
+              0.95,
+              0.99,
+              0.001,
+              0.5,
+              2.0
+            ],
+            "joint_order": [
+              "right_driver_joint",
+              "right_coupler_joint",
+              "right_spring_link_joint",
+              "right_follower_joint",
+              "left_driver_joint",
+              "left_coupler_joint",
+              "left_spring_link_joint",
+              "left_follower_joint"
+            ],
+            "expected_rad_s": [
+              0.04005913536381266,
+              -0.021465577542770817,
+              0.023096245435770393,
+              0.004421275563940896,
+              0.04005913536381266,
+              -0.02027548586637793,
+              0.024887441199399424,
+              0.0020838145412779285
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            },
+            "peak_rss_kib": 2387024,
+            "wall_seconds": 69.95,
+            "attempts": [
+              {
+                "integrator": "implicitfast",
+                "result": "Reproduced the raw G7 response exactly",
+                "full_dof_pass": false,
+                "max_repeat_baseline_error_rad_s": 0.0,
+                "observed_rad_s": [
+                  0.18857921659946442,
+                  -0.10699951648712158,
+                  0.11866290122270584,
+                  0.023222386837005615,
+                  0.021024277433753014,
+                  -0.11205889284610748,
+                  0.14164406061172485,
+                  0.012118101119995117
+                ]
+              },
+              {
+                "integrator": "rk4",
+                "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
+                "full_dof_pass": false,
+                "max_repeat_baseline_error_rad_s": 0.0,
+                "observed_rad_s": [
+                  0.07521350681781769,
+                  -0.041323572397232056,
+                  0.0435100756585598,
+                  0.008228227496147156,
+                  0.0701560229063034,
+                  -0.036455780267715454,
+                  0.044237058609724045,
+                  0.0036492496728897095
+                ]
+              }
+            ]
+          },
+          "sustained_closure_variant": {
+            "status": "gave_up",
+            "reason": {
+              "kind": "unknown",
+              "detail": "The authored tuning is verified in the Newton model. Raising the solver iteration cap did not resolve the 100 ms terminal point or affine gap. No sustained closure variant met G7; published settings and raw failures are unchanged."
+            },
+            "attempts": [
+              {
+                "remedy": "Restore the vendor equality tuning through Newton’s native MJCF attributes",
+                "variant": "implicitfast with 100 solver iterations",
+                "params": {
+                  "solref": [
+                    0.005,
+                    1.0
+                  ],
+                  "solimp": [
+                    0.95,
+                    0.99,
+                    0.001,
+                    0.5,
+                    2.0
+                  ]
+                },
+                "result": "Improves terminal closure but does not meet G7 point or affine tolerance",
+                "evidence": {
+                  "before_point_um": 150.76,
+                  "before_affine_urad": 611.9012832641602,
+                  "point_um": 21.46980589127821,
+                  "affine_urad": 152.37927436828613,
+                  "max_raw_endpoint_difference_rad": 1.3877787807814457e-17
+                }
+              },
+              {
+                "remedy": "Increase only the native solver iteration cap to 400 at the same 5 ms step and authored tuning",
+                "variant": "implicitfast with 400 solver iterations",
+                "params": {
+                  "iterations": 400
+                },
+                "result": "Terminal point and affine gaps remain outside G7 tolerance",
+                "evidence": {
+                  "point_um": 21.46980589127821,
+                  "affine_urad": 152.37927436828613,
+                  "max_raw_endpoint_difference_rad": 1.3877787807814457e-17
+                }
+              }
+            ],
+            "control_interval_s": 0.005,
+            "hold_s": 0.1,
+            "seed": 0,
+            "native_trials": {
+              "100": [
+                {
+                  "command_rad": 0.0,
+                  "point_gap_um": 21.4465622382195,
+                  "affine_gap_urad": 93.63889694213867,
+                  "endpoint": [
+                    0.3249203562736511,
+                    -0.37777405977249146,
+                    -0.03838387504220009,
+                    0.6413848400115967,
+                    0.324826717376709,
+                    -0.11543139070272446,
+                    0.2338140606880188,
+                    -0.06410247087478638
+                  ]
+                },
+                {
+                  "command_rad": 0.005,
+                  "point_gap_um": 21.46980589127821,
+                  "affine_gap_urad": 152.37927436828613,
+                  "endpoint": [
+                    0.3278411030769348,
+                    -0.37937450408935547,
+                    -0.03672916069626808,
+                    0.6418073773384094,
+                    0.3279934823513031,
+                    -0.1169140636920929,
+                    0.23565761744976044,
+                    -0.06393282115459442
+                  ]
+                }
+              ],
+              "400": [
+                {
+                  "command_rad": 0.0,
+                  "point_gap_um": 21.4465622382195,
+                  "affine_gap_urad": 93.63889694213867,
+                  "endpoint": [
+                    0.3249203562736511,
+                    -0.37777405977249146,
+                    -0.03838387504220009,
+                    0.6413848400115967,
+                    0.324826717376709,
+                    -0.11543139070272446,
+                    0.2338140606880188,
+                    -0.06410247087478638
+                  ]
+                },
+                {
+                  "command_rad": 0.005,
+                  "point_gap_um": 21.46980589127821,
+                  "affine_gap_urad": 152.37927436828613,
+                  "endpoint": [
+                    0.3278411030769348,
+                    -0.37937450408935547,
+                    -0.03672916069626808,
+                    0.6418073773384094,
+                    0.3279934823513031,
+                    -0.1169140636920929,
+                    0.23565761744976044,
+                    -0.06393282115459442
+                  ]
+                }
+              ]
+            }
+          },
+          "transient_oracle": {
+            "mode": "hard_tangent",
+            "reason": "no matched native MuJoCo integration scheme used by this backend"
+          }
+        },
         "raw_status": "failed",
         "checks": {
           "actuator_response": {
@@ -3047,19 +3526,20 @@
               -0.1791612071350726
             ],
             "actual": [
-              0.06165681406855583,
-              0.02075718529522419,
-              0.12020037323236465,
-              -0.17868299782276154,
-              0.006128543987870216,
-              0.052049215883016586,
-              0.1241089478135109,
+              0.01893080584704876,
+              0.021413875743746758,
+              0.12020053714513779,
+              -0.17868296802043915,
+              0.0188723336905241,
+              0.051881685853004456,
+              0.12410901486873627,
               -0.16728666424751282
             ],
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
-            }
+            },
+            "source": null
           },
           {
             "check": "closed_chain_sustained",
@@ -3079,21 +3559,22 @@
               -0.17986349702703255
             ],
             "actual": [
-              0.0010742498994179006,
-              0.044888969353787,
-              0.07194415186257297,
-              -0.20370165461205458,
-              0.000980611002475762,
-              0.08095069209742001,
-              0.07284670330876636,
-              -0.1850839054369936
+              0.0009834720254249807,
+              0.0449497660914579,
+              0.07188588087172443,
+              -0.20372591370247817,
+              0.0009810282349891897,
+              0.08091878126072338,
+              0.07287509002084064,
+              -0.18506393788099385
             ],
             "tolerance": {
               "absolute": 0.0002,
               "relative": 0.3,
               "point_gap_m": 1e-05,
               "affine_gap": 1e-05
-            }
+            },
+            "source": null
           },
           {
             "check": "closed_chain_sustained",
@@ -3113,20 +3594,26 @@
               0.0002578364297491087
             ],
             "actual": [
-              0.0029207468032836914,
-              -0.0016004443168640137,
-              0.0016547143459320068,
-              0.00042253732681274414,
-              0.003166764974594116,
-              -0.0014826729893684387,
-              0.0018435567617416382,
-              0.00016964972019195557
+              0.0031696856021881104,
+              -0.0017018318176269531,
+              0.0017709806561470032,
+              0.00042682886123657227,
+              0.003169834613800049,
+              -0.0015894696116447449,
+              0.0019377917051315308,
+              0.00023824721574783325
             ],
             "tolerance": {
               "absolute": 0.0002,
               "relative": 0.3,
               "point_gap_m": 1e-05,
               "affine_gap": 1e-05
+            },
+            "source": {
+              "file": "/tmp/unienv-robotiq-provenance.stjszP/fresh-library/robots/parts/eefs/robotiq_2f85/model.xml",
+              "line": 174,
+              "column": 5,
+              "element_path": "mujoco/actuator[1]/general[@name='fingers_actuator']"
             }
           },
           {
@@ -3147,18 +3634,24 @@
               0.0020838145412779285
             ],
             "actual": [
-              0.18857921659946442,
-              -0.10699951648712158,
-              0.11866290122270584,
-              0.023222386837005615,
-              0.021024277433753014,
-              -0.11205889284610748,
-              0.14164406061172485,
-              0.012118101119995117
+              0.06135454773902893,
+              -0.11125440895557404,
+              0.12574240565299988,
+              0.024607867002487183,
+              0.06130290776491165,
+              -0.10664980113506317,
+              0.13411910831928253,
+              0.011474400758743286
             ],
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
+            },
+            "source": {
+              "file": "/tmp/unienv-robotiq-provenance.stjszP/fresh-library/robots/parts/eefs/robotiq_2f85/model.xml",
+              "line": 174,
+              "column": 5,
+              "element_path": "mujoco/actuator[1]/general[@name='fingers_actuator']"
             }
           }
         ],
@@ -3177,27 +3670,27 @@
               -0.17986349702703255
             ],
             "native_travel": [
-              0.0010742498994179006,
-              0.044888969353787,
-              0.07194415186257297,
-              -0.20370165461205458,
-              0.000980611002475762,
-              0.08095069209742001,
-              0.07284670330876636,
-              -0.1850839054369936
+              0.0009834720254249807,
+              0.0449497660914579,
+              0.07188588087172443,
+              -0.20372591370247817,
+              0.0009810282349891897,
+              0.08091878126072338,
+              0.07287509002084064,
+              -0.18506393788099385
             ],
-            "max_point_gap_m": 2.14465622382195e-05,
-            "max_affine_gap": 9.363889694213867e-05,
+            "max_point_gap_m": 2.1079332949967797e-05,
+            "max_affine_gap": 2.4437904357910156e-06,
             "native_endpoints": [
               [
-                0.3249203562736511,
-                -0.37777405977249146,
-                -0.03838387504220009,
-                0.6413848400115967,
-                0.324826717376709,
-                -0.11543139070272446,
-                0.2338140606880188,
-                -0.06410247087478636
+                0.3248295783996582,
+                -0.37771326303482056,
+                -0.03844214603304863,
+                0.6413605809211731,
+                0.3248271346092224,
+                -0.11546330153942108,
+                0.23384244740009308,
+                -0.06408250331878661
               ]
             ]
           },
@@ -3215,244 +3708,87 @@
               0.0002578364297491087
             ],
             "native_travel": [
-              0.0029207468032836914,
-              -0.0016004443168640137,
-              0.0016547143459320068,
-              0.00042253732681274414,
-              0.003166764974594116,
-              -0.0014826729893684387,
-              0.0018435567617416382,
-              0.00016964972019195557
+              0.0031696856021881104,
+              -0.0017018318176269531,
+              0.0017709806561470032,
+              0.00042682886123657227,
+              0.003169834613800049,
+              -0.0015894696116447449,
+              0.0019377917051315308,
+              0.00023824721574783325
             ],
-            "max_point_gap_m": 2.146980589127821e-05,
-            "max_affine_gap": 0.00015237927436828613,
+            "max_point_gap_m": 2.1079332949967797e-05,
+            "max_affine_gap": 2.4437904357910156e-06,
             "native_endpoints": [
               [
-                0.3249203562736511,
-                -0.37777405977249146,
-                -0.03838387504220009,
-                0.6413848400115967,
-                0.324826717376709,
-                -0.11543139070272446,
-                0.2338140606880188,
-                -0.06410247087478636
+                0.3248295783996582,
+                -0.37771326303482056,
+                -0.03844214603304863,
+                0.6413605809211731,
+                0.3248271346092224,
+                -0.11546330153942108,
+                0.23384244740009308,
+                -0.06408250331878661
               ],
               [
-                0.3278411030769348,
-                -0.37937450408935547,
-                -0.03672916069626808,
-                0.6418073773384094,
-                0.3279934823513031,
-                -0.1169140636920929,
-                0.23565761744976044,
-                -0.06393282115459441
+                0.3279992640018463,
+                -0.3794150948524475,
+                -0.03667116537690163,
+                0.6417874097824097,
+                0.32799696922302246,
+                -0.11705277115106583,
+                0.2357802391052246,
+                -0.06384425610303877
               ]
-            ]
-          }
-        },
-        "finger_transient_variant": {
-          "status": "gave_up",
-          "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
-          "seed": 0,
-          "backend": "Newton 1.6.1",
-          "control_interval_s": 0.005,
-          "position_command_step_rad": 0.005,
-          "gravity_m_s2": [
-            0,
-            0,
-            0
-          ],
-          "equality_solref": [
-            0.005,
-            1.0
-          ],
-          "equality_solimp": [
-            0.95,
-            0.99,
-            0.001,
-            0.5,
-            2.0
-          ],
-          "joint_order": [
-            "right_driver_joint",
-            "right_coupler_joint",
-            "right_spring_link_joint",
-            "right_follower_joint",
-            "left_driver_joint",
-            "left_coupler_joint",
-            "left_spring_link_joint",
-            "left_follower_joint"
-          ],
-          "expected_rad_s": [
-            0.04005913536381266,
-            -0.021465577542770817,
-            0.023096245435770393,
-            0.004421275563940896,
-            0.04005913536381266,
-            -0.02027548586637793,
-            0.024887441199399424,
-            0.0020838145412779285
-          ],
-          "tolerance": {
-            "absolute": 0.002,
-            "relative": 0.3
-          },
-          "peak_rss_kib": 2387024,
-          "wall_seconds": 69.95,
-          "attempts": [
-            {
-              "integrator": "implicitfast",
-              "result": "Reproduced the raw G7 response exactly",
-              "full_dof_pass": false,
-              "max_repeat_baseline_error_rad_s": 0.0,
-              "observed_rad_s": [
-                0.18857921659946442,
-                -0.10699951648712158,
-                0.11866290122270584,
-                0.023222386837005615,
-                0.021024277433753014,
-                -0.11205889284610748,
-                0.14164406061172485,
-                0.012118101119995117
-              ]
-            },
-            {
-              "integrator": "rk4",
-              "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
-              "full_dof_pass": false,
-              "max_repeat_baseline_error_rad_s": 0.0,
-              "observed_rad_s": [
-                0.07521350681781769,
-                -0.041323572397232056,
-                0.0435100756585598,
-                0.008228227496147156,
-                0.0701560229063034,
-                -0.036455780267715454,
-                0.044237058609724045,
-                0.0036492496728897095
-              ]
-            }
-          ]
-        },
-        "sustained_closure_variant": {
-          "status": "gave_up",
-          "reason": {
-            "kind": "unknown",
-            "detail": "The authored tuning is verified in the Newton model. Raising the solver iteration cap did not resolve the 100 ms terminal point or affine gap. No sustained closure variant met G7; published settings and raw failures are unchanged."
-          },
-          "attempts": [
-            {
-              "remedy": "Restore the vendor equality tuning through Newton’s native MJCF attributes",
-              "variant": "implicitfast with 100 solver iterations",
-              "params": {
-                "solref": [
-                  0.005,
-                  1.0
-                ],
-                "solimp": [
-                  0.95,
-                  0.99,
-                  0.001,
-                  0.5,
-                  2.0
-                ]
-              },
-              "result": "Improves terminal closure but does not meet G7 point or affine tolerance",
-              "evidence": {
-                "before_point_um": 150.76,
-                "before_affine_urad": 611.9012832641602,
-                "point_um": 21.46980589127821,
-                "affine_urad": 152.37927436828613,
-                "max_raw_endpoint_difference_rad": 1.3877787807814457e-17
-              }
-            },
-            {
-              "remedy": "Increase only the native solver iteration cap to 400 at the same 5 ms step and authored tuning",
-              "variant": "implicitfast with 400 solver iterations",
-              "params": {
-                "iterations": 400
-              },
-              "result": "Terminal point and affine gaps remain outside G7 tolerance",
-              "evidence": {
-                "point_um": 21.46980589127821,
-                "affine_urad": 152.37927436828613,
-                "max_raw_endpoint_difference_rad": 1.3877787807814457e-17
-              }
-            }
-          ],
-          "control_interval_s": 0.005,
-          "hold_s": 0.1,
-          "seed": 0,
-          "native_trials": {
-            "100": [
-              {
-                "command_rad": 0.0,
-                "point_gap_um": 21.4465622382195,
-                "affine_gap_urad": 93.63889694213867,
-                "endpoint": [
-                  0.3249203562736511,
-                  -0.37777405977249146,
-                  -0.03838387504220009,
-                  0.6413848400115967,
-                  0.324826717376709,
-                  -0.11543139070272446,
-                  0.2338140606880188,
-                  -0.06410247087478638
-                ]
-              },
-              {
-                "command_rad": 0.005,
-                "point_gap_um": 21.46980589127821,
-                "affine_gap_urad": 152.37927436828613,
-                "endpoint": [
-                  0.3278411030769348,
-                  -0.37937450408935547,
-                  -0.03672916069626808,
-                  0.6418073773384094,
-                  0.3279934823513031,
-                  -0.1169140636920929,
-                  0.23565761744976044,
-                  -0.06393282115459442
-                ]
-              }
-            ],
-            "400": [
-              {
-                "command_rad": 0.0,
-                "point_gap_um": 21.4465622382195,
-                "affine_gap_urad": 93.63889694213867,
-                "endpoint": [
-                  0.3249203562736511,
-                  -0.37777405977249146,
-                  -0.03838387504220009,
-                  0.6413848400115967,
-                  0.324826717376709,
-                  -0.11543139070272446,
-                  0.2338140606880188,
-                  -0.06410247087478638
-                ]
-              },
-              {
-                "command_rad": 0.005,
-                "point_gap_um": 21.46980589127821,
-                "affine_gap_urad": 152.37927436828613,
-                "endpoint": [
-                  0.3278411030769348,
-                  -0.37937450408935547,
-                  -0.03672916069626808,
-                  0.6418073773384094,
-                  0.3279934823513031,
-                  -0.1169140636920929,
-                  0.23565761744976044,
-                  -0.06393282115459442
-                ]
-              }
             ]
           }
         },
         "transient_oracle": {
           "mode": "hard_tangent",
-          "reason": "no matched native MuJoCo integration scheme used by this backend"
+          "reason": "no matched canonical native reference for this backend/step"
+        },
+        "split_tendon": {
+          "timestep_s": 0.005,
+          "hold_s": 0.1,
+          "newton_version": "1.6.1",
+          "mujoco_version": "3.12.0",
+          "paths": {
+            "mujoco": "plain pinned MJCF",
+            "newton": "ModelBuilder.add_mjcf, native split tendon verified, contacts suppressed for matched free-space control"
+          },
+          "max_loaded_minus_native_newton_transient_rad_s": 8.940696716308594e-07,
+          "max_loaded_minus_native_newton_preload_rad_s": 0.00014051049947738647,
+          "native_controls": {
+            "mujoco": {
+              "max_point_um": 21.447666624388162,
+              "max_affine_urad": 2.4301438306673084,
+              "finger_driver_delta_rad_s": [
+                0.061354533016550875,
+                0.06130291143853339
+              ]
+            },
+            "newton": {
+              "max_point_um": 20.931932859145718,
+              "max_affine_urad": 2.4139881134033203,
+              "finger_driver_delta_rad_s": [
+                0.06135428696870804,
+                0.061302656307816505
+              ]
+            }
+          },
+          "before_one_sided_finger_delta_rad_s": [
+            0.18857921659946442,
+            0.021024277433753014
+          ],
+          "after_split_finger_delta_rad_s": [
+            0.06135454773902893,
+            0.06130290776491165
+          ],
+          "terminal_gap": {
+            "point_um": 21.079332949967796,
+            "affine_urad": 2.4437904357910156
+          },
+          "note": "This isolates the force distribution bug, not a G7 waiver. The 5 ms point gap also occurs in plain MuJoCo, and the hard-tangent items remain failures."
         }
       }
     },
@@ -8647,6 +8983,785 @@
             }
           }
         },
+        "before_split_tendon": {
+          "raw_status": "failed",
+          "checks": {
+            "actuator_response": {
+              "passed": 4,
+              "failed": 4
+            },
+            "closed_chain_sustained": {
+              "failed": 2
+            },
+            "collision_filter": {
+              "passed": 190
+            },
+            "collision_geometry.count": {
+              "passed": 25
+            },
+            "collision_geometry.signed_distance": {
+              "passed": 22
+            },
+            "collision_geometry.volume": {
+              "passed": 22
+            },
+            "inertia.com": {
+              "passed": 22
+            },
+            "inertia.mass": {
+              "passed": 25
+            },
+            "inertia.tensor": {
+              "passed": 25
+            },
+            "joint_limits.lower": {
+              "passed": 15
+            },
+            "joint_limits.upper": {
+              "passed": 15
+            },
+            "joint_state": {
+              "passed": 2
+            },
+            "kinematics.orientation": {
+              "passed": 62
+            },
+            "kinematics.position": {
+              "passed": 62
+            },
+            "native_build": {
+              "passed": 1
+            },
+            "passive_spring_preload": {
+              "failed": 1
+            }
+          },
+          "items": [
+            {
+              "check": "passive_spring_preload",
+              "subject": "asset",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+              "expected": [
+                1.5360976379774627e-15,
+                -8.731383671634063e-14,
+                -1.0083080204115191e-15,
+                5.079270337660091e-15,
+                1.3183898417423734e-16,
+                1.734723475976807e-18,
+                1.3010426069826053e-18,
+                0.012341839688839333,
+                0.05681900404355987,
+                0.08221256803701152,
+                -0.1946645330755333,
+                0.012341839688839333,
+                0.05673089576245056,
+                0.08210848922940163,
+                -0.19439258095420503
+              ],
+              "actual": [
+                -2.9581777027942735e-09,
+                -7.653954526176676e-06,
+                1.0090972502041495e-09,
+                1.2606677046278492e-05,
+                2.2620491790803499e-07,
+                8.211492968257517e-06,
+                -1.0810341066758156e-08,
+                0.061094123870134354,
+                0.046188339591026306,
+                0.1310558170080185,
+                -0.17800210416316986,
+                0.0060912249609827995,
+                0.045320477336645126,
+                0.12944602966308594,
+                -0.17919595539569855
+              ],
+              "tolerance": {
+                "absolute": 0.002,
+                "relative": 0.3
+              }
+            },
+            {
+              "check": "closed_chain_sustained",
+              "subject": "asset",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "100 ms constant command: full-DOF travel and terminal closure",
+              "expected": [
+                -4.224790070735118e-14,
+                -8.722451602140303e-14,
+                -1.3283494313190428e-15,
+                9.5416313738994e-15,
+                2.7527806423233126e-16,
+                -1.9775847626135604e-19,
+                -4.9190252565667345e-19,
+                0.0009405970272075159,
+                0.06290499609747979,
+                0.07545773897559362,
+                -0.19563112724190573,
+                0.0009405970272075159,
+                0.06282170452929019,
+                0.07535934997242819,
+                -0.1953740422720629
+              ],
+              "actual": [
+                -1.3918364288577881e-11,
+                -8.535881022203958e-07,
+                4.957739739737024e-10,
+                1.0278461879398293e-06,
+                5.403037741201144e-09,
+                -3.059278164130319e-08,
+                -2.0438731360669003e-10,
+                0.0010648583636594933,
+                0.07162224657084781,
+                0.07960107363388061,
+                -0.20145162851012405,
+                0.0009742593036008995,
+                0.07168080954049888,
+                0.07947734350295088,
+                -0.2015190159012653
+              ],
+              "tolerance": {
+                "absolute": 0.0002,
+                "relative": 0.3,
+                "point_gap_m": 1e-05,
+                "affine_gap": 1e-05
+              }
+            },
+            {
+              "check": "actuator_response",
+              "subject": "fr3_joint2",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "position, one control interval (0.005 s), command step 0.00193333; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+              "expected": [
+                -4.855321873720175e-13,
+                0.007229856117213992,
+                3.5561831257524545e-17,
+                0.0018803241320920622,
+                -1.3183898417423734e-16,
+                -1.734723475976807e-18,
+                -3.2526065174565133e-18,
+                -0.00016077944155342729,
+                -0.0006009789564337537,
+                -0.000906551466376318,
+                0.0021062401095073013,
+                -0.00016077944155342729,
+                -0.00019376114888234458,
+                -0.0004255199922713754,
+                0.0008493308966506241
+              ],
+              "actual": [
+                -6.6301295191806275e-06,
+                0.0072303893975913525,
+                -2.2375186745193787e-05,
+                0.0018593003042042255,
+                -1.9474750843073707e-06,
+                0.00025445979554206133,
+                -1.2071132914570626e-05,
+                -0.0012860745191574097,
+                -0.0009317547082901001,
+                -0.004611760377883911,
+                0.0003994107246398926,
+                -6.180116906762123e-05,
+                0.0007496699690818787,
+                0.005055159330368042,
+                0.003225266933441162
+              ],
+              "tolerance": {
+                "absolute": 0.002,
+                "relative": 0.3
+              }
+            },
+            {
+              "check": "actuator_response",
+              "subject": "fr3_joint4",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "position, one control interval (0.005 s), command step 0.00248571; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+              "expected": [
+                1.3537565166088505e-13,
+                0.0027819758713464714,
+                1.2845627339608257e-15,
+                0.01349321811709804,
+                -1.3877787807814457e-16,
+                -5.204170427930421e-18,
+                -1.951563910473908e-18,
+                0.0001207391876655306,
+                0.001006280436719742,
+                0.001336349068754475,
+                -0.0032946579619302363,
+                0.0001207391876655306,
+                -0.00040486995548875276,
+                -0.0003305911716642851,
+                0.0010609666523864192
+              ],
+              "actual": [
+                -2.8899512471980415e-05,
+                0.002785497810691595,
+                -6.060149098630063e-05,
+                0.013507689349353313,
+                0.0001343102630926296,
+                0.00021878868574276567,
+                -4.047101901960559e-05,
+                2.4046748876571655e-05,
+                -6.706267595291138e-05,
+                -0.008136898279190063,
+                -0.0074313730001449585,
+                0.00012265751138329506,
+                0.0003545209765434265,
+                0.009516730904579163,
+                0.005405545234680176
+              ],
+              "tolerance": {
+                "absolute": 0.002,
+                "relative": 0.3
+              }
+            },
+            {
+              "check": "actuator_response",
+              "subject": "fr3_joint6",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "position, one control interval (0.005 s), command step 0.0006; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+              "expected": [
+                -6.873841773558098e-16,
+                2.832803436270126e-14,
+                3.0357660829594124e-16,
+                -5.051514762044462e-15,
+                -1.457167719820518e-16,
+                0.003352155373163265,
+                2.168404344971009e-19,
+                1.129777636858266e-05,
+                0.0001292020875928654,
+                0.00016643913733760396,
+                -0.0004164488036294267,
+                1.129777636858266e-05,
+                -7.304245057418446e-05,
+                -7.246492369093749e-05,
+                0.00020779457562739023
+              ],
+              "actual": [
+                6.847934628240182e-07,
+                -0.00043503212509676814,
+                -2.4894491801319418e-08,
+                0.0008007331634871662,
+                2.219247107859701e-05,
+                0.003119901055470109,
+                6.364926775859203e-06,
+                -0.0002129003405570984,
+                -0.00024849921464920044,
+                -0.006325706839561462,
+                -0.0036614835262298584,
+                7.020728662610054e-05,
+                0.00032602623105049133,
+                0.0055056363344192505,
+                0.0026212483644485474
+              ],
+              "tolerance": {
+                "absolute": 0.002,
+                "relative": 0.3
+              }
+            },
+            {
+              "check": "closed_chain_sustained",
+              "subject": "g_fingers_actuator",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "100 ms constant command: full-DOF travel and terminal closure",
+              "expected": [
+                6.153445808454351e-16,
+                1.5930392855550998e-15,
+                2.2544141033143726e-17,
+                -1.7206028268822875e-16,
+                -2.3288662664988162e-18,
+                -2.2551405187698368e-20,
+                2.2242407568540137e-19,
+                0.0031138653348319876,
+                -0.0016836978238371977,
+                0.0018194401447804709,
+                0.0003303976443267409,
+                0.0031138653348319876,
+                -0.0016847500456212416,
+                0.0018181971942047986,
+                0.00033364540708261115
+              ],
+              "actual": [
+                -2.792717168631498e-10,
+                2.2035612801118987e-07,
+                1.2897771739517339e-09,
+                0.0,
+                -1.2058762877131812e-09,
+                1.1920928955078125e-06,
+                -8.716369848116301e-10,
+                0.0029206275939941406,
+                -0.0015726089477539062,
+                0.001727953553199768,
+                0.0003204643726348877,
+                0.0031668245792388916,
+                -0.001567453145980835,
+                0.0017570853233337402,
+                0.0002516210079193115
+              ],
+              "tolerance": {
+                "absolute": 0.0002,
+                "relative": 0.3,
+                "point_gap_m": 1e-05,
+                "affine_gap": 1e-05
+              }
+            },
+            {
+              "check": "actuator_response",
+              "subject": "g_fingers_actuator",
+              "status": "failed",
+              "cause": "unexplained",
+              "category": "approximated",
+              "detail": "position, one control interval (0.005 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+              "expected": [
+                -1.0408340855860843e-17,
+                -4.0597733508285216e-14,
+                -4.47124975933022e-16,
+                2.3869795029440866e-15,
+                4.85722573273506e-17,
+                5.204170427930421e-18,
+                -3.2526065174565133e-18,
+                0.04005692537811844,
+                -0.021262711457172796,
+                0.023873701834789762,
+                0.0030265332807992984,
+                0.04005692537811844,
+                -0.021277047858009553,
+                0.023856766777457974,
+                0.0030707836702008606
+              ],
+              "actual": [
+                2.309920610343852e-08,
+                -3.230297807021998e-06,
+                4.524297736452354e-08,
+                1.9420716853346676e-05,
+                3.8943420577197685e-07,
+                1.9066123059019446e-05,
+                -1.7093778836851925e-08,
+                0.18849575519561768,
+                -0.10574518144130707,
+                0.1217852383852005,
+                0.016117244958877563,
+                0.021031133830547333,
+                -0.11600911617279053,
+                0.13645824790000916,
+                0.017980217933654785
+              ],
+              "tolerance": {
+                "absolute": 0.002,
+                "relative": 0.3
+              }
+            }
+          ],
+          "closed_chain_sustained": {
+            "asset": {
+              "status": "failed",
+              "horizon_s": 0.1,
+              "expected_travel": [
+                -4.224790070735118e-14,
+                -8.722451602140303e-14,
+                -1.3283494313190428e-15,
+                9.5416313738994e-15,
+                2.7527806423233126e-16,
+                -1.9775847626135604e-19,
+                -4.9190252565667345e-19,
+                0.0009405970272075159,
+                0.06290499609747979,
+                0.07545773897559362,
+                -0.19563112724190573,
+                0.0009405970272075159,
+                0.06282170452929019,
+                0.07535934997242819,
+                -0.1953740422720629
+              ],
+              "native_travel": [
+                -1.3918364288577881e-11,
+                -8.535881022203958e-07,
+                4.957739739737024e-10,
+                1.0278461879398293e-06,
+                5.403037741201144e-09,
+                -3.059278164130319e-08,
+                -2.0438731360669003e-10,
+                0.0010648583636594933,
+                0.07162224657084781,
+                0.07960107363388061,
+                -0.20145162851012405,
+                0.0009742593036008995,
+                0.07168080954049888,
+                0.07947734350295088,
+                -0.2015190159012653
+              ],
+              "max_point_gap_m": 2.2287749291880646e-05,
+              "max_affine_gap": 9.059906005859375e-05,
+              "native_endpoints": [
+                [
+                  -2.757505228601076e-07,
+                  -8.707439747013268e-07,
+                  -2.420200644337456e-07,
+                  -1.5969489812850952,
+                  -1.332276951870881e-06,
+                  2.5306999683380127,
+                  -9.193151981889969e-07,
+                  0.34213781356811523,
+                  -0.2653796970844269,
+                  0.1138649508357048,
+                  0.27117496728897095,
+                  0.34204721450805664,
+                  -0.26532113552093506,
+                  0.11374121904373169,
+                  0.27110758423805237
+                ]
+              ]
+            },
+            "g_fingers_actuator": {
+              "status": "failed",
+              "horizon_s": 0.1,
+              "expected_travel": [
+                6.153445808454351e-16,
+                1.5930392855550998e-15,
+                2.2544141033143726e-17,
+                -1.7206028268822875e-16,
+                -2.3288662664988162e-18,
+                -2.2551405187698368e-20,
+                2.2242407568540137e-19,
+                0.0031138653348319876,
+                -0.0016836978238371977,
+                0.0018194401447804709,
+                0.0003303976443267409,
+                0.0031138653348319876,
+                -0.0016847500456212416,
+                0.0018181971942047986,
+                0.00033364540708261115
+              ],
+              "native_travel": [
+                -2.792717168631498e-10,
+                2.2035612801118987e-07,
+                1.2897771739517339e-09,
+                0.0,
+                -1.2058762877131812e-09,
+                1.1920928955078125e-06,
+                -8.716369848116301e-10,
+                0.0029206275939941406,
+                -0.0015726089477539062,
+                0.001727953553199768,
+                0.0003204643726348877,
+                0.0031668245792388916,
+                -0.001567453145980835,
+                0.0017570853233337402,
+                0.0002516210079193115
+              ],
+              "max_point_gap_m": 2.237012042945665e-05,
+              "max_affine_gap": 0.00015559792518615723,
+              "native_endpoints": [
+                [
+                  -2.757505228601076e-07,
+                  -8.707439747013268e-07,
+                  -2.420200644337456e-07,
+                  -1.5969489812850952,
+                  -1.332276951870881e-06,
+                  2.5306999683380127,
+                  -9.193151981889969e-07,
+                  0.34213781356811523,
+                  -0.2653796970844269,
+                  0.1138649508357048,
+                  0.27117496728897095,
+                  0.34204721450805664,
+                  -0.26532113552093506,
+                  0.11374121904373169,
+                  0.27110758423805237
+                ],
+                [
+                  -2.7602979457697074e-07,
+                  -6.503878466901369e-07,
+                  -2.4073028725979384e-07,
+                  -1.5969489812850952,
+                  -1.3334828281585942e-06,
+                  2.530701160430908,
+                  -9.201868351738085e-07,
+                  0.3450584411621094,
+                  -0.2669523060321808,
+                  0.11559290438890457,
+                  0.27149543166160583,
+                  0.34521403908729553,
+                  -0.2668885886669159,
+                  0.11549830436706543,
+                  0.2713592052459717
+                ]
+              ]
+            }
+          },
+          "finger_transient_variant": {
+            "status": "gave_up",
+            "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
+            "seed": 0,
+            "backend": "Newton 1.6.1",
+            "control_interval_s": 0.005,
+            "position_command_step_rad": 0.005,
+            "gravity_m_s2": [
+              0,
+              0,
+              0
+            ],
+            "equality_solref": [
+              0.005,
+              1.0
+            ],
+            "equality_solimp": [
+              0.95,
+              0.99,
+              0.001,
+              0.5,
+              2.0
+            ],
+            "joint_order": [
+              "fr3_joint1",
+              "fr3_joint2",
+              "fr3_joint3",
+              "fr3_joint4",
+              "fr3_joint5",
+              "fr3_joint6",
+              "fr3_joint7",
+              "g_right_driver_joint",
+              "g_right_coupler_joint",
+              "g_right_spring_link_joint",
+              "g_right_follower_joint",
+              "g_left_driver_joint",
+              "g_left_coupler_joint",
+              "g_left_spring_link_joint",
+              "g_left_follower_joint"
+            ],
+            "expected_rad_s": [
+              -1.0408340855860843e-17,
+              -4.0597733508285216e-14,
+              -4.47124975933022e-16,
+              2.3869795029440866e-15,
+              4.85722573273506e-17,
+              5.204170427930421e-18,
+              -3.2526065174565133e-18,
+              0.04005692537811844,
+              -0.021262711457172796,
+              0.023873701834789762,
+              0.0030265332807992984,
+              0.04005692537811844,
+              -0.021277047858009553,
+              0.023856766777457974,
+              0.0030707836702008606
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            },
+            "peak_rss_kib": 2387024,
+            "wall_seconds": 69.95,
+            "attempts": [
+              {
+                "integrator": "implicitfast",
+                "result": "Reproduced the raw G7 response exactly",
+                "full_dof_pass": false,
+                "max_repeat_baseline_error_rad_s": 0.0,
+                "observed_rad_s": [
+                  2.309920610343852e-08,
+                  -3.230297807021998e-06,
+                  4.524297736452354e-08,
+                  1.9420716853346676e-05,
+                  3.8943420577197685e-07,
+                  1.9066123059019446e-05,
+                  -1.7093778836851925e-08,
+                  0.18849575519561768,
+                  -0.10574518144130707,
+                  0.1217852383852005,
+                  0.016117244958877563,
+                  0.021031133830547333,
+                  -0.11600911617279053,
+                  0.13645824790000916,
+                  0.017980217933654785
+                ]
+              },
+              {
+                "integrator": "rk4",
+                "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
+                "full_dof_pass": false,
+                "max_repeat_baseline_error_rad_s": 0.0,
+                "observed_rad_s": [
+                  1.017267692304813e-08,
+                  -8.592091944592539e-07,
+                  2.3145116045952818e-08,
+                  -1.4350598576129414e-06,
+                  9.720170055516064e-07,
+                  -4.817952685698401e-06,
+                  -1.0136088945955635e-07,
+                  0.07377678155899048,
+                  -0.040233612060546875,
+                  0.04440276324748993,
+                  0.005441799759864807,
+                  0.06854929774999619,
+                  -0.037810660898685455,
+                  0.04132823646068573,
+                  0.004983872175216675
+                ]
+              }
+            ]
+          },
+          "sustained_closure_variant": {
+            "status": "gave_up",
+            "reason": {
+              "kind": "unknown",
+              "detail": "The authored tuning is verified in the Newton model. Raising the solver iteration cap did not resolve the 100 ms terminal point or affine gap. No sustained closure variant met G7; published settings and raw failures are unchanged."
+            },
+            "attempts": [
+              {
+                "remedy": "Restore the vendor equality tuning through Newton’s native MJCF attributes",
+                "variant": "implicitfast with 100 solver iterations",
+                "params": {
+                  "solref": [
+                    0.005,
+                    1.0
+                  ],
+                  "solimp": [
+                    0.95,
+                    0.99,
+                    0.001,
+                    0.5,
+                    2.0
+                  ]
+                },
+                "result": "Improves terminal closure but does not meet G7 point or affine tolerance",
+                "evidence": {
+                  "before_point_um": 170.31,
+                  "before_affine_urad": 603.6758422851562,
+                  "point_um": 22.37012042945665,
+                  "affine_urad": 155.59792518615723,
+                  "max_raw_endpoint_difference_rad": 0.0
+                }
+              },
+              {
+                "remedy": "Increase only the native solver iteration cap to 400 at the same 5 ms step and authored tuning",
+                "variant": "implicitfast with 400 solver iterations",
+                "params": {
+                  "iterations": 400
+                },
+                "result": "Terminal point and affine gaps remain outside G7 tolerance",
+                "evidence": {
+                  "point_um": 22.37012042945665,
+                  "affine_urad": 155.59792518615723,
+                  "max_raw_endpoint_difference_rad": 0.0
+                }
+              }
+            ],
+            "control_interval_s": 0.005,
+            "hold_s": 0.1,
+            "seed": 0,
+            "native_trials": {
+              "100": [
+                {
+                  "command_rad": 0.0,
+                  "point_gap_um": 22.287749291880647,
+                  "affine_gap_urad": 90.59906005859375,
+                  "endpoint": [
+                    -2.757505228601076e-07,
+                    -8.707439747013268e-07,
+                    -2.420200644337456e-07,
+                    -1.5969489812850952,
+                    -1.332276951870881e-06,
+                    2.5306999683380127,
+                    -9.193151981889969e-07,
+                    0.34213781356811523,
+                    -0.2653796970844269,
+                    0.1138649508357048,
+                    0.27117496728897095,
+                    0.34204721450805664,
+                    -0.26532113552093506,
+                    0.11374121904373169,
+                    0.27110758423805237
+                  ]
+                },
+                {
+                  "command_rad": 0.005,
+                  "point_gap_um": 22.37012042945665,
+                  "affine_gap_urad": 155.59792518615723,
+                  "endpoint": [
+                    -2.7602979457697074e-07,
+                    -6.503878466901369e-07,
+                    -2.4073028725979384e-07,
+                    -1.5969489812850952,
+                    -1.3334828281585942e-06,
+                    2.530701160430908,
+                    -9.201868351738085e-07,
+                    0.3450584411621094,
+                    -0.2669523060321808,
+                    0.11559290438890457,
+                    0.27149543166160583,
+                    0.34521403908729553,
+                    -0.2668885886669159,
+                    0.11549830436706543,
+                    0.2713592052459717
+                  ]
+                }
+              ],
+              "400": [
+                {
+                  "command_rad": 0.0,
+                  "point_gap_um": 22.287749291880647,
+                  "affine_gap_urad": 90.59906005859375,
+                  "endpoint": [
+                    -2.757505228601076e-07,
+                    -8.707439747013268e-07,
+                    -2.420200644337456e-07,
+                    -1.5969489812850952,
+                    -1.332276951870881e-06,
+                    2.5306999683380127,
+                    -9.193151981889969e-07,
+                    0.34213781356811523,
+                    -0.2653796970844269,
+                    0.1138649508357048,
+                    0.27117496728897095,
+                    0.34204721450805664,
+                    -0.26532113552093506,
+                    0.11374121904373169,
+                    0.27110758423805237
+                  ]
+                },
+                {
+                  "command_rad": 0.005,
+                  "point_gap_um": 22.37012042945665,
+                  "affine_gap_urad": 155.59792518615723,
+                  "endpoint": [
+                    -2.7602979457697074e-07,
+                    -6.503878466901369e-07,
+                    -2.4073028725979384e-07,
+                    -1.5969489812850952,
+                    -1.3334828281585942e-06,
+                    2.530701160430908,
+                    -9.201868351738085e-07,
+                    0.3450584411621094,
+                    -0.2669523060321808,
+                    0.11559290438890457,
+                    0.27149543166160583,
+                    0.34521403908729553,
+                    -0.2668885886669159,
+                    0.11549830436706543,
+                    0.2713592052459717
+                  ]
+                }
+              ]
+            }
+          },
+          "transient_oracle": {
+            "mode": "hard_tangent",
+            "reason": "no matched native MuJoCo integration scheme used by this backend"
+          }
+        },
         "raw_status": "failed",
         "checks": {
           "actuator_response": {
@@ -8725,26 +9840,27 @@
               -0.19439258095420503
             ],
             "actual": [
-              -2.9581777027942735e-09,
-              -7.653954526176676e-06,
-              1.0090972502041495e-09,
-              1.2606677046278492e-05,
-              2.2620491790803499e-07,
-              8.211492968257517e-06,
-              -1.0810341066758156e-08,
-              0.061094123870134354,
-              0.046188339591026306,
-              0.1310558170080185,
-              -0.17800210416316986,
-              0.0060912249609827995,
-              0.045320477336645126,
-              0.12944602966308594,
-              -0.17919595539569855
+              -5.563007832165567e-10,
+              -5.158650765224593e-06,
+              7.020242165367563e-09,
+              7.417251254082657e-06,
+              3.7486765336325334e-07,
+              1.6751256453062524e-06,
+              -1.7435786148212173e-08,
+              0.018753940239548683,
+              0.046802353113889694,
+              0.1310453712940216,
+              -0.17800280451774597,
+              0.018755527213215828,
+              0.045137420296669006,
+              0.12944959104061127,
+              -0.17919471859931946
             ],
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
-            }
+            },
+            "source": null
           },
           {
             "check": "closed_chain_sustained",
@@ -8771,28 +9887,29 @@
               -0.1953740422720629
             ],
             "actual": [
-              -1.3918364288577881e-11,
-              -8.535881022203958e-07,
-              4.957739739737024e-10,
+              7.626371973409403e-11,
+              -9.06953670185043e-07,
+              2.2511403506796503e-10,
               1.0278461879398293e-06,
-              5.403037741201144e-09,
+              8.330814873045922e-09,
               -3.059278164130319e-08,
-              -2.0438731360669003e-10,
-              0.0010648583636594933,
-              0.07162224657084781,
-              0.07960107363388061,
-              -0.20145162851012405,
-              0.0009742593036008995,
-              0.07168080954049888,
-              0.07947734350295088,
-              -0.2015190159012653
+              -1.6419901647209877e-10,
+              0.0009758090243650597,
+              0.07168238765742618,
+              0.07954243756458282,
+              -0.20147225171721633,
+              0.0009758090243650597,
+              0.0716497555205709,
+              0.07950561845631621,
+              -0.20150050865906255
             ],
             "tolerance": {
               "absolute": 0.0002,
               "relative": 0.3,
               "point_gap_m": 1e-05,
               "affine_gap": 1e-05
-            }
+            },
+            "source": null
           },
           {
             "check": "actuator_response",
@@ -8819,25 +9936,31 @@
               0.0008493308966506241
             ],
             "actual": [
-              -6.6301295191806275e-06,
-              0.0072303893975913525,
-              -2.2375186745193787e-05,
-              0.0018593003042042255,
-              -1.9474750843073707e-06,
-              0.00025445979554206133,
-              -1.2071132914570626e-05,
-              -0.0012860745191574097,
-              -0.0009317547082901001,
-              -0.004611760377883911,
+              -6.630199550272664e-06,
+              0.00723032932728529,
+              -2.237535773019772e-05,
+              0.0018594050779938698,
+              -1.9506351236486807e-06,
+              0.00025458715390414,
+              -1.2070997399860062e-05,
+              -0.0003947801887989044,
+              -0.0009447000920772552,
+              -0.004611507058143616,
               0.0003994107246398926,
-              -6.180116906762123e-05,
-              0.0007496699690818787,
-              0.005055159330368042,
-              0.003225266933441162
+              -0.00019028224050998688,
+              0.0007515214383602142,
+              0.005055129528045654,
+              0.0032252222299575806
             ],
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
+            },
+            "source": {
+              "file": "/tmp/unienv-robotiq-provenance.stjszP/fresh-library/robots/parts/arms/fr3/fr3_arm.xml",
+              "line": 135,
+              "column": 5,
+              "element_path": "mujoco/actuator[1]/position[@name='fr3_joint2']"
             }
           },
           {
@@ -8865,25 +9988,31 @@
               0.0010609666523864192
             ],
             "actual": [
-              -2.8899512471980415e-05,
-              0.002785497810691595,
-              -6.060149098630063e-05,
-              0.013507689349353313,
-              0.0001343102630926296,
-              0.00021878868574276567,
-              -4.047101901960559e-05,
-              2.4046748876571655e-05,
-              -6.706267595291138e-05,
-              -0.008136898279190063,
-              -0.0074313730001449585,
-              0.00012265751138329506,
-              0.0003545209765434265,
-              0.009516730904579163,
-              0.005405545234680176
+              -2.8899574317620136e-05,
+              0.0027854868676513433,
+              -6.060158557374962e-05,
+              0.013507677242159843,
+              0.00013431024854071438,
+              0.00021876661048736423,
+              -4.047103357152082e-05,
+              7.377937436103821e-06,
+              -6.684288382530212e-05,
+              -0.008136942982673645,
+              -0.007431402802467346,
+              0.000377679243683815,
+              0.0003508366644382477,
+              0.009516790509223938,
+              0.0054054856300354
             ],
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
+            },
+            "source": {
+              "file": "/tmp/unienv-robotiq-provenance.stjszP/fresh-library/robots/parts/arms/fr3/fr3_arm.xml",
+              "line": 137,
+              "column": 5,
+              "element_path": "mujoco/actuator[1]/position[@name='fr3_joint4']"
             }
           },
           {
@@ -8911,25 +10040,31 @@
               0.00020779457562739023
             ],
             "actual": [
-              6.847934628240182e-07,
-              -0.00043503212509676814,
-              -2.4894491801319418e-08,
-              0.0008007331634871662,
-              2.219247107859701e-05,
-              0.003119901055470109,
-              6.364926775859203e-06,
-              -0.0002129003405570984,
-              -0.00024849921464920044,
-              -0.006325706839561462,
-              -0.0036614835262298584,
-              7.020728662610054e-05,
-              0.00032602623105049133,
-              0.0055056363344192505,
-              0.0026212483644485474
+              6.847471354376466e-07,
+              -0.0004350504314061254,
+              -2.497404238965828e-08,
+              0.0008007456199266016,
+              2.2191872631083243e-05,
+              0.0031199082732200623,
+              6.364952696458204e-06,
+              -6.535649299621582e-05,
+              -0.0002506449818611145,
+              -0.006325677037239075,
+              -0.0036614686250686646,
+              0.0002161748707294464,
+              0.00032391399145126343,
+              0.005505681037902832,
+              0.0026211589574813843
             ],
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
+            },
+            "source": {
+              "file": "/tmp/unienv-robotiq-provenance.stjszP/fresh-library/robots/parts/arms/fr3/fr3_arm.xml",
+              "line": 139,
+              "column": 5,
+              "element_path": "mujoco/actuator[1]/position[@name='fr3_joint6']"
             }
           },
           {
@@ -8957,27 +10092,33 @@
               0.00033364540708261115
             ],
             "actual": [
-              -2.792717168631498e-10,
-              2.2035612801118987e-07,
-              1.2897771739517339e-09,
+              5.4370730140362866e-11,
+              4.633437811207841e-08,
+              4.85272266814718e-10,
               0.0,
-              -1.2058762877131812e-09,
-              1.1920928955078125e-06,
-              -8.716369848116301e-10,
-              0.0029206275939941406,
-              -0.0015726089477539062,
-              0.001727953553199768,
-              0.0003204643726348877,
-              0.0031668245792388916,
-              -0.001567453145980835,
-              0.0017570853233337402,
-              0.0002516210079193115
+              8.727170097699855e-09,
+              0.0,
+              -2.1788082449347712e-10,
+              0.003169804811477661,
+              -0.001669764518737793,
+              0.0018495693802833557,
+              0.0003139674663543701,
+              0.003169804811477661,
+              -0.0016702115535736084,
+              0.0018499568104743958,
+              0.0003140568733215332
             ],
             "tolerance": {
               "absolute": 0.0002,
               "relative": 0.3,
               "point_gap_m": 1e-05,
               "affine_gap": 1e-05
+            },
+            "source": {
+              "file": "/tmp/unienv-robotiq-provenance.stjszP/fresh-library/robots/parts/eefs/robotiq_2f85/model.xml",
+              "line": 174,
+              "column": 5,
+              "element_path": "mujoco/actuator[1]/general[@name='fingers_actuator']"
             }
           },
           {
@@ -9005,25 +10146,31 @@
               0.0030707836702008606
             ],
             "actual": [
-              2.309920610343852e-08,
-              -3.230297807021998e-06,
-              4.524297736452354e-08,
-              1.9420716853346676e-05,
-              3.8943420577197685e-07,
-              1.9066123059019446e-05,
-              -1.7093778836851925e-08,
-              0.18849575519561768,
-              -0.10574518144130707,
-              0.1217852383852005,
-              0.016117244958877563,
-              0.021031133830547333,
-              -0.11600911617279053,
-              0.13645824790000916,
-              0.017980217933654785
+              2.7036350047637825e-08,
+              3.5481007216731086e-06,
+              5.870028729759724e-08,
+              3.300117896287702e-06,
+              8.952576990850503e-07,
+              -2.5079871193156578e-06,
+              -3.9555835940063844e-08,
+              0.06130940467119217,
+              -0.11003799736499786,
+              0.1290053129196167,
+              0.017074361443519592,
+              0.061310186982154846,
+              -0.11043199151754379,
+              0.12920857965946198,
+              0.01702798902988434
             ],
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
+            },
+            "source": {
+              "file": "/tmp/unienv-robotiq-provenance.stjszP/fresh-library/robots/parts/eefs/robotiq_2f85/model.xml",
+              "line": 174,
+              "column": 5,
+              "element_path": "mujoco/actuator[1]/general[@name='fingers_actuator']"
             }
           }
         ],
@@ -9049,41 +10196,41 @@
               -0.1953740422720629
             ],
             "native_travel": [
-              -1.3918364288577881e-11,
-              -8.535881022203958e-07,
-              4.957739739737024e-10,
+              7.626371973409403e-11,
+              -9.06953670185043e-07,
+              2.2511403506796503e-10,
               1.0278461879398293e-06,
-              5.403037741201144e-09,
+              8.330814873045922e-09,
               -3.059278164130319e-08,
-              -2.0438731360669003e-10,
-              0.0010648583636594933,
-              0.07162224657084781,
-              0.07960107363388061,
-              -0.20145162851012405,
-              0.0009742593036008995,
-              0.07168080954049888,
-              0.07947734350295088,
-              -0.2015190159012653
+              -1.6419901647209877e-10,
+              0.0009758090243650597,
+              0.07168238765742618,
+              0.07954243756458282,
+              -0.20147225171721633,
+              0.0009758090243650597,
+              0.0716497555205709,
+              0.07950561845631621,
+              -0.20150050865906255
             ],
-            "max_point_gap_m": 2.2287749291880646e-05,
-            "max_affine_gap": 9.059906005859375e-05,
+            "max_point_gap_m": 2.1871693615860316e-05,
+            "max_affine_gap": 0.0,
             "native_endpoints": [
               [
-                -2.757505228601076e-07,
-                -8.707439747013268e-07,
-                -2.420200644337456e-07,
+                -2.756603407760849e-07,
+                -9.24109542665974e-07,
+                -2.422907243726513e-07,
                 -1.5969489812850952,
-                -1.332276951870881e-06,
+                -1.3293491747390362e-06,
                 2.5306999683380127,
-                -9.193151981889969e-07,
-                0.34213781356811523,
-                -0.2653796970844269,
-                0.1138649508357048,
-                0.27117496728897095,
-                0.34204721450805664,
-                -0.26532113552093506,
-                0.11374121904373169,
-                0.27110758423805237
+                -9.192750098918623e-07,
+                0.3420487642288208,
+                -0.2653195559978485,
+                0.11380631476640701,
+                0.27115434408187866,
+                0.3420487642288208,
+                -0.26535218954086304,
+                0.11376949399709702,
+                0.2711260914802551
               ]
             ]
           },
@@ -9108,321 +10255,108 @@
               0.00033364540708261115
             ],
             "native_travel": [
-              -2.792717168631498e-10,
-              2.2035612801118987e-07,
-              1.2897771739517339e-09,
+              5.4370730140362866e-11,
+              4.633437811207841e-08,
+              4.85272266814718e-10,
               0.0,
-              -1.2058762877131812e-09,
-              1.1920928955078125e-06,
-              -8.716369848116301e-10,
-              0.0029206275939941406,
-              -0.0015726089477539062,
-              0.001727953553199768,
-              0.0003204643726348877,
-              0.0031668245792388916,
-              -0.001567453145980835,
-              0.0017570853233337402,
-              0.0002516210079193115
+              8.727170097699855e-09,
+              0.0,
+              -2.1788082449347712e-10,
+              0.003169804811477661,
+              -0.001669764518737793,
+              0.0018495693802833557,
+              0.0003139674663543701,
+              0.003169804811477661,
+              -0.0016702115535736084,
+              0.0018499568104743958,
+              0.0003140568733215332
             ],
-            "max_point_gap_m": 2.237012042945665e-05,
-            "max_affine_gap": 0.00015559792518615723,
+            "max_point_gap_m": 2.1871693615860316e-05,
+            "max_affine_gap": 0.0,
             "native_endpoints": [
               [
-                -2.757505228601076e-07,
-                -8.707439747013268e-07,
-                -2.420200644337456e-07,
+                -2.756603407760849e-07,
+                -9.24109542665974e-07,
+                -2.422907243726513e-07,
                 -1.5969489812850952,
-                -1.332276951870881e-06,
+                -1.3293491747390362e-06,
                 2.5306999683380127,
-                -9.193151981889969e-07,
-                0.34213781356811523,
-                -0.2653796970844269,
-                0.1138649508357048,
-                0.27117496728897095,
-                0.34204721450805664,
-                -0.26532113552093506,
-                0.11374121904373169,
-                0.27110758423805237
+                -9.192750098918623e-07,
+                0.3420487642288208,
+                -0.2653195559978485,
+                0.11380631476640701,
+                0.27115434408187866,
+                0.3420487642288208,
+                -0.26535218954086304,
+                0.11376949399709702,
+                0.2711260914802551
               ],
               [
-                -2.7602979457697074e-07,
-                -6.503878466901369e-07,
-                -2.4073028725979384e-07,
+                -2.7560597004594456e-07,
+                -8.777751645538956e-07,
+                -2.418054521058366e-07,
                 -1.5969489812850952,
-                -1.3334828281585942e-06,
-                2.530701160430908,
-                -9.201868351738085e-07,
-                0.3450584411621094,
-                -0.2669523060321808,
-                0.11559290438890457,
-                0.27149543166160583,
-                0.34521403908729553,
-                -0.2668885886669159,
-                0.11549830436706543,
-                0.2713592052459717
+                -1.3206220046413364e-06,
+                2.5306999683380127,
+                -9.194928907163558e-07,
+                0.34521856904029846,
+                -0.2669893205165863,
+                0.11565588414669037,
+                0.27146831154823303,
+                0.34521856904029846,
+                -0.26702240109443665,
+                0.11561945080757141,
+                0.27144014835357666
               ]
-            ]
-          }
-        },
-        "finger_transient_variant": {
-          "status": "gave_up",
-          "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
-          "seed": 0,
-          "backend": "Newton 1.6.1",
-          "control_interval_s": 0.005,
-          "position_command_step_rad": 0.005,
-          "gravity_m_s2": [
-            0,
-            0,
-            0
-          ],
-          "equality_solref": [
-            0.005,
-            1.0
-          ],
-          "equality_solimp": [
-            0.95,
-            0.99,
-            0.001,
-            0.5,
-            2.0
-          ],
-          "joint_order": [
-            "fr3_joint1",
-            "fr3_joint2",
-            "fr3_joint3",
-            "fr3_joint4",
-            "fr3_joint5",
-            "fr3_joint6",
-            "fr3_joint7",
-            "g_right_driver_joint",
-            "g_right_coupler_joint",
-            "g_right_spring_link_joint",
-            "g_right_follower_joint",
-            "g_left_driver_joint",
-            "g_left_coupler_joint",
-            "g_left_spring_link_joint",
-            "g_left_follower_joint"
-          ],
-          "expected_rad_s": [
-            -1.0408340855860843e-17,
-            -4.0597733508285216e-14,
-            -4.47124975933022e-16,
-            2.3869795029440866e-15,
-            4.85722573273506e-17,
-            5.204170427930421e-18,
-            -3.2526065174565133e-18,
-            0.04005692537811844,
-            -0.021262711457172796,
-            0.023873701834789762,
-            0.0030265332807992984,
-            0.04005692537811844,
-            -0.021277047858009553,
-            0.023856766777457974,
-            0.0030707836702008606
-          ],
-          "tolerance": {
-            "absolute": 0.002,
-            "relative": 0.3
-          },
-          "peak_rss_kib": 2387024,
-          "wall_seconds": 69.95,
-          "attempts": [
-            {
-              "integrator": "implicitfast",
-              "result": "Reproduced the raw G7 response exactly",
-              "full_dof_pass": false,
-              "max_repeat_baseline_error_rad_s": 0.0,
-              "observed_rad_s": [
-                2.309920610343852e-08,
-                -3.230297807021998e-06,
-                4.524297736452354e-08,
-                1.9420716853346676e-05,
-                3.8943420577197685e-07,
-                1.9066123059019446e-05,
-                -1.7093778836851925e-08,
-                0.18849575519561768,
-                -0.10574518144130707,
-                0.1217852383852005,
-                0.016117244958877563,
-                0.021031133830547333,
-                -0.11600911617279053,
-                0.13645824790000916,
-                0.017980217933654785
-              ]
-            },
-            {
-              "integrator": "rk4",
-              "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
-              "full_dof_pass": false,
-              "max_repeat_baseline_error_rad_s": 0.0,
-              "observed_rad_s": [
-                1.017267692304813e-08,
-                -8.592091944592539e-07,
-                2.3145116045952818e-08,
-                -1.4350598576129414e-06,
-                9.720170055516064e-07,
-                -4.817952685698401e-06,
-                -1.0136088945955635e-07,
-                0.07377678155899048,
-                -0.040233612060546875,
-                0.04440276324748993,
-                0.005441799759864807,
-                0.06854929774999619,
-                -0.037810660898685455,
-                0.04132823646068573,
-                0.004983872175216675
-              ]
-            }
-          ]
-        },
-        "sustained_closure_variant": {
-          "status": "gave_up",
-          "reason": {
-            "kind": "unknown",
-            "detail": "The authored tuning is verified in the Newton model. Raising the solver iteration cap did not resolve the 100 ms terminal point or affine gap. No sustained closure variant met G7; published settings and raw failures are unchanged."
-          },
-          "attempts": [
-            {
-              "remedy": "Restore the vendor equality tuning through Newton’s native MJCF attributes",
-              "variant": "implicitfast with 100 solver iterations",
-              "params": {
-                "solref": [
-                  0.005,
-                  1.0
-                ],
-                "solimp": [
-                  0.95,
-                  0.99,
-                  0.001,
-                  0.5,
-                  2.0
-                ]
-              },
-              "result": "Improves terminal closure but does not meet G7 point or affine tolerance",
-              "evidence": {
-                "before_point_um": 170.31,
-                "before_affine_urad": 603.6758422851562,
-                "point_um": 22.37012042945665,
-                "affine_urad": 155.59792518615723,
-                "max_raw_endpoint_difference_rad": 0.0
-              }
-            },
-            {
-              "remedy": "Increase only the native solver iteration cap to 400 at the same 5 ms step and authored tuning",
-              "variant": "implicitfast with 400 solver iterations",
-              "params": {
-                "iterations": 400
-              },
-              "result": "Terminal point and affine gaps remain outside G7 tolerance",
-              "evidence": {
-                "point_um": 22.37012042945665,
-                "affine_urad": 155.59792518615723,
-                "max_raw_endpoint_difference_rad": 0.0
-              }
-            }
-          ],
-          "control_interval_s": 0.005,
-          "hold_s": 0.1,
-          "seed": 0,
-          "native_trials": {
-            "100": [
-              {
-                "command_rad": 0.0,
-                "point_gap_um": 22.287749291880647,
-                "affine_gap_urad": 90.59906005859375,
-                "endpoint": [
-                  -2.757505228601076e-07,
-                  -8.707439747013268e-07,
-                  -2.420200644337456e-07,
-                  -1.5969489812850952,
-                  -1.332276951870881e-06,
-                  2.5306999683380127,
-                  -9.193151981889969e-07,
-                  0.34213781356811523,
-                  -0.2653796970844269,
-                  0.1138649508357048,
-                  0.27117496728897095,
-                  0.34204721450805664,
-                  -0.26532113552093506,
-                  0.11374121904373169,
-                  0.27110758423805237
-                ]
-              },
-              {
-                "command_rad": 0.005,
-                "point_gap_um": 22.37012042945665,
-                "affine_gap_urad": 155.59792518615723,
-                "endpoint": [
-                  -2.7602979457697074e-07,
-                  -6.503878466901369e-07,
-                  -2.4073028725979384e-07,
-                  -1.5969489812850952,
-                  -1.3334828281585942e-06,
-                  2.530701160430908,
-                  -9.201868351738085e-07,
-                  0.3450584411621094,
-                  -0.2669523060321808,
-                  0.11559290438890457,
-                  0.27149543166160583,
-                  0.34521403908729553,
-                  -0.2668885886669159,
-                  0.11549830436706543,
-                  0.2713592052459717
-                ]
-              }
-            ],
-            "400": [
-              {
-                "command_rad": 0.0,
-                "point_gap_um": 22.287749291880647,
-                "affine_gap_urad": 90.59906005859375,
-                "endpoint": [
-                  -2.757505228601076e-07,
-                  -8.707439747013268e-07,
-                  -2.420200644337456e-07,
-                  -1.5969489812850952,
-                  -1.332276951870881e-06,
-                  2.5306999683380127,
-                  -9.193151981889969e-07,
-                  0.34213781356811523,
-                  -0.2653796970844269,
-                  0.1138649508357048,
-                  0.27117496728897095,
-                  0.34204721450805664,
-                  -0.26532113552093506,
-                  0.11374121904373169,
-                  0.27110758423805237
-                ]
-              },
-              {
-                "command_rad": 0.005,
-                "point_gap_um": 22.37012042945665,
-                "affine_gap_urad": 155.59792518615723,
-                "endpoint": [
-                  -2.7602979457697074e-07,
-                  -6.503878466901369e-07,
-                  -2.4073028725979384e-07,
-                  -1.5969489812850952,
-                  -1.3334828281585942e-06,
-                  2.530701160430908,
-                  -9.201868351738085e-07,
-                  0.3450584411621094,
-                  -0.2669523060321808,
-                  0.11559290438890457,
-                  0.27149543166160583,
-                  0.34521403908729553,
-                  -0.2668885886669159,
-                  0.11549830436706543,
-                  0.2713592052459717
-                ]
-              }
             ]
           }
         },
         "transient_oracle": {
           "mode": "hard_tangent",
-          "reason": "no matched native MuJoCo integration scheme used by this backend"
+          "reason": "no matched canonical native reference for this backend/step"
+        },
+        "split_tendon": {
+          "timestep_s": 0.005,
+          "hold_s": 0.1,
+          "newton_version": "1.6.1",
+          "mujoco_version": "3.12.0",
+          "paths": {
+            "mujoco": "plain pinned MJCF",
+            "newton": "ModelBuilder.add_mjcf, native split tendon verified, contacts suppressed for matched free-space control"
+          },
+          "max_loaded_minus_native_newton_transient_rad_s": 3.0547380447387695e-07,
+          "max_loaded_minus_native_newton_preload_rad_s": 0.00021389499306678772,
+          "native_controls": {
+            "mujoco": {
+              "max_point_um": 21.961247837175375,
+              "max_affine_urad": 0.006950837461161541,
+              "finger_driver_delta_rad_s": [
+                0.061309320508435176,
+                0.06131007829367016
+              ]
+            },
+            "newton": {
+              "max_point_um": 21.898851772647504,
+              "max_affine_urad": 0.0,
+              "finger_driver_delta_rad_s": [
+                0.06130928359925747,
+                0.0613100603222847
+              ]
+            }
+          },
+          "before_one_sided_finger_delta_rad_s": [
+            0.18849575519561768,
+            0.021031133830547333
+          ],
+          "after_split_finger_delta_rad_s": [
+            0.06130940467119217,
+            0.061310186982154846
+          ],
+          "terminal_gap": {
+            "point_um": 21.871693615860316,
+            "affine_urad": 0.0
+          },
+          "note": "This isolates the force distribution bug, not a G7 waiver. The 5 ms point gap also occurs in plain MuJoCo, and the hard-tangent items remain failures."
         }
       }
     },

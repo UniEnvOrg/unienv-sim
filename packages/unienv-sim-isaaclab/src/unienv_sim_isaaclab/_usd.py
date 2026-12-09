@@ -12,9 +12,9 @@ from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd
 from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
 from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
 
-from ._drives import bound, drive_plan, physical_speed_cap, physx_drive_damping
+from ._drives import bound, drive_plan, native_tendon_drives, physical_speed_cap, physx_drive_damping
 from ._refusals import NEWTON_SPEED_CAP, refuse
-from ._tendons import author_tendons
+from ._tendons import author_tendons, author_tendon_drives
 from ._usd_joints import joint_axis
 
 
@@ -518,7 +518,8 @@ def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, 
 
 def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
     joints, joint_prims = {}, {}
-    servos = drive_plan(handle.ir, overrides)
+    tendons = native_tendon_drives(handle.ir) if newton else {}
+    servos = drive_plan(handle.ir, overrides, skip=tendons)
     drive_damped = set() if newton else physx_drive_damping(handle.ir, servos, overrides)
     for p in prims:
         if not p.IsA(UsdPhysics.Joint):
@@ -568,7 +569,10 @@ def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
             schema = "MjcEqualityConnectAPI" if loop.kind == "point" else "MjcEqualityWeldAPI"
             _newton_equality_parameters(prim, schema, loop)
     if handle.ir.tendons:
-        author_tendons(stage, root, handle.ir, joint_prims, newton=newton)
+        authored = author_tendons(stage, root, handle.ir, joint_prims, newton=newton,
+                                 driven={a.tendon for a in tendons.values()})
+        if tendons:
+            author_tendon_drives(stage, root, handle.ir, tendons, authored, overrides, consumer)
     return joints
 
 

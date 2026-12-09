@@ -80,7 +80,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "16"  # preserve authored equality tuning (and mesh hull semantics)
+    version = "17"  # retain original fixed-tendon actuator association
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -734,7 +734,7 @@ class _Reader:
             out.append(Actuator(name, joint, kind, kp * gear**2, kd * gear**2, force,
                                 ctrl_range=vec(m.actuator_ctrlrange[i]) if m.actuator_ctrllimited[i] else None,
                                 gear=gear, effort_gain=gain if kind == "effort" else 1., control_scale=scale, effort_bias=b0 * gear,
-                                source=self.f.source(self.current)))
+                                source=self.f.source(self.current), tendon=tendon_name))
         return out
 
     def equalities(self, tendons):

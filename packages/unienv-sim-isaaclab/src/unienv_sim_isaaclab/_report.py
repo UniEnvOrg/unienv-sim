@@ -143,6 +143,9 @@ def physics_decisions(world):
             if not world.uses_newton and speed is not None and math.isfinite(speed):
                 yield item("speed", subject)
         if world.uses_newton:
+            for _, drive, _ in bind._tendon_commands:
+                yield item("tendon.drive", f"{entity}/actuator/{drive.name}",
+                           f"command fixed tendon {drive.tendon!r} via native MjcActuator")
             mapped, sampled = world._restitution.get(name, ((), False))
             if sampled:
                 yield item("restitution.solref", entity, f"sampled restitution sets per-shape solref; {REBOUND_NOTE}")

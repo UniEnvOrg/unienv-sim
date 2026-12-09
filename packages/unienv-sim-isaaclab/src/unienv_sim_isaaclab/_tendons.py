@@ -1,4 +1,4 @@
-"""Author passive fixed tendons after their canonical USD joint paths resolve."""
+"""Author native fixed tendons after their canonical USD joint paths resolve."""
 import math
 
 from pxr import Gf, Sdf
@@ -22,11 +22,16 @@ def _attribute(prim, name, typ, value):
     prim.CreateAttribute(name, typ).Set(value)
 
 
-def author_tendons(stage, root, ir, prims, *, newton):
+def tendon_label(index):
+    return f"UniEnvFixedTendon_{index}"
+
+
+def author_tendons(stage, root, ir, prims, *, newton, driven=()):
     types = Sdf.ValueTypeNames
     joints = {joint.name: joint for joint in ir.movable_joints}
+    authored = {}
     for i, tendon in enumerate(ir.tendons):
-        if not (tendon.stiffness or tendon.damping or tendon.range is not None):
+        if not (tendon.stiffness or tendon.damping or tendon.range is not None or tendon.name in driven):
             continue  # Inert bookkeeping tendons do not exert a force.
         rest = tendon.spring_length
         if rest is None:
@@ -34,7 +39,7 @@ def author_tendons(stage, root, ir, prims, *, newton):
             rest = (length, length)
         entries = [(prims[name], joints[name], float(coef)) for name, coef in tendon.joints]
         if newton:
-            prim = stage.DefinePrim(root.GetPath().AppendChild(f"UniEnvFixedTendon_{i}"), "MjcTendon")
+            prim = authored[tendon.name] = stage.DefinePrim(root.GetPath().AppendChild(tendon_label(i)), "MjcTendon")
             _attribute(prim, "mjc:type", types.Token, "fixed")
             _attribute(prim, "mjc:limited", types.Token, "true" if tendon.range is not None else "false")
             _attribute(prim, "mjc:stiffness", types.Float, float(tendon.stiffness))
@@ -61,6 +66,51 @@ def author_tendons(stage, root, ir, prims, *, newton):
                 for field, value in (("stiffness", 0. if rest_interval(tendon) else tendon.stiffness), ("damping", tendon.damping),
                                      ("restLength", rest[0])):
                     _attribute(prim, ns + field, types.Float, float(value))
+
+    return authored
+
+
+def author_tendon_drives(stage, root, ir, drives, tendons, overrides, consumer):
+    """Restore the authored force distribution in the working USD, not on the input file."""
+    from ._refusals import refuse
+
+    def reject(a, message):
+        refuse(consumer, "physics.isaac.tendon.unsupported", a.name, f"{consumer}: {a.name}: {message}")
+
+    if len({a.tendon for a in drives.values()}) != len(drives):
+        reject(next(iter(drives.values())), "one native command per fixed tendon is required")
+    bindings = {t.name: t.joints for t in ir.tendons}
+    relations = {(c.follower, c.leader): c for c in ir.couplings}
+    types = Sdf.ValueTypeNames
+    for index, a in drives.items():
+        if (a.tendon not in tendons or not a.gear or not a.kp or not a.control_scale
+                or any(d.scope == "actuator" and d.target == a.joint for d in overrides)):
+            reject(a, "requires a fixed tendon and a static affine position drive")
+        slope, offset = 0., 0.
+        for joint, coefficient in bindings[a.tendon]:
+            if joint == a.joint:
+                slope += coefficient
+            elif (coupling := relations.get((joint, a.joint))) is not None:
+                slope += coefficient * coupling.multiplier
+                offset += coefficient * coupling.offset
+            else:
+                reject(a, "fixed tendon is not reducible onto the command joint")
+        if not slope:
+            reject(a, "fixed tendon has no effective command slope")
+        gear = a.gear / slope
+        kp, kd = a.kp / a.gear**2, a.kd / a.gear**2
+        bias = a.effort_bias / a.gear + kp * gear * offset
+        prim = stage.DefinePrim(root.GetPath().AppendChild(f"UniEnvTendonDrive_{index}"), "MjcActuator")
+        prim.CreateRelationship("mjc:target").SetTargets([tendons[a.tendon].GetPath()])
+        _attribute(prim, "mjc:biasType", types.Token, "affine")
+        _attribute(prim, "mjc:gear", types.DoubleArray, [gear, *([0.] * 5)])
+        _attribute(prim, "mjc:gainPrm", types.DoubleArray, [kp * a.control_scale, *([0.] * 9)])
+        _attribute(prim, "mjc:biasPrm", types.DoubleArray, [bias, -kp, -kd, *([0.] * 7)])
+        for name, bounds in (("ctrlRange", a.ctrl_range), ("forceRange", None if a.effort_limit is None else
+                              (-a.effort_limit / abs(a.gear), a.effort_limit / abs(a.gear)))):
+            if bounds is not None:
+                for bound, value in zip(("min", "max"), bounds):
+                    _attribute(prim, f"mjc:{name}:{bound}", types.Double, value)
 
 
 def write_physx_limits(world, name, bind):

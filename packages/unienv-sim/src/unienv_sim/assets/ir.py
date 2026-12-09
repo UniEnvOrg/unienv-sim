@@ -245,6 +245,8 @@ class Actuator:
     #: Constant generalized effort added by the drive, after applying gear.
     effort_bias: float = 0.0
     source: Optional[SourceLocation] = field(default=None, compare=False)
+    #: Original fixed-tendon transmission, when imported alongside its scalar reduction.
+    tendon: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -377,7 +379,7 @@ class AssetIR:
                         continue
                     if isinstance(value, JointLimits) and f.name in ("planning_velocity", "effort_range") and item is None:
                         continue  # keep canonical hashes when neither optional limit is authored
-                    if f.name == "solver_parameters" and item is None:
+                    if f.name in ("solver_parameters", "tendon") and item is None:
                         continue  # maintain old hashes for equalities without tuning
                     if item and (
                         (isinstance(value, Mesh) and f.name == "path")
