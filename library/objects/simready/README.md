@@ -69,30 +69,30 @@ three USD packages build on every tested backend.
 | Package suffix | MuJoCo | MJX | MJWarp | Genesis | Isaac Lab | Isaac Lab–Newton | OVPhysX |
 |---|---|---|---|---|---|---|---|
 | `box_cardboard_a01_glb` | Pass | Pass | Pass | Pass | Coverage | Pass | Coverage |
-| `box_cardboard_a01_usd` | Pass | Pass | Pass | Pass | Coverage | Pass | Build only |
+| `box_cardboard_a01_usd` | Inexact | Inexact | Inexact | Inexact | Inexact | Inexact | Inexact, build only |
 | `dishware_bowl_a01_glb` | Pass | Pass | Pass | Pass | Coverage | Pass | Coverage |
-| `dishware_bowl_a01_usd` | Pass | Pass | Pass | Hull mismatch | Coverage | Hull mismatch | Build only |
+| `dishware_bowl_a01_usd` | Inexact | Inexact | Inexact | Inexact | Inexact | Inexact | Inexact, build only |
 | `dishware_mug_a01_glb` | Pass | Pass | Pass | Pass | Coverage | Pass | Coverage |
-| `dishware_mug_a01_usd` | Pass | Pass | Pass | Hull mismatch | Coverage | Hull mismatch | Build only |
+| `dishware_mug_a01_usd` | Inexact | Inexact | Inexact | Inexact | Inexact | Inexact | Inexact, build only |
 
 - **Coverage:** the PhysX tensor interface does not expose cooked collision
   hulls or per-pair filter state. OVPhysX also lacks loaded link poses. G7
   admits these rows as incomplete, not as passes, when another loaded check
-  succeeds. **Build only:** OVPhysX loaded the USD asset but had no successful
-  observation beyond the native build; the incomplete row does not clear G7.
-- **Hull mismatch:** the USD bowl and mug explicitly author
-  `convexDecomposition` even without `MeshCollisionAPI`. The importer now
-  retains that selection. The source collider vertices and the imported
-  vertices coincide in stage coordinates. Genesis cooks 16 and 19 hulls for
-  the bowl and mug respectively; Isaac Lab–Newton cooks 87 and 150. Against
-  the parity check's single convex reference per collider, the measured
-  signed-distance deviations were 57.6/74.4 mm in Genesis and 95.1/83.7 mm in
-  Newton (1 mm tolerance). These are G7 failures, not a comparison against the
-  original concave mesh or a test of which decomposition is more accurate.
+  succeeds. **Build only:** OVPhysX had no successful observation beyond the
+  native build.
+- **Inexact:** the cardboard box's authored SDF has no exact portable
+  reference. The bowl and mug explicitly author `convexDecomposition` even
+  without `MeshCollisionAPI`; their imported collider vertices match the source
+  in stage coordinates. G7 cannot certify any of these against a single convex
+  hull. In the earlier diagnostic comparison to that envelope, Genesis cooked
+  16/19 bowl/mug hulls with signed-distance deviations of 57.6/74.4 mm, and
+  Isaac Lab–Newton cooked 87/150 hulls with deviations of 95.1/83.7 mm. These
+  measurements show why the envelope is not a valid reference; they do not
+  measure fidelity to the original concave surface.
 
-The GLB packages clear G7 with the admitted coverage gaps. The USD cardboard
-box is blocked by OVPhysX readback; the USD bowl and mug also have measured
-hull mismatches. None are published.
+The GLB results are from the initial pilot run, with three G7 clears. The USD
+rerun has no G7 clears: all three lack an exact collision reference. None are
+published.
 
 [usd]: https://huggingface.co/datasets/nvidia/simready-assets
 [glb]: https://huggingface.co/datasets/codepawl/simready-glb

@@ -310,6 +310,11 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
                             and (effective := props.get("material", geom.material)) is not None):
                         props["material"] = material_resolver(effective, key, ir)
                     if kind == "collision" and local_contact:
+                        if "friction" in local_contact and "static_friction" in geom.contact.backends.get("usd", {}):
+                            # A portable scalar override sets both USD coefficients;
+                            # don't retain the source's now-stale static value.
+                            values = dict(geom.contact.backends["usd"], static_friction=local_contact["friction"])
+                            local_contact["backends"] = dict(geom.contact.backends, usd=values)
                         props["contact"] = replace(geom.contact, **local_contact)
                     out.append(replace(geom, **props))
         links.append(replace(link, inertial=old, visuals=tuple(visuals), collisions=tuple(collisions)))

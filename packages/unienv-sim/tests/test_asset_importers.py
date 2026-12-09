@@ -496,7 +496,7 @@ def test_glb_allows_known_visual_extensions_with_physics(physics_glb):
 @pytest.mark.parametrize("offset", [False, True])
 def test_usd_isolated_body_uses_scene_placement_and_keeps_stage_datum(tmp_path, offset):
     pytest.importorskip("pxr")
-    from pxr import Gf, Usd, UsdGeom as G, UsdPhysics as P
+    from pxr import Gf, Usd, UsdGeom as G, UsdPhysics as P, UsdShade as S
     from unienv_sim.assets import Asset
 
     path = tmp_path / "single.usda"
@@ -516,6 +516,12 @@ def test_usd_isolated_body_uses_scene_placement_and_keeps_stage_datum(tmp_path, 
     box = G.Cube.Define(stage, "/Model/Body/Box")
     box.AddTranslateOp().Set(Gf.Vec3d(1, 0, 0))
     P.CollisionAPI.Apply(box.GetPrim())
+    material = S.Material.Define(stage, "/Model/Surface")
+    physics = P.MaterialAPI.Apply(material.GetPrim())
+    physics.CreateStaticFrictionAttr(.85)
+    physics.CreateDynamicFrictionAttr(.15)
+    physics.CreateRestitutionAttr(.2)
+    S.MaterialBindingAPI.Apply(box.GetPrim()).Bind(material, materialPurpose="physics")
     G.Xform.Define(stage, "/Model/Body/Marker").AddTranslateOp().Set(Gf.Vec3d(2, 0, 0))
     stage.GetRootLayer().Save()
 
@@ -531,9 +537,26 @@ def test_usd_isolated_body_uses_scene_placement_and_keeps_stage_datum(tmp_path, 
     assert asset.ir.frames[0].origin.position == pytest.approx((1, 4, 3) if offset else (2, 0, 0))
     from unienv_sim.plugins import backends
 
-    if "isaaclab-newton" in backends():
-        handle = asset.handle("isaaclab-newton", "physics")
-        assert (handle.file("usd") == path) is (not offset)
+    for backend in ("isaaclab", "isaaclab-newton", "ovphysx"):
+        if backend not in backends():
+            continue
+        handle = asset.handle(backend, "physics")
+        transported = handle.file("usd")
+        assert (transported == path) is (not offset)
+        loaded = Usd.Stage.Open(str(transported))
+        collider, = (prim for prim in loaded.Traverse() if prim.HasAPI(P.CollisionAPI))
+        bound, _ = S.MaterialBindingAPI(collider).ComputeBoundMaterial("physics")
+        contact = P.MaterialAPI(bound.GetPrim())
+        assert contact.GetStaticFrictionAttr().Get() == pytest.approx(.85)
+        assert contact.GetDynamicFrictionAttr().Get() == pytest.approx(.15)
+        assert contact.GetRestitutionAttr().Get() == pytest.approx(.2)
+        assert "contact_parameter" not in handle.loss("usd").features()
+
+    from unienv_sim.assets.overrides import AssetOverrides, LinkOverride
+
+    override = asset.with_overrides(AssetOverrides(links={"Body": LinkOverride(friction=.3)}))
+    updated = override.ir.links[0].collisions[0].contact
+    assert updated.friction == updated.backends["usd"]["static_friction"] == .3
 
     # An actual enabled joint must not collapse, even with the importer's prefix.
     joint = P.Joint.Define(stage, "/Model/__usd_body")

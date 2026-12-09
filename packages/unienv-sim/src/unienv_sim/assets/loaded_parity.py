@@ -265,7 +265,20 @@ def _publication_part_selections(handle, links, path=(), *, consumed=True):
                                                 consumed=consumed and not own_source)
 
 
-def _publication_evidence(a, handle, model, seed, *, assembled):
+def _collision_transport_losses(handle):
+    """Use only losses from the chosen physics artifact, not ranked alternatives."""
+    choice = handle.provenance
+    if choice is None:
+        return
+    for target, proxy, result in handle.cached_artifacts():
+        if not proxy and target == choice.target and result.path == choice.resolved_path:
+            yield from (e for e in result.loss.entries if e.collision_exact is False)
+    if handle.composition is not None and handle.composition.realization == 'verbatim':
+        for part in handle.composition.parts.values():
+            yield from _collision_transport_losses(part)
+
+
+def _publication_evidence(a, handle, model, seed, *, assembled, transport_losses=()):
     if assembled:
         a.evidence['realization'] = model.get('realization') or {
             'status': 'not_run', 'reason': 'adapter did not report check_realization'}
@@ -280,7 +293,7 @@ def _publication_evidence(a, handle, model, seed, *, assembled):
     for label, ir in (('canonical', a.ir), ('selected', selected)):
         probe = _CollisionEvidence(a.backend, ir, a.tol)
         try:
-            _collisions(probe, model, seed)
+            _collisions(probe, model, seed, losses=transport_losses)
         except Exception as exc:
             row[label] = {'status': 'incomplete', 'reason': f'{type(exc).__name__}: {exc}'}
         else:
@@ -372,12 +385,25 @@ def collision_hull_metrics(expected, actual, before, after):
             "max_sampled_signed_distance_difference_m": distance}
 
 
-def _collisions(a, model, seed):
+def _collisions(a, model, seed, *, losses=()):
+    # A signed distance to a convex envelope cannot certify an authored
+    # triangle mesh or a decomposition whose cooked pieces are not in the IR.
+    # Also refuse if the chosen import/export explicitly changed contacts.
+    for loss in dict.fromkeys(losses):
+        a.item('collision_geometry', loss.item, 'unavailable',
+               detail=f'collision transport is inexact ({loss.feature}): {loss.detail}')
+    inexact = bool(losses)
+    for link in a.ir.links:
+        for geom in link.collisions:
+            if geom.mesh_approximation in {'convex_decomposition', 'mesh'}:
+                inexact = True
+                a.item('collision_geometry', f'{link.name}/{geom.name}', 'unavailable',
+                       detail=f'convex hull reference cannot certify {geom.mesh_approximation}')
+    if inexact or 'geoms' not in model:
+        return
+
     from scipy.spatial import ConvexHull, QhullError
     from scipy.optimize import linear_sum_assignment
-
-    if 'geoms' not in model:
-        return
     out = SimpleNamespace(ir=a.ir, backend=a.backend, memo={}, fail=lambda code, message, **_: ValueError(f'{code}: {message}'))
     welded = model.get('welded_collision_root')
     if welded is None:
@@ -951,6 +977,12 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                                          for key, values in world.asset_report().items()
                                          if key != 'materials' and 'asset' in values}
         adapter = world._composed_world
+        handle = world.physics_assets['asset']
+        from ._probe_configurations import _blocking_source_losses
+
+        # The reference itself may already be inexact before backend selection.
+        collision_losses = (*_blocking_source_losses(asset), *_collision_transport_losses(handle))
+
         def read_model():
             model = {}
             try:
@@ -958,7 +990,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                 return model
             finally:
                 try:
-                    _publication_evidence(a, world.physics_assets['asset'], model, seed, assembled=asset.composition is not None)
+                    _publication_evidence(a, handle, model, seed, assembled=asset.composition is not None,
+                                          transport_losses=collision_losses)
                 except Exception as exc:
                     a.evidence['publication_evidence_error'] = f'{type(exc).__name__}: {exc}'
 
@@ -975,7 +1008,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         a.evidence['frame_source'] = 'native attachment transforms' if 'sites' in model else 'IR attachment offsets on native link poses'
         needs_pin = a.ir.actuators and scalar and free_base
         checks = [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model.get('sites'))),
-                  ('model', lambda: _static(a, model)), ('collision_geometry', lambda: _collisions(a, model, seed))]
+                  ('model', lambda: _static(a, model)),
+                  ('collision_geometry', lambda: _collisions(a, model, seed, losses=collision_losses))]
         if not needs_pin:
             checks.append(('actuator_response', lambda: _actuator_probe(a, asset, world, state, host=host, seed=seed)))
         for name, check in checks:
