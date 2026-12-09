@@ -9,6 +9,10 @@ from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
 
 from ._parity import physics_transport
 
+#: Authored PreviewSurface channels that RTX path tracing renders (Kit RTX and Kit-less OVRTX alike).
+RTX_CHANNELS = BASE_COLOR_CHANNELS | {"metallic", "roughness", "emissive", "emissive_texture", "alpha_mode",
+                                      "opacity_texture", "normal_texture"}
+
 register_transport_rules("isaaclab", "physics", "usd", partial(physics_transport, newton=False))
 register_transport_rules("isaaclab-newton", "physics", "usd", partial(physics_transport, newton=True))
 
@@ -42,7 +46,7 @@ def _renderers(caps, rtx):
     ovrtx = replace(caps, renderers=("ovrtx",), lighting=replace(_RTX, per_env=frozenset(), maps_exposure=True, uniform_dome_shadows="always",
                                      dome_background_coupled=False, native_dome_background=True),
                     graphics=(Graphics("ovrtx", ("nvidia:rtx",), ("nvidia:rtx",)),),
-                    material_channels=BASE_COLOR_CHANNELS,
+                    material_channels=RTX_CHANNELS, material_alpha_test=True,
                     depth_normals=True, deformable_surfaces=True, deformable_outputs={kind: caps.outputs for kind in caps.deformable_outputs},
                     splat_outputs=frozenset())
     return replace(ovrtx, renderers=("ovrtx", "warp"), variants={"ovrtx": ovrtx, "warp": caps})
@@ -52,7 +56,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
     factory = f"unienv_sim_isaaclab.world:{world}"
     rtx = renderer == "rtx"
     family = "nvidia:rtx" if rtx else "nvidia:cuda"
-    channels = BASE_COLOR_CHANNELS | ({"metallic", "roughness", "emissive", "emissive_texture", "alpha_mode", "opacity_texture", "normal_texture"} if rtx else set())
+    channels = RTX_CHANNELS if rtx else BASE_COLOR_CHANNELS
     kinds = frozenset({"volume", "cloth"} if rtx else {"volume", "cloth", "rod"})
     surface_passes = {"rgb", "depth"}
     seg = {"seg_entity", "seg_link", "seg_visual", "seg_class"}
