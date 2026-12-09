@@ -40,7 +40,8 @@ def _probe(required):
         # Wheel RECORD captures builds that retain their version. For non-wheel
         # layouts the package manager's version and metadata are still bound.
         index = dist.read_text("RECORD") or dist.read_text("SOURCES.txt") or ""
-        return {"version": dist.version, "metadata_sha256": sha256((index + "\0" + str(dist.metadata)).encode()).hexdigest()}
+        headers = dist.read_text("METADATA") or dist.read_text("PKG-INFO") or ""
+        return {"version": dist.version, "metadata_sha256": sha256((index + "\0" + headers).encode()).hexdigest()}
 
     entries = metadata.entry_points(group="unienv_sim.backends")
     distributions = sorted((dist.metadata["Name"], dist.version) for dist in metadata.distributions()
