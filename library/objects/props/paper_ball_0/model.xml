@@ -1,0 +1,17 @@
+<!-- Preserves legacy URDF inertia, collision meshes and task datum; explicit Blender PBR scalars. -->
+<mujoco model="paper_ball_0">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="paper_ball_0_collision_hull" file="paper_ball_0_collision_hull.obj" />
+    <material name="paper_ball_0_paper" metallic="0" roughness="0.9" rgba="0.950000 0.950000 0.930000 1.000000" />
+    <mesh name="paper_ball_0_paper_visual" file="paper_ball_0_paper.obj" />
+  </asset>
+  <worldbody>
+    <body name="base_link">
+      <freejoint />
+      <inertial pos="0.0000 0.0000 0.0198" mass="0.0080" fullinertia="2.581e-06 2.581e-06 2.581e-06 0 0 0" />
+      <geom name="paper_ball_0_collision_hull" type="mesh" mesh="paper_ball_0_collision_hull" group="3" rgba="0 0 0 0" />
+      <geom name="paper_ball_0_paper_visual" type="mesh" mesh="paper_ball_0_paper_visual" material="paper_ball_0_paper" contype="0" conaffinity="0" group="1" />
+    </body>
+  </worldbody>
+</mujoco>

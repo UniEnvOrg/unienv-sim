@@ -1,0 +1,27 @@
+<!-- Preserves legacy URDF inertia, collision meshes and task datum; explicit Blender PBR scalars. -->
+<mujoco model="hand_brush">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="hand_brush_collision_bristles" file="hand_brush_collision_bristles.obj" />
+    <mesh name="hand_brush_collision_stock" file="hand_brush_collision_stock.obj" />
+    <mesh name="hand_brush_collision_handle" file="hand_brush_collision_handle.obj" />
+    <material name="hand_brush_bristles" metallic="0" roughness="0.85" rgba="0.120000 0.110000 0.100000 1.000000" />
+    <mesh name="hand_brush_bristles_visual" file="hand_brush_bristles.obj" />
+    <texture name="hand_brush_wood_rgb" type="2d" file="hand_brush_body_cherry_veneer.png" colorspace="auto" />
+    <material name="hand_brush_wood" metallic="0" roughness="0.5" rgba="1 1 1 1.000000">
+      <layer role="rgb" texture="hand_brush_wood_rgb" />
+    </material>
+    <mesh name="hand_brush_wood_visual" file="hand_brush_wood.obj" />
+  </asset>
+  <worldbody>
+    <body name="base_link">
+      <freejoint />
+      <inertial pos="0.0400 0.0000 0.0400" mass="0.1400" fullinertia="7.117e-05 1.023e-03 1.010e-03 0 0 0" />
+      <geom name="hand_brush_collision_bristles" type="mesh" mesh="hand_brush_collision_bristles" group="3" rgba="0 0 0 0" />
+      <geom name="hand_brush_collision_stock" type="mesh" mesh="hand_brush_collision_stock" group="3" rgba="0 0 0 0" />
+      <geom name="hand_brush_collision_handle" type="mesh" mesh="hand_brush_collision_handle" group="3" rgba="0 0 0 0" />
+      <geom name="hand_brush_bristles_visual" type="mesh" mesh="hand_brush_bristles_visual" material="hand_brush_bristles" contype="0" conaffinity="0" group="1" />
+      <geom name="hand_brush_wood_visual" type="mesh" mesh="hand_brush_wood_visual" material="hand_brush_wood" contype="0" conaffinity="0" group="1" />
+    </body>
+  </worldbody>
+</mujoco>

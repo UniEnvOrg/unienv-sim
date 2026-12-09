@@ -1,0 +1,27 @@
+<!-- Preserves legacy URDF inertia, collision meshes and task datum; explicit Blender PBR scalars. -->
+<mujoco model="dustpan">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="dustpan_collision_floor" file="dustpan_collision_floor.obj" />
+    <mesh name="dustpan_collision_back" file="dustpan_collision_back.obj" />
+    <mesh name="dustpan_collision_hood" file="dustpan_collision_hood.obj" />
+    <mesh name="dustpan_collision_handle" file="dustpan_collision_handle.obj" />
+    <mesh name="dustpan_collision_side_left" file="dustpan_collision_side_left.obj" />
+    <mesh name="dustpan_collision_side_right" file="dustpan_collision_side_right.obj" />
+    <material name="dustpan_plastic" metallic="0" roughness="0.45" rgba="0.160000 0.360000 0.550000 1.000000" />
+    <mesh name="dustpan_plastic_visual" file="dustpan_body.obj" />
+  </asset>
+  <worldbody>
+    <body name="base_link">
+      <freejoint />
+      <inertial pos="0.1200 0.0000 0.0200" mass="0.2500" fullinertia="1.333e-03 2.008e-03 3.075e-03 0 0 0" />
+      <geom name="dustpan_collision_floor" type="mesh" mesh="dustpan_collision_floor" group="3" rgba="0 0 0 0" />
+      <geom name="dustpan_collision_back" type="mesh" mesh="dustpan_collision_back" group="3" rgba="0 0 0 0" />
+      <geom name="dustpan_collision_hood" type="mesh" mesh="dustpan_collision_hood" group="3" rgba="0 0 0 0" />
+      <geom name="dustpan_collision_handle" type="mesh" mesh="dustpan_collision_handle" group="3" rgba="0 0 0 0" />
+      <geom name="dustpan_collision_side_left" type="mesh" mesh="dustpan_collision_side_left" group="3" rgba="0 0 0 0" />
+      <geom name="dustpan_collision_side_right" type="mesh" mesh="dustpan_collision_side_right" group="3" rgba="0 0 0 0" />
+      <geom name="dustpan_plastic_visual" type="mesh" mesh="dustpan_plastic_visual" material="dustpan_plastic" contype="0" conaffinity="0" group="1" />
+    </body>
+  </worldbody>
+</mujoco>

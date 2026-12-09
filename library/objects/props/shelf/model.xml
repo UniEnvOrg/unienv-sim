@@ -1,0 +1,28 @@
+<!-- Preserves legacy URDF inertia, collision meshes and task datum; explicit Blender PBR scalars. -->
+<mujoco model="shelf">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="shelf_collision_top" file="shelf_collision_top.obj" />
+    <mesh name="shelf_collision_side_left" file="shelf_collision_side_left.obj" />
+    <mesh name="shelf_collision_side_right" file="shelf_collision_side_right.obj" />
+    <mesh name="shelf_collision_lower" file="shelf_collision_lower.obj" />
+    <mesh name="shelf_collision_rail" file="shelf_collision_rail.obj" />
+    <texture name="shelf_oak_rgb" type="2d" file="shelf_body_oak_veneer_01.png" colorspace="auto" />
+    <material name="shelf_oak" metallic="0" roughness="0.55" rgba="1 1 1 1.000000">
+      <layer role="rgb" texture="shelf_oak_rgb" />
+    </material>
+    <mesh name="shelf_oak_visual" file="shelf_body.obj" />
+  </asset>
+  <worldbody>
+    <body name="base_link">
+      <freejoint />
+      <inertial pos="0.0000 0.0000 0.0900" mass="2.0000" fullinertia="3.207e-02 1.347e-02 3.473e-02 0 0 0" />
+      <geom name="shelf_collision_top" type="mesh" mesh="shelf_collision_top" group="3" rgba="0 0 0 0" />
+      <geom name="shelf_collision_side_left" type="mesh" mesh="shelf_collision_side_left" group="3" rgba="0 0 0 0" />
+      <geom name="shelf_collision_side_right" type="mesh" mesh="shelf_collision_side_right" group="3" rgba="0 0 0 0" />
+      <geom name="shelf_collision_lower" type="mesh" mesh="shelf_collision_lower" group="3" rgba="0 0 0 0" />
+      <geom name="shelf_collision_rail" type="mesh" mesh="shelf_collision_rail" group="3" rgba="0 0 0 0" />
+      <geom name="shelf_oak_visual" type="mesh" mesh="shelf_oak_visual" material="shelf_oak" contype="0" conaffinity="0" group="1" />
+    </body>
+  </worldbody>
+</mujoco>
