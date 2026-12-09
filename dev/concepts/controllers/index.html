@@ -1024,6 +1024,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#defaults-from-a-robot-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Defaults from a robot package
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -9154,6 +9165,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#defaults-from-a-robot-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Defaults from a robot package
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -9266,6 +9288,29 @@
 <li><a href="../../guides/eef-control/">End-Effector Control</a>: a runnable FR3 example on MuJoCo.</li>
 <li><a href="../../design/control-validation/">Control Validation</a>: tracking measurements on the reference backend and MuJoCo, with reproduction commands.</li>
 </ul>
+<h2 id="defaults-from-a-robot-package">Defaults from a robot package<a class="headerlink" href="#defaults-from-a-robot-package" title="Permanent link">&para;</a></h2>
+<p>A part can supply a named table in <code>package.toml</code>. For example, an arm may
+export an interface frame named <code>flange</code> and declare:</p>
+<div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[controllers.arm]</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">links</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"flange"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">joints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"joint1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint2"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint3"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint4"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint5"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint6"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint7"</span><span class="p">]</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">max_joint_speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.4</span>
+</code></pre></div>
+<p>Use <code>EEFPoseController.from_asset(world, "arm", "robot", frame="world")</code> to
+create a controller from the table. Explicit arguments win, including <code>None</code>
+for optional settings such as <code>max_joint_speed</code>. Pass <code>controller="arm"</code> to
+select that table if the node has a different name. The plain constructor
+continues to use its own defaults.</p>
+<p>An assembly inherits these tables, prefixing controller names and their
+link/frame and joint names with the mount prefix. In <code>[composition.controllers.arm]</code>,
+<code>links = "tcp"</code> retargets the inherited arm controller to the assembly's TCP
+without changing its joints or speed. Override tables use <strong>assembled names</strong>;
+each supplied field replaces the inherited field. Gripper defaults use <code>joints</code>,
+<code>open_targets</code> and <code>close_targets</code> (maps of joint name to position in SI units).</p>
+<p>Named keyframes are independent of controller defaults. A recipe can override
+<strong>any</strong> inherited keyframe, not just <code>home</code>, using <code>[composition.keyframes.NAME]</code>.
+Set only the joints you want to change; unspecified coordinates keep their
+inherited values. A keyframe describes an initial pose, not a motion plan.</p>
 
 
 
