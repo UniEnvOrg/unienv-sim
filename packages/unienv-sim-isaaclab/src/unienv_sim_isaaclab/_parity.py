@@ -32,6 +32,8 @@ PHYSICS_RULES = ParityRules("physics", (
                "allow explicit synchronous CPU material reads and writes", requires_opt_in=True),
     ParityRule("physics.isaac.ovphysx_material_host.refused", "geom.runtime_material", "refused",
                "require explicit CPU material access opt-in"),
+    ParityRule("physics.isaac.equality_tuning.native", "joint.equality_tuning", "native", "author MuJoCo equality API parameters for Newton"),
+    ParityRule("physics.isaac.equality_tuning.omitted", "joint.equality_tuning", "approximated", "use native PhysX constraint tuning"),
     ParityRule("physics.isaac.joint_spring.native", "joint.spring", "native", "use Newton's MuJoCo passive DoF parameters"),
     ParityRule("physics.isaac.joint_spring.drive", "joint.spring", "mapped", "set an unactuated PhysX DoF's fixed force drive"),
     ParityRule("physics.isaac.joint_spring.unsupported", "joint.spring", "refused", "reject spring sharing a commanded drive"),
@@ -83,6 +85,8 @@ def physics_transport(ir, *, newton):
 
     def restored(loss):
         feature, item = loss.feature, loss.item
+        if feature == "equality_solver_parameters":
+            return newton
         if feature in {"joint_coupling", "tendon"}:
             return True  # The backend's preflight validates representable forms.
         if feature in {"actuator", "actuator_transmission", "actuator_limits"}:

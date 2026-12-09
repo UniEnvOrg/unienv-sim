@@ -248,6 +248,17 @@ class Actuator:
 
 
 @dataclass(frozen=True)
+class EqualitySolverParameters:
+    """Authored MJCF equality reference and impedance (not contact tuning).
+
+    Keep the native tuple convention, including the direct negative ``solref``
+    form. Backends with a different constraint law do not infer equivalents.
+    """
+    solref: Tuple[float, float]
+    solimp: Tuple[float, float, float, float, float]
+
+
+@dataclass(frozen=True)
 class JointCoupling:
     """``follower = multiplier * leader + offset`` (mimic joints, coupled fingers), stated explicitly
     because importers honour URDF ``<mimic>`` inconsistently."""
@@ -256,6 +267,7 @@ class JointCoupling:
     multiplier: float = 1.0
     offset: float = 0.0
     source: Optional[SourceLocation] = field(default=None, compare=False)
+    solver_parameters: Optional[EqualitySolverParameters] = None
 
 
 @dataclass(frozen=True)
@@ -268,6 +280,7 @@ class LoopClosure:
     anchor_b: Pose = field(default_factory=Pose)
     kind: Literal["point", "weld"] = "point"
     source: Optional[SourceLocation] = field(default=None, compare=False)
+    solver_parameters: Optional[EqualitySolverParameters] = None
 
 
 @dataclass(frozen=True)
@@ -364,6 +377,8 @@ class AssetIR:
                         continue
                     if isinstance(value, JointLimits) and f.name in ("planning_velocity", "effort_range") and item is None:
                         continue  # keep canonical hashes when neither optional limit is authored
+                    if f.name == "solver_parameters" and item is None:
+                        continue  # maintain old hashes for equalities without tuning
                     if item and (
                         (isinstance(value, Mesh) and f.name == "path")
                         or (isinstance(value, PBRMaterial) and f.name.endswith("_texture"))

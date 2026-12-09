@@ -185,7 +185,7 @@ def physics_transport(ir):
     # Both implementation paths reject representations they cannot restore.
     restored = frozenset({
         "actuator", "actuator_gravity_compensation", "collision_filter", "frame", "gravity_compensation", "joint_armature",
-        "joint_default", "joint_dynamics",
+        "equality_solver_parameters", "joint_default", "joint_dynamics",
         "joint_layout", "joint_type",
         "loop_closure", "tendon", "unbounded_drive_transport",
     })

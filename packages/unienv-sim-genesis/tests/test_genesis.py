@@ -269,7 +269,7 @@ def test_welded_anchor_frames_and_affine_coupling(genesis_device):
 
 
 def test_constant_joint_coupling_is_restored_after_urdf_transport(genesis_device):
-    from unienv_sim.assets import JointCoupling
+    from unienv_sim.assets import EqualitySolverParameters, JointCoupling
     from unienv_sim.conformance.scenes import initialize
 
     pytest.importorskip("genesis")
@@ -277,13 +277,16 @@ def test_constant_joint_coupling_is_restored_after_urdf_transport(genesis_device
     device = genesis_device
     joints = (Joint("slider", "prismatic", "base", "tip", axis=(1, 0, 0), limits=JointLimits(-1., 1.)),)
     asset = Asset(AssetIR("joint", "base", (_link("base", collision=False), _link("tip", collision=False)), joints,
-                          couplings=(JointCoupling("slider", leader=None, offset=.025),)))
+                          couplings=(JointCoupling("slider", leader=None, offset=.025,
+                              solver_parameters=EqualitySolverParameters((.01, 1.), (.95, .99, .001, .5, 2.))),)))
     robot = RobotSpec("slider", asset, initial_joint_positions={"slider": .025})
     world = make_world(SceneSpec(.02, robots=[robot]), physics="genesis", device=device)
     try:
         initialize(world)
         item, = [item for item in world.build_report()["fallbacks"] if item["rule_id"] == "asset.joint_coupling.restored"]
         assert item["category"] == "exact"
+        assert any(row["rule_id"] == "asset.equality_solver_parameters.restored"
+                   for row in world.build_report()["fallbacks"])
         world.write_state({"slider": {"joint_pos": [[.06]]}})
         # Let the native compliant equality settle after the discontinuity.
         for _ in range(round(1. / world.world_timestep)):

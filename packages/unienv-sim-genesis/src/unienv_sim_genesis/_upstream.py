@@ -118,6 +118,19 @@ def _add_equalities(desc, ir, name, joints, special, scale):
 
     from ._native.couplings import tendon_couplings
 
+    def solver_params(constraint):
+        params = constraint.solver_parameters
+        if params is None:
+            return gu.default_solver_params()
+        if min(params.solref) <= 0.:
+            from unienv_sim.errors import unsupported
+            from ._asset_parity import PHYSICS_ADAPTER_RULES
+
+            raise unsupported(PHYSICS_ADAPTER_RULES, "physics.genesis.coupling.unsupported", f"entity/{name}",
+                              "Genesis equality tuning only supports positive time-constant and damping-ratio solref",
+                              consumer="genesis:physics", role="physics")
+        return np.asarray((*params.solref, *params.solimp))
+
     for equality_name, c in tendon_couplings(ir, name):
         follower, leader = joints[c.follower], joints.get(c.leader)
         if c.follower in special or c.leader in special:
@@ -127,7 +140,7 @@ def _add_equalities(desc, ir, name, joints, special, scale):
         data = np.zeros(11)
         data[:2] = (sf * c.offset, sf / sl * c.multiplier)
         desc.equalities.append(RigidEqualityDescription(name=equality_name, type=gs.EQUALITY_TYPE.JOINT,
-            objs_name=(c.follower, c.leader), data=data, sol_params=gu.default_solver_params()))
+            objs_name=(c.follower, c.leader), data=data, sol_params=solver_params(c)))
     for c in ir.loop_closures:
         data = np.zeros(11)
         if c.kind == "point":
@@ -140,7 +153,7 @@ def _add_equalities(desc, ir, name, joints, special, scale):
             data[10] = 1.0
             kind = gs.EQUALITY_TYPE.WELD
         desc.equalities.append(RigidEqualityDescription(name=c.name, type=kind, objs_name=(c.link_a, c.link_b),
-                                                        data=data, sol_params=gu.default_solver_params()))
+                                                        data=data, sol_params=solver_params(c)))
 
 
 def add_rigid_description(scene, morph, patch, ir, excluded, compensation):
