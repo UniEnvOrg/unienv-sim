@@ -227,13 +227,12 @@ def test_g7_physx_observation_gap(project, extra, ok):
     for row in p.rows:
         if row["backend"] not in {"isaaclab", "ovphysx"}:
             continue
-        row.update(status="incomplete", items=[
-            {"check": "native_build", "status": "passed"},
-            {"check": "inertia.mass", "status": "passed"},
+        row.update(status="incomplete", checks={"native_build": {"passed": 1}, "inertia.mass": {"passed": 1}}, items=[
             {"check": "collision_geometry", "status": "unavailable", "cause": "coverage",
-             "detail": "PhysX tensor view does not expose cooked hulls"},
+             "detail": "PhysX tensor view does not expose cooked hulls", "ledger_key": "asset_parity.cooked_collision_readback"},
             {"check": "collision_filter", "status": "unavailable", "cause": "coverage",
-             "detail": "PhysX tensor view does not expose per-pair cooked filter state"},
+             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+             "ledger_key": "asset_parity.cooked_collision_readback"},
         ])
         if row["backend"] == "ovphysx":
             row["items"].append({"check": "kinematics", "status": "unavailable", "cause": "coverage",

@@ -152,12 +152,15 @@ _OVPHYSX_OBSERVATION_GAPS = {**_PHYSX_OBSERVATION_GAPS,
     "kinematics": "backend does not expose loaded link poses"}
 
 
-def _observation_gap(backend, raw, items, raw_items):
+def _observation_gap(backend, raw, items, checks):
     gaps = {"isaaclab": _PHYSX_OBSERVATION_GAPS, "ovphysx": _OVPHYSX_OBSERVATION_GAPS}.get(backend, {})
-    passed = {i.get("check") for i in raw_items if i.get("status") == "passed"}
+    # Core stores successful observations as counters, not in `items`.
+    passed = {name for name, counts in checks.items() if counts.get("passed", 0) > 0}
     return (raw == "incomplete" and bool(items) and "native_build" in passed and bool(passed - {"native_build"})
             and all(i.get("status") == "unavailable" and i.get("cause") == "coverage"
-                    and i.get("check") in gaps and i.get("detail") == gaps[i["check"]] for i in items))
+                    and i.get("check") in gaps and i.get("detail") == gaps[i["check"]]
+                    and (i["check"] == "kinematics" or i.get("ledger_key") == "asset_parity.cooked_collision_readback")
+                    for i in items))
 
 
 def _geometry_only_items(items):
@@ -369,7 +372,7 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
             status, cause, admissible = "failed", "asset_defect", False
         elif invalid_evidence:
             status, admissible = "incomplete", False
-        elif (cause in (None, "coverage") and _observation_gap(backend, raw, items, raw_items)
+        elif (cause in (None, "coverage") and _observation_gap(backend, raw, items, report.get("checks", {}))
               and not (key in variants and (measured.get("different") or variants[key]["changed"]))
               and not part_changed and not measured.get("different")):
             # Keep coverage incomplete; this row does not count as a pass and
