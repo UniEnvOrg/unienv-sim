@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/dex3"
-version = "0.1.2"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -10,6 +10,9 @@ open = "+y"
 pads = ["index_distal", "middle_distal"]
 palm = "palm_site"
 thumb = "thumb_distal"
+
+[controllers.hand]
+joints = ["thumb_0", "thumb_1", "thumb_2", "index_0", "index_1", "middle_0", "middle_1"]
 
 [sources]
 "*" = "dex3.xml"

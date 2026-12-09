@@ -18,7 +18,7 @@ from .mesh_options import MeshImport
 
 from dataclasses import dataclass, field, fields, is_dataclass
 from pathlib import Path
-from typing import Literal, Mapping, Optional, Tuple, Union
+from typing import Any, Literal, Mapping, Optional, Tuple, Union
 
 from ..scene.spec import Pose, Vec3
 
@@ -373,6 +373,8 @@ class AssetIR:
     default_keyframe: Optional[str] = None
     #: Free placement of a mobile subtree inside an otherwise anchored scene.
     scene_base: Optional[str] = None
+    #: JSON-compatible defaults indexed by controller name.
+    controllers: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
     @property
     def scene_base_joint(self) -> Optional[Joint]:
@@ -429,7 +431,7 @@ class AssetIR:
                     if (isinstance(value, AssetIR) and f.name == "provenance") or not f.compare:
                         continue
                     item = getattr(value, f.name)
-                    if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe") and not item:
+                    if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe", "controllers") and not item:
                         continue  # keep hashes unchanged for existing assets with no keyframes
                     if isinstance(value, Link) and f.name in ("gravity_compensation", "fixed_massless") and not item:
                         continue  # preserve hashes of links that use the defaults
@@ -474,6 +476,8 @@ class AssetIR:
         for link in data['links']:
             if not link['fixed_massless']:
                 del link['fixed_massless']
+        if not self.controllers:
+            data.pop("controllers")
         if not self.keyframes:
             data.pop("keyframes")
         if self.default_keyframe is None:

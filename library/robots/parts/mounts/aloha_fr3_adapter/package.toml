@@ -1,5 +1,5 @@
 id = "robots/parts/mounts/aloha_fr3_adapter"
-version = "0.1.0"
+version = "0.2.0"
 kind = "mount"
 
 [frame]
@@ -12,19 +12,20 @@ origin = "base"
 
 [interface]
 role = "mount"
-frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0, 0, 0.005, 1, 0, 0, 0] } }
+frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0.0, 0.0, 0.009, 1, 0, 0, 0] } }
 
 [files]
 "adapter.xml" = "repo:adapter.xml"
+"detail.obj" = "repo:detail.obj"
 "LICENSE" = "repo:LICENSE"
-"round-prism.obj" = "repo:round-prism.obj"
+"hull_0.obj" = "repo:hull_0.obj"
 
 [licenses]
 "**" = "Apache-2.0"
 
 [attribution]
-text = "UniEnv simulation plate, not an OEM product: 63 mm seat diameter from Franka Research 3 Hardware Manual R02210/1.3/EN fig. 5.14, 5 mm projection from the legacy UniEnv ALOHA mount. The other face is centred on the ViperX gripper prop in Menagerie aloha/assets/vx300s_7_gripper_prop.stl at 98a70c569c4c1b6da467a20012f766ee1f8dc521. The simplified volume omits fasteners and holes. Independently authored UniEnv simulation geometry, not a fabrication drawing."
+text = "Original UniEnv geometry authored in Blender using tools/scripts/build_fr3_mounts.py. A50 to measured ViperX prop: Ø16 eight-hole circle and Ø12.2 centring recess. See FR3-mount-audit.md for sources and fit limitations."
 notices = ["LICENSE"]
 
 [attribution.materials]
-aluminium = { metallic = 0.85, roughness = 0.38, rationale = "UniEnv satin aluminium estimate; no vendor texture." }
+aluminium = { metallic = 0.78, roughness = 0.35, rationale = "UniEnv satin aluminium estimate; no vendor texture." }

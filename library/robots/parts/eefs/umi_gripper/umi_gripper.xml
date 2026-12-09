@@ -1,0 +1,94 @@
+<mujoco model="umi_gripper">
+  <!-- Deployment geometry: TRI WSG 50-110 housing with MIT UMI fin-ray jaws and GoPro. -->
+  <compiler angle="radian" autolimits="true" />
+  <option integrator="implicitfast" />
+  <default>
+    <default class="umi_visual">
+      <geom contype="0" conaffinity="0" density="0" group="2" />
+    </default>
+    <default class="umi_collision">
+      <geom density="0" group="3" friction="1 .005 .0001" />
+    </default>
+    <default class="umi_finger_slide">
+      <joint type="slide" frictionloss="0.1" armature="0.1" damping="10.1" range="0 .042" />
+    </default>
+    <default class="umi_fastener">
+      <geom type="cylinder" size=".0027 .00055" material="black_oxide" contype="0" conaffinity="0" density="0" group="2" />
+    </default>
+  </default>
+  <asset>
+    <mesh name="wsg_body" file="wsg50/meshes/wsg_body.obj" />
+    <mesh name="left_finray" file="assets/left_finger.stl" />
+    <mesh name="right_finray" file="assets/right_finger.stl" />
+    <mesh name="gopro" file="assets/gopro.stl" />
+    <mesh name="gopro_collision" file="gopro_collision.obj" />
+    <material name="wsg_graphite" rgba=".12 .13 .14 1" metallic=".50" roughness=".44" />
+    <material name="rail_metal" rgba=".32 .35 .38 1" metallic=".72" roughness=".36" />
+    <material name="jaw_pale" rgba=".80 .81 .79 1" metallic=".25" roughness=".55" />
+    <material name="grip_tape" rgba=".045 .043 .041 1" roughness=".88" />
+    <material name="cap_orange" rgba=".93 .37 .055 1" roughness=".65" />
+    <material name="black_oxide" rgba=".07 .08 .09 1" metallic=".55" roughness=".46" />
+    <material name="camera_polymer" rgba=".048 .054 .06 1" roughness=".55" />
+    <material name="lens" rgba=".035 .075 .095 1" metallic=".25" roughness=".18" />
+    <material name="connector_green" rgba=".13 .46 .25 1" roughness=".57" />
+  </asset>
+  <worldbody>
+    <body name="umi_gripper">
+      <inertial mass="1.29" pos=".002 -.007 .034" diaginertia=".00136 .00289 .00291" />
+      <geom name="housing" mesh="wsg_body" type="mesh" pos="0 0 .03625" quat="1 1 0 0" material="wsg_graphite" class="umi_visual" />
+      <geom name="housing_collision" type="box" pos="0 0 .03625" size=".073 .025 .03625" class="umi_collision" />
+      <geom name="slider_guide" type="box" pos="0 0 .0731" size=".063 .014 .0009" material="rail_metal" class="umi_visual" />
+      <geom name="guide_recess" type="box" pos="0 0 .0741" size=".057 .006 .0003" material="black_oxide" class="umi_visual" />
+      <geom name="end_panel" type="box" pos="-.0731 0 .024" size=".001 .020 .020" material="black_oxide" class="umi_visual" />
+      <geom name="power_port" type="cylinder" pos="-.076 -.013 .013" size=".004 .0027" quat="1 0 1 0" material="rail_metal" class="umi_visual" />
+      <geom name="network_port" type="box" pos="-.077 .009 .014" size=".0033 .0057 .0035" material="connector_green" class="umi_visual" />
+      <geom name="gopro_body" pos=".01965 -.058 -.004" quat="0 0 -1 1" mesh="gopro" type="mesh" material="camera_polymer" class="umi_visual" />
+      <geom name="gopro_collision" pos=".01965 -.058 -.004" quat="0 0 -1 1" mesh="gopro_collision" type="mesh" class="umi_collision" />
+      <geom name="gopro_lens" type="cylinder" pos="0 -.0712 .030" size=".0098 .001" material="lens" class="umi_visual" />
+      <camera name="gripper_gopro" pos="0 -.0712 .055" quat="0 1 0 0" mode="fixed" fovy="155" />
+      <body name="left_finger_holder" pos="-.041722 0 .073">
+        <inertial mass=".105" pos="-.017 0 .064" diaginertia=".00012 .000125 .000018" />
+        <joint name="left_finger_joint" axis="1 0 0" class="umi_finger_slide" />
+        <geom name="left_carriage" type="box" pos="-.010 0 .0035" size=".013 .0145 .0045" material="rail_metal" class="umi_visual" />
+        <geom name="left_jaw_bracket" type="box" pos="-.016 0 .022" size=".0125 .014 .016" material="jaw_pale" class="umi_visual" />
+        <geom name="left_jaw_bracket_collision" type="box" pos="-.016 0 .022" size=".0125 .014 .016" class="umi_collision" />
+        <geom name="left_jaw_screw_1" pos="-.013 .014 .017" quat="1 1 0 0" class="umi_fastener" />
+        <geom name="left_jaw_screw_2" pos="-.018 .014 .030" quat="1 1 0 0" class="umi_fastener" />
+        <geom name="left_finray" pos="0 .0129 .0349" quat="0 0 1 0" mesh="left_finray" type="mesh" material="cap_orange" class="umi_visual" />
+        <!-- Thin black contact-face tape seen on the robot; visual only. -->
+        <geom name="left_grip_tape" type="box" pos=".00013 0 .1085" size=".00016 .0126 .0485" material="grip_tape" class="umi_visual" />
+        <geom name="left_finray_collision" pos="0 .0129 .0349" quat="0 0 1 0" mesh="left_finray" type="mesh" class="umi_collision" />
+      </body>
+      <body name="right_finger_holder" pos=".041722 0 .073">
+        <inertial mass=".105" pos=".017 0 .064" diaginertia=".00012 .000125 .000018" />
+        <joint name="right_finger_joint" axis="-1 0 0" class="umi_finger_slide" />
+        <geom name="right_carriage" type="box" pos=".010 0 .0035" size=".013 .0145 .0045" material="rail_metal" class="umi_visual" />
+        <geom name="right_jaw_bracket" type="box" pos=".016 0 .022" size=".0125 .014 .016" material="jaw_pale" class="umi_visual" />
+        <geom name="right_jaw_bracket_collision" type="box" pos=".016 0 .022" size=".0125 .014 .016" class="umi_collision" />
+        <geom name="right_jaw_screw_1" pos=".013 .014 .017" quat="1 1 0 0" class="umi_fastener" />
+        <geom name="right_jaw_screw_2" pos=".018 .014 .030" quat="1 1 0 0" class="umi_fastener" />
+        <geom name="right_finray" pos="0 -.0129 .0349" quat="0 1 0 0" mesh="right_finray" type="mesh" material="cap_orange" class="umi_visual" />
+        <!-- Thin black contact-face tape seen on the robot; visual only. -->
+        <geom name="right_grip_tape" type="box" pos="-.00013 0 .1085" size=".00016 .0126 .0485" material="grip_tape" class="umi_visual" />
+        <geom name="right_finray_collision" pos="0 -.0129 .0349" quat="0 1 0 0" mesh="right_finray" type="mesh" class="umi_collision" />
+      </body>
+      <body name="palm" pos="0 0 .2313" quat="0.7071067811865476 0 0 -0.7071067811865476">
+        <site name="palm_site" size=".005" rgba="1 .5 0 .5" group="4" />
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="umi_gripper" body2="left_finger_holder" />
+    <exclude body1="umi_gripper" body2="right_finger_holder" />
+  </contact>
+  <equality>
+    <joint name="symmetric_fingers" joint1="left_finger_joint" joint2="right_finger_joint" solimp=".95 .99 .001" solref=".005 1" />
+  </equality>
+  <actuator>
+    <position name="left_finger_joint_actuator" joint="left_finger_joint" kp="100" kv="10" ctrlrange="0 0.042" forcerange="-50 50" />
+    <position name="right_finger_joint_actuator" joint="right_finger_joint" kp="100" kv="10" ctrlrange="0 0.042" forcerange="-50 50" />
+  </actuator>
+  <keyframe>
+    <key name="home" qpos="0 0" />
+  </keyframe>
+</mujoco>

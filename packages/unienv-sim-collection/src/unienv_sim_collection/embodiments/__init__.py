@@ -125,6 +125,25 @@ def _side(frame):
     return frame.partition("_")[2] or "arm"
 
 
+def _gripper_defaults(gripper, row):
+    """Use the effective targets without changing the geometric/contact profile."""
+    joints = tuple(row.get("joints", gripper.joints))
+    op, cl = row.get("open_targets"), row.get("close_targets")
+    if joints != gripper.joints and (op is None or cl is None):
+        raise ValueError("Gripper joint overrides need open and close targets")
+    if op is None and cl is None:
+        return gripper
+    if op is None:
+        op = {j: m * gripper.open + b for j, m, b in zip(joints, gripper.scale, gripper.offset)}
+    if cl is None:
+        cl = {j: m * gripper.close + b for j, m, b in zip(joints, gripper.scale, gripper.offset)}
+    if op.keys() != set(joints) or cl.keys() != set(joints):
+        raise ValueError("Gripper defaults require an open and close target for each commanded joint")
+    scale = tuple((cl[j] - op[j]) / (gripper.close - gripper.open) for j in joints)
+    offset = tuple(op[j] - gripper.open * m for j, m in zip(joints, scale))
+    return replace(gripper, joints=joints, scale=scale, offset=offset)
+
+
 @dataclass(frozen=True)
 class Embodiment:
     name: str
@@ -164,9 +183,12 @@ class Embodiment:
                 eef = EEFS[identity]
                 gripper, hand = eef.gripper, eef.hand
                 if gripper:
-                    gripper = replace(gripper, joints=tuple(map(rename, gripper.joints)), pads=tuple(map(rename, gripper.pads)))
+                    gripper = replace(gripper, joints=tuple(map(rename, gripper.joints)),
+                                      pads=tuple(map(rename, gripper.pads)))
+                    gripper = _gripper_defaults(gripper, ir.controllers.get(rename("gripper"), {}))
                 if hand:
-                    hand = replace(hand, joints=tuple(map(rename, hand.joints)), pads={k: rename(v) for k, v in hand.pads.items()})
+                    joints = ir.controllers.get(rename("hand"), {}).get("joints", tuple(map(rename, hand.joints)))
+                    hand = replace(hand, joints=tuple(joints), pads={k: rename(v) for k, v in hand.pads.items()})
                 eef_parts[path] = EefControl(gripper, hand)
 
         arms, eefs, frames, flange_frames = {}, {}, {}, {}

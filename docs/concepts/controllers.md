@@ -48,3 +48,33 @@ The generic controller keeps the last joint solution as a warm start, exposed as
 
 - [End-Effector Control](../guides/eef-control.md): a runnable FR3 example on MuJoCo.
 - [Control Validation](../design/control-validation.md): tracking measurements on the reference backend and MuJoCo, with reproduction commands.
+
+## Defaults from a robot package
+
+A part can supply a named table in `package.toml`. For example, an arm may
+export an interface frame named `flange` and declare:
+
+```toml
+[controllers.arm]
+links = "flange"
+joints = ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6", "joint7"]
+max_joint_speed = 0.4
+```
+
+Use `EEFPoseController.from_asset(world, "arm", "robot", frame="world")` to
+create a controller from the table. Explicit arguments win, including `None`
+for optional settings such as `max_joint_speed`. Pass `controller="arm"` to
+select that table if the node has a different name. The plain constructor
+continues to use its own defaults.
+
+An assembly inherits these tables, prefixing controller names and their
+link/frame and joint names with the mount prefix. In `[composition.controllers.arm]`,
+`links = "tcp"` retargets the inherited arm controller to the assembly's TCP
+without changing its joints or speed. Override tables use **assembled names**;
+each supplied field replaces the inherited field. Gripper defaults use `joints`,
+`open_targets` and `close_targets` (maps of joint name to position in SI units).
+
+Named keyframes are independent of controller defaults. A recipe can override
+**any** inherited keyframe, not just `home`, using `[composition.keyframes.NAME]`.
+Set only the joints you want to change; unspecified coordinates keep their
+inherited values. A keyframe describes an initial pose, not a motion plan.

@@ -3,7 +3,7 @@ import json
 from argparse import ArgumentParser
 from dataclasses import asdict
 from hashlib import sha256
-from math import degrees
+from math import degrees, pi
 from pathlib import Path
 from shutil import copytree
 from xml.etree import ElementTree as ET
@@ -15,12 +15,17 @@ from unienv_sim.assets.composition import Composition, CompositionMismatch, Moun
 from unienv_sim.assets.manifest import read_manifest
 
 from .stage_allegro import ARM as FR3
-from .stage_allegro import MENAGERIE, REV, VERSION, _git
+from .stage_allegro import MENAGERIE, REV, _git
 
 ROBOTIQ = "robots/parts/eefs/robotiq_2f85"
 ASSEMBLY = "robots/assembled/fr3__robotiq_2f85"
 CONTACT_OPTIONS = {"integrator": "implicitfast", "cone": "elliptic", "impratio": 10.}
-ARM_MANIFEST_SHA256 = "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41"
+VERSION = "0.2.0"
+FR3_VERSION = "0.2.0"
+# DROID RobotEnv.reset, droid-dataset/droid@33ae6a67, droid/robot_env.py:27,65–73.
+DROID_ARM_HOME = dict(zip((f"fr3_joint{i}" for i in range(1, 8)),
+                         (0., -pi / 5, 0., -4 * pi / 5, 0., 3 * pi / 5, 0.), strict=True))
+ARM_MANIFEST_SHA256 = "c3dd584ca6386424c27cb71411dd52e5e828828b2a5798eb4b06ee50fe545bf8"
 VENDOR = "robotiq_2f85"
 SOURCE = "2f85.xml"
 # Robot-side seating annulus in the pinned Menagerie base_mount.stl.
@@ -58,7 +63,7 @@ def _json(path, value):
 
 def _audit_arm(arm):
     meta = json.loads((arm / "package.json").read_text(encoding="utf-8"))
-    if (meta["id"], meta["version"]) != (FR3, VERSION):
+    if (meta["id"], meta["version"]) != (FR3, FR3_VERSION):
         raise ValueError("Robotiq requires the audited Menagerie FR3 arm package")
     if sha256((arm / "manifest.json").read_bytes()).hexdigest() != ARM_MANIFEST_SHA256:
         raise ValueError("The FR3 manifest does not match the audited Menagerie stage")
@@ -113,6 +118,9 @@ def _hand(root, repo):
     model = folder / "model.xml"
     doc.write(model, encoding="utf-8")
     _freeze_mount_inertial(doc, model)
+    doc.getroot().append(ET.Comment(" UniEnv: name the vendor's unchanged all-zero open qpos0. "))
+    keys = ET.SubElement(doc.getroot(), "keyframe")
+    ET.SubElement(keys, "key", name="home", qpos="0 0 0 0 0 0 0 0")
     doc.write(model, encoding="utf-8")
     resources = _resources(folder, model)
     if resources != {model.name, *meshes}:
@@ -128,6 +136,8 @@ def _hand(root, repo):
     _json(folder / "package.json", metadata)
     _json(folder / "manifest.json", {"name": "robotiq_2f85", "licenses": licenses, "hashes": _hashes(folder, licenses),
                                      "sources": {"*": model.name},
+                                     "controllers": {"gripper": {"joints": ["left_driver_joint"],
+                                         "open_targets": {"left_driver_joint": 0.}, "close_targets": {"left_driver_joint": .8}}},
                                      "interface": {"role": "eef", "frames": {"mount": {"link": "base_mount"},
                                                                              "mount_face": {"link": "base_mount",
                                                                                             "pose": [*ROBOTIQ_MOUNT_FACE.position,
@@ -193,21 +203,25 @@ def _isaac_usd(asset, directory):
 def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     """Populate an unused local library with the public assembly and its parts."""
     arm_library, menagerie, root = (path.resolve() for path in (arm_library, menagerie, root))
-    arm_path = arm_library / FR3 / VERSION / "tree"
+    arm_path = arm_library / FR3 / FR3_VERSION / "tree"
     _audit_arm(arm_path)
     root.mkdir(parents=True)
     copytree(arm_path, root / FR3)
     arm = Asset.load(root / FR3)
     hand = _hand(root, menagerie)
-    # The audited FR3 flange has a -45 degree turn. Neutralize it for the
-    # Menagerie base mount; retain the vendor's own base and pinch transforms.
+    # Clock the gripper as on the DROID platform: the opening axis (base_mount
+    # +X) lies along fr3_link7 +Y, 90 degrees from the Franka Hand fingers. The
+    # audited FR3 flange already has a -45 degree turn, so this is +135 degrees
+    # about the flange Z. Retain the vendor's own base and pinch transforms.
     # The legacy pose put the coupling's 7 mm rear ring inside link7.
     mount = Mount("eef_arm", "body", "flange",
-                  Pose((0., 0., -ROBOTIQ_MOUNT_FACE.position[2]), (.9238795325112867, 0., 0., .3826834323650898)),
+                  Pose((0., 0., -ROBOTIQ_MOUNT_FACE.position[2]), (.38268343236508984, 0., 0., .9238795325112867)),
                   "g_", (("fr3_link7", "g_base_mount"), ("fr3_link7", "g_base")))
     tcp = hand.interface.frames["tcp"]
     frame = Frame("tcp", "g_" + tcp.link, tcp.origin)
-    recipe = Composition("body", {"body": arm, "eef_arm": hand}, (mount,), (frame,))
+    home = {**DROID_ARM_HOME, **{f"g_{joint}": q for joint, q in hand.ir.keyframes["home"].items()}}
+    recipe = Composition("body", {"body": arm, "eef_arm": hand}, (mount,), (frame,), keyframes={"home": home},
+                         controllers={"arm": {"links": "tcp"}})
     name = ASSEMBLY.rsplit("/", 1)[1]
     directory = root / ASSEMBLY
     directory.mkdir(parents=True)
@@ -218,8 +232,9 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
                              "retain both out-of-tree point closures and the canonical scalar spring attributes.",
                    "author": "UniEnv", "license": APACHE, "files": native_source_hashes(directory / usd)}
     _json(directory / "composition.json", {"root": recipe.root, "parts": {
-        "body": f"local://{FR3}@{VERSION}", "eef_arm": f"local://{ROBOTIQ}@{VERSION}",
-    }, "mounts": [asdict(mount)], "frames": [asdict(frame)]})
+        "body": f"local://{FR3}@{FR3_VERSION}", "eef_arm": f"local://{ROBOTIQ}@{VERSION}",
+    }, "mounts": [asdict(mount)], "frames": [asdict(frame)],
+        "keyframes": recipe.keyframes, "controllers": recipe.controllers})
     (directory / "LICENSE-FR3").write_bytes((arm_path / "LICENSE").read_bytes())
     (directory / "LICENSE-Robotiq").write_bytes((root / ROBOTIQ / "LICENSE-Robotiq").read_bytes())
     # The combined USD derivative includes Apache-licensed FR3 geometry.

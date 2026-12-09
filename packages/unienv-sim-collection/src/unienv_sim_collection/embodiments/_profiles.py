@@ -76,6 +76,11 @@ EEFS: Mapping[str, EefControl] = {
         joints=("left_finger_joint", "right_finger_joint"), scale=(-.0175, -.0175), offset=(.0195, .0195),
         width=.074, depth=.04, finger_width=.0092, finger_thickness=.0012,
         approach_axis=(0., 0., 1.), open_axis=(0., 1., 0.), pads=("left_finger", "right_finger"))),
+    "umi_gripper": EefControl(gripper=GripperProfile(
+        joints=("left_finger_joint", "right_finger_joint"), scale=(.021, .021), offset=(.021, .021),
+        # Legacy opening/depth, with conservative extents from the fingertip meshes.
+        width=.083, depth=.05, finger_width=.026, finger_thickness=.04,
+        approach_axis=(0., 0., 1.), open_axis=(0., 1., 0.), pads=("left_finger_holder", "right_finger_holder"))),
     "robotiq_2f85": EefControl(gripper=GripperProfile(
         # The single position command drives the equality coordinate. The
         # right joint follows the closed mechanism, not a second servo.

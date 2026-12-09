@@ -1,19 +1,22 @@
 id = "robots/assembled/fr3__leap_v1"
-version = "0.1.0"
+version = "0.2.0"
 kind = "assembled"
 
 [frame]
 mount_face = "g_mount_face"
-mount_to = "flange"
+mount_to = "a_child"
 up = "+z"
 front = "+x"
 origin = "base"
 
 [composition]
 "frames" = [{ "link" = "g_palm", "name" = "tcp", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }]
-"mounts" = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0575, -0.03325, 0.0113], quat = [0, 1, 0, 0] }, keyframes = "source", exclude = [["fr3_link7", "g_leap_palm"]] }]
-"parts" = { "body" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.1#sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843", "eef_arm" = "robots/parts/eefs/leap_v1@0.1.1" }
+"mounts" = [{ parent = "body", child = "adapter", at = "flange", prefix = "a_" }, { parent = "adapter", child = "eef_arm", at = "child", prefix = "g_", pose = { position = [-0.0117, 0.022, 0.100], quat = [0.7071067811865476, 0, -0.7071067811865476, 0] }, keyframes = "source" }]
+"parts" = { "body" = "robots/parts/arms/fr3@0.2.0", "eef_arm" = "robots/parts/eefs/leap_v1@0.2.0", adapter = "robots/parts/mounts/leap_v1_fr3_adapter@0.1.0" }
 "root" = "body"
+
+[composition.controllers.arm]
+links = "tcp"
 
 [files]
 "LICENSE" = "repo:LICENSE"
@@ -23,7 +26,7 @@ origin = "base"
 "**" = "Apache-2.0"
 
 [attribution]
-"changes" = "Centre the vendor Franka-pattern dorsal lid datum, retaining the existing 180-degree roll. The existing blank lid represents the same 3 mm plate envelope; no second plate is stacked."
-"parts" = ["robots/parts/arms/fr3", "robots/parts/eefs/leap_v1"]
+"changes" = "Use the proximal palm end instead of the dorsal lid. Align finger approach, pad normal and thumb with the Allegro convention, and keep the palm TCP."
+"parts" = ["robots/parts/arms/fr3", "robots/parts/eefs/leap_v1", "robots/parts/mounts/leap_v1_fr3_adapter"]
 "text" = "UniEnv FR3 × leap_v1 audited pairing. The source licences and material attribution are pinned on the component packages."
 "notices" = ["LICENSE", "NOTICE"]

@@ -27,7 +27,7 @@ from unienv_sim_collection.policies import (
     pick_place,
     tabletop_filter,
 )
-from unienv_sim_collection.stage_robotiq import ASSEMBLY, CONTACT_OPTIONS, VERSION
+from unienv_sim_collection.stage_robotiq import ASSEMBLY, CONTACT_OPTIONS
 from unienv_sim_collection.state import Leaf, PrivilegedStateNode
 from unienv_sim_collection.tasks import ObjectRelocateTask
 
@@ -79,7 +79,7 @@ def _embodiment(variant, backend, request, root, monkeypatch):
             prepare_newton_assets()
             if backend == 'ovphysx':
                 prepare_ovphysx_assets()
-    asset = Asset.load(f'local://{ASSEMBLY}@{VERSION}')
+    asset = Asset.load(f'local://{ASSEMBLY}@0.1.0')
     if backend == 'ovphysx':
         # The cloned rigid route refuses nested collision groups in supplied
         # USD. Generate this same recipe from its canonical portable rules.

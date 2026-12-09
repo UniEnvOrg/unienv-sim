@@ -22,6 +22,7 @@ from unienv_sim_collection.embodiments import Embodiment, GripperActionNode
 from unienv_sim_collection.stage_robotiq import (
     ASSEMBLY,
     CONTACT_OPTIONS,
+    DROID_ARM_HOME,
     FR3,
     ROBOTIQ,
     VERSION,
@@ -131,10 +132,16 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
     hand = emb.asset.composition.parts["eef_arm"]
     assert {name: frame.link for name, frame in hand.interface.frames.items()} == {"mount": "base_mount", "mount_face": "base_mount", "tcp": "base"}
     robot = emb.asset.ir
+    home = robot.keyframes["home"]
+    assert {joint: home[joint] for joint in DROID_ARM_HOME} == DROID_ARM_HOME
+    assert all(q == 0. for joint, q in home.items() if joint.startswith("g_"))
     poses = link_pose_map(robot, robot.keyframes.get(robot.default_keyframe or "home", {}))
     frames = {f.name: compose(poses[f.link], f.origin) for f in robot.frames}
     np.testing.assert_allclose(frames["g_mount_face"].position, frames["flange"].position, atol=1e-9)
     np.testing.assert_allclose(matrix(frames["g_mount_face"])[:3, 2], matrix(frames["flange"])[:3, 2], atol=1e-9)
+    # DROID clocking: the opening axis (base_mount +X) lies along fr3_link7 +/-Y.
+    opening = matrix(poses["fr3_link7"])[:3, :3].T @ matrix(poses["g_base_mount"])[:3, 0]
+    np.testing.assert_allclose(np.abs(opening), [0., 1., 0.], atol=1e-9)
     drive, = hand.ir.actuators
     assert (drive.joint, drive.kp, drive.kd, drive.effort_limit) == ("left_driver_joint", 100., 10., 5.)
     assert drive.tendon == "split"

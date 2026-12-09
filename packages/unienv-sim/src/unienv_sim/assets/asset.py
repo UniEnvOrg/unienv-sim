@@ -149,7 +149,20 @@ def _transported_part_ir(canonical, actual):
     return at_default_keyframe(replace_ir(actual, links=tuple(links[l.name] for l in canonical.links),
         joints=tuple(map(transport, canonical.joints)), actuators=canonical.actuators,
         couplings=canonical.couplings, tendons=canonical.tendons, keyframes=canonical.keyframes,
-        default_keyframe=canonical.default_keyframe))
+        default_keyframe=canonical.default_keyframe, controllers=canonical.controllers))
+
+
+def _package_ir(ir, manifest):
+    """Decorate an imported part without changing the source/import cache."""
+    if manifest is None or not manifest.controllers:
+        return ir
+    from ._controllers import controller_defaults
+    from .ir import SCALAR_JOINT_TYPES
+
+    joints = {j.name for j in ir.joints if j.type in SCALAR_JOINT_TYPES}
+    frames = {f.name for f in ir.frames} | (set(manifest.interface.frames) if manifest.interface else set())
+    return replace_ir(ir, controllers=controller_defaults({**ir.controllers, **manifest.controllers},
+                      links={l.name for l in ir.links} | frames, joints=joints))
 
 
 @dataclass(frozen=True)
@@ -359,6 +372,7 @@ class Asset:
                 raise ValueError("MeshImport requires a loose mesh source")
         imported = _read(canonical_path, cached=True, mesh=mesh)
         ir = replace_ir(imported.ir, name=name) if name is not None else imported.ir
+        ir = _package_ir(ir, manifest)
         canonical_ir, repairs = ir, ()
         if repair == "inertia":
             from .repair import repair_inertia
@@ -1204,6 +1218,7 @@ class AssetHandle:
             actual, joints = comparison_source(self._asset._imports[self._asset._canonical].ir, actual, joints, bodies,
                                                render_only=self.role == "render")
         ir = rename_ir(actual, joints, bodies)
+        ir = replace_ir(ir, controllers=self._asset._canonical_ir.controllers)
         if collision_variant and not native:
             ir = self._collision_representation(ir)
         repairs = ()

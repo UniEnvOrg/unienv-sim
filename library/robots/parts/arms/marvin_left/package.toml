@@ -1,5 +1,5 @@
 id = "robots/parts/arms/marvin_left"
-version = "0.1.0"
+version = "0.2.0"
 kind = "arm"
 
 [frame]
@@ -11,6 +11,11 @@ reason = "The arm preserves its vendor shoulder mounting datum and is installed 
 [sources]
 "*" = "model.xml"
 "*:render" = "model.xml"
+
+[controllers.arm]
+links = "flange"
+joints = ["Joint1_L", "Joint2_L", "Joint3_L", "Joint4_L", "Joint5_L", "Joint6_L", "Joint7_L"]
+max_joint_speed = 0.2
 
 [interface]
 "frames" = { "flange" = { "link" = "Link7_L", "name" = "flange", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } } }

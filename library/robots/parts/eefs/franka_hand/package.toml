@@ -1,6 +1,18 @@
 id = "robots/parts/eefs/franka_hand"
-version = "0.1.1"
+version = "0.2.0"
 kind = "eef"
+
+[controllers.gripper]
+joints = ["finger_joint1", "finger_joint2"]
+open_targets = {finger_joint1 = 0.04, finger_joint2 = 0.04}
+close_targets = {finger_joint1 = 0.0, finger_joint2 = 0.0}
+
+[frame]
+approach = "+z"
+open = "+y"
+# The signed opening direction runs from the -Y to the +Y pad.
+pads = ["right_finger", "left_finger"]
+mount_face = "mount"
 
 [sources]
 "*" = "hand.xml"

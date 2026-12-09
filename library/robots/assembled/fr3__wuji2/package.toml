@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__wuji2"
-version = "0.1.0"
+version = "0.2.0"
 kind = "assembled"
 
 [frame]
@@ -11,9 +11,12 @@ origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.1#sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843", eef_arm = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/wuji2_right@0.1.0#sha256:02a3993b2516a34fbb771a68f6860055b57846d021e8df2f5493f2633cc71e33" }
+parts = { body = "robots/parts/arms/fr3@0.2.0", eef_arm = "robots/parts/eefs/wuji2_right@0.2.0" }
 mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0, 0.0, 0.0], quat = [0, 0.9238795325112867, 0.3826834323650898, 0] }, keyframes = "source", exclude = [["fr3_link7", "g_mount"]] }]
 frames = [{ name = "tcp", link = "g_palm" }]
+
+[composition.controllers.arm]
+links = "tcp"
 
 [files]
 "LICENSE" = "repo:LICENSE"
@@ -23,6 +26,6 @@ frames = [{ name = "tcp", link = "g_palm" }]
 "**" = "Apache-2.0"
 
 [attribution]
-changes = "Mate the existing Wuji Hand 2.2 OEM four-slot adapter coaxially to the FR3 A50 flange; no additional spacer. Keep the right palm TCP."
+changes = "Mate the OEM four-slot stack directly to FR3 A50. Retain the published 90-degree bolt step and right palm TCP: fingers are axial, with pads at -45 and thumb at +45 degrees in the flange frame (45 degrees from Allegro)."
 text = "UniEnv FR3 × Wuji Hand 2.2 right pairing: the coaxial OEM adapter face and right palm TCP on the Menagerie FR3 flange. Component model licences and attribution are pinned separately."
 notices = ["LICENSE", "NOTICE"]

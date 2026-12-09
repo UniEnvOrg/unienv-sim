@@ -1,5 +1,5 @@
 id = "robots/parts/mounts/allegro_fr3_adapter"
-version = "0.1.0"
+version = "0.2.0"
 kind = "mount"
 
 [frame]
@@ -12,19 +12,21 @@ origin = "base"
 
 [interface]
 role = "mount"
-frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0, 0, 0.05, 1, 0, 0, 0] } }
+frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0.0, 0.0, 0.05, 1, 0, 0, 0] } }
 
 [files]
 "adapter.xml" = "repo:adapter.xml"
+"detail.obj" = "repo:detail.obj"
 "LICENSE" = "repo:LICENSE"
-"round-prism.obj" = "repo:round-prism.obj"
+"hull_0.obj" = "repo:hull_0.obj"
+"hull_1.obj" = "repo:hull_1.obj"
 
 [licenses]
 "**" = "Apache-2.0"
 
 [attribution]
-text = "Inria Paris Robotics Lab Allegro_support_v1_1.pdf: https://github.com/inria-paris-robotics-lab/allegro_hand_hardware_v4/blob/master/CAD/Allegro_support_v1_1.pdf . Envelope: 75 mm flange x 10 mm effective thickness (13.5 minus 3.5 mm recessed seat) and 38 mm stem x 40 mm; FR3 4 x M6 on PCD 50, hand 6 x M3 on PCD 30. The simplified volumes omit machining details, holes, recess and stem flats. Independently authored UniEnv simulation geometry, not a fabrication drawing."
+text = "Original UniEnv geometry authored in Blender using tools/scripts/build_fr3_mounts.py. Inria-pattern 50 mm wrist riser: Ø75 base, Ø63 rim register, 6×M3 on Ø30 and Ø22 bore. See FR3-mount-audit.md for sources and fit limitations."
 notices = ["LICENSE"]
 
 [attribution.materials]
-aluminium = { metallic = 0.85, roughness = 0.38, rationale = "UniEnv satin aluminium estimate; no vendor texture." }
+aluminium = { metallic = 0.78, roughness = 0.35, rationale = "UniEnv satin aluminium estimate; no vendor texture." }
