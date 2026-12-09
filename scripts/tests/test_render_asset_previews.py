@@ -551,3 +551,32 @@ def test_export_documents_only_backend_scoped_impedance():
     del nested["coverage"], nested["limitation"]
     row["evidence"]["items"] = [nested]
     assert rap._parity_inspection(row, "genesis", "arm") == {"inspection_notes": [note]}
+
+
+def test_test_asset_group_uses_authored_metadata_not_kind_or_id():
+    ordinary = {"id": "tests/robot", "kind": "arm"}
+    assert rap._catalog_group(ordinary) is None
+    assert rap._catalog_group({**ordinary, "metadata": {"catalog": {"group": "test"}}}) == "test"
+    assert rap._catalog_group({**ordinary, "metadata": {"catalog": {"group": "test-fixture"}}}) is None
+    assert rap._catalog_group({**ordinary, "metadata": {"catalog": "test"}}) is None
+
+
+def test_render_catalogue_separates_test_assets_and_retains_old_rows(tmp_path):
+    from types import SimpleNamespace
+
+    def card(asset_id, **extra):
+        return {"id": asset_id, "version": "0.1.0", "licenses": ["MIT"], "tier": "public", "nc": False,
+                "attribution": "", "media": {"frame": {}}, **extra}
+
+    ordinary, test = card("objects/cube"), card("tests/pid_reference", group="test")
+    first = rap._readme(None, "repo", None, [ordinary, test])
+    regular, tests = first.split(rap.README_TESTS)
+    assert "objects/cube" in regular and "tests/pid_reference" not in regular
+    assert "tests/pid_reference" in tests and "objects/cube" not in tests
+    cache = tmp_path / "README"
+    cache.write_text(first)
+    api = SimpleNamespace(hf_hub_download=lambda *a, **kw: cache)
+    second = rap._readme(api, "repo", "main", [card("robots/reference_arm", group="test")])
+    regular, tests = second.split(rap.README_TESTS)
+    assert "objects/cube" in regular and "robots/reference_arm" not in regular
+    assert "tests/pid_reference" in tests and "robots/reference_arm" in tests

@@ -43,7 +43,8 @@ SECTIONS = (("assembled", "Assembled robots", "Arm and end-effector compositions
             ("part", "Robot parts", "Arms and end effectors that the assembled robots are built from."),
             ("object", "Objects", "Rigid objects from the object catalogue."),
             ("hdri", "Environment maps", "HDRIs for dome lighting and backgrounds, shown as tonemapped panoramas."),
-            ("texture", "Textures", "Surface textures, shown as swatches."))
+            ("texture", "Textures", "Surface textures, shown as swatches."),
+            ("test", "Test assets", "Reference assets for testing simulators and controllers, separate from the asset catalogue."))
 #: Kinds without geometry: a compact card with the package's own image (class ``preview``), no parity (G7-exempt).
 MEDIA_KINDS = {"hdri", "texture"}
 GRID = {"assembled": " av-grid--wide", "hdri": " av-grid--media", "texture": " av-grid--media av-grid--swatch"}
@@ -81,6 +82,8 @@ def _media_ref(value):
 
 
 def _section(card):
+    if card.get("group") == "test":
+        return "test"
     if card["kind"] in MEDIA_KINDS:
         return card["kind"]
     if card["kind"] == "assembled":
@@ -431,8 +434,11 @@ def main():
     cards, classes = snapshot["packages"], snapshot["classes"]
     _check_media(cards)
     matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
+    grouped = {key: [] for key, _, _ in SECTIONS}
+    for card in cards:
+        grouped[_section(card)].append(card)
     filters = "".join(f'<button type="button" aria-pressed="false" data-av-filter="{key}">{title}</button>'
-                      for key, title, _ in SECTIONS)
+                      for key, title, _ in SECTIONS if key != "test" or grouped[key])
     toolbar = ('<div class="av-toolbar" data-av-toolbar><div class="av-filters" role="group" aria-label="Filter by kind">'
                f'<button type="button" aria-pressed="true" data-av-filter="all">All</button>{filters}</div>'
                '<input type="search" class="av-search" placeholder="Filter by id, name, or parity note" aria-label="Filter assets"'
@@ -448,8 +454,7 @@ def main():
     if not cards:
         lines += ['!!! note "No packages yet"', "", f"    {EMPTY}", ""]
     for key, title, blurb in SECTIONS:
-        group = [card for card in cards if _section(card) == key]
-        if group:
+        if group := grouped[key]:
             lines += [f"## {title} {{ data-av-section=\"{key}\" }}", "", blurb, "",
                       f'<div class="av-grid{GRID.get(key, "")}" data-av-section="{key}">',
                       *(_card(card, classes, matrix) for card in group), "</div>", ""]

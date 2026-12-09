@@ -1349,8 +1349,10 @@ Files are `renders/<package id>/<version>/<rendering class>/still.webp` and, for
 package version is published; from then on its files never change, though a rendering class it lacks may still be
 added. The docs pin a commit, so a page keeps the media it was built with.
 """
+README_TABLE = "| Package | Version | Licences | Tier | Attribution |\n|---|---|---|---|---|\n"
 README_HEAD = ("# Licences of the renders\n\nEach render is licensed like the package it shows; NC marks packages "
-               "licensed for non-commercial use only.\n\n| Package | Version | Licences | Tier | Attribution |\n|---|---|---|---|---|\n")
+               "licensed for non-commercial use only.\n\n" + README_TABLE)
+README_TESTS = "\n## Test assets\n\n"
 REPOS = {"public": "UniEnvOrg/unienv-sim-assets", "nc": "UniEnvOrg/unienv-sim-assets-nc"}
 PLAIN = {"light.angle": "hard key shadow", "dome.texture": "HDRI reduced to ambient and a key",
          "dome.visibility": "HDRI visible as the background", "background.color": "background colour dropped"}
@@ -1690,6 +1692,13 @@ def _stage_sidecars(roots) -> dict:
     return found
 
 
+def _catalog_group(metadata):
+    """The authored catalogue marker is independent of the package's physical kind or id."""
+    extra = metadata.get("metadata")
+    catalog = extra.get("catalog") if isinstance(extra, dict) else None
+    return "test" if isinstance(catalog, dict) and catalog.get("group") == "test" else None
+
+
 def _card(package, sidecar, packages, store, files, stages=None):
     """One package's snapshot entry; adds the media it shows to ``files`` (docs path -> source)."""
     meta, pid = package.metadata, package.metadata["id"]
@@ -1758,6 +1767,7 @@ def _card(package, sidecar, packages, store, files, stages=None):
         "snippet": {"repo": REPOS[tier], "ref": f"{pid}@{_caret(meta['version'])}",
                     "local": None if published else f"local://{pid}@{meta['version']}"},
         "media": media, "render_key": digest, "digest": own,
+        **({"group": group} if (group := _catalog_group(meta)) else {}),
     }
 
 
@@ -1849,21 +1859,29 @@ def _attribution(metadata) -> str:
 
 
 def _readme(api, repo, head, cards) -> str:
-    """renders/README: the previous rows (versions are immutable) plus this export's packages."""
-    rows = {}
+    """Render catalogue: preserve old version rows and keep marked test assets in a separate table."""
+    rows, tests = {}, {}
     if head is not None:
         try:
             text = Path(api.hf_hub_download(repo, "renders/README", repo_type="dataset", revision=head)).read_text(encoding="utf-8")
-            rows = {tuple(line.split("|")[1:3]): line for line in text.splitlines() if line.startswith("| `")}
+            main, _, test_section = text.partition(README_TESTS)
+            for old, table in ((main, rows), (test_section, tests)):
+                table.update((tuple(line.split("|")[1:3]), line) for line in old.splitlines() if line.startswith("| `"))
         except Exception:  # noqa: BLE001 -- a missing or unreadable README is rebuilt from this export
-            rows = {}
+            rows, tests = {}, {}
     for card in cards:
         if card["media"]:
             tier = "NC" if card["tier"] == "nc" or card["nc"] else "public"
             line = (f"| `{card['id']}` | {card['version']} | {', '.join(card['licenses']) or 'none recorded'} | {tier} "
                     f"| {card['attribution']} |")
-            rows[tuple(line.split("|")[1:3])] = line
-    return README_HEAD + "\n".join(rows[key] for key in sorted(rows)) + "\n"
+            key = tuple(line.split("|")[1:3])
+            table, other = (tests, rows) if card.get("group") == "test" else (rows, tests)
+            other.pop(key, None)
+            table[key] = line
+    text = README_HEAD + "\n".join(rows[key] for key in sorted(rows)) + "\n"
+    if tests:
+        text += README_TESTS + README_TABLE + "\n".join(tests[key] for key in sorted(tests)) + "\n"
+    return text
 
 
 def _identity(render_key, route, kind=None) -> dict:
