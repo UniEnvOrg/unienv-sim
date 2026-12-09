@@ -15,7 +15,7 @@ from . import _gltf_physics as physics
 
 class GLTFImporter:
     formats = ("gltf", "glb")
-    version = "5"  # derive missing portable inertia from collision geometry
+    version = "6"  # derive missing portable inertia from collision geometry
 
     def load(self, path: Path):
         f = Findings(path)

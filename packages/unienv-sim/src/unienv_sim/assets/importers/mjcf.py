@@ -80,7 +80,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "19"  # preserve authored zero mass and density
+    version = "20"  # preserve authored zero mass and density
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]

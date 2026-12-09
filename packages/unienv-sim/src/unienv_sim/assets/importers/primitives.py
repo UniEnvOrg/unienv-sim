@@ -160,9 +160,16 @@ def solid_mesh(mesh):
         volume = corrected
         closed = mesh.is_watertight and mesh.is_winding_consistent
     if closed:
-        # A nonpositive signed sum is not a physical volume. Do not silently
-        # turn it into the mass of a different solid.
-        return (mesh if np.isfinite(volume) and volume > 0. else None), False, changed
+        if not np.isfinite(volume) or volume == 0.:
+            return None, False, changed
+        if volume < 0.:
+            # Reverse the entire solid, not each connected component: cavity
+            # shells must retain the opposite sign from their outer shells.
+            mesh = mesh.copy()
+            mesh.invert()
+            inversion = f"winding repair inverted the whole mesh (signed collision volume {volume:.9g} to {-volume:.9g} m³)"
+            changed = f"{changed}; {inversion}" if changed else inversion
+        return mesh, False, changed
     points = mesh.vertices[mesh.referenced_vertices]
     if len(points) < 4 or np.linalg.matrix_rank(points - points[0]) < 3:
         return None, False, changed

@@ -21,7 +21,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "10"  # keep the synthetic world massless; preserve signed volume
+    version = "11"  # keep the synthetic world massless; preserve signed volume
 
     def load(self, path: Path):
         return _read_stage(Findings(path))

@@ -22,7 +22,7 @@ from .primitives import Findings, Location, name_for, solid_mesh, tensor_compone
 
 class MeshImporter:
     formats = ('obj', 'stl', 'ply', 'dae', 'off', 'fbx')
-    version = '3'  # report derived inertia; preserve signed cavity volume
+    version = '4'  # report derived inertia; preserve signed cavity volume
 
     def load(self, path: Path, *, mesh: MeshImport | None = None) -> ImportResult:
         path = Path(path).resolve()

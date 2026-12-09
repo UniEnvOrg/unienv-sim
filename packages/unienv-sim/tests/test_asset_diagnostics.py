@@ -291,8 +291,9 @@ def test_dynamic_nonvolumetric_collider_refuses_before_solver_build():
     _check_physics_assets(backend, handles, SceneSpec(.01, objects=[ObjectSpec('surface',asset,fixed=True)]))
 
 
-@pytest.mark.parametrize('transport', ['inline', 'urdf', 'obj'])
-def test_signed_collision_volume_keeps_cavity(tmp_path, monkeypatch, transport):
+@pytest.mark.parametrize('transport', ['inline', 'usd', 'urdf', 'obj'])
+@pytest.mark.parametrize('reversed_shell', [False, True])
+def test_signed_collision_volume_keeps_cavity(tmp_path, monkeypatch, transport, reversed_shell):
     t = pytest.importorskip('trimesh')
     from unienv_sim.assets import AssetIR, CollisionGeom, Link, TriangleMesh
     from unienv_sim.assets.importers.primitives import Findings
@@ -301,12 +302,22 @@ def test_signed_collision_volume_keeps_cavity(tmp_path, monkeypatch, transport):
     cavity = t.creation.box(extents=(1., 1., 1.))
     cavity.invert()
     shell = t.util.concatenate((t.creation.box(extents=(2., 2., 2.)), cavity))
-    assert shell.is_watertight and shell.is_winding_consistent and shell.volume == pytest.approx(7.)
-    if transport == 'inline':
+    if reversed_shell:
+        shell.invert()
+    assert shell.is_watertight and shell.is_winding_consistent
+    assert shell.volume == pytest.approx(-7. if reversed_shell else 7.)
+    if transport in ('inline', 'usd'):
         geometry = TriangleMesh(tuple(map(tuple, shell.vertices)), tuple(map(tuple, shell.faces)))
         ir = AssetIR('fixture', 'body', (Link('body', collisions=(CollisionGeom('shell', geometry),)),))
-        findings = Findings(tmp_path / 'fixture')
-        result = findings.result(derive_missing_inertia(ir, findings))
+        if transport == 'inline':
+            findings = Findings(tmp_path / 'fixture')
+            result = findings.result(derive_missing_inertia(ir, findings))
+        else:
+            pytest.importorskip('pxr')
+            from unienv_sim.assets import get_exporter
+
+            path = get_exporter('usd').export(ir, tmp_path).path
+            result = get_importer('usd').load(path)
     else:
         path = tmp_path / 'shell.obj'
         shell.export(path)
@@ -316,13 +327,57 @@ def test_signed_collision_volume_keeps_cavity(tmp_path, monkeypatch, transport):
                             '<mesh filename="shell.obj"/></geometry></collision></link></robot>')
         monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
         result = get_importer(path.suffix[1:]).load(path)
-    inertia = result.ir.links[0].inertial
+    body, = (link for link in result.ir.links if link.collisions)
+    inertia = body.inertial
     assert inertia.mass == pytest.approx(7000.)
     assert inertia.com == pytest.approx((0., 0., 0.))
     assert inertia.inertia == pytest.approx((31000 / 6.,) * 3 + (0.,) * 3)
     assert any(e.feature in ('derived_inertia', 'inertia_inferred') and e.action == 'approximated'
                for e in result.loss.entries)
-    assert not any('winding repair' in e.detail for e in result.loss.entries)
+    repairs = [e.detail for e in result.loss.entries if 'winding repair' in e.detail]
+    if reversed_shell:
+        detail, = repairs
+        assert 'inverted the whole mesh' in detail and '-7 to 7 m³' in detail
+    else:
+        assert not repairs
+
+
+def test_reversed_urdf_mesh_builds_as_dynamic_mujoco_asset(tmp_path, monkeypatch):
+    pytest.importorskip('mujoco')
+    t = pytest.importorskip('trimesh')
+    from unienv_sim import Asset, ObjectSpec, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import initialize
+
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
+    mesh = t.creation.box(extents=(.2, .3, .4))
+    mesh.invert()
+    mesh.export(tmp_path / 'box.obj')
+    path = tmp_path / 'body.urdf'
+    path.write_text('<robot name="demo"><link name="body"><collision><geometry>'
+                    '<mesh filename="box.obj"/></geometry></collision></link></robot>')
+    asset = Asset.load(path)
+    assert asset.ir.links[0].inertial.mass == pytest.approx(24.)
+    world = make_world(SceneSpec(.01, objects=[ObjectSpec('box', asset)]), physics='mujoco')
+    try:
+        initialize(world)
+    finally:
+        world.close()
+
+
+def test_closed_zero_signed_volume_is_not_solid():
+    t = pytest.importorskip('trimesh')
+    import numpy as np
+    from unienv_sim.assets.importers.primitives import solid_mesh
+
+    positive = t.creation.box()
+    negative = positive.copy()
+    negative.apply_translation((3., 0., 0.))
+    negative.invert()
+    mesh = t.util.concatenate((positive, negative))
+    assert mesh.is_watertight and mesh.is_winding_consistent
+    with np.errstate(invalid='ignore', divide='ignore'):
+        assert mesh.volume == 0.
+    assert solid_mesh(mesh) == (None, False, None)
 
 
 def test_collision_inertia_skips_zero_volume_instead_of_losing_solid(tmp_path):

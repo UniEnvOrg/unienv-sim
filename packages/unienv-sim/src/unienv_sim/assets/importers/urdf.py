@@ -27,7 +27,7 @@ class _InvalidElement(ValueError):
 
 class URDFImporter:
     formats = ("urdf",)
-    version = "6"  # preserve signed collision volume
+    version = "7"  # preserve signed collision volume
 
     def load(self, path: Path):
         reader = _Reader(path)
