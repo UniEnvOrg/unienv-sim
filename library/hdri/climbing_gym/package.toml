@@ -1,0 +1,24 @@
+id = "hdri/climbing_gym"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "climbing_gym_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/climbing_gym_1k.hdr"
+path = "climbing_gym_1k.hdr"
+sha256 = "b0bf154aa8e46e4a348674bc40a67bdcb91061b585d1d5993b45dcb9d1be7c95"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Climbing Gym by Dimitrios Savva, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/climbing_gym"
+
+[metadata]
+name = "Climbing Gym"
+legacy_file = "climbing_gym_1k.hdr"
+rotation_deg = 120.0

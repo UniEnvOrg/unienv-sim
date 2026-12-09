@@ -1,0 +1,24 @@
+id = "hdri/empty_play_room"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "empty_play_room_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/empty_play_room_1k.hdr"
+path = "empty_play_room_1k.hdr"
+sha256 = "d4d0d267d4c943337d5ad86b19b3b07dfd0483c1c975c2e88a5fcda4758a4ddc"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Empty Play Room by Greg Zaal, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/empty_play_room"
+
+[metadata]
+name = "Empty Play Room"
+legacy_file = "empty_play_room_1k.hdr"
+rotation_deg = 30.0

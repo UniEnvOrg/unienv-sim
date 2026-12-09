@@ -1,0 +1,24 @@
+id = "hdri/decor_shop"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "decor_shop_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/decor_shop_1k.hdr"
+path = "decor_shop_1k.hdr"
+sha256 = "0577ace66c6a973b509b57fe3fbedd9349303c0c5622617691a4fb3fbf0e592e"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Decor Shop by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/decor_shop"
+
+[metadata]
+name = "Decor Shop"
+legacy_file = "decor_shop_1k.hdr"
+rotation_deg = 5.0

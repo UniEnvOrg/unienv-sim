@@ -1,0 +1,24 @@
+id = "hdri/studio_kontrast_01"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "studio_kontrast_01_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_kontrast_01_1k.hdr"
+path = "studio_kontrast_01_1k.hdr"
+sha256 = "82da87f380a002027252f8a05133170a3c617bd41f561bef342bee130a404f7d"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Studio Kontrast 01 by Grzegorz Wronkowski, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/studio_kontrast_01"
+
+[metadata]
+name = "Studio Kontrast 01"
+legacy_file = "studio_kontrast_01_1k.hdr"
+rotation_deg = 0.0

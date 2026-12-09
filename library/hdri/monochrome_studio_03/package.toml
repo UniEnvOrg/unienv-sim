@@ -1,0 +1,24 @@
+id = "hdri/monochrome_studio_03"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "monochrome_studio_03_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/monochrome_studio_03_1k.hdr"
+path = "monochrome_studio_03_1k.hdr"
+sha256 = "ee4bbd1f5a0007cb1bc365c0f1960734e4cfa8abf07580e38f0bc8f86b343377"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Monochrome Studio 03 by Grzegorz Wronkowski, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/monochrome_studio_03"
+
+[metadata]
+name = "Monochrome Studio 03"
+legacy_file = "monochrome_studio_03_1k.hdr"
+rotation_deg = 0.0

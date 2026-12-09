@@ -1,0 +1,24 @@
+id = "hdri/warm_restaurant"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "warm_restaurant_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/warm_restaurant_1k.hdr"
+path = "warm_restaurant_1k.hdr"
+sha256 = "fb0657b1145fa21107e5e925a9da6c8e84038ea6df585412e42400e8970670d1"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Warm Restaurant by Greg Zaal, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/warm_restaurant"
+
+[metadata]
+name = "Warm Restaurant"
+legacy_file = "warm_restaurant_1k.hdr"
+rotation_deg = 80.0

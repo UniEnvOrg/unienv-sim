@@ -1,0 +1,24 @@
+id = "texture/wood_texture_4"
+version = "0.1.0"
+kind = "texture"
+
+[sources]
+"*" = "lacquered_cherry_wood_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lacquered_cherry_wood/lacquered_cherry_wood_diff_1k.jpg"
+path = "lacquered_cherry_wood_diff_1k.jpg"
+sha256 = "781a173cfbe1b11a00d2f73a7736b7db6f908e47bbad8eaaf9d59c36490ab857"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Lacquered Cherry Wood by Jenelle van Heerden, Rico Cilliers, Poly Haven (CC0 1.0). Unchanged 1K diffuse map; replaces the rights-unverified legacy slot wood_texture_4.jpg (not the same image)."
+source = "https://polyhaven.com/a/lacquered_cherry_wood"
+
+[metadata]
+name = "Lacquered Cherry Wood (tabletop wood texture 4)"
+legacy_file = "wood_texture_4.jpg"
+visual_substitution = true

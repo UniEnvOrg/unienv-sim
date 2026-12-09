@@ -1,0 +1,24 @@
+id = "hdri/small_hangar_02"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "small_hangar_02_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/small_hangar_02_1k.hdr"
+path = "small_hangar_02_1k.hdr"
+sha256 = "17af6be8a2ab5c6fdc0e54e064ec3798e745180afaf7cb7d71140abf17e959cf"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Small Hangar 02 by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/small_hangar_02"
+
+[metadata]
+name = "Small Hangar 02"
+legacy_file = "small_hangar_02_1k.hdr"
+rotation_deg = 30.0

@@ -1,0 +1,24 @@
+id = "hdri/creepy_bathroom"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "creepy_bathroom_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/creepy_bathroom_1k.hdr"
+path = "creepy_bathroom_1k.hdr"
+sha256 = "214cc81b592c1b5669ad407fbf0a5ccd8d1d079fa8ac16604ad48a357d8c2422"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Creepy Bathroom by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/creepy_bathroom"
+
+[metadata]
+name = "Creepy Bathroom"
+legacy_file = "creepy_bathroom_1k.hdr"
+rotation_deg = 50.0

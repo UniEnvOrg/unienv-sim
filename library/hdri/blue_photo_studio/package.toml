@@ -1,0 +1,24 @@
+id = "hdri/blue_photo_studio"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "blue_photo_studio_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/blue_photo_studio_1k.hdr"
+path = "blue_photo_studio_1k.hdr"
+sha256 = "65f086b4e9b64f4e2d01e3268a30fd982572be81d88c0477349e3a704032294f"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Blue Photo Studio by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/blue_photo_studio"
+
+[metadata]
+name = "Blue Photo Studio"
+legacy_file = "blue_photo_studio_1k.hdr"
+rotation_deg = 85.0

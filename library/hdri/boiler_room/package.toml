@@ -1,0 +1,24 @@
+id = "hdri/boiler_room"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "boiler_room_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/boiler_room_1k.hdr"
+path = "boiler_room_1k.hdr"
+sha256 = "9faea542579ab959d378ff534a6178d1d9e95a4daba082ade93d28936e4f08da"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Boiler Room by Oliksiy Yakovlyev, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/boiler_room"
+
+[metadata]
+name = "Boiler Room"
+legacy_file = "boiler_room_1k.hdr"
+rotation_deg = 90.0

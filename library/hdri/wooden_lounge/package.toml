@@ -1,0 +1,24 @@
+id = "hdri/wooden_lounge"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "wooden_lounge_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/wooden_lounge_1k.hdr"
+path = "wooden_lounge_1k.hdr"
+sha256 = "f160ef7575e24a634f120f31f67c480923aa46f589ed4987756f9a8f1c5c1433"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Wooden Lounge by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/wooden_lounge"
+
+[metadata]
+name = "Wooden Lounge"
+legacy_file = "wooden_lounge_1k.hdr"
+rotation_deg = 10.0

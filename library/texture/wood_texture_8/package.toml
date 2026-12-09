@@ -1,0 +1,24 @@
+id = "texture/wood_texture_8"
+version = "0.1.0"
+kind = "texture"
+
+[sources]
+"*" = "rough_wood_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_diff_1k.jpg"
+path = "rough_wood_diff_1k.jpg"
+sha256 = "abc46d8e3163d911220f4ec3a4043b68d2b0c6d750513f80871211acfefb2a98"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Rough Wood by Rob Tuytel, Poly Haven (CC0 1.0). Unchanged 1K diffuse map; replaces the rights-unverified legacy slot wood_texture_8.jpg (not the same image)."
+source = "https://polyhaven.com/a/rough_wood"
+
+[metadata]
+name = "Rough Wood (tabletop wood texture 8)"
+legacy_file = "wood_texture_8.jpg"
+visual_substitution = true

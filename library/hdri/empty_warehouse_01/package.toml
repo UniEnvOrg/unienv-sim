@@ -1,0 +1,24 @@
+id = "hdri/empty_warehouse_01"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "empty_warehouse_01_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/empty_warehouse_01_1k.hdr"
+path = "empty_warehouse_01_1k.hdr"
+sha256 = "9b3d611cadc32c3a0c7e084ce5611c0650293881c4a041e7fa13748fe0dc6451"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Empty Warehouse 01 by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/empty_warehouse_01"
+
+[metadata]
+name = "Empty Warehouse 01"
+legacy_file = "empty_warehouse_01_1k.hdr"
+rotation_deg = 30.0

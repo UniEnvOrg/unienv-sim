@@ -1,0 +1,24 @@
+id = "hdri/christmas_photo_studio_06"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "christmas_photo_studio_06_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/christmas_photo_studio_06_1k.hdr"
+path = "christmas_photo_studio_06_1k.hdr"
+sha256 = "5b77bea8cba8253878e9ec121ff955f40fe090b745ac69e38e06294809f60a38"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Christmas Photo Studio 06 by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/christmas_photo_studio_06"
+
+[metadata]
+name = "Christmas Photo Studio 06"
+legacy_file = "christmas_photo_studio_06_1k.hdr"
+rotation_deg = 30.0

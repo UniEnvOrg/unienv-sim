@@ -1,0 +1,24 @@
+id = "hdri/missile_launch_facility_01"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "missile_launch_facility_01_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/missile_launch_facility_01_1k.hdr"
+path = "missile_launch_facility_01_1k.hdr"
+sha256 = "5edd330ffb209d11b35b7de78a89c4fa823c9074a3825b93d386980b5825fd42"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Missile Launch Facility 01 by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/missile_launch_facility_01"
+
+[metadata]
+name = "Missile Launch Facility 01"
+legacy_file = "missile_launch_facility_01_1k.hdr"
+rotation_deg = -80.0

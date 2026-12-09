@@ -1,0 +1,24 @@
+id = "hdri/lythwood_lounge"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "lythwood_lounge_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/lythwood_lounge_1k.hdr"
+path = "lythwood_lounge_1k.hdr"
+sha256 = "7de73ed75fbd52179152230198b3fb18bf8c36993b5608b724e899c426e53f78"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Lythwood Lounge by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/lythwood_lounge"
+
+[metadata]
+name = "Lythwood Lounge"
+legacy_file = "lythwood_lounge_1k.hdr"
+rotation_deg = -135.0

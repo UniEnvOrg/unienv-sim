@@ -1,0 +1,24 @@
+id = "hdri/ferndale_studio_04"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "ferndale_studio_04_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/ferndale_studio_04_1k.hdr"
+path = "ferndale_studio_04_1k.hdr"
+sha256 = "71e136500f8b0227ac287ebf00a68d83773ea4eb11d84f54ead1af4a73d5937a"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Ferndale Studio 04 by Dimitrios Savva, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/ferndale_studio_04"
+
+[metadata]
+name = "Ferndale Studio 04"
+legacy_file = "ferndale_studio_04_1k.hdr"
+rotation_deg = -15.0

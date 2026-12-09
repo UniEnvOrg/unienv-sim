@@ -1,0 +1,24 @@
+id = "hdri/castle_zavelstein_cellar"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "castle_zavelstein_cellar_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/castle_zavelstein_cellar_1k.hdr"
+path = "castle_zavelstein_cellar_1k.hdr"
+sha256 = "4d4706e24dabb0b538f1706444b51418b3c563a2f33be60ea1e6385bd8e1e6fb"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Castle Zavelstein Cellar by Andreas Mischok, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/castle_zavelstein_cellar"
+
+[metadata]
+name = "Castle Zavelstein Cellar"
+legacy_file = "castle_zavelstein_cellar_1k.hdr"
+rotation_deg = 45.0

@@ -1,0 +1,24 @@
+id = "hdri/lebombo"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "lebombo_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/lebombo_1k.hdr"
+path = "lebombo_1k.hdr"
+sha256 = "a02c9615adeba91a753c3e4737c3ce7a719273df822eeaa85d24982bd43c9ecb"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Lebombo by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/lebombo"
+
+[metadata]
+name = "Lebombo"
+legacy_file = "lebombo_1k.hdr"
+rotation_deg = 70.0

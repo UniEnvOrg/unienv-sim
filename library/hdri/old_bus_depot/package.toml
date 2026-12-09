@@ -1,0 +1,24 @@
+id = "hdri/old_bus_depot"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "old_bus_depot_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/old_bus_depot_1k.hdr"
+path = "old_bus_depot_1k.hdr"
+sha256 = "514e5bbb8cb922bc872bac8aa2e0a6b85eff5a088bc5a21576842cd9de68b8f7"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Old Bus Depot by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/old_bus_depot"
+
+[metadata]
+name = "Old Bus Depot"
+legacy_file = "old_bus_depot_1k.hdr"
+rotation_deg = 0.0

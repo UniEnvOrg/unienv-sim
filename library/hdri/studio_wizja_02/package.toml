@@ -1,0 +1,24 @@
+id = "hdri/studio_wizja_02"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "studio_wizja_02_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_wizja_02_1k.hdr"
+path = "studio_wizja_02_1k.hdr"
+sha256 = "0a3bf6b96d0129e179bc55f6701d95489e8e777fd9e8e293c1b4bd694a916581"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Studio Wizja 02 by Grzegorz Wronkowski, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/studio_wizja_02"
+
+[metadata]
+name = "Studio Wizja 02"
+legacy_file = "studio_wizja_02_1k.hdr"
+rotation_deg = -90.0

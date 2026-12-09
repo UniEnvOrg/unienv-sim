@@ -1,0 +1,24 @@
+id = "hdri/short_tunnel"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "short_tunnel_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/short_tunnel_1k.hdr"
+path = "short_tunnel_1k.hdr"
+sha256 = "ff0e148670a82739a1103970521ccbdc4abab16a293d79c0ad626a5a98ab9fcf"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Short Tunnel by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/short_tunnel"
+
+[metadata]
+name = "Short Tunnel"
+legacy_file = "short_tunnel_1k.hdr"
+rotation_deg = 30.0

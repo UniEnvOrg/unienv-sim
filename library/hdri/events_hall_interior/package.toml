@@ -1,0 +1,24 @@
+id = "hdri/events_hall_interior"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "events_hall_interior_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/events_hall_interior_1k.hdr"
+path = "events_hall_interior_1k.hdr"
+sha256 = "16ec486dfe40a09b1316f009a2df71d9f5e1edd1973e6654ccbd939537f0f58f"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Events Hall Interior by Dimitrios Savva, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/events_hall_interior"
+
+[metadata]
+name = "Events Hall Interior"
+legacy_file = "events_hall_interior_1k.hdr"
+rotation_deg = 115.0

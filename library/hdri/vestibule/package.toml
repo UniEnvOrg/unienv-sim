@@ -1,0 +1,24 @@
+id = "hdri/vestibule"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "vestibule_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/vestibule_1k.hdr"
+path = "vestibule_1k.hdr"
+sha256 = "f9f046f3c67342e9b41be85171027b6b4b3e5db8ae4ff86172292236a6d93ccc"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Vestibule by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/vestibule"
+
+[metadata]
+name = "Vestibule"
+legacy_file = "vestibule_1k.hdr"
+rotation_deg = 55.0

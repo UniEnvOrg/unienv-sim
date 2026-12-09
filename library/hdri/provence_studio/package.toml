@@ -1,0 +1,24 @@
+id = "hdri/provence_studio"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "provence_studio_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/provence_studio_1k.hdr"
+path = "provence_studio_1k.hdr"
+sha256 = "7c8110b4d08f5c6ab98f577316f98dfc302e68e700bc61fb55fe282060f3f01b"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Provence Studio by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/provence_studio"
+
+[metadata]
+name = "Provence Studio"
+legacy_file = "provence_studio_1k.hdr"
+rotation_deg = 0.0

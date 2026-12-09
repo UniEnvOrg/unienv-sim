@@ -19,6 +19,8 @@ from unienv_sim.assets.ir import (
 from unienv_sim.assets.overrides import AssetOverrides, GeomOverride
 from unienv_sim.scene import Alternatives, Dist, ObjectSlot, PlanarPose, Uniform, Value
 
+from ._media import package_media
+
 _RANDOM_HEADING = Uniform(-pi, pi)
 _BASE = Pose()
 
@@ -127,6 +129,15 @@ _LEGS = PBRMaterial(name="powdercoated_steel", base_color=(0.15, 0.16, 0.17, 1),
                     source=SourceLocation(file=_SOURCE, element_path="_LEGS"))
 _FLOOR = PBRMaterial(name="concrete", base_color=(0.52, 0.55, 0.58, 1), metallic=0, roughness=.81,
                      source=SourceLocation(file=_SOURCE, element_path="_FLOOR"))
+
+
+def tabletop_material(ref: str, *, roughness: float = .62) -> PBRMaterial:
+    """Resolve a texture package into an untinted diffuse tabletop material.
+
+    The texture affects the visual only; the S1 tabletop remains a native box.
+    """
+    path, metadata = package_media(ref, "texture")
+    return PBRMaterial(name=metadata.get("name", path.stem), base_color_texture=str(path), roughness=roughness)
 
 
 def _table_handle(name, recipe, pose):

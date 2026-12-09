@@ -1,0 +1,24 @@
+id = "texture/wood_texture_3"
+version = "0.1.0"
+kind = "texture"
+
+[sources]
+"*" = "kitchen_wood_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/kitchen_wood/kitchen_wood_diff_1k.jpg"
+path = "kitchen_wood_diff_1k.jpg"
+sha256 = "6d0170f1ab1b9353aab6f0382a7753026e32a5b58f779651cd05a91618dfcdab"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Kitchen Wood by Rob Tuytel, Poly Haven (CC0 1.0). Unchanged 1K diffuse map; replaces the rights-unverified legacy slot wood_texture_3.jpg (not the same image)."
+source = "https://polyhaven.com/a/kitchen_wood"
+
+[metadata]
+name = "Kitchen Wood (tabletop wood texture 3)"
+legacy_file = "wood_texture_3.jpg"
+visual_substitution = true

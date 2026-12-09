@@ -1,0 +1,20 @@
+id = "texture/black_texture"
+version = "0.1.0"
+kind = "texture"
+
+[sources]
+"*" = "black.png"
+
+[files]
+"black.png" = "repo:black.png"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Original UniEnv 16 × 16 solid RGB(0, 0, 0) swatch, dedicated to the public domain under CC0 1.0. Replaces the legacy black_texture.jpg; no legacy pixels reused."
+
+[metadata]
+name = "Solid black tabletop swatch"
+legacy_file = "black_texture.jpg"
+visual_substitution = true

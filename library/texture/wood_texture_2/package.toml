@@ -1,0 +1,24 @@
+id = "texture/wood_texture_2"
+version = "0.1.0"
+kind = "texture"
+
+[sources]
+"*" = "fine_grained_wood_col_1k.jpg"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_col_1k.jpg"
+path = "fine_grained_wood_col_1k.jpg"
+sha256 = "d171f45ef01bc6e239b00dfaa4961bcd27f7d8e93e3962da3bd3d0ce703d802c"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Fine Grained Wood by Rob Tuytel, Poly Haven (CC0 1.0). Unchanged 1K diffuse map; replaces the rights-unverified legacy slot wood_texture_2.jpg (not the same image)."
+source = "https://polyhaven.com/a/fine_grained_wood"
+
+[metadata]
+name = "Fine Grained Wood (tabletop wood texture 2)"
+legacy_file = "wood_texture_2.jpg"
+visual_substitution = true

@@ -1,0 +1,24 @@
+id = "hdri/abandoned_construction"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "abandoned_construction_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/abandoned_construction_1k.hdr"
+path = "abandoned_construction_1k.hdr"
+sha256 = "44eb0b4d765f18708b696459c1e2fcde620b2a468e78960efac6ebd6e71d3aa3"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Abandoned Construction by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/abandoned_construction"
+
+[metadata]
+name = "Abandoned Construction"
+legacy_file = "abandoned_construction_1k.hdr"
+rotation_deg = -45.0

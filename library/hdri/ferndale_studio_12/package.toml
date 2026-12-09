@@ -1,0 +1,24 @@
+id = "hdri/ferndale_studio_12"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "ferndale_studio_12_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/ferndale_studio_12_1k.hdr"
+path = "ferndale_studio_12_1k.hdr"
+sha256 = "8ae085f1a4edc82dcc598a877a69f94611b3f56c89291cfe46fe525c02aab550"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Ferndale Studio 12 by Dimitrios Savva, Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/ferndale_studio_12"
+
+[metadata]
+name = "Ferndale Studio 12"
+legacy_file = "ferndale_studio_12_1k.hdr"
+rotation_deg = 170.0

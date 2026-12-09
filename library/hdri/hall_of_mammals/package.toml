@@ -1,0 +1,24 @@
+id = "hdri/hall_of_mammals"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "hall_of_mammals_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/hall_of_mammals_1k.hdr"
+path = "hall_of_mammals_1k.hdr"
+sha256 = "5c333ce7c5e2cbd030bea804d03235594d4b448bbd14288206c2f52e31a594f0"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Hall of Mammals by Oliksiy Yakovlyev, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/hall_of_mammals"
+
+[metadata]
+name = "Hall of Mammals"
+legacy_file = "hall_of_mammals_1k.hdr"
+rotation_deg = 10.0

@@ -1,0 +1,24 @@
+id = "hdri/photo_studio_london_hall"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "photo_studio_london_hall_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/photo_studio_london_hall_1k.hdr"
+path = "photo_studio_london_hall_1k.hdr"
+sha256 = "16b02cae8c4a132b7a9b34efe5e67705d3299dbdf833f838045746ff103e3d6f"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Photo Studio London Hall by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/photo_studio_london_hall"
+
+[metadata]
+name = "Photo Studio London Hall"
+legacy_file = "photo_studio_london_hall_1k.hdr"
+rotation_deg = -20.0

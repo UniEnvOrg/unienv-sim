@@ -1,0 +1,24 @@
+id = "hdri/music_hall_01"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "music_hall_01_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/music_hall_01_1k.hdr"
+path = "music_hall_01_1k.hdr"
+sha256 = "23605901f991c37bb770457abe3db9bdfebaaae22a8f1cda63888c1781922fc3"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Music Hall 01 by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/music_hall_01"
+
+[metadata]
+name = "Music Hall 01"
+legacy_file = "music_hall_01_1k.hdr"
+rotation_deg = 0.0

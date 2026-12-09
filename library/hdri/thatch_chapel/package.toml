@@ -1,0 +1,24 @@
+id = "hdri/thatch_chapel"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "thatch_chapel_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/thatch_chapel_1k.hdr"
+path = "thatch_chapel_1k.hdr"
+sha256 = "70def2c1e0f6d817e8aa185df40d85820a6ab51fc1b9e86c94d447fcba41ffa1"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Thatch Chapel by Dimitrios Savva, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/thatch_chapel"
+
+[metadata]
+name = "Thatch Chapel"
+legacy_file = "thatch_chapel_1k.hdr"
+rotation_deg = -30.0

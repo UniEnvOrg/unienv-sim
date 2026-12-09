@@ -1,0 +1,24 @@
+id = "hdri/pav_studio_03"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "pav_studio_03_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/pav_studio_03_1k.hdr"
+path = "pav_studio_03_1k.hdr"
+sha256 = "e63de51c3912a227e6229dd7bfbf40f97aa08e934a6da8741e68f8cecaf96950"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "PAV Studio 03 by Grzegorz Wronkowski, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/pav_studio_03"
+
+[metadata]
+name = "PAV Studio 03"
+legacy_file = "pav_studio_03_1k.hdr"
+rotation_deg = 0.0

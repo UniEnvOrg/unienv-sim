@@ -1,0 +1,24 @@
+id = "hdri/voortrekker_interior"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "voortrekker_interior_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/voortrekker_interior_1k.hdr"
+path = "voortrekker_interior_1k.hdr"
+sha256 = "f1bc3345b09bb900d351c912f2cd0a1fc2ddd8cb19ba49c26f2c3b6b2f3ba357"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Voortrekker Interior by Dimitrios Savva, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/voortrekker_interior"
+
+[metadata]
+name = "Voortrekker Interior"
+legacy_file = "voortrekker_interior_1k.hdr"
+rotation_deg = -30.0

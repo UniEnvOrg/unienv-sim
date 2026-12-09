@@ -1,0 +1,24 @@
+id = "texture/wood_texture_6"
+version = "0.1.0"
+kind = "texture"
+
+[sources]
+"*" = "plywood_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plywood/plywood_diff_1k.jpg"
+path = "plywood_diff_1k.jpg"
+sha256 = "800905650fc6cab2fe7c77c41851f8ea89669f1287ad5ce67c48f435654c0af8"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Plywood by Rob Tuytel, Poly Haven (CC0 1.0). Unchanged 1K diffuse map; replaces the rights-unverified legacy slot wood_texture_6.jpg (not the same image)."
+source = "https://polyhaven.com/a/plywood"
+
+[metadata]
+name = "Plywood (tabletop wood texture 6)"
+legacy_file = "wood_texture_6.jpg"
+visual_substitution = true

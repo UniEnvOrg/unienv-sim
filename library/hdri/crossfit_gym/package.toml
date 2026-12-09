@@ -1,0 +1,24 @@
+id = "hdri/crossfit_gym"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "crossfit_gym_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/crossfit_gym_1k.hdr"
+path = "crossfit_gym_1k.hdr"
+sha256 = "6af14faa06146f064239de6bda46e15342696dc816e91d92ceae49d3257196e9"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Crossfit Gym by Dimitrios Savva, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/crossfit_gym"
+
+[metadata]
+name = "Crossfit Gym"
+legacy_file = "crossfit_gym_1k.hdr"
+rotation_deg = -45.0

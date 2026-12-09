@@ -3,10 +3,16 @@ version = "0.1.0"
 kind = "hdri"
 
 [sources]
-"*" = "studio_small_09_2k.hdr"
+"*" = "studio_small_09_1k.hdr"
 
 [[external]]
 name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr"
+path = "studio_small_09_1k.hdr"
+sha256 = "e7cfda5f4e98e623db12b8bfd0184e048488e4855d9c83e2751fb44a32e80c45"
+
+[[external]]
+name = "poly-haven-2k"
 url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_09_2k.hdr"
 path = "studio_small_09_2k.hdr"
 sha256 = "36724313c0fc66dab126ff90f081b85a0b1ef47be65eda1417bd20b033f0573f"
@@ -15,5 +21,11 @@ sha256 = "36724313c0fc66dab126ff90f081b85a0b1ef47be65eda1417bd20b033f0573f"
 "**" = "CC0-1.0"
 
 [attribution]
-text = "Studio Small 09 by Sergej Majboroda, Poly Haven (CC0 1.0), unchanged 2K Radiance HDRI. This is the asset-card lighting input."
+text = "Studio Small 09 by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI. Also includes a reference to the unchanged 2K asset-card studio input."
 source = "https://polyhaven.com/a/studio_small_09"
+
+[metadata]
+name = "Studio Small 09"
+legacy_file = "studio_small_09_1k.hdr"
+rotation_deg = -90.0
+studio_2k_file = "studio_small_09_2k.hdr"

@@ -1,0 +1,24 @@
+id = "hdri/cinema_lobby"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "cinema_lobby_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/cinema_lobby_1k.hdr"
+path = "cinema_lobby_1k.hdr"
+sha256 = "41e012e5325368204891fd98e082490db7b00e4643d1c53e0ca2a6b3cf8965ea"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Cinema Lobby by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/cinema_lobby"
+
+[metadata]
+name = "Cinema Lobby"
+legacy_file = "cinema_lobby_1k.hdr"
+rotation_deg = 0.0

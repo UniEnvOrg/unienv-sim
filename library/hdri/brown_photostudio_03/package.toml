@@ -1,0 +1,24 @@
+id = "hdri/brown_photostudio_03"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "brown_photostudio_03_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/brown_photostudio_03_1k.hdr"
+path = "brown_photostudio_03_1k.hdr"
+sha256 = "34d729f520199532f14149ab3ac3dc7031898b134ef95a5f3ad6d7032f7f507e"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Brown Photostudio 03 by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/brown_photostudio_03"
+
+[metadata]
+name = "Brown Photostudio 03"
+legacy_file = "brown_photostudio_03_1k.hdr"
+rotation_deg = -30.0

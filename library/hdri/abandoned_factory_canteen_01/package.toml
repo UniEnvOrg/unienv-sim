@@ -1,0 +1,24 @@
+id = "hdri/abandoned_factory_canteen_01"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "abandoned_factory_canteen_01_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/abandoned_factory_canteen_01_1k.hdr"
+path = "abandoned_factory_canteen_01_1k.hdr"
+sha256 = "73a29dbe6fe6e4e2ec26a430fa9e9f4b39c8b72a0990e9330381d20f68479f4c"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Abandoned Factory Canteen 01 by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/abandoned_factory_canteen_01"
+
+[metadata]
+name = "Abandoned Factory Canteen 01"
+legacy_file = "abandoned_factory_canteen_01_1k.hdr"
+rotation_deg = 55.0

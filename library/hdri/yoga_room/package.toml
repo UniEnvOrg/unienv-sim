@@ -1,0 +1,24 @@
+id = "hdri/yoga_room"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "yoga_room_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/yoga_room_1k.hdr"
+path = "yoga_room_1k.hdr"
+sha256 = "f34fa2070819280910025d12c60060fcecda57874469cfb239948beb910d58f4"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Yoga Room by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/yoga_room"
+
+[metadata]
+name = "Yoga Room"
+legacy_file = "yoga_room_1k.hdr"
+rotation_deg = 45.0

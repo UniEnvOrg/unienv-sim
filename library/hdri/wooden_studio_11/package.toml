@@ -1,0 +1,24 @@
+id = "hdri/wooden_studio_11"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "wooden_studio_11_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/wooden_studio_11_1k.hdr"
+path = "wooden_studio_11_1k.hdr"
+sha256 = "ee924ab82402477a7cf2e3a55a2c67038d485e0d15e8851b11ce494c3332d35b"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Wooden Studio 11 by Alexander Scholten, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/wooden_studio_11"
+
+[metadata]
+name = "Wooden Studio 11"
+legacy_file = "wooden_studio_11_1k.hdr"
+rotation_deg = -90.0

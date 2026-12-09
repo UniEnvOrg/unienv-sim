@@ -1,0 +1,24 @@
+id = "hdri/squash_court"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "squash_court_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/squash_court_1k.hdr"
+path = "squash_court_1k.hdr"
+sha256 = "e293b50f325a4cff94f3a59d77569d441b4276594019a7162d79bda096a81ceb"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Squash Court by Greg Zaal, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/squash_court"
+
+[metadata]
+name = "Squash Court"
+legacy_file = "squash_court_1k.hdr"
+rotation_deg = 15.0

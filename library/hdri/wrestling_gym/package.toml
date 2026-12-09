@@ -1,0 +1,24 @@
+id = "hdri/wrestling_gym"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "wrestling_gym_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/wrestling_gym_1k.hdr"
+path = "wrestling_gym_1k.hdr"
+sha256 = "1adb51e3ba5c9e4405770f26afd122613544a4ac0ed6934b148ba70cecb30f5c"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Wrestling Gym by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/wrestling_gym"
+
+[metadata]
+name = "Wrestling Gym"
+legacy_file = "wrestling_gym_1k.hdr"
+rotation_deg = 45.0

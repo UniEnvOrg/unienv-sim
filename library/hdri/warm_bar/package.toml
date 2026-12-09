@@ -1,0 +1,24 @@
+id = "hdri/warm_bar"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "warm_bar_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/warm_bar_1k.hdr"
+path = "warm_bar_1k.hdr"
+sha256 = "610f4496687a175cca1d993f01931c1a0c42e81ad8878d3ada6363b2334c5555"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Warm Bar by Greg Zaal, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/warm_bar"
+
+[metadata]
+name = "Warm Bar"
+legacy_file = "warm_bar_1k.hdr"
+rotation_deg = -75.0

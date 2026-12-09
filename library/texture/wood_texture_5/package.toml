@@ -1,0 +1,24 @@
+id = "texture/wood_texture_5"
+version = "0.1.0"
+kind = "texture"
+
+[sources]
+"*" = "oak_wood_planks_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_wood_planks/oak_wood_planks_diff_1k.jpg"
+path = "oak_wood_planks_diff_1k.jpg"
+sha256 = "f715ed3e4346e94f971ef8dd61221ff6cc774886c20f65381e01e1dc0bb0a634"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Oak Wood Planks by Dimitrios Savva, Poly Haven (CC0 1.0). Unchanged 1K diffuse map; replaces the rights-unverified legacy slot wood_texture_5.jpg (not the same image)."
+source = "https://polyhaven.com/a/oak_wood_planks"
+
+[metadata]
+name = "Oak Wood Planks (tabletop wood texture 5)"
+legacy_file = "wood_texture_5.jpg"
+visual_substitution = true

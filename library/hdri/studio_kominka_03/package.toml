@@ -1,0 +1,24 @@
+id = "hdri/studio_kominka_03"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "studio_kominka_03_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_kominka_03_1k.hdr"
+path = "studio_kominka_03_1k.hdr"
+sha256 = "7f29735e9b29f8f3367b2d2ae12f94cb7f93af7e1391573fec6cc7851a0e4060"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Studio Kominka 03 by Grzegorz Wronkowski, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/studio_kominka_03"
+
+[metadata]
+name = "Studio Kominka 03"
+legacy_file = "studio_kominka_03_1k.hdr"
+rotation_deg = -80.0

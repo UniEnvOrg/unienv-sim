@@ -1,0 +1,24 @@
+id = "hdri/industrial_pipe_and_valve_01"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "industrial_pipe_and_valve_01_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/industrial_pipe_and_valve_01_1k.hdr"
+path = "industrial_pipe_and_valve_01_1k.hdr"
+sha256 = "3cdc7b53ddc93659e4dc0d65eaae780ea115022cc2220dc47e41e9aa930b5a87"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Industrial Pipe & Valve 01 by Philip Modin, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/industrial_pipe_and_valve_01"
+
+[metadata]
+name = "Industrial Pipe & Valve 01"
+legacy_file = "industrial_pipe_and_valve_01_1k.hdr"
+rotation_deg = -10.0

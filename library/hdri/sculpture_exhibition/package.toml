@@ -1,0 +1,24 @@
+id = "hdri/sculpture_exhibition"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "sculpture_exhibition_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/sculpture_exhibition_1k.hdr"
+path = "sculpture_exhibition_1k.hdr"
+sha256 = "75ebd277a1157ecb3630f961024b05374da817b7b4ef0c8a9bb26922935f568e"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Sculpture Exhibition by Oliksiy Yakovlyev, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/sculpture_exhibition"
+
+[metadata]
+name = "Sculpture Exhibition"
+legacy_file = "sculpture_exhibition_1k.hdr"
+rotation_deg = 0.0
