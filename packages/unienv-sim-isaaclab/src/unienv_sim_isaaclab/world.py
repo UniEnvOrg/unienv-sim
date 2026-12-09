@@ -91,6 +91,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._scales = {}
         self._scaled_handles = []
         self._composed_usd = {}
+        self._pid_layers = {}
         self._restitution = {}
         self._collider_paths = {}
         self._sdf_paths = {}
@@ -160,6 +161,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._built_visual_assets = {}
         self._composed_usd = {}
         if self._sim is None:
+            self._clear_pid_layers()
             return
         sim, self._sim = self._sim, None
         try:
@@ -187,6 +189,12 @@ class IsaacWorld(SimWorld, Renderer):
             self._cameras = None
             self._cache = None
             self._mirror.reset()
+            self._clear_pid_layers()
+
+    def _clear_pid_layers(self):
+        for _, temp in self._pid_layers.values():
+            temp.cleanup()
+        self._pid_layers.clear()
 
     def close(self):
         try:
@@ -328,6 +336,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._build_sample = sample
         self._scaled_handles = []
         self._composed_usd = {}
+        self._pid_layers = {}
         self._restitution = {}
         self._collider_paths = {}
         self._sdf_paths = {}
@@ -351,7 +360,7 @@ class IsaacWorld(SimWorld, Renderer):
         return result
 
     def _spawn_physics(self, index, name, spec, values, handle, visual):
-        from isaaclab.actuators import ImplicitActuatorCfg
+        from isaaclab.actuators import IdealPDActuatorCfg, ImplicitActuatorCfg
         from isaaclab.assets import ArticulationCfg, RigidObjectCfg
         from pxr import UsdGeom
         from ._usd import attach_visuals, set_pose, spawn_physics
@@ -366,7 +375,13 @@ class IsaacWorld(SimWorld, Renderer):
             raise ValueError("An anchored Isaac scene wrapper needs the same local placement in every clone")
         batched_kit = self.uses_kit and self.batch_size > 1
         resolved = None
-        if handle.composition is not None:
+        if self.uses_newton and any(a.kind == 'pid' for a in ir.actuators):
+            from ._pid import plant_layer
+            key = id(handle)
+            if key not in self._pid_layers:
+                self._pid_layers[key] = plant_layer(handle)
+            resolved = self._pid_layers[key][0]
+        elif handle.composition is not None:
             from ._composition import composed_stage
 
             key = id(handle)
@@ -422,11 +437,28 @@ class IsaacWorld(SimWorld, Renderer):
         friction = {joints[j.name]: j.friction for j in scalar if j.friction} if self.uses_newton else {}
         if base is not None:
             regex = str(links[native_root].GetPath()).replace(_ENV0, _REGEX, 1)
+        groups = {}
+        if articulated:
+            from re import escape
+
+            pid_joints = {joints[a.joint] for a in ir.actuators if a.kind == 'pid'} if self.uses_newton else set()
+            other = sorted(j for j in joints.values() if isinstance(j, str) and j not in pid_joints) if pid_joints else ['.*']
+            if other:
+                members = set(other)
+                groups['drives'] = ImplicitActuatorCfg(joint_names_expr=[escape(j) for j in other] if pid_joints else other,
+                    stiffness=None, damping=None,
+                    armature={k:v for k,v in armature.items() if not pid_joints or k in members} or None,
+                    friction={k:v for k,v in friction.items() if not pid_joints or k in members} or None)
+            if pid_joints:
+                # spawn=None: Lab must claim these DOFs for native stepping and
+                # reset, but the pre-authored DrivePID prims own the actual law.
+                # This group is not a portable PD fallback and must never spawn
+                # an implicit or explicit Lab actuator.
+                groups['native_pid'] = IdealPDActuatorCfg(joint_names_expr=[escape(j) for j in sorted(pid_joints)],
+                                                          stiffness=0., damping=0.)
         cfg = (ArticulationCfg(prim_path=regex, spawn=None,
-                               init_state=ArticulationCfg.InitialStateCfg(joint_pos=defaults or {".*": 0.}), actuators={
-                   "drives": ImplicitActuatorCfg(joint_names_expr=[".*"], stiffness=None, damping=None,
-                                                 armature=armature or None, friction=friction or None),
-               }) if articulated else
+                               init_state=ArticulationCfg.InitialStateCfg(joint_pos=defaults or {".*": 0.}), actuators=groups)
+               if articulated else
                RigidObjectCfg(prim_path=regex, spawn=None))
         bodies = {key: (p if articulated else links[native_root]).GetName() for key, p in links.items()}
         self._entries[name] = NativeEntry(cfg, ir, fixed, poses, joints, bodies, empty_frames)
@@ -789,7 +821,7 @@ class IsaacWorld(SimWorld, Renderer):
         key = entity, kind, None if actuator_ids is None else tuple(actuator_ids)
         if (plan := self._target_ids.get(key)) is None:
             ir = self.asset_ir(entity)
-            matching = {i for i, actuator in enumerate(ir.actuators) if actuator.kind == kind}
+            matching = {i for i, actuator in enumerate(ir.actuators) if actuator.command_kind == kind}
             ids = tuple(sorted(matching)) if actuator_ids is None else key[2]
             if any(i not in matching for i in ids) or len(set(ids)) != len(ids):
                 raise ValueError(f"Invalid {kind} actuator IDs for {entity!r}")
@@ -921,7 +953,16 @@ class IsaacWorld(SimWorld, Renderer):
         return self._cameras.render(requests, self._rows(mask)) if requests else {}
 
     def physics_adapter_decisions(self):
-        return physics_decisions(self)
+        decisions = physics_decisions(self)
+        if not self.uses_newton:
+            return decisions
+        from ._pid import RULES
+
+        pid = [RULES.decide('physics.isaaclab-newton.pid.native', f'entity/{key}/actuator/{d.name}',
+                           subject=d.name, consumer='isaaclab-newton:physics', role='physics',
+                           detail=f'{d.pid!r}; control range {d.ctrl_range!r}; gear {d.gear}')
+               for key, entry in self._entries.items() for d in entry.ir.actuators if d.kind == 'pid']
+        return (*decisions, *pid)
 
     def render_adapter_decisions(self, sample, variants):
         return render_decisions(self, super().render_adapter_decisions(sample, variants), variants, sample)

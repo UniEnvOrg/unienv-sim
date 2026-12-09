@@ -23,6 +23,13 @@ def _pid_slot():
     return int(reference.plugin[0])
 
 
+def compiled_ranges(m, i):
+    adr = int(m.actuator_ctrladr[i])
+    ctrl = tuple(map(float, m.actuator_ctrlrange[adr])) if m.actuator_ctrllimited[adr] else None
+    force = tuple(map(float, m.actuator_forcerange[i])) if m.actuator_forcelimited[i] else None
+    return ctrl, force
+
+
 def read_pid(m, i):
     """Return transmission gear, control range, and PID law; refuse any other semantics."""
     import mujoco as mj
@@ -49,8 +56,7 @@ def read_pid(m, i):
     kp, ki, kd, imax, slewmax, terminator = m.plugin_attr[start:end].tobytes().split(b'\0')
     if terminator:
         raise ValueError('unrecognized PID configuration')
-    ctrl_range = tuple(map(float, m.actuator_ctrlrange[adr])) if m.actuator_ctrllimited[adr] else None
-    force_range = tuple(map(float, m.actuator_forcerange[i])) if m.actuator_forcelimited[i] else None
+    ctrl_range, force_range = compiled_ranges(m, i)
     pid = PIDDrive(float(kp or 0), float(ki or 0), float(kd or 0),
                    float(imax) if imax else None, float(slewmax) if slewmax else None, force_range)
     if m.actuator_actnum[i] != pid.state_size or m.plugin_statenum[k]:

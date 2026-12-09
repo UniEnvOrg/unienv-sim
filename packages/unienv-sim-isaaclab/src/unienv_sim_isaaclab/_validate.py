@@ -128,6 +128,10 @@ def kit_scene(scene, assets):
 
 
 def newton_scene(scene, assets):
+    from ._pid import validate_pid
+
+    for handle in assets.values():
+        validate_pid(handle, handle.ir)
     _validate_deformables(scene, assets, "isaaclab-newton")
     _validate_joints(assets, "isaaclab-newton")
     _validate_tendons(assets, "isaaclab-newton")

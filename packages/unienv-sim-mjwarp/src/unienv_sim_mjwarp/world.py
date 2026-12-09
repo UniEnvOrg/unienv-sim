@@ -73,7 +73,7 @@ from .components import (
 )
 from .device import Cuda
 from .render import _BATCH_LIGHTS, RayRenderer
-from .spec import BACKEND, RESTITUTION_RULES, select_capabilities
+from .spec import BACKEND, PID_RULES, RESTITUTION_RULES, select_capabilities
 from .tactile import tactile
 from .tendons import validate_spatial_tendons
 
@@ -207,7 +207,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                        (part.slot and key not in f.OPTIONAL_FIELDS)}
         part.drives = {}
         for kind in f.ACTUATOR_TARGET_FIELDS:
-            ids = [i for i, a in enumerate(part.ir.actuators) if a.kind == kind and part.present]
+            ids = [i for i, a in enumerate(part.ir.actuators) if a.command_kind == kind and part.present]
             part.drives[kind] = (self._tensor(ids, torch.long),
                 self._tensor([part.control[i][0] for i in ids], torch.long),
                 self._tensor([part.control[i][1] for i in ids], torch.float32))
@@ -268,14 +268,18 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._launch(self._graphs["pose"])
 
     def physics_adapter_decisions(self):
+        pid = tuple(PID_RULES.decide('physics.mjwarp.pid.native', f'entity/{part.key}/actuator/{d.name}',
+                                    subject=d.name, consumer='mjwarp:physics', role='physics',
+                                    detail=f'{d.pid!r}; control range {d.ctrl_range!r}; gear {d.gear}')
+                    for part in self._parts.values() for d in part.ir.actuators if d.name in part.mapped_pid)
         if not self._uses_direct_restitution:
-            return ()
+            return pid
         elliptic = self._host.opt.cone == mj.mjtCone.mjCONE_ELLIPTIC
         mode = "elliptic" if elliptic else "pyramidal"
         detail = ("Direct solref; realistic-inertia impact matrix matched MuJoCo within 0.05 under elliptic"
                   if elliptic else "Pyramidal cone matched 72/72 impacts within 0.003 at sliding friction .05; the build-time friction heuristic "
                                    "warns about possible float32 Newton conditioning problems. Use elliptic for mapped restitution.")
-        return (RESTITUTION_RULES.decide(f"physics.mjwarp.restitution.{mode}", "physics/restitution",
+        return (*pid, RESTITUTION_RULES.decide(f"physics.mjwarp.restitution.{mode}", "physics/restitution",
                                         consumer="mjwarp:physics", role="physics", detail=detail),)
 
     def _compile_host(self):

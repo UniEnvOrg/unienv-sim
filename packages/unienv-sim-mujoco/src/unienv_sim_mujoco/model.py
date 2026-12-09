@@ -76,6 +76,7 @@ class Part:
     joint_map: dict = field(default_factory=dict)
     values: dict = field(default_factory=dict)
     generated_geom_names: bool = False
+    mapped_pid: set[str] = field(default_factory=set)
 
     def body_name(self, link: str) -> str:
         return self.wrapper if link == self.root_name else self.prefix + self.body_map.get(link, link)
@@ -141,6 +142,10 @@ class Part:
         trn, target = m.actuator_trntype[aid], m.actuator_trnid[aid, 0]
         scalar = m.jnt_type[jid] in (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
         if actuator.kind == 'pid':
+            if actuator.name in self.mapped_pid:
+                from unienv_sim_mjwarp._pid import bind
+
+                return bind(m, aid, actuator, jid)
             from unienv_sim.assets._mujoco_pid import read_pid
 
             motor = read_pid(m, aid)
@@ -482,6 +487,10 @@ def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity
             from .composition_overrides import mask_colliders
 
             mask_colliders(child, handle.overrides, handle.body_map)
+    if backend == 'mjwarp' and any(a.kind == 'pid' for a in part.ir.actuators):
+        from unienv_sim_mjwarp._pid import lower
+
+        lower(child, part, handle)
     part.generated_geom_names = path is not None and path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")

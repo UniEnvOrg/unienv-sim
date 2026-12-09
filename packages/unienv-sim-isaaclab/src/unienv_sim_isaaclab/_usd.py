@@ -13,7 +13,7 @@ from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPE
 from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
 from unienv_sim.errors import unsupported
 
-from ._drives import bound, drive_plan, native_tendon_drives, physical_speed_cap, physx_drive_damping
+from ._drives import bound, drive_plan, native_pid_drives, native_tendon_drives, physical_speed_cap, physx_drive_damping
 from ._parity import PHYSICS_RULES
 from ._refusals import NEWTON_SPEED_CAP, refuse
 from ._tendons import author_tendons, author_tendon_drives
@@ -545,7 +545,8 @@ def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, 
 def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
     joints, joint_prims = {}, {}
     tendons = native_tendon_drives(handle.ir) if newton else {}
-    servos = drive_plan(handle.ir, overrides, skip=tendons)
+    pids = native_pid_drives(handle.ir) if newton else {}
+    servos = drive_plan(handle.ir, overrides, skip=tendons.keys() | pids.keys())
     drive_damped = set() if newton else physx_drive_damping(handle.ir, servos, overrides)
     for p in prims:
         if not p.IsA(UsdPhysics.Joint):
@@ -582,6 +583,10 @@ def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
             drive.CreateMaxForceAttr(math.inf if spring else bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
     if set(joints) != {j.name for j in handle.ir.movable_joints if j.name != handle.ir.scene_base}:
         raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
+    if pids:
+        from ._pid import author
+
+        author(stage, root, joint_prims, pids.values())
     _couplings(handle.ir, joint_prims, consumer, newton=newton)
     if newton:
         by_name = {p.GetDisplayName() or p.GetName(): p for p in prims if p.IsA(UsdPhysics.Joint)}
