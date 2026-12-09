@@ -479,3 +479,45 @@ def test_refused_mjcf_tendon_drive_does_not_block_exact_collision_observation(tm
     assert report['status'] == 'incomplete'
     assert any(item['check'].startswith('actuator_response') and item['status'] == 'unavailable'
                for item in report['items'])
+
+
+@pytest.mark.parametrize('selected_key', ['mujoco:physics', 'mujoco:render'])
+@pytest.mark.parametrize('verbatim_part', [False, True], ids=['standalone', 'verbatim_part'])
+def test_g7_records_omitted_actuators_only_from_the_selected_native_sources(tmp_path, selected_key, verbatim_part):
+    pytest.importorskip('mujoco')
+    import json
+
+    from unienv_sim.assets import Frame
+    from unienv_sim.assets.composition import Composition, PartInterface
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    passive = '''<mujoco><worldbody>
+      <body name="a"><joint name="a" type="slide" range="-.1 .1"/><geom name="a" size=".01"/></body>
+      <body name="b" pos=".2 0 0"><joint name="b" type="slide" range="-.1 .1"/><geom name="b" size=".01"/></body>
+      </worldbody><tendon><fixed name="pair"><joint joint="a" coef="1"/><joint joint="b" coef="1"/>
+      </fixed></tendon></mujoco>'''
+    (tmp_path/'passive.xml').write_text(passive)
+    (tmp_path/'driven.xml').write_text(passive.replace('</mujoco>',
+        '<actuator><motor name="drive" tendon="pair"/></actuator></mujoco>'))
+    manifest = tmp_path/'manifest.json'
+    manifest.write_text(json.dumps({'sources': {'*': 'passive.xml', selected_key: 'driven.xml'}}))
+    asset = Asset.load(manifest)
+    assert not asset.ir.actuators
+    if verbatim_part:
+        asset._interface = PartInterface('arm', {'flange': Frame('flange', 'a')})
+        asset = Asset.compose(Composition('arm', {'arm': asset}, ()), name='assembly')
+    report = run_loaded(asset, 'mujoco', device='cpu', samples=1)
+    assert report['checks']['collision_geometry.volume'] == {'passed': 2}
+    if verbatim_part:
+        assert report['evidence']['realization']['status'] == 'passed'
+        assert report['evidence']['part_selections'][0]['source_key'] == (
+            selected_key if selected_key == 'mujoco:physics' else '*')
+    if selected_key == 'mujoco:physics':
+        assert report['status'] == 'incomplete'
+        gap, = [item for item in report['items'] if item['check'] == 'actuator_response.native_only']
+        assert gap['cause'] == 'canonical_representation_gap' and gap['status'] == 'unavailable'
+        assert "actuator 'drive'" in gap['detail']
+        if verbatim_part:
+            assert gap['subject'].startswith('arm/')
+    else:
+        assert report['status'] == 'passed', report['items']
