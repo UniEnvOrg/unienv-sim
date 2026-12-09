@@ -1327,7 +1327,7 @@ def _epoch_bump(record, entry, route, card, published) -> bool:
     renderer epoch, recorded in render.json, from the very package digest that was published."""
     return bool(record and entry and card["digest"] == published and entry["render_key"] == card["render_key"]
                 and record.get("renderer") == route and record.get("render_key") == entry["render_key"]
-                and isinstance(record.get("render_epoch"), int)
+                and type(record.get("render_epoch")) is int and record["render_epoch"] >= 1  # not a JSON bool
                 and _record(entry, route)["render_epoch"] > record["render_epoch"])
 
 
@@ -1338,39 +1338,57 @@ def _frozen_at(frozen) -> dict:
 
 def _published_mismatch(frozen, cards, folders, new, record_at, hub_key) -> list:
     """Every existing class folder of every published version (held, unlisted and older versions too) whose
-    render.json is missing or shows a render key other than the published digest's, unless this export rewrites
-    it. The expected key is the card's when it shows the published digest, else ``hub_key(id, version)`` (None
-    when it cannot be worked out, which is reported too)."""
-    expected = {(card["id"], card["version"]): card["render_key"] for card in cards
-                if card["digest"] and frozen.get((card["id"], card["version"])) == card["digest"]}
+    render.json is missing, not an object, or shows a render key other than the published recipe's, unless this
+    export rewrites it. A leaf card showing the published digest needs no recipe (its key is that digest); any
+    other version's key comes from ``hub_key(id, version)``, the published recipe with its pinned part digests
+    (None when it cannot be worked out, which is reported too)."""
+    leaves = {(card["id"], card["version"]) for card in cards
+              if card["digest"] and card["render_key"] == card["digest"] == frozen.get((card["id"], card["version"]))}
     found = []
     for (pid, version) in sorted(frozen):
         base = posixpath.normpath(f"{MEDIA}/{pid}/{version}")
         for folder in sorted(f for f in folders if posixpath.dirname(f) == base and f"{f}/{RECORD}" not in new):
-            want = expected.get((pid, version)) or hub_key(pid, version)
-            shows = (record_at(folder) or {}).get("render_key")
+            want = frozen[(pid, version)] if (pid, version) in leaves else hub_key(pid, version)
+            record = record_at(folder)
+            shows = record.get("render_key") if isinstance(record, dict) else None
             if want is None or shows != want:
                 found.append({"folder": folder, "shows": shows, "published": want})
     return found
 
 
-def _hub_render_key(api, pid, version, frozen, cache):
-    """A published version's render key from its Hub sidecar and its parts' (None when one cannot be read)."""
-    if (pid, version) not in cache:
-        cache[(pid, version)] = None  # also stops a cycle
+def _hub_render_key(api, pid, version, digest, cache):
+    """The render key of the published recipe ``pid@version`` with this digest: its Hub sidecar's digest combined
+    with the render keys of the exact part digests the sidecar pins, not whatever is staged under those ids
+    (None when a sidecar cannot be read, differs from the digest, or pins a part without a digest)."""
+    from unienv_sim_assets.ref import parse_ref
+
+    key = (pid, version, digest)
+    if key not in cache:
+        cache[key] = None  # also stops a cycle
         for repo in REPOS.values():
             try:
                 path = api.hf_hub_download(repo, f"packages/{pid}/{version}/sidecar.json", repo_type="dataset")
                 sidecar = json.loads(Path(path).read_text(encoding="utf-8"))
             except Exception:  # noqa: BLE001, S112 - not in this repo, or unreadable: try the next, else None
                 continue
-            if sidecar.get("digest") == f"sha256:{frozen.get((pid, version))}":
-                refs = (sidecar.get("parts") or {}).values()
-                parts = [_hub_render_key(api, *_key(ref), frozen, cache) for ref in refs]
-                if all(parts):
-                    cache[(pid, version)] = combine(frozen[(pid, version)], parts)
+            if not isinstance(sidecar, dict) or sidecar.get("digest") != f"sha256:{digest}":
+                break
+            parts = sidecar.get("parts") or {}
+            if not isinstance(parts, dict):
+                break
+            keys = []
+            for ref in parts.values():
+                try:
+                    part = parse_ref(ref)
+                except ValueError:
+                    part = None
+                pinned = (part.digest or "").removeprefix("sha256:") if part else ""
+                keys.append(_hub_render_key(api, part.id, (part.spec or "").removeprefix("="), pinned, cache)
+                            if pinned else None)
+            if all(keys):
+                cache[key] = combine(digest, keys)
             break
-    return cache[(pid, version)]
+    return cache[key]
 
 
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
@@ -1430,6 +1448,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                                            .read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 records[path] = None
+            if not isinstance(records[path], dict):  # an array or scalar shows no render key
+                records[path] = None
         return records.get(path)
 
     routes = {class_key(renderer): route for route, renderer in VIEWER.items()}
@@ -1472,7 +1492,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     hub_keys = {}
     mismatched = _published_mismatch(
         frozen, cards, folders, new, record_at,
-        lambda pid, version: _hub_render_key(api, pid, version, frozen, hub_keys))
+        lambda pid, version: _hub_render_key(api, pid, version, frozen[(pid, version)], hub_keys))
     if mismatched:
         _say("published versions with render folders of another digest (each needs an approved CORRECTIONS entry):\n  "
              + "\n  ".join(f"{m['folder']}: {m['shows']}" for m in mismatched))
