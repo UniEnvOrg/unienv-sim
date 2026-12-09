@@ -381,3 +381,81 @@ def test_an_interrupted_commit_never_pairs_new_media_with_a_stale_record(tmp_pat
     with pytest.raises(KeyboardInterrupt):
         rap._commit(media, record, final)
     assert final.read_text() == "media new" and not rap._committed(final)  # a retry renders it again
+
+
+def test_keyframe_poses_use_the_effective_recipe_and_keep_the_default_first():
+    from unienv_sim.assets.composition import Composition, Mount, _merge_keyframes
+    from unienv_sim.assets.ir import AssetIR, Joint, Link
+
+    def part(name, keyframes):
+        return AssetIR(name, "base", (Link("base"), Link("tip")), (Joint("j", "revolute", "base", "tip"),),
+                       keyframes=keyframes, default_keyframe="home")
+
+    arm, hand = part("arm", {"home": {"j": 1.}}), part("hand", {"home": {"j": 2.}, "source only": {"j": 3.}})
+    recipe = Composition("arm", {}, (Mount("hand", "arm", "flange", keyframes={"home": {"j": 4.}}),),
+                         keyframes={"reset / DROID": {"j": 5.}}, default_keyframe="reset / DROID")
+    merged = _merge_keyframes(recipe, {"arm": arm, "hand": hand}, {"arm": "", "hand": "g_"})
+    ir = AssetIR("robot", "base", (*arm.links, Link("finger")),
+                 (*arm.joints, Joint("g_j", "revolute", "tip", "finger")),
+                 keyframes=merged, default_keyframe=recipe.default_keyframe)
+    assert [(name, q.tolist()) for name, q in rap._keyframe_poses(ir)] == [
+        ("reset / DROID", [5., 4.]), ("home", [1., 4.])]
+    assert rap._keyframe_token("home") == "home"
+    assert "/" not in rap._keyframe_token("reset / DROID")
+
+
+def test_keyframe_export_adds_a_class_and_keeps_the_remote_poses_without_the_store(tmp_path, monkeypatch):
+    import huggingface_hub
+    from types import SimpleNamespace
+
+    pid, version = "robots/parts/arms/arm", "0.1.0"
+    meta = {"id": pid, "version": version, "kind": "arm"}
+    package = rap.Package(f"local://{pid}@{version}", tmp_path, meta)
+    store, docs = tmp_path / "store", tmp_path / "docs"
+    docs.mkdir()
+    remote, remote_files = {}, {}
+    folder = rap.render_dir(store / DIGEST, rap.KEYFRAME, "arm")
+    for name in ("home", "reset / DROID"):
+        still = rap._keyframe_still(folder, name)
+        still.parent.mkdir(parents=True)
+        still.write_bytes(b"still")
+        still.with_suffix(".json").write_text(json.dumps({"content_hash": DIGEST, "keyframe": name,
+                                                         "order": ["reset / DROID", "home"]}))
+
+    def card_of(p, sidecar, packages, store, files, stages):
+        media = {}
+        if store is not None:
+            rap._keyframe_media([(store / DIGEST, rap._committed)], pid, meta, DIGEST, media, files)
+        return {**meta, "render_key": DIGEST, "digest": DIGEST, "media": media, "snippet": {}}
+
+    class Api:
+        def create_commit(self, repo, operations, **kwargs):
+            for op in operations:
+                data = op.path_or_fileobj
+                remote_files[op.path_in_repo] = data
+                remote[op.path_in_repo] = (None, rap._blob_sha(data))
+            return SimpleNamespace(oid="preview")
+
+        def hf_hub_download(self, repo, path, **kwargs):
+            cached = tmp_path / "remote" / path
+            cached.parent.mkdir(parents=True, exist_ok=True)
+            cached.write_bytes(remote_files[path])
+            return cached
+
+    monkeypatch.setattr(huggingface_hub, "HfApi", Api)
+    monkeypatch.setattr(rap, "_published", lambda roots: {})
+    monkeypatch.setattr(rap, "discover", lambda: [package])
+    monkeypatch.setattr(rap, "_card", card_of)
+    monkeypatch.setattr(rap, "_hub_published", lambda api: {(pid, version): DIGEST})
+    monkeypatch.setattr(rap, "_remote", lambda api, repo: ("preview", remote))
+    monkeypatch.setattr(rap, "_readme", lambda *a: "readme")
+    first = rap.export_docs(store, docs=docs)
+    assert [p.rsplit("/", 2)[-2] for p in first["upload"] if p.endswith("still.webp")] == [
+        "keyframe-home", "keyframe-" + rap._keyframe_token("reset / DROID")]
+    snapshot = (docs / rap.SNAPSHOT).read_bytes()
+    card = json.loads(snapshot)["packages"][0]
+    assert card["keyframes"] == ["reset / DROID", "home"]
+    assert all(e["motion"] is None for e in card["media"].values())
+    again = rap.export_docs(None, docs=docs)
+    assert len(again["kept"]) == 2 and not again["upload"]
+    assert (docs / rap.SNAPSHOT).read_bytes() == snapshot

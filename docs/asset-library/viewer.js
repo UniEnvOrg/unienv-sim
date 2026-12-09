@@ -40,8 +40,11 @@
       tab.addEventListener("click", () => select(media, tab));
       tab.addEventListener("keydown", (event) => {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-        if (!step) return;
-        const next = tabs[(i + step + tabs.length) % tabs.length];
+        const index = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+          : step ? (i + step + tabs.length) % tabs.length : null;
+        if (index === null) return;
+        event.preventDefault();
+        const next = tabs[index];
         next.focus();
         select(media, next);
       });

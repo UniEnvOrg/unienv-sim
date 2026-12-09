@@ -263,8 +263,26 @@ def _media(card, classes, slug):
                     f'<code>{escape(klass["renderer"])}</code></div>')
         frames.append(f'<div class="av-frame" role="tabpanel" id="{slug}-p{i}" aria-labelledby="{slug}-{i}"'
                       f'{"" if i == 0 else " hidden"}>{body}</div>')
+    poses = []
+    by_pose = {entry["keyframe"]: entry for entry in card["media"].values() if "keyframe" in entry}
+    for name in card.get("keyframes") or []:
+        entry = by_pose.get(name) or {}
+        if (still := _media_ref(entry.get("still"))) is None:
+            continue
+        i = len(frames)
+        note = entry.get("note") or ""
+        poses.append(f'<button type="button" role="tab" id="{slug}-{i}" aria-controls="{slug}-p{i}" aria-selected="false" '
+                     f'tabindex="-1" title="{escape(f"Keyframe {name} · MuJoCo Filament" + (f" · {note}" if note else ""))}">'
+                     f'{escape(name)}</button>')
+        frames.append(f'<div class="av-frame" role="tabpanel" id="{slug}-p{i}" aria-labelledby="{slug}-{i}" hidden>'
+                      f'<img src="{escape(still)}" loading="lazy" decoding="async" width="{RESOLUTION[0]}" '
+                      f'height="{RESOLUTION[1]}" alt="{escape(card["title"])} in its {escape(name)} keyframe pose"></div>')
+    pose_row = (f'<div class="av-poses" role="presentation"><span class="av-label" aria-hidden="true">Pose</span>'
+                f'{"".join(poses)}</div>' if poses else "")
+    label = "Rendering class or keyframe pose" if poses else "Rendering class"
     html = (f'<div class="av-media" data-av-media><div class="av-stage">{"".join(frames)}</div>'
-            f'<div class="av-tabs" role="tablist" aria-label="Rendering class">{"".join(tabs)}</div></div>')
+            f'<div role="tablist" aria-label="{label}"><div class="av-tabs" role="presentation">{"".join(tabs)}</div>'
+            f'{pose_row}</div></div>')
     return html, missing
 
 
