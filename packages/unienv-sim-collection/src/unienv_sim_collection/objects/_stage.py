@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -15,14 +16,18 @@ import shutil
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
+from unienv_sim.assets._resources import resource_files
 from unienv_sim_assets.licenses import package_tier
 
-from .._stage_materials import attribution as material_attribution, finish, mjcf_materials
+from .._stage_materials import attribution as material_attribution, finish, mjcf_materials, pinned_files
 from .catalog import GRASPABLE
+
+_GSO_REPO = "https://github.com/kevinzakka/mujoco_scanned_objects"
+_GSO_REV = "6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c"
 
 _DATASETS = {
     "ycb": ("textured.obj", {"**": "MIT"}),
-    "gso": ("model.obj", {"*.xml": "MIT", "LICENSE": "MIT", "**": "CC-BY-4.0"}),
+    "gso": ("model.obj", {"*.xml": "MIT", "LICENSE": "MIT", "material_0.mtl": "Apache-2.0", "**": "CC-BY-4.0"}),
     "abo": ("model.obj", {"**": "CC-BY-NC-4.0"}),
 }
 
@@ -72,11 +77,17 @@ def _scan_material(payload, model, collection, tags):
         doc = ElementTree.parse(path)
         mjcf_materials(doc, payload, {"material_0": row})
         doc.write(path, encoding="utf-8")
+        # The pinned GSO OBJ names material_0.mtl even when upstream does not
+        # ship it. Bind the same authored PNG for consumers of the raw OBJ.
+        mtl = payload / "material_0.mtl"
+        if not mtl.exists():
+            mtl.write_text(f"newmtl material_0\nKd 1 1 1\nmap_Kd texture.png\n"
+                           f"Pm {row['metallic']}\nPr {row['roughness']}\n", encoding="utf-8")
         materials = {"material_0": row}
-        color_source = "Retained texture.png from the legacy GSO scan (CC-BY-4.0)."
+        color_source = "Retained Google Scanned Objects texture.png (Google LLC, CC-BY-4.0)."
     else:
         obj = payload / model
-        # Rebind the OBJ to our separate MTL. Only the mtllib line changes;
+        # Rebind the OBJ to our separate MTL. Only material directives change;
         # vertex positions, normals, face groups and UVs stay byte-for-byte.
         lines = obj.read_bytes().splitlines(keepends=True)
         refs = [(i, line.strip().split(maxsplit=1)[1].decode("utf-8")) for i, line in enumerate(lines)
@@ -96,16 +107,29 @@ def _scan_material(payload, model, collection, tags):
             key, *args = tokens
             if key.lower() in {"pm", "pr", "map_pm", "map_pr"}:
                 raise ValueError(f"Unexpected authored PBR in ABO input {original}; retain it explicitly")
-            mtl.append(line)
             if key.lower() == "newmtl":
-                materials[" ".join(args)] = row
-                mtl.extend((f"Pm {row['metallic']}", f"Pr {row['roughness']}"))
+                # Trimesh retains quotes in OBJ names while core's MTL reader
+                # strips them. Use the same simple, unquoted name on both sides.
+                original_name = " ".join(args)
+                name = f"scan_{len(materials)}"
+                materials[original_name] = name
+                line = f"newmtl {name}"
+                mtl.extend((line, f"Pm {row['metallic']}", f"Pr {row['roughness']}"))
+            else:
+                mtl.append(line)
         if not materials:
             raise ValueError(f"No material definitions in ABO input {original}")
         layer = source.with_name("pbr-materials.mtl")
         layer.write_text("\n".join(mtl) + "\n", encoding="utf-8")
         lines[idx] = f"mtllib {layer.relative_to(payload).as_posix()}\n".encode("utf-8")
+        for i, line in enumerate(lines):
+            if line.lstrip().startswith((b"usemtl ", b"usemtl\t")):
+                name = " ".join(shlex.split(line.decode("utf-8"), comments=True)[1:])
+                if name not in materials:
+                    raise ValueError(f"Unbound ABO material: {name}")
+                lines[i] = f"usemtl {materials[name]}\n".encode("utf-8")
         obj.write_bytes(b"".join(lines))
+        materials = dict.fromkeys(materials.values(), row)
         color_source = f"Retained base colour, map_Kd and UVs from the legacy ABO scan ({original}, CC-BY-NC-4.0)."
     return material_attribution(materials, color_source)
 
@@ -159,6 +183,18 @@ def stage_catalogue(legacy: Path, destination: Path, collection: str, ids: list[
                       "tier": package_tier(licenses.values()), "licenses": licenses}
             if collection != "ycb":
                 record["attribution"] = _scan_material(payload, model, collection, metadata["tags"])
+            if collection == "abo":
+                record["attribution"].update(source="https://amazon-berkeley-objects.s3.amazonaws.com/index.html",
+                                             source_id=raw, source_sha256=sha256((incoming / model).read_bytes()).hexdigest(),
+                                             modified=[model, "pbr-materials.mtl"])
+            if collection == "gso":
+                files = {name: sha256((incoming / name).read_bytes()).hexdigest()
+                         for path in resource_files(payload / model)
+                         if (name := path.relative_to(payload).as_posix()).endswith((".obj", ".png"))}
+                record["external"] = [pinned_files("gso-scan", _GSO_REPO, _GSO_REV, f"models/{raw}", files)]
+                record["attribution"].update(source=f"{_GSO_REPO}/tree/{_GSO_REV}/models/{raw}",
+                                             source_sha256=sha256((incoming / model).read_bytes()).hexdigest(),
+                                             modified=[model, "pbr-materials.xml"])
             (payload / "package.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
             (payload / "manifest.json").write_text(json.dumps({"sources": {"*": model}}, indent=2) + "\n", encoding="utf-8")
             payload.rename(target)
