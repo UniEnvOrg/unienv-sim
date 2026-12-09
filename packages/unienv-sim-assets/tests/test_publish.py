@@ -256,6 +256,59 @@ def test_g7_physx_observation_gap(project, extra, ok):
             p.publish(dry_run=True)
 
 
+@pytest.mark.parametrize("scenario,ok", [("matched", True), ("no_control", False),
+                                         ("wrong_subject", False), ("hold_failed", False), ("other_failure", False),
+                                         ("false_control", False), ("no_travel", False), ("bad_gap", False),
+                                         ("false_travel", False), ("no_real_pass", False)])
+def test_g7_requires_measured_sustained_travel_for_unverified_loop_transient(project, scenario, ok):
+    from unienv_sim.assets._closed_chain_probe import HOLD_SECONDS, TRANSIENT_CAUSE
+
+    project.author(xml="""<mujoco model="loop"><worldbody><body name="base">
+      <body name="left"><joint name="q1" type="slide"/><geom size=".01"/></body>
+      <body name="right"><joint name="q2" type="slide"/><geom size=".01"/></body>
+      </body></worldbody><equality><connect body1="left" body2="right" anchor="0 0 0"/>
+      </equality><actuator><motor name="drive" joint="q1"/></actuator></mujoco>""")
+    checks = {"native_build": {"passed": 1}, "closed_chain_sustained": {"passed": 1},
+              "actuator_response": {"unavailable": 1}}
+    item = dict(check="actuator_response", subject="drive", status="unavailable", cause=TRANSIENT_CAUSE,
+                expected=[.1, .1], actual=[.1, .02])
+    actual = project.rows[0]
+    actual.update(status="incomplete", items=[item], checks=checks)
+    evidence = actual["evidence"]
+    subject = "other" if scenario == "wrong_subject" else "drive"
+    evidence["closed_chain_sustained"] = {subject: dict(horizon_s=HOLD_SECONDS, status="passed",
+        expected_travel=[.03, .03], native_travel=[.03, .03], max_point_gap_m=1e-6, max_affine_gap=0.)}
+    if scenario != "no_control":
+        evidence[TRANSIENT_CAUSE] = {"actuator_response": {"drive": dict(matched_control="rk4",
+            expected=item["expected"], observed=item["actual"], controls={"loaded": item["actual"], "rk4": item["expected"]})}}
+    if scenario == "hold_failed":
+        checks["closed_chain_sustained"] = {"failed": 1}
+    if scenario == "false_control":
+        evidence[TRANSIENT_CAUSE]["actuator_response"]["drive"]["controls"] = {"loaded": [99., 99.], "rk4": [99., 99.]}
+    if scenario == "no_travel":
+        evidence["closed_chain_sustained"][subject] = dict(horizon_s=HOLD_SECONDS, status="passed")
+    if scenario == "bad_gap":
+        evidence["closed_chain_sustained"][subject]["max_point_gap_m"] = .0002
+    if scenario == "false_travel":
+        evidence["closed_chain_sustained"][subject]["native_travel"] = [99., 99.]
+    if scenario == "no_real_pass":
+        from copy import deepcopy
+
+        for other in project.rows[1:]:
+            other.update(status="incomplete", items=deepcopy(actual["items"]), checks=deepcopy(checks))
+            other["evidence"].update({k: deepcopy(v) for k, v in evidence.items() if k != "asset_selection"})
+    if scenario == "other_failure":
+        actual["items"].append(dict(check="inertia.mass", status="failed", cause="unexplained"))
+    project.stage()
+    report, = project.verify()
+    row = report["parity"][actual["backend"]]
+    assert report["ok"] is ok and row["admissible"] is (ok or scenario == "no_real_pass")
+    assert row["status"] == "incomplete"
+    if scenario == "no_real_pass":
+        assert all(r["admissible"] for r in report["parity"].values())
+        assert "No backend passed loaded parity" in report["gates"]["G7"]["detail"]
+
+
 @pytest.mark.parametrize("scenario,ok", [("nowhere", False), ("unexplained", False), ("triaged", True),
                                          ("nonrigid", True), ("give_up", True), ("give_up_without_attempts", False),
                                          ("variant_without_provenance", False), ("timeout", False)])

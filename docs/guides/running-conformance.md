@@ -59,11 +59,34 @@ Do not change an asset's seed or ignore a contact pair to turn it into a pass.
 
 ### Loaded parity for closed chains
 
-The standard small-signal actuator oracle requires a scalar joint tree. For an
-asset with loop closures it reports `incomplete` with cause `coverage`; that
-is not evidence that its actuators passed or failed. Record any separate
-loaded travel, symmetry and loop-anchor tests alongside that result, without
-replacing the standard probe row.
+For scalar joints and point closures, the small-signal actuator oracle finds
+an interior pose with coincident anchors using canonical forward kinematics.
+It projects inertia, damping and the drive perturbation onto the tangent of
+the point closures and affine joint equalities. The report records the anchor
+residual, Jacobian rank and remaining degrees of freedom. The fitted pose must
+still clear the same canonical and available native contact checks described
+above. The response must agree across all joint velocities, including passive
+followers. Where a spring is authored, a separate zero-command baseline checks
+its projected preload; a subresolution baseline is a coverage gap.
+
+The same pose and each drive that actuates the loop are used for a second,
+100 ms constant-command check. It compares all joint travel against the local
+constrained model and checks terminal point-anchor and affine equality
+residuals. The zero-command spring hold is measured separately. The tolerances
+and horizon are identical for every backend. It reuses the standard G7 position
+tolerance (10 μm) at the point anchors and the joint limit tolerance (10⁻⁵ m or
+rad) for affine errors. The absolute travel tolerance is the G7 response
+velocity resolution times 100 ms, with the same relative response tolerance.
+Contact and stops are outside the local model's coverage. The tool records non-default MJCF equality `solref`
+and `solimp` as a portable import loss; verbatim MJCF still uses those values.
+
+The one-step check models ideal constraints, not finite compliance. A mismatch
+remains a failure unless a matched native control reproduces it and isolates
+an integration or equality realization difference. Such a transient remains
+`incomplete` (`unverified_closed_chain_transient`); G7 can admit the row only
+with passing sustained evidence and no other blocking results. Weld closures,
+non-scalar joints, and point loops without a feasible pose or usable tangent
+are still coverage gaps.
 
 ## Refreshing the reports on this site
 

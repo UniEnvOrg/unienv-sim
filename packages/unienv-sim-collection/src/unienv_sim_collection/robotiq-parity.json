@@ -11,6 +11,9 @@
           "actuator_response": {
             "unavailable": 1
           },
+          "closed_chain_sustained": {
+            "passed": 2
+          },
           "collision_filter": {
             "passed": 66
           },
@@ -49,6 +52,9 @@
           },
           "native_build": {
             "passed": 1
+          },
+          "passive_spring_preload": {
+            "unavailable": 1
           }
         },
         "configuration_sampling": {
@@ -57,26 +63,332 @@
         },
         "items": [
           {
-            "check": "actuator_response",
+            "check": "passive_spring_preload",
             "subject": "asset",
             "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "cause": "unverified_closed_chain_transient",
+            "category": "approximated",
+            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases; unverified closed-chain transient (matched native rk4_near_hard control)",
+            "expected": [
+              0.009756684276820552,
+              0.008621761594066572,
+              0.03154159543854022,
+              -0.07731569139980514,
+              0.009756684276820552,
+              0.02529318708424275,
+              0.03435742328739678,
+              -0.07145319025205472
+            ],
+            "actual": [
+              0.01334137562662363,
+              0.008447197265923023,
+              0.048217665404081345,
+              -0.07148972153663635,
+              0.013302698731422424,
+              0.02065541036427021,
+              0.049783241003751755,
+              -0.06693852692842484
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fingers_actuator",
+            "status": "unavailable",
+            "cause": "unverified_closed_chain_transient",
+            "category": "approximated",
+            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order; unverified closed-chain transient (matched native rk4 control)",
+            "expected": [
+              0.03144155534550587,
+              -0.016844422946829085,
+              0.01813419929563742,
+              0.003450647798170739,
+              0.03144155534550587,
+              -0.015904788899346115,
+              0.019542046475086686,
+              0.0016141072091939018
+            ],
+            "actual": [
+              0.043238699436187744,
+              -0.04478910565376282,
+              0.050468478351831436,
+              0.00984121859073639,
+              0.043210431933403015,
+              -0.04290548712015152,
+              0.053828511387109756,
+              0.0045866332948207855
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
           }
-        ]
+        ],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0009487288899953459,
+              0.034178266084586774,
+              0.06545387462513594,
+              -0.19622755788080207,
+              0.0009487288899953459,
+              0.07510301596046301,
+              0.07133354057877375,
+              -0.17986349702703192
+            ],
+            "native_travel": [
+              0.0009738756776161428,
+              0.043064709595791395,
+              0.06954024811000759,
+              -0.19816915148400283,
+              0.0009732796311683889,
+              0.0783966777722781,
+              0.07072018839711475,
+              -0.1800327396178255
+            ],
+            "max_point_gap_m": 5.395316327733112e-06,
+            "max_affine_gap": 5.960464477539062e-07,
+            "native_endpoints": [
+              [
+                0.32481998205184937,
+                -0.37959831953048706,
+                -0.04078777879476547,
+                0.6469173431396484,
+                0.3248193860054016,
+                -0.11798540502786636,
+                0.2316875457763672,
+                -0.05905130505561827
+              ]
+            ]
+          },
+          "fingers_actuator": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0031138576859776118,
+              -0.0016839937059002288,
+              0.0017664114580961399,
+              0.0004310747181581476,
+              0.0031138576859776118,
+              -0.0016163154983291073,
+              0.0018968459824497547,
+              0.0002578364297488589
+            ],
+            "native_travel": [
+              0.0031416714191436768,
+              -0.0017129182815551758,
+              0.0017830394208431244,
+              0.00043326616287231445,
+              0.0031417012214660645,
+              -0.0016056224703788757,
+              0.0019468516111373901,
+              0.0002531483769416809
+            ],
+            "max_point_gap_m": 5.395316327733112e-06,
+            "max_affine_gap": 5.960464477539062e-07,
+            "native_endpoints": [
+              [
+                0.32481998205184937,
+                -0.37959831953048706,
+                -0.04078777879476547,
+                0.6469173431396484,
+                0.3248193860054016,
+                -0.11798540502786636,
+                0.2316875457763672,
+                -0.05905130505561827
+              ],
+              [
+                0.32796165347099304,
+                -0.38131123781204224,
+                -0.03900473937392235,
+                0.6473506093025208,
+                0.3279610872268677,
+                -0.11959102749824524,
+                0.23363439738750458,
+                -0.05879815667867659
+              ]
+            ]
+          }
+        },
+        "unverified_closed_chain_transient": {
+          "passive_spring_preload": {
+            "asset": {
+              "matched_control": "rk4_near_hard",
+              "expected": [
+                0.009756684276820552,
+                0.008621761594066572,
+                0.03154159543854022,
+                -0.07731569139980514,
+                0.009756684276820552,
+                0.02529318708424275,
+                0.03435742328739678,
+                -0.07145319025205472
+              ],
+              "observed": [
+                0.01334137562662363,
+                0.008447197265923023,
+                0.048217665404081345,
+                -0.07148972153663635,
+                0.013302698731422424,
+                0.02065541036427021,
+                0.049783241003751755,
+                -0.06693852692842484
+              ],
+              "controls": {
+                "loaded": [
+                  0.013341375956289075,
+                  0.008447197218389947,
+                  0.048217663864778604,
+                  -0.07148971891139616,
+                  0.013302698989399616,
+                  0.020655409860747383,
+                  0.04978324039433472,
+                  -0.06693852440341827
+                ],
+                "rk4": [
+                  0.010849394476603113,
+                  0.014002569159297451,
+                  0.03684318028449741,
+                  -0.07450953764105933,
+                  0.010810460725484769,
+                  0.027323460409708986,
+                  0.03836675390604699,
+                  -0.06892244168659266
+                ],
+                "rk4_near_hard": [
+                  0.010877437035679262,
+                  0.008038107932605424,
+                  0.03220127061113242,
+                  -0.07719736120378844,
+                  0.01087737326854323,
+                  0.024737446362188137,
+                  0.03506556887295167,
+                  -0.07140281044427607
+                ]
+              }
+            }
+          },
+          "actuator_response": {
+            "fingers_actuator": {
+              "matched_control": "rk4",
+              "expected": [
+                0.03144155534550587,
+                -0.016844422946829085,
+                0.01813419929563742,
+                0.003450647798170739,
+                0.03144155534550587,
+                -0.015904788899346115,
+                0.019542046475086686,
+                0.0016141072091939018
+              ],
+              "observed": [
+                0.043238699436187744,
+                -0.04478910565376282,
+                0.050468478351831436,
+                0.00984121859073639,
+                0.043210431933403015,
+                -0.04290548712015152,
+                0.053828511387109756,
+                0.0045866332948207855
+              ],
+              "controls": {
+                "loaded": [
+                  0.043238697367323733,
+                  -0.044789105477975565,
+                  0.05046847957333983,
+                  0.00984121755277214,
+                  0.04321043351612587,
+                  -0.042905484821900666,
+                  0.05382851225084893,
+                  0.004586630207007253
+                ],
+                "rk4": [
+                  0.03499217355233916,
+                  -0.01846283911448051,
+                  0.020176047798777248,
+                  0.0038810851733134394,
+                  0.034988895055365773,
+                  -0.01754111551231094,
+                  0.02163931339351561,
+                  0.001814497028669329
+                ],
+                "rk4_near_hard": [
+                  0.03505011856866405,
+                  -0.018777773696648438,
+                  0.02021754082750315,
+                  0.003839692369154324,
+                  0.03505011234866651,
+                  -0.01772965071203561,
+                  0.02178633148219076,
+                  0.0017964022843039718
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "mjwarp": {
-      "status": "incomplete",
+      "status": "failed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "failed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "failed": 1
+          },
+          "closed_chain_sustained": {
+            "passed": 2
           },
           "collision_filter": {
             "passed": 66
@@ -116,6 +428,9 @@
           },
           "native_build": {
             "passed": 1
+          },
+          "passive_spring_preload": {
+            "failed": 1
           }
         },
         "configuration_sampling": {
@@ -124,26 +439,216 @@
         },
         "items": [
           {
-            "check": "actuator_response",
+            "check": "passive_spring_preload",
             "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+            "expected": [
+              0.009756684276820552,
+              0.008621761594066572,
+              0.03154159543854022,
+              -0.07731569139980514,
+              0.009756684276820552,
+              0.02529318708424275,
+              0.03435742328739678,
+              -0.07145319025205472
+            ],
+            "actual": [
+              0.013341628946363926,
+              0.008437061682343483,
+              0.048209309577941895,
+              -0.07149441540241241,
+              0.013302953913807869,
+              0.020668478682637215,
+              0.04979082942008972,
+              -0.06692982465028763
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fingers_actuator",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "expected": [
+              0.03144155534550587,
+              -0.016844422946829085,
+              0.01813419929563742,
+              0.003450647798170739,
+              0.03144155534550587,
+              -0.015904788899346115,
+              0.019542046475086686,
+              0.0016141072091939018
+            ],
+            "actual": [
+              0.043238721787929535,
+              -0.044789113104343414,
+              0.05046851187944412,
+              0.00984126329421997,
+              0.04321044683456421,
+              -0.04290551319718361,
+              0.05382854491472244,
+              0.004586596041917801
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
           }
-        ]
+        ],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0009487288899953459,
+              0.034178266084586774,
+              0.06545387462513594,
+              -0.19622755788080207,
+              0.0009487288899953459,
+              0.07510301596046301,
+              0.07133354057877375,
+              -0.17986349702703192
+            ],
+            "native_travel": [
+              0.0009738458752937551,
+              0.04306464999114662,
+              0.06954013635129863,
+              -0.1981692110886476,
+              0.0009732796311683889,
+              0.07839658091473034,
+              0.07072003938550281,
+              -0.18003279922247029
+            ],
+            "max_point_gap_m": 5.390244401188615e-06,
+            "max_affine_gap": 5.662441253662109e-07,
+            "native_endpoints": [
+              [
+                0.324819952249527,
+                -0.37959837913513184,
+                -0.040787890553474426,
+                0.6469172835350037,
+                0.3248193860054016,
+                -0.11798550188541412,
+                0.23168739676475525,
+                -0.05905136466026305
+              ]
+            ]
+          },
+          "fingers_actuator": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0031138576859776118,
+              -0.0016839937059002288,
+              0.0017664114580961399,
+              0.0004310747181581476,
+              0.0031138576859776118,
+              -0.0016163154983291073,
+              0.0018968459824497547,
+              0.0002578364297488589
+            ],
+            "native_travel": [
+              0.0031417012214660645,
+              -0.0017130672931671143,
+              0.0017829909920692444,
+              0.00043320655822753906,
+              0.003141731023788452,
+              -0.0016055181622505188,
+              0.0019469857215881348,
+              0.00025312602519989014
+            ],
+            "max_point_gap_m": 5.390244401188615e-06,
+            "max_affine_gap": 5.662441253662109e-07,
+            "native_endpoints": [
+              [
+                0.324819952249527,
+                -0.37959837913513184,
+                -0.040787890553474426,
+                0.6469172835350037,
+                0.3248193860054016,
+                -0.11798550188541412,
+                0.23168739676475525,
+                -0.05905136466026305
+              ],
+              [
+                0.32796165347099304,
+                -0.38131144642829895,
+                -0.03900489956140518,
+                0.6473504900932312,
+                0.32796111702919006,
+                -0.11959102004766464,
+                0.23363438248634338,
+                -0.05879823863506316
+              ]
+            ]
+          }
+        }
       }
     },
     "mjx": {
-      "status": "incomplete",
+      "status": "failed",
       "variant": "mjx",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "failed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "failed": 1
+          },
+          "closed_chain_sustained": {
+            "passed": 2
           },
           "collision_filter": {
             "passed": 66
@@ -183,6 +688,9 @@
           },
           "native_build": {
             "passed": 1
+          },
+          "passive_spring_preload": {
+            "failed": 1
           }
         },
         "configuration_sampling": {
@@ -203,31 +711,221 @@
         },
         "items": [
           {
-            "check": "actuator_response",
+            "check": "passive_spring_preload",
             "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+            "expected": [
+              0.009756684276820552,
+              0.008621761594066572,
+              0.03154159543854022,
+              -0.07731569139980514,
+              0.009756684276820552,
+              0.02529318708424275,
+              0.03435742328739678,
+              -0.07145319025205472
+            ],
+            "actual": [
+              0.008990202099084854,
+              0.008536187931895256,
+              0.048229657113552094,
+              -0.07148157060146332,
+              0.00891086459159851,
+              0.020712949335575104,
+              0.04978349059820175,
+              -0.06693849712610245
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fingers_actuator",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "expected": [
+              0.03144155534550587,
+              -0.016844422946829085,
+              0.01813419929563742,
+              0.003450647798170739,
+              0.03144155534550587,
+              -0.015904788899346115,
+              0.019542046475086686,
+              0.0016141072091939018
+            ],
+            "actual": [
+              0.029073398560285568,
+              -0.04457136243581772,
+              0.050468556582927704,
+              0.00984124094247818,
+              0.029006093740463257,
+              -0.042718879878520966,
+              0.053828492760658264,
+              0.004586588591337204
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
           }
         ],
         "hull_fit": {
           "six_meshes": true,
           "worst_directed_distance_mm": 0.69895,
           "worst_volume_loss_pct": 2.4013
+        },
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0009487288899953459,
+              0.034178266084586774,
+              0.06545387462513594,
+              -0.19622755788080207,
+              0.0009487288899953459,
+              0.07510301596046301,
+              0.07133354057877375,
+              -0.17986349702703192
+            ],
+            "native_travel": [
+              0.0009735478520698782,
+              0.04295023887550026,
+              0.06950767789692813,
+              -0.19820610636376357,
+              0.0009729518056221242,
+              0.07836030403780392,
+              0.07074350871438312,
+              -0.1800410321140299
+            ],
+            "max_point_gap_m": 5.192437773465411e-06,
+            "max_affine_gap": 5.960464477539062e-07,
+            "native_endpoints": [
+              [
+                0.3248196542263031,
+                -0.3797127902507782,
+                -0.040820349007844925,
+                0.6468803882598877,
+                0.32481905817985535,
+                -0.11802177876234055,
+                0.23171086609363556,
+                -0.05905959755182265
+              ]
+            ]
+          },
+          "fingers_actuator": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0031138576859776118,
+              -0.0016839937059002288,
+              0.0017664114580961399,
+              0.0004310747181581476,
+              0.0031138576859776118,
+              -0.0016163154983291073,
+              0.0018968459824497547,
+              0.0002578364297488589
+            ],
+            "native_travel": [
+              0.0031412243843078613,
+              -0.001709073781967163,
+              0.0017804056406021118,
+              0.0004302859306335449,
+              0.003141254186630249,
+              -0.0016015022993087769,
+              0.0019439905881881714,
+              0.00024985894560813904
+            ],
+            "max_point_gap_m": 5.192437773465411e-06,
+            "max_affine_gap": 5.960464477539062e-07,
+            "native_endpoints": [
+              [
+                0.3248196542263031,
+                -0.3797127902507782,
+                -0.040820349007844925,
+                0.6468803882598877,
+                0.32481905817985535,
+                -0.11802177876234055,
+                0.23171086609363556,
+                -0.05905959755182265
+              ],
+              [
+                0.32796087861061096,
+                -0.38142186403274536,
+                -0.03903994336724281,
+                0.6473106741905212,
+                0.3279603123664856,
+                -0.11962328106164932,
+                0.23365485668182373,
+                -0.05880973860621451
+              ]
+            ]
+          }
         }
       }
     },
     "genesis": {
-      "status": "incomplete",
+      "status": "failed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "failed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 1
+          },
+          "closed_chain_sustained": {
+            "failed": 2
           },
           "collision_filter": {
             "passed": 66
@@ -267,6 +965,9 @@
           },
           "native_build": {
             "passed": 1
+          },
+          "passive_spring_preload": {
+            "failed": 1
           }
         },
         "configuration_sampling": {
@@ -275,14 +976,248 @@
         },
         "items": [
           {
-            "check": "actuator_response",
+            "check": "passive_spring_preload",
             "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+            "expected": [
+              0.009756684276820552,
+              0.008621761594066572,
+              0.03154159543854022,
+              -0.07731569139980514,
+              0.009756684276820552,
+              0.02529318708424275,
+              0.03435742328739678,
+              -0.07145319025205472
+            ],
+            "actual": [
+              0.012585261836647987,
+              0.023237677291035652,
+              0.04640322923660278,
+              -0.06949500739574432,
+              0.008938636630773544,
+              0.0328083261847496,
+              0.04373036324977875,
+              -0.06433982402086258
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "closed_chain_sustained",
+            "subject": "asset",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "expected": [
+              0.0009487288899953459,
+              0.034178266084586774,
+              0.06545387462513594,
+              -0.19622755788080207,
+              0.0009487288899953459,
+              0.07510301596046301,
+              0.07133354057877375,
+              -0.17986349702703192
+            ],
+            "actual": [
+              0.001280213749439263,
+              0.04359259813224464,
+              0.07029795725555354,
+              -0.19773290508889174,
+              0.0009726239800758596,
+              0.07871583084272793,
+              0.07119651891583728,
+              -0.17967424748182392
+            ],
+            "tolerance": {
+              "absolute": 0.0002,
+              "relative": 0.3,
+              "point_gap_m": 1e-05,
+              "affine_gap": 1e-05
+            }
+          },
+          {
+            "check": "closed_chain_sustained",
+            "subject": "fingers_actuator",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "expected": [
+              0.0031138576859776118,
+              -0.0016839937059002288,
+              0.0017664114580961399,
+              0.0004310747181581476,
+              0.0031138576859776118,
+              -0.0016163154983291073,
+              0.0018968459824497547,
+              0.0002578364297488589
+            ],
+            "actual": [
+              0.0031380057334899902,
+              -0.0017138421535491943,
+              0.0017845258116722107,
+              0.0004324913024902344,
+              0.0031411349773406982,
+              -0.0016086846590042114,
+              0.0019496232271194458,
+              0.0002545453608036041
+            ],
+            "tolerance": {
+              "absolute": 0.0002,
+              "relative": 0.3,
+              "point_gap_m": 1e-05,
+              "affine_gap": 1e-05
+            }
           }
-        ]
+        ],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "failed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0009487288899953459,
+              0.034178266084586774,
+              0.06545387462513594,
+              -0.19622755788080207,
+              0.0009487288899953459,
+              0.07510301596046301,
+              0.07133354057877375,
+              -0.17986349702703192
+            ],
+            "native_travel": [
+              0.001280213749439263,
+              0.04359259813224464,
+              0.07029795725555354,
+              -0.19773290508889174,
+              0.0009726239800758596,
+              0.07871583084272793,
+              0.07119651891583728,
+              -0.17967424748182392
+            ],
+            "max_point_gap_m": 4.005776849849906e-05,
+            "max_affine_gap": 0.0003075897693634033,
+            "native_endpoints": [
+              [
+                0.3251263201236725,
+                -0.3790704309940338,
+                -0.04003006964921951,
+                0.6473535895347595,
+                0.3248187303543091,
+                -0.11766625195741653,
+                0.23216387629508972,
+                -0.058692812919616685
+              ]
+            ]
+          },
+          "fingers_actuator": {
+            "status": "failed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0031138576859776118,
+              -0.0016839937059002288,
+              0.0017664114580961399,
+              0.0004310747181581476,
+              0.0031138576859776118,
+              -0.0016163154983291073,
+              0.0018968459824497547,
+              0.0002578364297488589
+            ],
+            "native_travel": [
+              0.0031380057334899902,
+              -0.0017138421535491943,
+              0.0017845258116722107,
+              0.0004324913024902344,
+              0.0031411349773406982,
+              -0.0016086846590042114,
+              0.0019496232271194458,
+              0.0002545453608036041
+            ],
+            "max_point_gap_m": 4.005776849849906e-05,
+            "max_affine_gap": 0.0003075897693634033,
+            "native_endpoints": [
+              [
+                0.3251263201236725,
+                -0.3790704309940338,
+                -0.04003006964921951,
+                0.6473535895347595,
+                0.3248187303543091,
+                -0.11766625195741653,
+                0.23216387629508972,
+                -0.058692812919616685
+              ],
+              [
+                0.3282643258571625,
+                -0.380784273147583,
+                -0.0382455438375473,
+                0.6477860808372498,
+                0.3279598653316498,
+                -0.11927493661642075,
+                0.23411349952220917,
+                -0.05843826755881308
+              ]
+            ]
+          }
+        },
+        "native_control": {
+          "status": "adapter_tuning_loss",
+          "equality_default_terminal_gap": {
+            "point_um": 40.05,
+            "affine_rad": 0.000301
+          },
+          "vendor_tuning_terminal_gap": {
+            "point_um": 5.47,
+            "affine_rad": 4.1e-05
+          },
+          "diagnostic_near_hard_terminal_gap": {
+            "point_um": 1.51,
+            "affine_rad": 5.96e-08
+          },
+          "scope": "same hand, probe pose, command, gains and 100 ms; only equality solref/solimp changed"
+        }
       }
     },
     "isaaclab": {
@@ -294,7 +1229,10 @@
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 1
+          },
+          "closed_chain_sustained": {
+            "passed": 2
           },
           "collision_filter": {
             "unavailable": 1
@@ -328,6 +1266,9 @@
           },
           "native_build": {
             "passed": 1
+          },
+          "passive_spring_preload": {
+            "passed": 1
           }
         },
         "configuration_sampling": {
@@ -340,6 +1281,7 @@
             "subject": "robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
@@ -348,30 +1290,152 @@
             "subject": "robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "ledger_key": "asset_parity.cooked_collision_readback"
-          },
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
           }
-        ]
+        ],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 3.6999931664254847e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3426549892632576,
+              -0.33232430225880255,
+              0.04168083346958387,
+              0.4558643019172481,
+              0.3426549892632576,
+              -0.3136021927390534,
+              0.06304154512420448,
+              0.4005757522289056
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0009390464689932011,
+              0.06384204350573726,
+              0.07554899795467683,
+              -0.19510568016786597,
+              0.0009390464689932011,
+              0.06665284308625187,
+              0.0756191846121618,
+              -0.19320820007752984
+            ],
+            "native_travel": [
+              0.0009594399722007707,
+              0.06855485445530524,
+              0.07557645611886751,
+              -0.1919467663738063,
+              0.000957353809633632,
+              0.07085487101416171,
+              0.07529486003383842,
+              -0.19003930208127684
+            ],
+            "max_point_gap_m": 2.6049941309942927e-06,
+            "max_affine_gap": 2.086162567138672e-06,
+            "native_endpoints": [
+              [
+                0.3436144292354584,
+                -0.2637694478034973,
+                0.11725728958845139,
+                0.2639175355434418,
+                0.34361234307289124,
+                -0.24274732172489166,
+                0.1383364051580429,
+                0.21053645014762878
+              ]
+            ]
+          },
+          "fingers_actuator": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.003113858054936855,
+              -0.0016825436655758738,
+              0.001823111190338525,
+              0.0003251636398967084,
+              0.003113858054936855,
+              -0.0016754770117066442,
+              0.001834172219819491,
+              0.0003129056248216133
+            ],
+            "native_travel": [
+              0.003116428852081299,
+              -0.0016707181930541992,
+              0.0018514245748519897,
+              0.0003204643726348877,
+              0.0031164586544036865,
+              -0.0016622841358184814,
+              0.0018639415502548218,
+              0.0003083944320678711
+            ],
+            "max_point_gap_m": 2.6172531506940207e-06,
+            "max_affine_gap": 2.086162567138672e-06,
+            "native_endpoints": [
+              [
+                0.3436144292354584,
+                -0.2637694478034973,
+                0.11725728958845139,
+                0.2639175355434418,
+                0.34361234307289124,
+                -0.24274732172489166,
+                0.1383364051580429,
+                0.21053645014762878
+              ],
+              [
+                0.3467308580875397,
+                -0.2654401659965515,
+                0.11910871416330338,
+                0.26423799991607666,
+                0.3467288017272949,
+                -0.24440960586071014,
+                0.14020034670829773,
+                0.21084484457969666
+              ]
+            ]
+          }
+        }
       }
     },
     "isaaclab-newton": {
-      "status": "incomplete",
+      "status": "failed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "failed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "failed": 1
+          },
+          "closed_chain_sustained": {
+            "failed": 2
           },
           "collision_filter": {
             "passed": 66
@@ -411,6 +1475,9 @@
           },
           "native_build": {
             "passed": 1
+          },
+          "passive_spring_preload": {
+            "failed": 1
           }
         },
         "configuration_sampling": {
@@ -419,14 +1486,281 @@
         },
         "items": [
           {
-            "check": "actuator_response",
+            "check": "passive_spring_preload",
             "subject": "asset",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+            "expected": [
+              0.012425935653018307,
+              0.027951238341126148,
+              0.07192701991338445,
+              -0.19452501117841334,
+              0.012425935653018307,
+              0.06924973323357184,
+              0.07842256587834748,
+              -0.1791612071350726
+            ],
+            "actual": [
+              0.061326052993535995,
+              0.04024342820048332,
+              0.1358949840068817,
+              -0.1696927547454834,
+              0.00607476057484746,
+              0.061250194907188416,
+              0.13568393886089325,
+              -0.15851007401943207
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "closed_chain_sustained",
+            "subject": "asset",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "expected": [
+              0.0009487288899953594,
+              0.034178266084587086,
+              0.06545387462513655,
+              -0.19622755788080382,
+              0.0009487288899953594,
+              0.0751030159604632,
+              0.07133354057877397,
+              -0.17986349702703255
+            ],
+            "actual": [
+              0.001588906204731011,
+              0.04723828642760902,
+              0.07441901121945316,
+              -0.20222339981698012,
+              0.0009770049214668508,
+              0.08221898208069256,
+              0.07455015935296344,
+              -0.18381347713708973
+            ],
+            "tolerance": {
+              "absolute": 0.0002,
+              "relative": 0.3,
+              "point_gap_m": 1e-05,
+              "affine_gap": 1e-05
+            }
+          },
+          {
+            "check": "closed_chain_sustained",
+            "subject": "fingers_actuator",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "expected": [
+              0.0031138576859776096,
+              -0.001683993705900208,
+              0.001766411458096112,
+              0.0004310747181581198,
+              0.0031138576859776096,
+              -0.001616315498329149,
+              0.0018968459824497408,
+              0.0002578364297491087
+            ],
+            "actual": [
+              0.002553582191467285,
+              -0.001417309045791626,
+              0.001435793936252594,
+              0.0004404783248901367,
+              0.0031680166721343994,
+              -0.0012543350458145142,
+              0.0015804469585418701,
+              -4.693865776062012e-06
+            ],
+            "tolerance": {
+              "absolute": 0.0002,
+              "relative": 0.3,
+              "point_gap_m": 1e-05,
+              "affine_gap": 1e-05
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fingers_actuator",
             "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "cause": "unverified_closed_chain_transient",
+            "category": "approximated",
+            "detail": "position, one control interval (0.005 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order; unverified after matched MuJoCo/Newton integration control",
+            "expected": [
+              0.04005913536381266,
+              -0.021465577542770817,
+              0.023096245435770393,
+              0.004421275563940896,
+              0.04005913536381266,
+              -0.02027548586637793,
+              0.024887441199399424,
+              0.0020838145412779285
+            ],
+            "actual": [
+              0.17786850035190582,
+              -0.09758719801902771,
+              0.11142617464065552,
+              0.022322386503219604,
+              0.022163189947605133,
+              -0.11546778678894043,
+              0.14727140963077545,
+              0.013044685125350952
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            },
+            "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
+            "raw_status": "failed",
+            "raw_cause": "unexplained"
           }
-        ]
+        ],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "failed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0009487288899953594,
+              0.034178266084587086,
+              0.06545387462513655,
+              -0.19622755788080382,
+              0.0009487288899953594,
+              0.0751030159604632,
+              0.07133354057877397,
+              -0.17986349702703255
+            ],
+            "native_travel": [
+              0.001588906204731011,
+              0.04723828642760902,
+              0.07441901121945316,
+              -0.20222339981698012,
+              0.0009770049214668508,
+              0.08221898208069256,
+              0.07455015935296344,
+              -0.18381347713708973
+            ],
+            "max_point_gap_m": 0.00015002843495791975,
+            "max_affine_gap": 0.0006119012832641602,
+            "native_endpoints": [
+              [
+                0.32543501257896423,
+                -0.37542474269866943,
+                -0.0359090156853199,
+                0.6428630948066711,
+                0.3248231112957001,
+                -0.1141631007194519,
+                0.23551751673221588,
+                -0.0628320425748825
+              ]
+            ]
+          },
+          "fingers_actuator": {
+            "status": "failed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0031138576859776096,
+              -0.001683993705900208,
+              0.001766411458096112,
+              0.0004310747181581198,
+              0.0031138576859776096,
+              -0.001616315498329149,
+              0.0018968459824497408,
+              0.0002578364297491087
+            ],
+            "native_travel": [
+              0.002553582191467285,
+              -0.001417309045791626,
+              0.001435793936252594,
+              0.0004404783248901367,
+              0.0031680166721343994,
+              -0.0012543350458145142,
+              0.0015804469585418701,
+              -4.693865776062012e-06
+            ],
+            "max_point_gap_m": 0.00015076089552685715,
+            "max_affine_gap": 0.0006119012832641602,
+            "native_endpoints": [
+              [
+                0.32543501257896423,
+                -0.37542474269866943,
+                -0.0359090156853199,
+                0.6428630948066711,
+                0.3248231112957001,
+                -0.1141631007194519,
+                0.23551751673221588,
+                -0.0628320425748825
+              ],
+              [
+                0.3279885947704315,
+                -0.37684205174446106,
+                -0.034473221749067307,
+                0.6433035731315613,
+                0.3279911279678345,
+                -0.11541743576526642,
+                0.23709796369075775,
+                -0.06283673644065856
+              ]
+            ]
+          }
+        },
+        "native_control": {
+          "status": "unverified_closed_chain_transient",
+          "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
+          "repro": "docs/backends/upstream/repros/newton-equality-transient.py",
+          "scope": "finger transient only; matched native two-slide integration control, not proof for other checks",
+          "matched_control": {
+            "dt_s": 0.005,
+            "plain_mujoco_implicitfast_ratio": 0.68,
+            "newton_implicitfast_point_ratio": 0.652,
+            "newton_implicitfast_affine_ratio": 0.67,
+            "plain_mujoco_rk4_ratio": 1.021,
+            "both_near_hard_implicitfast_ratio": 0.642
+          }
+        }
       }
     },
     "ovphysx": {
@@ -438,7 +1772,10 @@
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 1
+          },
+          "closed_chain_sustained": {
+            "passed": 2
           },
           "collision_filter": {
             "unavailable": 1
@@ -466,6 +1803,9 @@
           },
           "native_build": {
             "passed": 1
+          },
+          "passive_spring_preload": {
+            "passed": 1
           }
         },
         "configuration_sampling": {
@@ -478,6 +1818,7 @@
             "subject": "asset",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "backend does not expose loaded link poses"
           },
           {
@@ -485,6 +1826,7 @@
             "subject": "robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
@@ -493,18 +1835,137 @@
             "subject": "robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "ledger_key": "asset_parity.cooked_collision_readback"
-          },
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
           }
-        ]
+        ],
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 8.641589653660924e-13,
+              "jacobian_rank": 4,
+              "independent_dofs": 3
+            },
+            "q": [
+              0.3238461063742332,
+              -0.42266302912627846,
+              -0.11032802690477306,
+              0.8450864946236513,
+              0.3238461063742332,
+              -0.19638208280014446,
+              0.16096735737925244,
+              0.12098143456220724
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0009487288899953594,
+              0.034178266084587086,
+              0.06545387462513655,
+              -0.19622755788080382,
+              0.0009487288899953594,
+              0.0751030159604632,
+              0.07133354057877397,
+              -0.17986349702703255
+            ],
+            "native_travel": [
+              0.0009674383759804006,
+              0.04199540226852089,
+              0.06811346565098697,
+              -0.19439772719048476,
+              0.0009653224110908742,
+              0.0769422573845332,
+              0.06947463013524341,
+              -0.17688354311227894
+            ],
+            "max_point_gap_m": 2.675027694178269e-06,
+            "max_affine_gap": 2.115964889526367e-06,
+            "native_endpoints": [
+              [
+                0.3248135447502136,
+                -0.38066762685775757,
+                -0.04221456125378609,
+                0.6506887674331665,
+                0.3248114287853241,
+                -0.11943982541561127,
+                0.23044198751449585,
+                -0.0559021085500717
+              ]
+            ]
+          },
+          "fingers_actuator": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              0.0031138576859776096,
+              -0.001683993705900208,
+              0.001766411458096112,
+              0.0004310747181581198,
+              0.0031138576859776096,
+              -0.001616315498329149,
+              0.0018968459824497408,
+              0.0002578364297491087
+            ],
+            "native_travel": [
+              0.003116607666015625,
+              -0.0017004609107971191,
+              0.001772511750459671,
+              0.00042879581451416016,
+              0.0031166374683380127,
+              -0.0015967786312103271,
+              0.0019335299730300903,
+              0.0002526678144931793
+            ],
+            "max_point_gap_m": 2.6764397121781357e-06,
+            "max_affine_gap": 2.115964889526367e-06,
+            "native_endpoints": [
+              [
+                0.3248135447502136,
+                -0.38066762685775757,
+                -0.04221456125378609,
+                0.6506887674331665,
+                0.3248114287853241,
+                -0.11943982541561127,
+                0.23044198751449585,
+                -0.0559021085500717
+              ],
+              [
+                0.32793015241622925,
+                -0.3823680877685547,
+                -0.040442049503326416,
+                0.6511175632476807,
+                0.3279280662536621,
+                -0.1210366040468216,
+                0.23237551748752594,
+                -0.05564944073557852
+              ]
+            ]
+          }
+        }
       }
     }
   },
@@ -518,7 +1979,11 @@
         "samples": 2,
         "checks": {
           "actuator_response": {
+            "passed": 7,
             "unavailable": 1
+          },
+          "closed_chain_sustained": {
+            "passed": 2
           },
           "collision_filter": {
             "passed": 190
@@ -557,6 +2022,9 @@
             "passed": 62
           },
           "native_build": {
+            "passed": 1
+          },
+          "passive_spring_preload": {
             "passed": 1
           }
         },
@@ -617,26 +2085,349 @@
         "items": [
           {
             "check": "actuator_response",
-            "subject": "asset",
+            "subject": "g_fingers_actuator",
             "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "cause": "unverified_closed_chain_transient",
+            "category": "approximated",
+            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order; unverified closed-chain transient (matched native rk4 control)",
+            "expected": [
+              -8.504091528194202e-14,
+              -3.8947968114544373e-13,
+              -5.2776793352249385e-15,
+              3.187727859454981e-14,
+              8.656270145124267e-16,
+              -1.734723475976807e-18,
+              -1.0842021724855044e-19,
+              0.03143812064210929,
+              -0.016680852339854033,
+              0.0187450828075005,
+              0.002354063072047663,
+              0.03143812064210929,
+              -0.01669211805099617,
+              0.018731775041769948,
+              0.002388835544544818
+            ],
+            "actual": [
+              1.617716804958036e-08,
+              4.418924618221354e-06,
+              2.2590377568576514e-08,
+              -3.150722250211402e-06,
+              5.319767524269992e-07,
+              -4.062172592966817e-06,
+              -2.001880439195247e-08,
+              0.04320937395095825,
+              -0.044288430362939835,
+              0.0517677403986454,
+              0.006826490163803101,
+              0.043210338801145554,
+              -0.04444362595677376,
+              0.05186058208346367,
+              0.006809540092945099
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
           }
         ],
-        "collection_validation": "See collection-matrix.json E2.mujoco; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.mujoco; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              -4.225003962139707e-14,
+              -8.722350532813784e-14,
+              -1.3288015436249696e-15,
+              9.540892381698641e-15,
+              2.7501785571093493e-16,
+              1.8257964584655896e-19,
+              -6.03683769639929e-19,
+              0.0009405970272109816,
+              0.06290499609747924,
+              0.07545773897559721,
+              -0.19563112724190956,
+              0.0009405970272109816,
+              0.06282170452933218,
+              0.07535934997248188,
+              -0.19537404227219735
+            ],
+            "native_travel": [
+              5.020589557375466e-09,
+              -6.835815440559363e-07,
+              -9.540357951543409e-09,
+              1.9338116108436054e-07,
+              1.385315301537342e-08,
+              -3.059278164130319e-08,
+              -1.503292222700616e-10,
+              0.0009672557578397911,
+              0.06920974857356388,
+              0.07706650532409667,
+              -0.19605588823950942,
+              0.0009672557578397911,
+              0.06920194177125755,
+              0.07705753648610136,
+              -0.1960629259278156
+            ],
+            "max_point_gap_m": 5.538920474805962e-06,
+            "max_affine_gap": 0.0,
+            "native_endpoints": [
+              [
+                -2.7071601493844355e-07,
+                -7.007374165368674e-07,
+                -2.520561963592627e-07,
+                -1.596949815750122,
+                -1.3238268365967087e-06,
+                2.5306999683380127,
+                -9.192611400976602e-07,
+                0.34204021096229553,
+                -0.2677921950817108,
+                0.11133038252592087,
+                0.27657070755958557,
+                0.34204021096229553,
+                -0.2678000032901764,
+                0.11132141202688217,
+                0.2765636742115021
+              ]
+            ]
+          },
+          "g_fingers_actuator": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              6.172501745838083e-16,
+              1.591375035220337e-15,
+              2.368613118142245e-17,
+              -1.7152251841068313e-16,
+              -4.912736883966356e-18,
+              -3.4824573780234404e-19,
+              1.690813287991144e-19,
+              0.003113865334832118,
+              -0.001683697823832972,
+              0.001819440144785578,
+              0.000330397644313557,
+              0.003113865334832118,
+              -0.001684750045619611,
+              0.0018181971942068803,
+              0.0003336454070774486
+            ],
+            "native_travel": [
+              1.7220713743881788e-10,
+              3.187193442499847e-08,
+              5.633751243294682e-10,
+              -1.1920928955078125e-07,
+              1.5316118151531555e-08,
+              0.0,
+              -5.926494850427844e-10,
+              0.0031416714191436768,
+              -0.001683741807937622,
+              0.001859813928604126,
+              0.00032591819763183594,
+              0.0031417012214660645,
+              -0.0016837120056152344,
+              0.001859821379184723,
+              0.00032591819763183594
+            ],
+            "max_point_gap_m": 5.538920474805962e-06,
+            "max_affine_gap": 2.9802322387695312e-08,
+            "native_endpoints": [
+              [
+                -2.7071601493844355e-07,
+                -7.007374165368674e-07,
+                -2.520561963592627e-07,
+                -1.596949815750122,
+                -1.3238268365967087e-06,
+                2.5306999683380127,
+                -9.192611400976602e-07,
+                0.34204021096229553,
+                -0.2677921950817108,
+                0.11133038252592087,
+                0.27657070755958557,
+                0.34204021096229553,
+                -0.2678000032901764,
+                0.11132141202688217,
+                0.2765636742115021
+              ],
+              [
+                -2.7054380780100473e-07,
+                -6.688654821118689e-07,
+                -2.514928212349332e-07,
+                -1.5969499349594116,
+                -1.3085107184451772e-06,
+                2.5306999683380127,
+                -9.19853789582703e-07,
+                0.3451818823814392,
+                -0.26947593688964844,
+                0.113190196454525,
+                0.2768966257572174,
+                0.3451819121837616,
+                -0.2694837152957916,
+                0.1131812334060669,
+                0.2768895924091339
+              ]
+            ]
+          }
+        },
+        "unverified_closed_chain_transient": {
+          "actuator_response": {
+            "g_fingers_actuator": {
+              "matched_control": "rk4",
+              "expected": [
+                -8.504091528194202e-14,
+                -3.8947968114544373e-13,
+                -5.2776793352249385e-15,
+                3.187727859454981e-14,
+                8.656270145124267e-16,
+                -1.734723475976807e-18,
+                -1.0842021724855044e-19,
+                0.03143812064210929,
+                -0.016680852339854033,
+                0.0187450828075005,
+                0.002354063072047663,
+                0.03143812064210929,
+                -0.01669211805099617,
+                0.018731775041769948,
+                0.002388835544544818
+              ],
+              "observed": [
+                1.617716804958036e-08,
+                4.418924618221354e-06,
+                2.2590377568576514e-08,
+                -3.150722250211402e-06,
+                5.319767524269992e-07,
+                -4.062172592966817e-06,
+                -2.001880439195247e-08,
+                0.04320937395095825,
+                -0.044288430362939835,
+                0.0517677403986454,
+                0.006826490163803101,
+                0.043210338801145554,
+                -0.04444362595677376,
+                0.05186058208346367,
+                0.006809540092945099
+              ],
+              "controls": {
+                "loaded": [
+                  1.6177168259743478e-08,
+                  4.418924801458241e-06,
+                  2.259037827918727e-08,
+                  -3.1507222863009914e-06,
+                  5.319767414481465e-07,
+                  -4.062172676870156e-06,
+                  -2.0018803352698407e-08,
+                  0.0432093740286143,
+                  -0.04428843100252533,
+                  0.05176774134535718,
+                  0.0068264928377709255,
+                  0.043210339166940795,
+                  -0.04444362541173737,
+                  0.051860581042467074,
+                  0.00680954239015602
+                ],
+                "rk4": [
+                  4.389025548346735e-09,
+                  -1.0085225772543532e-06,
+                  -1.8971937115531736e-08,
+                  2.4234271064351467e-07,
+                  1.0305963389373864e-08,
+                  -2.4325674692164217e-11,
+                  0.0,
+                  0.034987362119168586,
+                  -0.018267840570464943,
+                  0.02079452433047716,
+                  0.0026645857806418816,
+                  0.03498776630506839,
+                  -0.018298224118936945,
+                  0.02080635960991454,
+                  0.002659963507625443
+                ],
+                "rk4_near_hard": [
+                  4.439372144345745e-09,
+                  -1.0160840847238e-06,
+                  -1.911445108044345e-08,
+                  2.4412965251168277e-07,
+                  1.038183206277602e-08,
+                  -2.4551655629830493e-11,
+                  5.421010862427536e-23,
+                  0.03505899414974957,
+                  -0.018596796356048318,
+                  0.020908628342702844,
+                  0.0026038010645565435,
+                  0.03505937641460542,
+                  -0.018596326094939858,
+                  0.02091293974519831,
+                  0.002606202681885772
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "mjwarp": {
-      "status": "incomplete",
+      "status": "failed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "failed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 7,
+            "failed": 1
+          },
+          "closed_chain_sustained": {
+            "passed": 2
           },
           "collision_filter": {
             "passed": 190
@@ -675,6 +2466,9 @@
             "passed": 62
           },
           "native_build": {
+            "passed": 1
+          },
+          "passive_spring_preload": {
             "passed": 1
           }
         },
@@ -735,26 +2529,255 @@
         "items": [
           {
             "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "subject": "g_fingers_actuator",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "expected": [
+              -8.504091528194202e-14,
+              -3.8947968114544373e-13,
+              -5.2776793352249385e-15,
+              3.187727859454981e-14,
+              8.656270145124267e-16,
+              -1.734723475976807e-18,
+              -1.0842021724855044e-19,
+              0.03143812064210929,
+              -0.016680852339854033,
+              0.0187450828075005,
+              0.002354063072047663,
+              0.03143812064210929,
+              -0.01669211805099617,
+              0.018731775041769948,
+              0.002388835544544818
+            ],
+            "actual": [
+              1.617723022206974e-08,
+              4.4189496293256525e-06,
+              2.2591198245436317e-08,
+              -3.150707016175147e-06,
+              5.319748765941767e-07,
+              -4.062078915012535e-06,
+              -2.0019475854837765e-08,
+              0.04320931434631348,
+              -0.04428862780332565,
+              0.05176757648587227,
+              0.006826259195804596,
+              0.043210528790950775,
+              -0.04444350674748421,
+              0.051860105246305466,
+              0.006809428334236145
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
           }
         ],
-        "collection_validation": "See collection-matrix.json E2.mjwarp; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.mjwarp; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              -4.225003962139707e-14,
+              -8.722350532813784e-14,
+              -1.3288015436249696e-15,
+              9.540892381698641e-15,
+              2.7501785571093493e-16,
+              1.8257964584655896e-19,
+              -6.03683769639929e-19,
+              0.0009405970272109816,
+              0.06290499609747924,
+              0.07545773897559721,
+              -0.19563112724190956,
+              0.0009405970272109816,
+              0.06282170452933218,
+              0.07535934997248188,
+              -0.19537404227219735
+            ],
+            "native_travel": [
+              4.968577829117827e-09,
+              -6.941171306812739e-07,
+              -9.69102143323398e-09,
+              -4.503741801720196e-08,
+              1.3976730607976817e-08,
+              -3.059278164130319e-08,
+              -1.4913551047398464e-10,
+              0.0009672259555174034,
+              0.06921025521304447,
+              0.077066184949131,
+              -0.1960559776464766,
+              0.0009672259555174034,
+              0.06920089868997398,
+              0.07705773765177748,
+              -0.19606298553246038
+            ],
+            "max_point_gap_m": 5.526553029685724e-06,
+            "max_affine_gap": 0.0,
+            "native_endpoints": [
+              [
+                -2.707680266667012e-07,
+                -7.11273003162205e-07,
+                -2.5220685984095326e-07,
+                -1.5969500541687012,
+                -1.3237032590041053e-06,
+                2.5306999683380127,
+                -9.192599463858642e-07,
+                0.34204018115997314,
+                -0.2677916884422302,
+                0.1113300621509552,
+                0.2765706181526184,
+                0.34204018115997314,
+                -0.26780104637145996,
+                0.11132161319255829,
+                0.2765636146068573
+              ]
+            ]
+          },
+          "g_fingers_actuator": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              6.172501745838083e-16,
+              1.591375035220337e-15,
+              2.368613118142245e-17,
+              -1.7152251841068313e-16,
+              -4.912736883966356e-18,
+              -3.4824573780234404e-19,
+              1.690813287991144e-19,
+              0.003113865334832118,
+              -0.001683697823832972,
+              0.001819440144785578,
+              0.000330397644313557,
+              0.003113865334832118,
+              -0.001684750045619611,
+              0.0018181971942068803,
+              0.0003336454070774486
+            ],
+            "native_travel": [
+              1.5432988220709376e-10,
+              3.734010078915162e-08,
+              6.366178695316194e-10,
+              0.0,
+              1.526302639831556e-08,
+              0.0,
+              -5.937863534200005e-10,
+              0.0031417906284332275,
+              -0.0016843080520629883,
+              0.0018597468733787537,
+              0.00032582879066467285,
+              0.00314176082611084,
+              -0.001683741807937622,
+              0.001859612762928009,
+              0.0003256797790527344
+            ],
+            "max_point_gap_m": 5.526553029685724e-06,
+            "max_affine_gap": 2.9802322387695312e-08,
+            "native_endpoints": [
+              [
+                -2.707680266667012e-07,
+                -7.11273003162205e-07,
+                -2.5220685984095326e-07,
+                -1.5969500541687012,
+                -1.3237032590041053e-06,
+                2.5306999683380127,
+                -9.192599463858642e-07,
+                0.34204018115997314,
+                -0.2677916884422302,
+                0.1113300621509552,
+                0.2765706181526184,
+                0.34204018115997314,
+                -0.26780104637145996,
+                0.11132161319255829,
+                0.2765636146068573
+              ],
+              [
+                -2.706136967844941e-07,
+                -6.739329023730534e-07,
+                -2.5157024197142164e-07,
+                -1.5969500541687012,
+                -1.3084402326057898e-06,
+                2.5306999683380127,
+                -9.198537327392842e-07,
+                0.34518197178840637,
+                -0.2694759964942932,
+                0.11318980902433395,
+                0.2768964469432831,
+                0.345181941986084,
+                -0.2694847881793976,
+                0.1131812259554863,
+                0.27688929438591003
+              ]
+            ]
+          }
+        }
       }
     },
     "mjx": {
-      "status": "incomplete",
+      "status": "failed",
       "variant": "mjx",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "failed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 7,
+            "failed": 1
+          },
+          "closed_chain_sustained": {
+            "passed": 2
           },
           "collision_filter": {
             "passed": 190
@@ -793,6 +2816,9 @@
             "passed": 62
           },
           "native_build": {
+            "passed": 1
+          },
+          "passive_spring_preload": {
             "passed": 1
           }
         },
@@ -865,11 +2891,49 @@
         "items": [
           {
             "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "subject": "g_fingers_actuator",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "expected": [
+              -8.504091528194202e-14,
+              -3.8947968114544373e-13,
+              -5.2776793352249385e-15,
+              3.187727859454981e-14,
+              8.656270145124267e-16,
+              -1.734723475976807e-18,
+              -1.0842021724855044e-19,
+              0.03143812064210929,
+              -0.016680852339854033,
+              0.0187450828075005,
+              0.002354063072047663,
+              0.03143812064210929,
+              -0.01669211805099617,
+              0.018731775041769948,
+              0.002388835544544818
+            ],
+            "actual": [
+              1.7919564498924956e-08,
+              1.5995542526070494e-06,
+              4.402429709671196e-08,
+              3.3019628062902484e-06,
+              7.331313440772647e-07,
+              -1.7451736766815884e-06,
+              -3.1066456074313464e-08,
+              0.029010262340307236,
+              -0.044156357645988464,
+              0.05185815691947937,
+              0.006836742162704468,
+              0.02905089035630226,
+              -0.04409937188029289,
+              0.051811620593070984,
+              0.006836891174316406
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
           }
         ],
         "hull_fit": {
@@ -877,19 +2941,209 @@
           "worst_directed_distance_mm": 0.69895,
           "worst_volume_loss_pct": 2.4013
         },
-        "collection_validation": "See collection-matrix.json E2.mjx; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.mjx; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": {
+              "engine": "mujoco",
+              "active_pairs": 0,
+              "penetrating_pairs": 0,
+              "deepest": []
+            }
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              -4.225003962139707e-14,
+              -8.722350532813784e-14,
+              -1.3288015436249696e-15,
+              9.540892381698641e-15,
+              2.7501785571093493e-16,
+              1.8257964584655896e-19,
+              -6.03683769639929e-19,
+              0.0009405970272109816,
+              0.06290499609747924,
+              0.07545773897559721,
+              -0.19563112724190956,
+              0.0009405970272109816,
+              0.06282170452933218,
+              0.07535934997248188,
+              -0.19537404227219735
+            ],
+            "native_travel": [
+              4.52732513175432e-12,
+              -9.112384702553518e-07,
+              2.2594114241672092e-12,
+              -4.503741801720196e-08,
+              3.3455333521153374e-09,
+              -3.059278164130319e-08,
+              -1.2742132446915598e-10,
+              0.0009669577346159142,
+              0.06913574940707523,
+              0.07706460542604446,
+              -0.19608059436476882,
+              0.0009669577346159142,
+              0.06912946252321067,
+              0.07705708945126555,
+              -0.1960902844597675
+            ],
+            "max_point_gap_m": 5.74873720401376e-06,
+            "max_affine_gap": 0.0,
+            "native_endpoints": [
+              [
+                -2.7573207717068726e-07,
+                -9.283943427362829e-07,
+                -2.425135789962951e-07,
+                -1.5969500541687012,
+                -1.3343344562599668e-06,
+                2.5306999683380127,
+                -9.192382321998593e-07,
+                0.34203991293907166,
+                -0.26786619424819946,
+                0.11132848262786865,
+                0.27654600143432617,
+                0.34203991293907166,
+                -0.26787248253822327,
+                0.11132096499204636,
+                0.27653631567955017
+              ]
+            ]
+          },
+          "g_fingers_actuator": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              6.172501745838083e-16,
+              1.591375035220337e-15,
+              2.368613118142245e-17,
+              -1.7152251841068313e-16,
+              -4.912736883966356e-18,
+              -3.4824573780234404e-19,
+              1.690813287991144e-19,
+              0.003113865334832118,
+              -0.001683697823832972,
+              0.001819440144785578,
+              0.000330397644313557,
+              0.003113865334832118,
+              -0.001684750045619611,
+              0.0018181971942068803,
+              0.0003336454070774486
+            ],
+            "native_travel": [
+              3.0468072509393096e-11,
+              3.272816684329882e-08,
+              2.672209120646585e-10,
+              0.0,
+              4.242451723257545e-09,
+              0.0,
+              -6.974687494221143e-11,
+              0.0031411349773406982,
+              -0.0016798973083496094,
+              0.001856490969657898,
+              0.0003231465816497803,
+              0.0031411349773406982,
+              -0.0016792714595794678,
+              0.0018569529056549072,
+              0.0003228187561035156
+            ],
+            "max_point_gap_m": 5.74873720401376e-06,
+            "max_affine_gap": 0.0,
+            "native_endpoints": [
+              [
+                -2.7573207717068726e-07,
+                -9.283943427362829e-07,
+                -2.425135789962951e-07,
+                -1.5969500541687012,
+                -1.3343344562599668e-06,
+                2.5306999683380127,
+                -9.192382321998593e-07,
+                0.34203991293907166,
+                -0.26786619424819946,
+                0.11132848262786865,
+                0.27654600143432617,
+                0.34203991293907166,
+                -0.26787248253822327,
+                0.11132096499204636,
+                0.27653631567955017
+              ],
+              [
+                -2.7570160909817787e-07,
+                -8.95666175892984e-07,
+                -2.4224635808423045e-07,
+                -1.5969500541687012,
+                -1.3300920045367093e-06,
+                2.5306999683380127,
+                -9.193079790748016e-07,
+                0.34518104791641235,
+                -0.2695460915565491,
+                0.11318497359752655,
+                0.27686914801597595,
+                0.34518104791641235,
+                -0.26955175399780273,
+                0.11317791789770126,
+                0.2768591344356537
+              ]
+            ]
+          }
+        }
       }
     },
     "genesis": {
-      "status": "incomplete",
+      "status": "failed",
       "variant": "*",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "failed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 8
+          },
+          "closed_chain_sustained": {
+            "failed": 2
           },
           "collision_filter": {
             "passed": 190
@@ -929,6 +3183,9 @@
           },
           "native_build": {
             "passed": 1
+          },
+          "passive_spring_preload": {
+            "failed": 1
           }
         },
         "configuration_sampling": {
@@ -986,15 +3243,347 @@
         },
         "items": [
           {
-            "check": "actuator_response",
+            "check": "passive_spring_preload",
             "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+            "expected": [
+              -6.036620855964792e-14,
+              -4.861566878233692e-13,
+              -6.485914236242785e-15,
+              3.9756392622436465e-14,
+              1.0685896612017132e-15,
+              -1.734723475976807e-18,
+              -1.0842021724855044e-19,
+              0.009690526514095542,
+              0.020217366987179103,
+              0.03573377701100743,
+              -0.07754718276802494,
+              0.009690526514095542,
+              0.020180388904691527,
+              0.035690096268642196,
+              -0.0774330474202135
+            ],
+            "actual": [
+              -4.535780639969289e-09,
+              -4.077552603121148e-06,
+              -8.166986198432369e-09,
+              7.086962341418257e-06,
+              -1.4998251174347388e-07,
+              5.415939085651189e-06,
+              9.337720818791695e-09,
+              0.012344143353402615,
+              0.03178973123431206,
+              0.050701577216386795,
+              -0.06768106669187546,
+              0.008879036642611027,
+              0.03243420273065567,
+              0.047396495938301086,
+              -0.06882841140031815
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "closed_chain_sustained",
+            "subject": "asset",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "expected": [
+              -4.225003962139707e-14,
+              -8.722350532813784e-14,
+              -1.3288015436249696e-15,
+              9.540892381698641e-15,
+              2.7501785571093493e-16,
+              1.8257964584655896e-19,
+              -6.03683769639929e-19,
+              0.0009405970272109816,
+              0.06290499609747924,
+              0.07545773897559721,
+              -0.19563112724190956,
+              0.0009405970272109816,
+              0.06282170452933218,
+              0.07535934997248188,
+              -0.19537404227219735
+            ],
+            "actual": [
+              -7.52347966673698e-12,
+              -5.626260246777511e-07,
+              -1.5020987909518427e-11,
+              -4.503741801720196e-08,
+              -2.3594309662873243e-10,
+              -3.059278164130319e-08,
+              1.1901895158684462e-11,
+              0.0012688552604032677,
+              0.06962152726199466,
+              0.07786866463348388,
+              -0.19552054912245925,
+              0.0009663020835233849,
+              0.06971776036714378,
+              0.07761642688841841,
+              -0.1956158314873554
+            ],
+            "tolerance": {
+              "absolute": 0.0002,
+              "relative": 0.3,
+              "point_gap_m": 1e-05,
+              "affine_gap": 1e-05
+            }
+          },
+          {
+            "check": "closed_chain_sustained",
+            "subject": "g_fingers_actuator",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "expected": [
+              6.172501745838083e-16,
+              1.591375035220337e-15,
+              2.368613118142245e-17,
+              -1.7152251841068313e-16,
+              -4.912736883966356e-18,
+              -3.4824573780234404e-19,
+              1.690813287991144e-19,
+              0.003113865334832118,
+              -0.001683697823832972,
+              0.001819440144785578,
+              0.000330397644313557,
+              0.003113865334832118,
+              -0.001684750045619611,
+              0.0018181971942068803,
+              0.0003336454070774486
+            ],
+            "actual": [
+              1.3926637620897964e-12,
+              -6.301149824139429e-09,
+              2.1600499167107046e-12,
+              0.0,
+              1.9326762412674725e-11,
+              0.0,
+              -1.2505552149377763e-12,
+              0.0031380057334899902,
+              -0.0016849339008331299,
+              0.0018607750535011292,
+              0.0003255903720855713,
+              0.0031411349773406982,
+              -0.0016868412494659424,
+              0.0018626227974891663,
+              0.00032705068588256836
+            ],
+            "tolerance": {
+              "absolute": 0.0002,
+              "relative": 0.3,
+              "point_gap_m": 1e-05,
+              "affine_gap": 1e-05
+            }
           }
         ],
-        "collection_validation": "See collection-matrix.json E2.genesis; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.genesis; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "failed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              -4.225003962139707e-14,
+              -8.722350532813784e-14,
+              -1.3288015436249696e-15,
+              9.540892381698641e-15,
+              2.7501785571093493e-16,
+              1.8257964584655896e-19,
+              -6.03683769639929e-19,
+              0.0009405970272109816,
+              0.06290499609747924,
+              0.07545773897559721,
+              -0.19563112724190956,
+              0.0009405970272109816,
+              0.06282170452933218,
+              0.07535934997248188,
+              -0.19537404227219735
+            ],
+            "native_travel": [
+              -7.52347966673698e-12,
+              -5.626260246777511e-07,
+              -1.5020987909518427e-11,
+              -4.503741801720196e-08,
+              -2.3594309662873243e-10,
+              -3.059278164130319e-08,
+              1.1901895158684462e-11,
+              0.0012688552604032677,
+              0.06962152726199466,
+              0.07786866463348388,
+              -0.19552054912245925,
+              0.0009663020835233849,
+              0.06971776036714378,
+              0.07761642688841841,
+              -0.1956158314873554
+            ],
+            "max_point_gap_m": 4.550526844435313e-05,
+            "max_affine_gap": 0.0003025531768798828,
+            "native_endpoints": [
+              [
+                -2.7574412797548575e-07,
+                -5.797818971586821e-07,
+                -2.425308593956288e-07,
+                -1.5969500541687012,
+                -1.337915932708711e-06,
+                2.5306999683380127,
+                -9.190989089802315e-07,
+                0.342341810464859,
+                -0.26738041639328003,
+                0.11213254183530807,
+                0.27710604667663574,
+                0.3420392572879791,
+                -0.26728418469429016,
+                0.11188030242919922,
+                0.2770107686519623
+              ]
+            ]
+          },
+          "g_fingers_actuator": {
+            "status": "failed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              6.172501745838083e-16,
+              1.591375035220337e-15,
+              2.368613118142245e-17,
+              -1.7152251841068313e-16,
+              -4.912736883966356e-18,
+              -3.4824573780234404e-19,
+              1.690813287991144e-19,
+              0.003113865334832118,
+              -0.001683697823832972,
+              0.001819440144785578,
+              0.000330397644313557,
+              0.003113865334832118,
+              -0.001684750045619611,
+              0.0018181971942068803,
+              0.0003336454070774486
+            ],
+            "native_travel": [
+              1.3926637620897964e-12,
+              -6.301149824139429e-09,
+              2.1600499167107046e-12,
+              0.0,
+              1.9326762412674725e-11,
+              0.0,
+              -1.2505552149377763e-12,
+              0.0031380057334899902,
+              -0.0016849339008331299,
+              0.0018607750535011292,
+              0.0003255903720855713,
+              0.0031411349773406982,
+              -0.0016868412494659424,
+              0.0018626227974891663,
+              0.00032705068588256836
+            ],
+            "max_point_gap_m": 4.550526844435313e-05,
+            "max_affine_gap": 0.0003025531768798828,
+            "native_endpoints": [
+              [
+                -2.7574412797548575e-07,
+                -5.797818971586821e-07,
+                -2.425308593956288e-07,
+                -1.5969500541687012,
+                -1.337915932708711e-06,
+                2.5306999683380127,
+                -9.190989089802315e-07,
+                0.342341810464859,
+                -0.26738041639328003,
+                0.11213254183530807,
+                0.27710604667663574,
+                0.3420392572879791,
+                -0.26728418469429016,
+                0.11188030242919922,
+                0.2770107686519623
+              ],
+              [
+                -2.7574273531172366e-07,
+                -5.860830469828215e-07,
+                -2.425286993457121e-07,
+                -1.5969500541687012,
+                -1.3378966059462982e-06,
+                2.5306999683380127,
+                -9.191001595354464e-07,
+                0.345479816198349,
+                -0.26906535029411316,
+                0.1139933168888092,
+                0.2774316370487213,
+                0.3451803922653198,
+                -0.2689710259437561,
+                0.11374292522668839,
+                0.27733781933784485
+              ]
+            ]
+          }
+        },
+        "native_control": {
+          "status": "adapter_tuning_loss",
+          "equality_default_terminal_gap": {
+            "point_um": 40.05,
+            "affine_rad": 0.000301
+          },
+          "vendor_tuning_terminal_gap": {
+            "point_um": 5.47,
+            "affine_rad": 4.1e-05
+          },
+          "diagnostic_near_hard_terminal_gap": {
+            "point_um": 1.51,
+            "affine_rad": 5.96e-08
+          },
+          "scope": "same hand, probe pose, command, gains and 100 ms; only equality solref/solimp changed"
+        }
       }
     },
     "isaaclab": {
@@ -1006,7 +3595,10 @@
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 8
+          },
+          "closed_chain_sustained": {
+            "passed": 2
           },
           "collision_filter": {
             "unavailable": 1
@@ -1039,6 +3631,9 @@
             "passed": 62
           },
           "native_build": {
+            "passed": 1
+          },
+          "passive_spring_preload": {
             "passed": 1
           }
         },
@@ -1101,6 +3696,7 @@
             "subject": "fr3__robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
@@ -1109,31 +3705,210 @@
             "subject": "fr3__robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "ledger_key": "asset_parity.cooked_collision_readback"
-          },
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
           }
         ],
-        "collection_validation": "See collection-matrix.json E2.isaaclab; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.isaaclab; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.6182731196613175e-12,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -3.7581934868708174e-08,
+              9.473323569940813e-10,
+              -3.828766748964909e-08,
+              -1.5969499974579116,
+              4.90797010643736e-07,
+              2.5306999985122296,
+              4.1137756389170755e-07,
+              0.34107294824761936,
+              -0.33700194010940815,
+              0.034263872911591,
+              0.47262659557279685,
+              0.34107294824761936,
+              -0.33700194009632567,
+              0.03426387292704339,
+              0.4726265955324158
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              1.7585276203963e-13,
+              -8.465758226817306e-14,
+              -7.262966270071836e-16,
+              9.176484225270625e-15,
+              3.0895772051842116e-16,
+              -1.4857906571741357e-18,
+              3.0422712959943255e-19,
+              0.0009402458802679053,
+              0.06285624126808467,
+              0.07539971725392766,
+              -0.19548009313285522,
+              0.0009402458802679053,
+              0.0628215102274891,
+              0.07535869068902647,
+              -0.19537289293469626
+            ],
+            "native_travel": [
+              -1.8128032695904613e-09,
+              -5.558628485613403e-07,
+              -9.471675657286773e-09,
+              -5.671078961988485e-08,
+              -1.7505168564683935e-07,
+              -3.017421690287847e-08,
+              6.367790860989033e-09,
+              0.0009613618548434122,
+              0.06779183993545795,
+              0.07561174649987751,
+              -0.1925152827065859,
+              0.0009592756922762735,
+              0.06779330023617247,
+              0.07560789453425651,
+              -0.1925154614801392
+            ],
+            "max_point_gap_m": 2.824789353169101e-06,
+            "max_affine_gap": 2.086162567138672e-06,
+            "native_endpoints": [
+              [
+                -3.9394738138298635e-08,
+                -5.549155162043462e-07,
+                -4.775934314693586e-08,
+                -1.5969500541687012,
+                3.1574532499689667e-07,
+                2.5306999683380127,
+                4.177453547526966e-07,
+                0.34203431010246277,
+                -0.2692101001739502,
+                0.1098756194114685,
+                0.28011131286621094,
+                0.34203222393989563,
+                -0.2692086398601532,
+                0.1098717674612999,
+                0.2801111340522766
+              ]
+            ]
+          },
+          "g_fingers_actuator": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              -2.0117950274429383e-15,
+              1.533190024591307e-15,
+              1.7525477596924713e-17,
+              -1.6360697518980236e-16,
+              -3.632077277826489e-18,
+              -1.647987302177972e-19,
+              -3.63207727782644e-19,
+              0.003113865280281796,
+              -0.0016844904707582625,
+              0.0018185037467286502,
+              0.0003328443155325711,
+              0.003113865280281796,
+              -0.0016851069091671639,
+              0.0018177755720439198,
+              0.00033474699522159646
+            ],
+            "native_travel": [
+              1.0178524689763435e-11,
+              -3.1619720175513066e-09,
+              -3.7406522324090474e-11,
+              0.0,
+              1.0266205663356232e-09,
+              0.0,
+              -9.237055564881302e-12,
+              0.0031162798404693604,
+              -0.0016755759716033936,
+              0.0018462017178535461,
+              0.0003237128257751465,
+              0.0031162798404693604,
+              -0.0016726255416870117,
+              0.0018474608659744263,
+              0.00032445788383483887
+            ],
+            "max_point_gap_m": 2.824789353169101e-06,
+            "max_affine_gap": 2.086162567138672e-06,
+            "native_endpoints": [
+              [
+                -3.9394738138298635e-08,
+                -5.549155162043462e-07,
+                -4.775934314693586e-08,
+                -1.5969500541687012,
+                3.1574532499689667e-07,
+                2.5306999683380127,
+                4.177453547526966e-07,
+                0.34203431010246277,
+                -0.2692101001739502,
+                0.1098756194114685,
+                0.28011131286621094,
+                0.34203222393989563,
+                -0.2692086398601532,
+                0.1098717674612999,
+                0.2801111340522766
+              ],
+              [
+                -3.938455961360887e-08,
+                -5.580774882218975e-07,
+                -4.779674966925995e-08,
+                -1.5969500541687012,
+                3.167719455632323e-07,
+                2.5306999683380127,
+                4.177361176971317e-07,
+                0.34515058994293213,
+                -0.2708856761455536,
+                0.11172182112932205,
+                0.2804350256919861,
+                0.345148503780365,
+                -0.2708812654018402,
+                0.11171922832727432,
+                0.28043559193611145
+              ]
+            ]
+          }
+        }
       }
     },
     "isaaclab-newton": {
-      "status": "incomplete",
+      "status": "failed",
       "variant": "isaaclab-newton:physics",
       "evidence": {
-        "raw_status": "incomplete",
+        "raw_status": "failed",
         "seed": 0,
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 4,
+            "failed": 4
+          },
+          "closed_chain_sustained": {
+            "failed": 2
           },
           "collision_filter": {
             "passed": 190
@@ -1173,6 +3948,9 @@
           },
           "native_build": {
             "passed": 1
+          },
+          "passive_spring_preload": {
+            "failed": 1
           }
         },
         "configuration_sampling": {
@@ -1230,15 +4008,532 @@
         },
         "items": [
           {
-            "check": "actuator_response",
+            "check": "passive_spring_preload",
             "subject": "asset",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+            "expected": [
+              1.5360976379774627e-15,
+              -8.731383671634063e-14,
+              -1.0083080204115191e-15,
+              5.079270337660091e-15,
+              1.3183898417423734e-16,
+              1.734723475976807e-18,
+              1.3010426069826053e-18,
+              0.012341839688839333,
+              0.05681900404355987,
+              0.08221256803701152,
+              -0.1946645330755333,
+              0.012341839688839333,
+              0.05673089576245056,
+              0.08210848922940163,
+              -0.19439258095420503
+            ],
+            "actual": [
+              -4.479556281467012e-09,
+              -8.659146260470152e-06,
+              -9.605409800883535e-10,
+              1.3623994163936004e-05,
+              2.420484008780477e-07,
+              8.58629573485814e-06,
+              -1.1637721009094548e-08,
+              0.06055443733930588,
+              0.061980538070201874,
+              0.14677691459655762,
+              -0.16640840470790863,
+              0.006038443185389042,
+              0.06000646948814392,
+              0.14377546310424805,
+              -0.16852961480617523
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "closed_chain_sustained",
+            "subject": "asset",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "expected": [
+              -4.224790070735118e-14,
+              -8.722451602140303e-14,
+              -1.3283494313190428e-15,
+              9.5416313738994e-15,
+              2.7527806423233126e-16,
+              -1.9775847626135604e-19,
+              -4.9190252565667345e-19,
+              0.0009405970272075159,
+              0.06290499609747979,
+              0.07545773897559362,
+              -0.19563112724190573,
+              0.0009405970272075159,
+              0.06282170452929019,
+              0.07535934997242819,
+              -0.1953740422720629
+            ],
+            "actual": [
+              -5.157712928386319e-11,
+              -8.658476360529439e-07,
+              4.056487333698913e-10,
+              6.702183192874855e-07,
+              5.611880462095753e-09,
+              -3.059278164130319e-08,
+              -2.820354237705538e-10,
+              0.0015742694602323692,
+              0.07352819449450809,
+              0.08221797830984115,
+              -0.1995729497114485,
+              0.000970593617947213,
+              0.0737060561606771,
+              0.0814938729438307,
+              -0.199936691396413
+            ],
+            "tolerance": {
+              "absolute": 0.0002,
+              "relative": 0.3,
+              "point_gap_m": 1e-05,
+              "affine_gap": 1e-05
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fr3_joint2",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "position, one control interval (0.005 s), command step 0.00193333; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "expected": [
+              -4.855321873720175e-13,
+              0.007229856117213992,
+              3.5561831257524545e-17,
+              0.0018803241320920622,
+              -1.3183898417423734e-16,
+              -1.734723475976807e-18,
+              -3.2526065174565133e-18,
+              -0.00016077944155342729,
+              -0.0006009789564337537,
+              -0.000906551466376318,
+              0.0021062401095073013,
+              -0.00016077944155342729,
+              -0.00019376114888234458,
+              -0.0004255199922713754,
+              0.0008493308966506241
+            ],
+            "actual": [
+              -6.631942596868612e-06,
+              0.007228429429233074,
+              -2.2376405468094163e-05,
+              0.0018606457160785794,
+              -1.9261885881860508e-06,
+              0.00025470543187111616,
+              -1.2072256140527315e-05,
+              -0.001260213553905487,
+              -0.0009871385991573334,
+              -0.004644542932510376,
+              0.00036670267581939697,
+              -6.370432674884796e-05,
+              0.00048067420721054077,
+              0.004810884594917297,
+              0.0030369162559509277
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fr3_joint4",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "position, one control interval (0.005 s), command step 0.00248571; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "expected": [
+              1.3537565166088505e-13,
+              0.0027819758713464714,
+              1.2845627339608257e-15,
+              0.01349321811709804,
+              -1.3877787807814457e-16,
+              -5.204170427930421e-18,
+              -1.951563910473908e-18,
+              0.0001207391876655306,
+              0.001006280436719742,
+              0.001336349068754475,
+              -0.0032946579619302363,
+              0.0001207391876655306,
+              -0.00040486995548875276,
+              -0.0003305911716642851,
+              0.0010609666523864192
+            ],
+            "actual": [
+              -2.8900933102704585e-05,
+              0.00278346030972898,
+              -6.0602837038459256e-05,
+              0.013509398326277733,
+              0.00013434251013677567,
+              0.00022072163119446486,
+              -4.046867979923263e-05,
+              0.00018084049224853516,
+              0.0008379220962524414,
+              -0.007245004177093506,
+              -0.006771445274353027,
+              0.00010660942643880844,
+              -0.000302240252494812,
+              0.008840382099151611,
+              0.004913464188575745
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fr3_joint6",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "position, one control interval (0.005 s), command step 0.0006; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "expected": [
+              -6.873841773558098e-16,
+              2.832803436270126e-14,
+              3.0357660829594124e-16,
+              -5.051514762044462e-15,
+              -1.457167719820518e-16,
+              0.003352155373163265,
+              2.168404344971009e-19,
+              1.129777636858266e-05,
+              0.0001292020875928654,
+              0.00016643913733760396,
+              -0.0004164488036294267,
+              1.129777636858266e-05,
+              -7.304245057418446e-05,
+              -7.246492369093749e-05,
+              0.00020779457562739023
+            ],
+            "actual": [
+              6.851454372736043e-07,
+              -0.00043537124292925,
+              -2.5078403353973044e-08,
+              0.0008013301412574947,
+              2.2208283553482033e-05,
+              0.0031220135278999805,
+              6.36913682683371e-06,
+              -0.00013667717576026917,
+              0.00015544146299362183,
+              -0.005913093686103821,
+              -0.0033607035875320435,
+              6.236694753170013e-05,
+              5.2481889724731445e-05,
+              0.005206570029258728,
+              0.002409130334854126
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "closed_chain_sustained",
+            "subject": "g_fingers_actuator",
+            "status": "failed",
+            "cause": "unexplained",
+            "category": "approximated",
+            "detail": "100 ms constant command: full-DOF travel and terminal closure",
+            "expected": [
+              6.153445808454351e-16,
+              1.5930392855550998e-15,
+              2.2544141033143726e-17,
+              -1.7206028268822875e-16,
+              -2.3288662664988162e-18,
+              -2.2551405187698368e-20,
+              2.2242407568540137e-19,
+              0.0031138653348319876,
+              -0.0016836978238371977,
+              0.0018194401447804709,
+              0.0003303976443267409,
+              0.0031138653348319876,
+              -0.0016847500456212416,
+              0.0018181971942047986,
+              0.00033364540708261115
+            ],
+            "actual": [
+              -3.561524408723926e-10,
+              2.1498999558389187e-07,
+              1.2362875168037135e-09,
+              1.1920928955078125e-07,
+              -1.7271304386667907e-09,
+              1.430511474609375e-06,
+              -8.756728675507475e-10,
+              0.0025409460067749023,
+              -0.0013913214206695557,
+              0.0014910846948623657,
+              0.0003390312194824219,
+              0.0031683146953582764,
+              -0.0013601183891296387,
+              0.0014927089214324951,
+              9.170174598693848e-05
+            ],
+            "tolerance": {
+              "absolute": 0.0002,
+              "relative": 0.3,
+              "point_gap_m": 1e-05,
+              "affine_gap": 1e-05
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_fingers_actuator",
             "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+            "cause": "unverified_closed_chain_transient",
+            "category": "approximated",
+            "detail": "position, one control interval (0.005 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order; unverified after matched MuJoCo/Newton integration control",
+            "expected": [
+              -1.0408340855860843e-17,
+              -4.0597733508285216e-14,
+              -4.47124975933022e-16,
+              2.3869795029440866e-15,
+              4.85722573273506e-17,
+              5.204170427930421e-18,
+              -3.2526065174565133e-18,
+              0.04005692537811844,
+              -0.021262711457172796,
+              0.023873701834789762,
+              0.0030265332807992984,
+              0.04005692537811844,
+              -0.021277047858009553,
+              0.023856766777457974,
+              0.0030707836702008606
+            ],
+            "actual": [
+              2.7112918132843333e-08,
+              -1.8031296349363402e-06,
+              5.157465210459122e-08,
+              1.8555641872808337e-05,
+              3.6956603821636236e-07,
+              1.928341225720942e-05,
+              -1.62752655796794e-08,
+              0.17786061763763428,
+              -0.09630221873521805,
+              0.11357712745666504,
+              0.015798568725585938,
+              0.022181052714586258,
+              -0.11838056147098541,
+              0.14243954420089722,
+              0.019657358527183533
+            ],
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            },
+            "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
+            "raw_status": "failed",
+            "raw_cause": "unexplained"
           }
         ],
-        "collection_validation": "See collection-matrix.json E2.isaaclab-newton; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.isaaclab-newton; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "failed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              -4.224790070735118e-14,
+              -8.722451602140303e-14,
+              -1.3283494313190428e-15,
+              9.5416313738994e-15,
+              2.7527806423233126e-16,
+              -1.9775847626135604e-19,
+              -4.9190252565667345e-19,
+              0.0009405970272075159,
+              0.06290499609747979,
+              0.07545773897559362,
+              -0.19563112724190573,
+              0.0009405970272075159,
+              0.06282170452929019,
+              0.07535934997242819,
+              -0.1953740422720629
+            ],
+            "native_travel": [
+              -5.157712928386319e-11,
+              -8.658476360529439e-07,
+              4.056487333698913e-10,
+              6.702183192874855e-07,
+              5.611880462095753e-09,
+              -3.059278164130319e-08,
+              -2.820354237705538e-10,
+              0.0015742694602323692,
+              0.07352819449450809,
+              0.08221797830984115,
+              -0.1995729497114485,
+              0.000970593617947213,
+              0.0737060561606771,
+              0.0814938729438307,
+              -0.199936691396413
+            ],
+            "max_point_gap_m": 0.00016965855065828958,
+            "max_affine_gap": 0.0006036758422851562,
+            "native_endpoints": [
+              [
+                -2.757881816251029e-07,
+                -8.83003508533875e-07,
+                -2.421101896743494e-07,
+                -1.5969493389129639,
+                -1.3320681091499864e-06,
+                2.5306999683380127,
+                -9.193928462991607e-07,
+                0.3426472246646881,
+                -0.2634737491607666,
+                0.11648185551166534,
+                0.2730536460876465,
+                0.34204354882240295,
+                -0.26329588890075684,
+                0.11575774848461151,
+                0.27268990874290466
+              ]
+            ]
+          },
+          "g_fingers_actuator": {
+            "status": "failed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              6.153445808454351e-16,
+              1.5930392855550998e-15,
+              2.2544141033143726e-17,
+              -1.7206028268822875e-16,
+              -2.3288662664988162e-18,
+              -2.2551405187698368e-20,
+              2.2242407568540137e-19,
+              0.0031138653348319876,
+              -0.0016836978238371977,
+              0.0018194401447804709,
+              0.0003303976443267409,
+              0.0031138653348319876,
+              -0.0016847500456212416,
+              0.0018181971942047986,
+              0.00033364540708261115
+            ],
+            "native_travel": [
+              -3.561524408723926e-10,
+              2.1498999558389187e-07,
+              1.2362875168037135e-09,
+              1.1920928955078125e-07,
+              -1.7271304386667907e-09,
+              1.430511474609375e-06,
+              -8.756728675507475e-10,
+              0.0025409460067749023,
+              -0.0013913214206695557,
+              0.0014910846948623657,
+              0.0003390312194824219,
+              0.0031683146953582764,
+              -0.0013601183891296387,
+              0.0014927089214324951,
+              9.170174598693848e-05
+            ],
+            "max_point_gap_m": 0.00017030989596796445,
+            "max_affine_gap": 0.0006036758422851562,
+            "native_endpoints": [
+              [
+                -2.757881816251029e-07,
+                -8.83003508533875e-07,
+                -2.421101896743494e-07,
+                -1.5969493389129639,
+                -1.3320681091499864e-06,
+                2.5306999683380127,
+                -9.193928462991607e-07,
+                0.3426472246646881,
+                -0.2634737491607666,
+                0.11648185551166534,
+                0.2730536460876465,
+                0.34204354882240295,
+                -0.26329588890075684,
+                0.11575774848461151,
+                0.27268990874290466
+              ],
+              [
+                -2.7614433406597527e-07,
+                -6.680135129499831e-07,
+                -2.4087390215754567e-07,
+                -1.5969492197036743,
+                -1.3337952395886532e-06,
+                2.5307013988494873,
+                -9.202685191667115e-07,
+                0.345188170671463,
+                -0.26486507058143616,
+                0.11797294020652771,
+                0.2733926773071289,
+                0.34521186351776123,
+                -0.2646560072898865,
+                0.117250457406044,
+                0.2727816104888916
+              ]
+            ]
+          }
+        },
+        "native_control": {
+          "status": "unverified_closed_chain_transient",
+          "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
+          "repro": "docs/backends/upstream/repros/newton-equality-transient.py",
+          "scope": "finger transient only; matched native two-slide integration control, not proof for other checks",
+          "matched_control": {
+            "dt_s": 0.005,
+            "plain_mujoco_implicitfast_ratio": 0.68,
+            "newton_implicitfast_point_ratio": 0.652,
+            "newton_implicitfast_affine_ratio": 0.67,
+            "plain_mujoco_rk4_ratio": 1.021,
+            "both_near_hard_implicitfast_ratio": 0.642
+          }
+        }
       }
     },
     "ovphysx": {
@@ -1250,7 +4545,10 @@
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "unavailable": 1
+            "passed": 8
+          },
+          "closed_chain_sustained": {
+            "passed": 2
           },
           "collision_filter": {
             "unavailable": 1
@@ -1277,6 +4575,9 @@
             "unavailable": 1
           },
           "native_build": {
+            "passed": 1
+          },
+          "passive_spring_preload": {
             "passed": 1
           }
         },
@@ -1339,6 +4640,7 @@
             "subject": "asset",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "backend does not expose loaded link poses"
           },
           {
@@ -1346,6 +4648,7 @@
             "subject": "fr3__robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
@@ -1354,19 +4657,194 @@
             "subject": "fr3__robotiq_2f85",
             "status": "unavailable",
             "cause": "coverage",
+            "category": "refused",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "ledger_key": "asset_parity.cooked_collision_readback"
-          },
-          {
-            "check": "actuator_response",
-            "subject": "asset",
-            "status": "unavailable",
-            "cause": "coverage",
-            "detail": "small-signal oracle requires a scalar tree without loop closures",
-            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
           }
         ],
-        "collection_validation": "See collection-matrix.json E2.ovphysx; independent native end-to-end sweep, not a replacement for the G7 oracle."
+        "collection_validation": "See collection-matrix.json E2.ovphysx; independent native end-to-end sweep, not a replacement for the G7 oracle.",
+        "prior_actuator_coverage": {
+          "status": "unavailable",
+          "cause": "coverage",
+          "detail": "Previous small-signal oracle did not cover point loops."
+        },
+        "actuator_probe_sampling": {
+          "collision_source": "canonical_ir_to_mjcf",
+          "seed": 0,
+          "budget": 128,
+          "screened": 1,
+          "canonical_rejections": 0,
+          "native_rejections": 0,
+          "trials": [],
+          "loop_rejections": 0,
+          "selected": {
+            "attempt": 0,
+            "point_loops": {
+              "max_anchor_residual_m": 1.9528548887309927e-16,
+              "jacobian_rank": 4,
+              "independent_dofs": 10
+            },
+            "q": [
+              -2.75736604495819e-07,
+              -1.715587248093103e-08,
+              -2.425158384077193e-07,
+              -1.5969500091312832,
+              -1.3376799896120822e-06,
+              2.5306999989307943,
+              -9.191108108753902e-07,
+              0.34107295520445574,
+              -0.3370019436552747,
+              0.034263877201824194,
+              0.472626595799095,
+              0.34107295520445574,
+              -0.33700194506143394,
+              0.03426387554078081,
+              0.4726266001393177
+            ],
+            "canonical": {
+              "active_pairs": 0,
+              "deepest": []
+            },
+            "native": null
+          }
+        },
+        "closed_chain_sustained": {
+          "asset": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              -4.224790070735118e-14,
+              -8.722451602140303e-14,
+              -1.3283494313190428e-15,
+              9.5416313738994e-15,
+              2.7527806423233126e-16,
+              -1.9775847626135604e-19,
+              -4.9190252565667345e-19,
+              0.0009405970272075159,
+              0.06290499609747979,
+              0.07545773897559362,
+              -0.19563112724190573,
+              0.0009405970272075159,
+              0.06282170452929019,
+              0.07535934997242819,
+              -0.1953740422720629
+            ],
+            "native_travel": [
+              -1.8121030765313786e-09,
+              -5.558667168975935e-07,
+              -9.47152057130297e-09,
+              -4.503741801720196e-08,
+              -1.750526482085086e-07,
+              -3.059278164130319e-08,
+              6.36767824482335e-09,
+              0.0009615337119413536,
+              0.0677916050627454,
+              0.07561075873300552,
+              -0.1925149551073378,
+              0.000959447549374215,
+              0.06779425887559715,
+              0.0756078621181967,
+              -0.19251495944756047
+            ],
+            "max_point_gap_m": 2.7832888690890527e-06,
+            "max_affine_gap": 2.086162567138672e-06,
+            "native_endpoints": [
+              [
+                -2.775487075723504e-07,
+                -5.730225893785246e-07,
+                -2.5198735897902225e-07,
+                -1.5969500541687012,
+                -1.5127326378205908e-06,
+                2.5306999683380127,
+                -9.127431326305668e-07,
+                0.3420344889163971,
+                -0.2692103385925293,
+                0.10987463593482971,
+                0.2801116406917572,
+                0.34203240275382996,
+                -0.2692076861858368,
+                0.10987173765897751,
+                0.2801116406917572
+              ]
+            ]
+          },
+          "g_fingers_actuator": {
+            "status": "passed",
+            "horizon_s": 0.1,
+            "expected_travel": [
+              6.153445808454351e-16,
+              1.5930392855550998e-15,
+              2.2544141033143726e-17,
+              -1.7206028268822875e-16,
+              -2.3288662664988162e-18,
+              -2.2551405187698368e-20,
+              2.2242407568540137e-19,
+              0.0031138653348319876,
+              -0.0016836978238371977,
+              0.0018194401447804709,
+              0.0003303976443267409,
+              0.0031138653348319876,
+              -0.0016847500456212416,
+              0.0018181971942047986,
+              0.00033364540708261115
+            ],
+            "native_travel": [
+              9.29389898374211e-12,
+              -3.1498643693339545e-09,
+              -3.6493474908638746e-11,
+              0.0,
+              1.026819518301636e-09,
+              0.0,
+              -1.3415046851150692e-11,
+              0.0031160712242126465,
+              -0.0016751289367675781,
+              0.0018468201160430908,
+              0.000322878360748291,
+              0.003116101026535034,
+              -0.0016735196113586426,
+              0.0018477216362953186,
+              0.0003241896629333496
+            ],
+            "max_point_gap_m": 2.7832888690890527e-06,
+            "max_affine_gap": 2.086162567138672e-06,
+            "native_endpoints": [
+              [
+                -2.775487075723504e-07,
+                -5.730225893785246e-07,
+                -2.5198735897902225e-07,
+                -1.5969500541687012,
+                -1.5127326378205908e-06,
+                2.5306999683380127,
+                -9.127431326305668e-07,
+                0.3420344889163971,
+                -0.2692103385925293,
+                0.10987463593482971,
+                0.2801116406917572,
+                0.34203240275382996,
+                -0.2692076861858368,
+                0.10987173765897751,
+                0.2801116406917572
+              ],
+              [
+                -2.7753941367336665e-07,
+                -5.761724537478585e-07,
+                -2.520238524539309e-07,
+                -1.5969500541687012,
+                -1.5117058183022891e-06,
+                2.5306999683380127,
+                -9.12756547677418e-07,
+                0.34515056014060974,
+                -0.2708854675292969,
+                0.1117214560508728,
+                0.2804345190525055,
+                0.345148503780365,
+                -0.27088120579719543,
+                0.11171945929527283,
+                0.28043583035469055
+              ]
+            ]
+          }
+        }
       }
     }
   }

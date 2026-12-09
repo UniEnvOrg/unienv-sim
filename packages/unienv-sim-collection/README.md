@@ -284,6 +284,19 @@ uses an explicit one-row mask: its rigid replicator refuses multiple copies of
 the supplied USD's nested collision groups. The other backends reset one of
 two rows and verify that the unselected row is unchanged.
 
+The seed-0 G7 rows separate the strict one-step full-DOF probe from the
+100 ms sustained spring and command travel/closure checks:
+
+| Backend | Sustained (hand and assembly) | One-step and remaining gaps |
+| --- | --- | --- |
+| MuJoCo | Both pass | Finger transient unverified on both; standalone preload also unverified. Matched controls reproduced the misses with the loaded model and resolved them with RK4 (and near-hard equality for standalone preload). |
+| MJWarp, MJX | Both pass | Finger transient fails on both; standalone preload also fails. There is no matched native control for these rows. |
+| Genesis | Both fail | Drive transients pass, but the preload and terminal closure fail. A native control with adapter-default tuning reproduced the 40 μm hand gap; vendor tuning reduced it to 5.47 μm, but affine drift still exceeded tolerance. |
+| Kit, OvPhysX | Both pass | Drive and preload transients pass; existing native readback gaps keep both rows incomplete. |
+| Newton | Both fail | The driver transient is unverified (~0.022 vs 0.040 rad/s at 5 ms; the [matched Newton/MuJoCo control](../../docs/backends/upstream/repros/newton-equality-transient.md) shows shared `implicitfast` behavior). Terminal point gaps of 151–170 μm and other unexplained misses still block G7. |
+
+The separate B7 closure, symmetry and reset acceptance remains unchanged.
+
 The E2 MuJoCo contact settings (`implicitfast`, elliptic cone,
 `impratio=10`) are scene-owned: pass `CONTACT_OPTIONS` from `stage_robotiq` as
 `PhysicsSpec.backends[backend]["option"]` to reproduce the loaded-grasp fixture.

@@ -79,7 +79,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "14"  # preserve authored mesh hull collision semantics
+    version = "15"  # preserve mesh hull semantics and record non-default equality solver tuning
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -681,11 +681,20 @@ class _Reader:
         m, mj = self.model, self.mj
         tendons = {t.name: t for t in tendons}
         couplings, loops = [], []
+        if self.names["equality"]:
+            default_spec = mj.MjSpec()
+            default = default_spec.add_equality()
         for i, name in enumerate(self.names["equality"]):
             self.current = self.loc("equality", i)
             typ = m.eq_type[i]
             a, b = int(m.eq_obj1id[i]), int(m.eq_obj2id[i])
             data = m.eq_data[i]
+            if (not np.array_equal(m.eq_solref[i], default.solref)
+                    or not np.array_equal(m.eq_solimp[i], default.solimp)):
+                self.f.loss("MJCF_EQUALITY_SOLVER_PARAMETERS", "equality_solver_parameters",
+                            f"{name!r}: equality solref={vec(m.eq_solref[i])} and solimp={vec(m.eq_solimp[i])} "
+                            "are not represented in the portable IR; preserved by verbatim MJCF",
+                            self.current, "Use the original MJCF for these native solver parameters.")
             if not m.eq_active0[i] or m.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_EQUALITY):
                 self.unsupported("inactive_equality", "inactive equality constraint was not imported", self.current)
             elif typ == int(mj.mjtEq.mjEQ_JOINT):

@@ -287,3 +287,80 @@ def test_loaded_probe_checks_both_native_and_oracle_resolution(tmp_path, mass, c
         assert abs(item['actual']) < threshold < abs(item['expected'])
         if expected == 'failed':
             assert item['actual'] == pytest.approx(0., abs=1e-6)
+
+
+def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constraint(tmp_path, monkeypatch):
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    from unienv_sim_mujoco.world import MujocoWorld
+
+    model = tmp_path / 'parallel_slides.xml'
+    model.write_text('''<mujoco model="parallel_slides"><worldbody><body name="base">
+      <body name="left"><joint name="q1" type="slide" axis="1 0 0" range="0 .5"/>
+        <inertial pos="0 0 0" mass=".005" diaginertia=".01 .01 .01"/></body>
+      <body name="right"><joint name="q2" type="slide" axis="1 0 0" range="-.5 .5"/>
+        <inertial pos="0 0 0" mass=".005" diaginertia=".01 .01 .01"/></body>
+    </body></worldbody><equality>
+      <connect name="loop" body1="left" body2="right" anchor="0 0 0" solimp=".9999 .9999 .001" solref=".005 1"/>
+    </equality><actuator><motor name="drive" joint="q1"/></actuator></mujoco>''')
+    asset = Asset.load(model)
+    assert any(d.code == 'MJCF_EQUALITY_SOLVER_PARAMETERS' for d in asset.diagnostics)
+    assert any(entry.feature == 'equality_solver_parameters' and entry.category == 'approximated'
+               for entry in asset.export('mjcf', tmp_path / 'export').loss.entries)
+    report = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
+    assert report['checks']['actuator_response'] == {'passed': 1}, report['items']
+    assert report['checks']['closed_chain_sustained'] == {'passed': 1}, report['items']
+    evidence = report['evidence']
+    selected = evidence['actuator_probe_sampling']['selected']
+    assert selected['canonical']['active_pairs'] == selected['native']['active_pairs'] == 0
+    fit = selected['point_loops']
+    assert fit['max_anchor_residual_m'] < 1e-8
+    assert (fit['jacobian_rank'], fit['independent_dofs']) == (1, 1)
+    assert evidence['actuator_probe_q'] == pytest.approx([.125, .125])
+
+    # Disable the loaded equality without weakening the canonical IR. A light
+    # follower or a second fault in the drive can hide the missing loop if
+    # only the driven speed is checked.
+    compile_physics = MujocoWorld._compile_physics
+    set_targets = MujocoWorld.set_actuator_targets
+    original = model.read_text()
+    for mass, scale in ((.005, 1.), (.0005, 1.), (.005, .5)):
+        head, tail = original.rsplit('mass=".005"', 1)
+        model.write_text(f'{head}mass="{mass}"{tail}')
+        with monkeypatch.context() as patch:
+            def missing_loop(self, native):
+                native.eq_active0[:] = 0
+                return compile_physics(self, native)
+
+            def scaled_targets(self, entity, kind, target, **kwargs):
+                return set_targets(self, entity, kind, scale * target, **kwargs)
+
+            patch.setattr(MujocoWorld, '_compile_physics', missing_loop)
+            patch.setattr(MujocoWorld, 'set_actuator_targets', scaled_targets)
+            broken = run_loaded(Asset.load(model), 'mujoco', device='cpu', samples=2, seed=0)
+        assert broken['checks']['actuator_response'] == {'failed': 1}, broken['items']
+        assert broken['checks']['closed_chain_sustained'] == {'failed': 1}, broken['items']
+        item, = (i for i in broken['items'] if i['check'] == 'actuator_response')
+        assert item['expected'][1] == pytest.approx(item['expected'][0])
+        assert item['actual'][1] == 0. and item['actual'][0] > 0.
+
+    model.write_text(original.replace('range="-.5 .5"', 'range="-.5 .5" stiffness="1" springref=".25"'))
+    asset = Asset.load(model)
+    report = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
+    assert report['checks']['passive_spring_preload'] == {'passed': 1}, report['items']
+    assert report['checks']['closed_chain_sustained'] == {'passed': 2}, report['items']
+
+    def missing_spring(self, native):
+        native.jnt_stiffness[:] = 0.
+        return compile_physics(self, native)
+
+    monkeypatch.setattr(MujocoWorld, '_compile_physics', missing_spring)
+    broken = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
+    assert broken['checks']['actuator_response'] == {'passed': 1}, broken['items']
+    assert broken['checks']['passive_spring_preload'] == {'failed': 1}, broken['items']
+    assert broken['evidence']['closed_chain_sustained']['asset']['status'] == 'failed', broken['items']
+    item, = (i for i in broken['items'] if i['check'] == 'passive_spring_preload')
+    assert min(item['expected']) > .02 and item['actual'] == pytest.approx([0., 0.], abs=1e-10)
