@@ -236,7 +236,21 @@ sources produced by variant generators.
 result. A refusal can supply a `reference` for an upstream finding or
 `tracking` for an adapter refusal. To triage an unexplained finding, name its
 `check` (and its `subject` for a row with multiple findings) and supply the
-cause and supporting reference. A reference does not clear other findings, and
+cause and supporting reference. For more than one finding, use `items`
+instead of a single `check`. Each entry matches the exact `(check, subject)`
+of an unexplained finding; duplicate keys are rejected. For example:
+
+```toml
+[parity.triage.genesis]
+items = [
+  { check = "closed_chain_sustained", subject = "asset", cause = "upstream", reference = "docs/backends/upstream/repros/example.md" },
+  { check = "closed_chain_sustained", subject = "gripper", cause = "upstream", reference = "docs/backends/upstream/repros/example.md" },
+]
+```
+
+Each entry needs its own `reference` (upstream) or `tracking` (adapter
+refusal). The report preserves the measured items and lists any matched
+attributions separately. A reference does not clear other findings, and
 infrastructure failures stay incomplete. All seven runner rows must be
 present; for non-rigid assets, a recorded `not_run` or unexplained secondary
 row needs the runner's reason. After time-boxed attempts, a backend with no
