@@ -163,14 +163,53 @@ def _massless_inertia(a, name, observed):
                expected={'maximum': maximum}, actual=actual, tolerance={'absolute': atol})
 
 
-def _static(a, model):
+def _welded_aggregate(a, observed, placement):
+    """Check the native welded set as one body; there are no native child bodies."""
+    from ..state.kinematics import link_pose_map
+    from ._welded import aggregate_inertial
+
+    ir = a.ir
+    label = ir.root
+    detail = 'native welded aggregate; no per-link decomposition is claimed'
+    if (observed['root'] != label or ir.movable_joints or ir.loop_closures
+            or set(observed['links']) != {link.name for link in ir.links}):
+        a.item('inertia.welded', label, 'unavailable', cause='native_welded_ownership',
+               detail='native welded membership differs from the canonical fixed tree')
+        return
+    native_pose = np.asarray(observed['pose'])
+    a.compare('kinematics.position', label, 0., float(np.linalg.norm(native_pose[:3] - placement.position)),
+              atol=a.tol.position_m, detail=detail)
+    a.compare('kinematics.orientation', label, 0., float(_angle(native_pose[3:], np.asarray(placement.quat))),
+              atol=a.tol.rotation_rad, detail=detail)
+    poses = link_pose_map(ir)
+    reference = aggregate_inertial((link.inertial, poses[link.name]) for link in ir.links)
+    if reference is None:
+        a.item('inertia.welded', label, 'unavailable', cause='native_welded_ownership',
+               detail='canonical welded tree has no positive mass to define aggregate COM and inertia')
+        return
+    mass, com, tensor = reference
+    a.evidence['welded_aggregate'] = {'links': observed['links'], 'native': observed,
+                                     'canonical': {'mass': mass, 'com': com.tolist(), 'tensor': tensor.tolist(),
+                                                   'pose': [*placement.position, *placement.quat]}}
+    a.compare('inertia.mass', label, mass, observed['mass'], atol=a.tol.mass_kg, rtol=a.tol.static_rtol, detail=detail)
+    a.compare('inertia.com', label, com.tolist(), observed['com'], atol=a.tol.position_m, detail=detail)
+    precision = 8 * np.finfo(np.float32).eps * np.linalg.norm(tensor, ord=2)
+    a.compare('inertia.tensor', label, tensor.tolist(), observed['tensor'], detail=f'{detail}; about COM in root axes',
+              atol=max(a.tol.inertia_kg_m2, precision), rtol=a.tol.static_rtol)
+
+
+def _static(a, model, placement=None):
     for feature, why in model.get('unavailable', {}).items():
-        a.item(feature, a.ir.name, 'unavailable', detail=why, ledger_key=model.get('coverage_ledger', {}).get(feature))
+        a.item(feature, a.ir.name, 'unavailable', detail=why, ledger_key=model.get('coverage_ledger', {}).get(feature),
+               cause=model.get('unavailable_cause', {}).get(feature))
     frames = model.get('empty_frames')
     if frames is None:
         frames = {link.name for link in a.ir.links if not link.collisions}
+    welded = model.get('welded_body')
+    if welded is not None:
+        _welded_aggregate(a, welded, placement)
     for link in a.ir.links:
-        if 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
+        if welded is not None or 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
             continue
         observed = model.get('bodies', {}).get(link.name)
         i = link.inertial
@@ -931,7 +970,7 @@ def _rigid_probe_options(backend, ir):
 
 def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None):
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
-    from .. import ObjectSpec, PhysicsSpec, RobotSpec, SceneSpec, make_world
+    from .. import ObjectSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, make_world
     from ..plugins import get_backend
     from ..remote.launch import HostCallUncertain
     from ..conformance.scenes import initialize
@@ -953,8 +992,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     scalar = (all(j.type in SCALAR_JOINT_TYPES for j in a.ir.movable_joints)
               and all(loop.kind == 'point' for loop in a.ir.loop_closures))
     movable_joints = asset.ir.movable_joints
+    placement = Pose()
     kwargs = ({'robots': [RobotSpec('asset', asset, fixed_base=not free_base)]} if movable_joints
-              else {'objects': [ObjectSpec('asset', asset, fixed=not free_base)]})
+              else {'objects': [ObjectSpec('asset', asset, pose=placement, fixed=not free_base)]})
     scene = SceneSpec(.01,cameras=cams, physics=PhysicsSpec(gravity=(0.,0.,0.)), **kwargs)
     world = None
     try:
@@ -1007,9 +1047,10 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             model = {'unavailable': {'model': 'native snapshot unavailable'}}
         a.evidence['frame_source'] = 'native attachment transforms' if 'sites' in model else 'IR attachment offsets on native link poses'
         needs_pin = a.ir.actuators and scalar and free_base
-        checks = [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model.get('sites'))),
-                  ('model', lambda: _static(a, model)),
+        checks = [('model', lambda: _static(a, model, placement)),
                   ('collision_geometry', lambda: _collisions(a, model, seed, losses=collision_losses))]
+        if 'welded_body' not in model:
+            checks.insert(0, ('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model.get('sites'))))
         if not needs_pin:
             checks.append(('actuator_response', lambda: _actuator_probe(a, asset, world, state, host=host, seed=seed)))
         for name, check in checks:

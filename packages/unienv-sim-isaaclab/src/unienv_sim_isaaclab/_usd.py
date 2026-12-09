@@ -304,6 +304,28 @@ def _weld_colliders(stage, root, links, prims):
             prim.SetActive(False)
 
 
+def _author_welded_mass(root, ir):
+    """Carry generated link mass properties across the Newton fixed weld."""
+    from unienv_sim.assets._kinematics import quaternion
+    from unienv_sim.assets._welded import aggregate_inertial
+    from unienv_sim.assets.exporters.usd import quat, vector
+    from unienv_sim.state.kinematics import link_pose_map
+
+    poses = link_pose_map(ir)
+    aggregate = aggregate_inertial((link.inertial, poses[link.name]) for link in ir.links)
+    if aggregate is None:
+        return  # No canonical mass; leave native static geometry handling intact.
+    mass, com, tensor = aggregate
+    principal, axes = np.linalg.eigh(tensor)
+    if np.linalg.det(axes) < 0.:
+        axes[:, 0] *= -1.
+    api = UsdPhysics.MassAPI.Apply(root)
+    api.CreateMassAttr(mass)
+    api.CreateCenterOfMassAttr(vector(com))
+    api.CreateDiagonalInertiaAttr(vector(principal))
+    api.CreatePrincipalAxesAttr(quat(quaternion(axes)))
+
+
 def _kinematic_planes(root):
     # Newton's analytic planes are static and cannot be part of the rigid
     # view used for masked teleports. Preserve the top face and authored extent.
@@ -662,6 +684,8 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     if fixed and not articulated:
         _weld_colliders(stage, canonical_root, links, prims)
         if newton:
+            if len(links) > 1 and not handle.native:
+                _author_welded_mass(canonical_root, handle.ir)
             _kinematic_planes(canonical_root)
     empty_frames = _author_frame_inertia(handle.ir, links)
     _author_gravity(consumer, handle.ir, links, prims, disable_gravity, newton=newton)

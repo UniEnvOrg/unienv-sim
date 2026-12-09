@@ -229,7 +229,12 @@ def _isaac(world, entity):
         bodies = {n: body(masses[i], com[i, :3], inertia[i])
                   for n, i in zip(index.body_names, index.native_body_ids)}
     else:
-        unavailable['inertia'] = 'fixed body is welded to scene; per-link inertia unavailable'
+        aggregate = _newton_welded_body(world, binding, result) if world.uses_newton else None
+        if aggregate is None:
+            unavailable['inertia'] = 'fixed body is welded to scene; no native welded-aggregate readback'
+            result.setdefault('unavailable_cause', {})['inertia'] = 'native_welded_ownership'
+        else:
+            result['welded_body'] = aggregate
     raw = getattr(data, 'joint_pos_limits', None)
     joints = {}
     if raw is not None:
@@ -248,6 +253,27 @@ def _isaac(world, entity):
         unavailable['joint_limits'] = 'loaded asset has no position-limit readback'
     return dict(result, bodies=bodies, joints=joints, float32_inertia=True,
                 empty_frames=sorted(world._rigids[entity].empty_frames))
+
+
+def _newton_welded_body(world, binding, model):
+    """Read the one native rigid body, never one copy per canonical alias."""
+    ir, index = binding.ir, binding.index
+    if (model.get('welded_collision_root') != ir.root or ir.movable_joints or ir.loop_closures
+            or set(index.body_names) != {link.name for link in ir.links}
+            or set(index.native_body_ids) != {0}):
+        return None
+    try:
+        data = binding.native.data
+        mass = array(data.body_mass).reshape(world.batch_size, 1)[0, 0]
+        com = array(data.body_com_pos_b).reshape(world.batch_size, 3)[0]
+        inertia = array(data.body_inertia).reshape(world.batch_size, 3, 3)[0]
+        pose = array(data.body_link_pose_w).reshape(world.batch_size, 7)[0, [0, 1, 2, 6, 3, 4, 5]].copy()
+        pose[:3] -= array(world._origins)[0]
+    except (AttributeError, IndexError, RuntimeError, TypeError, ValueError):
+        return None
+    if not np.isfinite(np.r_[mass, com, inertia.ravel(), pose]).all() or np.linalg.norm(pose[3:]) == 0.:
+        return None
+    return {'root': ir.root, 'links': list(index.body_names), 'pose': pose.tolist(), **body(mass, com, inertia)}
 
 
 def _newton_collisions(world, native, index, *, welded_root=None):
