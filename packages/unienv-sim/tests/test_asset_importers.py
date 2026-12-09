@@ -269,7 +269,7 @@ def test_mjcf_fixed_tendon_actuator_reduces_with_explicit_coupling(tmp_path):
           gainprm=".25 0 0" biastype="affine" biasprm="1 -10 -2"/></actuator></mujoco>''')
     result = get_importer("mjcf").load(source)
     a, = result.ir.actuators
-    assert (a.name, a.joint, a.kind) == ("close", "driver", "position")
+    assert (a.name, a.joint, a.kind, a.tendon) == ("close", "driver", "position", "pair")
     assert (a.gear, a.kp, a.kd, a.control_scale, a.effort_limit) == pytest.approx((2.5, 62.5, 12.5, .025, 10.))
     assert a.effort_bias == pytest.approx(0.)
     assert a.source.file == str(source) and a.source.line and a.source.column

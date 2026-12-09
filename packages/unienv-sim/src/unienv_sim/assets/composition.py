@@ -382,7 +382,8 @@ def graft(c: Composition, irs: Mapping[str, AssetIR]) -> tuple[AssetIR, NameMap]
                 raise AssetError(f"Composition part {part!r} interface frame {name!r} disagrees with its IR frame")
             part_frames[name] = authored
         frames.extend(replace(frame, name=rename("frame", frame.name), link=p(frame.link)) for frame in part_frames.values())
-        actuators.extend(replace(a, name=rename("actuator", a.name), joint=p(a.joint)) for a in ir.actuators)
+        actuators.extend(replace(a, name=rename("actuator", a.name), joint=p(a.joint),
+                                 tendon=p(a.tendon) if a.tendon is not None else None) for a in ir.actuators)
         couplings.extend(replace(x, follower=p(x.follower), leader=p(x.leader) if x.leader is not None else None)
                          for x in ir.couplings)
         closures.extend(replace(x, name=rename("loop closure", x.name), link_a=p(x.link_a), link_b=p(x.link_b))
