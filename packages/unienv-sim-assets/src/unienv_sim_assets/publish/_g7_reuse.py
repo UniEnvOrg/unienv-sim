@@ -1,5 +1,4 @@
 """Index-independent G7 evidence; never import or start a simulator to probe it."""
-from contextlib import suppress
 from hashlib import sha256
 import json
 import re
@@ -24,6 +23,7 @@ RUNTIMES = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp", "warp-lan
 
 def _probe(required):
     from importlib import metadata, util
+    from platform import machine
     from unienv_sim.conformance.parity_evidence import _digest_sources
 
     # Read the actual import roots too: checkout overlays and editable
@@ -46,7 +46,7 @@ def _probe(required):
     distributions = sorted((dist.metadata["Name"], dist.version) for dist in metadata.distributions()
                            if dist.metadata["Name"] and dist.version)
     env = sha256(_json_bytes(distributions)).hexdigest()
-    core = {"python": sys.version.splitlines()[0], "platform": sys.platform,
+    core = {"python": sys.version.splitlines()[0], "platform": sys.platform, "arch": machine(),
             "distributions_sha256": env, "core_sha256": sources("unienv_sim")}
     found = {}
     for backend, natives in required.items():
@@ -141,7 +141,11 @@ def candidate(envelope, sidecar, key):
             if _record(raw_report) != {k: old[k] for k in ("sha256", "size")}:
                 return None
             origin = store.parse_json(raw_report)
-            if origin.get("g7_reused_from") or origin["g7_run"] != previous["g7_run"]:
+            if (origin.get("g7_reused_from") or origin["g7_run"] != previous["g7_run"]
+                    or origin["schema"] != VERIFY_REPORT_SCHEMA or origin["gates"]["G7"]["status"] != "passed"
+                    or any(origin[field] != previous[field] for field in ("id", "version", "digest", "tier"))
+                    or {backend: {k: v for k, v in row.items() if k != "reused_from"}
+                        for backend, row in previous["parity"].items() if row.get("reused_from") == old} != origin["parity"]):
                 return None
             prior = origin
         else:
@@ -149,6 +153,18 @@ def candidate(envelope, sidecar, key):
         return store.parse_json(raw_loaded), raw_report, prior["parity"], previous["g7_run"]
     except (OSError, KeyError, TypeError, ValueError):
         return None
+
+
+def loaded_record(path, payload):
+    """Hash the exact bytes whose decoded value was normalized by G7."""
+    try:
+        if store._regular(path):
+            data = path.read_bytes()
+            if store.parse_json(data) == payload:
+                return _record(data)
+    except (OSError, ValueError):
+        pass
+    return None
 
 
 def archive(envelope, raw_report):
@@ -164,8 +180,7 @@ def archive(envelope, raw_report):
 
 def clear_outputs(envelope):
     for name in ("portable.json", "portable-manifests.json", "loaded.json"):
-        with suppress(FileNotFoundError):
-            (envelope / "reports" / name).unlink()
+        (envelope / "reports" / name).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

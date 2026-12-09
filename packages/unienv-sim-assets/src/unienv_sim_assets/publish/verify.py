@@ -350,10 +350,9 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             if errors:
                                 raise ValueError("; ".join(errors))
                             # If an environment changed while a runner was active, don't cache it.
-                            if (key is not None and store._regular(loaded)
-                                    and _g7_reuse.runtime_fingerprints(backends, host_env) == fingerprints
-                                    and store.read_json(loaded) == payload):
-                                g7_run = {"binding": key, "loaded": record(loaded)}
+                            if (key is not None and (evidence := _g7_reuse.loaded_record(loaded, payload)) is not None
+                                    and _g7_reuse.runtime_fingerprints(backends, host_env) == fingerprints):
+                                g7_run = {"binding": key, "loaded": evidence}
 
                         gate("G7", loaded_gate)
     if gates["G7"]["status"] in {"blocked", "skipped", "deferred"}:
