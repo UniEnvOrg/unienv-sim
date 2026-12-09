@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/dex3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "eef"
 
 [frame]
@@ -66,3 +66,12 @@ include = ["LICENSE"]
 "text" = "Unitree Robotics; redistributable source meshes from https://github.com/unitreerobotics/unitree_ros/tree/de7f712acbe0b9dde77ca4e1c35183396c2a9b82/robots/dexterous_hand_description/dex3_1. UniEnv supplies the normalized hand description and visual-only PBR finish estimates. See the component notices for model and modification terms."
 "notices" = ["LICENSE", "unienv/LICENSE", "NOTICE"]
 "modified" = ["dex3.xml", "pbr-materials.xml"]
+
+[attribution.kit_sdf]
+'housing/housing_collision0' = '3d24149b5bb182967c4c4c93b54ebd491c5193c7e07e14b93173589876c2fed9'
+'index_distal/index_distal_collision0' = '4b53c00c2894ae3967bc95529c8c60cfbd88d9c791e984d98ba98e73356bdb65'
+'index_proximal/index_proximal_collision0' = 'da0f5992f33eb2bec59886108db0e4fb7898c0d25dabc5d29419762dceadf941'
+'middle_distal/middle_distal_collision0' = '4b53c00c2894ae3967bc95529c8c60cfbd88d9c791e984d98ba98e73356bdb65'
+'middle_proximal/middle_proximal_collision0' = 'da0f5992f33eb2bec59886108db0e4fb7898c0d25dabc5d29419762dceadf941'
+'thumb_base/thumb_base_collision0' = 'f85a6e0714eb1297307e66821be9fc350f49cc707c49d4e068bcb087ea5d8d23'
+'thumb_distal/thumb_distal_collision0' = '512749e9fbeace90d4a7a36c08d17a06ef06fb320a231038a233b9242c7f6929'

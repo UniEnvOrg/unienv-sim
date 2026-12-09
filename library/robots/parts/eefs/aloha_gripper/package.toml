@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/aloha_gripper"
-version = "0.1.1"
+version = "0.1.2"
 kind = "eef"
 
 [frame]
@@ -61,6 +61,14 @@ include = ["assets/d405_solid.stl", "assets/vx300s_7_gripper_bar.stl", "assets/v
 "text" = "Trossen Robotics; redistributable source meshes from https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/aloha. UniEnv supplies the normalized hand description and visual-only PBR finish estimates. See the component notices for model and modification terms."
 "notices" = ["LICENSE", "unienv/LICENSE", "NOTICE"]
 "modified" = ["aloha_gripper.xml", "aloha_mjx.xml", "mjx_left_finger.obj", "mjx_right_finger.obj", "pbr-materials.xml"]
+
+[attribution.kit_sdf]
+'gripper_base/__mj_geom_1' = '44a704aea9285baa3416bd0cac885b93a1b72d0669509692540c4d1e3422bd07'
+'gripper_base/__mj_geom_3' = '557075d9c5a03aeef33b9a5751654e3480cfcb3874be345a1c55570c2a9f6d78'
+'gripper_base/__mj_geom_5' = '9f118b9012d758bb3851fc834afdfb50c02eeae4d340371e6621e98c88de2b66'
+'gripper_base/__mj_geom_7' = '399cc18bd9637662057a127280b1a01d29c30b5e8d36ee3f0a2041f9208aab25'
+'left_finger/__mj_geom_9' = 'ded10df6f531136656331196f49578e6af36bc5ba6df73a0eaaa96326941d835'
+'right_finger/__mj_geom_14' = '99eda9c5c19c85cb260e5bbc3be9166aca6f032ec4b61743638cccaed4fb351e'
 
 [variants]
 "mjx" = { "generated" = { "params" = { "max_vertex_distance_m" = 0.00075, "min_volume_ratio" = 0.96, "seed_directions" = 38 }, "tool" = "unienv_sim_collection.stage_aloha", "version" = "1" }, "limit" = "MJX-JAX finger mesh contacts remain engaged after the reopen command." }

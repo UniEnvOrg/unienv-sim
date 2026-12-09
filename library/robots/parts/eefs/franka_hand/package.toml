@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/franka_hand"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [sources]
@@ -32,6 +32,11 @@ include = ["LICENSE", "assets/hand.stl", "assets/hand_*.obj", "assets/finger_0.o
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
 base_color_source = "Retained colours from the respective pinned MuJoCo Menagerie model (Apache-2.0)."
+
+[attribution.kit_sdf]
+'hand/__mj_geom_5' = '8baa37249cd0cfa2e8f547ad06ecc04b7a13d30551540a691af567d4514dc2eb'
+'left_finger/__mj_geom_8' = '7977643e3c88b04783b3867071e44972db6c5fa3b1d3f4b4e8977ac9829716df'
+'right_finger/__mj_geom_16' = '7977643e3c88b04783b3867071e44972db6c5fa3b1d3f4b4e8977ac9829716df'
 
 [attribution.materials]
 off_white = { metallic = 0, roughness = 0.43, rationale = "Satin moulded white shell." }
