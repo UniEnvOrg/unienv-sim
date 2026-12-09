@@ -222,12 +222,14 @@ class Endpoint(LeasedEndpoint):
     def _loaded_parity(self, *args, **kw):
         from ..assets._actuator_probe import native_effort
         from ..assets._loaded_model import contact_evidence, link_poses, snapshot
+        from ..assets._probe_clock import loaded_clock
         from ..assets._soft_equality_probe import loaded_equalities
 
-        if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in ("model", "poses", "contacts", "effort", "equalities"):
+        readers = {"model": snapshot, "poses": link_poses, "contacts": contact_evidence,
+                   "effort": native_effort, "equalities": loaded_equalities, "clock": loaded_clock}
+        if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in readers:
             raise ValueError("loaded_parity needs a bound entity and a supported observation")
-        return {"model": snapshot, "poses": link_poses, "contacts": contact_evidence,
-                "effort": native_effort, "equalities": loaded_equalities}[args[1]](self.obj, args[0])
+        return readers[args[1]](self.obj, args[0])
 
     def _native_options(self):
         return effective_native_options(self.obj)

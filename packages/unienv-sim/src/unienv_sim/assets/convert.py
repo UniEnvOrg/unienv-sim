@@ -145,6 +145,8 @@ class ImportResult:
     # Native dependency hashes captured with the import; None means unpinnable.
     native_files: Mapping[str, str | None] | None = field(default=None, compare=False, repr=False)
     authored_equality_tuning: bool = field(default=False, compare=False, repr=False)
+    # Native scene timing (effective for MJCF, authored only for USD), not mechanical IR.
+    source_timesteps: tuple[float, ...] = field(default=(), compare=False, repr=False)
 
 
 @dataclass(frozen=True)

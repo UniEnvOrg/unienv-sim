@@ -27,6 +27,20 @@ class USDImporter:
         return _read_stage(Findings(path))
 
 
+def _scene_timesteps(stage, physics):
+    """Physics step opinions, not the stage's animation timeCodesPerSecond."""
+    values = []
+    for prim in stage.Traverse():
+        if not prim.IsA(physics.Scene):
+            continue
+        for name in ('physxScene:timeStepsPerSecond', 'timeStepsPerSecond'):
+            attr = prim.GetAttribute(name)
+            if attr and attr.HasAuthoredValueOpinion():
+                hz = attr.Get()
+                values.append(1. / hz if isinstance(hz, (float, int)) and isfinite(hz) and hz > 0 else 0.)
+    return tuple(sorted(set(values)))
+
+
 def read_stage(stage, *, root=None, subtree=None, articulation=False, joint_collision=None) -> AssetIR:
     """Read an effective USD stage, using joint anchors for articulations.
 
@@ -60,8 +74,9 @@ def _read_stage(f, stage=None, *, root=None, subtree=None, articulation=False, j
             result = _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade, subtree, articulation,
                              not articulation if joint_collision is None else joint_collision).load(
                                  USDImporter.version, file_backed, root)
+            timesteps = _scene_timesteps(stage, UsdPhysics) if file_backed else ()
         f.check()
-        return replace(result, diagnostics=tuple(f.diagnostics))
+        return replace(result, diagnostics=tuple(f.diagnostics), source_timesteps=timesteps)
     except AssetError as exc:
         if exc.diagnostics == tuple(f.diagnostics):
             raise

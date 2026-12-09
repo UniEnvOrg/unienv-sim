@@ -105,7 +105,8 @@ class MJCFImporter:
             result = reader.load()
             inputs = reader.cache_inputs()
             files = reader.source_hashes(inputs, result.ir.provenance.source_hash)
-            result = replace(result, native_files=files, authored_equality_tuning=reader.authored_equality_tuning(result.ir))
+            result = replace(result, native_files=files, authored_equality_tuning=reader.authored_equality_tuning(result.ir),
+                             source_timesteps=(float(reader.model.opt.timestep),))
             return result, inputs if track_inputs and files is not None else None
         except AssetError:
             raise
