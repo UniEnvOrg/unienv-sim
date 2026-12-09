@@ -134,7 +134,7 @@ class RefFuncPolicy(FuncPolicy):
         if self._grasp is not None:
             retry = [isinstance(phase, Check) and phase.retry for phase in phases]
             self._retry_phases = xp.asarray(retry + [False, False], dtype=xp.bool, device=device)
-        self._targets, self._carries, self._checks = [], [], []
+        self._targets, self._carries, self._checks, self._captures = [], [], [], []
         home_phases = {codec.path: [] for codec in self._codecs if codec.home}
         arm_ids, offsets = [], []
         for i, phase in enumerate(phases):
@@ -143,6 +143,13 @@ class RefFuncPolicy(FuncPolicy):
                 if phase.arm not in arms:
                     raise ValueError(f"Unknown arm {phase.arm!r} in phase {phase.name!r}; declared arms: {names!r}")
                 arm = arms[phase.arm]
+            if isinstance(phase, MoveTo) and phase.capture is not None:
+                names = phase.capture.names
+                if not names or len(set(names)) != len(names) or any(name not in self._slots for name in names):
+                    raise ValueError(f"Invalid capture slots at {phase.name!r}: {names!r}")
+                columns = {self._slots[name]: j for j, name in enumerate(names)}
+                replacement = tuple(columns.get(k) for k in range(len(self._slots)))
+                self._captures.append((i, len(names), replacement, phase.capture.fn))
             target = phase.target if isinstance(phase, MoveTo) else None
             if isinstance(target, Carry):
                 src = Obs(target.obj) if isinstance(target.obj, (str, tuple)) else target.obj
@@ -345,7 +352,16 @@ class RefFuncPolicy(FuncPolicy):
             carry = _select(xp, entering & (p == i), q, carry)
         grip = [_select(xp, entering & active[p], table[p], state["grip"][:, part])
                 for _, part, table, active in self._grip]
-        return {**state, "cmd": cmd, "carry": carry, "grip": xp.concat(grip, axis=-1) if grip else state["grip"]}
+        slots = state["slots"]
+        for i, size, replacement, plan in self._captures:
+            targets = plan(xp, observation, state)
+            if targets.shape != (self.batch_size, size, 7):
+                raise ValueError("CaptureSlots planner must return batched poses [N, slots, 7]")
+            selected = entering & (p == i)
+            slots = xp.stack([slots[:, k] if j is None else _select(xp, selected, targets[:, j], slots[:, k])
+                              for k, j in enumerate(replacement)], axis=1)
+        return {**state, "cmd": cmd, "carry": carry, "slots": slots,
+                "grip": xp.concat(grip, axis=-1) if grip else state["grip"]}
 
     def _initial_motion(self, observation):
         xp, n = self.backend, self.batch_size

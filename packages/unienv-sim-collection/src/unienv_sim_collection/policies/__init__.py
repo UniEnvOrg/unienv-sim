@@ -14,10 +14,12 @@ from .grasp_providers import (
 )
 from .move_object import move_object
 from .obs import ActionMap, ObsMap, PoseObservation
+from .open_joint import open_joint
 from .pick_place import grasp, pick_place
 from .program import (
                       FAILURE,
                       SUCCESS,
+                      CaptureSlots,
                       Carry,
                       Check,
                       EntryTCP,
@@ -33,11 +35,13 @@ from .program import (
                       compile_graph,
 )
 from .repeat import repeat
+from .sweep import sweep
 
 __all__ = [
                       "FAILURE",
                       "SUCCESS",
                       "ActionMap",
+                      "CaptureSlots",
                       "Carry",
                       "Check",
                       "Combined",
@@ -65,9 +69,11 @@ __all__ = [
                       "goto",
                       "grasp",
                       "move_object",
+                      "open_joint",
                       "pick_place",
                       "rank_grasps",
                       "repeat",
+                      "sweep",
                       "tabletop_cost",
                       "tabletop_filter",
                       "world_grasps",
