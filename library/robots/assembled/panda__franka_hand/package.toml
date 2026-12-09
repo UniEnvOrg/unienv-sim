@@ -1,0 +1,31 @@
+id = "robots/assembled/panda__franka_hand"
+version = "0.1.0"
+kind = "assembled"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[composition]
+root = "body"
+parts = { body = "robots/parts/arms/panda@0.1.0", eef = "robots/parts/eefs/franka_hand@0.2.0" }
+mounts = [{ parent = "body", child = "eef", at = "flange", prefix = "g_", exclude = [["link7", "g_hand"]] }]
+frames = [{ name = "tcp", link = "g_hand", origin = { position = [0, 0, 0.1114], quat = [1, 0, 0, 0] } }]
+
+[composition.keyframes.home]
+g_finger_joint1 = 0.04
+g_finger_joint2 = 0.04
+
+[composition.controllers.arm]
+links = "tcp"
+
+[files]
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Panda arm and the same Franka Hand leaf used in UniEnv FR3 × Franka Hand; the Panda's original -45 degree flange clock gives +45 degree opening in link7."
+notices = ["LICENSE"]
