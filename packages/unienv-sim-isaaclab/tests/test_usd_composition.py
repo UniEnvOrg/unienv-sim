@@ -79,3 +79,34 @@ def test_kit_welded_rigid_admission(fixed, authored_free_root, tmp_path, monkeyp
         links, joints, *_ = spawn_physics(*args)
         rigid = physics.RigidBodyAPI(links[asset.ir.root])
         assert not joints and rigid and rigid.GetKinematicEnabledAttr().Get() == fixed
+
+
+@pytest.mark.parametrize("backend", ["isaaclab", "isaaclab-newton", "ovphysx"])
+def test_fixed_outer_wrapper_reports_welded_mobile_subtree_remedy(backend, tmp_path):
+    usd = pytest.importorskip("pxr.Usd")
+    pytest.importorskip("mujoco")
+    from types import SimpleNamespace
+
+    from unienv_sim import Asset, Pose
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab._usd import spawn_physics
+
+    path = tmp_path / "scene.xml"
+    path.write_text('''<mujoco model="scene"><worldbody>
+        <geom type="plane" size="1 1 .01"/>
+        <body name="base" pos="0 0 .25"><freejoint name="loose"/>
+            <geom type="box" size=".1 .1 .1"/>
+            <body name="welded" pos="0 0 .15"><geom type="box" size=".05 .05 .05"/></body>
+        </body>
+        </worldbody></mujoco>''')
+    ir = Asset.load(path).ir
+    assert ir.scene_base_joint.name == "loose" and ir.mobile_links == {"base", "welded"}
+    stage = usd.Stage.CreateInMemory()
+    before = stage.GetRootLayer().ExportToString()
+    pose = Pose()
+    with pytest.raises(UnsupportedError, match="remove or weld the inner free joint 'loose'") as exc:
+        spawn_physics(stage, "/Fixture", SimpleNamespace(ir=ir), (*pose.position, *pose.quat), True,
+                      newton=backend == "isaaclab-newton", consumer=backend)
+    assert exc.value.items[0].rule_id == "physics.isaac.dynamic_weld.unsupported"
+    assert "fixed=True" not in str(exc.value)
+    assert stage.GetRootLayer().ExportToString() == before

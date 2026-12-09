@@ -12,6 +12,7 @@ import numpy as np
 import torch
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import DictSpace
+from unienv_sim.assets._resources import replace_ir
 from unienv_sim.assets.asset import Assets
 from unienv_sim.assets.ir import Plane
 from unienv_sim.assets.scaling import scale_ir
@@ -32,6 +33,7 @@ from . import _native_options
 from ._asset_parity import gravity_compensation, mesh_collision_options
 from ._assets import physics_file
 from ._logging import initialize, physics_backend, validate_physics_device
+from ._native.couplings import tendon_couplings
 from ._native.description import add_rigid
 from ._native.plane import add_plane
 from ._park import _PARK_ENVELOPE, _PARK_HEIGHT, ParkPlan
@@ -96,6 +98,13 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
 
     capabilities = PHYSICS
     render_capabilities = BACKEND.render.capabilities
+
+    def _eef_solver_ir(self, ir):
+        if not ir.tendons:
+            return ir
+        # Genesis restores fixed-length tendons as joint equalities. Open-tree
+        # IK must see those couplings so it can refuse a constrained target path.
+        return replace_ir(ir, couplings=tuple(c for _, c in tendon_couplings(ir, ir.name)))
 
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
         if scene is None:

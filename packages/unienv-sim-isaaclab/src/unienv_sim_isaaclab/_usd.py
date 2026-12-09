@@ -751,9 +751,16 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     articulated = any(j is not scene_base for j in ir.movable_joints)
     fixed_rigid = fixed and scene_base is None
     if not articulated and not fixed_rigid and len(ir.mobile_links) != 1:
+        if scene_base is None:
+            remedy = ("Author it as one rigid link (for a single loose MJCF body, add <freejoint/> to that body), "
+                      "or use ObjectSpec(fixed=True) if it should be stationary.")
+        else:
+            stationary = f"remove or weld the inner free joint {scene_base.name!r}"
+            if not fixed:
+                stationary += " and use ObjectSpec(fixed=True)"
+            remedy = f"Author the mobile subtree as one rigid link, or {stationary} if it should be stationary."
         message = (f"{consumer}: asset {ir.name!r} at {base} has multiple welded links and cannot use the "
-                   "single-body dynamic route. Author it as one rigid link (for a single loose MJCF body, add "
-                   "<freejoint/> to that body), or use ObjectSpec(fixed=True) if it should be stationary.")
+                   f"single-body dynamic route. {remedy}")
         raise unsupported(PHYSICS_RULES, "physics.isaac.dynamic_weld.unsupported", base, message,
                           consumer=f"{consumer}:physics", role="physics")
     collider_paths, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)

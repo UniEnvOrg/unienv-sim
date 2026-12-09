@@ -136,7 +136,8 @@ action metadata identifies the solver used.
 Dynamic rigid objects without articulation must have one canonical mobile link.
 Multiple welded links are refused with `physics.isaac.dynamic_weld.unsupported`.
 For a single loose MJCF body, author `<freejoint/>` on that body; for an object
-that should be stationary, use `ObjectSpec(fixed=True)`.
+that should be stationary, use `ObjectSpec(fixed=True)`. If it has an inner
+free joint in an otherwise anchored scene, remove or weld that joint as well.
 
 ## Sensors and native scene elements
 

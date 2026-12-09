@@ -1,15 +1,11 @@
 """Batched Genesis IK behind the portable EEF action and state contract."""
 from collections import Counter
-from dataclasses import replace
 
 import torch
-
 from unienv_sim.controllers import EEFPoseController
 from unienv_sim.controllers.ik_model import IKModel, link_paths
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
-
-from ._native.couplings import tendon_couplings
 
 
 class GenesisIK:
@@ -21,9 +17,8 @@ class GenesisIK:
         self.world = world
 
     def setup(self, ir, links, joints):
-        # Native IK solves open-tree FK, not closed-loop constraints. Apply the
-        # portable path guards as well, including generated tendon equalities.
-        model = IKModel(replace(ir, couplings=tuple(c for _, c in tendon_couplings(ir, ir.name))), links, joints)
+        # The world exposes lowered tendon constraints to both solvers.
+        model = IKModel(ir, links, joints)
         self.joint_names = tuple(joints)
         _, self.bodies, offsets = link_paths(ir, links)
         self.offsets = self.world._array(offsets)

@@ -42,9 +42,9 @@ RoboVerse showed that wrapping a dozen simulators behind one handler is possible
 
     Units, frames, quaternion order, joint order and actuator gains are defined once, in SI units, and each backend adaptor converts them. The same `SceneSpec` means the same thing on every backend, or the adaptor raises an error.
 
-3. **Built-in control by default, shared control when it must match**
+3. **Portable control by default, native control by request**
 
-    End-effector and delta control use each backend's built-in controller by default, held to one shared definition of the action. Where a backend has none (MuJoCo, MJX, MJWarp), or where identical joint targets across simulators matter (comparisons, parity checks), a backend-independent solver (PyRoki / cuRobo) is used instead.
+    End-effector control uses bounded portable IK by default (PyRoki or NumPy), for both absolute and delta actions. Genesis and the Isaac family also offer `solver="native"`; those implementations follow the same action contract.
 
 4. **A native escape hatch**
 

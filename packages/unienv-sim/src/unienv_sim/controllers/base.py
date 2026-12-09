@@ -147,7 +147,7 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             raise ValueError("EEF control requires scalar joints with position actuators")
         limits = position_limits(ir, controlled)
         self._ir = ir
-        self.solver.setup(ir, self.links, arm)
+        self.solver.setup(self.world._eef_solver_ir(ir), self.links, arm)
         q_space = self.world.state_space[self.entity][f.JOINT_POS]
         self._dtype = dtype = q_space.dtype
         self._body_ids = self._index([self.world.index[self.entity].body_names.index(body) for body in bodies])

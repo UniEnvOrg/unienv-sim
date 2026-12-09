@@ -389,6 +389,29 @@ def test_taxels_preserve_contact_on_rows_with_inactive_parked_assets(genesis_dev
         env.close()
 
 
+@pytest.mark.parametrize("solver", [None, "portable", "native"])
+def test_genesis_ik_refuses_actuated_slide_locked_by_tendon(genesis_device, solver):
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.controllers import EEFPoseController
+
+    joint = Joint("slide", "prismatic", "base", "tip", axis=(1, 0, 0), limits=JointLimits(0., .2))
+    asset = Asset(AssetIR("locked_slide", "base", tuple(_link(n, collision=False) for n in ("base", "tip")),
+                          (joint,), actuators=(Actuator("drive", "slide", "position", kp=150., kd=8.),),
+                          tendons=(Tendon("lock", (("slide", 1.),), range=(.025, .025)),)))
+    robot = RobotSpec("arm", asset, initial_joint_positions={"slide": .025})
+    world = make_world(SceneSpec(.02, robots=[robot]), physics="genesis", device=genesis_device)
+    node = EEFPoseController(world, "eef", "arm", "tip", **({} if solver is None else {"solver": solver}))
+    try:
+        initialize(world)
+        assert not world.asset_ir("arm").couplings  # The equality was authored as a tendon only.
+        # Reject at bind time rather than accepting (for example) a .125 m
+        # EEF target for an axis locked to .025 m.
+        with pytest.raises(ValueError, match="does not enforce joint couplings on controlled paths"):
+            node.after_reload()
+    finally:
+        world.close()
+
+
 def test_native_genesis_ik_receives_clipped_gripper_and_preserves_live_state(genesis_device):
     from unienv_sim import PhysicsSpec
     from unienv_sim.conformance.controllers import contract_arm
