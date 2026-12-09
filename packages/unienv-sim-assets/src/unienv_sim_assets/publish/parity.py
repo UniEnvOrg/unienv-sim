@@ -1,9 +1,10 @@
 """Adapter for the core asset parity CLI's JSON report, and the G7 policy."""
+import os
 import subprocess
 import sys
 
-from dataclasses import fields, replace
-from pathlib import PurePosixPath
+from dataclasses import dataclass, fields, replace
+from pathlib import Path, PurePosixPath
 
 from ..bump import _B7, _content, _dynamics_changes, _geometry_equal
 from ..external import external_files
@@ -15,22 +16,103 @@ PASS = {"passed", "passed_with_approximation", "passed_with_documented_gaps"}
 INFRA = {"infrastructure", "worker_timeout", "resource_budget", "worker_interrupted", "environment"}
 
 
-def run(tree, output, *, backends=(), host_env=()):
-    command = [sys.executable, "-m", "unienv_sim", "assets", "parity", str(tree),
+def _command(tree, output, *, interpreter=sys.executable, backends=(), host_env=(), device=None, timeout=None):
+    command = [interpreter, "-m", "unienv_sim", "assets", "parity", str(tree),
                "--out", str(output), "--workers", "1"]
     if backends:
         command.extend(("--backends", ",".join(backends)))
         for value in host_env:
             command.extend(("--host-env", value))
-    result = subprocess.run(command, check=False)
-    # The runner exits nonzero for individual failed rows. The report, not
-    # its aggregate return code, tells us whether those rows are admissible.
+    if device is not None:
+        command.extend(("--device", device))
+    if timeout is not None:
+        command.extend(("--timeout", str(timeout)))
+    return command
+
+
+def _collect(output, returncode):
+    # Nonzero is allowed: G7 assesses the individual rows.
     if not output.is_file():
-        raise ValueError(f"Core parity emitted no report (exit {result.returncode})")
+        raise ValueError(f"Core parity emitted no report (exit {returncode})")
     return read_json(output)
 
 
+def run(tree, output, *, backends=(), host_env=()):
+    result = subprocess.run(_command(tree, output, backends=backends, host_env=host_env), check=False)
+    return _collect(output, result.returncode)
+
+
 _stock_run = run  # Runtime probes describe this dispatcher, not a replaced runner.
+
+
+@dataclass(frozen=True)
+class Cell:
+    """One supervised stock runner, with an optional retry after a runner timeout."""
+    interpreter: str
+    device: str
+    env: tuple[tuple[str, str], ...] = ()
+    timeout: float = 120.
+    retry_timeout: float | None = None
+
+
+class SupervisedRunner:
+    """Run stock parity serially, letting the caller enforce process resource caps.
+
+    ``launch(command, env, log, timeout)`` must launch the given command and
+    environment unchanged. Return its exit status normally. On a resource
+    cutoff raise (discard its output); do not turn a killed run into evidence.
+    The caller supervises execution, not command construction or evidence.
+    """
+    def __init__(self, cells, launch):
+        from math import isfinite
+        from types import MappingProxyType
+
+        for name, cell in cells.items():
+            if (name not in BACKENDS or not Path(cell.interpreter).is_absolute() or not cell.device
+                    or not isinstance(cell.env, tuple) or any(not isinstance(item, tuple) or len(item) != 2
+                       or not all(isinstance(v, str) for v in item) for item in cell.env)
+                    or any(not isfinite(t) or t <= 0 for t in (cell.timeout, cell.retry_timeout) if t is not None)):
+                raise ValueError(f"Invalid supervised parity cell for {name}")
+        self.cells = MappingProxyType(dict(cells))
+        self.launch = launch
+
+    def run(self, tree, output, *, backends=(), host_env=()):
+        from collections import Counter
+        from tempfile import TemporaryDirectory
+        from .common import write
+
+        if host_env:
+            raise ValueError("Supervised parity cells already specify the runtime interpreters; do not pass --host-env")
+        if not backends:
+            return _stock_run(tree, output)
+        rows = []
+        with TemporaryDirectory(prefix="g7-cells-", dir=output.parent) as tmp:
+            for backend in backends:
+                cell = self.cells[backend]
+                env = {**os.environ, **dict(cell.env)}
+
+                def attempt(timeout, tag):
+                    path = Path(tmp) / f"{backend}-{tag}.json"
+                    command = _command(tree, path, interpreter=cell.interpreter, backends=(backend,),
+                                       device=cell.device, timeout=timeout)
+                    code = self.launch(command, env.copy(), output.with_name(f"{backend}-{tag}.log"), timeout)
+                    return _collect(path, code)["reports"]
+
+                measured = attempt(cell.timeout, "first")
+                if any(row.get("backend") != backend for row in measured):
+                    raise ValueError(f"Supervised cell returned rows for a different backend: {backend}")
+                if cell.retry_timeout is not None and any(item.get("cause") == "worker_timeout" or
+                        "TimeoutExpired" in item.get("detail", "") for row in measured for item in row["items"]):
+                    measured = attempt(cell.retry_timeout, "retry")
+                    if any(row.get("backend") != backend for row in measured):
+                        raise ValueError(f"Supervised retry returned rows for a different backend: {backend}")
+                rows.extend(measured)
+        payload = {"schema": 1, "reports": rows, "failed": sum(row["status"] == "failed" for row in rows),
+                   "incomplete": sum(row["status"] == "incomplete" for row in rows),
+                   "failure_causes": dict(Counter(item.get("cause", "unexplained") for row in rows
+                                                  for item in row["items"] if item["status"] == "failed"))}
+        write(output, payload)
+        return payload
 
 
 def _sanitize(value):

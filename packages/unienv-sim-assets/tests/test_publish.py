@@ -1264,3 +1264,62 @@ def test_g7_fingerprint_rejects_nonstock_dispatch(monkeypatch):
     monkeypatch.setattr(parity, "run", lambda *args, **kwargs: None)
     monkeypatch.setattr(_g7_reuse.subprocess, "run", lambda *args, **kwargs: pytest.fail("Must not probe the wrong interpreter"))
     assert _g7_reuse.runtime_fingerprints(parity.BACKENDS, ()) is None
+
+
+def test_g7_probe_fingerprints_actual_native_and_shared_adapter_code(tmp_path, monkeypatch):
+    from importlib import metadata
+
+    monkeypatch.setattr(_g7_reuse, "COMMON_IMPORTS", ())
+    monkeypatch.setattr(_g7_reuse, "RUNTIME_IMPORTS", {"mjx": ("unienv_sim_mujoco",), "mjwarp": ("unienv_sim_mujoco",)})
+    providers = {backend: f"unienv_sim_{backend}" for backend in ("genesis", "mjx", "mjwarp", "mujoco")}
+    modules = (*providers.values(), "genesis", "mujoco", "jax", "jaxlib", "mujoco_warp", "warp")
+    for name in modules:
+        module = tmp_path / name
+        module.mkdir()
+        (module / "__init__.py").write_text('raise RuntimeError("probe must not import native code")\n')
+    monkeypatch.syspath_prepend(str(tmp_path))
+    for name in modules:
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    entries = [SimpleNamespace(name=name, module=module + ".spec", value=module + ".spec:BACKEND",
+                               dist=SimpleNamespace(version="same")) for name, module in providers.items()]
+    monkeypatch.setattr(metadata, "entry_points", lambda **kwargs: entries)
+    monkeypatch.setattr(metadata, "distribution", lambda name: SimpleNamespace(version="same", read_text=lambda _: ""))
+    required = {b: _g7_reuse.RUNTIMES[b] for b in providers}
+    initial = _g7_reuse._probe(required)["backends"]
+    (tmp_path / "genesis/__init__.py").write_text('raise RuntimeError("same version, changed native")\n')
+    changed = _g7_reuse._probe(required)["backends"]
+    assert changed["genesis"] != initial["genesis"] and changed["mjx"] == initial["mjx"]
+    (tmp_path / "unienv_sim_mujoco/assembly.py").write_text("# changed shared adapter\n")
+    related = _g7_reuse._probe(required)["backends"]
+    assert {b for b in related if related[b] != changed[b]} == {"mjx", "mjwarp", "mujoco"}
+
+
+def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
+    p = project
+    p.author()
+    p.stage()
+    calls = []
+
+    def launch(command, env, log, timeout):
+        backend = command[command.index("--backends") + 1]
+        assert command[:5] == [sys.executable, "-m", "unienv_sim", "assets", "parity"]
+        assert command[-4:] == ["--device", "cpu", "--timeout", "120.0"]
+        assert env["CUDA_VISIBLE_DEVICES"] == "" and timeout == 120.
+        calls.append(backend)
+        p.run(Path(command[5]), Path(command[command.index("--out") + 1]), backends=(backend,))
+        return 0
+
+    def portable(command, **kwargs):
+        p.run(Path(command[5]), Path(command[command.index("--out") + 1]))
+        return SimpleNamespace(returncode=0)
+
+    def actual_fingerprints(backends, env, *, supervisor):
+        return {"cells": {backend: supervisor.cells[backend].device for backend in backends}}
+
+    monkeypatch.setattr(parity.subprocess, "run", portable)
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", actual_fingerprints)
+    policy = parity.SupervisedRunner(dict.fromkeys(parity.BACKENDS, parity.Cell(sys.executable, "cpu", (("CUDA_VISIBLE_DEVICES", ""),))), launch)
+    first, = p.verify(supervisor=policy)
+    second, = p.verify(supervisor=policy)
+    assert first["ok"] and first["g7_run"] and second["ok"] and second["g7_reused_from"]
+    assert calls == list(parity.BACKENDS)

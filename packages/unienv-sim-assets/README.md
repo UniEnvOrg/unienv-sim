@@ -115,10 +115,14 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   the same envelope can reuse a passing G7 after an unrelated index update.
   The content digest, staged spec/lock and archives, selected backend set,
   harness code, and controller/host runtime fingerprints must still match.
-  Fingerprinting reads installed versions, metadata and adapter source without
-  starting simulators. Missing or changed inputs, raw runner evidence or runtime
-  information cause a fresh run. Custom parity dispatchers are not eligible
-  for the stock runtime fingerprint. Each reused row points to the original report
+  Fingerprinting reads installed versions, metadata and the actual native
+  and adapter import files (including shared adapters) without starting simulators. Missing or changed inputs, raw runner evidence or runtime
+  information cause a fresh run. A local supervisor can pass a
+  `parity.SupervisedRunner` to `verify.verify(..., supervisor=...)` or
+  `cli.main(..., supervisor=...)`. Its launch callback only supervises the
+  stock command and environment (for example, enforcing memory limits);
+  the verifier binds the explicit interpreter/device/environment/retry plan.
+  Arbitrary replacements of `parity.run` cannot seed or reuse fingerprints. Each reused row points to the original report
   archived by SHA-256 under `reports/g7/`; that archive and raw outputs stay
   local. All other gates, including the version transition and index parent,
   are checked again. To force fresh G7 measurements, use a fresh staging

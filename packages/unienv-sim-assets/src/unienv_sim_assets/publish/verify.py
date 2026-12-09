@@ -108,18 +108,28 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
     return {**result, "compatibility_required": result["required"], "required": required, "previous": ref, "declared": declared}
 
 
-def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=None, frame_sheets=False):
+def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=None, frame_sheets=False, supervisor=None):
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
         raise ValueError("Expected all, none, or a comma-separated list of distinct B7 backends")
     unknown = [value for value in host_env if value.partition("=")[0] not in backends or not value.partition("=")[2]]
     if unknown:
         raise ValueError(f"Expected --host-env BACKEND=ENV for selected backends: {unknown}")
+    if supervisor is not None:
+        if type(supervisor) is not parity.SupervisedRunner or host_env or not set(backends) <= supervisor.cells.keys():
+            raise ValueError("Pass a stock SupervisedRunner with one cell per selected backend instead of --host-env")
+    run = parity.run if supervisor is None else supervisor.run
+
+    def fingerprints():
+        if supervisor is None:
+            return _g7_reuse.runtime_fingerprints(backends, host_env)
+        return _g7_reuse.runtime_fingerprints(backends, host_env, supervisor=supervisor)
+
     snapshot = catalog.snapshot(catalog.tier)
 
     @cache
     def runtime():
-        return _g7_reuse.runtime_fingerprints(backends, host_env)
+        return fingerprints()
 
     envelopes = [(p, store.read_json(p / SIDECAR)) for p in staged(staging)]
     with TemporaryDirectory(prefix="unienv-verify-") as tmp:
@@ -134,7 +144,8 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
                 error = None
                 catalog.add(work, sidecar)
             copies.append((envelope, sidecar, work, inventory, error))
-        reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error, frame_sheets, runtime)
+        reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
+                        frame_sheets, runtime, fingerprints, run)
                    for envelope, sidecar, copy, inventory, error in copies]
         catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
     if staging not in {p for p, _ in envelopes}:
@@ -143,7 +154,8 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
     return reports
 
 
-def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error, frame_sheets, runtime):
+def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
+         frame_sheets, runtime, current_fingerprints, run):
     gates = {key: {"status": "blocked"} for key in GATES}
     rows = {}
     g7_run = reused_from = None
@@ -342,16 +354,16 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                         return
                             _g7_reuse.clear_outputs(envelope)
                             try:
-                                parity.run(scratch, portable)
+                                run(scratch, portable)
                             except Exception as exc:
                                 gates["G6"]["portable_detail"] = checks.scrub(str(exc), str(scratch))
-                            payload = parity.run(scratch, loaded, backends=backends, host_env=host_env)
+                            payload = run(scratch, loaded, backends=backends, host_env=host_env)
                             rows, errors = evaluate(payload)
                             if errors:
                                 raise ValueError("; ".join(errors))
                             # If an environment changed while a runner was active, don't cache it.
                             if (key is not None and (evidence := _g7_reuse.loaded_record(loaded, payload)) is not None
-                                    and _g7_reuse.runtime_fingerprints(backends, host_env) == fingerprints):
+                                    and current_fingerprints() == fingerprints):
                                 g7_run = {"binding": key, "loaded": evidence}
 
                         gate("G7", loaded_gate)

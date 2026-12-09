@@ -14,26 +14,83 @@ from .pack import record
 
 # Bump if dispatch, probes or the evidence contract changes in a way the
 # source and runtime hashes below do not already capture.
-SCHEMA = 1
-RUNTIMES = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp", "warp-lang"),
-            "mjx": ("mujoco", "mujoco-mjx", "jax", "jaxlib"), "genesis": ("genesis-world",),
-            "isaaclab": ("isaaclab", "isaacsim"), "isaaclab-newton": ("isaaclab", "newton"),
-            "ovphysx": ("isaaclab", "ovphysx")}
+SCHEMA = 2
+RUNTIMES = {
+    "mujoco": {"mujoco": "mujoco"},
+    "mjwarp": {"mujoco": "mujoco", "mujoco-warp": "mujoco_warp", "warp-lang": "warp"},
+    "mjx": {"mujoco": "mujoco", "mujoco-mjx": "mujoco", "jax": "jax", "jaxlib": "jaxlib"},
+    "genesis": {"genesis-world": "genesis"},
+    "isaaclab": {"isaaclab": "isaaclab", "isaacsim": "isaacsim"},
+    "isaaclab-newton": {"isaaclab": "isaaclab", "newton": "newton", "warp-lang": "warp"},
+    "ovphysx": {"isaaclab": "isaaclab", "ovphysx": "ovphysx"},
+}
+COMMON_IMPORTS = ("mujoco", "numpy", "scipy", "trimesh", "unienv", "unienv_interface", "xbarray")
+RUNTIME_IMPORTS = {"genesis": ("torch", "warp", "gs_madrona"), "mjwarp": ("torch", "unienv_sim_mujoco"),
+                   "mjx": ("warp", "unienv_sim_mujoco"), "isaaclab": ("omni", "pxr", "torch", "warp"),
+                   "isaaclab-newton": ("newton_usd_schemas", "pxr", "torch"), "ovphysx": ("pxr", "torch")}
+
+
+def _import_digest(name):
+    """Hash code from the actual import location, without executing the module."""
+    from importlib import util
+
+    spec = util.find_spec(name)
+    if spec is None:
+        raise ValueError(f"Cannot fingerprint {name}")
+    roots = tuple(Path(p).resolve(strict=True) for p in (spec.submodule_search_locations or ()))
+    if spec.origin is None and not roots:
+        raise ValueError(f"No on-disk import source for {name}")
+    digest = sha256()
+
+    def add(path, label):
+        digest.update(label.encode() + b"\0")
+        before = path.stat()
+        digest.update(str(before.st_size).encode() + b"\0")
+        with path.open("rb") as src:
+            for block in iter(lambda: src.read(1 << 20), b""):
+                digest.update(block)
+        after = path.stat()
+        if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (
+                after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+            raise ValueError(f"Code changed during fingerprint probe for {name}")
+
+    if spec.origin is not None:
+        origin = Path(spec.origin)
+        # A zip import or custom non-filesystem loader cannot be attested.
+        if not origin.is_file():
+            raise ValueError(f"No on-disk import source for {name}")
+        add(origin, "origin:" + origin.name)
+    suffixes = {".py", ".pyw", ".pyc", ".so", ".dll", ".pyd", ".dylib", ".toml", ".kit", ".json", ".xml", ".npz",
+                ".cu", ".ptx", ".cubin", ".fatbin"}
+    # Follow importable directory symlinks without recursing through cycles.
+    def walk(directory, root, i, visited):
+        info = directory.stat()
+        identity = info.st_dev, info.st_ino
+        if identity in visited:
+            return
+        visited = visited | {identity}
+        for path in sorted(directory.iterdir()):
+            if path.name.startswith(".") or path.name == "__pycache__":
+                continue
+            if path.is_dir():
+                walk(path, root, i, visited)
+            elif path.suffix in suffixes or ".so." in path.name:
+                add(path, f"{i}:{path.relative_to(root).as_posix()}")
+
+    for i, root in enumerate(roots):
+        walk(root, root, i, set())
+    return digest.hexdigest()
 
 
 def _probe(required):
+    from functools import cache
     from importlib import metadata, util
     from platform import machine
-    from unienv_sim.conformance.parity_evidence import _digest_sources
 
-    # Read the actual import roots too: checkout overlays and editable
-    # adapter installs often retain the same declared distribution versions.
-    def sources(name):
-        spec = util.find_spec(name)
-        if spec is None or spec.origin is None:
-            raise ValueError(f"Cannot fingerprint {name}")
-        root = Path(spec.origin).resolve().parent
-        return _digest_sources(root, root / "pyproject.toml")
+    sources = cache(_import_digest)
+
+    def optional(names):
+        return {name: sources(name) if util.find_spec(name) is not None else None for name in names}
 
     def native(name):
         dist = metadata.distribution(name)
@@ -48,40 +105,53 @@ def _probe(required):
                            if dist.metadata["Name"] and dist.version)
     env = sha256(_json_bytes(distributions)).hexdigest()
     core = {"python": sys.version.splitlines()[0], "platform": sys.platform, "arch": machine(),
-            "distributions_sha256": env, "core_sha256": sources("unienv_sim")}
+            "distributions_sha256": env, "core_sha256": sources("unienv_sim"),
+            "import_dependencies": optional(COMMON_IMPORTS)}
     found = {}
     for backend, natives in required.items():
         matches = [ep for ep in entries if ep.name == backend]
         if len(matches) != 1:
             raise ValueError(f"Cannot fingerprint provider for {backend}")
         ep, = matches
+        extras = RUNTIME_IMPORTS.get(backend, ())
+        if backend in {"mjx", "mjwarp"}:
+            sources("unienv_sim_mujoco")  # Required, not an optional extra.
         found[backend] = {**core, "entry": ep.value, "adapter_version": ep.dist.version,
                           "adapter_sha256": sources(ep.module.split(".", 1)[0]),
+                          "dependency_sha256": {**optional(extras), **{name: sources(name) for name in natives.values()}},
                           "native_versions": {name: native(name) for name in natives}}
     return {"controller": core, "backends": found}
 
 
-def runtime_fingerprints(backends, host_env):
+def runtime_fingerprints(backends, host_env, *, supervisor=None):
     """Return None if the controller or any selected backend cannot be identified."""
     from unienv_sim.remote.launch import _env_interpreter
     from . import parity
 
-    if parity.run is not parity._stock_run:
-        return None  # A scratch/custom dispatcher can use entirely different runtimes.
+    if parity.run is not parity._stock_run and supervisor is None:
+        return None  # Arbitrary runner replacements do not have a declared stock launch plan.
     # Match _parity_runner's last-setting-wins dispatch and the host launcher.
     environments = dict(value.split("=", 1) for value in host_env)
-    probes = {}
+    probes = {(sys.executable, ()): {}}
+    plan = {}
     try:
         for backend in sorted(backends):
-            interpreter = _env_interpreter(environments[backend]) if backend in environments else sys.executable
-            probes.setdefault(interpreter, {})[backend] = RUNTIMES[backend]
-        probes.setdefault(sys.executable, {})
+            if supervisor is None:
+                interpreter = _env_interpreter(environments[backend]) if backend in environments else sys.executable
+                patch = ()
+            else:
+                from dataclasses import asdict
+
+                cell = supervisor.cells[backend]
+                plan[backend] = asdict(cell)
+                interpreter, patch = cell.interpreter, cell.env
+            probes.setdefault((interpreter, patch), {})[backend] = RUNTIMES[backend]
         result = {}
-        for interpreter, required in probes.items():
+        for (interpreter, patch), required in probes.items():
             proc = subprocess.run([interpreter, "-m", __name__, json.dumps(required)], capture_output=True,
-                                  check=True, timeout=30)
+                                  env={**os.environ, **dict(patch)}, check=True, timeout=240)
             info = store.parse_json(proc.stdout)
-            if interpreter == sys.executable:
+            if interpreter == sys.executable and not patch:
                 result["controller"] = info["controller"]
             result.setdefault("backends", {}).update(info["backends"])
         if set(result["backends"]) != set(backends):
@@ -94,7 +164,8 @@ def runtime_fingerprints(backends, host_env):
         relevant = {name: value for name, value in os.environ.items() if name in keys or name.startswith(prefixes)}
         cfg = Path("unienv_sim.toml")
         result["dispatch_sha256"] = sha256(_json_bytes({"host_env": environments,
-            "environment": relevant, "interpreters": probes, "config": record(cfg) if cfg.is_file() else None})).hexdigest()
+            "environment": relevant, "interpreters": [((exe, env), sorted(names)) for (exe, env), names in probes.items()],
+            "supervised_cells": plan, "config": record(cfg) if cfg.is_file() else None})).hexdigest()
         return result
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         return None
