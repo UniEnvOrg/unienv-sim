@@ -98,15 +98,14 @@ def _candidates(ir, seed, budget):
 
 
 def pinned_surrogate(ir):
-    """Diagnostic-only wrapper pin; clear anchored upward planes, not other contacts."""
-    fixed = ir.with_pinned_scene_base()
+    """Lower only the anchored upward floor planes of a diagnostic wrapper."""
     if ir.scene_base is None:
-        return fixed, ()
+        return ir, ()
     anchors = ir.anchored_links
     poses = link_pose_map(ir)
     floors = []
     links = []
-    for link in fixed.links:
+    for link in ir.links:
         if link.name not in anchors:
             links.append(link)
             continue
@@ -121,7 +120,7 @@ def pinned_surrogate(ir):
                 geom = replace(geom, origin=replace(geom.origin, position=tuple(map(float, pos))))
             shapes.append(geom)
         links.append(replace(link, collisions=tuple(shapes)))
-    return replace_ir(fixed, links=tuple(links)), tuple(floors)
+    return replace_ir(ir, links=tuple(links)), tuple(floors)
 
 
 def active_pairs(data):
@@ -144,7 +143,7 @@ def _blocking_source_losses(asset):
 
 
 class CanonicalContacts:
-    def __init__(self, asset, ir, *, floors=()):
+    def __init__(self, asset, ir, *, floors=(), reference_ir=None):
         import mujoco as mj
 
         self.mj = mj
@@ -152,6 +151,8 @@ class CanonicalContacts:
         native = (asset._canonical_path is not None and provenance is not None
                   and provenance.source_format == 'mjcf' and asset.composition is None
                   and asset.overrides == AssetOverrides())
+        if reference_ir is not None and native:
+            raise ProbeUnavailable('a diagnostic collision reference must not reuse a native file')
         if native:
             self.model = mj.MjModel.from_xml_path(str(asset._canonical_path))
         else:
@@ -166,7 +167,7 @@ class CanonicalContacts:
             # This is a position-only collision reference, never the dynamics
             # model. Keep joint coordinates and colliders, but don't serialize
             # solver constraints/drives (e.g. MJCF affine equality arrays).
-            contact_ir = replace_ir(ir, actuators=(), couplings=(), loop_closures=(),
+            contact_ir = replace_ir(reference_ir or ir, actuators=(), couplings=(), loop_closures=(),
                                     tendons=(), keyframes={}, default_keyframe=None)
             with TemporaryDirectory(prefix='unienv-parity-collision-') as directory:
                 result = get_exporter('mjcf').export(contact_ir, directory, role='physics')

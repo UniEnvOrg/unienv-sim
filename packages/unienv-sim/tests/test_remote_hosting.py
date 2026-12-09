@@ -841,15 +841,15 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
     assert proc.returncode == 0
 
 
-@pytest.mark.parametrize('peer', [14, 15, 16, 17, 18, 19, 21])
+@pytest.mark.parametrize('peer', [14, 15, 16, 17, 18, 19, 20, 22])
 def test_render_host_rejects_other_wire_versions(peer):
     from unienv_sim import __version__
     from unienv_sim.plugins import get_backend
     from unienv_sim.remote.endpoint import WIRE_VERSION, Endpoint, MainThread
 
     endpoint = Endpoint(get_backend('reference-camera'), MainThread())
-    assert WIRE_VERSION == 20
-    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 20'):
+    assert WIRE_VERSION == 21
+    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 21'):
         endpoint.dispatch('open', (peer, __version__, ['render'], {}, 1, None, None, {}), {})
     assert endpoint.lease is endpoint.obj is None
 

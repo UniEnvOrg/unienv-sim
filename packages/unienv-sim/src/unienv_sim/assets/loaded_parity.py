@@ -863,7 +863,7 @@ def _integrator_control(evidence, drive, q, dt, delta, ideal, measured, atol, rt
 
 
 def _step_response(a, asset, world, entity, initial, contacts, effort, *, seed, neutralize,
-                   stepped_contacts, floors=()):
+                   stepped_contacts, floors=(), reference_ir=None):
     from ._probe_configurations import CanonicalContacts, ProbeUnavailable, select_configuration
 
     ir = a.ir
@@ -911,7 +911,7 @@ def _step_response(a, asset, world, entity, initial, contacts, effort, *, seed, 
 
     sampling = a.evidence['actuator_probe_sampling'] = {}
     try:
-        canonical = CanonicalContacts(asset, ir, floors=floors)
+        canonical = CanonicalContacts(asset, ir, floors=floors, reference_ir=reference_ir)
     except Exception as exc:
         a.item('actuator_response', entity, 'unavailable', cause='coverage',
                detail=f'canonical collision probe unavailable: {type(exc).__name__}: {exc}')
@@ -1202,7 +1202,7 @@ def _rigid_probe_options(backend, ir):
     return {'option': {'noslip_iterations': 3}}
 
 
-def _observe_actuators(a, asset, world, initial, *, host, seed, contact_sensor=False, floors=()):
+def _observe_actuators(a, asset, world, initial, *, host, seed, contact_sensor=False, floors=(), reference_ir=None):
     adapter = world._composed_world
 
     def read(op, local):
@@ -1211,7 +1211,8 @@ def _observe_actuators(a, asset, world, initial, *, host, seed, contact_sensor=F
     _step_response(a, asset, world, 'asset', initial, read('contacts', contact_evidence), read('effort', native_effort), seed=seed,
                    neutralize=read('neutral_drives', neutralize_unprobed_drives),
                    stepped_contacts=read('stepped_contacts', stepped_contact_evidence)
-                   if contact_sensor or a.backend not in ('isaaclab', 'isaaclab-newton') else lambda: None, floors=floors)
+                   if contact_sensor or a.backend not in ('isaaclab', 'isaaclab-newton') else lambda: None,
+                   floors=floors, reference_ir=reference_ir)
 
 
 def _probe_sensors(backend, ir, enabled):
@@ -1282,7 +1283,8 @@ def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, to
 
     from ._probe_configurations import FLOOR_CLEARANCE_M, FLOOR_DROP_M, pinned_surrogate
 
-    ir, floors = pinned_surrogate(asset.ir)
+    reference, floors = pinned_surrogate(asset.ir)
+    ir = reference.with_pinned_scene_base()
     pinned = asset if asset.ir.scene_base is None else Asset(ir)
     probe = Audit(backend, ir, tolerances or ParityTolerances())
     probe.evidence['pin'] = {'joint': asset.ir.scene_base, 'mode': 'separate_fixed_base_build',
@@ -1299,7 +1301,8 @@ def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, to
                                  options=_rigid_probe_options(backend, ir))
         initialize(audit_world, seed=seed)
         _observe_actuators(probe, pinned, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed,
-                           contact_sensor=bool(sensors), floors=floors)
+                           contact_sensor=bool(sensors), floors=floors,
+                           reference_ir=reference if asset.ir.scene_base is not None else None)
     except HostCallUncertain:
         raise
     except Exception as exc:

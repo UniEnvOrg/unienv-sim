@@ -351,18 +351,19 @@ def test_diagnostic_wrapper_pin_only_clears_floors(tmp_path):
       </worldbody><actuator><position name="servo" joint="z" kp="1"/></actuator>
     </mujoco>''')
     asset = Asset.load(path)
-    ir, floors = pinned_surrogate(asset.ir)
+    reference, floors = pinned_surrogate(asset.ir)
+    ir = reference.with_pinned_scene_base()
     assert floors == ('floor',) and asset.ir.scene_base == 'floating' and ir.scene_base is None
     original, obstacle = asset.ir.links[0].collisions
     lowered, unchanged = ir.links[0].collisions
     assert unchanged == obstacle
     assert lowered.origin.position[2] == original.origin.position[2] - FLOOR_DROP_M
     pinned = Asset(ir)
-    screen = CanonicalContacts(pinned, ir, floors=floors)
+    screen = CanonicalContacts(pinned, ir, floors=floors, reference_ir=reference)
     assert any('obstacle' in geom for geom in screen(np.array([[0.]]))['deepest'][0]['geoms'])
     assert screen(np.array([[.03]]))['active_pairs'] == 0
     q = np.array([[.005 - .06 - FLOOR_DROP_M + FLOOR_CLEARANCE_M / 2]])
-    assert CanonicalContacts(pinned, ir)(q)['active_pairs'] == 0
+    assert CanonicalContacts(pinned, ir, reference_ir=reference)(q)['active_pairs'] == 0
     hit, = screen(q)['deepest']
     assert any('finger' in geom for geom in hit['geoms'])
     assert hit['distance_m'] == pytest.approx(-FLOOR_CLEARANCE_M / 2)
