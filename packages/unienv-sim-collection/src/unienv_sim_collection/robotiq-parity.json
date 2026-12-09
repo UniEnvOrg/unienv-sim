@@ -445,6 +445,7 @@
         ],
         "transient_oracle": {
           "mode": "canonical_mjcf_soft_equality",
+          "construction": "plain_mujoco_pinned_files",
           "mujoco_version": "4.1.0",
           "timestep_s": 0.002,
           "integrator": "mjINT_IMPLICITFAST",
@@ -503,10 +504,8 @@
             "left_follower_joint"
           ],
           "canonical_equalities": {
-            "__entity0:right_four_bar": {
+            "right_four_bar": {
               "eq_type": 0,
-              "eq_obj1id": 7,
-              "eq_obj2id": 5,
               "eq_objtype": 1,
               "eq_active0": true,
               "eq_data": [
@@ -533,12 +532,14 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "right_follower",
+                "right_coupler"
               ]
             },
-            "__entity0:left_four_bar": {
+            "left_four_bar": {
               "eq_type": 0,
-              "eq_obj1id": 13,
-              "eq_obj2id": 11,
               "eq_objtype": 1,
               "eq_active0": true,
               "eq_data": [
@@ -565,12 +566,14 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "left_follower",
+                "left_coupler"
               ]
             },
-            "__entity0:driver_equality": {
+            "driver_equality": {
               "eq_type": 2,
-              "eq_obj1id": 0,
-              "eq_obj2id": 4,
               "eq_objtype": 0,
               "eq_active0": true,
               "eq_data": [
@@ -597,6 +600,10 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "right_driver_joint",
+                "left_driver_joint"
               ]
             }
           },
@@ -1154,6 +1161,7 @@
         ],
         "transient_oracle": {
           "mode": "canonical_mjcf_soft_equality",
+          "construction": "plain_mujoco_pinned_files",
           "mujoco_version": "4.1.0",
           "timestep_s": 0.002,
           "integrator": "mjINT_IMPLICITFAST",
@@ -1212,10 +1220,8 @@
             "left_follower_joint"
           ],
           "canonical_equalities": {
-            "__entity0:right_four_bar": {
+            "right_four_bar": {
               "eq_type": 0,
-              "eq_obj1id": 7,
-              "eq_obj2id": 5,
               "eq_objtype": 1,
               "eq_active0": true,
               "eq_data": [
@@ -1242,12 +1248,14 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "right_follower",
+                "right_coupler"
               ]
             },
-            "__entity0:left_four_bar": {
+            "left_four_bar": {
               "eq_type": 0,
-              "eq_obj1id": 13,
-              "eq_obj2id": 11,
               "eq_objtype": 1,
               "eq_active0": true,
               "eq_data": [
@@ -1274,12 +1282,14 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "left_follower",
+                "left_coupler"
               ]
             },
-            "__entity0:driver_equality": {
+            "driver_equality": {
               "eq_type": 2,
-              "eq_obj1id": 0,
-              "eq_obj2id": 4,
               "eq_objtype": 0,
               "eq_active0": true,
               "eq_data": [
@@ -1306,6 +1316,10 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "right_driver_joint",
+                "left_driver_joint"
               ]
             }
           },
@@ -4172,6 +4186,7 @@
         ],
         "transient_oracle": {
           "mode": "canonical_mjcf_soft_equality",
+          "construction": "plain_mujoco_pinned_files",
           "mujoco_version": "4.1.0",
           "timestep_s": 0.002,
           "integrator": "mjINT_IMPLICITFAST",
@@ -4204,6 +4219,12 @@
             "density": 0.0
           },
           "canonical_sources": [
+            {
+              "part": [],
+              "recipe": {
+                "composition.json": "2094402b71cfd42b35d2d2948b6d4f75783465b52b86e384a50692aa5ff98b47"
+              }
+            },
             {
               "part": [
                 "body"
@@ -4283,10 +4304,8 @@
             "g_left_follower_joint"
           ],
           "canonical_equalities": {
-            "__entity0:g_right_four_bar": {
+            "g_right_four_bar": {
               "eq_type": 0,
-              "eq_obj1id": 17,
-              "eq_obj2id": 15,
               "eq_objtype": 1,
               "eq_active0": true,
               "eq_data": [
@@ -4313,12 +4332,14 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "g_right_follower",
+                "g_right_coupler"
               ]
             },
-            "__entity0:g_left_four_bar": {
+            "g_left_four_bar": {
               "eq_type": 0,
-              "eq_obj1id": 23,
-              "eq_obj2id": 21,
               "eq_objtype": 1,
               "eq_active0": true,
               "eq_data": [
@@ -4345,12 +4366,14 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "g_left_follower",
+                "g_left_coupler"
               ]
             },
-            "__entity0:g_driver_equality": {
+            "g_driver_equality": {
               "eq_type": 2,
-              "eq_obj1id": 7,
-              "eq_obj2id": 11,
               "eq_objtype": 0,
               "eq_active0": true,
               "eq_data": [
@@ -4377,6 +4400,10 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "g_right_driver_joint",
+                "g_left_driver_joint"
               ]
             }
           },
@@ -5556,6 +5583,7 @@
         ],
         "transient_oracle": {
           "mode": "canonical_mjcf_soft_equality",
+          "construction": "plain_mujoco_pinned_files",
           "mujoco_version": "4.1.0",
           "timestep_s": 0.002,
           "integrator": "mjINT_IMPLICITFAST",
@@ -5588,6 +5616,12 @@
             "density": 0.0
           },
           "canonical_sources": [
+            {
+              "part": [],
+              "recipe": {
+                "composition.json": "2094402b71cfd42b35d2d2948b6d4f75783465b52b86e384a50692aa5ff98b47"
+              }
+            },
             {
               "part": [
                 "body"
@@ -5667,10 +5701,8 @@
             "g_left_follower_joint"
           ],
           "canonical_equalities": {
-            "__entity0:g_right_four_bar": {
+            "g_right_four_bar": {
               "eq_type": 0,
-              "eq_obj1id": 17,
-              "eq_obj2id": 15,
               "eq_objtype": 1,
               "eq_active0": true,
               "eq_data": [
@@ -5697,12 +5729,14 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "g_right_follower",
+                "g_right_coupler"
               ]
             },
-            "__entity0:g_left_four_bar": {
+            "g_left_four_bar": {
               "eq_type": 0,
-              "eq_obj1id": 23,
-              "eq_obj2id": 21,
               "eq_objtype": 1,
               "eq_active0": true,
               "eq_data": [
@@ -5729,12 +5763,14 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "g_left_follower",
+                "g_left_coupler"
               ]
             },
-            "__entity0:g_driver_equality": {
+            "g_driver_equality": {
               "eq_type": 2,
-              "eq_obj1id": 7,
-              "eq_obj2id": 11,
               "eq_objtype": 0,
               "eq_active0": true,
               "eq_data": [
@@ -5761,6 +5797,10 @@
                 0.001,
                 0.5,
                 2.0
+              ],
+              "objects": [
+                "g_right_driver_joint",
+                "g_left_driver_joint"
               ]
             }
           },

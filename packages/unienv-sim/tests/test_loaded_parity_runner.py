@@ -290,11 +290,12 @@ def test_loaded_probe_checks_both_native_and_oracle_resolution(tmp_path, mass, c
 
 
 def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constraint(tmp_path, monkeypatch):
-    from unienv_sim import Asset
+    from unienv_sim import Asset, HostConfig
     from unienv_sim.assets.loaded_parity import run_loaded
 
     pytest.importorskip('mujoco')
     pytest.importorskip('unienv_sim_mujoco.spec')
+    from unienv_sim_mujoco import model as runtime_model
     from unienv_sim_mujoco.world import MujocoWorld
 
     model = tmp_path / 'parallel_slides.xml'
@@ -313,7 +314,7 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     assert report['checks']['closed_chain_sustained'] == {'passed': 1}, report['items']
     evidence = report['evidence']
     oracle = evidence['transient_oracle']
-    assert oracle['mode'] == 'canonical_mjcf_soft_equality'
+    assert oracle['mode'] == 'canonical_mjcf_soft_equality', oracle
     assert oracle['canonical_sources'][0]['files'][model.name] == asset.ir.provenance.source_hash
     assert oracle['timestep_s'] == .002 and oracle['mujoco_version']
     assert evidence['hard_tangent_transient']['actuator_response']['drive']['within_tolerance']
@@ -323,6 +324,46 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     assert fit['max_anchor_residual_m'] < 1e-8
     assert (fit['jacobian_rank'], fit['independent_dofs']) == (1, 1)
     assert evidence['actuator_probe_q'] == pytest.approx([.125, .125])
+
+    hosted = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0, host=HostConfig())
+    assert hosted['status'] == 'passed', hosted['items']
+    assert hosted['evidence']['transient_oracle']['construction'] == 'plain_mujoco_pinned_files'
+    assert hosted['checks']['equality_parameters'] == {'passed': 1}
+
+    # Change the loader shared by the runtime attachment paths, upstream of
+    # the compiled model. The pinned files and imported IR have not changed.
+    native_spec = runtime_model.native_spec
+    def faulty_loader(path):
+        spec = native_spec(path)
+        for equality in spec.equalities:
+            equality.solref[0] *= 10
+        return spec
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runtime_model, 'native_spec', faulty_loader)
+        broken = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
+    item, = (i for i in broken['items'] if i['check'] == 'equality_parameters')
+    assert item['status'] == 'failed'
+    assert item['expected']['loop']['eq_solref'][0] == .005
+    assert item['actual']['loop']['eq_solref'][0] == .05
+
+    # Reopen via the disk cache after verifying the unchanged include. Editing
+    # only that include must not silently replace both sides of the comparison.
+    root, equality = tmp_path / 'with_include.xml', tmp_path / 'eq.xml'
+    pre, tail = model.read_text().split('<equality>', 1)
+    xml, post = tail.split('</equality>', 1)
+    root.write_text(pre + '<include file="eq.xml"/>' + post)
+    equality.write_text('<mujocoinclude><equality>' + xml + '</equality></mujocoinclude>')
+    included = Asset.load(root)
+    included_report = run_loaded(included, 'mujoco', device='cpu', samples=2, seed=0)
+    assert included_report['status'] == 'passed', included_report['items']
+    assert 'eq.xml' in included_report['evidence']['transient_oracle']['canonical_sources'][0]['files']
+    included = Asset.load(root)
+    equality.write_text(equality.read_text().replace('solref=".005 1"', 'solref=".05 1"'))
+    broken = run_loaded(included, 'mujoco', device='cpu', samples=2, seed=0)
+    item, = (i for i in broken['items'] if i['check'] == 'equality_parameters')
+    assert item['status'] == 'failed' and 'dependency changed after import: eq.xml' in item['detail']
+    assert broken['evidence']['transient_oracle']['mode'] == 'hard_tangent'
 
     # Disable the loaded equality without weakening the canonical IR. A light
     # follower or a second fault in the drive can hide the missing loop if

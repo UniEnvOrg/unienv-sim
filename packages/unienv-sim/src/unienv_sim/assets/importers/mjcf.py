@@ -99,10 +99,13 @@ class MJCFImporter:
             findings.add("error", "MJCF_MUJOCO_UNAVAILABLE", str(exc), None,
                          "Install unienv-sim[mjcf] (requires MuJoCo 4.1).")
             findings.check()
-        reader = _Reader(findings, mujoco, track_inputs=track_inputs)
+        # Snapshot the same native dependencies with or without the disk cache.
+        reader = _Reader(findings, mujoco, track_inputs=True)
         try:
             result = reader.load()
-            return result, reader.cache_inputs()
+            inputs = reader.cache_inputs()
+            files = reader.source_hashes(inputs, result.ir.provenance.source_hash)
+            return replace(result, native_files=files), inputs if track_inputs and files is not None else None
         except AssetError:
             raise
         except Exception as exc:
@@ -167,6 +170,30 @@ class _Reader:
                 return self.inputs
         except (OSError, ValueError):
             pass
+        return None
+
+    def source_hashes(self, inputs, source_hash):
+        """Pin the walker closure plus paths reported by the native compiler."""
+        from .._resources import resource_files
+        from .._stat_cache import snapshot
+        from ..ir import file_hash
+
+        if inputs is None:
+            return None
+        try:
+            paths = sorted(set(resource_files(self.f.path, _missing_precedence=True)) | {Path(p) for p in inputs})
+            before = {str(p): snapshot(p) for p in paths}
+            if any(before[p] != stat for p, stat in inputs.items()):
+                return None
+            if any(stat is not None and stat[-1] > self.started_ns for stat in before.values()):
+                return None
+            hashes = {os.path.relpath(p, self.f.path.parent): file_hash(p) if before[str(p)] is not None else None
+                      for p in paths}
+            if hashes[self.f.path.name] == source_hash and all(snapshot(Path(p)) == stat for p, stat in before.items()):
+                inputs.update(before)
+                return hashes
+        except (OSError, ValueError):
+            pass  # An otherwise valid import need not be usable as a native oracle.
         return None
 
     def load(self):

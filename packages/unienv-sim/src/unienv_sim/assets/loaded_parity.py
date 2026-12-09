@@ -672,7 +672,7 @@ def _loop_transient(a, check, subject, expected, observed, controls, detail):
         a.compare(check, subject, expected.tolist(), observed.tolist(), atol=atol, rtol=rtol, detail=detail)
 
 
-def _step_response(a, world, entity, initial, configuration, effort, adapter, asset):
+def _step_response(a, world, entity, initial, configuration, effort, adapter, asset, *, host):
     from ._closed_chain_probe import linked_joints, native_integration_control
     from ._soft_equality_probe import reference
 
@@ -729,7 +729,7 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
                 if kind == 'position':
                     stiffness[col[d.joint]] += d.kp
 
-    oracle = reference(a, asset, world, adapter, entity, initial)
+    oracle = reference(a, asset, world, adapter, entity, initial, host=host)
     canonical_rest = None
 
     def native_reference(kind=None, column=0, delta=0.):
@@ -954,7 +954,7 @@ def _actuator_probe(a, asset, world, initial, *, host, seed):
     def effort():
         return adapter._loaded_parity(entity, 'effort') if host is not None else native_effort(adapter, entity)
 
-    _step_response(a, world, entity, initial, configuration, effort, adapter, asset)
+    _step_response(a, world, entity, initial, configuration, effort, adapter, asset, host=host)
 
 
 def _pin_identity(world):

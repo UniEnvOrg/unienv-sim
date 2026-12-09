@@ -142,6 +142,8 @@ class ImportResult:
     ir: AssetIR
     diagnostics: Tuple[Diagnostic, ...] = ()
     loss: LossReport = field(default_factory=LossReport)
+    # Native dependency hashes captured with the import; None means unpinnable.
+    native_files: Mapping[str, str | None] | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)

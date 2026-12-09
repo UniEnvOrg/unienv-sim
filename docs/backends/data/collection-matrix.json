@@ -1373,7 +1373,8 @@
               "mujoco_version": "4.1.0",
               "integrator": "mjINT_IMPLICITFAST",
               "timestep_s": 0.002,
-              "maximum_absolute_velocity_error_rad_s": 3.5872406572989846e-09
+              "maximum_absolute_velocity_error_rad_s": 3.5872406572989846e-09,
+              "construction": "plain_mujoco_pinned_files"
             }
           },
           "hand": {
@@ -1399,7 +1400,8 @@
               "mujoco_version": "4.1.0",
               "integrator": "mjINT_IMPLICITFAST",
               "timestep_s": 0.002,
-              "maximum_absolute_velocity_error_rad_s": 3.087813532642869e-09
+              "maximum_absolute_velocity_error_rad_s": 3.087813532642869e-09,
+              "construction": "plain_mujoco_pinned_files"
             }
           }
         },
@@ -1529,7 +1531,8 @@
               "mujoco_version": "4.1.0",
               "integrator": "mjINT_IMPLICITFAST",
               "timestep_s": 0.002,
-              "maximum_absolute_velocity_error_rad_s": 5.741232166256438e-05
+              "maximum_absolute_velocity_error_rad_s": 5.741232166256438e-05,
+              "construction": "plain_mujoco_pinned_files"
             }
           },
           "hand": {
@@ -1555,7 +1558,8 @@
               "mujoco_version": "4.1.0",
               "integrator": "mjINT_IMPLICITFAST",
               "timestep_s": 0.002,
-              "maximum_absolute_velocity_error_rad_s": 1.3068821889831994e-05
+              "maximum_absolute_velocity_error_rad_s": 1.3068821889831994e-05,
+              "construction": "plain_mujoco_pinned_files"
             }
           }
         },
