@@ -1,0 +1,50 @@
+id = "objects/ycb/orange"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "orange.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["orange/texture_map.png", "orange/textured.mtl", "orange/textured.obj", "orange/textured_coacd_0.stl", "orange/textured_coacd_1.stl", "orange/textured_coacd_2.stl"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"orange.xml" = "repo:orange.xml"
+
+[licenses]
+"orange/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the wrapper to author PBR scalar factors and translate the root datum. Scan texture, mesh geometry, inertia about the COM and contact parameters are unchanged."""
+notices = ["LICENSE"]
+modified = ["orange.xml"]
+source_mjcf_sha256 = "a8aedf029d734f39da28fbf8d8aa49cd918e3a386177ca4e90c76abd24bee2c4"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+orange_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse dielectric approximation for the textured skin or covering." }
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."

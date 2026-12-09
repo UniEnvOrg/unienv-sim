@@ -96,3 +96,25 @@ published.
 
 [usd]: https://huggingface.co/datasets/nvidia/simready-assets
 [glb]: https://huggingface.co/datasets/codepawl/simready-glb
+
+## Reduced release G7 recheck (574737dc)
+
+The table above is historical. With the release scope reduced to full MuJoCo
+and the five-step OvPhysX rest check, the three pinned GLBs pass both physics
+rows. Those three packages are candidates for first publication once the
+matching OVRTX stills are bound. The other five simulator backends are
+`not_verified` in this release profile.
+
+| Package | MuJoCo | OvPhysX rest | Disposition |
+|---|---|---|---|
+| `box_cardboard_a01_glb` | Pass | Pass | OVRTX still pending |
+| `dishware_bowl_a01_glb` | Pass | Pass | OVRTX still pending |
+| `dishware_mug_a01_glb` | Pass | Pass | OVRTX still pending |
+| `box_cardboard_a01_usd` | Incomplete: authored SDF has no exact MuJoCo collision reference | Failed: IR/native mass 184.729/127.268 kg, inertia tensor also differs | Hold |
+| `dishware_bowl_a01_usd` | Incomplete: a single convex hull cannot certify the authored convex decomposition | Failed: IR/native mass 0.03338/5.24218 kg, COM and inertia tensor also differ | Hold |
+| `dishware_mug_a01_usd` | Incomplete: a single convex hull cannot certify the authored convex decomposition | Pass | Hold |
+
+The remaining USD blockers are not solved by skipping Kit. Their original
+physics, sources and locks are unchanged. In particular, substituting the
+matching GLB for one backend would change the model being verified; it would
+not show parity with the USD. The GLB and USD packages stay separate.
