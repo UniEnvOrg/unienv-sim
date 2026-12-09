@@ -532,8 +532,11 @@ def _referenced_equality_gap(backend, items, checks, raw_items, evidence, asset,
     from unienv_sim.assets._soft_equality_probe import (
         REFERENCED_EQ,
         REFERENCED_SIGNATURE,
+        pinned_referenced_signature,
         referenced_signature_matches,
     )
+    from unienv_sim.assets._probe_clock import ProbeClock
+    from unienv_sim.assets.convert import AssetError
     from unienv_sim.assets.loaded_parity import ParityTolerances
 
     if (backend != "isaaclab-newton" or asset.composition is None or not asset.composition.strict
@@ -548,15 +551,37 @@ def _referenced_equality_gap(backend, items, checks, raw_items, evidence, asset,
             or _coverage_ledger.observation_key(gaps[0], backend, ledger, legacy=True) != REFERENCED_EQ
             or any(not _is_impedance_gap(item, backend, ledger) for item in items if item is not gaps[0])):
         return False
-    # Check the recorded native values, not merely the pass counter. The worker
-    # only emits this witness after compiling the manifest-pinned MJCF recipe.
     try:
+        # Resolve this package's own route before trusting a worker's realized
+        # route. The latter must additionally show that the adapter did not
+        # fall back after trying the references. No simulator setup is needed.
+        handle = asset.handle(backend, "physics")
+        recipe = handle.composition
+        if recipe.realization != "verbatim" or not recipe.strict or recipe.replaying:
+            return False
+        handle.prepare()
+        selection = handle.provenance
+        if (selection.target != "usd" or physics.get("source_key") != selection.source_key
+                or not any(item.get("rule_id") == "asset.composition.verbatim" for item in physics["decisions"])):
+            return False
+        selections = {tuple(part["part"]): part["source_key"] for part in evidence["part_selections"]}
+        if (selections != {(name,): part.source_key for name, part in recipe.parts.items()}
+                or any(part.composition is not None or part.input_path is None
+                       or part.input_path != part._asset._canonical_path for part in recipe.parts.values())):
+            return False
         witness = evidence[REFERENCED_SIGNATURE]
-        expected, actual = witness["expected"], witness["actual"]
-        return (bool(expected) and evidence["transient_oracle"]["mode"] == "hard_tangent"
-                and evidence["transient_oracle"]["solver"] == "SolverMuJoCo"
-                and referenced_signature_matches(expected, actual, point_atol=ParityTolerances().position_m))
-    except (AttributeError, KeyError, TypeError, ValueError):
+        transient = evidence["transient_oracle"]
+        if transient["mode"] != "hard_tangent" or transient["solver"] != "SolverMuJoCo":
+            return False
+        step = ProbeClock.source(asset).timestep_s
+        if step is None:
+            return False
+        expected, sources = pinned_referenced_signature(asset, step=step)
+        point_atol = ParityTolerances().position_m
+        return (witness["canonical_sources"] == sources
+                and referenced_signature_matches(expected, witness["expected"], point_atol=0.)
+                and referenced_signature_matches(expected, witness["actual"], point_atol=point_atol))
+    except (AssetError, AttributeError, ImportError, KeyError, OSError, RuntimeError, TypeError, ValueError):
         return False
 
 

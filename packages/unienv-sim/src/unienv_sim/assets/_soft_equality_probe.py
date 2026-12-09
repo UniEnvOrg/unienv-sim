@@ -1,6 +1,8 @@
 """Independent, native MJCF reference for the one-step equality probe."""
 
+import json
 from dataclasses import MISSING, fields
+from hashlib import sha256
 from itertools import product
 from os.path import relpath
 
@@ -87,10 +89,22 @@ def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None
             path = manifest.composition
             name = path.relative_to(manifest.path.parent).as_posix()
             def verify_recipe(name=name):
-                want = manifest.hashes.get(name)
-                if not want or _digest(path) != want.lower():
+                try:
+                    raw = path.read_bytes()
+                except FileNotFoundError as exc:
+                    raise SourceChanged(f'canonical recipe is missing: {name}') from exc
+                want = manifest.hashes.get(name, '').lower()
+                if sha256(raw).hexdigest() != want:
                     raise SourceChanged(f'canonical recipe does not match the release manifest: {name}')
-                return {name: want.lower()}
+                if not signature_only:
+                    return {name: want}
+                # Catalog materializes the same pinned recipe under different
+                # temporary paths on verification/reuse. Bind the recipe structure
+                # here and each part's file hashes under its own slot below.
+                doc = json.loads(raw)
+                form = doc.get('composition', doc)
+                form['parts'] = dict.fromkeys(form['parts'])
+                return {name: sha256(json.dumps(doc, sort_keys=True, separators=(',', ':')).encode()).hexdigest()}
             inputs.append({'part': list(prefix), 'recipe': verify_recipe()})
             checks.append(verify_recipe)
         for name, part in recipe.parts.items():
@@ -540,24 +554,29 @@ def _control(mj, model, drive, aid, jid):
     return gear * bias / gain
 
 
-def _isolated_options(mj, asset, initial, observed, backend, step):
-    if not np.allclose(initial[ROOT_POSE][0], [0., 0., 0., 1., 0., 0., 0.], rtol=0., atol=1e-12):
-        raise ProbeUnavailable('soft equality reference needs an isolated, unplaced asset')
-    # Independently declare the G7 scene. Compare to an observation of the
-    # tested world, never use that world's solver settings as the oracle.
+def _reference_options(mj, asset, backend, step):
+    # Independently declare the G7 scene. Never use runtime settings as the oracle.
     opt = mj.MjSpec().option
     opt.timestep, opt.gravity = step, (0., 0., 0.)
     opt.integrator, opt.solver = mj.mjtIntegrator.mjINT_IMPLICITFAST, mj.mjtSolver.mjSOL_NEWTON
     opt.cone = mj.mjtCone.mjCONE_PYRAMIDAL
-    newton = backend == 'isaaclab-newton'
-    if newton:
+    if backend == 'isaaclab-newton':
         opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_MULTICCD)
         opt.tolerance = 1e-6  # SolverMuJoCo convergence default, independent of readback
-        want_options = _newton_scene_options(opt, observed['scene_options'])
     else:
         opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
         if backend != 'mjx' and any(j.friction > 0. for j in asset.ir.movable_joints):
             opt.noslip_iterations = 3
+    return opt
+
+
+def _isolated_options(mj, asset, initial, observed, backend, step):
+    if not np.allclose(initial[ROOT_POSE][0], [0., 0., 0., 1., 0., 0., 0.], rtol=0., atol=1e-12):
+        raise ProbeUnavailable('soft equality reference needs an isolated, unplaced asset')
+    opt = _reference_options(mj, asset, backend, step)
+    if backend == 'isaaclab-newton':
+        want_options = _newton_scene_options(opt, observed['scene_options'])
+    else:
         want_options = _options(opt, observed['scene_options'])
         if observed['scene_options'] != want_options:
             raise ProbeUnavailable('loaded scene options differ from the native G7 scene')
@@ -603,18 +622,28 @@ def checked_referenced_usd(handle, report):
                         for p in recipe.parts.values()))
 
 
-def _referenced_signature(a, asset, entity, initial, observed, step):
-    """Measure equality data only. This path cannot construct a transient oracle."""
+def pinned_referenced_signature(asset, *, step):
+    """Independently compile pinned MJCF equality data, without constructing a transient oracle."""
     import mujoco as mj
 
-    opt, _ = _isolated_options(mj, asset, initial, observed, 'isaaclab-newton', step)
+    if asset.composition is None or not _declares_tuning(asset):
+        raise ProbeUnavailable('signature-only comparison requires an assembled recipe with authored tuning')
+    opt = _reference_options(mj, asset, 'isaaclab-newton', step)
     sources, checks = [], []
     _pin(asset, None, (), sources, checks, signature_only=True)
-    model, _ = _compile_isolated(mj, asset, opt, observed, checks, newton=True)
+    model, _ = _compile_isolated(mj, asset, opt, {}, checks, newton=True)
     fields = {key: getattr(model, key) for key in _FIELDS}
     expected = _signature(model, {**fields, 'eq_active': mj.MjData(model).eq_active}, mj)
     if not expected:
         raise ProbeUnavailable('signature-only comparison requires a canonical equality')
+    return expected, sorted(sources, key=lambda source: source['part'])
+
+
+def _referenced_signature(a, asset, entity, initial, observed, step):
+    import mujoco as mj
+
+    _isolated_options(mj, asset, initial, observed, 'isaaclab-newton', step)
+    expected, sources = pinned_referenced_signature(asset, step=step)
     actual = _newton_equalities(expected, observed['equalities'])
     a.evidence[REFERENCED_SIGNATURE] = {'canonical_sources': sources, 'expected': expected, 'actual': actual}
     match = referenced_signature_matches(expected, actual, point_atol=a.tol.position_m)
