@@ -535,6 +535,7 @@ class RefFuncPolicy(FuncPolicy):
             for _, arms, _ in self._output:
                 for i in range(arms.start, arms.stop):
                     yield state["cmd"][:, i], None, .6
+                    yield state["tcp"][:, i], None, .4
             if self._grasp is not None:
                 yield self._grasp.pose(observation, state), state["candidate"] >= 0, .8
 
@@ -559,7 +560,7 @@ class RefPolicy(FuncPolicyBasedPolicy):
 
     def visualize_action(self, environment_render, observation, action, *, camera_pose=None,
                          intrinsics=None, depth=None, scale=.08):
-        """Draw goal and command axes on a batched RGB frame when calibration is supplied.
+        """Draw goal, command, measured TCP and selected grasp axes on calibrated RGB.
 
         Pass batched world camera poses (OpenCV convention), ``(fx, fy, cx, cy)`` and optical-axis
         depth. This explicit diagnostic path can transfer arrays to the host; rollout never calls it.

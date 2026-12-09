@@ -1,0 +1,7 @@
+<mujoco model="rail_boxes">
+  <asset><material name="paint" rgba=".09 .46 .74 1" metallic="0" roughness="0.6"/></asset>
+  <worldbody><body name="base"><body name="box"><joint name="slide" type="slide" axis="1 0 0" range="-.5 .5" damping="6"/>
+    <geom name="box" type="box" size=".19 .13 .12" mass=".22" material="paint"/>
+  </body></body></worldbody>
+  <actuator><position name="drive" joint="slide" kp="90" ctrlrange="-.5 .5"/></actuator>
+</mujoco>

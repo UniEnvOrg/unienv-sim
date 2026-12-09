@@ -1,0 +1,8 @@
+{
+  "sources": {
+    "*": "model.xml"
+  },
+  "licenses": {
+    "model.xml": "Apache-2.0"
+  }
+}

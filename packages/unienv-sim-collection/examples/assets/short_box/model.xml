@@ -1,0 +1,8 @@
+<mujoco model="short_box">
+  <asset><material name="paint" rgba=".09 .4 .76 1" metallic="0" roughness="0.6"/></asset>
+  <worldbody><body name="box">
+    <freejoint/>
+    <geom name="box" type="box" size=".027 .035 .020" mass=".064" material="paint"/>
+  </body></worldbody>
+
+</mujoco>
