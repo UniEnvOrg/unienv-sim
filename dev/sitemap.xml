@@ -829,7 +829,15 @@
          <lastmod>2026-12-09</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/backends/upstream/repros/mjx-mesh-pair-compile/</loc>
+         <lastmod>2026-12-09</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/backends/upstream/repros/newton-equality-transient/</loc>
+         <lastmod>2026-12-09</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/backends/upstream/repros/wuji2-mjx-collision-attempts/</loc>
          <lastmod>2026-12-09</lastmod>
     </url>
     <url>
