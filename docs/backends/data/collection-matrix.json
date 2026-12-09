@@ -1351,21 +1351,38 @@
         "closed_pad_centres_delta_from_mujoco_mm": 0.0,
         "g7": {
           "assembly": {
-            "status": "passed",
-            "items": 0,
-            "causes": [],
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "unverified_closed_chain_transient"
+            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "passed": 8
+              "passed": 7,
+              "unavailable": 1
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
             }
           },
           "hand": {
-            "status": "passed",
-            "items": 0,
-            "causes": [],
+            "status": "incomplete",
+            "items": 2,
+            "causes": [
+              "unverified_closed_chain_transient"
+            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "passed": 1
+              "unavailable": 1
+            },
+            "passive_spring_preload": {
+              "unavailable": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
             }
           }
         },
@@ -1473,21 +1490,38 @@
         "closed_pad_centres_delta_from_mujoco_mm": 9.444761985832884e-05,
         "g7": {
           "assembly": {
-            "status": "passed",
-            "items": 0,
-            "causes": [],
+            "status": "failed",
+            "items": 1,
+            "causes": [
+              "unexplained"
+            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "passed": 8
+              "passed": 7,
+              "failed": 1
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
             }
           },
           "hand": {
-            "status": "passed",
-            "items": 0,
-            "causes": [],
+            "status": "failed",
+            "items": 2,
+            "causes": [
+              "unexplained"
+            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "passed": 1
+              "failed": 1
+            },
+            "passive_spring_preload": {
+              "failed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
             }
           }
         },
@@ -1596,21 +1630,38 @@
         "closed_pad_centres_delta_from_mujoco_mm": 0.025729316965641402,
         "g7": {
           "assembly": {
-            "status": "passed",
-            "items": 0,
-            "causes": [],
+            "status": "failed",
+            "items": 1,
+            "causes": [
+              "unexplained"
+            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "passed": 8
+              "passed": 7,
+              "failed": 1
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
             }
           },
           "hand": {
-            "status": "passed",
-            "items": 0,
-            "causes": [],
+            "status": "failed",
+            "items": 2,
+            "causes": [
+              "unexplained"
+            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "passed": 1
+              "failed": 1
+            },
+            "passive_spring_preload": {
+              "failed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
             }
           }
         },
@@ -1767,21 +1818,69 @@
         "closed_pad_centres_delta_from_mujoco_mm": -0.5110278026046728,
         "g7": {
           "assembly": {
-            "status": "passed",
-            "items": 0,
-            "causes": [],
+            "status": "failed",
+            "items": 3,
+            "causes": [
+              "unexplained"
+            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
               "passed": 8
+            },
+            "passive_spring_preload": {
+              "failed": 1
+            },
+            "closed_chain_sustained": {
+              "failed": 2
+            },
+            "native_control": {
+              "status": "adapter_tuning_loss",
+              "equality_default_terminal_gap": {
+                "point_um": 40.05,
+                "affine_rad": 0.000301
+              },
+              "vendor_tuning_terminal_gap": {
+                "point_um": 5.47,
+                "affine_rad": 4.1e-05
+              },
+              "diagnostic_near_hard_terminal_gap": {
+                "point_um": 1.51,
+                "affine_rad": 5.96e-08
+              },
+              "scope": "same hand, probe pose, command, gains and 100 ms; only equality solref/solimp changed"
             }
           },
           "hand": {
-            "status": "passed",
-            "items": 0,
-            "causes": [],
+            "status": "failed",
+            "items": 3,
+            "causes": [
+              "unexplained"
+            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
               "passed": 1
+            },
+            "passive_spring_preload": {
+              "failed": 1
+            },
+            "closed_chain_sustained": {
+              "failed": 2
+            },
+            "native_control": {
+              "status": "adapter_tuning_loss",
+              "equality_default_terminal_gap": {
+                "point_um": 40.05,
+                "affine_rad": 0.000301
+              },
+              "vendor_tuning_terminal_gap": {
+                "point_um": 5.47,
+                "affine_rad": 4.1e-05
+              },
+              "diagnostic_near_hard_terminal_gap": {
+                "point_um": 1.51,
+                "affine_rad": 5.96e-08
+              },
+              "scope": "same hand, probe pose, command, gains and 100 ms; only equality solref/solimp changed"
             }
           }
         },
@@ -1908,6 +2007,12 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
               "passed": 8
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
             }
           },
           "hand": {
@@ -1919,6 +2024,12 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
               "passed": 1
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
             }
           }
         },
@@ -2044,25 +2155,51 @@
         "g7": {
           "assembly": {
             "status": "failed",
-            "items": 1,
+            "items": 7,
             "causes": [
-              "unexplained"
+              "unexplained",
+              "upstream"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "passed": 7,
+              "passed": 4,
+              "failed": 4
+            },
+            "passive_spring_preload": {
               "failed": 1
+            },
+            "closed_chain_sustained": {
+              "failed": 2
+            },
+            "native_control": {
+              "status": "upstream",
+              "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
+              "repro": "docs/backends/upstream/repros/newton-equality-transient.py",
+              "scope": "finger transient only; other one-step and sustained checks stay raw failures"
             }
           },
           "hand": {
             "status": "failed",
-            "items": 1,
+            "items": 4,
             "causes": [
-              "unexplained"
+              "unexplained",
+              "upstream"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
               "failed": 1
+            },
+            "passive_spring_preload": {
+              "failed": 1
+            },
+            "closed_chain_sustained": {
+              "failed": 2
+            },
+            "native_control": {
+              "status": "upstream",
+              "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
+              "repro": "docs/backends/upstream/repros/newton-equality-transient.py",
+              "scope": "finger transient only; other one-step and sustained checks stay raw failures"
             }
           }
         },
@@ -2189,6 +2326,12 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
               "passed": 8
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
             }
           },
           "hand": {
@@ -2200,6 +2343,12 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
               "passed": 1
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
             }
           }
         },
