@@ -2,6 +2,12 @@ id = "robots/parts/mounts/tianji_stand"
 version = "0.1.0"
 kind = "mount"
 
+[frame]
+up = "+z"
+front = "+x"
+origin = "mounting_plane"
+reason = "The illustrative stand is authored at its top mounting plane; the floor is 0.87 m below it."
+
 [sources]
 "*" = "model.xml"
 "*:render" = "model.xml"

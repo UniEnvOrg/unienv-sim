@@ -55,11 +55,15 @@ def test_catalogue_filters_and_round_trips(catalogue, monkeypatch):
     gso = load_catalog("gso")["2_of_jenga_classic_game"]
     assert gso.graspable and "consumer_goods" in gso.tags
     assert gso.mass == 1.2
-    assert gso.radius == pytest.approx(.057392, abs=1e-6)
+    assert gso.radius == pytest.approx(.151951, abs=1e-6)
+    assert gso.obb[1][2] < gso.obb[1][0]
     drill = tools[1]
     assert drill.language_annotations == ("tool", "drill", "power drill")
     s = np.sqrt(.5)
     np.testing.assert_allclose(drill.standing[0].quat, (s, s, 0., 0.), atol=1e-12)
+    for entry in (*tools, gso):
+        center, extents, _ = entry.obb
+        np.testing.assert_allclose(center, (0, 0, extents[2] / 2), atol=1e-8)
     for entry in (*tools, gso, abo):
         assert entry.obb is not None and entry.radius > 0 and not entry.functional
         assert entry.radius == pytest.approx(np.linalg.norm(entry.obb[1][:2]) / 2)

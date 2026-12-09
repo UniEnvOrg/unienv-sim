@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from unienv_sim import Asset, CameraSpec, DistantLight, Intrinsics, Lighting, Pose, SceneSpec, make_world
+from unienv_sim import Asset, CameraSpec, DistantLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.assets._kinematics import matrix, quaternion
 from unienv_sim.assets.composition import Mount, eligible_pairs
 from unienv_sim.assets.ir import Frame
@@ -20,7 +20,7 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import link_pose_map
 from unienv_sim_assets import resolve
 from unienv_sim_collection.embodiments import Embodiment, assemble, marvin
-from unienv_sim_collection.stage_marvin import DUAL, VERSION
+from unienv_sim_collection.stage_marvin import DUAL, STAND, VERSION
 
 _ROUTES = {"mujoco": "mujoco.filament", "mjwarp": "mjwarp.raytrace", "mjx": "mujoco.filament",
            "genesis": "genesis.raster", "isaaclab": "isaaclab.rtx", "isaaclab-newton": "isaaclab-newton.warp",
@@ -90,6 +90,12 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
     ref = f"local://{DUAL}@{VERSION}"
     assert resolve(ref).tier == "nc"
     body = Asset.load(ref)
+    assert body.composition.root == "base" and set(body.composition.parts) == {"base", "left", "right"}
+    for side in _SIDES:
+        home = body.composition.parts[side].ir.keyframes["home"]
+        assert home == {name.removeprefix(side + "_"): value for name, value in body.ir.keyframes["home"].items()
+                        if name.startswith(side + "_")}
+    stand = ObjectSpec("tianji_stand", f"local://{STAND}@{VERSION}", fixed=True)
     hand = Asset.load("local://robots/parts/eefs/aloha_gripper@0.1.0")
     bare = marvin(left=None, right=None)
     assert bare.frames == {"left": "flange_left", "right": "flange_right"}
@@ -133,7 +139,7 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
     # faces, and collect colour evidence at both audited configurations.
     key_light = Pose(quat=quaternion(np.stack((x, -y, -z), axis=1)))
     lighting = Lighting(lights=[DistantLight("key", pose=key_light, illuminance=1600.)])
-    scene = SceneSpec(.02, cameras=[camera], lighting=lighting, physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    scene = SceneSpec(.02, objects=[stand], cameras=[camera], lighting=lighting, physics=PhysicsSpec(gravity=(0., 0., 0.)))
     with closing(make_world(scene, physics=backend, device=device, seed=0)) as world:
         entity = nested_emb.attach(world).entity
         initialize(world, seed=0)
@@ -188,16 +194,17 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
         render_asset = variants[_ROUTES[backend]][entity]
         leaves = list(render_asset.composition.leaves())
         sources = [part.source_key for _, part in leaves if part.ir.name in
-                   {"tianji_stand", "marvin_base", "marvin_left", "marvin_right"}]
-        assert sources == ["*:render"] * 4
+                   {"marvin_base", "marvin_left", "marvin_right"}]
+        assert sources == ["*:render"] * 3
         assert eligible_pairs(render_asset.ir) == eligible_pairs(nested.ir)
         record_property("marvin_render_keys", sources)
         frame = pipeline.render([camera.name])[camera.name]
         seg, depth, rgb = (host(frame[k])[0] for k in ("seg_link", "depth", "rgb"))
         labels = pipeline.segmentation_labels(camera.name, "link")
         seen = {labels[i].partition("/")[2] for i in np.unique(seg) if i > 0}
-        for stem in ("stand", "pedestal_base", "left_Link", "right_Link"):
+        for stem in ("base", "left_Link", "right_Link"):
             assert any(label.startswith(stem) for label in seen), seen
+        assert any(labels[i].startswith("tianji_stand/") for i in np.unique(seg) if i > 0)
         # Separate raster passes can disagree on silhouette edge pixels. Check
         # the co-registered interior and record the full overlap fraction.
         overlap = np.isfinite(depth[seg > 0]).mean()
