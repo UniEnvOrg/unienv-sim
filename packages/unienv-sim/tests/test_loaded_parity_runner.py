@@ -180,3 +180,69 @@ def test_rigid_parity_probe_uses_noslip_only_for_authored_dry_friction(dry_frict
         assert data.qvel[0] > 9e-5
     report = run_loaded(Asset(ir), 'mujoco', samples=1)
     assert report['evidence'].get('native_probe_options', {}) == options
+
+
+@pytest.mark.parametrize('backend', ['mujoco', 'mjwarp'])
+def test_loaded_probe_resolution_for_bounded_fr3_servo_and_paired_fingers(tmp_path, backend):
+    """FR3 joint-5 drive constants and the two coupled Franka-finger drives."""
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import run_loaded
+    from unienv_sim.plugins import get_backend
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip(f'unienv_sim_{backend}.spec')
+    if backend == 'mjwarp' and not pytest.importorskip('torch').cuda.is_available():
+        pytest.skip('MuJoCo Warp requires a CUDA device')
+    get_backend(backend)
+    model = tmp_path / 'bounded.xml'
+    model.write_text('''<mujoco model="bounded">
+      <compiler angle="radian"/><option integrator="implicitfast"/>
+      <worldbody><body name="arm">
+        <inertial pos="0 0 0" mass="1" diaginertia=".36 .36 .36"/>
+        <joint name="fr3_joint5" axis="0 0 1" range="-2.9 2.9" frictionloss=".763" armature=".074"/>
+        <body name="left_finger"><inertial pos="0 0 0" mass=".105" diaginertia=".01 .01 .01"/>
+          <joint name="finger_joint1" type="slide" axis="0 1 0" range="0 .04"/>
+        </body>
+        <body name="right_finger"><inertial pos="0 0 0" mass=".105" diaginertia=".01 .01 .01"/>
+          <joint name="finger_joint2" type="slide" axis="0 -1 0" range="0 .04"/>
+        </body>
+      </body></worldbody>
+      <equality><joint joint1="finger_joint1" joint2="finger_joint2" solimp=".95 .99 .001" solref=".005 1"/></equality>
+      <actuator>
+        <position name="fr3_joint5" joint="fr3_joint5" kp="2000" kv="200" forcerange="-12 12"/>
+        <position name="finger_joint1" joint="finger_joint1" kp="100" kv="10" ctrlrange="0 .04" forcerange="-100 100"/>
+        <position name="finger_joint2" joint="finger_joint2" kp="100" kv="10" ctrlrange="0 .04" forcerange="-100 100"/>
+      </actuator>
+    </mujoco>''')
+    report = run_loaded(Asset.load(model), backend, samples=4, seed=0)
+    assert report['checks']['actuator_response'] == {'passed': 3}, report['items']
+    evidence = report['evidence']['actuator_probe_resolution']
+    for name, friction, effort_cap in [('fr3_joint5', .763, 12.), ('finger_joint1', 0., 100.), ('finger_joint2', 0., 100.)]:
+        row = evidence[name]
+        assert row['authored_friction'] == pytest.approx(friction)
+        assert abs(row['initial_prediction']) <= report['tolerances']['response_velocity'] < abs(row['retry_prediction'])
+        assert abs(row['retry_command_step']) <= .2 * effort_cap / (2000. if friction else 100.)
+
+
+def test_loaded_probe_deadband_requires_native_effort_and_keeps_unavailable(tmp_path):
+    from unienv_sim import Asset
+    from unienv_sim.assets import loaded_parity
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    model = tmp_path / 'deadband.xml'
+    model.write_text('''<mujoco model="deadband"><option integrator="implicitfast"/>
+      <worldbody><body><joint name="slide" type="slide" frictionloss="1" range="-1 1"/>
+        <geom size=".1" mass="1" contype="0" conaffinity="0"/></body></worldbody>
+      <actuator><position name="drive" joint="slide" kp="50" forcerange="-1 1"/></actuator>
+    </mujoco>''')
+    report = loaded_parity.run_loaded(Asset.load(model), 'mujoco', device='cpu')
+    assert report['status'] == 'incomplete'
+    probe = report['evidence']['actuator_probe_resolution']['drive']['native_deadband']
+    assert probe["native_effort_delta"] == pytest.approx(.2)
+    assert 0. < probe["native_effort_delta"] < probe["native_friction"]
+    item, = [item for item in report['items'] if item['check'] == 'actuator_response']
+    assert (item['status'], item['category']) == ('unavailable', 'approximated')
+    before, wrong = {'effort': [0.]}, {'effort': [0.], 'friction': [1.]}
+    assert loaded_parity.measured_deadband(before, wrong, 0, .2, 1., 0., 0., .002) is None
+    assert loaded_parity.measured_deadband(before, None, 0, .2, 1., 0., 0., .002) is None

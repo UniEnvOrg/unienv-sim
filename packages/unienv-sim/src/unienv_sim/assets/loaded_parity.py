@@ -9,6 +9,7 @@ import numpy as np
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices
+from ._actuator_probe import larger_command, measured_deadband, native_effort
 from ._loaded_model import array, contact_evidence, link_poses, snapshot
 from .importers.primitives import rotation
 from .ir import MINIMAL_LINK_INERTIAL, Plane
@@ -494,7 +495,7 @@ def _impulse_response(effective, projection, impulse, friction, elapsed):
     return projection @ v
 
 
-def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
+def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, effort=lambda: None):
     ir = a.ir
     drives = list(enumerate(ir.actuators))
     if not drives:
@@ -604,10 +605,14 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
                     'effort': 1.}[kind]
             if kind == 'effort':
                 span = max(span, 2.5 * friction[i])
+            if kind == 'velocity':
+                limits = (d.velocity_limit, joint.limits.velocity if joint.limits else None)
+                limit = min((v for v in limits if v is not None), default=np.inf)
+                lo, hi = max(lo, -limit), min(hi, limit)
             sign = 1. if hi-x >= x-lo else -1.
             room = hi-x if sign > 0 else x-lo
             caps = (d.effort_limit, joint.limits.effort if joint.limits else None)
-            cap = min((v for v in caps if v is not None), default=np.inf)
+            cap = max(0., min((v for v in caps if v is not None), default=np.inf) - abs(d.effort_bias))
             delta = sign * min(span, room * .5, .1 * cap / abs(gain) if gain else np.inf)
             if room <= 0 or x < lo or x > hi or abs(delta) < 1e-8 or not np.any(projection[i]):
                 a.item('actuator_response', d.name, 'unavailable', detail='no interior small-signal command or DOF')
@@ -616,9 +621,35 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
             # preserve dynamic coupling and affine mimic constraints.
             effective = reduced + dt * (projection.T @ np.diag(damping) @ projection)
             dv = _impulse_response(effective, projection, projection[i] * gain * delta * dt, friction, dt)
-            if abs(dv[i]) <= a.tol.response_velocity and np.any(friction):
-                a.item('actuator_response', d.name, 'unavailable', detail='predicted response is below the probe resolution with dry friction')
-                continue
+            if abs(dv[i]) <= a.tol.response_velocity:
+                if not gain:
+                    a.item('actuator_response', d.name, 'unavailable', detail='drive has no small-signal gain')
+                    continue
+                second = larger_command(delta, span, room, cap, gain)
+                probe = {'initial_command_step': float(delta), 'initial_prediction': float(dv[i]),
+                         'authored_friction': float(friction[i])}
+                if second != delta:
+                    delta = second
+                    dv = _impulse_response(effective, projection, projection[i] * gain * delta * dt, friction, dt)
+                    probe.update(retry_command_step=float(delta), retry_prediction=float(dv[i]))
+                a.evidence.setdefault('actuator_probe_resolution', {})[d.name] = probe
+                if abs(dv[i]) <= a.tol.response_velocity:
+                    deadband = None
+                    if friction[i] > 0. and abs(dv[i]) <= 1e-8:
+                        baseline_velocity, baseline_dt = step()
+                        before = effort()
+                        if before is not None:
+                            velocity, elapsed = step(kind, column, delta)
+                            if np.isclose(dt, baseline_dt, rtol=1e-6) and np.isclose(dt, elapsed, rtol=1e-6):
+                                deadband = measured_deadband(before, effort(), i, gain * delta, friction[i], dv[i],
+                                                             velocity[i] - baseline_velocity[i], a.tol.response_velocity)
+                    if deadband is not None:
+                        probe['native_deadband'] = deadband
+                    a.item('actuator_response', d.name, 'unavailable', expected=float(dv[i]),
+                           detail=('native effort confirms the authored dry-friction deadband; transient response unresolved'
+                                   if deadband else 'canonical response below resolution at the bounded command step'),
+                           category='approximated' if deadband else 'refused')
+                    continue
             observed, elapsed = step(kind, column, delta)
             if not np.isclose(dt, elapsed, rtol=1e-6):
                 a.item('actuator_response', d.name, 'unavailable', detail='baseline and perturbed integrations advanced different durations')
@@ -711,7 +742,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                             ('collision_geometry', lambda: _collisions(a, model, seed)),
                             ('actuator_response', lambda: _step_response(a, world, 'asset', state,
                                 lambda: adapter._loaded_parity('asset', 'contacts') if host is not None
-                                else contact_evidence(adapter, 'asset'), seed=seed))]:
+                                else contact_evidence(adapter, 'asset'), seed=seed,
+                                effort=lambda: adapter._loaded_parity('asset', 'effort') if host is not None
+                                else native_effort(adapter, 'asset')))]:
             try:
                 check()
             except HostCallUncertain:
