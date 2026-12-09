@@ -1,5 +1,7 @@
 """Lightweight declarations for plugin discovery."""
 
+from dataclasses import replace
+
 from unienv_sim.assets.loss_policy import register_verbatim_asset, register_verbatim_composition
 from unienv_sim.plugins import (
     BackendSpec,
@@ -57,6 +59,7 @@ BACKEND = BackendSpec(
                             body_pose_in_state=True,
                             body_properties_per_env=True, per_env_collision_toggle=True, per_env_overrides=PER_ENV_OVERRIDES),
         ("mjcf",),
+        select_capabilities="unienv_sim_mjwarp.spec:select_capabilities",
         components={"Contact": "unienv_sim_mjwarp.components:Contact",
                     "BodyProperties": "unienv_sim_mjwarp.components:BodyProperties",
                     "Deformables": "unienv_sim.components.contracts:Deformables"},
@@ -84,3 +87,11 @@ BACKEND = BackendSpec(
     native_handle="MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",
     verified_with={"mujoco": "4.1.0", "mujoco-warp": "4.1.0", "warp-lang": "1.19.0"},
 )
+
+
+def select_capabilities(base, options):
+    """Expose repeatability only when deterministic Warp kernels are selected."""
+    enabled = options.get('deterministic', False)
+    if type(enabled) is not bool:
+        raise ValueError('mjwarp: deterministic must be a boolean')
+    return replace(base, deterministic='per_process') if enabled else base

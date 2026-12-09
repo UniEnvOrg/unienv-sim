@@ -73,7 +73,7 @@ from .components import (
 )
 from .device import Cuda
 from .render import _BATCH_LIGHTS, RayRenderer
-from .spec import BACKEND, RESTITUTION_RULES
+from .spec import BACKEND, RESTITUTION_RULES, select_capabilities
 from .tactile import tactile
 from .tendons import validate_spatial_tendons
 
@@ -105,6 +105,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._debug_checks = self.options.get("debug_checks", False)
             if type(self._debug_checks) is not bool:
                 raise ValueError("mjwarp: debug_checks must be a boolean")
+            self.capabilities = select_capabilities(BACKEND.physics.capabilities, self.options)
             self._defer_step_graph = self.options.get("defer_step_graph", False)
             if type(self._defer_step_graph) is not bool:
                 raise ValueError("mjwarp: defer_step_graph must be a boolean")
@@ -330,6 +331,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def _build_model_and_data(self, m, d, fields):
         self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
         if not self._render_only:
+            if self.options.get("deterministic", False):
+                # Select upstream's public flag before allocating data and capturing graphs.
+                self._model.opt.deterministic = mjw.DeterminismType.ALL
             observe(self, mj, m.opt, "mjwarp", self._model.opt)
         self._data = mjw.put_data(m, d, nworld=self.batch_size,
                                       **{key: self.options[key] for key in _CAPACITY & self.options.keys()}

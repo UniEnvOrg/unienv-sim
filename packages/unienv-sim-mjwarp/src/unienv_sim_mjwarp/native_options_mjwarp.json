@@ -337,6 +337,7 @@
     "cone",
     "debug_checks",
     "defer_step_graph",
+    "deterministic",
     "impratio",
     "integrator",
     "iterations",
