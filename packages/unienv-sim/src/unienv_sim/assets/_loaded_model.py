@@ -198,7 +198,9 @@ def _isaac(world, entity):
         result['coverage_ledger'] = dict.fromkeys(unavailable, 'asset_parity.cooked_collision_readback')
     else:
         try:
-            result.update(_newton_collisions(world, native, index))
+            binding = world._rigids[entity]
+            result.update(_newton_collisions(world, native, index,
+                                             welded_root=binding.ir.root if binding.welded_static else None))
         except (AttributeError, TypeError, IndexError, KeyError, ValueError) as exc:
             why = f'Newton contact model inspection unavailable: {type(exc).__name__}: {exc}'
             unavailable.update(collision_geometry=why, collision_filter=why)
@@ -235,7 +237,7 @@ def _isaac(world, entity):
                 empty_frames=sorted(world._rigids[entity].empty_frames))
 
 
-def _newton_collisions(world, native, index):
+def _newton_collisions(world, native, index, *, welded_root=None):
     from newton import GeoType, ShapeFlags
 
     model = world.native.physics_manager.get_model()
@@ -244,8 +246,15 @@ def _newton_collisions(world, native, index):
     selection = np.arange(layout.slice.start, layout.slice.stop) if layout.slice is not None else array(layout.indices)
     body_ids = selection + layout.offset  # first batch row
     flags, kind, size, tf = [array(getattr(model, x)) for x in ('shape_flags', 'shape_type', 'shape_scale', 'shape_transform')]
+    owners = dict(zip(index.body_names, index.native_body_ids))
+    if welded_root is not None:
+        if len(set(owners.values())) != 1:
+            raise ValueError('static weld did not bind to exactly one native body')
+        # Query that one body instead of projecting its entire shape list onto
+        # every alias. Preserve all native shapes, including extra shapes.
+        owners = {welded_root: owners[welded_root]}
     ids = {n: [i for i in model.body_shapes.get(int(body_ids[j]), ()) if flags[i] & ShapeFlags.COLLIDE_SHAPES]
-           for n, j in zip(index.body_names, index.native_body_ids)}
+           for n, j in owners.items()}
     geoms = {}
     for name, shapes in ids.items():
         geoms[name] = []
@@ -254,6 +263,9 @@ def _newton_collisions(world, native, index):
             source = model.shape_source[i]
             v = array(source.vertices) * size[i] if t in ('mesh', 'convex_mesh') and source is not None else None
             geoms[name].append(geometry(t, tf[i, :3], tf[i, [6, 3, 4, 5]], size=size[i], vertices=v))
+    if welded_root is not None:
+        # No inter-body pair table can observe the original welded links.
+        return {'geoms': geoms, 'welded_collision_root': welded_root}
     if model.shape_contact_pairs is None and model.shape_contact_pair_count:
         return {'geoms': geoms, 'unavailable': {'collision_filter': 'Newton has no readable native pair table'}}
     native_pairs = array(model.shape_contact_pairs) if model.shape_contact_pairs is not None else []

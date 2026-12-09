@@ -229,3 +229,54 @@ def test_genesis_non_scalar_coupling_refuses_at_freeze(role):
         assert world.build_report()['failure']['stage'] == 'freeze'
     finally:
         world.close()
+
+
+@pytest.mark.parametrize('extra', [0, 1])
+def test_newton_static_weld_checks_native_hulls_once_and_rejects_real_extra_shapes(monkeypatch, extra):
+    """A 32-hull object and its empty root alias the same native Newton body."""
+    import sys
+    from types import SimpleNamespace as NS
+
+    import numpy as np
+    from unienv_sim import Pose
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, Joint, Link
+    from unienv_sim.assets._loaded_model import _newton_collisions
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _collisions
+
+    class Hulls(dict):
+        def get(self, body, default=None):
+            calls.append(body)
+            return super().get(body, default)
+
+    calls = []
+    n = 32 + extra
+    q = (np.sqrt(.5), 0., 0., np.sqrt(.5))
+    hulls = tuple(CollisionGeom(f'hull{i}', Box((.10, .05, .025)), origin=Pose((.25 * i, 0., 0.)))
+                  for i in range(32))
+    ir = AssetIR('part', 'world', (Link('world'), Link('body', collisions=hulls)),
+                 (Joint('weld', 'fixed', 'world', 'body', origin=Pose((1., 2., 3.), q)),))
+    # Newton stores box half-extents and XYZW transforms in the welded body
+    # frame. The fixed child is translated and rotated 90 degrees from it.
+    transforms = np.asarray([[1., 2. + .25 * i, 3., 0., 0., q[3], q[0]] for i in range(n)])
+    model = NS(shape_flags=np.ones(n, dtype=int), shape_type=np.zeros(n, dtype=int),
+               shape_scale=np.tile([.05, .025, .0125], (n, 1)), shape_transform=transforms,
+               body_shapes=Hulls({7: list(range(n))}), shape_source=[None]*n)
+    monkeypatch.setitem(sys.modules, 'newton', NS(GeoType=lambda _: NS(name='BOX'), ShapeFlags=NS(COLLIDE_SHAPES=1)))
+    class Body:
+        name = 'BODY'
+    native = NS(root_view=NS(frequency_layouts={Body(): NS(slice=slice(7, 8), offset=0)}))
+    world = NS(native=NS(physics_manager=NS(get_model=lambda: model)))
+    index = NS(body_names=('world', 'body'), native_body_ids=(0, 0))
+    observed = _newton_collisions(world, native, index, welded_root='world')
+    assert calls == [7] and 'filters' not in observed
+    audit = Audit('isaaclab-newton', ir, ParityTolerances())
+    _collisions(audit, observed, seed=0)
+    report = audit.result()
+    assert report['checks']['collision_geometry.volume'] == {'passed': 32}, report['items']
+    assert report['checks']['collision_geometry.signed_distance'] == {'passed': 32}, report['items']
+    if extra:
+        item, = report['items']
+        assert (item['check'], item['expected'], item['actual']) == ('collision_geometry.count', 32, 33)
+        assert report['status'] == 'failed'
+    else:
+        assert report['status'] == 'passed'
