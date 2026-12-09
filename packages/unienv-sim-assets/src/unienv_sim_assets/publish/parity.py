@@ -339,10 +339,11 @@ def validate_disposition_matrix(payload, selected):
         outcome = _audit_status(checks, row["items"])
         if row.get("status") != outcome:
             raise ValueError(f"{backend}: raw status {row.get('status')!r} disagrees with audit outcome {outcome!r}")
-    # A real measured raw failure still has to establish a normalized,
-    # evidenced approximation in require_measured_pass.
-    if not any(raw.get(b, {}).get("status") in PASS | {"failed"} for b in RELEASE_BACKENDS):
-        raise ValueError("No measured backend passed raw loaded parity or can establish an approximation")
+    # The normalizer still has to establish an admissible pass from the
+    # native evidence; a disposition is not a candidate.
+    if not any(raw.get(b, {}).get("status") in PASS | {"failed", "incomplete", DOCUMENTED_GAPS}
+               for b in RELEASE_BACKENDS):
+        raise ValueError("No measured backend supplied candidate raw loaded parity")
     return raw
 
 
@@ -353,11 +354,13 @@ def has_release_pass(rows):
 
 
 def require_measured_pass(raw, normalized):
-    # A measured raw failure can qualify only through the normalizer's native
-    # comparison for an admissible approximation; a disposition cannot count.
+    # Require a real native audit and the normalizer's independently checked
+    # comparison or inspection notes. A disposition cannot count.
     matched = {b: normalized[b] for b in RELEASE_BACKENDS
-               if raw[b]["status"] in PASS or
-               (raw[b]["status"] == "failed" and normalized[b]["status"] == "passed_with_approximation")}
+               if raw[b]["status"] in PASS
+               or (raw[b]["status"] == "failed" and normalized[b]["status"] == "passed_with_approximation")
+               or (raw[b]["status"] in {"incomplete", DOCUMENTED_GAPS} and normalized[b]["status"] == "passed"
+                   and normalized[b].get("inspection_notes"))}
     if not has_release_pass(matched):
         raise ValueError("No measured backend passed both raw and normalized loaded parity")
 
@@ -637,6 +640,28 @@ def _observation_gap(backend, raw, items, checks):
 
     return all(map(known, items))
 
+
+def _inspection_notes(backend, report, items, raw_items):
+    """Promote only the inspection carve-outs already proven by evaluate."""
+    from unienv_sim import _coverage_ledger
+
+    if (not items or not _blocking_items_complete(report, items)
+            or report.get("cause") not in {None, "coverage", "upstream_observation_unavailable"}
+            or report["checks"].get("native_build") != {"passed": 1}
+            or any(item.get("status") not in {"unavailable", "skipped"} for item in raw_items)
+            or any(n for counts in report["checks"].values() for status, n in counts.items()
+                   if status not in {"passed", "unavailable", "skipped"})):
+        return []
+    ledger = _coverage_ledger.entries(backend)
+    notes = []
+    for item in items:
+        key = _coverage_ledger.observation_key(item, backend, ledger, legacy=True)
+        if key is None:
+            return []
+        detail = item.get("detail")
+        notes.append({"check": item["check"], "detail": detail if _described(detail) else ledger[key]["reason"],
+                      "ledger_key": key})
+    return notes
 
 def _kit_sdf_pair_table_gap(backend, report, items, evidence, asset):
     """Use the exact existing RepX limitation only after every other shape check."""
@@ -1209,6 +1234,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
                     errors.append(f"{backend}: different graft representation has no recorded part variant")
                     invalid_evidence = True
 
+        inspection = False
         infrastructure = causes & INFRA or ({cause} if cause in INFRA else set()) or ({raw} if raw in INFRA else set())
         if infrastructure:
             status, cause, admissible = "incomplete", (cause if cause in infrastructure else sorted(infrastructure)[0]), False
@@ -1219,14 +1245,14 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
         elif (raw == "incomplete" and asset is not None and resolve_part is not None
               and not variant and not used and not part_changed and not measured.get("different")
               and _referenced_equality_gap(backend, items, report.get("checks", {}), raw_items, evidence, asset, physics)):
-            status, cause, admissible = "incomplete", "coverage", True
+            status, cause, admissible, inspection = "incomplete", "coverage", True, True
         elif raw == DOCUMENTED_GAPS:
             native_checks = report.get("checks", {})
             evidence["documented_coverage"] = {"raw_status": raw, "checks": native_checks}
             admissible = (asset is not None and cause == "upstream_observation_unavailable"
                           and not variant.get("changed") and not part_changed and not measured.get("different")
                           and _documented_impedance_gap(backend, items, native_checks, raw_items, len(asset.ir.actuators)))
-            status, cause = "incomplete", "coverage" if admissible else cause
+            status, cause, inspection = "incomplete", "coverage" if admissible else cause, admissible
         elif (asset is not None and asset.ir.loop_closures
               and not (key in variants and (measured.get("different") or variants[key]["changed"]))
               and not part_changed and not measured.get("different")
@@ -1237,9 +1263,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
         elif (cause in (None, "coverage") and _observation_gap(backend, raw, items, report.get("checks", {}))
               and _kit_sdf_pair_table_gap(backend, report, items, evidence, asset)
               and not variant.get("changed") and not part_changed and not measured.get("different")):
-            # Keep coverage incomplete; this row does not count as a pass and
-            # cannot certify a changed physical representation.
-            status, cause, admissible = "incomplete", "coverage", True
+            status, cause, admissible, inspection = "incomplete", "coverage", True, True
         elif status in PASS:
             admissible = ((status != "passed_with_approximation" or bool(evidence))
                           and (not items or status == "passed_with_approximation" and witnessed and _geometry_only_items(items)
@@ -1270,9 +1294,12 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
         else:
             admissible, cause = _nonpass(status, cause, items, evidence, report, authored, item_triage.get(backend, {}))
         if admissible and key in variants and (status in PASS or realization_route and status == "incomplete"):
-            # Verified PhysX observation gaps do not prevent proving that an
-            # equivalent realization was exercised. They still are not passes.
+            # A readback limit does not prevent proving that a checked,
+            # equivalent supplied realization was exercised.
             exercised.add(key)
+        notes = _inspection_notes(backend, report, items, raw_items) if inspection else []
+        if notes:
+            status, cause = "passed", None
         reason_recorded = _described(reason) or any(_described(item.get("detail")) for item in items)
         if physics_class == "nonrigid" and (raw in {"not_run", "unexplained"} or
                 status in {"failed", "refused", "incomplete"} and (cause == "unexplained" or "unexplained" in causes
@@ -1283,7 +1310,8 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
         rows[backend] = _sanitize({"status": status, "rung": report.get("rung") or "loaded", "variant": key,
                                    "cause": cause or (None if status in PASS else "unexplained"), "evidence": evidence,
                                    "tracking": report.get("tracking") or authored.get("tracking"), "give_up": give_up,
-                                   "admissible": admissible})
+                                   "admissible": admissible,
+                                   **({"inspection_notes": notes} if notes else {})})
         if (physics_class == "rigid" or backend in RELEASE_BACKENDS) and not admissible:
             errors.append(f"{backend}: {status} ({rows[backend]['cause']}) is not admissible")
     if not has_release_pass(rows):

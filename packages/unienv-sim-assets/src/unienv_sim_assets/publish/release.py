@@ -53,14 +53,15 @@ def _read_bound_json(path, expected, error):
     return store.parse_json(payload)
 
 
-def _check_dispositions(envelope, sidecar, report, inventory, catalog):
+def _check_raw_parity(envelope, sidecar, report, inventory, catalog):
     inputs, selected = report['inputs'], report['backends']
     admitted = {backend for backend, row in sidecar["parity"].items() if row.get("status") == "gave_up"}
-    if not admitted and LOADED_REPORT not in inputs:
-        return
+    inspected = any("inspection_notes" in row for row in sidecar["parity"].values())
     if LOADED_REPORT not in inputs:
-        raise ValueError("Missing bound raw gave_up evidence; rerun verify")
-    payload = _read_bound_json(envelope / LOADED_REPORT, inputs[LOADED_REPORT], "Raw gave_up report changed")
+        if admitted or inspected:
+            raise ValueError("Missing bound raw gave_up or inspection evidence; rerun verify")
+        return
+    payload = _read_bound_json(envelope / LOADED_REPORT, inputs[LOADED_REPORT], "Raw loaded report changed")
     explicit = parity.has_explicit_disposition(payload)
     if admitted.intersection(parity.RELEASE_BACKENDS) and not explicit:
         raise ValueError("Release backend gave_up requires a bound explicit disposition row")
@@ -81,7 +82,9 @@ def _check_dispositions(envelope, sidecar, report, inventory, catalog):
         rows, errors = evaluate(payload)
     if errors:
         raise ValueError("; ".join(errors))
-    if rows != sidecar["parity"]:
+    # Reuse claims are checked separately against their original receipts.
+    verified = {b: {k: v for k, v in row.items() if k != "reused_from"} for b, row in sidecar["parity"].items()}
+    if rows != verified:
         raise ValueError("Raw and normalized parity rows disagree")
     if raw is not None:
         parity.require_measured_pass(raw, rows)
@@ -213,7 +216,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     # Complete the catalog before revalidating raw G7: a recipe can reference
     # another envelope in this release regardless of staging traversal order.
     for envelope, (sidecar, report, inventory) in verified.items():
-        _check_dispositions(envelope, sidecar, report, inventory, catalog)
+        _check_raw_parity(envelope, sidecar, report, inventory, catalog)
         if sidecar['kind'] not in NO_PHYSICS:
             ovrtx.check(envelope, sidecar, report['inputs'], catalog)
     description = {"repo": REPOS[tier], "release": tag, "parent": snapshot.parent,

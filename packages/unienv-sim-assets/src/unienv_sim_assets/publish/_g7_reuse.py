@@ -36,7 +36,7 @@ def _read(path, expected=None):
 
 
 def loaded_record(path, payload):
-    """Bind the raw matrix evaluated for a gave_up disposition."""
+    """Bind the raw matrix evaluated for dispositions or inspection notes."""
     try:
         if store._regular(path):
             data = path.read_bytes()
@@ -342,12 +342,17 @@ def candidates(roots, package, backends, checkout, runtime):
                 if (previous['schema'] != VERIFY_REPORT_SCHEMA or not previous['ok']
                         or (previous['gates']['G7']['status'] != 'passed'
                             and not (previous['gates']['G7']['status'] == 'deferred'
-                                     and previous.get('g7_pending_ovrtx') is True)) or LOADED_REPORT in previous['inputs']
+                                     and previous.get('g7_pending_ovrtx') is True))
                         or any(row['status'] == 'gave_up' for row in sidecar['parity'].values())
                         or previous['inputs'][SIDECAR] != record(envelope / SIDECAR)
                         or previous['parity'] != sidecar['parity'] or previous.get('g7_sha') not in checkout.main
                         or package_inputs(envelope, sidecar) != package):
                     continue
+                if any('inspection_notes' in row for row in previous['parity'].values()):
+                    path = envelope / LOADED_REPORT
+                    if (path.parent.is_symlink() or not store._regular(path)
+                            or record(path) != previous['inputs'][LOADED_REPORT]):
+                        continue
                 cells = previous['g7_cells']
             except (AttributeError, KeyError, OSError, TypeError, ValueError):
                 continue
@@ -376,8 +381,7 @@ def validate_publish(envelope, report, sidecar, checkout, runtime):
     if not reused and not cells:
         return
     try:
-        if (LOADED_REPORT in report.get('inputs', {})
-                or any(row['status'] == 'gave_up' for row in sidecar['parity'].values())):
+        if any(row['status'] == 'gave_up' for row in sidecar['parity'].values()):
             raise ValueError('G7 disposition matrices cannot contain reuse receipts')
         if (set(cells) != {b for b, row in sidecar['parity'].items() if row['status'] != 'not_verified'} or any(c['mode'] not in ('fresh', 'reused') for c in cells.values())
                 or set(reused) != {b for b, c in cells.items() if c['mode'] == 'reused'}):
