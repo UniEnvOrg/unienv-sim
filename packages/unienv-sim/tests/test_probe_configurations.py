@@ -151,3 +151,29 @@ def test_native_veto_uses_next_canonical_candidate():
     assert native_q == [0., .5]
     assert evidence['native_rejections'] == 1
     assert evidence['selected']['attempt'] == 1
+
+
+def test_canonical_collision_reference_preserves_both_coupled_slide_coordinates():
+    pytest.importorskip('mujoco')
+    from unienv_sim import Pose
+    from unienv_sim.assets import CollisionGeom, Sphere
+    from unienv_sim.assets._probe_configurations import CanonicalContacts
+
+    # On MuJoCo 3.12, the full MJCF exporter passes a 12-entry affine equality
+    # record to an 11-entry API. Only the collision reference can omit it.
+    def sphere(name):
+        return CollisionGeom(name, Sphere(.04))
+
+    ir = AssetIR('coupled', 'base', (Link('base'), Link('left', collisions=(sphere('left_ball'),)),
+                                    Link('right', collisions=(sphere('right_ball'),))),
+                 (Joint('a', 'prismatic', 'base', 'left', axis=(1., 0., 0.), limits=JointLimits(-.2, .2)),
+                  Joint('b', 'prismatic', 'base', 'right', origin=Pose((.02, 0., 0.)), axis=(-1., 0., 0.),
+                        limits=JointLimits(-.2, .2))),
+                 actuators=(Actuator('servo', 'a', 'position', kp=20.),), couplings=(JointCoupling('b', 'a'),))
+    asset = Asset(ir)
+    collision = CanonicalContacts(asset, ir)
+    assert collision.source == 'canonical_ir_to_mjcf'
+    assert collision.model.neq == collision.model.nu == 0
+    assert collision(np.array([[0., 0.]]))['active_pairs'] == 1
+    assert collision(np.array([[-.1, -.1]]))['active_pairs'] == 0
+    assert asset.ir.couplings == (JointCoupling('b', 'a'),) and len(asset.ir.actuators) == 1

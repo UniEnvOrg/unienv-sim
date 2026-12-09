@@ -111,10 +111,21 @@ class CanonicalContacts:
         if native:
             self.model = mj.MjModel.from_xml_path(str(asset._canonical_path))
         else:
+            from ._resources import replace_ir
+            from .convert import get_exporter
+
+            # This is a position-only collision reference, never the dynamics
+            # model. Keep joint coordinates and colliders, but don't serialize
+            # solver constraints/drives (e.g. MJCF affine equality arrays).
+            contact_ir = replace_ir(ir, actuators=(), couplings=(), loop_closures=(),
+                                    tendons=(), keyframes={}, default_keyframe=None)
             with TemporaryDirectory(prefix='unienv-parity-collision-') as directory:
-                result = asset.export('mjcf', directory, role='physics')
-                if any(e.category == 'refused' for e in result.loss.entries):
-                    raise ProbeUnavailable('canonical MJCF collision build has a refused conversion')
+                result = get_exporter('mjcf').export(contact_ir, directory, role='physics')
+                source = asset._imports.get(asset._canonical)
+                entries = (*result.loss.entries, *(source.loss.entries if source is not None else ()))
+                if any(e.category == 'refused' or e.feature.startswith('collision') and e.category != 'exact'
+                       for e in entries):
+                    raise ProbeUnavailable('canonical MJCF collision build has a refused or inexact collision conversion')
                 self.model = mj.MjModel.from_xml_path(str(result.path))
         self.data = mj.MjData(self.model)
         self.source = 'canonical_mjcf' if native else 'canonical_ir_to_mjcf'
