@@ -19,6 +19,7 @@ from .program import (
     Slot,
     World,
     _GraspTarget,
+    _HomeCheck,
     _Raised,
 )
 
@@ -190,7 +191,8 @@ class _BoundGrasp:
 
 def grasp(obj, provider: GraspTable, *, pad_force, gripper, arm="arm", asset_choice=None, joint_pos=None, reach=None,
           attempts=4, filter=None, cost=None, min_force=.1, min_pads=2, pregrasp=.075,
-          open_seconds=.3, close_seconds=.45, check_seconds=.2, rerank_on_retry=False, **motion):
+          open_seconds=.3, close_seconds=.45, check_seconds=.2, rerank_on_retry=False,
+          retry_home=False, retry_joint_tol=.03, **motion):
     """Return a grasp graph. ``provider`` is a P2 GraspTable prepared at build.
 
     ``obj`` is a world pose observation, ``pad_force`` the object's partner
@@ -200,15 +202,22 @@ def grasp(obj, provider: GraspTable, *, pad_force, gripper, arm="arm", asset_cho
     approach and closing. Failed pad checks walk the saved rank, without any
     host synchronization on the default path. Custom filter/cost callbacks
     that capture batch data can implement ``for_rows(xp, view, rows)``.
+    With ``retry_home=True``, a missed grasp reopens, retreats up by ``pregrasp``
+    metres and commands the arm's authored home joints before the next pregrasp.
+    This needs an EEF controller with ``home_joint_speed`` enabled and a named
+    canonical ``joint_pos`` observation. All controlled joints must be within
+    ``retry_joint_tol`` of home (rad or m) before the next attempt starts.
     """
     if type(attempts) is not int or attempts < 1 or type(min_pads) is not int or min_pads < 1:
         raise ValueError("Grasp needs at least one attempt and one pad")
     for name, value in dict(min_force=min_force, pregrasp=pregrasp, open_seconds=open_seconds,
-                            close_seconds=close_seconds, check_seconds=check_seconds).items():
+                            close_seconds=close_seconds, check_seconds=check_seconds, retry_joint_tol=retry_joint_tol).items():
         if not isfinite(value) or value <= 0:
             raise ValueError(f"{name} must be finite and positive")
-    if type(rerank_on_retry) is not bool:
-        raise TypeError("rerank_on_retry must be boolean")
+    if type(rerank_on_retry) is not bool or type(retry_home) is not bool:
+        raise TypeError("rerank_on_retry and retry_home must be boolean")
+    if retry_home and joint_pos is None:
+        raise ValueError("retry_home needs a named joint_pos observation")
     binding = _Grasp(obj, provider, asset_choice, joint_pos, reach, arm, attempts, filter, cost, rerank_on_retry)
     close = {**motion, "settle": close_seconds, "timeout": motion.get("timeout", 5.) + close_seconds}
     phases = (Hold("open", open_seconds, gripper.open, arm),
@@ -216,7 +225,14 @@ def grasp(obj, provider: GraspTable, *, pad_force, gripper, arm="arm", asset_cho
               MoveTo("approach", _GraspTarget(), gripper=gripper.open, arm=arm, **motion),
               MoveTo("close", _GraspTarget(), gripper=gripper.close, arm=arm, **close),
               Check("grasped", _ForceCheck(pad_force, min_force, min_pads), check_seconds, retry=True))
-    return Graph(phases, {a.name: b.name for a, b in zip(phases, phases[1:])}, {"grasped": "open"}, grasp_binding=binding)
+    ok = {a.name: b.name for a, b in zip(phases, phases[1:])}
+    if retry_home:
+        recovery = (Hold("retry_open", open_seconds, gripper.open, arm),
+                    MoveTo("retry_clear", _Raised(EntryTCP(), pregrasp), gripper=gripper.open, arm=arm, **motion),
+                    Check("retry_home", _HomeCheck(_path(joint_pos), arm, retry_joint_tol), motion.get("timeout", 5.)))
+        ok.update(retry_open="retry_clear", retry_clear="retry_home", retry_home="pregrasp")
+        return Graph((*phases, *recovery), ok, {"grasped": "retry_open"}, grasp_binding=binding)
+    return Graph(phases, ok, {"grasped": "open"}, grasp_binding=binding)
 
 
 def pick_place(obj, provider: GraspTable, *, gripper, goal=Obs("goal"), arm="arm", lift=.10, retreat=.08,

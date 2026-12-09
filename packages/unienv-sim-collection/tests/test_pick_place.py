@@ -1,4 +1,4 @@
-"""P3 acceptance: one reference program on each B7 runtime, on a shared legacy fixture."""
+"""P3 acceptance: one reference program and two fixed seeds on each B7 runtime."""
 
 import json
 import os
@@ -35,7 +35,7 @@ DT = .02
 SEEDS = (0, 1)
 START = ((.49, -.10, .02), (.51, -.06, .02))
 GOAL = (.48, .13, .02)
-STEPS = 650
+STEPS = 800
 
 
 def _objects(root, monkeypatch):
@@ -116,7 +116,7 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
         priv = PrivilegedStateNode(world, leaves={'object': Leaf('cube', f.ROOT_POSE),
                                                 'base': Leaf('robot', f.ROOT_POSE),
                                                 'q': Leaf('robot', f.JOINT_POS)})
-        with make_env(world, [*robot.nodes(frame='world', observe=('tcp',)), priv, task],
+        with make_env(world, [*robot.nodes(frame='world', home_joint_speed=1.6, observe=('tcp',)), priv, task],
                       direct_return=False, render_mode=None) as env:
             # Paired legacy and portable cases use authored start poses, not version-specific RNG streams.
             env.reset()
@@ -128,7 +128,7 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
             graph = pick_place(('priv', 'object'), provider, gripper=gripper, goal=Obs(('task', 'goal')),
                                max_lin=.25, max_ang=2., pos_tol=.01, rot_tol=.12, settle=.04, timeout=6.,
                                grasp_options=dict(pad_force=('task', 'pad_force'), reach=reach,
-                                                  joint_pos=('priv', 'q'),
+                                                  joint_pos=('priv', 'q'), retry_home=True,
                                                   filter=tabletop_filter(gripper, table_z=0., prefer_top_down=True)))
             policy = RefPolicy.from_env(env, graph,
                                        ObsMap(tcp={'arm': PoseObservation('robot_tcp', index=0)},
@@ -148,6 +148,10 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
             policy.reset(None, env.node.get_observation(), mask=[False, True])
             opened = xp.full((2, 1), gripper.open, dtype=xp.float32, device=env.device)
             lift = next(i for i, p in enumerate(graph.phases) if p.name == 'lift')
+            home_phase = next(i for i, p in enumerate(graph.phases) if p.name == 'retry_home')
+            home = env.action_space['robot_arm'].metadata['home_joints']
+            joint_slices = env.observation_space['priv']['q'].metadata['joint_slices']
+            home_columns = [joint_slices[name][0] for name in home]
             record = []
             for miss_row in (None, 0, 1):
                 if miss_row is not None:
@@ -157,6 +161,8 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
                     policy.reset(None, env.node.get_observation())
                 was_grasped = np.zeros(2, dtype=bool)
                 success = np.zeros(2, dtype=bool)
+                left_home = [None, None]
+                prior_home = np.zeros(2, dtype=bool)
                 for step in range(STEPS):
                     # Scope sync-debug to the reusable policy, not upstream simulators or evidence reads.
                     with _assert_async_cuda(policy.state['tcp'], lambda *_: None):
@@ -169,19 +175,28 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
                     with _assert_async_cuda(policy.state['tcp'], lambda *_: None):
                         policy.observe_transition(action, obs, DT)
                     status = policy.status()
-                    was_grasped |= xp.to_numpy(status['phase']) == lift
+                    phases = xp.to_numpy(status['phase'])
+                    now_home = phases == home_phase
+                    for row in np.flatnonzero(prior_home & ~now_home & ~xp.to_numpy(status['failure'])):
+                        left_home[row] = xp.to_numpy(obs['priv']['q'])[row, home_columns].tolist()
+                    prior_home = now_home
+                    was_grasped |= phases == lift
                     success |= xp.to_numpy(info['success'])
                     if xp.to_numpy(status['success'] | status['failure']).all():
                         break
                 record.append({'steps': step + 1, 'grasped': was_grasped.tolist(), 'placed': success.tolist(),
                                'graph_completed': xp.to_numpy(status['success']).tolist(),
                                'retry': xp.to_numpy(status['retry']).tolist(),
-                               'final_xyz': xp.to_numpy(obs['priv']['object'])[:, :3].tolist(), 'miss_seed': miss_row})
+                               'final_xyz': xp.to_numpy(obs['priv']['object'])[:, :3].tolist(), 'miss_seed': miss_row,
+                               'measured_home_joints': left_home})
             record_property('rollouts', record)
             if str(xp.device(policy.state['tcp'])).startswith('cuda:') and type(policy.state['tcp']).__module__ == 'torch':
                 record_property('torch_cuda_sync_debug', 'pass')
             print(json.dumps(record), flush=True)
             assert all(record[0]['grasped']) and all(record[0]['placed']), record
             assert all(record[0]['graph_completed']), record
-            assert all(r['retry'][row] >= 1 and r['grasped'][row] and r['placed'][row]
-                       for row, r in enumerate(record[1:])), record
+            for row, rollout in enumerate(record[1:]):
+                assert rollout['retry'][row] >= 1 and rollout['grasped'][row] and rollout['placed'][row], record
+                assert rollout['graph_completed'][row] and rollout['measured_home_joints'][row] is not None, record
+                assert rollout['measured_home_joints'][1 - row] is None, record
+                np.testing.assert_allclose(rollout['measured_home_joints'][row], list(home.values()), atol=.03, rtol=0)

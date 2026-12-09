@@ -29,6 +29,7 @@ from .program import (
     Slot,
     World,
     _GraspTarget,
+    _HomeCheck,
     _Raised,
     compile_graph,
 )
@@ -134,6 +135,7 @@ class RefFuncPolicy(FuncPolicy):
             retry = [isinstance(phase, Check) and phase.retry for phase in phases]
             self._retry_phases = xp.asarray(retry + [False, False], dtype=xp.bool, device=device)
         self._targets, self._carries, self._checks = [], [], []
+        home_phases = {codec.path: [] for codec in self._codecs if codec.home}
         arm_ids, offsets = [], []
         for i, phase in enumerate(phases):
             arm = 0
@@ -155,12 +157,23 @@ class RefFuncPolicy(FuncPolicy):
             else:
                 self._targets.append(self._bind_target(target, arm) if target is not None else self._idle_target)
             if isinstance(phase, Check):
-                check = phase.predicate if self._grasp is None else self._grasp.bind_check(phase.predicate, observation_space)
+                check = phase.predicate
+                if isinstance(check, _HomeCheck):
+                    codec = next((c for c in self._codecs if check.arm in c.arms and c.home), None)
+                    if codec is None or codec.arms != (check.arm,):
+                        raise ValueError(f"Retry home needs a dedicated EEF controller with home_joint_speed for {check.arm!r}")
+                    home_phases[codec.path].append(i)
+                    arm = arms[check.arm]
+                    check = self._bind_home_check(check, codec.home)
+                elif self._grasp is not None:
+                    check = self._grasp.bind_check(check, observation_space)
                 if not callable(check):
                     raise TypeError(f"Expected a predicate for phase {phase.name!r}")
                 self._checks.append((i, check))
             arm_ids.append(arm)
             offsets.append(self._pose_array(phase.offset if isinstance(phase, MoveTo) else _IDENTITY))
+        self._home_phases = {path: xp.asarray([i in indices for i in range(len(phases) + 2)], dtype=xp.bool, device=device)
+                             for path, indices in home_phases.items()}
         self._arm_table = xp.asarray(arm_ids + [0, 0], dtype=xp.default_index_dtype, device=device)
         self._offsets = xp.stack((*offsets, self._pose_array(_IDENTITY), self._pose_array(_IDENTITY)))
         self._grip, self._output, self._separate = [], [], []
@@ -239,6 +252,23 @@ class RefFuncPolicy(FuncPolicy):
         if isinstance(target, Fn) and callable(target.fn):
             return lambda o, st: target.fn(xp, o, st)
         raise TypeError(f"Invalid pose target {target!r}")
+
+    def _bind_home_check(self, check, home):
+        xp, device = self.backend, self.device
+        path = _path(check.path)
+        box = _read(self.observation_space, path)
+        layout = box.metadata.get("joint_slices", {})
+        if len(box.shape) != 2 or box.shape[0] != self.batch_size or any(
+                name not in layout or layout[name][1] != 1 or not 0 <= layout[name][0] < box.shape[1] for name in home):
+            raise ValueError("Retry home needs named scalar joint coordinates in joint_pos")
+        columns = xp.asarray([layout[name][0] for name in home], dtype=xp.default_index_dtype, device=device)
+        target = xp.asarray(tuple(home.values()), dtype=box.dtype, device=device)
+        tolerance = check.tolerance
+
+        def at_home(xp, obs, _):
+            return xp.all(xp.abs(_read(obs, path)[:, columns] - target) <= tolerance, axis=-1)
+
+        return at_home
 
     def _bind_grip(self, arm, width, phases):
         xp = self.backend
@@ -411,6 +441,11 @@ class RefFuncPolicy(FuncPolicy):
             move_ok = (kind == MOVE) & within & (settled >= table["settle"][p])
             active = (kind == MOVE)[:, None] & (arm[:, None] == self._arm_columns)
             cmd = xp.where(active[..., None], lead[:, None], cmd)
+            for phases in self._home_phases.values():
+                # Rebase the next Cartesian command to the measured home TCP,
+                # not a stale pregrasp command from before the joint move.
+                homing = phases[p][:, None] & (arm[:, None] == self._arm_columns)
+                cmd = xp.where(homing[..., None], tcp, cmd)
             if self._repeat:
                 cmd = _select(xp, kind == REPEAT, tcp, cmd)
                 if self._repeat_grip:
@@ -451,6 +486,9 @@ class RefFuncPolicy(FuncPolicy):
         for codec, arms, grip in self._output:
             cmd, tcp, base = (state[k][:, arms] for k in ("cmd", "tcp", "base"))
             value = codec.encode(xp, cmd, tcp, base, state["grip"][:, grip])
+            if codec.home:
+                home = self._home_phases[codec.path][state["phase"]]
+                value = xp.concat((value, xp.astype(home[:, None], value.dtype, copy=False)), axis=-1)
             if self._repeat:
                 p = state["phase"]
                 raw = self._repeat[codec.path][self._repeat_ids[p], self._rows]

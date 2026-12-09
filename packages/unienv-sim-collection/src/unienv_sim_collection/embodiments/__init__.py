@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Literal, Mapping, TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, Mapping
 
 from unienv_sim import Asset, Pose, RobotSpec
 from unienv_sim.assets import Frame
@@ -16,6 +16,7 @@ from unienv_sim.scene import Value
 
 if TYPE_CHECKING:
     from unienv_sim.world.sim_world import SimWorld
+
     from ..scenes import Footprint
 
 from ._gripper import GripperActionNode
@@ -240,10 +241,13 @@ class EmbodimentHandle:
         return footprint(self.embodiment.asset.ir, self._base_pose)
 
     def nodes(self, *, action: Literal["eef_abs", "eef_delta", "joint"] = "eef_abs", frame="base",
-              rotation="quat_wxyz", solver=None, rate_cap=False, observe=("joints", "tcp", "pads")):
+              rotation="quat_wxyz", solver=None, rate_cap=False, home_joint_speed=None,
+              observe=("joints", "tcp", "pads")):
         """Build named controls and observations; multi-arm keys carry a side prefix."""
         if action not in {"eef_abs", "eef_delta", "joint"} or set(observe) - {"joints", "tcp", "pads"}:
             raise ValueError("Unknown embodiment action or observation kind")
+        if action == "joint" and home_joint_speed is not None:
+            raise ValueError("home_joint_speed is for EEF actions")
         emb, world, entity = self.embodiment, self._world, self.entity
         if action != "joint" and len(emb.arms) > 1 and solver is not None and not isinstance(solver, str):
             raise ValueError("A multi-arm embodiment needs a solver name, not one shared solver instance")
@@ -262,7 +266,8 @@ class EmbodimentHandle:
                 else:
                     nodes.append(EEFPoseController(world, prefix + "arm", entity, tcp, joints,
                                                    mode="absolute" if action == "eef_abs" else "delta",
-                                                   frame=frame, rotation=rotation, solver=solver, max_joint_speed=rate))
+                                                   frame=frame, rotation=rotation, solver=solver, max_joint_speed=rate,
+                                                   home_joint_speed=home_joint_speed))
             if g := eef.gripper:
                 nodes.append(GripperActionNode(world, prefix + "gripper", entity, g))
                 joints, pads = joints + g.joints, g.pads

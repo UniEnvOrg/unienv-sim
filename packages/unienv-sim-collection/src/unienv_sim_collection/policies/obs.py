@@ -129,11 +129,12 @@ class ActionMap:
             width = 7 if rotation == "quat_wxyz" else 6
             grip = len(meta.get("gripper_joints") or ())
             links = meta.get("links")
+            home = meta.get("home_joints")
             if (not names or (links is not None and len(links) != len(names))
-                    or box.shape != (n, len(names) * width + grip)
+                    or box.shape != (n, len(names) * width + grip + bool(home))
                     or (grip and meta.get("gripper_mode") != "absolute")):
                 raise ValueError(f"Controller layout at {path!r} does not match arms {names!r}")
-            codecs.append(_Codec(path, names, mode, frame, rotation, grip, box.dtype))
+            codecs.append(_Codec(path, names, mode, frame, rotation, grip, home, box.dtype))
         return tuple(codecs)
 
 
@@ -145,6 +146,7 @@ class _Codec:
     frame: str
     rotation: str
     grip: int
+    home: Mapping | None
     dtype: object
 
     def encode(self, xp, cmd, tcp, base, grip):

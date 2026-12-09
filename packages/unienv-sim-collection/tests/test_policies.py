@@ -113,6 +113,46 @@ def test_grasp_rejects_nonfinite_pad_force(jaw_program):
     np.testing.assert_array_equal(xp.to_numpy(ref.status(state)["success"]), [False, True, False])
 
 
+def test_grasp_retry_home_is_per_row_and_waits_for_measured_joints(jaw_program):
+    xp, jit, _, obs, table = jaw_program
+    graph = grasp("obj", table, gripper=SimpleNamespace(open=-1., close=1.), pad_force="pad_force",
+                  open_seconds=.01, close_seconds=.01, check_seconds=.02, retry_home=True, joint_pos="q")
+    layout = {"other": (0, 1, 0, 1), "wrist": (1, 1, 1, 1)}
+    space = DictSpace(xp, {"tcp": box(xp, 7), "obj": box(xp, 7), "pad_force": box(xp, 2, 3),
+                           "q": box(xp, 2, joint_slices=layout)})
+    action = DictSpace(xp, {"arm": box(xp, 8, control="eef_pose", mode="absolute", frame="world",
+                                       rotation="quat_wxyz", links=("tcp",), home_joints={"wrist": .5}),
+                            "grip": box(xp, 1, control="gripper", mode="absolute", normalized=True)})
+    def bind(action_space):
+        return RefFuncPolicy(graph, ObsMap(tcp={"arm": "tcp"}), ActionMap({"arm": ("arm",)}, {"grip": "arm"}),
+                             observation_space=space, action_space=action_space, batch_size=3)
+
+    with pytest.raises(ValueError, match="home_joint_speed"):
+        bind(DictSpace(xp, {"arm": eef(xp), "grip": action["grip"]}))
+    ref = bind(action)
+    obs = dict(obs, q=xp.zeros((3, 2), dtype=xp.float32))
+    state = jit(ref.initial)(None, obs)
+    tick, emit = jit(ref.observe_transition), jit(ref.get_action)
+    for z in (0., .075, 0., 0.):
+        tcp = obs["tcp"] + xp.asarray([0., 0., z, 0., 0., 0., 0.], dtype=xp.float32)
+        state = tick(state, None, dict(obs, tcp=tcp), .02)
+    force = xp.asarray([[[0., 0., 0.]] * 2, [[.3, 0., 0.]] * 2, [[0., 0., 0.]] * 2], dtype=xp.float32)
+    state = tick(state, None, dict(obs, pad_force=force), .02)
+    state = tick(state, None, obs, .02)  # reopen
+    state = tick(state, None, dict(obs, tcp=obs["tcp"] + xp.asarray([0., 0., .075, 0., 0., 0., 0.], dtype=xp.float32)), .02)
+    _, command = emit(state)
+    np.testing.assert_array_equal(xp.to_numpy(command["arm"])[:, -1], [1, 0, 1])
+    np.testing.assert_array_equal(xp.to_numpy(command["grip"])[:, 0], [-1, 1, -1])
+    # Only the named wrist coordinate can complete recovery. The other
+    # observation column having that value must not release the home lane.
+    joints = xp.asarray([[99., .5], [0., 0.], [.5, 0.]], dtype=xp.float32)
+    state = tick(state, command, dict(obs, q=joints), .02)
+    _, command = emit(state)
+    np.testing.assert_array_equal(xp.to_numpy(command["arm"])[:, -1], [0, 0, 1])
+    np.testing.assert_array_equal(xp.to_numpy(state["retry"]), [1, 0, 1])
+    np.testing.assert_array_equal(xp.to_numpy(state["candidate"]), [1, 0, 1])
+
+
 def test_repeat_holds_last_unobserved_gripper_command(jaw_program):
     xp, jit, bind, obs, _ = jaw_program
     graph = repeat({"arm": obs["tcp"], "grip": [1.]}, duration=.01).then(Graph((Hold("hold", .2),)))

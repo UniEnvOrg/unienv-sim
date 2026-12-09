@@ -104,6 +104,13 @@ class Hold:
 
 
 @dataclass(frozen=True)
+class _HomeCheck:
+    path: Path
+    arm: str
+    tolerance: float
+
+
+@dataclass(frozen=True)
 class Check:
     name: str
     predicate: Callable
