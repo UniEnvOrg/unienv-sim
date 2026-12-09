@@ -329,7 +329,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 refs = metadata["parts"]
                             # Use provenance from package.json, which is part of the pinned digest.
                             declarations = _variants(store.read_json(root / "package.json").get("variants", {}),
-                                                     store.read_json(root / "manifest.json")["sources"])
+                                                     store.read_json(root / "manifest.json")["sources"],
+                                                     assembled=part.composition is not None)
                             findings, errors = parity._variant_findings(declarations, part, store.Inventory.read(metadata).external)
                             return ref, part.manifest.sources, declarations, findings, errors
 

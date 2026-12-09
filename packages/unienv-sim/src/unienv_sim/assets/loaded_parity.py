@@ -267,11 +267,8 @@ def _publication_part_selections(handle, links, path=(), *, consumed=True):
 
 def _publication_evidence(a, handle, model, seed, *, assembled):
     if assembled:
-        check = handle.consistency
-        a.evidence['realization'] = ({'status': 'passed' if check.ok else 'failed',
-                                      'differences': list(check.problems),
-                                      'native_differences': list(check.native_differences)} if check is not None else
-                                     {'status': 'not_run', 'reason': 'adapter did not report check_realization'})
+        a.evidence['realization'] = model.get('realization') or {
+            'status': 'not_run', 'reason': 'adapter did not report check_realization'}
 
         if getattr(handle, 'composition', None) is not None:
             a.evidence['part_selections'] = list(_publication_part_selections(handle, {link.name: link.name for link in a.ir.links}))

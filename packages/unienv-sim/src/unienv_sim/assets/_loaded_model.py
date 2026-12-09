@@ -53,13 +53,27 @@ def snapshot(world, entity):
     if not world._compiled or entity not in world.index:
         raise ValueError(f'No compiled physics binding for {entity!r}')
     name = world.backend_name
-    if name in ('mujoco', 'mjwarp', 'mjx'):
-        return _mujoco(world, entity)
-    if name == 'genesis':
-        return _genesis(world, entity)
-    if name in ('isaaclab', 'isaaclab-newton', 'ovphysx'):
-        return _isaac(world, entity)
-    return {'unavailable': {'model': f'No native inspection adapter for {name}'}}
+    inspectors = dict.fromkeys(('mujoco', 'mjwarp', 'mjx'), _mujoco)
+    inspectors.update(dict.fromkeys(('isaaclab', 'isaaclab-newton', 'ovphysx'), _isaac), genesis=_genesis)
+    result = (inspectors[name](world, entity) if name in inspectors else
+              {'unavailable': {'model': f'No native inspection adapter for {name}'}})
+    if row := realization_evidence(world.physics_assets[entity]):
+        result['realization'] = row
+    return result
+
+
+def realization_evidence(handle):
+    if handle.composition is None:
+        return None
+    check = handle.consistency
+    row = ({'status': 'passed' if check.ok else 'failed', 'differences': list(check.problems),
+            'native_differences': list(check.native_differences)} if check is not None else
+           {'status': 'not_run', 'reason': 'adapter did not report check_realization'})
+    if handle.composition.realization == 'supplied' and handle.native and handle.input_path is not None:
+        from ._resources import native_source_hashes
+
+        row['supplied'] = {'source_key': handle.source_key, 'files': native_source_hashes(handle.input_path)}
+    return row
 
 
 def contact_evidence(world, entity):

@@ -173,7 +173,7 @@ def _check_id_kind(id, kind):
     raise ValueError(f"Package id {id!r} does not match kind {kind!r}")
 
 
-def _variants(value, sources):
+def _variants(value, sources, *, assembled=False):
     variants = _mapping(value, "variants")
     for key, value in variants.items():
         field = f"variants.{key}"
@@ -181,9 +181,21 @@ def _variants(value, sources):
         if not re.fullmatch(r"[a-z][a-z0-9_-]*", name) or (sep and role != "physics"):
             raise ValueError(f"{field} must use a backend physics source key")
         source = sources.get(key)
+        row = _mapping(value, field)
+        if "realization" in row:
+            file = source if isinstance(source, str) else source.get("file") if isinstance(source, dict) else None
+            strict = isinstance(source, str) or isinstance(source, dict) and source.get("strict", True) is True
+            if (not assembled or set(row) != {"realization"} or not strict or not isinstance(file, str)
+                    or PurePosixPath(file).suffix.lower() not in {".usd", ".usda", ".usdc"}):
+                raise ValueError(f"{field}.realization requires a single, strict supplied assembly Physics USD source")
+            data = _mapping(row["realization"], field + ".realization")
+            for label in ("tool", "version", "recipe", "author", "license"):
+                _string(data.get(label), f"{field}.realization.{label}")
+            if not _hashes(data.get("files"), field + ".realization.files"):
+                raise ValueError(f"{field}.realization.files cannot be empty")
+            continue
         if not isinstance(source, dict) or source.get("strict") is not False:
             raise ValueError(f"{field} must refer to a source with strict = false")
-        row = _mapping(value, field)
         _string(row.get("limit"), field + ".limit")
         if ("found" in row) == ("generated" in row):
             raise ValueError(f"{field} requires exactly one of found or generated")
@@ -263,7 +275,7 @@ def _parse_spec(data) -> PackageSpec:
         _string(label, "licenses label")
     tables = {name: _mapping(data.get(name, {}), name) for name in ("sources", "attribution", "parity", "metadata")}
     optional = {name: _mapping(data[name], name) if name in data else None for name in ("interface", "composition")}
-    variants = _variants(data.get("variants", {}), tables["sources"])
+    variants = _variants(data.get("variants", {}), tables["sources"], assembled=kind == "assembled" and optional["composition"] is not None)
     return PackageSpec(id, version, kind, variants=variants, external=external, files=files, licenses=licenses,
                        frame=_frame(data.get("frame")), **tables, **optional)
 
