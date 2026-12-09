@@ -1258,10 +1258,10 @@
      "variant": "*"
     }
    },
-   "published": false,
+   "published": true,
    "render_key": "49d24b5a584242cb356e040ea856c9d3be490681c97a6f336831f71408ff92bd",
    "snippet": {
-    "local": "local://robots/assembled/fr3__allegro@0.1.0",
+    "local": null,
     "ref": "robots/assembled/fr3__allegro@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -1382,10 +1382,10 @@
      "variant": "*"
     }
    },
-   "published": false,
+   "published": true,
    "render_key": "62bb607ef970973bdff3b90eee18a070eac37fe1e480bdb9a438ee9792ac6f69",
    "snippet": {
-    "local": "local://robots/assembled/fr3__aloha_gripper@0.1.0",
+    "local": null,
     "ref": "robots/assembled/fr3__aloha_gripper@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -1502,10 +1502,10 @@
      "variant": "*"
     }
    },
-   "published": false,
+   "published": true,
    "render_key": "ca14f3018287cb04cee3f5dcca1059de8fa1574284fa798bcc9066fed80d427a",
    "snippet": {
-    "local": "local://robots/assembled/fr3__dex3@0.1.0",
+    "local": null,
     "ref": "robots/assembled/fr3__dex3@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -2389,10 +2389,10 @@
      "variant": "*"
     }
    },
-   "published": false,
+   "published": true,
    "render_key": "288cd4d52d4483b99ceac4223f0fbd9acff9692f5e59f421bb879c957f9adf55",
    "snippet": {
-    "local": "local://robots/parts/eefs/allegro@0.1.1",
+    "local": null,
     "ref": "robots/parts/eefs/allegro@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -2548,10 +2548,10 @@
      "variant": "*"
     }
    },
-   "published": false,
+   "published": true,
    "render_key": "048663ef73bc9d808bd25d5b16d2c63ef822593024eb38298fa6dfda760dae91",
    "snippet": {
-    "local": "local://robots/parts/eefs/aloha_gripper@0.1.1",
+    "local": null,
     "ref": "robots/parts/eefs/aloha_gripper@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -2700,10 +2700,10 @@
      "variant": "*"
     }
    },
-   "published": false,
+   "published": true,
    "render_key": "05b242abb008111943af3bc00caa035d3007fb0d3d05d07096a24622b48962fa",
    "snippet": {
-    "local": "local://robots/parts/eefs/dex3@0.1.1",
+    "local": null,
     "ref": "robots/parts/eefs/dex3@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -3476,10 +3476,10 @@
      "variant": "*"
     }
    },
-   "published": false,
+   "published": true,
    "render_key": "4da8aec6b94b0db991e6c59ca106d9b758183b09ce1eacba717688bef025d444",
    "snippet": {
-    "local": "local://robots/parts/mounts/allegro_fr3_adapter@0.1.0",
+    "local": null,
     "ref": "robots/parts/mounts/allegro_fr3_adapter@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -3587,10 +3587,10 @@
      "variant": "*"
     }
    },
-   "published": false,
+   "published": true,
    "render_key": "b1c443f95329f30c49206cc5d398fd11bd738f0d0ec861f71577f16118635f04",
    "snippet": {
-    "local": "local://robots/parts/mounts/aloha_fr3_adapter@0.1.0",
+    "local": null,
     "ref": "robots/parts/mounts/aloha_fr3_adapter@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
