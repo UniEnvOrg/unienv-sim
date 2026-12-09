@@ -381,17 +381,32 @@ def _collisions(a, model, seed):
     if 'geoms' not in model:
         return
     out = SimpleNamespace(ir=a.ir, backend=a.backend, memo={}, fail=lambda code, message, **_: ValueError(f'{code}: {message}'))
-    for link in a.ir.links:
-        native = model['geoms'].get(link.name, [])
-        expected = link.collisions
-        a.compare('collision_geometry.count', link.name, len(expected), len(native))
+    welded = model.get('welded_collision_root')
+    if welded is None:
+        groups = [(link.name, [(f'{link.name}/{g.name}', g, g.origin) for g in link.collisions]) for link in a.ir.links]
+    else:
+        from ..state.kinematics import link_pose_map
+        from .importers.primitives import compose_pose as compose_static, inverse
+
+        if welded != a.ir.root or a.ir.movable_joints:
+            raise ValueError('a static-weld collider observation needs the matching fixed root')
+        poses = link_pose_map(a.ir)
+        to_root = inverse(poses[welded])
+        groups = [(welded, [(f'{link.name}/{g.name}', g, compose_static(compose_static(to_root, poses[link.name]), g.origin))
+                            for link in a.ir.links for g in link.collisions])]
+        if sum(bool(link.collisions) for link in a.ir.links) > 1:
+            a.item('collision_filter', welded, 'unavailable',
+                   detail='Newton static weld does not expose per-link cooked collision pairs')
+    for name, expected in groups:
+        native = model['geoms'].get(name, [])
+        a.compare('collision_geometry.count', name, len(expected), len(native))
         if not native or not expected:
             continue
         if max(len(native), len(expected)) > 256:
-            a.item('collision_geometry', link.name, 'unavailable', detail='too many shapes for unambiguous correspondence')
+            a.item('collision_geometry', name, 'unavailable', detail='too many shapes for unambiguous correspondence')
             continue
-        want = [_pose_cloud(_cloud(g.geometry, out), g.origin.position, g.origin.quat)
-                if not isinstance(g.geometry, Plane) else None for g in expected]
+        want = [_pose_cloud(_cloud(g.geometry, out), pose.position, pose.quat)
+                if not isinstance(g.geometry, Plane) else None for _, g, pose in expected]
         # Reuse decoded meshes within a link, then release them. The hull
         # probes below retain only positions, not scene meshes and materials.
         if hasattr(out, 'meshes'):
@@ -403,12 +418,12 @@ def _collisions(a, model, seed):
             return np.linalg.norm((u.min(0)+u.max(0))-(v.min(0)+v.max(0))) + np.linalg.norm(np.ptp(u, axis=0)-np.ptp(v, axis=0))
         for i,j in zip(*linear_sum_assignment([[center_distance(u,v) for v in got] for u in want])):
             u,v = want[i],got[j]
-            subject = f'{link.name}/{expected[i].name}'
-            if isinstance(expected[i].geometry, Plane):
+            subject, geom, pose = expected[i]
+            if isinstance(geom.geometry, Plane):
                 a.compare('collision_geometry.plane', subject, 'plane', native[j]['type'])
                 if native[j]['type'] == 'plane':
-                    a.compare('collision_geometry.plane_origin', subject, expected[i].origin.position, native[j]['position'], atol=a.tol.position_m)
-                    a.compare('collision_geometry.plane_normal', subject, rotation(expected[i].origin.quat)[:,2].tolist(),
+                    a.compare('collision_geometry.plane_origin', subject, pose.position, native[j]['position'], atol=a.tol.position_m)
+                    a.compare('collision_geometry.plane_normal', subject, rotation(pose.quat)[:,2].tolist(),
                               rotation(native[j]['quaternion'])[:,2].tolist(), atol=a.tol.rotation_rad)
                 continue
             if v is None:
