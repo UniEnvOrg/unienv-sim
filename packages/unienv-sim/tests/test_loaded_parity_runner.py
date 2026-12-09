@@ -115,6 +115,23 @@ def test_ovphysx_loaded_link_poses_do_not_certify_synthetic_scene_anchors(tmp_pa
         for _ in range(2) for name in ('world', 'curb_frame')]
 
 
+@pytest.mark.parametrize('backend,timeout,budget', [('isaaclab', 150., 300.), ('isaaclab', 400., 400.),
+                                                   ('ovphysx', 150., 150.)])
+def test_kit_audit_has_bounded_cold_start_budget(tmp_path, monkeypatch, backend, timeout, budget):
+    monkeypatch.setattr(runner, 'monotonic', lambda: 0.)
+    seen = []
+
+    def blocked(command, log, timeout, **kwargs):
+        seen.append(timeout)
+        assert json.loads((tmp_path / 'request.json').read_text())['timeout'] == timeout
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    monkeypatch.setattr(runner, '_run_process', blocked)
+    result = runner._run_asset(tmp_path, dict(backend=backend, path='fixture.xml', timeout=timeout), None)
+    assert seen == [budget]
+    assert result['status'] == 'incomplete' and result['items'][0]['cause'] == 'worker_timeout'
+
+
 def test_missing_coverage_only_fails_in_strict_mode(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, '_files', lambda args: ['unavailable.xml'])
     monkeypatch.setattr(runner, '_run_asset', lambda tmp, config, env: {

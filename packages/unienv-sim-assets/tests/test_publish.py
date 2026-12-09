@@ -1756,7 +1756,7 @@ def test_supervised_stock_commands_and_reuse_policy(project, monkeypatch, hosted
     def popen(command, *, cwd, env, stdout, stderr, start_new_session):
         backend = command[command.index("--backends") + 1]
         assert command[:5] == [sys.executable, "-m", "unienv_sim", "assets", "parity"]
-        assert command[-4:] == ["--device", "cpu", "--timeout", "120.0"]
+        assert command[-4:] == ["--device", "cpu", "--timeout", "300.0" if backend == "isaaclab" else "120.0"]
         if hosted and backend == "isaaclab":
             assert command[-6:-4] == ["--host-python", f"isaaclab={host_python}"]
         else:

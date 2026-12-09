@@ -104,6 +104,9 @@ class SupervisedRunner:
 
     def run(self, tree, output, *, backends=(), host_env=()):
         from tempfile import TemporaryDirectory
+
+        from unienv_sim.assets._parity_runner import _pair_timeout
+
         from .common import write
 
         if host_env:
@@ -122,6 +125,7 @@ class SupervisedRunner:
                 env = {**base_env, **dict(cell.env)}
 
                 def attempt(timeout, tag):
+                    timeout = _pair_timeout(backend, timeout)
                     path = Path(tmp) / f"{backend}-{tag}.json"
                     command = _command(tree, path, interpreter=cell.interpreter, backends=(backend,),
                                        host_python=cell.host_python, device=cell.device, timeout=timeout)
