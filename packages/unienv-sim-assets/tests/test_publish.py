@@ -15,7 +15,7 @@ import pytest
 from unienv_sim_assets import external, store
 from unienv_sim_assets.cli import main
 from unienv_sim_assets.ref import Version
-from unienv_sim_assets.publish import checks, frame_sheet, parity, release, stage, verify
+from unienv_sim_assets.publish import _g7_reuse, checks, frame_sheet, parity, release, stage, verify
 from unienv_sim_assets.publish.catalog import Catalog
 from unienv_sim_assets.publish.common import FRAME_SHEET, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, exact, write
 from unienv_sim_assets.publish.pack import LIMIT, pack_tree, partition, record
@@ -90,6 +90,7 @@ class Project:
 def project(tmp_path, monkeypatch):
     prj = Project(tmp_path)
     monkeypatch.setattr(parity, "run", prj.run)
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", lambda *args: None)
     return prj
 
 
@@ -1176,3 +1177,84 @@ def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutati
         sidecar = store.read_json(version)
         assert sidecar["attribution"] == plan["packages"][0]["attribution"] == {"text": "Original attribution"}
         assert sidecar["approver"] == "UniEnvOrg maintainers" and sidecar["human_validated"] is True
+
+
+def test_g7_reuse_after_unrelated_publish_recomputes_the_index_transition(project, monkeypatch):
+    p = project
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", lambda selected, host: {"backends": dict.fromkeys(selected, "fixture-v1")})
+    p.author()
+    p.stage()
+    assert p.verify()[0]["ok"]
+    p.publish()
+    p.author(xml=XML.replace('mass="1"', 'mass="1.1"'), version="0.2.0")
+    inflight = p.base / "inflight"
+    envelope, = p.stage(out=inflight)
+    first, = p.verify(inflight)
+    original = (envelope / REPORT).read_bytes()
+    assert first["ok"] and first["gates"]["G8"]["evidence"]["previous"]
+    assert first["g7_run"]["binding"]["digest"] == first["digest"]
+    other = p.base / "second"
+    id = "objects/ycb/other"
+    p.author(id=id)
+    p.stage(id, out=other)
+    assert p.verify(other)[0]["ok"]
+    p.publish(other)
+    with pytest.raises(ValueError, match="Index race"):
+        p.publish(inflight)
+    monkeypatch.setattr(parity, "run", lambda *args, **kwargs: pytest.fail("Cached G7 should not call parity.run"))
+    for _ in range(2):
+        current, = p.verify(inflight)
+        assert current["ok"] and current["index_parent"] != first["index_parent"]
+        assert current["gates"]["G8"] == first["gates"]["G8"]
+        source = current["g7_reused_from"]
+        assert source["sha256"] == sha256(original).hexdigest()
+        assert (envelope / source["report"]).read_bytes() == original
+        assert all(row["reused_from"] == source for row in current["parity"].values())
+    p.publish(inflight)
+    indexed, = p.verify(inflight)
+    assert not indexed["ok"] and indexed["gates"]["G8"]["status"] == "failed"
+
+
+@pytest.mark.parametrize("change", ["digest", "backend_version", "backend_set", "authored_bytes", "runner_output", "gate_version"])
+def test_g7_reuse_misses_when_binding_changes(project, monkeypatch, change):
+    p = project
+    versions = dict.fromkeys(parity.BACKENDS, "fixture-1")
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", lambda selected, host: {"backends": {b: versions[b] for b in selected}})
+    p.author()
+    envelope, = p.stage()
+    first, = p.verify()
+    assert first["ok"] and first["g7_run"]
+    out = p.out
+    selected = parity.BACKENDS
+    if change == "digest":
+        p.author(xml=XML.replace('mass="1"', 'mass="1.1"'))
+        out = p.base / "restaged"
+        fresh, = p.stage(out=out)
+        for name in (REPORT, "reports"):
+            source, target = envelope / name, fresh / name
+            if source.is_dir():
+                shutil.copytree(source, target)
+            else:
+                shutil.copyfile(source, target)
+    elif change == "backend_version":
+        versions["mujoco"] = "fixture-2"
+    elif change == "backend_set":
+        selected = ("mujoco",)
+    elif change == "authored_bytes":
+        path = envelope / "package.toml"
+        path.write_text(path.read_text() + "\n# nonsemantic authored bytes\n")
+    elif change == "runner_output":
+        path = envelope / "reports/loaded.json"
+        path.write_bytes(path.read_bytes() + b"\n")
+    elif change == "gate_version":
+        monkeypatch.setattr(_g7_reuse, "SCHEMA", 222)
+    calls = []
+
+    def run(*args, **kwargs):
+        calls.append(kwargs.get("backends", ()))
+        return p.run(*args, **kwargs)
+
+    monkeypatch.setattr(parity, "run", run)
+    current, = p.verify(out, backends=selected)
+    assert current["ok"] == (change != "backend_set") and "g7_reused_from" not in current
+    assert calls == [(), selected]

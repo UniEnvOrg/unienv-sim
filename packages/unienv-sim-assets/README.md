@@ -111,7 +111,17 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   their same-release parts too; rewriting scratch recipe paths does not change
   the pinned recipe that gets released.
   Top-level `verify-report.json` summarizes a multi-package staging directory;
-  each envelope has its own digest-bound report.
+  each envelope has its own digest-bound report. Re-running `verify` on
+  the same envelope can reuse a passing G7 after an unrelated index update.
+  The content digest, staged spec/lock and archives, selected backend set,
+  harness code, and controller/host runtime fingerprints must still match.
+  Fingerprinting reads installed versions, metadata and adapter source without
+  starting simulators. Missing or changed inputs, raw runner evidence or runtime
+  information cause a fresh run. Each reused row points to the original report
+  archived by SHA-256 under `reports/g7/`; that archive and raw outputs stay
+  local. All other gates, including the version transition and index parent,
+  are checked again. To force fresh G7 measurements, use a fresh staging
+  directory or remove the envelope's previous `verify-report.json`.
 - **Publish** and **yank** show their plan and require explicit confirmation;
   `--dry-run` never creates a repo, commits, or tags. Use the same target for
   verification and release. A changed index or older verify-report schema
