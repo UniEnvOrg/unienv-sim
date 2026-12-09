@@ -297,13 +297,19 @@ def outputs(folder: Path, animated: bool) -> dict[str, Path]:
     return files
 
 
-def _publish(tmp: Path, final: Path) -> bool:
-    """Move a finished file into place unless the key already exists (never overwrite)."""
+def _committed(media: Path) -> bool:
+    """A store output exists once its provenance record (``<output>.json``) does: ``_commit`` links it last."""
+    return media.is_file() and media.with_suffix(".json").is_file()
+
+
+def _commit(media: Path, record: Path, final: Path) -> bool:
+    """Expose one finished output (media and record, both complete in scratch): the media, then its record as the
+    commit marker. A committed output is never replaced; a half of one an interrupted commit left behind is."""
     final.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        os.link(tmp, final)
-    except FileExistsError:
+    if _committed(final):
         return False
+    os.replace(media, final)
+    os.replace(record, final.with_suffix(".json"))
     return True
 
 
@@ -581,7 +587,7 @@ def _encode_motion(ffmpeg: str | None, frames, out: Path) -> None:
 
 def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics: str | None = None,
                hdri: str | None = None) -> dict:
-    """Render one asset with one renderer, writing only keys that do not exist yet."""
+    """Render one asset with one renderer, writing only outputs not committed yet, all or none of them."""
     import numpy as np
     from PIL import Image
     from unienv_sim import make_world
@@ -594,7 +600,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     asset, embodiment = _load(package)
     trajectory = motion(asset.ir, package, embodiment)
     files = outputs(render_dir(store / digest, renderer), animated=len(trajectory) > 1)
-    todo = {k: v for k, v in files.items() if not v.exists()}
+    todo = {k: v for k, v in files.items() if not _committed(v)}
     if not todo:
         return {"ref": ref, "renderer": renderer, "skipped": sorted(files)}
     lighting, studio_values = studio(hdri_path(hdri))
@@ -619,25 +625,22 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                          "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
     finally:
         world.close()
-    with tempfile.TemporaryDirectory(dir=store) as scratch:
+    with tempfile.TemporaryDirectory(dir=store) as scratch:  # every output complete here before any is committed
         scratch = Path(scratch)
-        written = []
+        media = {"still": scratch / "still.webp", "motion": scratch / "motion.webm"}
         if "still" in todo:
-            Image.fromarray(frames[0]).save(scratch / "still.webp", quality=90, method=6)
-            written += ["still"] if _publish(scratch / "still.webp", todo["still"]) else []
+            Image.fromarray(frames[0]).save(media["still"], quality=90, method=6)
         if "motion" in todo:
-            raw = scratch / "motion.webm"
-            _encode_motion(ffmpeg, frames, raw)
-            written += ["motion"] if _publish(raw, todo["motion"]) else []
+            _encode_motion(ffmpeg, frames, media["motion"])
         record = {"ref": ref, "content_hash": digest, "renderer": renderer,
                   "render_epoch": RENDERERS[renderer].render_epoch, "motion_version": MOTION_VERSION,
                   "physics": physics or RENDERERS[renderer].physics, "frames": len(frames), "fps": FPS,
                   "resolution": RESOLUTION, "camera": {"pose": [*pose.position, *pose.quat], "distance": distance},
                   "studio": studio_values, "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(renderer)}
-        for key in written:  # provenance next to each output: <output>.json
+        for key in todo:  # provenance next to each output: <output>.json
             (scratch / f"{key}.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
-            _publish(scratch / f"{key}.json", todo[key].with_suffix(".json"))
+        written = [key for key in todo if _commit(media[key], scratch / f"{key}.json", todo[key])]
     return {"ref": ref, "renderer": renderer, "written": written,
             "sizes": {k: todo[k].stat().st_size for k in written}, "frames": len(frames)}
 
@@ -664,7 +667,7 @@ def plan(renderer: str, store: Path):
         asset, embodiment = _load(package)
         animated = renderer != FRAME and len(motion(asset.ir, package, embodiment)) > 1
         files = outputs(render_dir(store / content_hash(package.ref), renderer), animated)
-        rows.append((package.ref, sorted(k for k, v in files.items() if not v.exists())))
+        rows.append((package.ref, sorted(k for k, v in files.items() if not _committed(v))))
     return rows
 
 # ------------------------------------------------------------------ frame sheet (G13)
@@ -937,7 +940,7 @@ def render_frame(ref: str, store: Path) -> dict:
     package = _find(ref)
     digest = content_hash(ref)
     files = outputs(render_dir(store / digest, FRAME), animated=False)
-    if files["still"].exists():
+    if _committed(files["still"]):
         return {"ref": ref, "renderer": FRAME, "skipped": ["still"]}
     from unienv_sim_assets.publish import frame as g13
 
@@ -949,15 +952,13 @@ def render_frame(ref: str, store: Path) -> dict:
         model = asset.export("mjcf", scratch / "model").path
         _draw_sheet(model, g13._home_name(asset.ir), marks, bounds, legend, scratch / "sheet.png")
         Image.open(scratch / "sheet.png").save(scratch / "still.webp", quality=92, method=6)
-        written = ["still"] if _publish(scratch / "still.webp", files["still"]) else []
         note = "" if (package.metadata.get("frame") or {}) else "no [frame] declared yet: measured axes only"
         record = {"ref": ref, "content_hash": digest, "renderer": FRAME, "render_epoch": RENDERERS[FRAME].render_epoch,
                   "frame": package.metadata.get("frame"), "findings": findings, "note": note,
                   "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(FRAME)}
-        if written:
-            (scratch / "still.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
-            _publish(scratch / "still.json", files["still"].with_suffix(".json"))
+        (scratch / "still.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
+        written = ["still"] if _commit(scratch / "still.webp", scratch / "still.json", files["still"]) else []
     return {"ref": ref, "renderer": FRAME, "written": written, "outcome": findings.get("outcome")}
 
 
@@ -1232,11 +1233,13 @@ def _card(package, sidecar, packages, store, files, stages=None):
     except (OSError, ValueError, KeyError) as exc:  # a broken package still gets a card, without renders
         _say(f"cannot hash {pid}: {type(exc).__name__}")
         digest = own = None
-    roots = [*([package.path / "renders"] if published else []), *([store / digest] if store and digest else [])]
+    # A published version's own renders/ are complete as shipped; in the store, only committed outputs count.
+    roots = [*([(package.path / "renders", Path.is_file)] if published else []),
+             *([(store / digest, _committed)] if store and digest else [])]
     media = {}
     for route, renderer in VIEWER.items():
-        found = [outputs(render_dir(root, route), animated=True) for root in roots]
-        hit = next((f for f in found if f["still"].is_file()), None)
+        found = [(outputs(render_dir(root, route), animated=True), ready) for root, ready in roots]
+        hit, ready = next(((f, ready) for f, ready in found if ready(f["still"])), (None, None))
         if hit is None:
             continue
         folder = Path(MEDIA, *pid.split("/"), meta["version"], class_key(renderer))
@@ -1244,7 +1247,7 @@ def _card(package, sidecar, packages, store, files, stages=None):
                  "note": renderer.note or (_frame_note(hit["still"].with_suffix(".json")) if route == FRAME
                                            else _lighting_note(hit["still"].with_suffix(".json")))}
         files[entry["still"]] = hit["still"]
-        if hit["motion"].is_file():
+        if ready(hit["motion"]):
             entry["motion"] = (folder / "motion.webm").as_posix()
             files[entry["motion"]] = hit["motion"]
         media[class_key(renderer)] = entry

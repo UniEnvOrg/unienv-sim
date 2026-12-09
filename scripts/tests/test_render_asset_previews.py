@@ -273,3 +273,60 @@ def test_ref_lookup_screens_the_tree_the_resolver_selects(tmp_path, monkeypatch,
             rap._find(ref)
     else:
         assert rap._find(ref).path == selected.resolve()
+
+
+def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path, monkeypatch):
+    # The renderer and scene are stand-ins; output planning, scratch encoding, records and commit are the real code.
+    import subprocess
+    import types
+
+    import numpy as np
+    import unienv_sim
+    from unienv_sim.conformance import scenes
+
+    ref, key, route = "local://objects/test/cube@0.1.0", "c" * 64, "mujoco.gl"
+    package = rap.Package(ref, tmp_path, {"id": "objects/test/cube", "version": "0.1.0"})
+    pose = types.SimpleNamespace(position=(0., 0., 1.), quat=(1., 0., 0., 0.))
+    for name, value in {"_find": lambda r: package, "content_hash": lambda r: key,
+                        "_load": lambda p: (types.SimpleNamespace(ir=None), None),
+                        "motion": lambda ir, p, e: np.zeros((3, 1)), "studio": lambda h: (None, {}),
+                        "hdri_path": lambda h: None, "_points": lambda *a, **k: None,
+                        "framing": lambda *a: (pose, None, 0., 1.), "_scene": lambda *a: None,
+                        "_versions": lambda r: {}}.items():
+        monkeypatch.setattr(rap, name, value)
+
+    class World:
+        backend, device = types.SimpleNamespace(asarray=lambda a, device=None: a), None
+        render_pipeline = types.SimpleNamespace(
+            render=lambda names: {"preview": {"rgb": np.zeros((1, 4, 4, 3), np.uint8)}},
+            output_metadata=lambda *a: {})
+
+        def write_state(self, state):
+            pass
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(unienv_sim, "make_world", lambda *a, **k: World())
+    monkeypatch.setattr(scenes, "initialize", lambda world: None)
+    monkeypatch.setattr(scenes, "host", lambda a: a)
+
+    def failing(ffmpeg, frames, out):
+        raise subprocess.CalledProcessError(1, "ffmpeg")
+
+    store = tmp_path / "store"
+    store.mkdir()
+    files = rap.outputs(rap.render_dir(store / key, route), animated=True)
+    monkeypatch.setattr(rap, "_encode_motion", failing)
+    with pytest.raises(subprocess.CalledProcessError):
+        rap.render_one(ref, route, store, None)
+    assert not any(path.exists() for path in files.values())  # the still was not exposed without its motion
+
+    files["still"].parent.mkdir(parents=True)
+    files["still"].write_bytes(b"left by an interrupted commit")  # media without its record: not an output
+    monkeypatch.setattr(rap, "_encode_motion", lambda ffmpeg, frames, out: out.write_bytes(b"webm"))
+    assert rap.render_one(ref, route, store, None)["written"] == ["still", "motion"]
+    assert all(rap._committed(path) for path in files.values())
+    assert files["still"].read_bytes() != b"left by an interrupted commit"
+    assert json.loads(files["still"].with_suffix(".json").read_text())["ref"] == ref
+    assert rap.render_one(ref, route, store, None)["skipped"] == ["motion", "still"]
