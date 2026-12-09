@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/leap_v1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [frame]
@@ -81,3 +81,9 @@ obj_material_closure = "UniEnv fallback MTL files resolve upstream OBJ material 
 "text" = "Ananye Agarwal and LEAP Hand contributors; redistributable source meshes from https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/leap_hand. UniEnv supplies the normalized hand description and visual-only PBR finish estimates. See the component notices for model and modification terms."
 "notices" = ["LICENSE", "unienv/LICENSE", "NOTICE"]
 "modified" = ["leap_v1.xml", "pbr-materials.xml", "assets/distal_body.obj", "assets/thumb_distal_body.obj"]
+
+[attribution.kit_sdf]
+'if_ds/if_tip' = 'ac1f80a39b6a8d9a829be3cedaa052a74e0a28f4b685f9607e581874d4616972'
+'mf_ds/mf_tip' = 'ac1f80a39b6a8d9a829be3cedaa052a74e0a28f4b685f9607e581874d4616972'
+'rf_ds/rf_tip' = 'ac1f80a39b6a8d9a829be3cedaa052a74e0a28f4b685f9607e581874d4616972'
+'th_ds/th_tip' = '6d755f24f056e55108edfccb91b4c592d980b4ad35b0f5c8bfce0ab3d95b8939'
