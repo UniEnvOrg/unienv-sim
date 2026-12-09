@@ -5,14 +5,16 @@
     <mesh name="hull_0" file="hull_0.obj" />
     <mesh name="hull_1" file="hull_1.obj" />
     <mesh name="hull_2" file="hull_2.obj" />
+    <mesh name="hull_3" file="hull_3.obj" />
   </asset>
   <worldbody>
     <body name="plate">
-      <inertial pos="0.0031202094 0.000285522627 0.00628725808" quat="0.998000443 -0.00190560613 -0.0612428002 -0.0155145265" mass="0.0908090641" diaginertia="2.57841979e-05 3.25425307e-05 5.39197921e-05" />
+      <inertial pos="0.00372199853 -0.00281043164 0.00677880228" quat="0.00314448029 0.756514966 0.653954446 -0.00434019137" mass="0.169766478" diaginertia="6.61054872e-05 0.000168923428 0.000231566134" />
       <geom name="adapter_visual" type="mesh" mesh="detail" material="aluminium" group="2" contype="0" conaffinity="0" density="0" />
       <geom name="adapter_collision_0" type="mesh" mesh="hull_0" group="3" rgba="0 0 0 0" />
       <geom name="adapter_collision_1" type="mesh" mesh="hull_1" group="3" rgba="0 0 0 0" />
       <geom name="adapter_collision_2" type="mesh" mesh="hull_2" group="3" rgba="0 0 0 0" />
+      <geom name="adapter_collision_3" type="mesh" mesh="hull_3" group="3" rgba="0 0 0 0" />
     </body>
   </worldbody>
 </mujoco>

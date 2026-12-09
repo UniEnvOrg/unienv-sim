@@ -12,7 +12,7 @@ origin = "base"
 [composition]
 root = "body"
 parts = { body = "robots/parts/arms/fr3@0.2.0", adapter = "robots/parts/mounts/umi_gripper_fr3_adapter@0.1.0", eef_arm = "robots/parts/eefs/umi_gripper@0.1.0" }
-mounts = [{ parent = "body", child = "adapter", at = "flange", prefix = "a_" }, { parent = "adapter", child = "eef_arm", at = "child", prefix = "g_", pose = { position = [0, -0.0181, 0.0222], quat = [0.7071067811865476, 0.7071067811865476, 0, 0] }, keyframes = "source" }]
+mounts = [{ parent = "body", child = "adapter", at = "flange", prefix = "a_" }, { parent = "adapter", child = "eef_arm", at = "child", prefix = "g_", keyframes = "source" }]
 frames = [{ name = "tcp", link = "g_palm" }]
 
 [composition.controllers.arm]
@@ -25,5 +25,5 @@ links = "tcp"
 "**" = "Apache-2.0"
 
 [attribution]
-text = "UniEnv FR3 × UMI hand-held gripper with an independently designed A50 clevis. The fingers open at 45 degrees in fr3_link7 (same as the Franka Hand); the component model licences are pinned separately."
+text = "UniEnv FR3 × UMI deployment gripper: WSG 50-110 body, UMI fin-ray fingers, GoPro and an independently designed A50 plate. The fingers open at 45 degrees in fr3_link7 (same as the Franka Hand); the component model licences are pinned separately."
 notices = ["LICENSE"]

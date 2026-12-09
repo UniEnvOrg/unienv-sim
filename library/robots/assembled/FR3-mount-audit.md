@@ -26,11 +26,11 @@ convex meshes, not cylinders (which cannot collide with meshes in MJX-JAX).
 | Franka Hand | Opening at 45° in link7 | Published keyed mount unchanged |
 | Robotiq 2F-85 | +135° about the flange, opening at 90° in link7 | Existing coupling rear face; no additional spacer |
 | ALOHA | Retains +90° about the flange, opening at 45° in link7 | Recessed bolt heads and piloted ViperX prop, 9 mm stand-off |
-| UMI | Opening at 45° in link7 | Side clevis on the hand-held UMI housing, not the WSG-50 adapter |
+| UMI | Opening at 45° in link7 | WSG 50-110 on 12 mm A50 plate with wrist GoPro shelf |
 | Allegro | Approach +Z, pads +X, thumb +Y in flange | Inria-pattern wrist riser, 50 mm effective projection |
 | Dex3 | Published 0.1.1 mount preserved | G1 wrist housing flush, grasp direction +X. The opposed thumb is part of this grasp axis, unlike Allegro |
 | LEAP v1 | Approach +Z, pads +X, thumb +Y in flange | Proximal-end bracket, not the vendor dorsal lid |
-| Wuji 2.2 | Approach +Z, pads +X, thumb +Y in flange | OEM right wrist stack sits coaxially on the 14 mm, +45° clocking plate |
+| Wuji 2.2 | Approach +Z; pad yaw −45°, thumb yaw +45° in flange | OEM right wrist stack sits directly on A50 at the published bolt step |
 
 ## Interfaces and provenance
 
@@ -57,20 +57,22 @@ convex meshes, not cylinders (which cannot collide with meshes in MJX-JAX).
   identify a wrist interposer and slotted flange. The pinned `r_mount.STL`
   already has the slotted flange and the right-adapter neck, including the
   four Ø2.5 thread-root bores on Ø25.5 and the asymmetric palm-side geometry
-  seen in the drawings. Do not insert another vendor neck. Directly bolting
-  the OEM slots to A50 limits the wrist to 90° steps; the added plate puts
-  separate M6 taps at radius 28.5 mm underneath the OEM slots, 45° out of
-  phase with the FR3 holes. The 92 mm overhang applied to the abandoned dorsal
-  bracket, not this coaxial plate (40 mm maximum radius). The OEM neck offset
-  is retained, not modelled as a gap between the wrist and plate.
-- **UMI:** the [legacy meshes and raw MJCF](https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/umi_gripper)
-  match the pinned MIT Menagerie source byte for byte. The clevis picks up the
-  rear screw bosses at local `x = ±13.3 mm`, `y = −22.2 mm`, `z = −18.1 mm`,
-  measured on the printed housing; Ø3.7 bolt clearance is an integration
-  choice. The [published Franka experiment](https://umi-gripper.github.io/videos/comparison_cup_franka.mp4)
-  uses a Weiss WSG-50 with UMI fingers and a GoPro, not this hand-held body.
-  This qualitatively supports the inherited 45° clocking (wrist/camera
-  relationship); the footage alone is not a metrological yaw measurement.
+  seen in the drawings. Do not insert another vendor neck or a clocking plate.
+  The OEM slots align to A50 in 90° steps. The published step retains the thumb
+  on the flange +Y side with a 45° residual from Allegro (pads also have a 45°
+  residual and retain a +X component). The 92 mm overhang was the abandoned
+  dorsal layout, not the OEM stack.
+- **UMI:** the [Franka experiment](https://umi-gripper.github.io/videos/comparison_cup_franka.mp4)
+  uses a Weiss WSG 50-110 drive with UMI fin-ray fingers and a wrist GoPro.
+  The [TRI/Drake housing](https://github.com/RobotLocomotion/models/tree/745547fbec8ec8cb10be6ef23f7f0cd5ba49d321/wsg_50_description)
+  was authored from dimensioned drawings and is BSD-3-Clause, not downloaded
+  manufacturer CAD. The GoPro and orange fin-ray meshes are MIT from the
+  [legacy Menagerie UMI pin](https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/umi_gripper).
+  The original UniEnv plate uses the [Weiss WPG-0000 drawing](https://www.weiss-robotics.com/en/servo-electric/wsg-series/)
+  rear fasteners at `x=-62,+48 mm`, `y=±21 mm` (four M3), and a pin provision at
+  `x=+35 mm`. The GoPro shelf and jaw brackets are independent approximations.
+  No hand-held housing, trigger or mirror wings remain. The 45° axis in link7,
+  42 mm jaw command span and assembled TCP pose are retained.
 - **Robotiq:** the [vendor manual](https://assets.robotiq.com/website-assets/support_documents/document/2F-85_2F-140_Instruction_Manual_Gen_PDF_20190619.pdf),
   §6.1.1, specifies GRP-CPL-062 for A50, and the [DROID assembly guide](https://droid-dataset.github.io/droid/hardware-setup/assembly)
   shows the mounted gripper and camera. The simulation keeps the Menagerie
@@ -83,5 +85,5 @@ fabrication certification. Verify fastener engagement, connector bend radius,
 materials and strength before installing hardware. For a native distance
 report at `home`, use `python tools/scripts/audit_fr3_mount.py <ref or manifest>`.
 The reported distances include internally welded pairs and conservative
-collision hulls; for example UMI's convex housing hull spans the local clevis
-concavity, so their non-colliding fixed pair is not a fit measurement.
+collision hulls. These are not hardware fit, cable routing or structural
+qualification measurements.

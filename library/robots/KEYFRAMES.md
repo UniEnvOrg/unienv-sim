@@ -37,8 +37,8 @@ and the fully open linkage. The standalone arms keep their existing authored
 homes. Other FR3 pairings keep the FR3 arm's Menagerie home.
 The new `parts/eefs/umi_gripper` 0.1.0 declares an open MJCF `home`;
 `assembled/fr3__umi_gripper` 0.1.0 inherits both the arm and gripper homes.
-The new `parts/mounts/leap_v1_fr3_adapter`, `parts/mounts/umi_gripper_fr3_adapter`
-and `parts/mounts/wuji2_fr3_adapter` packages have no keyframes.
+The new `parts/mounts/leap_v1_fr3_adapter` and `parts/mounts/umi_gripper_fr3_adapter`
+packages have no keyframes.
 
 The historical P4 drawer, pick-place acceptance fixtures and X1 examples keep
 their tested FR3 × Robotiq `0.1.0` pin. After `0.2.0` is published, migrate

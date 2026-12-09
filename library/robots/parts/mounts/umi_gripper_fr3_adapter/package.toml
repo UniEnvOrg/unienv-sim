@@ -12,7 +12,7 @@ origin = "base"
 
 [interface]
 role = "mount"
-frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0.0252, 0.0, 0.023899999999999998, 0.5, -0.5, -0.5, 0.5] } }
+frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0.0, 0.0, 0.012, 0.7071067811865476, 0, 0, 0.7071067811865475] } }
 
 [files]
 "adapter.xml" = "repo:adapter.xml"
@@ -21,12 +21,13 @@ frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0.0252
 "hull_0.obj" = "repo:hull_0.obj"
 "hull_1.obj" = "repo:hull_1.obj"
 "hull_2.obj" = "repo:hull_2.obj"
+"hull_3.obj" = "repo:hull_3.obj"
 
 [licenses]
 "**" = "Apache-2.0"
 
 [attribution]
-text = "Original UniEnv geometry authored in Blender using tools/scripts/build_fr3_mounts.py. A50 to the two rear bosses on the simulated Menagerie UMI hand-held housing, not the WSG-50. See FR3-mount-audit.md for sources and fit limitations."
+text = "Original UniEnv geometry authored in Blender using tools/scripts/build_fr3_mounts.py. FR3 A50 to the four WSG 50-110 rear M3 holes from Weiss WPG-0000, with an original GoPro shelf. See FR3-mount-audit.md for sources and fit limitations."
 notices = ["LICENSE"]
 
 [attribution.materials]
