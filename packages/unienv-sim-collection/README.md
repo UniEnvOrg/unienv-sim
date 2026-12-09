@@ -587,11 +587,13 @@ gate synchronizes on **every** CUDA control step when enabled, even without a
 retry. `visualize_action` additionally draws the selected grasp's axes on the
 explicit debug overlay.
 
-For the FR3 acceptance fixture, set `UNIENV_SIM_LEGACY_GENESIS_ROBOTS` and
-`UNIENV_SIM_E2_STAGED_LIBRARY` as above, then run
+For the FR3 acceptance fixture, set `UNIENV_SIM_LEGACY_GENESIS_ROBOTS` for
+Franka Hand and stage the public Menagerie FR3 × Robotiq as above for
+`UNIENV_SIM_E2_STAGED_LIBRARY`. Run
 `tests/test_pick_place.py --collection-backend=<name>`. The
-[collection matrix](../../docs/backends/data/collection-matrix.json) separates
-nominal placement, induced-miss recovery, and the paired legacy comparison.
+[collection matrix](../../docs/backends/data/collection-matrix.json) reports
+nominal placement and induced-miss recovery separately. Measurements on the
+retired local Robotiq are historical evidence, not results for the public asset.
 
 ## Rigid keypoint tracking
 

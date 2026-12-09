@@ -6123,12 +6123,12 @@
       "variant": "MuJoCo 4.1.0 (CPU)",
       "tuning": {
         "motion": "Same graph and settings on B7; maximum TCP speeds 0.25 m/s and 0.09 m/s on descent.",
-        "contact": "Newton 2 ms solver substep; Robotiq Newton nconmax=96, elliptic cone and impratio=10; MJWarp njmax=256; MJX Warp implementation; otherwise backend defaults.",
+        "contact": "Public Robotiq uses implicitfast, elliptic contact and impratio=10 on MuJoCo/MJWarp; Newton uses 2 ms and public Robotiq nconmax=96, elliptic and impratio=10. MJWarp njmax=256; MJX Warp; otherwise backend defaults.",
         "controller": "EEFPoseController default backend selection."
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
-        "fixture": "Legacy FR3, Franka Hand or staged E2 Robotiq 2F-85; S2 catalogue fixture cube, 40 mm and 64 g; common tabletop. Revalidated 0.1.0 metadata in the MuJoCo collection suite; Robotiq 0.1.0 retains byte-identical native sources and meshes.",
+        "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
           0,
@@ -6153,7 +6153,6 @@
           0.13,
           0.02
         ],
-        "legacy_recipe": "unienv-genesis e8d0530 / Genesis 1.4.6; p3-legacy-baseline.py plus dependency freeze in unienv-sim-audits. Native policies, top-down geometry provider (24 candidates), authored gains and 0.4 rad/s rate, implicitfast, elliptic cone, impratio 10; six-second pregrasp allowance. PRE_GRASP timed out on both seeds for both grippers; beating 0/2 alone is trivial. The independent 1.6 rad/s CPU positive control is not the denominator.",
         "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
         "grippers": {
           "franka_hand": {
@@ -6224,42 +6223,15 @@
               ]
             },
             "nominal_max_final_goal_error_mm": 2.822,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  8.856606291374192e-05,
-                  9.537163350614719e-06
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 1,
-                "placement_count": 0,
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "masked_reset_unselected_state_bitwise_retained": true
           },
           "robotiq_2f85": {
             "status": "pass",
-            "peak_sampled_rss_gb": 2.39,
+            "peak_sampled_rss_gb": 2.245,
             "peak_sampled_gpu_mib": 0,
-            "test_elapsed_s": 32.31,
+            "test_elapsed_s": 21.365,
             "nominal": {
-              "steps": 321,
+              "steps": 331,
               "grasped": [
                 true,
                 true
@@ -6278,19 +6250,19 @@
               ],
               "final_xyz": [
                 [
-                  0.4797602593898773,
-                  0.12992966175079346,
+                  0.4784590005874634,
+                  0.12999533116817474,
                   0.019892243668437004
                 ],
                 [
-                  0.47976797819137573,
-                  0.12993086874485016,
+                  0.47841817140579224,
+                  0.12998925149440765,
                   0.019892243668437004
                 ]
               ]
             },
             "induced_miss": {
-              "steps": 423,
+              "steps": 425,
               "grasped": [
                 true,
                 true
@@ -6309,62 +6281,36 @@
               ],
               "final_xyz": [
                 [
-                  0.4797602593898773,
-                  0.12992966175079346,
+                  0.4784590005874634,
+                  0.12999533116817474,
                   0.019892243668437004
                 ],
                 [
-                  0.47960513830184937,
-                  0.12993831932544708,
+                  0.4797385632991791,
+                  0.12990523874759674,
                   0.019892243668437004
                 ]
               ]
             },
-            "nominal_max_final_goal_error_mm": 0.272,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  5.300997599988477e-06,
-                  0.0007046270184218884
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 2,
-                "placement_count": 2,
-                "placement_outcome_by_seed": [
-                  true,
-                  true
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "nominal_max_final_goal_error_mm": 1.586,
+            "masked_reset_unselected_state_bitwise_retained": true
           }
-        }
+        },
+        "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
       }
     },
     "mjwarp": {
-      "status": "pass",
+      "status": "incomplete",
       "rung": "direct",
       "variant": "MuJoCo Warp 4.1.0 (CUDA)",
       "tuning": {
         "motion": "Same graph and settings on B7; maximum TCP speeds 0.25 m/s and 0.09 m/s on descent.",
-        "contact": "Newton 2 ms solver substep; Robotiq Newton nconmax=96, elliptic cone and impratio=10; MJWarp njmax=256; MJX Warp implementation; otherwise backend defaults.",
+        "contact": "Public Robotiq uses implicitfast, elliptic contact and impratio=10 on MuJoCo/MJWarp; Newton uses 2 ms and public Robotiq nconmax=96, elliptic and impratio=10. MJWarp njmax=256; MJX Warp; otherwise backend defaults.",
         "controller": "EEFPoseController default backend selection."
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
-        "fixture": "Legacy FR3, Franka Hand or staged E2 Robotiq 2F-85; S2 catalogue fixture cube, 40 mm and 64 g; common tabletop. Revalidated 0.1.0 metadata in the MuJoCo collection suite; Robotiq 0.1.0 retains byte-identical native sources and meshes.",
+        "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
           0,
@@ -6389,7 +6335,6 @@
           0.13,
           0.02
         ],
-        "legacy_recipe": "unienv-genesis e8d0530 / Genesis 1.4.6; p3-legacy-baseline.py plus dependency freeze in unienv-sim-audits. Native policies, top-down geometry provider (24 candidates), authored gains and 0.4 rad/s rate, implicitfast, elliptic cone, impratio 10; six-second pregrasp allowance. PRE_GRASP timed out on both seeds for both grippers; beating 0/2 alone is trivial. The independent 1.6 rad/s CPU positive control is not the denominator.",
         "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
         "grippers": {
           "franka_hand": {
@@ -6461,148 +6406,28 @@
               ]
             },
             "nominal_max_final_goal_error_mm": 1.04,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  8.856606291374192e-05,
-                  9.537163350614719e-06
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 1,
-                "placement_count": 0,
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "masked_reset_unselected_state_bitwise_retained": true
           },
           "robotiq_2f85": {
-            "status": "pass",
-            "peak_sampled_rss_gb": 5.544,
-            "peak_sampled_gpu_mib": 1440,
-            "test_elapsed_s": 74.251,
-            "torch_cuda_sync_debug": "pass",
-            "nominal": {
-              "steps": 321,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                0
-              ],
-              "final_xyz": [
-                [
-                  0.47974205017089844,
-                  0.12992773950099945,
-                  0.019892234355211258
-                ],
-                [
-                  0.479751855134964,
-                  0.1299271583557129,
-                  0.019892234355211258
-                ]
-              ]
-            },
-            "induced_miss": {
-              "steps": 423,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                1
-              ],
-              "final_xyz": [
-                [
-                  0.4797411859035492,
-                  0.12992791831493378,
-                  0.019892234355211258
-                ],
-                [
-                  0.4795815944671631,
-                  0.12982358038425446,
-                  0.019892234355211258
-                ]
-              ]
-            },
-            "nominal_max_final_goal_error_mm": 0.289,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  5.300997599988477e-06,
-                  0.0007046270184218884
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 2,
-                "placement_count": 2,
-                "placement_outcome_by_seed": [
-                  true,
-                  true
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "status": "incomplete",
+            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
           }
-        }
+        },
+        "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
       }
     },
     "mjx": {
-      "status": "pass",
+      "status": "incomplete",
       "rung": "direct",
       "variant": "MuJoCo MJX 4.1.0 / Warp 1.19.0 / JAX 0.12.1 (CUDA)",
       "tuning": {
         "motion": "Same graph and settings on B7; maximum TCP speeds 0.25 m/s and 0.09 m/s on descent.",
-        "contact": "Newton 2 ms solver substep; Robotiq Newton nconmax=96, elliptic cone and impratio=10; MJWarp njmax=256; MJX Warp implementation; otherwise backend defaults.",
+        "contact": "Public Robotiq uses implicitfast, elliptic contact and impratio=10 on MuJoCo/MJWarp; Newton uses 2 ms and public Robotiq nconmax=96, elliptic and impratio=10. MJWarp njmax=256; MJX Warp; otherwise backend defaults.",
         "controller": "EEFPoseController default backend selection."
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
-        "fixture": "Legacy FR3, Franka Hand or staged E2 Robotiq 2F-85; S2 catalogue fixture cube, 40 mm and 64 g; common tabletop. Revalidated 0.1.0 metadata in the MuJoCo collection suite; Robotiq 0.1.0 retains byte-identical native sources and meshes.",
+        "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
           0,
@@ -6627,7 +6452,6 @@
           0.13,
           0.02
         ],
-        "legacy_recipe": "unienv-genesis e8d0530 / Genesis 1.4.6; p3-legacy-baseline.py plus dependency freeze in unienv-sim-audits. Native policies, top-down geometry provider (24 candidates), authored gains and 0.4 rad/s rate, implicitfast, elliptic cone, impratio 10; six-second pregrasp allowance. PRE_GRASP timed out on both seeds for both grippers; beating 0/2 alone is trivial. The independent 1.6 rad/s CPU positive control is not the denominator.",
         "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
         "grippers": {
           "franka_hand": {
@@ -6706,154 +6530,28 @@
               ]
             },
             "nominal_max_final_goal_error_mm": 2.997,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  8.856606291374192e-05,
-                  9.537163350614719e-06
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 1,
-                "placement_count": 0,
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "masked_reset_unselected_state_bitwise_retained": true
           },
           "robotiq_2f85": {
-            "status": "pass",
-            "peak_sampled_rss_gb": 3.88,
-            "peak_sampled_gpu_mib": 816,
-            "test_elapsed_s": 1064.552,
-            "wall_elapsed_s": 1066.754,
-            "xla_step_forward_reset_samples": [
-              "40303 ms Finished XLA compilation of jit(_reset) in 0.274766922 sec"
-            ],
-            "time_to_first_step_entry_s": 75.98,
-            "time_to_first_step_return_s": 89.371,
-            "first_step_compile_and_run_s": 13.391,
-            "nominal": {
-              "steps": 320,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                0
-              ],
-              "final_xyz": [
-                [
-                  0.4795527756214142,
-                  0.1299382597208023,
-                  0.019892234355211258
-                ],
-                [
-                  0.47955209016799927,
-                  0.12991058826446533,
-                  0.019892234355211258
-                ]
-              ]
-            },
-            "induced_miss": {
-              "steps": 483,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                1
-              ],
-              "final_xyz": [
-                [
-                  0.4795507490634918,
-                  0.1299373358488083,
-                  0.019892234355211258
-                ],
-                [
-                  0.4799385368824005,
-                  0.13005614280700684,
-                  0.019892236217856407
-                ]
-              ]
-            },
-            "nominal_max_final_goal_error_mm": 0.469,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  5.300997599988477e-06,
-                  0.0007046270184218884
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 2,
-                "placement_count": 2,
-                "placement_outcome_by_seed": [
-                  true,
-                  true
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "status": "incomplete",
+            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
           }
-        }
+        },
+        "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
       }
     },
     "genesis": {
-      "status": "pass",
+      "status": "incomplete",
       "rung": "direct",
       "variant": "Genesis 1.5.0 (CUDA)",
       "tuning": {
         "motion": "Same graph and settings on B7; maximum TCP speeds 0.25 m/s and 0.09 m/s on descent.",
-        "contact": "Newton 2 ms solver substep; Robotiq Newton nconmax=96, elliptic cone and impratio=10; MJWarp njmax=256; MJX Warp implementation; otherwise backend defaults.",
+        "contact": "Public Robotiq uses implicitfast, elliptic contact and impratio=10 on MuJoCo/MJWarp; Newton uses 2 ms and public Robotiq nconmax=96, elliptic and impratio=10. MJWarp njmax=256; MJX Warp; otherwise backend defaults.",
         "controller": "EEFPoseController default backend selection."
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
-        "fixture": "Legacy FR3, Franka Hand or staged E2 Robotiq 2F-85; S2 catalogue fixture cube, 40 mm and 64 g; common tabletop. Revalidated 0.1.0 metadata in the MuJoCo collection suite; Robotiq 0.1.0 retains byte-identical native sources and meshes.",
+        "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
           0,
@@ -6878,7 +6576,6 @@
           0.13,
           0.02
         ],
-        "legacy_recipe": "unienv-genesis e8d0530 / Genesis 1.4.6; p3-legacy-baseline.py plus dependency freeze in unienv-sim-audits. Native policies, top-down geometry provider (24 candidates), authored gains and 0.4 rad/s rate, implicitfast, elliptic cone, impratio 10; six-second pregrasp allowance. PRE_GRASP timed out on both seeds for both grippers; beating 0/2 alone is trivial. The independent 1.6 rad/s CPU positive control is not the denominator.",
         "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
         "grippers": {
           "franka_hand": {
@@ -6950,148 +6647,28 @@
               ]
             },
             "nominal_max_final_goal_error_mm": 0.378,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  8.856606291374192e-05,
-                  9.537163350614719e-06
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 1,
-                "placement_count": 0,
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "masked_reset_unselected_state_bitwise_retained": true
           },
           "robotiq_2f85": {
-            "status": "pass",
-            "peak_sampled_rss_gb": 3.485,
-            "peak_sampled_gpu_mib": 1962,
-            "test_elapsed_s": 83.795,
-            "torch_cuda_sync_debug": "pass",
-            "nominal": {
-              "steps": 319,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                0
-              ],
-              "final_xyz": [
-                [
-                  0.4796088635921478,
-                  0.13032488524913788,
-                  0.01997268758714199
-                ],
-                [
-                  0.4795513451099396,
-                  0.13028983771800995,
-                  0.01997268758714199
-                ]
-              ]
-            },
-            "induced_miss": {
-              "steps": 423,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                1
-              ],
-              "final_xyz": [
-                [
-                  0.4796088635921478,
-                  0.13032488524913788,
-                  0.01997268758714199
-                ],
-                [
-                  0.4792070984840393,
-                  0.12989534437656403,
-                  0.01997268758714199
-                ]
-              ]
-            },
-            "nominal_max_final_goal_error_mm": 0.535,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  5.300997599988477e-06,
-                  0.0007046270184218884
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 2,
-                "placement_count": 2,
-                "placement_outcome_by_seed": [
-                  true,
-                  true
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "status": "incomplete",
+            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
           }
-        }
+        },
+        "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
       }
     },
     "isaaclab": {
-      "status": "pass",
+      "status": "incomplete",
       "rung": "direct",
       "variant": "Isaac Lab 3.0.0 / Kit PhysX (CUDA)",
       "tuning": {
         "motion": "Same graph and settings on B7; maximum TCP speeds 0.25 m/s and 0.09 m/s on descent.",
-        "contact": "Newton 2 ms solver substep; Robotiq Newton nconmax=96, elliptic cone and impratio=10; MJWarp njmax=256; MJX Warp implementation; otherwise backend defaults.",
+        "contact": "Public Robotiq uses implicitfast, elliptic contact and impratio=10 on MuJoCo/MJWarp; Newton uses 2 ms and public Robotiq nconmax=96, elliptic and impratio=10. MJWarp njmax=256; MJX Warp; otherwise backend defaults.",
         "controller": "EEFPoseController default backend selection."
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
-        "fixture": "Legacy FR3, Franka Hand or staged E2 Robotiq 2F-85; S2 catalogue fixture cube, 40 mm and 64 g; common tabletop. Revalidated 0.1.0 metadata in the MuJoCo collection suite; Robotiq 0.1.0 retains byte-identical native sources and meshes.",
+        "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
           0,
@@ -7116,7 +6693,6 @@
           0.13,
           0.02
         ],
-        "legacy_recipe": "unienv-genesis e8d0530 / Genesis 1.4.6; p3-legacy-baseline.py plus dependency freeze in unienv-sim-audits. Native policies, top-down geometry provider (24 candidates), authored gains and 0.4 rad/s rate, implicitfast, elliptic cone, impratio 10; six-second pregrasp allowance. PRE_GRASP timed out on both seeds for both grippers; beating 0/2 alone is trivial. The independent 1.6 rad/s CPU positive control is not the denominator.",
         "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
         "grippers": {
           "franka_hand": {
@@ -7188,148 +6764,28 @@
               ]
             },
             "nominal_max_final_goal_error_mm": 0.402,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  8.856606291374192e-05,
-                  9.537163350614719e-06
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 1,
-                "placement_count": 0,
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "masked_reset_unselected_state_bitwise_retained": true
           },
           "robotiq_2f85": {
-            "status": "pass",
-            "peak_sampled_rss_gb": 9.996,
-            "peak_sampled_gpu_mib": 5810,
-            "test_elapsed_s": 303.221,
-            "torch_cuda_sync_debug": "pass",
-            "nominal": {
-              "steps": 322,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                0
-              ],
-              "final_xyz": [
-                [
-                  0.4779432415962219,
-                  0.12805038690567017,
-                  0.01999996230006218
-                ],
-                [
-                  0.48622798919677734,
-                  0.12926363945007324,
-                  0.01999996230006218
-                ]
-              ]
-            },
-            "induced_miss": {
-              "steps": 425,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                1
-              ],
-              "final_xyz": [
-                [
-                  0.48019859194755554,
-                  0.12889862060546875,
-                  0.01999996230006218
-                ],
-                [
-                  0.4800143241882324,
-                  0.13011644780635834,
-                  0.01999996230006218
-                ]
-              ]
-            },
-            "nominal_max_final_goal_error_mm": 6.271,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  5.300997599988477e-06,
-                  0.0007046270184218884
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 2,
-                "placement_count": 2,
-                "placement_outcome_by_seed": [
-                  true,
-                  true
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "status": "incomplete",
+            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
           }
-        }
+        },
+        "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
       }
     },
     "isaaclab-newton": {
-      "status": "pass",
+      "status": "incomplete",
       "rung": "direct",
       "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
       "tuning": {
         "motion": "Same graph and settings on B7; maximum TCP speeds 0.25 m/s and 0.09 m/s on descent.",
-        "contact": "Newton 2 ms solver substep; Robotiq Newton nconmax=96, elliptic cone and impratio=10; MJWarp njmax=256; MJX Warp implementation; otherwise backend defaults.",
+        "contact": "Public Robotiq uses implicitfast, elliptic contact and impratio=10 on MuJoCo/MJWarp; Newton uses 2 ms and public Robotiq nconmax=96, elliptic and impratio=10. MJWarp njmax=256; MJX Warp; otherwise backend defaults.",
         "controller": "EEFPoseController default backend selection."
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
-        "fixture": "Legacy FR3, Franka Hand or staged E2 Robotiq 2F-85; S2 catalogue fixture cube, 40 mm and 64 g; common tabletop. Revalidated 0.1.0 metadata in the MuJoCo collection suite; Robotiq 0.1.0 retains byte-identical native sources and meshes.",
+        "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
           0,
@@ -7354,7 +6810,6 @@
           0.13,
           0.02
         ],
-        "legacy_recipe": "unienv-genesis e8d0530 / Genesis 1.4.6; p3-legacy-baseline.py plus dependency freeze in unienv-sim-audits. Native policies, top-down geometry provider (24 candidates), authored gains and 0.4 rad/s rate, implicitfast, elliptic cone, impratio 10; six-second pregrasp allowance. PRE_GRASP timed out on both seeds for both grippers; beating 0/2 alone is trivial. The independent 1.6 rad/s CPU positive control is not the denominator.",
         "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
         "grippers": {
           "franka_hand": {
@@ -7426,180 +6881,28 @@
               ]
             },
             "nominal_max_final_goal_error_mm": 1.294,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  8.856606291374192e-05,
-                  9.537163350614719e-06
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 1,
-                "placement_count": 0,
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "masked_reset_unselected_state_bitwise_retained": true
           },
           "robotiq_2f85": {
-            "status": "pass",
-            "peak_sampled_rss_gb": 3.163,
-            "peak_sampled_gpu_mib": 786,
-            "test_elapsed_s": 202.793,
-            "torch_cuda_sync_debug": "pass",
-            "tuning_before": {
-              "nconmax": "native default",
-              "broadphase_overflow_warnings": 328,
-              "nominal_grasped": [
-                true,
-                true
-              ],
-              "nominal_placed": [
-                false,
-                false
-              ]
-            },
-            "tuning_capacity_only": {
-              "nconmax": 96,
-              "cone": "pyramidal",
-              "impratio": 1.0,
-              "broadphase_overflow_warnings": 0,
-              "nominal_grasped": [
-                true,
-                true
-              ],
-              "nominal_placed": [
-                false,
-                false
-              ]
-            },
-            "tuning_final": {
-              "nconmax": 96,
-              "cone": "elliptic",
-              "impratio": 10.0,
-              "broadphase_overflow_warnings": 0
-            },
-            "nominal": {
-              "steps": 321,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                0
-              ],
-              "final_xyz": [
-                [
-                  0.4803125858306885,
-                  0.1300528198480606,
-                  0.019901689141988754
-                ],
-                [
-                  0.4803352355957031,
-                  0.12996432185173035,
-                  0.019913364201784134
-                ]
-              ]
-            },
-            "induced_miss": {
-              "steps": 424,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                1
-              ],
-              "final_xyz": [
-                [
-                  0.4802502393722534,
-                  0.1298375129699707,
-                  0.019838254898786545
-                ],
-                [
-                  0.4785604476928711,
-                  0.12936235964298248,
-                  0.019900618121027946
-                ]
-              ]
-            },
-            "nominal_max_final_goal_error_mm": 0.348,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  5.300997599988477e-06,
-                  0.0007046270184218884
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 2,
-                "placement_count": 2,
-                "placement_outcome_by_seed": [
-                  true,
-                  true
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "status": "incomplete",
+            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
           }
-        }
+        },
+        "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
       }
     },
     "ovphysx": {
-      "status": "pass",
+      "status": "incomplete",
       "rung": "direct",
       "variant": "OvPhysX 0.6.4.72118723 (CUDA)",
       "tuning": {
         "motion": "Same graph and settings on B7; maximum TCP speeds 0.25 m/s and 0.09 m/s on descent.",
-        "contact": "Newton 2 ms solver substep; Robotiq Newton nconmax=96, elliptic cone and impratio=10; MJWarp njmax=256; MJX Warp implementation; otherwise backend defaults.",
+        "contact": "Public Robotiq uses implicitfast, elliptic contact and impratio=10 on MuJoCo/MJWarp; Newton uses 2 ms and public Robotiq nconmax=96, elliptic and impratio=10. MJWarp njmax=256; MJX Warp; otherwise backend defaults.",
         "controller": "EEFPoseController default backend selection."
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
-        "fixture": "Legacy FR3, Franka Hand or staged E2 Robotiq 2F-85; S2 catalogue fixture cube, 40 mm and 64 g; common tabletop. Revalidated 0.1.0 metadata in the MuJoCo collection suite; Robotiq 0.1.0 retains byte-identical native sources and meshes.",
+        "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
           0,
@@ -7624,7 +6927,6 @@
           0.13,
           0.02
         ],
-        "legacy_recipe": "unienv-genesis e8d0530 / Genesis 1.4.6; p3-legacy-baseline.py plus dependency freeze in unienv-sim-audits. Native policies, top-down geometry provider (24 candidates), authored gains and 0.4 rad/s rate, implicitfast, elliptic cone, impratio 10; six-second pregrasp allowance. PRE_GRASP timed out on both seeds for both grippers; beating 0/2 alone is trivial. The independent 1.6 rad/s CPU positive control is not the denominator.",
         "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
         "grippers": {
           "franka_hand": {
@@ -7696,140 +6998,14 @@
               ]
             },
             "nominal_max_final_goal_error_mm": 0.375,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  8.856606291374192e-05,
-                  9.537163350614719e-06
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 1,
-                "placement_count": 0,
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "masked_reset_unselected_state_bitwise_retained": true
           },
           "robotiq_2f85": {
-            "status": "pass",
-            "peak_sampled_rss_gb": 3.907,
-            "peak_sampled_gpu_mib": 2868,
-            "test_elapsed_s": 235.352,
-            "torch_cuda_sync_debug": "pass",
-            "supplied_variant": {
-              "status": "refused",
-              "rule_id": "physics.isaac.clone_groups.unsupported",
-              "reason": "The native USD uses nested collision groups that cannot be cloned by the OvPhysX rigid replicator."
-            },
-            "realization": "canonical composition without supplied USD; portable collision exclusions lowered for clone isolation",
-            "nominal": {
-              "steps": 322,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                0
-              ],
-              "final_xyz": [
-                [
-                  0.47903892397880554,
-                  0.12935616075992584,
-                  0.01999996230006218
-                ],
-                [
-                  0.4796023368835449,
-                  0.12949872016906738,
-                  0.01999996230006218
-                ]
-              ]
-            },
-            "induced_miss": {
-              "steps": 425,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                1
-              ],
-              "final_xyz": [
-                [
-                  0.4823516607284546,
-                  0.12688298523426056,
-                  0.01999996230006218
-                ],
-                [
-                  0.48030567169189453,
-                  0.13323916494846344,
-                  0.01999996230006218
-                ]
-              ]
-            },
-            "nominal_max_final_goal_error_mm": 1.157,
-            "legacy": {
-              "authored": {
-                "arm_rate_rad_s": 0.4,
-                "grasp_count": 0,
-                "placement_count": 0,
-                "best_candidate_ik_error_m_plus_rad": [
-                  5.300997599988477e-06,
-                  0.0007046270184218884
-                ],
-                "placement_outcome_by_seed": [
-                  false,
-                  false
-                ]
-              },
-              "supplementary_positive_control": {
-                "arm_rate_rad_s": 1.6,
-                "bilateral_contact_count": 2,
-                "grasp_done_count_in_pick_place": 2,
-                "placement_count": 2,
-                "placement_outcome_by_seed": [
-                  true,
-                  true
-                ]
-              }
-            },
-            "masked_reset_unselected_state_bitwise_retained": true,
-            "matched_or_exceeded_authored_rate": true,
-            "matched_or_exceeded_positive_control": true
+            "status": "incomplete",
+            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
           }
-        }
+        },
+        "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
       }
     }
   }
