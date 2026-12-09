@@ -25,9 +25,11 @@ url = "https://github.com/google-deepmind/mujoco_menagerie"
 rev = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
 path = "leap_hand"
 mount = "."
-include = ["assets/base.obj", "assets/distal.obj", "assets/medial.obj", "assets/palm_right.obj", "assets/proximal.obj", "assets/thumb_base.obj", "assets/thumb_distal.obj", "assets/thumb_proximal.obj", "assets/thumb_tip.obj", "assets/tip.obj", "LICENSE"]
+include = ["assets/base.obj", "assets/medial.obj", "assets/palm_right.obj", "assets/proximal.obj", "assets/thumb_base.obj", "assets/thumb_proximal.obj", "assets/thumb_tip.obj", "assets/tip.obj", "LICENSE"]
 
 [files]
+"assets/thumb_distal_body.obj" = "repo:visual/thumb_distal_body.obj"
+"assets/distal_body.obj" = "repo:visual/distal_body.obj"
 "assets/mcp_joint.mtl" = "repo:closure/mcp_joint.mtl"
 "assets/fingertip.mtl" = "repo:closure/fingertip.mtl"
 "assets/dip.mtl" = "repo:closure/dip.mtl"
@@ -51,12 +53,12 @@ include = ["assets/base.obj", "assets/distal.obj", "assets/medial.obj", "assets/
 "unienv/LICENSE" = "Apache-2.0"
 "NOTICE" = "Apache-2.0"
 "assets/base.obj" = "MIT"
-"assets/distal.obj" = "MIT"
+"assets/distal_body.obj" = "MIT"
 "assets/medial.obj" = "MIT"
 "assets/palm_right.obj" = "MIT"
 "assets/proximal.obj" = "MIT"
 "assets/thumb_base.obj" = "MIT"
-"assets/thumb_distal.obj" = "MIT"
+"assets/thumb_distal_body.obj" = "MIT"
 "assets/thumb_proximal.obj" = "MIT"
 "assets/thumb_tip.obj" = "MIT"
 "assets/tip.obj" = "MIT"
@@ -67,8 +69,9 @@ include = ["assets/base.obj", "assets/distal.obj", "assets/medial.obj", "assets/
 "manifest.json" = "Apache-2.0"
 
 [attribution]
+distal_visuals = "MIT-licensed visual derivatives of the recorded Menagerie revision: delete only the terminal OBJ objects fingertip_W and thumb_fingertip_W, whose close overlap with the separate white tip meshes causes OVRTX shading blotches. All earlier OBJ records and all collider assets are unchanged."
 mount_geometry = "Clipped the +Z faces of palm collision proxies 5 and 10 by 0.7 mm to the documented Franka-pattern lid at +11.3 mm in leap_palm; other collider faces are unchanged."
-obj_material_closure = "UniEnv fallback MTL files resolve upstream OBJ names without editing any mesh. The native MJCF PBR assignments remain authoritative."
+obj_material_closure = "UniEnv fallback MTL files resolve upstream OBJ material names in the pinned and derived OBJ meshes. The native MJCF PBR assignments remain authoritative."
 "base_color_source" = "Retained colours from the pinned UniEnv right-hand LEAP v1 MJCF."
 "visual_group_note" = "Boxes and the four active tip meshes use non-rendered group 3. Identical white visual-only tip meshes retain the render surface without drawing the collider. Tip geometry, contact masks and friction are unchanged."
 "material_factors_author" = "UniEnv, original visual estimates of the physical finishes"
@@ -77,4 +80,4 @@ obj_material_closure = "UniEnv fallback MTL files resolve upstream OBJ names wit
 "unienv" = { "builders" = ["scripts/build_fr3_leap_v1_mjcf.py", "scripts/build_eef_mjcf.py"], "changes" = "Legacy right-hand extraction, palm TCP and mount; rebased mesh paths and authored legacy controller damping.", "modifications_license" = "Apache-2.0", "rev" = "e8d053069f8bcec5f7e45d248f964576d9ae85f7", "source" = "unienv_genesis_collection/assets/robots/eef/leap_v1.xml", "source_sha256" = "096fd38236eca4ec4ca4074324c7152f48ef9e25cdaa1ae09093332661262775" }
 "text" = "Ananye Agarwal and LEAP Hand contributors; redistributable source meshes from https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/leap_hand. UniEnv supplies the normalized hand description and visual-only PBR finish estimates. See the component notices for model and modification terms."
 "notices" = ["LICENSE", "unienv/LICENSE", "NOTICE"]
-"modified" = ["leap_v1.xml", "pbr-materials.xml"]
+"modified" = ["leap_v1.xml", "pbr-materials.xml", "assets/distal_body.obj", "assets/thumb_distal_body.obj"]
