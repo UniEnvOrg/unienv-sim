@@ -331,3 +331,35 @@ def test_mjcf_disk_import_cache_checks_include_and_mesh(tmp_path, monkeypatch):
     os.utime(mesh, ns=(stat.st_atime_ns, stat.st_mtime_ns))
     assert Asset.load(path).ir.links[-1].inertial.mass == pytest.approx(first_mass * 3)
     assert len(calls) == 3
+
+
+def test_simready_omnipbr_inputs_without_kit(tmp_path):
+    pytest.importorskip('pxr')
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
+
+    path = tmp_path / 'asset.usda'
+    stage = Usd.Stage.CreateNew(str(path))
+    prim = UsdGeom.Cube.Define(stage, '/Box').GetPrim()
+    stage.SetDefaultPrim(prim)
+    mat = UsdShade.Material.Define(stage, '/Box/Surface')
+    shader = UsdShade.Shader.Define(stage, '/Box/Surface/Shader')
+    # Deliberately no MDL file: inputs are data and need no compiler/Kit.
+    shader.SetSourceAsset(Sdf.AssetPath('OmniPBR.mdl'), 'mdl')
+    shader.SetSourceAssetSubIdentifier('OmniPBR', 'mdl')
+    mat.CreateSurfaceOutput('mdl').ConnectToSource(shader.ConnectableAPI(), 'out')
+    UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat)
+    for key, file in (('diffuse_texture', 'albedo.png'), ('normalmap_texture', 'normal.png'), ('ORM_texture', 'orm.png')):
+        (tmp_path / file).write_bytes(b'texture path fixture')
+        shader.CreateInput(key, Sdf.ValueTypeNames.Asset).Set(Sdf.AssetPath(file))
+    shader.CreateInput('enable_ORM_texture', Sdf.ValueTypeNames.Bool).Set(True)
+    shader.CreateInput('metallic_constant', Sdf.ValueTypeNames.Float).Set(.7)
+    shader.CreateInput('reflection_roughness_constant', Sdf.ValueTypeNames.Float).Set(.6)
+    shader.CreateInput('diffuse_tint', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(.8, .9, 1.))
+    stage.GetRootLayer().Save()
+    result = get_importer('usda').load(path)
+    material, = [geom.material for link in result.ir.links for geom in link.visuals]
+    assert material.base_color == pytest.approx((.8, .9, 1., 1.))
+    assert (material.base_color_texture, material.normal_texture) == ('albedo.png', 'normal.png')
+    assert material.metallic_roughness_texture == material.occlusion_texture == 'orm.png'
+    assert (material.metallic, material.roughness) == pytest.approx((.7, .6))
+    assert not any(d.code == 'USD_MDL_UNSUPPORTED' for d in result.diagnostics)
