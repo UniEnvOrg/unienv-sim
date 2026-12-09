@@ -99,6 +99,16 @@ def active_pairs(data):
     return hits
 
 
+def _blocking_source_losses(asset):
+    if asset.composition is None:
+        if (source := asset._imports.get(asset._canonical)) is not None:
+            yield from (entry for entry in source.loss.entries if entry.collision_exact is False or entry.category == 'refused')
+    else:
+        # Supplied files on a composition are alternatives, not its canonical graft.
+        for part in asset.composition.parts.values():
+            yield from _blocking_source_losses(part)
+
+
 class CanonicalContacts:
     def __init__(self, asset, ir):
         import mujoco as mj
@@ -111,10 +121,24 @@ class CanonicalContacts:
         if native:
             self.model = mj.MjModel.from_xml_path(str(asset._canonical_path))
         else:
+            from ._resources import replace_ir
+            from .convert import get_exporter
+
+            # Composite IRs include the imported colliders of their parts.
+            loss = next(_blocking_source_losses(asset), None)
+            if loss is not None:
+                raise ProbeUnavailable(f'canonical collision import refused ({loss.feature}, {loss.item}): {loss.detail}')
+
+            # This is a position-only collision reference, never the dynamics
+            # model. Keep joint coordinates and colliders, but don't serialize
+            # solver constraints/drives (e.g. MJCF affine equality arrays).
+            contact_ir = replace_ir(ir, actuators=(), couplings=(), loop_closures=(),
+                                    tendons=(), keyframes={}, default_keyframe=None)
             with TemporaryDirectory(prefix='unienv-parity-collision-') as directory:
-                result = asset.export('mjcf', directory, role='physics')
-                if any(e.category == 'refused' for e in result.loss.entries):
-                    raise ProbeUnavailable('canonical MJCF collision build has a refused conversion')
+                result = get_exporter('mjcf').export(contact_ir, directory, role='physics')
+                loss = next((e for e in result.loss.entries if e.category == 'refused' or e.collision_exact is False), None)
+                if loss is not None:
+                    raise ProbeUnavailable(f'canonical collision export refused ({loss.feature}, {loss.item}): {loss.detail}')
                 self.model = mj.MjModel.from_xml_path(str(result.path))
         self.data = mj.MjData(self.model)
         self.source = 'canonical_mjcf' if native else 'canonical_ir_to_mjcf'

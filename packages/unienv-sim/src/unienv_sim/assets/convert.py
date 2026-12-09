@@ -27,6 +27,8 @@ class LossEntry:
     action: Literal["dropped", "approximated"]
     detail: str = ""                # e.g. "converted to a mimic joint (linear)"
     category: Optional[ParityCategory] = None
+    #: Whether this finding preserves the active contact set; None if unrelated.
+    collision_exact: Optional[bool] = None
 
     def __post_init__(self):
         if self.category is None:
