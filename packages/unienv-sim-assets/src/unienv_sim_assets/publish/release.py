@@ -110,7 +110,7 @@ def _verified(envelope, tier, parent):
     if report.get("gates", {}).get("G7", {}).get("status") == "deferred":
         raise ValueError("G7 is deferred; publish requires release parity and an OVRTX still")
     ver = Version.parse(sidecar["version"])
-    frame_status = "skipped" if sidecar["kind"] in frame.NO_FRAME else "passed" if frame.required(ver) else "reported"
+    frame_status = "skipped" if sidecar["kind"] in frame.NO_FRAME else "passed" if frame.blocking(sidecar["kind"], ver) else "reported"
     if report.get("gates", {}).get("G13", {}).get("status") != frame_status:
         raise ValueError("G13 frame verification has not passed for this release; see verify-report.json")
     expected = {"G13": frame_status, "G7": "skipped" if sidecar["kind"] in NO_PHYSICS else "passed"}

@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 class PartInterface:
     """Role and semantic attachment frame names of a part."""
 
-    role: Literal["arm", "eef", "mount", "base"]
+    role: Literal["arm", "eef", "mount", "base", "camera"]
     frames: Mapping[str, Frame]
 
 
@@ -203,11 +203,13 @@ def _family(name, stem):
 def _validate_interface(part, interface, ir):
     if interface is None:
         raise AssetError(f"Composition part {part!r} has no attachment interface")
-    required = {"eef": ("mount", "tcp"), "mount": ("parent",), "arm": (), "base": ()}
+    required = {"eef": ("mount", "tcp"), "mount": ("parent",), "arm": (), "base": (), "camera": ()}
     families = {"arm": "flange", "mount": "child", "base": "mount"}
     role = interface.role
     if role not in required:
         raise AssetError(f"Composition part {part!r} has unknown role {role!r}")
+    if role == "camera" and ir.movable_joints:
+        raise AssetError(f"Composition camera part {part!r} must be rigid")
     links = {link.name for link in ir.links}
     for name, frame in interface.frames.items():
         if frame.link not in links:
@@ -216,7 +218,8 @@ def _validate_interface(part, interface, ir):
         if name not in interface.frames:
             raise AssetError(f"Composition part {part!r} lacks required {role} frame {name!r}")
     stem = families.get(role)
-    if stem and not any(_family(name, stem) for name in interface.frames):
+    if stem and not any(_family(name, stem) or (role == "mount" and _family(name, "camera_mount"))
+                        for name in interface.frames):
         raise AssetError(f"Composition part {part!r} lacks a required {role} frame {stem!r}")
     if role == "arm" and (base := interface.frames.get("base")) is not None and (base.link != ir.root or base.origin != Pose()):
         raise AssetError(f"Composition part {part!r} arm frame 'base' must coincide with its root link {ir.root!r}")
@@ -279,10 +282,20 @@ def _layout(c, irs):
         allowed = ((parent.role in {"base", "mount"} and child.role in {"arm", "mount"})
                    or (parent.role in {"arm", "mount"} and child.role in {"eef", "mount"}))
         stem = {"base": "mount", "arm": "flange", "mount": "child"}.get(parent.role)
-        if not allowed or not _family(m.at, stem):
+        accessory = _family(m.at, "camera_mount")
+        if child.role == "camera":
+            allowed = (parent.role == "mount" and (accessory or _family(m.at, "child"))) or (
+                parent.role == "arm" and accessory)
+        elif parent.role == "eef":
+            allowed = child.role == "mount" and accessory
+        else:
+            allowed = allowed and _family(m.at, stem)
+        if not allowed:
             raise AssetError(f"Composition part {m.child!r} ({child.role}) cannot attach to "
                              f"{m.parent!r} ({parent.role}) at frame {m.at!r}")
-        input_name = {"eef": "mount", "mount": "parent"}.get(child.role)
+        if child.role == "camera" and "mount" not in child.frames:
+            raise AssetError(f"Composition camera part {part!r} has no mechanical 'mount' frame")
+        input_name = {"eef": "mount", "mount": "parent", "camera": "mount"}.get(child.role)
         ir = irs[m.child]
         attach = child.frames[input_name] if input_name else Frame("root", ir.root)
         origin = _root_frame(m.child, attach, ir)

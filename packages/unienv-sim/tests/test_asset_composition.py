@@ -497,3 +497,27 @@ def test_host_kit_sdf_refuses_a_lost_manifest_lock(tmp_path, composite, fault):
         handles, _ = open_assets(wire)
         hosted = handles['asset']
         assert authored_hulls(hosted._asset if composite else hosted.kit_sdf_asset) == before
+
+
+def test_camera_mount_graft_uses_declared_mechanical_frame(tmp_path):
+    c = _recipe(tmp_path)
+    eef = c.parts["eef"]
+    eef._interface = PartInterface("eef", {**eef.interface.frames,
+        "camera_mount": Frame("camera_mount", "hand", Pose((0, .2, 0)))})
+    bracket = _part(tmp_path / "bracket", "bracket", "mount", {"parent": _frame("bracket"),
+                    "camera_mount": _frame("bracket", (0, .1, 0))},
+                    '<worldbody><body name="bracket"><geom size=".01"/></body></worldbody>')
+    camera = _part(tmp_path / "camera", "camera", "camera", {"mount": _frame("housing", (0, -.01, 0)),
+                   "optical": _frame("housing", (0, .02, 0))},
+                   '<worldbody><body name="housing"><geom size=".02"/></body></worldbody>')
+    recipe = replace(c, parts={**c.parts, "bracket": bracket, "camera": camera}, mounts=(*c.mounts,
+                     Mount("bracket", "eef", "camera_mount", prefix="b_"),
+                     Mount("camera", "bracket", "camera_mount", prefix="c_")))
+    irs = {name: p.ir for name, p in recipe.parts.items()}
+    ir, _ = graft(recipe, irs)
+    view = next(f for f in ir.frames if f.name == "c_optical")
+    p = compose_pose(link_pose_map(ir)[view.link], view.origin)
+    np.testing.assert_allclose(p.position, [0, .33, 1.1], atol=1e-12)
+    camera._interface = PartInterface("camera", {"optical": camera.interface.frames["optical"]})
+    with pytest.raises(AssetError, match="no mechanical 'mount' frame"):
+        graft(recipe, irs)

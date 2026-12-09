@@ -87,3 +87,50 @@ Reference assets for simulator or controller tests can declare
 physical kind and normal package gates, but appear under **Test assets** in
 both the Asset Library and the render catalogue, not in the normal robot or
 object sections.
+
+### Camera parts and wrist mounts
+
+A rigid camera part has `kind = "camera"`, ID `robots/parts/cameras/<name>`,
+and `[interface] role = "camera"`. Its normal `[frame]` convention describes
+its *housing*. Each sensor names an optical `[interface.frames]` entry with a
+link and an optional link-local `[x, y, z, qw, qx, qy, qz]` pose. Optical +X
+is image right, +Y image down, and +Z forward into the scene. Sensor metadata
+is stored in the hashed `package.json`; it does not create a simulator camera.
+For example (numbers illustrative):
+
+```toml
+[interface]
+role = "camera"
+frames.left_optical = { link = "housing", pose = [0, -0.03, 0, 0.5, -0.5, 0.5, -0.5] }
+frames.mount = { link = "housing" }
+
+[metadata.camera]
+optical_axes = "right_down_forward"
+mount = { frame = "mount", description = "Bottom 1/4-20 tapped tripod hole" }
+
+[metadata.camera.sensors.left]
+frame = "left_optical"
+default_mode = "hd720"
+modes = [{ name = "hd720", resolution = [1280, 720], fps = 30, fx_fy_cx_cy = [600, 600, 639.5, 359.5], distortion = { model = "none", coefficients = [] }, source = "Vendor datasheet; nominal rectified pinhole approximation" }]
+```
+
+Resolution is per sensor in pixels. Intrinsics use zero-based pixel centres;
+`none` means an idealized undistorted image, not a claim about the raw lenses.
+Other supported distortion models are `brown_conrady` (`k1,k2,p1,p2,k3`),
+`inverse_brown_conrady` (same coefficient order), `rational_polynomial`
+(`k1,k2,p1,p2,k3,k4,k5,k6`), and `equidistant` (`k1,k2,k3,k4`). Cite the
+source and distinguish nominal estimates from factory calibration. Optional
+`[metadata.camera.stereo]` names the `left` and `right` sensors and records
+`baseline_m` and `source`; the two optical frame poses define the extrinsics.
+Two streams, such as colour and depth, may share one optical frame.
+
+A camera may be standalone without a mechanical frame. To graft it, declare
+`mount` and attach it as a leaf to a bracket's `camera_mount` (or `child`) frame
+or to an arm's `camera_mount` frame. A wrist bracket may attach to an EEF at
+its named `camera_mount`; numbered or named `camera_mount_*` variants are
+also allowed. `[metadata.camera_mount]` documents the `frame`, expected exact
+camera `package`, and `sensor`; this is descriptive, while an assembly's
+`[composition]` sets and locks the actual part and pose. An assembly can use a
+prefixed frame name in this metadata. G13 checks the calibration shape, optical
+frame references, and declared baseline against the authored geometry; it
+does not certify a camera's calibration or mechanical fit.

@@ -307,3 +307,25 @@ def test_assembled_mount_landmarks_require_a_common_face(location, quat, mate, s
     finding = frame.inspect(Asset(AssetIR("pair", "base", links, joints, frames, keyframes={"home": {}})), "assembled", declaration)
     assert finding["checks"]["mount_face"]["status"] == status
     assert finding["outcome"] == status
+
+
+def test_camera_g13_checks_modes_and_stereo_baseline():
+    a = object_asset(Box((.03, .02, .015)), Pose())
+    a._interface = PartInterface("camera", {"left": Frame("left", "base"),
+                                            "right": Frame("right", "base", Pose((.018, 0, 0)))})
+    mode = {"name": "hd", "resolution": [1280, 720], "fps": 30, "fx_fy_cx_cy": [600, 600, 639.5, 359.5],
+            "distortion": {"model": "none", "coefficients": []}, "source": "Synthetic test"}
+    stereo = {"left": "left", "right": "right", "baseline_m": .018, "source": "Synthetic test"}
+    data = {"camera": {"optical_axes": "right_down_forward", "stereo": stereo,
+                       "sensors": {name: {"frame": name, "default_mode": "hd", "modes": [mode]}
+                                   for name in ("left", "right")}}}
+
+    def inspect():
+        return frame.inspect(a, "camera", {"up": "+z", "front": "+x", "origin": "base"}, metadata=data)
+
+    assert inspect()["outcome"] == "passed"
+    stereo["baseline_m"] = .12
+    assert "m apart" in inspect()["checks"]["camera"]["detail"]
+    stereo["baseline_m"] = .018
+    mode["distortion"]["coefficients"] = [1.]
+    assert inspect()["outcome"] == "failed"

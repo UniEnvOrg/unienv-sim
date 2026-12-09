@@ -11,12 +11,14 @@ from unienv_sim.assets.exporters._mesh import geometry, MeshMemo
 from unienv_sim.assets.ir import Capsule, Cylinder, Ellipsoid, Mesh, Plane, Sphere
 from unienv_sim.state.kinematics import link_pose_map
 
+from . import camera
+
 NO_FRAME = {"hdri", "texture", "layout"}
 ROBOTS = {"arm", "assembled"}
 OBJECTS = {"object", "fixture"}
 # Broad sanity ranges (metres), not scale-calibration targets.
 SIZE = {"eef": (.025, 1.), "arm": (.15, 5.), "assembled": (.15, 12.), "mount": (.005, 8.),
-        "base": (.02, 8.), "object": (.005, 4.), "fixture": (.025, 8.), "scene": (.1, 100.)}
+        "camera": (.005, 1.), "base": (.02, 8.), "object": (.005, 4.), "fixture": (.025, 8.), "scene": (.1, 100.)}
 HEIGHT = .001
 ANGLE = cos(radians(15))
 MIRROR = np.array([1., -1., 1.])
@@ -27,6 +29,10 @@ DEXTEROUS = {"allegro", "dex3", "leap_v1", "wuji2_left", "wuji2_right"}
 
 def required(version):
     return version.major >= 1 and version.minor == version.patch == 0
+
+
+def blocking(kind, version):
+    return kind == "camera" or required(version)
 
 
 def row(status, detail, **measurements):
@@ -508,12 +514,14 @@ def _suggest(up, front=None):
     return _vector(quaternion(np.stack((x, y, z))))
 
 
-def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hint=None, infer_hand_links=False, package_id=None):
+def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hint=None, infer_hand_links=False,
+            package_id=None, metadata=None):
     """Measure an already loaded asset. Missing data is explicit, never an implicit pass."""
     if kind in NO_FRAME:
         return {"outcome": "not_applicable", "declared": declaration, "inferred": {}, "checks": {},
                 "suggested_root_rotation_wxyz": None}
     declaration = declaration or {}
+    metadata = metadata or {}
     dexterous = kind == "eef" and ("palm" in declaration or asset.ir.name in DEXTEROUS or
                                    (package_id or "").rsplit("/", 1)[-1] in DEXTEROUS)
     expected, declared = _declared(kind, declaration)
@@ -524,6 +532,17 @@ def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hi
         ir = asset.ir
         poses = _home(ir)
         frames = _frames(ir, asset, poses)
+        for key, action in (
+                ("camera", lambda: camera.calibration(asset, frames, metadata.get("camera"))),
+                ("camera_mount", lambda: camera.accessory(frames, metadata["camera_mount"]))):
+            if (key == "camera" and kind != "camera") or (key == "camera_mount" and key not in metadata):
+                continue
+            try:
+                measured = action()
+            except ValueError as exc:
+                checks[key] = row("failed", str(exc))
+            else:
+                checks[key] = row("passed", "Declared camera frames and metadata are consistent", **measured)
         if declaration.keys() & {"mount_face", "mount_to"}:
             checks["mount_face"] = _mount_face(kind, frames, declaration)
         collision, all_points = _new_clouds(ir, poses)
