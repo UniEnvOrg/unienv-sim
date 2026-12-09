@@ -227,6 +227,15 @@ When adding tests, use `record_property("backend.<backend>.<key>", value)` for
 backend-specific observations. The report groups those under `backend_extensions`
 without requiring a change to the conformance plugin.
 
+## Release G7 scope
+
+Stock publish verification defaults to full MuJoCo parity and an OvPhysX
+rest check (native mass, inertia and pose, plus five steps). A nonblank OVRTX
+still from the stock card renderer, bound to the exact package and part
+digests, is required. Run `--backends all` for the full diagnostic matrix.
+Default release rows on Genesis, Kit, Newton, MJX and MJWarp say
+`not_verified` and do not count as passes; they can be verified later.
+
 ## Reusing release G7 measurements
 
 Stock asset release verification accepts repeatable `--reuse-from DIR`

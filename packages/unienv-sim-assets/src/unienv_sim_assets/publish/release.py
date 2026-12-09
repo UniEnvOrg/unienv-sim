@@ -13,7 +13,7 @@ from ..ref import Version, parse_ref
 from ..resolver import _exact, _repo
 from ..spec import package_json, read_spec
 from .checks import privacy, version_transition
-from . import _g7_reuse, checks, frame, parity
+from . import _g7_reuse, checks, frame, ovrtx, parity
 from .common import (FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR,
                      VERIFY_REPORT_SCHEMA, public_only, staged, write)
 from .pack import record
@@ -101,7 +101,7 @@ def _verified(envelope, tier, parent):
     if sidecar["tier"] != tier or report["repo"] != tier or (tier == "nc" and public_only()):
         raise LicensePolicyError(f"Cannot publish staged tier {sidecar['tier']} to {tier}")
     if report.get("gates", {}).get("G7", {}).get("status") == "deferred":
-        raise ValueError("G7 is deferred; publish requires verify --backends all")
+        raise ValueError("G7 is deferred; publish requires MuJoCo, OvPhysX and an OVRTX still")
     ver = Version.parse(sidecar["version"])
     frame_status = "skipped" if sidecar["kind"] in frame.NO_FRAME else "passed" if frame.required(ver) else "reported"
     if report.get("gates", {}).get("G13", {}).get("status") != frame_status:
@@ -116,8 +116,16 @@ def _verified(envelope, tier, parent):
         inputs = report["inputs"]
         if evidence.get("outcome") != "passed" or not inputs.get(FRAME_SHEET) or sheet != {"path": FRAME_SHEET, **inputs[FRAME_SHEET]}:
             raise ValueError("G13 requires a frame sheet bound to the verified release inputs")
-    if sidecar["kind"] not in NO_PHYSICS and (set(report["backends"]) != set(parity.BACKENDS) or set(sidecar["parity"]) != set(parity.BACKENDS)):
-        raise ValueError("Publish requires verify --backends all")
+    if sidecar["kind"] not in NO_PHYSICS:
+        selected = set(report["backends"])
+        rows = sidecar["parity"]
+        if (not set(parity.REQUIRED_BACKENDS) <= selected <= set(parity.BACKENDS) or set(rows) != set(parity.BACKENDS)
+                or any(rows[b] != parity.not_verified() for b in rows.keys() - selected)
+                or any(rows[b]['status'] == 'not_verified' for b in selected)
+                or any(not rows[b]['admissible'] or rows[b]['status'] == 'gave_up' for b in parity.REQUIRED_BACKENDS)
+                or not any(rows[b]['status'] in parity.PASS and rows[b]['admissible'] for b in parity.REQUIRED_BACKENDS)):
+            raise ValueError("Publish requires measured MuJoCo and OvPhysX evidence")
+        ovrtx.check_inputs(envelope, report['inputs'])
     inventory = store.Inventory.read(sidecar)
     layout = sidecar["kind"] == "layout"
     _check_inputs(envelope, report["inputs"], inventory, layout=layout)
@@ -151,7 +159,8 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     tag = _release(index, remote.reserved_releases() if snapshot.parent is not None else ())
     changes, verified, attestations = {}, {}, {}
     frame_sheets, g7_cells = [], {}
-    checkout = runtime = None
+    checkout = None
+    runtimes = {}
     if supervisor is not None and (type(supervisor) is not parity.SupervisedRunner or host_env):
         raise ValueError('Pass a stock SupervisedRunner instead of --host-env')
     if supervisor is not None:
@@ -161,14 +170,16 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         if unverified["version"] in index["packages"].get(unverified["id"], {}):
             raise ValueError(f"Version is immutable: {unverified['id']}@{unverified['version']}")
         sidecar, report, inventory = _verified(envelope, tier, snapshot.parent)
-        if any('reused_from' in row for row in sidecar['parity'].values()) and runtime is None:
+        smoke = set(report['backends']) != set(parity.BACKENDS)
+        if any('reused_from' in row for row in sidecar['parity'].values()) and smoke not in runtimes:
             checkout = _g7_reuse.checkout()
-            runtime = _g7_reuse.Runtime(host_env, supervisor)
-        _g7_reuse.validate_publish(envelope, report, sidecar, checkout, runtime)
+            runtimes[smoke] = _g7_reuse.Runtime(host_env, supervisor, ovphysx_smoke=smoke)
+        _g7_reuse.validate_publish(envelope, report, sidecar, checkout, runtimes.get(smoke))
         if sidecar['parity']:
-            g7_cells[sidecar['id']] = {b: {'mode': 'reused', **row['reused_from']}
-                                      if 'reused_from' in row else {'mode': 'disposition' if row['status'] == 'gave_up' else 'fresh'}
-                                      for b, row in sidecar['parity'].items()}
+            g7_cells[sidecar['id']] = {
+                b: {'mode': 'reused', **row['reused_from']} if 'reused_from' in row else
+                {'mode': {'gave_up': 'disposition', 'not_verified': 'not_verified'}.get(row['status'], 'fresh')}
+                for b, row in sidecar['parity'].items()}
         id, version = sidecar["id"], sidecar["version"]
         base = f"packages/{id}/{version}"
         ver = Version.parse(version)
@@ -199,6 +210,8 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     # another envelope in this release regardless of staging traversal order.
     for envelope, (sidecar, report, inventory) in verified.items():
         _check_dispositions(envelope, sidecar, report["inputs"], inventory, catalog)
+        if sidecar['kind'] not in NO_PHYSICS:
+            ovrtx.check(envelope, sidecar, report['inputs'], catalog)
     description = {"repo": REPOS[tier], "release": tag, "parent": snapshot.parent,
                    "paths": [*sorted(changes), "index.json"],
                    "packages": [{**s, **attestations.get((s["id"], s["version"]), {})} for s in sidecars]}
@@ -212,11 +225,14 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         raise ValueError("Publish not approved; nothing written")
     # Keep the pre-approval report as the authority: refreshing it from disk
     # would let an edit replace both an input and the hash that vouches for it.
-    if runtime is not None:
+    if runtimes:
         checkout = _g7_reuse.checkout()
-        runtime = _g7_reuse.Runtime(host_env, supervisor)
+        runtimes = {smoke: _g7_reuse.Runtime(host_env, supervisor, ovphysx_smoke=smoke) for smoke in runtimes}
     for envelope, (sidecar, report, inventory) in verified.items():
-        _g7_reuse.validate_publish(envelope, report, sidecar, checkout, runtime)
+        smoke = set(report['backends']) != set(parity.BACKENDS)
+        _g7_reuse.validate_publish(envelope, report, sidecar, checkout, runtimes.get(smoke))
+        if sidecar['kind'] not in NO_PHYSICS:
+            ovrtx.check_inputs(envelope, report['inputs'])
         _check_inputs(envelope, report["inputs"], inventory, layout=report["kind"] == "layout", when="during approval")
         if store.read_json(envelope / REPORT) != report:
             raise ValueError(f"Staged {REPORT} changed during approval")

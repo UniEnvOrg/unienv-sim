@@ -18,12 +18,19 @@ from ..store import read_json
 from .checks import scrub
 
 BACKENDS = tuple(_B7)
+REQUIRED_BACKENDS = ('mujoco', 'ovphysx')
 PASS = {"passed", "passed_with_approximation"}
 DOCUMENTED_GAPS = "passed_with_documented_gaps"
 INFRA = {"infrastructure", "worker_timeout", "resource_budget", "worker_interrupted", "environment"}
 
 
-def _command(tree, output, *, interpreter=sys.executable, backends=(), host_env=(), host_python=None, device=None, timeout=None):
+def not_verified():
+    return {"status": "not_verified", "admissible": True, "evidence": {}, "variant": None,
+            "rung": None, "cause": None, "tracking": None, "give_up": None}
+
+
+def _command(tree, output, *, interpreter=sys.executable, backends=(), host_env=(), host_python=None,
+             device=None, timeout=None, ovphysx_smoke=False):
     command = [interpreter, "-m", "unienv_sim", "assets", "parity", str(tree),
                "--out", str(output), "--workers", "1"]
     if backends:
@@ -33,6 +40,8 @@ def _command(tree, output, *, interpreter=sys.executable, backends=(), host_env=
         if host_python is not None:
             backend, = backends
             command.extend(("--host-python", f"{backend}={host_python}"))
+    if ovphysx_smoke and 'ovphysx' in backends:
+        command.append('--ovphysx-smoke')
     if device is not None:
         command.extend(("--device", device))
     if timeout is not None:
@@ -66,12 +75,13 @@ def private_python(env, *, use_current=False, prefix=None):
             yield isolated(temp)
 
 
-def run(tree, output, *, backends=(), host_env=(), capture=None, python_cache=None):
+def run(tree, output, *, backends=(), host_env=(), capture=None, python_cache=None,
+        ovphysx_smoke=False):
     start = monotonic()
     with private_python(os.environ, use_current=True, prefix=python_cache) as env:
         if capture:
             env[capture[0]] = capture[1]
-        result = subprocess.run(_command(tree, output, backends=backends, host_env=host_env), check=False, env=env)
+        result = subprocess.run(_command(tree, output, backends=backends, host_env=host_env, ovphysx_smoke=ovphysx_smoke), check=False, env=env)
     if backends:
         print(f'G7 private-cache process {", ".join(backends)}: {monotonic() - start:.3f}s including imports', flush=True)
     return _collect(output, result.returncode)
@@ -130,17 +140,19 @@ class SupervisedRunner:
         runner._context = (Path.cwd(), MappingProxyType(dict(os.environ)))
         return runner
 
-    def run(self, tree, output, *, backends=(), host_env=(), capture=None, python_cache=None):
+    def run(self, tree, output, *, backends=(), host_env=(), capture=None, python_cache=None,
+            ovphysx_smoke=False):
         if host_env:
             raise ValueError("Supervised parity cells already specify the runtime interpreters; do not pass --host-env")
         if self._context is None:
-            return self._snapshot().run(tree, output, backends=backends, capture=capture, python_cache=python_cache)
+            return self._snapshot().run(tree, output, backends=backends, capture=capture, python_cache=python_cache,
+                                        ovphysx_smoke=ovphysx_smoke)
         cwd, base_env = self._context
         tree, output = cwd / tree, cwd / output
         with private_python(base_env, use_current=True, prefix=python_cache) as env:
-            return self._run_cells(tree, output, backends, capture, cwd, env)
+            return self._run_cells(tree, output, backends, capture, cwd, env, ovphysx_smoke)
 
-    def _run_cells(self, tree, output, backends, capture, cwd, base_env):
+    def _run_cells(self, tree, output, backends, capture, cwd, base_env, ovphysx_smoke):
         from unienv_sim.assets._parity_runner import _pair_timeout
 
         from .common import write
@@ -163,7 +175,7 @@ class SupervisedRunner:
                     timeout = _pair_timeout(backend, timeout)
                     path = Path(tmp) / f"{backend}-{tag}.json"
                     command = _command(tree, path, interpreter=cell.interpreter, backends=(backend,),
-                                       host_python=cell.host_python, device=cell.device, timeout=timeout)
+                                       host_python=cell.host_python, device=cell.device, timeout=timeout, ovphysx_smoke=ovphysx_smoke)
                     if self.before is not None:
                         self.before(backend)
                     start = monotonic()
@@ -1038,7 +1050,10 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
                 reports[name] = report
             continue
         reports[name] = report
-    missing = set(BACKENDS) - reports.keys()
+    missing = set(selected) - reports.keys()
+    required = set(REQUIRED_BACKENDS) - set(selected)
+    if required:
+        errors.append(f"Missing required G7 backends: {', '.join(sorted(required))}")
     if missing:
         errors.append(f"Missing loaded parity rows for {', '.join(sorted(missing))}")
     triage = spec.parity.get("triage", {})
@@ -1229,11 +1244,27 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
                                    "cause": cause or (None if status in PASS else "unexplained"), "evidence": evidence,
                                    "tracking": report.get("tracking") or authored.get("tracking"), "give_up": give_up,
                                    "admissible": admissible})
-        if physics_class == "rigid" and not admissible:
+        if backend in REQUIRED_BACKENDS and raw == "gave_up":
+            errors.append(f"{backend}: a required G7 backend cannot have a gave_up disposition")
+        if (physics_class == "rigid" or backend in REQUIRED_BACKENDS) and not admissible:
             errors.append(f"{backend}: {status} ({rows[backend]['cause']}) is not admissible")
-    if not any(row["status"] in PASS and row["admissible"] for row in rows.values()):
+    if not any(rows.get(backend, {}).get('status') in PASS and rows[backend]['admissible']
+               for backend in REQUIRED_BACKENDS):
         errors.append("No backend passed loaded parity")
     if not missing:
-        for key in spec.variants.keys() - exercised:
+        # Check all authored provenance statically; only selected simulator
+        # routes can be required to show native evidence in this run.
+        from unienv_sim.assets.source_selection import consumer_keys
+        from unienv_sim.plugins import get_backend
+
+        if set(selected) == set(BACKENDS):
+            expected_variants = spec.variants.keys()
+        elif spec.variants:
+            keys = {key for backend in selected for key in consumer_keys(backend, 'physics', get_backend(backend).families)}
+            expected_variants = spec.variants.keys() & keys
+        else:
+            expected_variants = set()
+        for key in expected_variants - exercised:
             errors.append(f"Variant {key!r} did not pass loaded parity")
+    rows.update({backend: not_verified() for backend in BACKENDS if backend not in selected})
     return rows, errors

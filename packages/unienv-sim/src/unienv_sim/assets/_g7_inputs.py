@@ -67,23 +67,23 @@ def isolated_bytecode():
         return False
 
 
-def parameters(args):
+def parameters(args, backend=None):
     from dataclasses import asdict
 
     from .loaded_parity import ParityTolerances
 
     return {'samples': args.samples, 'seed': args.seed, 'visual': args.visuals,
-            'tolerances': asdict(ParityTolerances())}
+            'tolerances': asdict(ParityTolerances()), 'ovphysx_smoke': backend == 'ovphysx' and args.ovphysx_smoke}
 
 
-def cli_parameters(argv):
+def cli_parameters(argv, backend=None):
     import argparse
 
     from .commands import install_parser
 
     parser = argparse.ArgumentParser()
     install_parser(parser.add_subparsers(dest='command', required=True))
-    return parameters(parser.parse_args(argv))
+    return parameters(parser.parse_args(argv), backend)
 
 
 def snapshot(role):
@@ -158,14 +158,14 @@ def _find(name):
     return str(Path(spec.origin).resolve(strict=True))
 
 
-def probe(root, argv, external):
+def probe(root, argv, external, backend):
     if not isolated_bytecode():
         raise ValueError('Python bytecode cache is not isolated')
     environment, _ = _registrations(enumerate_files=False)
     root = Path(root)
     return {'environment': environment, 'import_path': _origins(root),
             'external': {name: _find(name) for name in external},
-            'parameters': cli_parameters(argv) if argv else None}
+            'parameters': cli_parameters(argv, backend) if argv else None}
 
 
 def _raise(error):

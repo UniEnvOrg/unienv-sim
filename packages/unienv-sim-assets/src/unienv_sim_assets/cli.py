@@ -23,7 +23,8 @@ def _parser():
     v = commands.add_parser("verify", help="Run publication gates and write verify-report.json")
     v.add_argument("staging", type=Path)
     v.add_argument("--library", type=Path, default=Path("library"), help="also consult this library's denylist.toml")
-    v.add_argument("--backends", default="all", help="all, a comma-separated B7 subset, or none to defer loaded parity")
+    v.add_argument("--backends", default="release", help="release (MuJoCo + OvPhysX), all for full diagnostics, or none")
+    v.add_argument("--ovrtx-store", type=Path, help="A8 render store containing digest-matched OVRTX stills")
     v.add_argument("--frame-sheets", action="store_true", help="also generate CPU orthographic frame sheets for advisory versions")
     v.add_argument("--disposition-row", type=Path, action="append", default=[], metavar="FILE",
                    help="use a digest-bound administrative gave_up JSON row instead of running that backend")
@@ -96,7 +97,7 @@ def main(argv=None, *, supervisor=None):
             for path in stage.stage(args.ids, library=args.library, intake=args.intake, out=args.out, catalog=catalog):
                 print(path)
         elif args.command == "verify":
-            backends = {"all": parity.BACKENDS, "none": ()}.get(args.backends, args.backends.split(","))
+            backends = {"release": parity.REQUIRED_BACKENDS, "all": parity.BACKENDS, "none": ()}.get(args.backends, args.backends.split(","))
             rows = []
             for path in args.disposition_row:
                 document = store.read_json(path)
@@ -105,7 +106,7 @@ def main(argv=None, *, supervisor=None):
                 rows.append(document["row"])
             reports = verify.verify(args.staging.resolve(), catalog=catalog, backends=backends,
                                     host_env=args.host_env, library=args.library, frame_sheets=args.frame_sheets,
-                                    supervisor=supervisor, disposition_rows=rows, reuse_from=args.reuse_from)
+                                    supervisor=supervisor, disposition_rows=rows, reuse_from=args.reuse_from, ovrtx_store=args.ovrtx_store)
             for report in reports:
                 for gate, result in report["gates"].items():
                     if result["status"] == "failed":

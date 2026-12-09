@@ -17,7 +17,7 @@ from ..licenses import LicensePolicyError
 from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _repo
 from ..spec import _variants, package_digest, package_json, read_lock, read_spec
-from . import _g7_reuse, checks, frame, frame_sheet, parity
+from . import _g7_reuse, checks, frame, frame_sheet, ovrtx, parity
 from .common import FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
 from .pack import TOOLCHAIN, pack_tree, record
 from .stage import manifest_document, sidecar_manifest
@@ -168,8 +168,8 @@ def _dispositions(envelopes, rows, backends):
     return by_envelope
 
 
-def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=None, frame_sheets=False, supervisor=None,
-           disposition_rows=(), reuse_from=()):
+def verify(staging, *, catalog, backends=parity.REQUIRED_BACKENDS, host_env=(), library=None, frame_sheets=False,
+           supervisor=None, disposition_rows=(), reuse_from=(), ovrtx_store=None):
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
         raise ValueError("Expected all, none, or a comma-separated list of distinct B7 backends")
@@ -185,12 +185,14 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
     run = parity.run if supervisor is None else supervisor.run
     stock = supervisor is not None or run is parity._stock_run
     checkout = _g7_reuse.checkout() if stock and backends else None
-    runtime = _g7_reuse.Runtime(host_env, supervisor) if checkout is not None else None
+    smoke = 'ovphysx' in backends and set(backends) != set(parity.BACKENDS)
+    runtime = _g7_reuse.Runtime(host_env, supervisor, ovphysx_smoke=smoke) if checkout is not None else None
     from unienv_sim.assets._g7_inputs import CHECKOUT
 
     # Only stock dispatch may seed observations. Scope the checkout pointer to
     # the exact subprocesses owned by this verification.
     launch = {"capture": (CHECKOUT, str(checkout.root))} if checkout is not None else {}
+
     snapshot = catalog.snapshot(catalog.tier)
 
     with (parity.private_python(os.environ, use_current=True) if stock else nullcontext()) as isolated:
@@ -217,7 +219,7 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
                     catalog.add(work, sidecar)
                 copies.append((envelope, sidecar, work, inventory, error))
             reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-                            frame_sheets, run, reuse_from, checkout, runtime, launch, dispositions.get(envelope, {}))
+                            frame_sheets, run, reuse_from, checkout, runtime, launch, dispositions.get(envelope, {}), ovrtx_store)
                        for envelope, sidecar, copy, inventory, error in copies]
             catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
         if staging not in {p for p, _ in envelopes}:
@@ -227,17 +229,20 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
 
 
 def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-         frame_sheets, run, reuse_from, checkout, runtime, launch, dispositions):
+         frame_sheets, run, reuse_from, checkout, runtime, launch, dispositions, ovrtx_store):
     gates = {key: {"status": "blocked"} for key in GATES}
     rows = {}
     cells = {}
-    sheet_record = loaded_record = None
+    sheet_record = loaded_record = render_records = None
+    pending_ovrtx = False
     sidecar.pop("frame_check", None)
     reports = envelope / "reports"
     if reports.is_symlink():
         raise ValueError("G7 evidence directory cannot be a symlink")
     reports.mkdir(exist_ok=True)
     (envelope / FRAME_SHEET).unlink(missing_ok=True)
+    for name in ovrtx.INPUTS:
+        (envelope / name).unlink(missing_ok=True)
     tree = copy / "tree"
 
     def gate(key, action):
@@ -426,14 +431,18 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 if not backends:
                                     return [], {}
                                 environments = tuple(rule for rule in host_env if rule.split('=', 1)[0] in backends)
-                                options = without_capture if dispositions else launch
+                                options = dict(without_capture if dispositions else launch)
+                                if 'ovphysx' in backends and use_ovphysx_smoke:
+                                    options['ovphysx_smoke'] = True
                                 payload = run(scratch, loaded, backends=backends, host_env=environments, **options)
                                 observed = {raw['backend']: raw.pop('_g7_inputs', None) for raw in payload['reports']}
                                 return payload['reports'], observed
 
+                            use_ovphysx_smoke = set(backends) != set(parity.BACKENDS)
+                            rank = {backend: i for i, backend in enumerate(backends)}
+
                             def matrix():
                                 raw = [*measured, *dispositions.values(), *(body['row'] for _, body, _ in cached.values())]
-                                rank = {backend: i for i, backend in enumerate(backends)}
                                 return {'schema': 1, 'reports': sorted(raw, key=lambda r: rank.get(r['backend'], len(rank))),
                                         'failed': sum(r['status'] == 'failed' for r in raw),
                                         'incomplete': sum(r['status'] == 'incomplete' for r in raw),
@@ -471,7 +480,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 if loaded_record is None:
                                     raise ValueError("Cannot bind the raw gave_up report to the staged envelope")
                                 return  # An administrative row is not reusable native evidence.
-                            cells = {b: {'mode': 'fresh'} for b in rows}
+                            cells = {b: {'mode': 'fresh'} for b in backends}
                             for raw in measured:
                                 b = raw['backend']
                                 if inputs := _g7_reuse.seal(envelope, package, b, raw, rows[b], checkout, runtime, observed.get(b)):
@@ -482,7 +491,13 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 cells[b] = {'mode': 'reused', **claim}
 
                         gate("G7", loaded_gate)
-    if gates["G7"]["status"] in {"blocked", "skipped", "deferred"}:
+                        if gates["G7"]["status"] == "passed":
+                            if ovrtx_store is None:
+                                gates["G7"] = {"status": "deferred", "detail": "Physics complete; rerun with --ovrtx-store to bind the OVRTX still"}
+                                pending_ovrtx = True
+                            else:
+                                render_records = gate("G7", lambda: ovrtx.bind(ovrtx_store, envelope, sidecar, catalog, work))
+    if gates["G7"]["status"] in {"blocked", "skipped"} or not backends:
         _g7_reuse.clear_outputs(envelope)
     sidecar["parity"] = rows
     if "frame_check" not in sidecar and "evidence" in gates["G13"]:
@@ -503,7 +518,10 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                            if (envelope / name).is_file()},
                   inputs={**{name: record(copy / name) for name in (SIDECAR, LOCK, "package.toml") if (copy / name).is_file()},
                           **({FRAME_SHEET: sheet_record} if sheet_record is not None else {}),
-                          **({LOADED_REPORT: loaded_record} if loaded_record is not None else {})})
+                          **({LOADED_REPORT: loaded_record} if loaded_record is not None else {}),
+                          **(render_records or {})})
+    if pending_ovrtx:
+        report["g7_pending_ovrtx"] = True
     if cells:
         report['g7_cells'] = cells
         if checkout is not None:

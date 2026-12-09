@@ -25,7 +25,7 @@ local = "unienv_sim_assets.resolver:resolve_source"
 
 [project.optional-dependencies]
 publish = [
-    "unienv-sim[usd,mesh-decomposition]==0.0.1", "trimesh", "scipy", "manifold3d", "rtree",
+    "unienv-sim[usd,mesh-decomposition]==0.0.1", "trimesh", "scipy", "manifold3d", "rtree", "Pillow>=9",
     # Simulator-free source selection specs (no [sim], [kit] or [newton] extras).
     "unienv-sim-mujoco==0.0.1", "unienv-sim-mjwarp==0.0.1", "unienv-sim-mjx==0.0.1",
     "unienv-sim-genesis==0.0.1", "unienv-sim-isaaclab==0.0.1",
