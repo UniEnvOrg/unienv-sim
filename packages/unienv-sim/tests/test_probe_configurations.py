@@ -595,3 +595,32 @@ def test_mjcf_attachment_scan_uses_native_nested_include_precedence(tmp_path):
         Asset.load(root)
     detail = ' '.join(str(d) for d in exc.value.diagnostics)
     assert 'MJCF_ATTACHMENT_UNVERIFIED' in detail and str(tmp_path / 'part.xml') in detail
+
+
+def test_mjcf_symlinked_includes_keep_each_lexical_directory(tmp_path):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets._resources import resource_files
+    from unienv_sim.assets.convert import AssetError
+
+    x, y, shared = (tmp_path / p for p in ('x', 'y', 'shared'))
+    for directory in (x, y, shared):
+        directory.mkdir()
+    (shared / 'nest.xml').write_text('<mujocoinclude><include file="part.xml"/></mujocoinclude>')
+    for directory in (x, y):
+        (directory / 'nest.xml').symlink_to(shared / 'nest.xml')
+    root = tmp_path / 'root.xml'
+    root.write_text('<mujoco><include file="x/nest.xml"/><include file="y/nest.xml"/></mujoco>')
+    (x / 'part.xml').write_text('<mujocoinclude><asset><model name="child" file="child.xml"/></asset>'
+                               '<worldbody><attach model="child" body="part" prefix="child_"/>'
+                               '</worldbody></mujocoinclude>')
+    (y / 'part.xml').write_text('<mujocoinclude><worldbody><body name="ordinary"><geom size=".05"/>'
+                               '</body></worldbody></mujocoinclude>')
+    (x / 'child.xml').write_text('<mujoco><worldbody><body name="part"><geom size=".05"/>'
+                                      '</body></worldbody></mujoco>')
+    compiled = mj.MjModel.from_xml_path(str(root))
+    assert {compiled.body(i).name for i in range(1, 3)} == {'child_part', 'ordinary'} and not compiled.nsensor
+    assert {x / 'part.xml', y / 'part.xml', x / 'child.xml'} <= resource_files(root).keys()
+    with pytest.raises(AssetError) as exc:
+        Asset.load(root)
+    detail = ' '.join(str(d) for d in exc.value.diagnostics)
+    assert 'MJCF_ATTACHMENT_UNVERIFIED' in detail and str(x / 'part.xml') in detail

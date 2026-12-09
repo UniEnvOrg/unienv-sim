@@ -130,6 +130,21 @@ def mjcf_include_paths(base, directory, name):
     return first, first if first.is_file() else Path(os.path.abspath(directory / name))
 
 
+def mjcf_include_visit(path, seen, active):
+    """Keep the lexical directory: two symlink aliases may expand differently.
+
+    Return the new active ancestry and whether this edge is a real cycle.
+    A previously expanded lexical path on a different branch is not a cycle.
+    """
+    key = Path(os.path.abspath(path))
+    if key in active:
+        return None, True
+    if key in seen:
+        return None, False
+    seen.add(key)
+    return active | {key}, False
+
+
 def _mjcf_files(path, *, missing=False):
     from xml.etree import ElementTree as ET
 
@@ -155,30 +170,28 @@ def _mjcf_files(path, *, missing=False):
     pending, models, files = [(path, root)], set(), set()
     while pending:
         model, document = pending.pop()
-        if model.resolve() in models:
+        model_chain, _ = mjcf_include_visit(model, models, frozenset())
+        if model_chain is None:
             continue
-        models.add(model.resolve())
         base = model.parent
         included, compiler, assets = set(), {}, []
 
-        def walk(node, directory):
+        def walk(node, directory, active):
             kind = node.tag.lower()
             if kind == "include" and local(name := node.get("file")):
                 first, chosen = mjcf_include_paths(base, directory, name)
                 if missing:
                     files.add(first)  # Detect creation of a higher-precedence include in the digest cache.
                 files.add(chosen)
-                real = chosen.resolve()
-                if real not in included:
-                    included.add(real)
-                    if (included_xml := xml(chosen)) is not None:
-                        for child in included_xml:
-                            walk(child, chosen.parent)
+                ancestry, _ = mjcf_include_visit(chosen, included, active)
+                if ancestry is not None and (included_xml := xml(chosen)) is not None:
+                    for child in included_xml:
+                        walk(child, chosen.parent, ancestry)
                 return
             if kind == "compiler":
                 compiler.update(node.attrib)
             elif kind == "model" and local(name := node.get("file")):
-                child = absolute(base / filename(name))
+                child = absolute(directory / filename(name))
                 files.add(child)
                 if (child_xml := xml(child)) is not None:
                     pending.append((child, child_xml))
@@ -186,9 +199,9 @@ def _mjcf_files(path, *, missing=False):
                 attrs = _MJCF_TEXTURE_FILES if kind == "texture" else ("file",)
                 assets.extend((kind, filename(name)) for attr in attrs if local(name := node.get(attr)))
             for child in node:
-                walk(child, directory)
+                walk(child, directory, active)
 
-        walk(document, base)
+        walk(document, base, model_chain)
         for kind, name in assets:
             directory = compiler.get(_MJCF_FILE_DIR[kind]) or compiler.get("assetdir", "")
             authored = absolute(base / directory / name)

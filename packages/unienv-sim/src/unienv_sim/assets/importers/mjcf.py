@@ -81,7 +81,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "25"  # use native root-first include precedence for coverage and diagnostics
+    version = "26"  # preserve lexical include directories, including symlink aliases
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -223,7 +223,7 @@ class _Reader:
             candidates = self.locations.get(name, ())
             located = [item for item in candidates if line_no is None or item.line == line_no]
             reason = native_exception("MuJoCo", exc)
-            xml_error = self.xml_errors.get(self.f.path.resolve())
+            xml_error = self.xml_errors.get(self.f.path)
             if len(located) == 1:
                 loc = located[0]
             elif xml_error is not None:
@@ -359,17 +359,19 @@ class _Reader:
         return False
 
     def index_xml(self):
-        from .._resources import mjcf_include_paths
+        from .._resources import mjcf_include_paths, mjcf_include_visit
 
-        todo = [(self.f.path, None)]
+        todo = [(self.f.path, None, frozenset())]
         seen = set()
         while todo:
-            candidate, include_loc = todo.pop()
-            self._snapshot(candidate)
-            path = candidate.resolve()
-            if path in seen:
+            path, include_loc, active = todo.pop()
+            self._snapshot(path)
+            ancestry, cycle = mjcf_include_visit(path, seen, active)
+            if ancestry is None:
+                if cycle:
+                    self.unindexed_includes.append(include_loc)
+                    self.cache_supported = False
                 continue
-            seen.add(path)
             try:
                 root, index = read_xml(path)
             except ExpatError as exc:
@@ -416,14 +418,14 @@ class _Reader:
                 if item.get("name") and item.get("name") != item.tag:
                     self.locations[item.get("name")].append(loc)
                 if item.tag == "include" and item.get("file"):
-                    paths = mjcf_include_paths(self.f.path.parent, candidate.parent, item.get("file"))
+                    paths = mjcf_include_paths(self.f.path.parent, path.parent, item.get("file"))
                     if paths is None:
                         self.unindexed_includes.append(loc)
                         self.cache_supported = False
                     else:
                         first, chosen = paths
                         self._snapshot(first)
-                        todo.append((chosen, loc))
+                        todo.append((chosen, loc, ancestry))
                 if item.tag == "attach":
                     self.attachments.append(loc)
                 if item.tag in {"plugin", "extension", "attach", "model"}:
