@@ -461,6 +461,34 @@ is the current fraction, and success requires reaching `target - tol` for
 scalar fractions in `[0, 1]`; only the build draw and declared support are
 checked. Keep `initial` below the success band if opening motion is required.
 
+### Shelf, drill board, and sweep tasks
+
+Create these tasks before freezing the scene, passing a `TableHandle` from
+`table(...)`. The nominal layout uses the legacy robot-base XY coordinates
+in world space; the handle supplies the tabletop height. Use the regular
+`make_env(world, [..., task])` lifecycle and choose one task per environment.
+
+- `HammerOnShelfTask(world, support)` adds the hammer and shelf. Success
+  requires the hammer to rest upright on the deck.
+- `DrillBoardTask(world, support)` generates the board with nine visual
+  holes and a solid collider. Its recorded `active_hole_index` selects a
+  target; success is tip proximity within 18 mm, not insertion.
+- `SweepTrashTask(world, support, brush=..., dustpan=..., paper=[...])` adds
+  caller-supplied props. It succeeds when every paper piece is inside the
+  upright pan and at rest. Seeded layout jitter is enabled by default.
+
+Use the local staged YCB packages for the first two tasks (default URIs are
+`local://objects/ycb/hammer@0.1.0` and `local://objects/ycb/power_drill@0.1.0`).
+Mesh bounds require `unienv-sim[mesh]`. Supply Tianji-derived sweep props
+only via the gated NC collection; the sweep task ships none. All three
+support legacy dense shaping with `reward_type="dense"`; for hammer and
+drill pass `robot=` as an attached embodiment (right TCP by default when
+present), or select `side=`. The default sparse reward is 1 on success.
+
+Run `tests/test_tianji_tabletop_tasks.py` with the staged YCB root in
+`UNIENV_SIM_ASSETS_LOCAL`. The B7 tests script canonical states rather than
+run a policy, and use original primitive stand-ins for the NC sweep props.
+
 ### FR3 × ALOHA right ViperX gripper
 
 Stage a new local library from the audited FR3 stage above, a Menagerie Git
