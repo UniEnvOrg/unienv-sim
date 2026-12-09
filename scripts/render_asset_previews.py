@@ -63,6 +63,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -1030,6 +1031,9 @@ def _published(roots):
             version = max(live, key=lambda v: Version.parse(v).precedence)
             folder = base / "packages" / pid / version
             sidecar = json.loads((folder / "sidecar.json").read_text(encoding="utf-8"))
+            if not _canonical(pid, version) or sidecar.get("id") != pid or sidecar.get("version") != version:
+                raise SystemExit(f"export-docs: {base} lists {pid!r}@{version!r} with sidecar id "
+                                 f"{sidecar.get('id')!r}@{sidecar.get('version')!r}; ids must be canonical and match")
             if sidecar["digest"] != versions[version]["digest"]:
                 _say(f"{pid}@{version}: sidecar digest differs from the index; skipped")
                 continue
@@ -1047,6 +1051,14 @@ def _archived_metadata(folder, sidecar):
             if "package.json" in bundle.namelist():
                 return json.loads(bundle.read("package.json"))
     return {}
+
+
+def _canonical(pid, version) -> bool:
+    """A package id and version usable as a path as they are: '/'-separated non-empty id segments, none '.' or
+    '..', no backslash, and a version that is one such segment."""
+    segments = [*str(pid).split("/"), str(version)]
+    return (isinstance(pid, str) and isinstance(version, str) and "/" not in version
+            and all(seg not in ("", ".", "..") and "\\" not in seg for seg in segments))
 
 
 def _key(ref):
@@ -1094,8 +1106,10 @@ def _hub_published(api) -> dict:
                 for version, row in versions.items()]
         if not isinstance(index, dict) or index.get("schema") != 1 or not isinstance(packages, dict) or not all(
                 isinstance(versions, dict) for versions in packages.values()) or not all(
-                isinstance(row, dict) and re.fullmatch(r"sha256:[0-9a-f]{64}", str(row.get("digest"))) for _, row in rows):
-            raise SystemExit(f"export-docs: the {repo} index is not a schema 1 index of packages with digests; stopping")
+                isinstance(row, dict) and re.fullmatch(r"sha256:[0-9a-f]{64}", str(row.get("digest"))) for _, row in rows
+                ) or not all(_canonical(*key) for key, _ in rows):
+            raise SystemExit(f"export-docs: the {repo} index is not a schema 1 index of packages with digests and "
+                             "canonical ids; stopping")
         found.update({key: row["digest"].removeprefix("sha256:") for key, row in rows})
     return found
 
@@ -1114,6 +1128,12 @@ def _frame_note(record: Path) -> str:
         return str(json.loads(record.read_text(encoding="utf-8")).get("note") or "")
     except (OSError, ValueError):
         return ""
+
+
+def _parity_rows(parity) -> dict:
+    """The backend rows of a parity mapping: rows with at least one shown field (not, e.g., an empty triage)."""
+    return {backend: row for backend, row in (parity if isinstance(parity, dict) else {}).items()
+            if isinstance(row, dict) and any(row.get(f) not in (None, "") for f in PARITY_FIELDS)}
 
 
 def _staged(stages, meta, own) -> dict:
@@ -1180,8 +1200,8 @@ def _card(package, sidecar, packages, store, files, stages=None):
             source = {"url": url, "rev": rev[:8] if re.fullmatch(r"[0-9a-fA-F]{7,64}", rev) else ""}
     parity = {backend: {f: str(row[f]) for f in PARITY_FIELDS
                         if row.get(f) not in (None, "") and _public(str(row[f]), f"parity {f}", pid)}
-              for backend, row in (meta.get("parity") or _staged(stages, meta, own).get("parity") or {}).items()
-              if isinstance(row, dict)}
+              for backend, row in (_parity_rows(meta.get("parity"))
+                                   or _parity_rows(_staged(stages, meta, own).get("parity"))).items()}
     return {
         "id": pid, "version": meta["version"], "kind": meta.get("kind", ""), "title": title,
         "subtitle": next((a for a in reversed(short) if title.lower() in a.lower()), short[-1] if short else ""),
@@ -1299,7 +1319,7 @@ def _corrected(record, entry, card, key, published) -> bool:
     published digest's own render."""
     old, want, _ = CORRECTIONS.get((card["id"], card["version"], key), (None, None, None))
     return bool(old and record and entry and record.get("render_key") == old and card["digest"] == published
-                and entry["render_key"] == card["render_key"] == want)
+                and want == published and entry["render_key"] == card["render_key"] == want)
 
 
 def _epoch_bump(record, entry, route, card, published) -> bool:
@@ -1307,7 +1327,50 @@ def _epoch_bump(record, entry, route, card, published) -> bool:
     renderer epoch, recorded in render.json, from the very package digest that was published."""
     return bool(record and entry and card["digest"] == published and entry["render_key"] == card["render_key"]
                 and record.get("renderer") == route and record.get("render_key") == entry["render_key"]
-                and _record(entry, route)["render_epoch"] > record.get("render_epoch", 0))
+                and isinstance(record.get("render_epoch"), int)
+                and _record(entry, route)["render_epoch"] > record["render_epoch"])
+
+
+def _frozen_at(frozen) -> dict:
+    """{normalised renders/<id>/<version>: published digest} for the Hub's published versions."""
+    return {posixpath.normpath(f"{MEDIA}/{pid}/{version}"): digest for (pid, version), digest in frozen.items()}
+
+
+def _published_mismatch(frozen, cards, folders, new, record_at, hub_key) -> list:
+    """Every existing class folder of every published version (held, unlisted and older versions too) whose
+    render.json is missing or shows a render key other than the published digest's, unless this export rewrites
+    it. The expected key is the card's when it shows the published digest, else ``hub_key(id, version)`` (None
+    when it cannot be worked out, which is reported too)."""
+    expected = {(card["id"], card["version"]): card["render_key"] for card in cards
+                if card["digest"] and frozen.get((card["id"], card["version"])) == card["digest"]}
+    found = []
+    for (pid, version) in sorted(frozen):
+        base = posixpath.normpath(f"{MEDIA}/{pid}/{version}")
+        for folder in sorted(f for f in folders if posixpath.dirname(f) == base and f"{f}/{RECORD}" not in new):
+            want = expected.get((pid, version)) or hub_key(pid, version)
+            shows = (record_at(folder) or {}).get("render_key")
+            if want is None or shows != want:
+                found.append({"folder": folder, "shows": shows, "published": want})
+    return found
+
+
+def _hub_render_key(api, pid, version, frozen, cache):
+    """A published version's render key from its Hub sidecar and its parts' (None when one cannot be read)."""
+    if (pid, version) not in cache:
+        cache[(pid, version)] = None  # also stops a cycle
+        for repo in REPOS.values():
+            try:
+                path = api.hf_hub_download(repo, f"packages/{pid}/{version}/sidecar.json", repo_type="dataset")
+                sidecar = json.loads(Path(path).read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001, S112 - not in this repo, or unreadable: try the next, else None
+                continue
+            if sidecar.get("digest") == f"sha256:{frozen.get((pid, version))}":
+                refs = (sidecar.get("parts") or {}).values()
+                parts = [_hub_render_key(api, *_key(ref), frozen, cache) for ref in refs]
+                if all(parts):
+                    cache[(pid, version)] = combine(frozen[(pid, version)], parts)
+            break
+    return cache[(pid, version)]
 
 
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
@@ -1342,6 +1405,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             prefix = f"{MEDIA}/{card['id']}/"
             files = {path: source for path, source in files.items() if not path.startswith(prefix)}
             card["media"] = {}
+    if bad := [f"{card['id']!r}@{card['version']!r}" for card in cards if not _canonical(card["id"], card["version"])]:
+        raise SystemExit("export-docs: these packages have non-canonical ids or versions; stopping:\n  " + "\n  ".join(bad))
     api = HfApi()
     head, remote = _remote(api, repo)
     frozen, records = _hub_published(api), {}
@@ -1369,10 +1434,11 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
 
     routes = {class_key(renderer): route for route, renderer in VIEWER.items()}
     folders = {path.rsplit("/", 1)[0] for path in remote}  # class folders that already hold a file
+    frozen_at = _frozen_at(frozen)
     new, reused, kept, replaced, conflicts, corrected = {}, 0, [], [], [], []
     for card in (card for card in cards if card["id"] not in held):
         for key, route in routes.items():
-            folder = f"{MEDIA}/{card['id']}/{card['version']}/{key}"
+            folder = posixpath.normpath(f"{MEDIA}/{card['id']}/{card['version']}/{key}")
             entry = card["media"].get(key)
             ours = {path: files[path].read_bytes() for path in (entry or {}).values() if path in files}
             state = {path: "new" if path not in remote else "same" if _same(remote[path], data) else "differs"
@@ -1394,7 +1460,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     replaced.append(folder)
                 writes = {path: ours[path] for path, value in state.items() if value != "same"}
                 writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route)
-            published = frozen.get((card["id"], card["version"]))
+            published = frozen_at.get(posixpath.dirname(folder))
             if writes and published is not None and folder in folders:
                 if _corrected(record, entry, card, key, published):
                     corrected.append({"folder": folder, "from": record["render_key"], "to": entry["render_key"],
@@ -1403,15 +1469,10 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     conflicts.append(folder)  # an existing folder of a published version: nothing, render.json included, changes
                     continue
             new.update(writes)
-    mismatched = []  # existing folders of a published version that this export leaves showing another render key
-    for card in cards:
-        if card["id"] in held or not card["digest"] or frozen.get((card["id"], card["version"])) != card["digest"]:
-            continue
-        for key in routes:
-            folder = f"{MEDIA}/{card['id']}/{card['version']}/{key}"
-            record = record_at(folder) if folder in folders and f"{folder}/{RECORD}" not in new else None
-            if record and record.get("render_key") != card["render_key"]:
-                mismatched.append({"folder": folder, "shows": record.get("render_key"), "published": card["render_key"]})
+    hub_keys = {}
+    mismatched = _published_mismatch(
+        frozen, cards, folders, new, record_at,
+        lambda pid, version: _hub_render_key(api, pid, version, frozen, hub_keys))
     if mismatched:
         _say("published versions with render folders of another digest (each needs an approved CORRECTIONS entry):\n  "
              + "\n  ".join(f"{m['folder']}: {m['shows']}" for m in mismatched))
