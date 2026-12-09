@@ -2290,6 +2290,90 @@
               ]
             ]
           }
+        },
+        "finger_transient_variant": {
+          "status": "gave_up",
+          "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
+          "seed": 0,
+          "backend": "Newton 1.6.1",
+          "control_interval_s": 0.005,
+          "position_command_step_rad": 0.005,
+          "gravity_m_s2": [
+            0,
+            0,
+            0
+          ],
+          "equality_solref": [
+            0.005,
+            1.0
+          ],
+          "equality_solimp": [
+            0.95,
+            0.99,
+            0.001,
+            0.5,
+            2.0
+          ],
+          "joint_order": [
+            "right_driver_joint",
+            "right_coupler_joint",
+            "right_spring_link_joint",
+            "right_follower_joint",
+            "left_driver_joint",
+            "left_coupler_joint",
+            "left_spring_link_joint",
+            "left_follower_joint"
+          ],
+          "expected_rad_s": [
+            0.04005913536381266,
+            -0.021465577542770817,
+            0.023096245435770393,
+            0.004421275563940896,
+            0.04005913536381266,
+            -0.02027548586637793,
+            0.024887441199399424,
+            0.0020838145412779285
+          ],
+          "tolerance": {
+            "absolute": 0.002,
+            "relative": 0.3
+          },
+          "peak_rss_kib": 2387024,
+          "wall_seconds": 69.95,
+          "attempts": [
+            {
+              "integrator": "implicitfast",
+              "result": "Reproduced the raw G7 response exactly",
+              "full_dof_pass": false,
+              "max_repeat_baseline_error_rad_s": 0.0,
+              "observed_rad_s": [
+                0.18857921659946442,
+                -0.10699951648712158,
+                0.11866290122270584,
+                0.023222386837005615,
+                0.021024277433753014,
+                -0.11205889284610748,
+                0.14164406061172485,
+                0.012118101119995117
+              ]
+            },
+            {
+              "integrator": "rk4",
+              "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
+              "full_dof_pass": false,
+              "max_repeat_baseline_error_rad_s": 0.0,
+              "observed_rad_s": [
+                0.07521350681781769,
+                -0.041323572397232056,
+                0.0435100756585598,
+                0.008228227496147156,
+                0.0701560229063034,
+                -0.036455780267715454,
+                0.044237058609724045,
+                0.0036492496728897095
+              ]
+            }
+          ]
         }
       }
     },
@@ -5889,6 +5973,118 @@
               ]
             ]
           }
+        },
+        "finger_transient_variant": {
+          "status": "gave_up",
+          "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
+          "seed": 0,
+          "backend": "Newton 1.6.1",
+          "control_interval_s": 0.005,
+          "position_command_step_rad": 0.005,
+          "gravity_m_s2": [
+            0,
+            0,
+            0
+          ],
+          "equality_solref": [
+            0.005,
+            1.0
+          ],
+          "equality_solimp": [
+            0.95,
+            0.99,
+            0.001,
+            0.5,
+            2.0
+          ],
+          "joint_order": [
+            "fr3_joint1",
+            "fr3_joint2",
+            "fr3_joint3",
+            "fr3_joint4",
+            "fr3_joint5",
+            "fr3_joint6",
+            "fr3_joint7",
+            "g_right_driver_joint",
+            "g_right_coupler_joint",
+            "g_right_spring_link_joint",
+            "g_right_follower_joint",
+            "g_left_driver_joint",
+            "g_left_coupler_joint",
+            "g_left_spring_link_joint",
+            "g_left_follower_joint"
+          ],
+          "expected_rad_s": [
+            -1.0408340855860843e-17,
+            -4.0597733508285216e-14,
+            -4.47124975933022e-16,
+            2.3869795029440866e-15,
+            4.85722573273506e-17,
+            5.204170427930421e-18,
+            -3.2526065174565133e-18,
+            0.04005692537811844,
+            -0.021262711457172796,
+            0.023873701834789762,
+            0.0030265332807992984,
+            0.04005692537811844,
+            -0.021277047858009553,
+            0.023856766777457974,
+            0.0030707836702008606
+          ],
+          "tolerance": {
+            "absolute": 0.002,
+            "relative": 0.3
+          },
+          "peak_rss_kib": 2387024,
+          "wall_seconds": 69.95,
+          "attempts": [
+            {
+              "integrator": "implicitfast",
+              "result": "Reproduced the raw G7 response exactly",
+              "full_dof_pass": false,
+              "max_repeat_baseline_error_rad_s": 0.0,
+              "observed_rad_s": [
+                2.309920610343852e-08,
+                -3.230297807021998e-06,
+                4.524297736452354e-08,
+                1.9420716853346676e-05,
+                3.8943420577197685e-07,
+                1.9066123059019446e-05,
+                -1.7093778836851925e-08,
+                0.18849575519561768,
+                -0.10574518144130707,
+                0.1217852383852005,
+                0.016117244958877563,
+                0.021031133830547333,
+                -0.11600911617279053,
+                0.13645824790000916,
+                0.017980217933654785
+              ]
+            },
+            {
+              "integrator": "rk4",
+              "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
+              "full_dof_pass": false,
+              "max_repeat_baseline_error_rad_s": 0.0,
+              "observed_rad_s": [
+                1.017267692304813e-08,
+                -8.592091944592539e-07,
+                2.3145116045952818e-08,
+                -1.4350598576129414e-06,
+                9.720170055516064e-07,
+                -4.817952685698401e-06,
+                -1.0136088945955635e-07,
+                0.07377678155899048,
+                -0.040233612060546875,
+                0.04440276324748993,
+                0.005441799759864807,
+                0.06854929774999619,
+                -0.037810660898685455,
+                0.04132823646068573,
+                0.004983872175216675
+              ]
+            }
+          ]
         }
       }
     },

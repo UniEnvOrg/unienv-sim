@@ -2243,6 +2243,27 @@
                 "point_um": 22.37,
                 "affine_rad": 0.00015559792518615723
               }
+            },
+            "finger_transient_variant": {
+              "status": "gave_up",
+              "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
+              "subject": "g_fingers_actuator",
+              "expected_driven_left_rad_s": 0.04005692537811844,
+              "expected_coupled_right_rad_s": 0.04005692537811844,
+              "attempts": [
+                {
+                  "integrator": "implicitfast",
+                  "result": "Reproduced the raw G7 response exactly",
+                  "driven_left_rad_s": 0.021031133830547333,
+                  "coupled_right_rad_s": 0.18849575519561768
+                },
+                {
+                  "integrator": "rk4",
+                  "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
+                  "driven_left_rad_s": 0.06854929774999619,
+                  "coupled_right_rad_s": 0.07377678155899048
+                }
+              ]
             }
           },
           "hand": {
@@ -2270,6 +2291,27 @@
                 "point_um": 21.47,
                 "affine_rad": 0.00015237927436828613
               }
+            },
+            "finger_transient_variant": {
+              "status": "gave_up",
+              "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
+              "subject": "fingers_actuator",
+              "expected_driven_left_rad_s": 0.04005913536381266,
+              "expected_coupled_right_rad_s": 0.04005913536381266,
+              "attempts": [
+                {
+                  "integrator": "implicitfast",
+                  "result": "Reproduced the raw G7 response exactly",
+                  "driven_left_rad_s": 0.021024277433753014,
+                  "coupled_right_rad_s": 0.18857921659946442
+                },
+                {
+                  "integrator": "rk4",
+                  "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
+                  "driven_left_rad_s": 0.0701560229063034,
+                  "coupled_right_rad_s": 0.07521350681781769
+                }
+              ]
             }
           }
         },

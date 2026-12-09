@@ -294,7 +294,7 @@ The seed-0 G7 rows separate the strict one-step full-DOF probe from the
 | MJWarp, MJX | Both pass | Finger transient fails on both; standalone preload also fails. There is no matched native control for these rows. |
 | Genesis | Both fail | Drive transients pass, as does assembly preload. Restoring vendor tuning reduced 40–46 μm terminal point gaps to 5.47–5.63 μm. The 41–42 μrad affine drift still exceeds 10 μrad and matches the [native Genesis 1.5 control](../../docs/backends/upstream/repros/genesis-robotiq-equality-drift.md). The hand preload remains out of tolerance for a separate, unexplained reason. |
 | Kit, OvPhysX | Both pass | Drive and preload transients pass; existing native readback gaps keep both rows incomplete. |
-| Newton | Both fail | Vendor tuning in the live Newton USD reduces terminal point gaps from 151–170 μm to 21–22 μm, still above 10 μm. The one-step finger response is now 0.1885 vs 0.0401 rad/s; the [earlier native control](../../docs/backends/upstream/repros/newton-equality-transient.md) used the pre-transport setting and does not certify this response. |
+| Newton | Both fail | Vendor tuning in the live Newton USD reduces terminal point gaps from 151–170 μm to 21–22 μm, still above 10 μm. At 5 ms the driven left joint moves at 0.0210 rad/s and the coupled right joint at 0.1885–0.1886 rad/s, versus 0.0401 rad/s expected on both. The matched RK4 control reduces the mismatch between joints but still overshoots on both (0.0685–0.0752 rad/s); the transient variant effort is `gave_up`, not a waiver. |
 
 The separate B7 closure, symmetry and reset fixtures still pass. Genesis and
 Newton apply the authored equality parameters without changing the supplied
