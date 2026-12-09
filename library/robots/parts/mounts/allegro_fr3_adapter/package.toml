@@ -17,6 +17,7 @@ frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0, 0, 
 [files]
 "adapter.xml" = "repo:adapter.xml"
 "LICENSE" = "repo:LICENSE"
+"round-prism.obj" = "repo:round-prism.obj"
 
 [licenses]
 "**" = "Apache-2.0"

@@ -38,6 +38,10 @@ found no EEF vertex >0.5 mm inside link 6 or link 7 after repair. This is a
 home-pose check on model geometry, not a motion sweep or physical fit certificate.
 Run `python tools/scripts/audit_fr3_mount.py <assembled ref or manifest>` to
 repeat the CPU datum and collision-proxy check.
+The two new adapters render as smooth cylinders but use convex 24-sided
+round-prism collision meshes (maximum radius undercut 0.33 mm, same planar
+faces and solid-cylinder inertia). This avoids MJX-JAX's unsupported
+cylinder–mesh contact without disabling any non-welded collision pair.
 
 ## Dimensions and sources
 
