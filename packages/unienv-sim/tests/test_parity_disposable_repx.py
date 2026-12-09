@@ -334,6 +334,60 @@ def test_repx_rebases_supplied_composition_collider_paths_not_graft_locations(tm
         _bind_canonical_slots({**observed, 'geoms': {'g_hand': shapes}}, handle.ir, paths)
 
 
+def test_hosted_g7_uses_effective_composition_after_override_fallback(tmp_path, monkeypatch):
+    pytest.importorskip('pxr')
+    pytest.importorskip('mujoco')
+    from unienv_sim import Asset
+    from unienv_sim.assets import _loaded_model
+    from unienv_sim.assets.asset import Assets
+    from unienv_sim.assets.composition import Composition, Mount
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _publication_evidence
+    from unienv_sim.assets.overrides import ActuatorOverride, AssetOverrides
+    from unienv_sim.plugins.registry import get_backend
+    from unienv_sim.remote.documents import archive_assets, open_assets
+    from unienv_sim_isaaclab._composition import composed_stage
+
+    arm_dir, hand_dir = tmp_path / 'arm', tmp_path / 'hand'
+    arm_dir.mkdir()
+    hand_dir.mkdir()
+    arm_file, hand_file = arm_dir / 'arm.xml', hand_dir / 'hand.xml'
+    arm_file.write_text('<mujoco><worldbody><body name="arm"><geom type="box" size=".1 .1 .1"/>'
+                        '</body></worldbody></mujoco>')
+    hand_file.write_text('''<mujoco><worldbody><body name="hand"><body name="finger">
+      <joint name="hinge" range="-90 90"/><geom type="box" size=".05 .05 .05"/>
+      </body></body></worldbody><actuator><position name="drive" joint="hinge" kp="2"/></actuator></mujoco>''')
+    for path, role, link, frames in ((arm_file, 'arm', 'arm', ('flange',)), (hand_file, 'eef', 'hand', ('mount', 'tcp'))):
+        path.with_name('manifest.json').write_text(json.dumps({
+            'version': 1, 'sources': {'*': path.name},
+            'interface': {'role': role, 'frames': {name: {'link': link} for name in frames}}}))
+    arm, hand = Asset.load(arm_dir), Asset.load(hand_dir)
+    recipe = Composition('arm', {'arm': arm, 'hand': hand}, (Mount('hand', 'arm', 'flange', prefix='g_'),))
+    # As on FR3×Allegro, a graft-level hand drive override forces the
+    # adapter to flatten what the pre-build client selects as verbatim.
+    a = Asset.compose(recipe, name='demo', overrides=AssetOverrides(actuators={'g_hinge': ActuatorOverride(kp=3)}))
+    client = a.handle('isaaclab', 'physics')
+    archive = archive_assets(get_backend('isaaclab'), Assets({'asset': client}, 'physics'), Assets({}, 'render'), {'physics'})
+    hosted = open_assets(json.loads(json.dumps(archive)))[0]['asset']
+    assert client.native and client.composition.realization == 'verbatim'
+    _, _, paths = composed_stage(hosted, consumer='isaaclab', newton=False)
+    assert paths and hosted.composition.realization == 'generated' and not hosted.native and hosted.consistency_passed
+
+    # Only the simulator array reader is stubbed. Exercise the real hosted
+    # handle selection, host snapshot serializer and client G7 consumer.
+    monkeypatch.setattr(_loaded_model, '_isaac', lambda *_: {})
+    world = SimpleNamespace(_compiled=True, index={'asset': None}, backend_name='isaaclab', physics_assets={'asset': hosted})
+    snapshot = _loaded_model.snapshot(world, 'asset')
+    audit = Audit('isaaclab', a.ir, ParityTolerances())
+    key = 'isaaclab:physics'
+    audit.evidence['asset_selection'] = {key: client.provenance.to_metadata()}
+    _publication_evidence(audit, client, snapshot, 0, assembled=True)
+    effective = audit.evidence['asset_selection'][key]
+    assert effective == hosted.provenance.to_metadata() and effective['target'] == 'usd' and not effective['native']
+    assert 'asset.composition.generated' in {item['rule_id'] for item in effective['decisions']}
+    assert audit.evidence['realization']['status'] == 'passed'
+    assert client.composition.realization == 'verbatim'  # not the authority
+
+
 @pytest.mark.parametrize('opinion', ['points', 'collider_transform', 'owner_transform', 'animated_orientation',
                                      'holes', 'left_handed', 'owner_scale', 'reduction', 'remesh',
                                      'sampled_reduction', 'weld', 'future_cook_field'])

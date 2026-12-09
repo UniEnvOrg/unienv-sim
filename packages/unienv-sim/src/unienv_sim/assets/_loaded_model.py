@@ -58,8 +58,14 @@ def snapshot(world, entity):
     inspectors.update(dict.fromkeys(('isaaclab', 'isaaclab-newton', 'ovphysx'), _isaac), genesis=_genesis)
     result = (inspectors[name](world, entity) if name in inspectors else
               {'unavailable': {'model': f'No native inspection adapter for {name}'}})
-    if row := realization_evidence(world.physics_assets[entity]):
+    handle = world.physics_assets[entity]
+    if row := realization_evidence(handle):
         result['realization'] = row
+        # A remote adapter can elect to flatten a previously selected
+        # reference composition while building the world. Report the loaded
+        # handle together with the check of that same realization.
+        if (selection := handle.provenance) is not None:
+            result['composition_selection'] = selection.to_metadata()
     return result
 
 
