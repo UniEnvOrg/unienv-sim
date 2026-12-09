@@ -293,7 +293,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                         gates["G7"] = {"status": "skipped", "detail": "No physics content"}
                     elif not backends:
                         gates["G7"] = {"status": "deferred", "detail": "No simulator backends selected; not publishable"}
-                    elif all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10")):
+                    elif (gates["G13"]["status"] in {"passed", "reported"} and
+                          all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10"))):
                         portable = reports / "portable.json"
                         loaded = reports / "loaded.json"
                         try:
