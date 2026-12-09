@@ -2341,12 +2341,15 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
                                    'sdf_missing_filter_words', 'sdf_wrong_filter_word', 'sdf_missing_unlocked_shape',
                                    'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
                                    'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route',
-                                   'sdf_no_reference_marker', 'sdf_reference_as_flattened'])
+                                   'sdf_no_reference_marker', 'sdf_reference_as_flattened',
+                                   'sdf_flattened', 'sdf_flattened_wrong_owner', 'sdf_flattened_missing_route',
+                                   'sdf_flattened_from_supplied'])
 def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkeypatch):
     sdf = fault is not None and fault.startswith('sdf_')
     removed_marker = fault in {'sdf_no_reference_marker', 'sdf_reference_as_flattened'}
-    composed = removed_marker or fault in {'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
-                                           'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route'}
+    flattened = fault is not None and fault.startswith('sdf_flattened')
+    composed = removed_marker or flattened or fault in {'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
+                                                        'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route'}
     if sdf:
         from unienv_sim import Asset
         from unienv_sim.assets._kit_sdf import canonical_hull, triangle_hash
@@ -2379,11 +2382,25 @@ frames.tcp = { link = "pad" }
 role = "arm"
 frames.flange = { link = "base" }
 ''')
-            project.author(id=robot, kind='assembled', sources='', extra=f'''[composition]
+            supplied = fault == 'sdf_flattened_from_supplied'
+            source = '"isaaclab:physics" = "supplied.usda"' if supplied else ''
+            packaging = '"supplied.usda" = "repo:supplied.usda"' if supplied else ''
+            assembly = project.author(id=robot, kind='assembled', sources=source, file_extra=packaging, extra=f'''[composition]
 root = "arm"
 parts = {{ arm = "{arm}@0.1.0", hand = "{hand}@0.1.0" }}
 mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
 ''')
+            if supplied:
+                pytest.importorskip('pxr')
+                from unienv_sim.assets import Frame
+                from unienv_sim.assets.composition import Composition, Mount, PartInterface
+
+                arm_asset = Asset.load(project.library / arm / 'model.xml')
+                arm_asset._interface = PartInterface('arm', {'flange': Frame('flange', 'base')})
+                a._interface = PartInterface('eef', {'mount': Frame('mount', 'base'), 'tcp': Frame('tcp', 'pad')})
+                recipe = Composition('arm', {'arm': arm_asset, 'hand': a}, (Mount('hand', 'arm', 'flange', prefix='g_'),))
+                usd = Asset.compose(recipe, name='test').export('usd', assembly, role='physics').path
+                usd.rename(assembly / 'supplied.usda')
             project.stage(arm, hand, robot)
             catalog = project.catalog()
             for file in project.out.rglob(SIDECAR):
@@ -2446,6 +2463,13 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
             pad = owners['base' if fault == 'sdf_wrong_unlocked_owner' or removed_marker else 'g_pad']
             paths = {'base': f"{owners['base']}/C0_{usd_identifier(arm_geom.name)}", 'g_base': path,
                      'g_pad': pad + ('/C0_g_tip' if removed_marker else '/C0_tip')}
+            if flattened:
+                owners = {link.name: f'{base_path}/Asset/L{i}_{usd_identifier(link.name)}'
+                          for i, link in enumerate(a.ir.links)}
+                path = owners['g_base'] + '/C0_g_hull'
+                pad = owners['base' if fault == 'sdf_flattened_wrong_owner' else 'g_pad']
+                paths = {'base': f"{owners['base']}/C0_{usd_identifier(arm_geom.name)}", 'g_base': path,
+                         'g_pad': pad + '/C0_g_tip'}
         else:
             path = '/World/Env/asset/base/C0_hull'
             paths = {'base': path, 'pad': '/World/Env/asset/pad/C0_tip'}
@@ -2462,6 +2486,10 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
                     decisions=[] if removed_marker else [dict(rule_id='asset.composition.verbatim')],
                     target='obj' if fault == 'sdf_wrong_route' else 'usd',
                     source_key='other' if fault == 'sdf_wrong_route' else '*')
+                if flattened:
+                    kit['evidence']['asset_selection']['isaaclab:physics'].update(
+                        native=False, path='/cache/asset.usdc',
+                        decisions=[] if fault == 'sdf_flattened_missing_route' else [dict(rule_id='asset.composition.generated')])
                 kit['evidence']['realization'] = dict(
                     status='not_run' if fault == 'sdf_unchecked_reference' else 'passed', differences=[], native_differences=[])
                 kit['evidence']['part_selections'] = [
@@ -2486,11 +2514,22 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
             if fault == 'sdf_missing_filter_words':
                 del repx['filter_words']
     if composed:
+        if fault == 'sdf_flattened_from_supplied':
+            # A real selected supplied layer cannot be relabelled as a
+            # generated graft even when the underlying USD paths coincide.
+            supplied = a.handle('isaaclab', 'physics')
+            assert supplied.composition.realization == 'supplied'
+            original = kit['evidence']
+            genuine = {**original, 'asset_selection': {'isaaclab:physics': {
+                'native': True, 'target': 'usd', 'source_key': 'isaaclab:physics',
+                'path': str(supplied.input_path), 'decisions': [{'rule_id': 'asset.composition.supplied'}]}},
+                'realization': {**original['realization'], 'supplied': {'source_key': 'isaaclab:physics'}}}
+            assert parity._kit_sdf_evidence('isaaclab', a, genuine, checks)
         report = next(row for row in project.verify() if row['id'] == robot)
     else:
         project.stage()
         report, = project.verify()
-    okay = fault in (None, 'sdf_valid', 'sdf_leaf_name')
+    okay = fault in (None, 'sdf_valid', 'sdf_leaf_name', 'sdf_flattened')
     assert report['ok'] is okay, report['gates']['G7']
     assert report['parity']['isaaclab']['status'] == 'incomplete'
     assert report['parity']['isaaclab']['admissible'] is okay

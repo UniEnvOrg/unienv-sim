@@ -705,16 +705,28 @@ def _kit_sdf_part_paths(asset):
     return owners, colliders
 
 
+def _kit_sdf_generated_paths(ir):
+    """Expected owner and shape names for the portable full-graft USD export."""
+    from unienv_sim.assets.exporters.primitives import usd_identifier
+
+    owners, colliders = {}, {}
+    for i, link in enumerate(ir.links):
+        path = owners[link.name] = f'/World/envs/env_0/Entity0/Asset/Asset/L{i}_{usd_identifier(link.name)}'
+        for slot, geom in enumerate(link.collisions):
+            colliders[link.name, geom.name] = f'{path}/C{slot}_{usd_identifier(geom.name)}'
+    return owners, colliders
+
+
 def _kit_reference_path(path):
     return isinstance(path, str) and re.match(r"^/World/envs/env_0/Entity0/Asset/Mount\d+/Source\d+/", path)
 
 
-def _kit_sdf_repx_inventory(ir, repx, part_paths=None):
+def _kit_sdf_repx_inventory(ir, repx, expected_paths=None):
     """Join the full native shape inventory to the opaque RepX filter words."""
     from unienv_sim.assets.exporters.primitives import usd_identifier
 
-    if part_paths is not None:
-        owners, collider_paths = part_paths
+    if expected_paths is not None:
+        owners, collider_paths = expected_paths
         observed = repx['observed_owners']
         required = {owners[link.name] for link in ir.links if link.collisions}
         if not isinstance(observed, list) or len(observed) != len(set(observed)) or not required <= set(observed):
@@ -741,7 +753,7 @@ def _kit_sdf_repx_inventory(ir, repx, part_paths=None):
             basename = path.rsplit("/", 1)[-1]
             # Locked overlays are articulations, not welded shapes with an
             # original_name alias. Check the native path itself.
-            if part_paths is not None:
+            if expected_paths is not None:
                 if path != collider_paths.get((link.name, geom.name)):
                     return {}
             elif basename != canonical or _kit_reference_path(path):
@@ -786,32 +798,42 @@ def _kit_sdf_evidence(backend, asset, evidence, checks):
                     for slot, geom in enumerate(link.collisions)}
         selection = evidence.get("asset_selection", {}).get("isaaclab:physics", {})
         realization = evidence.get("realization", {})
-        # Leaf basenames only occur when the checked native stage references
-        # the pinned parts verbatim. Supplied or flattened USD stays strict.
-        part_paths = None
-        marker = any(item.get("rule_id") == "asset.composition.verbatim" for item in selection.get("decisions", ()))
-        reported_reference = (asset.composition is not None and selection.get("native") is True
-                              and selection.get("source_key") == "*" and selection.get("path") is None)
-        if reported_reference and not marker:
+        # Bind either generated Kit route to the exact authored USD
+        # namespace for every collider. Do not infer the route from paths.
+        expected_paths = None
+        rules = {item.get("rule_id") for item in selection.get("decisions", ())}
+        reference = "asset.composition.verbatim" in rules
+        generated = "asset.composition.generated" in rules
+        if reference and generated:
             return False
-        if marker:
+        if (asset.composition is not None and not reference and not generated
+                and not (selection.get("native") is True and selection.get("source_key") in asset.sources
+                         and realization.get("supplied", {}).get("source_key") == selection.get("source_key"))):
+            return False  # Missing effective route, not a checked supplied USD.
+        if reference or generated:
+            if (asset.composition is None or selection.get("target") != "usd" or selection.get("source_key") != "*"
+                    or realization.get("supplied") is not None or realization.get("status") != "passed"
+                    or realization.get("differences") != [] or realization.get("native_differences") != []):
+                return False
             from unienv_sim.assets.convert import AssetError
 
             try:
-                handle = asset.handle("isaaclab", "physics")
-                canonical_reference = handle.composition is not None and handle.composition.realization == "verbatim"
+                canonical_mode = asset.handle("isaaclab", "physics").composition.realization
             except AssetError:
                 return False
-            if (not canonical_reference or selection.get("native") is not True
-                    or selection.get("target") != "usd" or selection.get("source_key") != "*"
-                    or selection.get("path") is not None or realization.get("supplied") is not None
-                    or realization.get("status") != "passed" or realization.get("differences") != []
-                    or realization.get("native_differences") != []):
+        if reference:
+            if canonical_mode != "verbatim" or selection.get("native") is not True or selection.get("path") is not None:
                 return False
-            part_paths = _kit_sdf_part_paths(asset)
-            if part_paths is None:
+            expected_paths = _kit_sdf_part_paths(asset)
+            if expected_paths is None:
                 return False
-        inventory = _kit_sdf_repx_inventory(asset.ir, evidence.get("physx_repx", {}), part_paths)
+        elif generated:
+            path = selection.get("path")
+            if (canonical_mode not in ("verbatim", "generated") or selection.get("native") is not False
+                    or not isinstance(path, str) or PurePosixPath(path).suffix not in (".usd", ".usda", ".usdc")):
+                return False
+            expected_paths = _kit_sdf_generated_paths(asset.ir)
+        inventory = _kit_sdf_repx_inventory(asset.ir, evidence.get("physx_repx", {}), expected_paths)
         for (link, name), digest in locked.items():
             row = witnessed[f"{link}/{name}"]
             slot, geom = geometry[link, name]

@@ -431,6 +431,8 @@ def _publication_evidence(a, handle, model, seed, *, assembled, transport_losses
     if assembled:
         a.evidence['realization'] = model.get('realization') or {
             'status': 'not_run', 'reason': 'adapter did not report check_realization'}
+        if selection := model.get('composition_selection'):
+            a.evidence.setdefault('asset_selection', {})[f'{a.backend}:physics'] = selection
 
         if getattr(handle, 'composition', None) is not None:
             a.evidence['part_selections'] = list(_publication_part_selections(handle, {link.name: link.name for link in a.ir.links}))
