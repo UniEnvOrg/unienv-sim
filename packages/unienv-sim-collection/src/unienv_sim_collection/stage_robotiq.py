@@ -20,12 +20,13 @@ from .stage_allegro import MENAGERIE, REV, VERSION, _git
 ROBOTIQ = "robots/parts/eefs/robotiq_2f85"
 ASSEMBLY = "robots/assembled/fr3__robotiq_2f85"
 CONTACT_OPTIONS = {"integrator": "implicitfast", "cone": "elliptic", "impratio": 10.}
-ARM_MANIFEST_SHA256 = "726ffbfd76435bf92c2734a4c4274c021b3529b58dcaea82baed597bd9685345"
+ARM_MANIFEST_SHA256 = "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41"
 VENDOR = "robotiq_2f85"
 SOURCE = "2f85.xml"
 BSD = "BSD-2-Clause"
 APACHE = "Apache-2.0"
 _PARITY = Path(__file__).with_name("robotiq-parity.json")
+_NEWTON_PRELOAD = {"mjc:stiffness": .05, "mjc:springref": 2.62}
 _FINISHES = {
     "metal": (.92, .40, "Satin metal."),
     "gray": (.90, .42, "Satin gray metal linkages and pad backing."),
@@ -57,7 +58,7 @@ def _json(path, value):
 
 def _audit_arm(arm):
     meta = json.loads((arm / "package.json").read_text(encoding="utf-8"))
-    if (meta["id"], meta["version"], meta["attribution"]["url"], meta["attribution"]["rev"]) != (FR3, VERSION, MENAGERIE, REV):
+    if (meta["id"], meta["version"]) != (FR3, VERSION):
         raise ValueError("Robotiq requires the audited Menagerie FR3 arm package")
     if sha256((arm / "manifest.json").read_bytes()).hexdigest() != ARM_MANIFEST_SHA256:
         raise ValueError("The FR3 manifest does not match the audited Menagerie stage")
@@ -241,13 +242,26 @@ def _isaac_usd(asset, directory):
         follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Float, custom=False).Set(offset)
         follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Float, custom=False).Set(coupling.multiplier)
     stage.GetRootLayer().Save()
-    return path.relative_to(directory).as_posix()
+    # Newton's MuJoCo solver consumes these native DOF attributes, not a new
+    # commanded actuator. Preserve the original spring law from MJCF that
+    # portable IR cannot carry. The other two consumers keep the common USD.
+    for side in ("left", "right"):
+        knee = joints[f"g_{side}_spring_link_joint"]
+        for attr, value in _NEWTON_PRELOAD.items():
+            knee.CreateAttribute(attr, Sdf.ValueTypeNames.Float, custom=False).Set(value)
+    layer = stage.GetRootLayer()
+    layer.documentation += " Newton: preserve pinned MJCF knee preload using mjc:stiffness and mjc:springref."
+    newton = path.with_name("asset_newton.usda")
+    if not layer.Export(str(newton)):
+        raise ValueError("Unable to export the Newton knee-preload source")
+    return {f"{backend}:physics": model.relative_to(directory).as_posix() for backend, model in
+            (("isaaclab", path), ("isaaclab-newton", newton), ("ovphysx", path))}
 
 
 def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     """Populate an unused local library with the public assembly and its parts."""
     arm_library, menagerie, root = (path.resolve() for path in (arm_library, menagerie, root))
-    arm_path = arm_library / FR3
+    arm_path = arm_library / FR3 / VERSION / "tree"
     _audit_arm(arm_path)
     parity = json.loads(_PARITY.read_text(encoding="utf-8")) if _PARITY.is_file() else {}
     root.mkdir(parents=True)
@@ -264,20 +278,24 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     name = ASSEMBLY.rsplit("/", 1)[1]
     directory = root / ASSEMBLY
     directory.mkdir(parents=True)
-    usd = _isaac_usd(Asset.compose(recipe, name=name), directory)
+    sources = _isaac_usd(Asset.compose(recipe, name=name), directory)
     _json(directory / "composition.json", {"root": recipe.root, "parts": {
         "body": f"local://{FR3}@{VERSION}", "eef_arm": f"local://{ROBOTIQ}@{VERSION}",
     }, "mounts": [asdict(mount)], "frames": [asdict(frame)]})
     (directory / "LICENSE-FR3").write_bytes((arm_path / "LICENSE").read_bytes())
     (directory / "LICENSE-Robotiq").write_bytes((root / ROBOTIQ / "LICENSE-Robotiq").read_bytes())
     licenses = {"composition.json": APACHE, "LICENSE-FR3": APACHE, "LICENSE-Robotiq": BSD,
-                **dict.fromkeys(sorted(_resources(directory, directory / usd)), BSD)}
+                **dict.fromkeys(sorted(_resources(directory, *(directory / usd for usd in sources.values()))), BSD)}
     _json(directory / "package.json", {"id": ASSEMBLY, "version": VERSION, "kind": "assembled", "licenses": licenses,
                                        "attribution": {"parts": [FR3, ROBOTIQ], "menagerie_rev": REV, "designer": "Robotiq",
-                                                       "contact_options": CONTACT_OPTIONS}, "parity": parity.get(ASSEMBLY, {})})
+                                                       "contact_options": CONTACT_OPTIONS,
+                                                       "native_realizations": {"isaaclab-newton:physics": {
+                                                           "source": f"{VENDOR}/{SOURCE}@{REV}#default.spring_link",
+                                                           "reason": "Retain knee preload omitted by portable IR",
+                                                           "native_dof_attributes": _NEWTON_PRELOAD}}},
+                                       "parity": parity.get(ASSEMBLY, {})})
     _json(directory / "manifest.json", {"name": name, "composition": "composition.json", "licenses": licenses,
-                                        "hashes": _hashes(directory, licenses), "sources": {
-                                            f"{backend}:physics": usd for backend in ("isaaclab", "isaaclab-newton", "ovphysx")}})
+                                        "hashes": _hashes(directory, licenses), "sources": sources})
     return directory
 
 

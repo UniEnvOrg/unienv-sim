@@ -246,12 +246,13 @@ It checks the authored home, gripper widths and masked reset, and tracks the
 
 ### FR3 × Robotiq 2F-85 from the audited Menagerie pin
 
-Use the audited Menagerie FR3 stage, a local Menagerie Git object store
-containing `98a70c569c4c1b6da467a20012f766ee1f8dc521`, and the mesh and USD
-tools to stage into a new library directory:
+Use the audited A6 Menagerie FR3 stage (see [`library/README.md`](../../library/README.md)),
+a local Menagerie Git object store containing
+`98a70c569c4c1b6da467a20012f766ee1f8dc521`, and the mesh and USD tools to stage
+into a new library directory:
 
 ```sh
-python -m unienv_sim_collection.stage_robotiq /tmp/allegro-library /path/to/mujoco_menagerie /tmp/robotiq-library
+python -m unienv_sim_collection.stage_robotiq "$WORK/public-stage" /path/to/mujoco_menagerie /tmp/robotiq-library
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/robotiq-library
 ```
 
