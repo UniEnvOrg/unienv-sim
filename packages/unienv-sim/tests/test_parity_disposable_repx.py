@@ -412,3 +412,36 @@ def test_kit_sdf_preserves_only_canonical_effective_collider_data(tmp_path, monk
         assert triangle_hash(result.GetPointsAttr().Get(0), faces) == digest
         assert UsdPhysics.MeshCollisionAPI(collider).GetApproximationAttr().Get(0) == 'sdf'
         assert {name: collider.GetAttribute(name).Get(0) for name in _sdf._SDF_COOK} == _sdf._SDF_COOK
+
+
+@pytest.mark.parametrize('shape, expected', [('prism32', False), ('prism33', True), ('sphere48', True)])
+def test_kit_sdf_cap_lock_uses_vertices_or_convex_polygons(tmp_path, shape, expected):
+    import numpy as np
+    from scipy.spatial import ConvexHull
+
+    from unienv_sim import Asset
+    from unienv_sim.assets._kit_sdf import canonical_hull, cap_hull_locks, triangle_hash
+
+    pytest.importorskip('mujoco')
+    n = int(shape[-2:])
+    if shape.startswith('prism'):
+        phi = 2 * np.pi / n * np.arange(n)
+        ring = np.stack((np.cos(phi), np.sin(phi), np.zeros(n)), axis=1)
+        points = np.concatenate((ring, ring + [0, 0, 1]))
+        # 64 vertices and 34 convex polygons (but 124 triangles) fits.
+    else:
+        z = 2 * (np.arange(n) + .5) / n - 1
+        phi = np.arange(n) * np.pi * (3 - np.sqrt(5))
+        r = np.sqrt(1 - z*z)
+        points = np.stack((r*np.cos(phi), r*np.sin(phi), z), axis=1)
+        # 48 vertices and >64 convex polygons does not fit.
+    faces = ConvexHull(points).simplices + 1
+    (tmp_path / 'mesh.obj').write_text(''.join(f'v {x:.9f} {y:.9f} {z:.9f}\n' for x, y, z in points)
+                                       + ''.join(f'f {a} {b} {c}\n' for a, b, c in faces))
+    mjcf = tmp_path / 'model.xml'
+    mjcf.write_text('<mujoco><asset><mesh name="mesh" file="mesh.obj"/></asset><worldbody>'
+                    '<body name="base"><geom name="hull" type="mesh" mesh="mesh"/>'
+                    '<geom name="primitive" type="sphere" size=".5"/></body></worldbody></mujoco>')
+    ir = Asset.load(mjcf).ir
+    geom = next(g for link in ir.links for g in link.collisions if g.name == 'hull')
+    assert cap_hull_locks(ir) == ({'base/hull': triangle_hash(*canonical_hull(ir, geom))} if expected else {})
