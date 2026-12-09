@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -47,6 +48,25 @@ from unienv_sim.recording import (
     export_lerobot,
     replay_gate,
 )
+
+
+def test_observation_schema_filters_device_leaves_before_host_conversion(tmp_path):
+    torch = pytest.importorskip("torch")
+    from unienv_interface.backends.numpy import NumpyComputeBackend
+    from unienv_interface.backends.pytorch import PyTorchComputeBackend as PT
+    from unienv_interface.space import BoxSpace, DictSpace
+
+    device = torch.device("cpu")
+    points = BoxSpace(PT, -10, 10, dtype=PT.float32, device=device, shape=(2, 12, 3))
+    pixels = BoxSpace(PT, 0, 255, dtype=PT.uint8, device=device, shape=(2, 16, 16, 3), metadata={"kind": "image"})
+    tracking = DictSpace(PT, {"points": points, "pixels": pixels}, device=device)
+    env = SimpleNamespace(observation_space=DictSpace(PT, {"tracker": tracking, "spare": points}, device=device))
+    node = RecordingNode(None, directory=tmp_path, observations=("tracker",))
+    schema = node._observation_schema(env)
+    assert schema.backend is NumpyComputeBackend and set(schema.keys()) == {"tracker"}
+    assert set(schema["tracker"].keys()) == {"points"}
+    assert schema["tracker"]["points"].shape == (12, 3)
+    assert schema["tracker"]["points"].dtype == NumpyComputeBackend.float32
 
 
 class Reach(TaskNode):
