@@ -1,0 +1,61 @@
+id = "robots/assembled/droid"
+version = "0.1.0"
+kind = "assembled"
+
+[frame]
+front = "+x"
+mount_face = "g_mount_face"
+mount_to = "flange"
+origin = "base"
+up = "+z"
+
+[composition]
+root = "body"
+parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0#sha256:c579927f13fc4ad55af75dd6da2095a8f529029694a32afcaa6746cba341b53b", eef_arm = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/robotiq_2f85@0.2.0#sha256:1616bbce50c309977efc5e8766c5ba4ddba1766ae4645f2fe6d006d30199df85", mount = "robots/parts/mounts/droid_zed_mini_wrist_mount@0.1.0", camera = "robots/parts/cameras/zed_mini@0.1.0" }
+mounts = [
+  { at = "flange", child = "eef_arm", exclude = [["fr3_link7", "g_base_mount"], ["fr3_link7", "g_base"]], keyframes = "source", parent = "body", pose = { position = [0.0, 0.0, 0.007], quat = [0.38268343236508984, 0.0, 0.0, 0.9238795325112867] }, prefix = "g_" },
+  { parent = "body", child = "mount", at = "flange", prefix = "m_", pose = { position = [0, 0, -0.012], quat = [0.38268343236509, 0.0, 0.0, -0.923879532511287] } },
+  { parent = "mount", child = "camera", at = "camera_mount", prefix = "c_" },
+]
+frames = [
+  { link = "g_base", name = "tcp", origin = { position = [0, 0, 0.145], quat = [1, 0, 0, 0] } },
+  { name = "wrist_camera", link = "c_housing", origin = { position = [0.02675, 0.02245, 0], quat = [0.5, -0.5, 0.5, -0.5] } },
+]
+
+[composition.controllers.arm]
+links = "tcp"
+
+[composition.keyframes.home]
+fr3_joint1 = 0.0
+fr3_joint2 = -0.6283185307179586
+fr3_joint3 = 0.0
+fr3_joint4 = -2.5132741228718345
+fr3_joint5 = 0.0
+fr3_joint6 = 1.8849555921538759
+fr3_joint7 = 0.0
+g_right_driver_joint = 0.0
+g_right_coupler_joint = 0.0
+g_right_spring_link_joint = 0.0
+g_right_follower_joint = 0.0
+g_left_driver_joint = 0.0
+g_left_coupler_joint = 0.0
+g_left_spring_link_joint = 0.0
+g_left_follower_joint = 0.0
+
+[files]
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "DROID-clocked FR3 × Robotiq 2F-85; retains its arm, gripper, TCP, 135 degree tool clocking, and hardware home. The camera cradle attaches to the FR3 wrist shell relative to the flange frame, independent of the gripper. Exterior cameras are separate. wrist_camera names the left optical frame."
+reference_assembly = "robots/assembled/fr3__robotiq_2f85@0.2.0#sha256:8a09e70f1d0295a3dcd07b8885297e384135ba023196fb79b4ee50da890bab21"
+home_source = "https://github.com/droid-dataset/droid/blob/33ae6a67274f36d2e29525b86f23a56616ef43a7/droid/robot_env.py#L26-L27"
+assembly_guide = "https://droid-dataset.github.io/droid/hardware-setup/assembly#mounting-hand-camera-on-robot"
+notices = ["LICENSE"]
+
+[metadata.camera_mount]
+frame = "m_camera_mount"
+package = "robots/parts/cameras/zed_mini@0.1.0"
+sensor = "left"

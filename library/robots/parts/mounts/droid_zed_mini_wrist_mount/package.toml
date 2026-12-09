@@ -1,0 +1,41 @@
+id = "robots/parts/mounts/droid_zed_mini_wrist_mount"
+version = "0.1.0"
+kind = "mount"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model.xml"
+
+[interface]
+role = "mount"
+frames.parent = { link = "bracket" }
+frames.camera_mount = { link = "bracket", pose = [0.08237529990994, -0.00825, 0.004400723207314, 0.0, 0.573361963193632, 0.0, 0.819302178175271] }
+
+[files]
+"model.xml" = "repo:model.xml"
+"bracket.obj" = "repo:bracket.obj"
+"hull_0.obj" = "repo:hull_0.obj"
+"hull_1.obj" = "repo:hull_1.obj"
+"hull_2.obj" = "repo:hull_2.obj"
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Original UniEnv Blender geometry modelled after the DROID wrist design from factual dimensions and hole locations. No upstream STL data, triangles, or STEP assets are distributed or staged. This part fastens to the FR3 wrist shell, not the Robotiq gripper. Not validated for manufacturing."
+assembly_guide = "https://droid-dataset.github.io/droid/hardware-setup/assembly#mounting-hand-camera-on-robot"
+shopping_list = "https://droid-dataset.github.io/droid/hardware-setup/shopping-list"
+measurement_source = "https://drive.google.com/drive/folders/1k56XVdlfrXCX4iOlFlTlkoTh-2Px6CyD"
+measured_input_sha256 = { hand_camera_part_1 = "9155fe9f922cbe592135bcfaf90d69089da3874d116c7aacce812e597490f2fb", hand_camera_part_2 = "81fe9011939bf5e5bed62b255586c0c355ac6209394c581f807dd8d5a13dd270" }
+visual_builder = "tools/scripts/build_wrist_camera_geometry.py"
+notices = ["LICENSE"]
+
+[metadata.camera_mount]
+frame = "camera_mount"
+package = "robots/parts/cameras/zed_mini@0.1.0"
+sensor = "left"

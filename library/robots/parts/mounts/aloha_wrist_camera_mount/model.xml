@@ -1,0 +1,13 @@
+<mujoco model="aloha_wrist_camera_mount">
+  <asset>
+    <material name="black" rgba="0.046 0.052 0.061 1" roughness="0.47" metallic="0" />
+    <mesh name="source" file="assets/vx300s_7_gripper_wrist_mount.stl" />
+  </asset>
+  <worldbody>
+    <body name="bracket">
+      <inertial pos="-0.00209833721447993 0.0345042679764554 0.00129048613192437" quat="0.499335044241729 0.540773575935655 0.472729424992661 0.484515576538035" mass="0.023951205107091" diaginertia="5.4846431890088e-06 1.64599320444417e-05 1.83354637292077e-05" />
+      <geom name="bracket_visual" type="mesh" mesh="source" material="black" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="bracket_collision" type="mesh" mesh="source" group="3" rgba="0 0 0 0" condim="6" friction="1 5e-3 5e-4" solref=".01 1" />
+    </body>
+  </worldbody>
+</mujoco>

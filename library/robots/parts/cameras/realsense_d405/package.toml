@@ -1,0 +1,73 @@
+id = "robots/parts/cameras/realsense_d405"
+version = "0.1.0"
+kind = "camera"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model.xml"
+
+[interface]
+role = "camera"
+frames.mount = { link = "housing", pose = [-0.023, 0, 0, 1, 0, 0, 0] }
+frames.left_optical = { link = "housing", pose = [-0.0037, 0.009, 0.0, 0.5, -0.5, 0.5, -0.5] }
+frames.right_optical = { link = "housing", pose = [-0.0037, -0.009, 0.0, 0.5, -0.5, 0.5, -0.5] }
+
+[[external]]
+name = "menagerie-aloha"
+url = "https://github.com/google-deepmind/mujoco_menagerie"
+rev = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
+path = "aloha"
+mount = "."
+include = ["assets/d405_solid.stl", "LICENSE"]
+
+[files]
+"model.xml" = "repo:model.xml"
+"LICENSE-UniEnv" = "repo:LICENSE-UniEnv"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"assets/d405_solid.stl" = "BSD-3-Clause"
+"LICENSE" = "BSD-3-Clause"
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Original ALOHA 2 D405 simulation housing, not separately downloaded RealSense vendor CAD. Kept byte-for-byte; underlying visual mesh is the untextured Menagerie envelope. Color and depth share the left imager. Nominal start plane 3.7 mm behind cover glass."
+geometry_source = "https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/aloha"
+datasheet = "https://www.realsenseai.com/download/21345/"
+notices = ["LICENSE", "LICENSE-UniEnv", "NOTICE"]
+
+[metadata.camera]
+optical_axes = "right_down_forward"
+mount = { frame = "mount", description = "Rear two M3x0.5 at 20 mm pitch along housing Y (ALOHA mating plane; nominal X=-23 mm). Also bottom 1/4-20 UNC and side M2 on the USB edge." }
+stereo = { left = "depth", right = "right", baseline_m = 0.018, source = "https://www.realsenseai.com/download/21345/ D400 337029-017, Tables 3-49, 4-16, 4-20 and figure 10-13." }
+
+[metadata.camera.sensors.color]
+frame = "left_optical"
+default_mode = "hd720_30"
+modes = [
+  { name = "hd720_30", resolution = [1280, 720], fps = 30, fx_fy_cx_cy = [710.79201, 649.45719, 639.5, 359.5], distortion = { model = "none", coefficients = [] }, source = "https://www.realsenseai.com/download/21345/ D400 337029-017, tables 3-49 and 4-4; FOV-derived centred rectified approximation." },
+  { name = "848x480_60", resolution = [848, 480], fps = 60, fx_fy_cx_cy = [470.89971, 432.97146, 423.5, 239.5], distortion = { model = "none", coefficients = [] }, source = "https://www.realsenseai.com/download/21345/ D400 337029-017, tables 3-49 and 4-4; FOV-derived centred rectified approximation." },
+  { name = "640x360_90", resolution = [640, 360], fps = 90, fx_fy_cx_cy = [355.396, 324.7286, 319.5, 179.5], distortion = { model = "none", coefficients = [] }, source = "https://www.realsenseai.com/download/21345/ D400 337029-017, tables 3-49 and 4-4; FOV-derived centred rectified approximation." },
+]
+
+[metadata.camera.sensors.depth]
+frame = "left_optical"
+default_mode = "hd720_30"
+modes = [
+  { name = "hd720_30", resolution = [1280, 720], fps = 30, fx_fy_cx_cy = [710.79201, 649.45719, 639.5, 359.5], distortion = { model = "none", coefficients = [] }, source = "https://www.realsenseai.com/download/21345/ D400 337029-017, tables 3-49 and 4-4; FOV-derived centred rectified approximation." },
+  { name = "848x480_60", resolution = [848, 480], fps = 60, fx_fy_cx_cy = [470.89971, 432.97146, 423.5, 239.5], distortion = { model = "none", coefficients = [] }, source = "https://www.realsenseai.com/download/21345/ D400 337029-017, tables 3-49 and 4-4; FOV-derived centred rectified approximation." },
+  { name = "640x360_90", resolution = [640, 360], fps = 90, fx_fy_cx_cy = [355.396, 324.7286, 319.5, 179.5], distortion = { model = "none", coefficients = [] }, source = "https://www.realsenseai.com/download/21345/ D400 337029-017, tables 3-49 and 4-4; FOV-derived centred rectified approximation." },
+]
+
+[metadata.camera.sensors.right]
+frame = "right_optical"
+default_mode = "hd720_30"
+modes = [
+  { name = "hd720_30", resolution = [1280, 720], fps = 30, fx_fy_cx_cy = [710.79201, 649.45719, 639.5, 359.5], distortion = { model = "none", coefficients = [] }, source = "https://www.realsenseai.com/download/21345/ D400 337029-017, tables 3-49 and 4-4; FOV-derived centred rectified approximation." },
+  { name = "848x480_60", resolution = [848, 480], fps = 60, fx_fy_cx_cy = [470.89971, 432.97146, 423.5, 239.5], distortion = { model = "none", coefficients = [] }, source = "https://www.realsenseai.com/download/21345/ D400 337029-017, tables 3-49 and 4-4; FOV-derived centred rectified approximation." },
+  { name = "640x360_90", resolution = [640, 360], fps = 90, fx_fy_cx_cy = [355.396, 324.7286, 319.5, 179.5], distortion = { model = "none", coefficients = [] }, source = "https://www.realsenseai.com/download/21345/ D400 337029-017, tables 3-49 and 4-4; FOV-derived centred rectified approximation." },
+]
