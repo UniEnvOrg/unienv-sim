@@ -1,0 +1,50 @@
+id = "objects/ycb/bleach_cleanser"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "bleach_cleanser.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["bleach_cleanser/texture_map.png", "bleach_cleanser/textured.mtl", "bleach_cleanser/textured.obj", "bleach_cleanser/textured_coacd_0.stl", "bleach_cleanser/textured_coacd_1.stl", "bleach_cleanser/textured_coacd_2.stl", "bleach_cleanser/textured_coacd_3.stl"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"bleach_cleanser.xml" = "repo:bleach_cleanser.xml"
+
+[licenses]
+"bleach_cleanser/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the wrapper to author PBR scalar factors and translate the root datum. Scan texture, mesh geometry, inertia about the COM and contact parameters are unchanged."""
+notices = ["LICENSE"]
+modified = ["bleach_cleanser.xml"]
+source_mjcf_sha256 = "f3e29f2288c87245cb8c39efb9806e6afa57e2f19db3f8bade4096cbda3cfff1"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+bleach_cleanser_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin dielectric estimate for the shared scan; there is no verified finish mask." }
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
