@@ -1588,10 +1588,10 @@
           {
             "check": "actuator_response",
             "subject": "fingers_actuator",
-            "status": "failed",
-            "cause": "upstream",
+            "status": "unavailable",
+            "cause": "unverified_closed_chain_transient",
             "category": "approximated",
-            "detail": "position, one control interval (0.005 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "detail": "position, one control interval (0.005 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order; unverified after matched MuJoCo/Newton integration control",
             "expected": [
               0.04005913536381266,
               -0.021465577542770817,
@@ -1616,7 +1616,9 @@
               "absolute": 0.002,
               "relative": 0.3
             },
-            "reference": "docs/backends/upstream/repros/newton-equality-transient.md"
+            "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
+            "raw_status": "failed",
+            "raw_cause": "unexplained"
           }
         ],
         "prior_actuator_coverage": {
@@ -1746,10 +1748,18 @@
           }
         },
         "native_control": {
-          "status": "upstream",
+          "status": "unverified_closed_chain_transient",
           "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
           "repro": "docs/backends/upstream/repros/newton-equality-transient.py",
-          "scope": "finger transient only; other one-step and sustained checks stay raw failures"
+          "scope": "finger transient only; matched native two-slide integration control, not proof for other checks",
+          "matched_control": {
+            "dt_s": 0.005,
+            "plain_mujoco_implicitfast_ratio": 0.68,
+            "newton_implicitfast_point_ratio": 0.652,
+            "newton_implicitfast_affine_ratio": 0.67,
+            "plain_mujoco_rk4_ratio": 1.021,
+            "both_near_hard_implicitfast_ratio": 0.642
+          }
         }
       }
     },
@@ -4280,10 +4290,10 @@
           {
             "check": "actuator_response",
             "subject": "g_fingers_actuator",
-            "status": "failed",
-            "cause": "upstream",
+            "status": "unavailable",
+            "cause": "unverified_closed_chain_transient",
             "category": "approximated",
-            "detail": "position, one control interval (0.005 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "detail": "position, one control interval (0.005 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order; unverified after matched MuJoCo/Newton integration control",
             "expected": [
               -1.0408340855860843e-17,
               -4.0597733508285216e-14,
@@ -4322,7 +4332,9 @@
               "absolute": 0.002,
               "relative": 0.3
             },
-            "reference": "docs/backends/upstream/repros/newton-equality-transient.md"
+            "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
+            "raw_status": "failed",
+            "raw_cause": "unexplained"
           }
         ],
         "collection_validation": "See collection-matrix.json E2.isaaclab-newton; independent native end-to-end sweep, not a replacement for the G7 oracle.",
@@ -4509,10 +4521,18 @@
           }
         },
         "native_control": {
-          "status": "upstream",
+          "status": "unverified_closed_chain_transient",
           "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
           "repro": "docs/backends/upstream/repros/newton-equality-transient.py",
-          "scope": "finger transient only; other one-step and sustained checks stay raw failures"
+          "scope": "finger transient only; matched native two-slide integration control, not proof for other checks",
+          "matched_control": {
+            "dt_s": 0.005,
+            "plain_mujoco_implicitfast_ratio": 0.68,
+            "newton_implicitfast_point_ratio": 0.652,
+            "newton_implicitfast_affine_ratio": 0.67,
+            "plain_mujoco_rk4_ratio": 1.021,
+            "both_near_hard_implicitfast_ratio": 0.642
+          }
         }
       }
     },

@@ -2158,7 +2158,7 @@
             "items": 7,
             "causes": [
               "unexplained",
-              "upstream"
+              "unverified_closed_chain_transient"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
@@ -2172,10 +2172,18 @@
               "failed": 2
             },
             "native_control": {
-              "status": "upstream",
+              "status": "unverified_closed_chain_transient",
               "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
               "repro": "docs/backends/upstream/repros/newton-equality-transient.py",
-              "scope": "finger transient only; other one-step and sustained checks stay raw failures"
+              "scope": "finger transient only; matched native two-slide integration control, not proof for other checks",
+              "matched_control": {
+                "dt_s": 0.005,
+                "plain_mujoco_implicitfast_ratio": 0.68,
+                "newton_implicitfast_point_ratio": 0.652,
+                "newton_implicitfast_affine_ratio": 0.67,
+                "plain_mujoco_rk4_ratio": 1.021,
+                "both_near_hard_implicitfast_ratio": 0.642
+              }
             }
           },
           "hand": {
@@ -2183,7 +2191,7 @@
             "items": 4,
             "causes": [
               "unexplained",
-              "upstream"
+              "unverified_closed_chain_transient"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
@@ -2196,10 +2204,18 @@
               "failed": 2
             },
             "native_control": {
-              "status": "upstream",
+              "status": "unverified_closed_chain_transient",
               "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
               "repro": "docs/backends/upstream/repros/newton-equality-transient.py",
-              "scope": "finger transient only; other one-step and sustained checks stay raw failures"
+              "scope": "finger transient only; matched native two-slide integration control, not proof for other checks",
+              "matched_control": {
+                "dt_s": 0.005,
+                "plain_mujoco_implicitfast_ratio": 0.68,
+                "newton_implicitfast_point_ratio": 0.652,
+                "newton_implicitfast_affine_ratio": 0.67,
+                "plain_mujoco_rk4_ratio": 1.021,
+                "both_near_hard_implicitfast_ratio": 0.642
+              }
             }
           }
         },
