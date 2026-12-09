@@ -1,6 +1,7 @@
 """Regressions for the render export's guards on published (frozen) render folders."""
 import importlib.util
 import json
+import os
 import posixpath
 import sys
 from pathlib import Path
@@ -240,3 +241,35 @@ def test_motion_clips_are_byte_reproducible(tmp_path):
     rap._encode_motion(ffmpeg, frames, first)
     rap._encode_motion(ffmpeg, frames, second)
     assert first.read_bytes() == second.read_bytes()  # no per-run segment UID: re-renders keep their sha256
+
+
+@pytest.mark.parametrize("denied", [True, False])
+def test_ref_lookup_screens_the_tree_the_resolver_selects(tmp_path, monkeypatch, denied):
+    # Root 1's <id> is a symlink escaping root 1, so the resolver skips it and selects root 2's copy: that copy,
+    # not the symlink's clean target, is what --ref renders and so what must be screened.
+    pid, version = "objects/test/cube", "0.1.0"
+
+    def stage(folder, extra=None):
+        folder.mkdir(parents=True)
+        (folder / "package.json").write_text(json.dumps(
+            {"id": pid, "version": version, "kind": "object", "licenses": {"**": "MIT"}}))
+        (folder / "manifest.json").write_text(json.dumps({"sources": {"*": "model.xml"}}))
+        (folder / "model.xml").write_text("<mujoco/>")
+        if extra:
+            (folder / extra).parent.mkdir(parents=True)
+            (folder / extra).write_text("legacy")
+        return folder
+
+    clean = stage(tmp_path / "outside" / "cube")
+    (tmp_path / "r1" / "objects" / "test").mkdir(parents=True)
+    (tmp_path / "r1" / pid).symlink_to(clean, target_is_directory=True)
+    selected = stage(tmp_path / "r2" / pid, "wuji/notes.txt" if denied else None)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", os.pathsep.join(str(tmp_path / r) for r in ("r1", "r2")))
+    ref = f"local://{pid}@{version}"
+    if denied:
+        with pytest.raises(SystemExit, match="not a listable"):
+            rap._find(ref)
+    else:
+        assert rap._find(ref).path == selected.resolve()

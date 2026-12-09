@@ -165,35 +165,45 @@ def discover(roots=None) -> list[Package]:
     return sorted((p for p in found.values() if _listable(p, found)), key=lambda p: p.ref)
 
 
-def _find(ref: str, roots=None) -> Package:
-    """The staged package ``ref`` names, without scanning the library: the first root (in ``discover``'s order)
-    holding ``<root>/<id>`` at that version, as the resolver finds it, with the parts its recipe names looked up
-    the same way. It must be listable by ``discover``'s rules (licence tier, denylist, parts staged with their
-    pinned digests); the resolver still verifies the digest of what is rendered."""
+def _find(ref: str) -> Package:
+    """The staged package ``ref`` names, without scanning the library. The resolver selects it and every part its
+    recipe names (its root order, each ``<root>/<id>`` contained in its root after symlinks), and that selection is
+    what is screened by ``discover``'s rules (licence tier, denylist, parts): the trees that will be rendered. A
+    local package must also lie in one of ``discover``'s roots (``UNIENV_SIM_ASSETS_LOCAL``)."""
+    from unienv_sim_assets import (
+        GatedAccessRequired,
+        IntegrityError,
+        PackageNotFound,
+        resolve,
+    )
     from unienv_sim_assets.ref import parse_ref
 
-    roots = [r for r in (os.environ.get("UNIENV_SIM_ASSETS_LOCAL", "").split(os.pathsep) if roots is None
-                         else roots) if r]
+    roots = [Path(r).expanduser().resolve() for r in os.environ.get("UNIENV_SIM_ASSETS_LOCAL", "").split(os.pathsep)
+             if r]
     found = {}
 
-    def add(text):
-        parsed = parse_ref(text)
-        version = (parsed.spec or "").removeprefix("=")
-        for root in roots:
-            folder = Path(root).expanduser() / parsed.id
-            if (folder / "package.json").is_file() and (folder / "manifest.json").is_file():
-                metadata = json.loads((folder / "package.json").read_text(encoding="utf-8"))
-                if metadata.get("id") == parsed.id and metadata.get("version") == version:
-                    package = Package(f"local://{parsed.id}@{version}", folder, metadata)
-                    if package.ref not in found:
-                        found[package.ref] = package
-                        for part in part_refs(package):
-                            add(part)
-                    return
+    def refuse(why):
+        raise SystemExit(f"{ref}: not a listable staged package ({why})")
+
+    def add(text):  # keyed by the ref as written, so _listable's part lookup finds the resolved tree
+        if text in found:
+            return
+        try:
+            resolved = resolve(text, offline=True)
+        except (PackageNotFound, IntegrityError, GatedAccessRequired, PermissionError) as exc:
+            refuse(f"{text}: {exc}")
+        path = Path(resolved.path).resolve()
+        if parse_ref(text).local and not any(path.is_relative_to(root) for root in roots):
+            refuse(f"{text} resolves to {path}, outside UNIENV_SIM_ASSETS_LOCAL")
+        if not (path / "package.json").is_file():
+            refuse(f"{text}: {path} has no package.json")
+        found[text] = package = Package(text, path, json.loads((path / "package.json").read_text(encoding="utf-8")))
+        for part in part_refs(package):
+            add(part)
 
     add(ref)
-    if ref not in found or not _listable(found[ref], found):
-        raise SystemExit(f"{ref}: not a listable staged package under {os.pathsep.join(roots)}")
+    if not _listable(found[ref], found):
+        refuse("local-only licence, a denylisted file, or a part that is not listable")
     return found[ref]
 
 
