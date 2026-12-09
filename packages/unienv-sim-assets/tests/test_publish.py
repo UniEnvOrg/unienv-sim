@@ -1464,3 +1464,43 @@ def test_supervisor_cannot_supply_a_launcher_or_accept_rows_after_a_stop(project
     result, = p.verify(supervisor=parity.SupervisedRunner(cells, observe=lambda backend, pid: True))
     assert stopped == [12345] and not result["ok"]
     assert "stopped its child" in result["gates"]["G7"]["detail"] and "g7_run" not in result
+
+
+def test_locked_mdl_shader_closure_is_text_screened_and_never_archived(project, monkeypatch):
+    pytest.importorskip("pxr")
+    p = project
+    p.author(name="model.usda", xml='''#usda 1.0
+(
+    defaultPrim = "Box"
+)
+def Cube "Box" {
+    string prim = "/RootNode"
+    asset info:mdl:sourceAsset = @shaders/OmniPBR.mdl@
+}
+''', extra=external_spec("hf://datasets/org/test").replace('mount = "vendor"', 'mount = "shaders"').replace('*.obj', '*.mdl'))
+    content = {"OmniPBR.mdl": b"/* locked shader */\nimport Helper::*;\n", "Helper.mdl": b"mdl 1.5;\n"}
+    monkeypatch.setattr(external, "list_external", lambda spec: sorted(content))
+
+    @contextmanager
+    def opened(spec, name):
+        assert spec.rev == REV
+        yield io.BytesIO(content[name])
+
+    monkeypatch.setattr(external, "open_external", opened)
+    envelope, = p.stage()
+    report, = p.verify(backends=())
+    assert report["gates"]["G2"]["status"] == report["gates"]["G10"]["status"] == "passed"
+    with ZipFile(envelope / "package.zip") as archive:
+        assert not any(name.endswith(".mdl") for name in archive.namelist())
+    tree = envelope / "tree"
+    with pytest.raises(ValueError, match="File type or name"):
+        checks.privacy(tree, ["shaders/OmniPBR.mdl"])
+    from unienv_sim.assets.manifest import read_manifest
+
+    manifest = read_manifest(tree)
+    (tree / "shaders/Helper.mdl").write_text('string source = "/home/vendor/private.png";')
+    with pytest.raises(ValueError, match="Private path"):
+        checks.privacy(tree, ["shaders/Helper.mdl"], external={"shaders/Helper.mdl"})
+    (tree / "shaders/Helper.mdl").unlink()
+    with pytest.raises(ValueError, match="Missing dependency shaders/Helper.mdl"):
+        checks.closure(manifest, report["file_licenses"])
