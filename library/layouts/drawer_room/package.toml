@@ -1,0 +1,17 @@
+id = "layouts/drawer_room"
+version = "0.1.0"
+kind = "layout"
+
+[sources]
+"*" = "layout.json"
+
+[files]
+"layout.json" = "repo:layout.json"
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Original UniEnv layout using the UniEnv room shell and synthetic drawer fixture."
+notices = ["LICENSE"]

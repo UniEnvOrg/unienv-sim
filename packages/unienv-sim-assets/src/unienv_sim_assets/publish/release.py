@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .. import store
+from ..layout import LAYOUT_METADATA, check_layout_documents, check_layout_payload, check_layout_sidecar
 from ..licenses import LicensePolicyError
 from ..ref import Version, parse_ref
 from ..resolver import _exact, _repo
@@ -28,13 +29,13 @@ def _release(index, reserved=()):
                                  if tag.startswith(prefix) and tag[len(prefix):].isdigit()), default=0))
 
 
-def _check_inputs(envelope, inputs, inventory, *, when="since verification"):
+def _check_inputs(envelope, inputs, inventory, *, layout=False, when="since verification"):
     for name in (SIDECAR, LOCK, "package.toml"):
         if record(envelope / name) != inputs[name]:
             raise ValueError(f"Staged {name} changed {when}")
     if FRAME_SHEET in inputs and (not store._regular(envelope / FRAME_SHEET) or record(envelope / FRAME_SHEET) != inputs[FRAME_SHEET]):
         raise ValueError(f"Staged {FRAME_SHEET} changed {when}")
-    if store._file_stats(envelope / "tree").keys() != inventory.hashes.keys():
+    if store._file_stats(envelope / "tree", include_reserved=layout).keys() != inventory.hashes.keys():
         raise ValueError(f"Plain tree listing changed {when}")
     store._verify(envelope / "tree", inventory.hashes)
 
@@ -82,7 +83,16 @@ def _verified(envelope, tier, parent):
     if sidecar["kind"] not in NO_PHYSICS and (set(report["backends"]) != set(BACKENDS) or set(sidecar["parity"]) != set(BACKENDS)):
         raise ValueError("Publish requires verify --backends all")
     inventory = store.Inventory.read(sidecar)
-    _check_inputs(envelope, report["inputs"], inventory)
+    layout = sidecar["kind"] == "layout"
+    _check_inputs(envelope, report["inputs"], inventory, layout=layout)
+    if layout:
+        # A passing report from an older verifier did not enforce this policy.
+        tree = envelope / "tree"
+        check_layout_payload(inventory.files, sidecar["attribution"], external=inventory.external,
+                             metadata=LAYOUT_METADATA, root=tree)
+        check_layout_sidecar(sidecar, inventory, REPOS[tier])
+        check_layout_documents(store.read_json(tree / "package.json"), store.read_json(tree / "manifest.json"),
+                               id=sidecar["id"], version=ver, files=inventory.files, hashes=inventory.hashes)
     for name, expected in inventory.archives.items():
         archive = envelope / name
         if not store._regular(archive) or record(archive) != {"sha256": expected.sha256, "size": expected.size}:
@@ -148,7 +158,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     # Keep the pre-approval report as the authority: refreshing it from disk
     # would let an edit replace both an input and the hash that vouches for it.
     for envelope, (_, report, inventory) in verified.items():
-        _check_inputs(envelope, report["inputs"], inventory, when="during approval")
+        _check_inputs(envelope, report["inputs"], inventory, layout=report["kind"] == "layout", when="during approval")
         if store.read_json(envelope / REPORT) != report:
             raise ValueError(f"Staged {REPORT} changed during approval")
     with TemporaryDirectory(prefix="unienv-release-") as tmp:

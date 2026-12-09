@@ -1,0 +1,112 @@
+# Room layouts (S5)
+
+`layouts/drawer_room@0.1.0` is an unpublished public pilot. It references the
+original UniEnv three-wall room shell and articulated drawer; it contains no
+legacy asset bytes or third-party materials. The shell and drawer declare
++Z up, +X front and a base datum. Their original PBR factors are in their
+package attribution. Both passed the G13 preflight.
+
+## Room recipe version 1
+
+A layout ships only `layout.json`, generated `manifest.json` and `package.json`,
+and root-level licence or notice files listed in `attribution.notices`. Notices
+are inert UTF-8 text (at most 64 KiB per file) and may use Markdown, but their
+first non-whitespace character cannot be `<`. The room builder reads only
+`layout.json` from the resolved layout; it loads geometry and physics only
+from the referenced shell and fixture packages. Additional
+payloads and external files are not allowed. Layout metadata has a closed
+schema, and local resolution takes the staged `tree`, not the authoring directory
+or staging envelope. The JSON `version` is the recipe schema (`1`), separate
+from the package's SemVer. See the
+[pilot recipe](drawer_room/layout.json) for a complete example.
+
+| Field | Meaning |
+|---|---|
+| `shell` | One placement, with a `scene` package `ref`; entity name is `shell`. |
+| `fixtures` | Named placements of `fixture` packages, with fixed bases. |
+| Placement `pose` | Room-local `position` in metres and unit WXYZ `quat` (identity when omitted). |
+| Placement `yaw` | Optional heading in radians. It rotates the local orientation about room +Z, without rotating the position. |
+| Fixture `initial_open` | Named bounded scalar joints mapped to fractions in `[0, 1]`. `0` is the lower stop, `1` is the upper stop. |
+| `receptacles` | Named oriented boxes (`entity`, optional `link`, optional `pose`, `size` in metres). A pose is relative to the indicated canonical link or the entity root. |
+
+`stage` resolves the selectors to exact package and content digests. Those refs
+are embedded in the staged recipe and carried in the `parts` lock, so a layout
+cannot omit a dependency or publish before (or separately from) its parts.
+The licence tier accounts for the referenced packages. `verify` checks the
+recipe and referenced fixtures but skips G7 for layouts, which have no native
+physics source. The shell and drawer still require their own G7 evidence for
+publication.
+
+## Build a room
+
+Once the layout and its parts are available to the asset resolver:
+
+```python
+import numpy as np
+from unienv_sim import Pose, SceneSpec, make_env, make_world
+from unienv_sim_collection.scenes.rooms import build_room
+
+world = make_world(SceneSpec(0.02), physics="mujoco", num_envs=3)
+room = build_room(world, "layouts/drawer_room@0.1.0", offset=Pose())
+with make_env(world, [], render_mode=None) as env:
+    env.reset()
+    tray = room.receptacle_pose("drawer_tray")  # (3, 7) on the world device
+    env.reset(mask=np.array([False, True, False]))  # only row 1 changes
+```
+
+Build before freezing the scene. The offset applies to the whole room.
+Receptacle world poses track the cached canonical link mapping and current
+articulation. The drawer resets to 36% open (`q = 0.09 m`), with zero joint
+velocity. The builder does not step or install a separate reset hook.
+
+## Local staging and legacy bake
+
+```sh
+unienv-sim-assets stage --out "$WORK/staged" --target "dir://$WORK/empty" \
+  layouts/drawer_room scenes/room_shell fixtures/drawer
+unienv-sim-assets verify "$WORK/staged" --backends none --frame-sheets \
+  --target "dir://$WORK/empty"
+python -m pytest -q packages/unienv-sim-collection/tests/test_rooms.py
+```
+
+The acceptance test installs the exact staged pilot in an isolated offline
+cache. It needs no Hub access. `--collection-backend` chooses a B7 runtime;
+keep different GPU backends in separate processes.
+
+`python tools/scripts/bake_room_layouts.py LEGACY.json MAP.json NEW/layout.json`
+converts the old runtime's baked `shell_id`, `furniture`, poses, radians and
+initial open fractions into the versioned layout. `MAP.json` maps legacy IDs
+explicitly to package refs, optionally supplying standing quaternions:
+
+```json
+{"shells": {"procedural": "scenes/room_shell@0.1.0"},
+ "fixtures": {"procedural/drawer": "fixtures/drawer@0.1.0"}}
+```
+
+Use `--receptacles` to provide an authored receptacle table. The tool does not
+infer a shell from old dimensions or bundle legacy assets. ReplicaCAD remains
+non-commercial; RoboCasa still needs dependency-closure verification. Neither
+is part of this pilot.
+
+## B7 acceptance
+
+The same staged layout passed masked reset and link-receptacle checks at
+**1, 2 and 3 environments on all seven backends**. The test first writes
+non-reset joint positions and velocities, then verifies restoration of the
+initial fraction on the selected row and exact preservation of other rows.
+
+One fresh process per cell on Linux x86-64 with MuJoCo on CPU and the other
+backends on one Blackwell GPU. All triples are in **1 / 2 / 3** environment
+order. Build time includes resolver reads, scene construction and runtime
+startup; compilation and warm caches differ between trials. Memory is the
+sampled peak of the test process tree, not incremental memory per environment.
+
+| Backend | Build (s) | Peak host RSS (GB) | Peak GPU (GB) |
+|---|---:|---:|---:|
+| MuJoCo | 0.208 / 0.217 / 0.211 | 0.108 / 0.112 / 0.109 | 0 / 0 / 0 |
+| MJWarp | 41.758 / 4.898 / 5.139 | 2.083 / 1.609 / 1.609 | 0.751 / 0.751 / 0.751 |
+| MJX | 5.615 / 6.352 / 6.341 | 1.729 / 1.718 / 1.663 | 1.023 / 0.954 / 0.954 |
+| Genesis | 76.316 / 99.576 / 14.340 | 2.342 / 2.539 / 1.968 | 2.011 / 2.011 / 2.011 |
+| Isaac Lab | 21.435 / 14.751 / 14.547 | 8.624 / 8.643 / 8.719 | 5.918 / 5.824 / 5.992 |
+| Isaac Lab–Newton | 14.555 / 8.251 / 7.137 | 1.981 / 1.848 / 1.826 | 0.744 / 0.744 / 0.744 |
+| OVPhysX | 12.322 / 7.244 / 6.611 | 3.027 / 2.756 / 2.852 | 2.909 / 2.909 / 2.909 |

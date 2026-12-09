@@ -1,0 +1,28 @@
+id = "scenes/room_shell"
+version = "0.1.0"
+kind = "scene"
+
+[sources]
+"*" = "shell.xml"
+
+[files]
+"shell.xml" = "repo:shell.xml"
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[attribution]
+text = "Original UniEnv three-wall analytic room shell; no upstream geometry or textures."
+notices = ["LICENSE"]
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Original UniEnv authored concrete and painted wall colours."
+
+[attribution.materials]
+floor = { metallic = 0, roughness = 0.82, rationale = "Matte sealed concrete; procedural UniEnv colour." }
+walls = { metallic = 0, roughness = 0.73, rationale = "Painted plaster; procedural UniEnv colour." }

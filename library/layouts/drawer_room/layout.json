@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "shell": {"ref": "scenes/room_shell@0.1.0"},
+  "fixtures": {
+    "drawer": {
+      "ref": "fixtures/drawer@0.1.0",
+      "pose": {"position": [-0.7, 0.55, 0.0]},
+      "yaw": -1.5707963267948966,
+      "initial_open": {"drawer_slide": 0.36}
+    }
+  },
+  "receptacles": {
+    "drawer_top": {"entity": "drawer", "pose": {"position": [0, 0, 0.304]}, "size": [0.41, 0.39, 0.04]},
+    "drawer_tray": {"entity": "drawer", "link": "tray", "pose": {"position": [0, 0, 0.055]}, "size": [0.34, 0.33, 0.08]}
+  }
+}

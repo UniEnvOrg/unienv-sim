@@ -12,6 +12,7 @@ image by a hash-locked public URL; it does not copy the image into a release
 archive. The asset-card renderer uses its own pinned URL and render store.
 See [the SimReady pilots](objects/simready/README.md) for the A9 USD and GLB
 pairs and their local verification.
+See [the S5 room pilot](layouts/README.md) for pinned shell and fixture recipes.
 
 ## Reproduce the local preflight
 
@@ -90,7 +91,7 @@ edits. This is interchange evidence, not GPU renderer acceptance.
 
 | Package | Route | SHA-256 prefix | G7 |
 |---|---|---|---|
-| `fixtures/drawer` | public | `361886a1d30a` | deferred |
+| `fixtures/drawer` | public | `587acf875bdb` | deferred |
 | `objects/gso/geometric_peg_board` | public | `09e487950838` | deferred |
 | `objects/ycb/cracker_box` | public | `3e6fc46d034d` | deferred |
 | `objects/ycb/hammer` | public | `3b7ca39c77ac` | deferred |
