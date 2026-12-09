@@ -381,7 +381,7 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     tuned_package = Asset.load(manifest)
     from unienv_sim.assets._soft_equality_probe import reference
     audit = SimpleNamespace(evidence={})
-    assert reference(audit, tuned_package, None, SimpleNamespace(backend_name='mjx'), 'asset', None, host=None) is None
+    assert reference(audit, tuned_package, None, SimpleNamespace(backend_name='genesis'), 'asset', None, host=None) is None
     assert audit.evidence['transient_oracle']['mode'] == 'hard_tangent'
     assert reference(audit, tuned_package, SimpleNamespace(world_timestep=.005),
                      SimpleNamespace(backend_name='mujoco'), 'asset', None, host=None) is None
@@ -389,6 +389,25 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     untuned = run_loaded(Asset.load(manifest), 'mujoco', device='cpu', samples=2, seed=0)
     assert 'equality_parameters' not in untuned['checks'], untuned['items']
     assert untuned['evidence']['transient_oracle']['mode'] == 'hard_tangent'
+
+    # The matching source can use the MJX reference; an alternate file may
+    # not inherit either the pinned result or an equality failure from it.
+    try:
+        import mujoco.mjx
+        import unienv_sim_mjx.spec
+    except (ImportError, OSError):
+        pass  # MJX is optional for the core test suite.
+    else:
+        exact = run_loaded(asset, 'mjx', device='cpu', samples=2, seed=0)
+        assert exact['status'] == 'passed', exact['items']
+        assert exact['evidence']['transient_oracle']['mode'] == 'canonical_mjcf_soft_equality'
+        changed_mjx = tmp_path / 'mjx.xml'
+        changed_mjx.write_text(model.read_text().replace('solimp=".9999 .9999 .001"', 'solimp=".9998 .9998 .001"'))
+        variant = Asset.load({'*': model, 'mjx': changed_mjx}, strict_sources={'mjx': False})
+        row = run_loaded(variant, 'mjx', device='cpu', samples=2, seed=0)
+        assert row['evidence']['asset_selection']['mjx:physics']['source_key'] == 'mjx'
+        assert row['evidence']['transient_oracle']['mode'] == 'hard_tangent'
+        assert 'equality_parameters' not in row['checks']
 
     # Disable the loaded equality without weakening the canonical IR. A light
     # follower or a second fault in the drive can hide the missing loop if

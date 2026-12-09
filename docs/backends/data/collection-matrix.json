@@ -1694,6 +1694,19 @@
             "transient_oracle": {
               "mode": "hard_tangent",
               "reason": "changed collision representation; not a matched canonical native reference"
+            },
+            "exact_canonical_probe": {
+              "status": "passed",
+              "route": "unchanged canonical source (scratch selection; no resource edits)",
+              "runtime": "MuJoCo MJX-JAX on CUDA",
+              "elapsed_s": 315.33,
+              "peak_rss_kib": 8675564,
+              "peak_gpu_mib": 1248,
+              "max_point_gap_um": 5.74873720401376,
+              "max_affine_gap_urad": 0.0,
+              "maximum_absolute_velocity_error_rad_s": 0.01419987037534097,
+              "oracle_mode": "canonical_mjcf_soft_equality",
+              "publication": "Not a witness for the currently selected hull variant; requires a canonical-route package and a fresh digest-bound row."
             }
           },
           "hand": {
@@ -1723,6 +1736,19 @@
             "transient_oracle": {
               "mode": "hard_tangent",
               "reason": "changed collision representation; not a matched canonical native reference"
+            },
+            "exact_canonical_probe": {
+              "status": "passed",
+              "route": "unchanged canonical source (scratch selection; no resource edits)",
+              "runtime": "MuJoCo MJX-JAX on CUDA",
+              "elapsed_s": 96.97,
+              "peak_rss_kib": 4511828,
+              "peak_gpu_mib": 1230,
+              "max_point_gap_um": 5.192651179511876,
+              "max_affine_gap_urad": 0.5960464477539062,
+              "maximum_absolute_velocity_error_rad_s": 0.014204339775662614,
+              "oracle_mode": "canonical_mjcf_soft_equality",
+              "publication": "Not a witness for the currently selected hull variant; requires a canonical-route package and a fresh digest-bound row."
             }
           }
         },

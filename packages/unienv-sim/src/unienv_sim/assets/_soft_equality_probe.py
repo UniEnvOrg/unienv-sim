@@ -22,6 +22,11 @@ def _declares_tuning(asset):
     imported = asset._alternative_imports.get(asset._canonical_path)
     return imported is not None and imported.authored_equality_tuning
 
+
+class DifferentSource(ProbeUnavailable):
+    """A variant is measured against hard tangent, not another file's native solve."""
+
+
 class SourceChanged(ProbeUnavailable):
     """The reference is no longer the source bound to the imported asset."""
 
@@ -65,7 +70,7 @@ def _pin(asset, realized, prefix, inputs, checks):
         raise ProbeUnavailable('soft equality reference does not apply asset overrides')
     if (recipe := asset.composition) is not None:
         if realized.composition is None or realized.composition.realization != 'verbatim':
-            raise ProbeUnavailable('loaded composition does not use the canonical native part tree')
+            raise DifferentSource('loaded composition does not use the canonical native part tree')
         manifest = asset.manifest
         if manifest is not None and manifest.composition is not None and manifest.hashes:
             path = manifest.composition
@@ -84,7 +89,7 @@ def _pin(asset, realized, prefix, inputs, checks):
     if path is None or asset.ir.provenance is None or asset.ir.provenance.source_format != 'mjcf':
         raise ProbeUnavailable('canonical component has no native MJCF file')
     if realized.input_path != path or not realized.native or realized.body_map or realized.joint_map:
-        raise ProbeUnavailable('loaded MJCF source or aliases differ from the pinned canonical source')
+        raise DifferentSource('loaded MJCF source or aliases differ from the pinned canonical source')
     def verify_source():
         return _verify_leaf(asset, path)
     inputs.append({'part': list(prefix), 'files': verify_source()})
@@ -178,12 +183,24 @@ def loaded_equalities(adapter, entity):
     got = adapter.native_binding(entity).model
     part = adapter._parts[entity]
     native = {field: getattr(got, field) for field in _FIELDS}
-    if adapter.backend_name == 'mjwarp':
+    backend = adapter.backend_name
+    options = _options(got.opt)
+    if backend in {'mjwarp', 'mjx'}:
         runtime, _ = adapter.native
         for field in _FIELDS:
-            value = getattr(runtime, field).numpy()
+            source = getattr(runtime, field)
+            value = source.numpy() if backend == 'mjwarp' else np.asarray(source)
             native[field] = value[0] if value.ndim > native[field].ndim else value
-    return {'scene_options': _options(got.opt), 'fixed': part.fixed, 'scale': part.scale,
+    if backend == 'mjx':
+        # The host template supplies native names, not the tested solver data.
+        # Check the effective MJX options too (float32 representations allowed).
+        for key, want in options.items():
+            if key in ('noslip_iterations', 'noslip_tolerance'):
+                continue  # not a portable MJX option; the probe never requests it
+            actual = np.asarray(getattr(runtime.opt, key))
+            if actual.shape != np.shape(want) or not np.allclose(actual, want, rtol=1e-6, atol=0.):
+                raise ProbeUnavailable(f'MJX loaded scene option differs from its host model: {key}')
+    return {'scene_options': options, 'fixed': part.fixed, 'scale': part.scale,
             'equalities': _signature(got, native, mj, prefix=part.prefix, wrapper=part.wrapper, root=part.ir.root)}
 
 
@@ -234,7 +251,7 @@ def _control(mj, model, drive, aid, jid):
 
 
 class SoftEqualityReference:
-    def __init__(self, asset, world, entity, initial, observe):
+    def __init__(self, asset, world, entity, initial, observe, *, backend):
         import mujoco as mj
 
         self.mj = mj
@@ -247,7 +264,7 @@ class SoftEqualityReference:
         opt.integrator, opt.solver = mj.mjtIntegrator.mjINT_IMPLICITFAST, mj.mjtSolver.mjSOL_NEWTON
         opt.cone = mj.mjtCone.mjCONE_PYRAMIDAL
         opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
-        if any(j.friction > 0. for j in asset.ir.movable_joints):
+        if backend != 'mjx' and any(j.friction > 0. for j in asset.ir.movable_joints):
             opt.noslip_iterations = 3
         want_options = _options(opt)
         observed = observe()
@@ -311,7 +328,7 @@ def reference(a, asset, world, adapter, entity, initial, *, host):
     record = a.evidence['transient_oracle'] = {'mode': 'hard_tangent'}
     if not (asset.ir.loop_closures or asset.ir.couplings):
         return None
-    if adapter.backend_name not in {'mujoco', 'mjwarp'} or not np.isclose(world.world_timestep, .002):
+    if adapter.backend_name not in {'mujoco', 'mjwarp', 'mjx'} or not np.isclose(world.world_timestep, .002):
         record['reason'] = 'no matched canonical native reference for this backend/step'
         return None
     if not _declares_tuning(asset):
@@ -319,7 +336,10 @@ def reference(a, asset, world, adapter, entity, initial, *, host):
     try:
         observe = (lambda: adapter._loaded_parity(entity, 'equalities')) if host is not None else (
             lambda: loaded_equalities(adapter, entity))
-        oracle = SoftEqualityReference(asset, world, entity, initial, observe)
+        oracle = SoftEqualityReference(asset, world, entity, initial, observe, backend=adapter.backend_name)
+    except DifferentSource as exc:
+        record['reason'] = str(exc)
+        return None
     except (ProbeUnavailable, OSError, RemoteError) as exc:
         record['reason'] = str(exc)
         a.item('equality_parameters', entity, 'failed' if isinstance(exc, SourceChanged) else 'unavailable',
