@@ -90,10 +90,14 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
     table = Asset(AssetIR('table', 'base', (Link('base', collisions=(CollisionGeom('top', Box((.65, .65, .05))),)),)))
     # Use the native Warp MJX implementation for the full contact model; the
     # pure-JAX compiler can take many minutes with these collision meshes.
-    # E2 already verifies the closed-chain gripper with Newton at a 2 ms step.
+    # E2 verifies the closed-chain gripper with Newton at a 2 ms step.
+    # Its default broadphase capacity overflowed during the loaded transfer.
+    newton = {'adapter': {'timestep': .002}}
+    if variant == 'robotiq_2f85':
+        newton['solver'] = {'nconmax': 96}
     physics = PhysicsSpec(backends={'mjwarp': {'adapter': {'njmax': 256}},
                                     'mjx': {'adapter': {'impl': os.environ.get('UNIENV_SIM_P3_MJX_IMPL', 'warp')}},
-                                    'isaaclab-newton': {'adapter': {'timestep': .002}}})
+                                    'isaaclab-newton': newton})
     scene = SceneSpec(DT, objects=[ObjectSpec('table', table, Pose((.55, 0, -.025)), fixed=True),
                                    objects.spec(0, 'cube', pose=Pose(START[0]))], physics=physics)
     with closing(make_world(scene, physics=backend, num_envs=len(SEEDS), seed=SEEDS[0],
