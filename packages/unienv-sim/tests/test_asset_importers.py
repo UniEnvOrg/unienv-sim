@@ -371,7 +371,9 @@ def test_simready_omnipbr_inputs_without_kit(tmp_path):
 def physics_glb(tmp_path):
     pytest.importorskip("pygltflib")
     ext = "KHR_physics_rigid_bodies"
-    vertices = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+    basis = ((0., 0., 0.), (1., 0., 0.), (0., 1., 0.), (0., 0., 1.))
+    faces = ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3))
+    vertices = struct.pack("<36f", *(v for face in faces for i in face for v in basis[i]))
     hull = struct.pack("<12f", 0, 0, 0, .1, 0, 0, 0, .2, 0, 0, 0, .3)
     second = struct.pack("<12f", 1, 0, 0, 1.1, 0, 0, 1, .2, 0, 1, 0, .3)
     blob = vertices + b"\0" * 4 + hull + second
@@ -389,7 +391,7 @@ def physics_glb(tmp_path):
         "buffers": [{"byteLength": len(blob)}],
         "bufferViews": [{"buffer": 0, "byteLength": len(vertices)},
                         {"buffer": 0, "byteOffset": len(vertices), "byteLength": len(blob) - len(vertices)}],
-        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 12, "type": "VEC3"}],
         "materials": [{"pbrMetallicRoughness": {"metallicFactor": .3, "roughnessFactor": .6}}]}
 
     def load():
@@ -433,6 +435,16 @@ def test_glb_computes_inertia_from_hulls_without_changing_authored_mass_or_com(p
     doc["nodes"][0]["extras"]["collisionHulls"]["materials"] = [-1, -1]
     link, = load().ir.links
     assert link.inertial.source == "computed" and link.inertial.mass == 2 and len(link.collisions) == 2
+
+
+def test_gltf_khr_mesh_collider_without_packed_hulls(physics_glb):
+    doc, _, load = physics_glb
+    del doc["nodes"][0]["extras"]["collisionHulls"]
+    link, = load().ir.links
+    collider, = link.collisions
+    assert collider.contact.friction == .4
+    assert sorted(v[0] for v in collider.geometry.vertices) == pytest.approx([2, 2, 2, 7])
+    assert sorted(v[2] for v in collider.geometry.vertices) == pytest.approx([3, 3, 3, 8])
 
 
 @pytest.mark.parametrize("case,detail", [("joint", "joints are not supported"), ("truncated", "exceed their bufferView"),
