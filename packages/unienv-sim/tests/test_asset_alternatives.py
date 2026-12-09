@@ -198,6 +198,34 @@ def test_invalid_consumer_and_two_render_variants_build_different_sources(tmp_pa
         world.close()
 
 
+def test_ranked_render_split_refuses_local_singleton_world(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.plugins import registry
+
+    discovered = registry.backends()
+    status = discovered["reference"]
+    spec = status.spec
+    discovered["reference"] = replace(status, spec=replace(
+        spec, physics=replace(spec.physics, capabilities=replace(spec.physics.capabilities, worlds_per_process=1)),
+        render=replace(spec.render, standalone_renderer=None)))
+    monkeypatch.setattr(registry, "backends", lambda: discovered)
+    one = urdf(tmp_path, "one", size=1)
+    two = urdf(tmp_path, "two", size=2)
+    asset = Asset.load(ranked(one, two, overrides={"reference.flat": "two"}))
+    scene = SceneSpec(.02, objects=[ObjectSpec("prop", asset)], cameras=[
+        CameraSpec(v, (6, 6), Intrinsics(3, 3, 3, 3), outputs={"rgb": f"reference.{v}"}) for v in ("points", "flat")])
+    world = make_world(scene, physics="reference")
+    try:
+        with pytest.raises(UnsupportedError, match=r"\[reference.points\] / \[reference.flat\].*HostConfig") as exc:
+            world.freeze_scene()
+        assert [(item.rule_id, item.role) for item in exc.value.items] == [("output.instance.unsupported", "render")]
+        assert exc.value.build_report["failure"]["stage"] == "freeze"
+    finally:
+        world.close()
+
+
 def test_alternative_mjcf_wrapper_is_not_a_canonical_link(tmp_path):
     pytest.importorskip("mujoco")
     portable = urdf(tmp_path, "portable")

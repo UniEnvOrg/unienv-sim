@@ -327,20 +327,37 @@ def _plan_native(scene, spec, render, assets, hosts):
     return _NativeElements(native_plan, native_report, split_native)
 
 
-def _plan_instances(physics, render, assets, hosts, render_options):
+def _plan_instances(spec, render, assets, hosts, render_options, *, simulate):
     from .graphics import configure_graphics
 
+    physics = spec.name
     render_specs, variants = render.specs, render.variants
     render_groups = assets.groups
     for name, groups in render_groups.items():
         host = _render_host(name, physics, hosts)
-        separate_from_same_host = (name == physics and _fused_variants(physics, render, assets) == ()
+        unfused = name == physics and _fused_variants(physics, render, assets) == ()
+        separate_from_same_host = (unfused
                                    and hosts.physics is not None and host is not None
                                    and host.address == hosts.physics.address)
         if (len(groups) > 1 or separate_from_same_host) and host is not None and host.address is not None:
             _refuse(OUTPUT_RULES, "output.host.variants", f"renderer/{name}",
                     f"Renderer variants, ranked sources or backdrops for {name!r} require separate renderer instances; "
                     "use a launching HostConfig instead of one attached host address", consumer=name, role="render")
+
+        role = spec.physics if name == physics else render_specs[name].physics
+        if host is None and role is not None and (limit := role.capabilities.worlds_per_process) is not None:
+            renderer = render_specs[name].render
+            if (renderer.standalone_renderer or renderer.renderer) != role.world:
+                continue
+            local_physics = unfused and simulate and hosts.physics is None
+            if len(groups) + local_physics > limit:
+                split = ([f"[{name}:physics]"] if local_physics else []) + [
+                    "[" + ", ".join(f"{name}.{variant}" for variant in group) + "]" for group in groups]
+                _refuse(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{name}",
+                        f"Renderer routes {' / '.join(split)} require separate {name} worlds; "
+                        f"the backend supports at most {limit} live world(s) per process. "
+                        "Use a launching HostConfig for separate processes, or request one renderer group per scene.",
+                        consumer=name, role="render")
 
     # Validate backend-wide settings before narrowing them to the variants an
     # instance actually serves. A launched host may have different hardware.
@@ -476,7 +493,7 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
     native = _plan_native(scene, spec, render, assets, hosts)
     for check in checks:
         check(scene, assets.handles[spec.name][0])
-    instances = _plan_instances(spec.name, render, assets, hosts, render_options)
+    instances = _plan_instances(spec, render, assets, hosts, render_options, simulate=simulate)
     return _construct(scene, spec=spec, render=render, hosts=hosts, options=options, assets=assets, native=native,
                       instances=instances, modes=modes, simulate=simulate, num_envs=num_envs, device=device,
                       seed=seed, render_mask=render_mask, sensor_choices=sensor_choices, sensor_nodes=sensor_nodes,
