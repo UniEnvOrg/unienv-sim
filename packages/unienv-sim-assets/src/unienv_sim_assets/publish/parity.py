@@ -479,6 +479,23 @@ def _observation_gap(backend, raw, items, checks):
     return all(map(known, items))
 
 
+def _kit_sdf_pair_table_gap(backend, report, items, evidence, asset):
+    """Use the exact existing RepX limitation only after every other shape check."""
+    if not evidence.get("kit_sdf"):
+        return True  # This restriction applies only to the locked Kit path.
+    from unienv_sim import _coverage_ledger
+
+    count = len(asset.ir.links)
+    checks = report.get("checks", {})
+    key = "asset_parity.cooked_collision_pair_table"
+    return (backend == "isaaclab" and _blocking_items_complete(report, items)
+            and checks.get("collision_geometry.count") == {"passed": count}
+            and checks.get("collision_filter.shape_pair_membership") == {"passed": count}
+            and len(items) == 1 and items[0].get("check") == "collision_filter"
+            and items[0].get("ledger_key") == key
+            and _coverage_ledger.observation_key(items[0], backend, _coverage_ledger.entries(backend), legacy=True) == key)
+
+
 def _documented_impedance_gap(backend, items, checks, raw_items, drive_count):
     """The drive response was measured; only readback of live resistance is missing."""
     from unienv_sim import _coverage_ledger
@@ -660,6 +677,80 @@ def _part_geometry_items(items, links, asset):
     return True
 
 
+def _kit_sdf_repx_inventory(ir, repx):
+    """Join the full native shape inventory to the opaque RepX filter words."""
+    from unienv_sim.assets.exporters.primitives import usd_identifier
+
+    shapes = repx["shapes"]
+    if shapes.keys() != {link.name for link in ir.links}:
+        return {}
+    by_path, by_slot = {}, {}
+    for link in ir.links:
+        native = shapes[link.name]
+        if len(native) != len(link.collisions):
+            return {}
+        for shape in native:
+            slot, path = shape.get("canonical_slot"), shape.get("shape")
+            if (type(slot) is not int or not 0 <= slot < len(link.collisions)
+                    or not isinstance(path, str) or not path.startswith("/") or path in by_path
+                    or (link.name, slot) in by_slot):
+                return {}
+            geom = link.collisions[slot]
+            if (shape.get("original_name") or path.rsplit("/", 1)[-1]) != f"C{slot}_{usd_identifier(geom.name)}":
+                return {}
+            by_path[path] = link.name, slot
+            by_slot[link.name, slot] = shape
+    words_by_path, nonzero = set(), Counter()
+    for row in repx["filter_words"]:
+        path, slot, words = row["shape"], row["canonical_slot"], row["words"]
+        if (path in words_by_path or type(slot) is not int or by_path.get(path) != (row["link"], slot)
+                or not isinstance(words, list) or len(words) != 4
+                or any(type(word) is not int or not 0 <= word < 2**32 for word in words)):
+            return {}
+        words_by_path.add(path)
+        if words[1] != 0:
+            nonzero[row["link"]] += 1
+    exclusions = {link for pair in ir.collision_filter.exclude_pairs for link in pair}
+    if (words_by_path != by_path.keys() or any(nonzero[link.name] != (len(link.collisions) if link.name in exclusions else 0)
+                                              for link in ir.links)):
+        return {}
+    return by_slot
+
+
+def _kit_sdf_evidence(backend, asset, evidence, checks):
+    """An overlay is never admitted on the ordinary RepX coverage gap alone."""
+    witnessed = evidence.get("kit_sdf", {})
+    if backend != "isaaclab" or asset is None:
+        return not witnessed
+    from unienv_sim.assets._kit_sdf import authored_hulls, bounded_witness, canonical_hull, triangle_hash
+    from unienv_sim.assets.loaded_parity import ParityTolerances
+
+    try:
+        locked = authored_hulls(asset)
+        if not locked:
+            return not witnessed
+        if (not isinstance(witnessed, dict) or witnessed.keys() != {f"{a}/{b}" for a, b in locked}
+                or checks.get("collision_geometry.sdf") != {"passed": len(locked)}
+                or checks.get("collision_filter.stage_declarations", {}).get("passed", 0) < 1):
+            return False
+        tol = ParityTolerances()
+        geometry = {(link.name, geom.name): (slot, geom) for link in asset.ir.links
+                    for slot, geom in enumerate(link.collisions)}
+        inventory = _kit_sdf_repx_inventory(asset.ir, evidence.get("physx_repx", {}))
+        for (link, name), digest in locked.items():
+            row = witnessed[f"{link}/{name}"]
+            slot, geom = geometry[link, name]
+            shape = inventory.get((link, slot), {})
+            if (not bounded_witness(row, digest, tol.hull_distance_m, tol.hull_volume_rtol)
+                    or triangle_hash(*canonical_hull(asset.ir, geom)) != digest
+                    or shape.get("shape") != row.get("shape")
+                    or shape.get("type") not in {"mesh", "repx_unserialized"}):
+                return False
+        return True
+    except (AttributeError, KeyError, OSError, TypeError, ValueError, RuntimeError):
+        return False
+
+
 def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, locked=None, resolve_part=None):
     """Normalize measured and explicitly bound administrative rows."""
     variants, errors = _variant_findings(spec.variants, asset, locked or {})
@@ -714,7 +805,9 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
         if spec.composition is not None:
             realization = realization or {"status": "not_run", "reason": "runner recorded no native check_realization"}
             evidence["realization"] = realization
-        invalid_evidence = False
+        invalid_evidence = not _kit_sdf_evidence(backend, asset, evidence, report.get("checks", {}))
+        if invalid_evidence:
+            errors.append(f"{backend}: pinned canonical Kit SDF lacks complete in-tolerance native evidence")
         if measured.get("source_key") not in (None, key):
             errors.append(f"{backend}: selection and measured variant sources disagree")
             invalid_evidence = True
@@ -812,6 +905,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
 
             status, cause, admissible = "incomplete", TRANSIENT_CAUSE, True
         elif (cause in (None, "coverage") and _observation_gap(backend, raw, items, report.get("checks", {}))
+              and _kit_sdf_pair_table_gap(backend, report, items, evidence, asset)
               and not variant.get("changed") and not part_changed and not measured.get("different")):
             # Keep coverage incomplete; this row does not count as a pass and
             # cannot certify a changed physical representation.

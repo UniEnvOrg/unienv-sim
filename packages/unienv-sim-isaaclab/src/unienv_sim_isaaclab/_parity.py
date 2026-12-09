@@ -24,6 +24,8 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.tendon.unsupported", "joint.tendon", "refused", "reject tendon"),
     ParityRule("physics.isaac.override_target.unsupported", "override.field", "refused", "reject sampled field on target"),
     ParityRule("physics.isaac.restitution.solref", "geom.restitution", "approximated", "map restitution to elastic contact damping"),
+    ParityRule("physics.isaac.sdf.mapped", "collision.sdf", "approximated", "sample the pinned convex solid with a native GPU SDF"),
+    ParityRule("physics.isaac.sdf.unsupported", "collision.sdf", "refused", "require the pinned canonical Kit SDF solid"),
     ParityRule("physics.isaac.restitution.unsupported", "geom.restitution", "refused", "reject unsupported restitution"),
     ParityRule("physics.isaac.floating.ball_chain", "joint.internal_floating", "approximated", "use three parent-frame slides plus a quaternion ball joint"),
     ParityRule("physics.isaac.ovphysx_range_deformable", "sensor.range.mesh_deformation", "refused", "track rigid transforms only"),

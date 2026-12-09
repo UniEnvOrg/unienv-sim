@@ -2334,9 +2334,34 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
 
 
 @pytest.mark.parametrize('fault', [None, 'missing_cooked_counts', 'wrong_marker', 'filter_failure',
-                                   'approximated_geometry', 'missing_geometry', 'stage_pair_failure'])
-def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault):
-    project.author()
+                                   'approximated_geometry', 'missing_geometry', 'stage_pair_failure',
+                                   'sdf_valid', 'sdf_missing', 'sdf_bad_hash', 'sdf_bad_sign', 'sdf_bad_distance',
+                                   'sdf_bad_volume', 'sdf_no_filters', 'sdf_wrong_shape',
+                                   'sdf_missing_item', 'sdf_wrong_scope', 'sdf_partial_membership',
+                                   'sdf_missing_filter_words', 'sdf_wrong_filter_word', 'sdf_missing_unlocked_shape'])
+def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkeypatch):
+    sdf = fault is not None and fault.startswith('sdf_')
+    if sdf:
+        from unienv_sim import Asset
+        from unienv_sim.assets._kit_sdf import canonical_hull, triangle_hash
+
+        xml = ('<mujoco><asset><mesh name="m" file="mesh.obj"/></asset><worldbody><body name="base">'
+               '<geom name="hull" type="mesh" mesh="m"/><body name="pad">'
+               '<geom name="tip" type="box" size=".1 .1 .1"/></body></body></worldbody>'
+               '<contact><exclude body1="base" body2="pad"/></contact></mujoco>')
+        inputs = project.base / 'inputs'
+        inputs.mkdir()
+        (inputs / 'mesh.obj').write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\n'
+                                         'f 1 3 2\nf 1 2 4\nf 2 3 4\nf 3 1 4\n')
+        (inputs / 'model.xml').write_text(xml)
+        a = Asset.load(inputs / 'model.xml')
+        g, = next(link.collisions for link in a.ir.links if link.name == 'base')
+        digest = triangle_hash(*canonical_hull(a.ir, g))
+        root = project.author(xml=xml, file_extra='"mesh.obj" = "repo:mesh.obj"',
+                              attribution=f'[attribution.kit_sdf]\n"base/hull" = "{digest}"')
+        shutil.copyfile(inputs / 'mesh.obj', root / 'mesh.obj')
+    else:
+        project.author()
     kit = next(row for row in project.rows if row['backend'] == 'isaaclab')
     item = dict(check='collision_filter', status='unavailable', cause='coverage',
                 detail='RepX contains per-shape filter data, not the eligible pair table',
@@ -2359,8 +2384,49 @@ def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault):
     elif fault == 'missing_geometry':
         kit['items'].append(dict(check='collision_geometry', status='unavailable', cause='coverage',
                                  detail='RepX contains this shape and its filter data but no solver geometry'))
+    if sdf:
+        checks['collision_geometry.count'] = {'passed': len(a.ir.links)}
+        checks['collision_filter.shape_pair_membership'] = {'passed': len(a.ir.links)}
+        checks['collision_filter'] = {'unavailable': 1}
+        checks['collision_geometry.sdf'] = {'passed': 1}
+        if fault == 'sdf_missing_item':
+            checks['collision_geometry'] = {'unavailable': 1}
+        elif fault == 'sdf_partial_membership':
+            assert len(a.ir.links) > 1
+            checks['collision_filter.shape_pair_membership']['passed'] = 1
+        elif fault == 'sdf_wrong_scope':
+            from unienv_sim import _coverage_ledger
+
+            records = _coverage_ledger.entries('isaaclab')
+            records[item['ledger_key']]['coverage_checks'] = ['collision_geometry']
+            monkeypatch.setattr(_coverage_ledger, 'entries', lambda _: records)
+        if fault != 'sdf_no_filters':
+            checks['collision_filter.stage_declarations'] = {'passed': 1}
+        path = '/World/Env/asset/base/C0_hull'
+        witness = dict(shape=path, triangles_sha256='0'*64 if fault == 'sdf_bad_hash' else digest, resolution=384, band=.05,
+                       max_surface_residual_m=.0003, max_sampled_distance_error_m=.01 if fault == 'sdf_bad_distance' else .0005,
+                       inside_median_m=.001 if fault == 'sdf_bad_sign' else -.001, outside_median_m=.001,
+                       surface_samples=24, distance_samples=48, volume_samples_per_trial=16384,
+                       paired_volume_error_fractions=[.001, .001, -.003, .06 if fault == 'sdf_bad_volume' else -.001])
+        if fault != 'sdf_missing':
+            kit['evidence']['kit_sdf'] = {'base/hull': witness}
+            paths = {'base': path, 'pad': '/World/Env/asset/pad/C0_tip'}
+            observed = {link.name: [] for link in a.ir.links}
+            filter_words = []
+            for link, name in paths.items():
+                if fault == 'sdf_missing_unlocked_shape' and link == 'pad':
+                    continue
+                name += 'other' if link == 'base' and fault == 'sdf_wrong_shape' else ''
+                observed[link].append(dict(shape=name, canonical_slot=0,
+                                           type='repx_unserialized' if link == 'base' else 'box'))
+                filter_words.append(dict(link=link, shape=name, canonical_slot=0,
+                                         words=[0, 0 if link == 'base' and fault == 'sdf_wrong_filter_word' else 1, 0, 0]))
+            repx = kit['evidence']['physx_repx'] = dict(shapes=observed, filter_words=filter_words)
+            if fault == 'sdf_missing_filter_words':
+                del repx['filter_words']
     project.stage()
     report, = project.verify()
-    assert report['ok'] is (fault is None), report['gates']['G7']
+    okay = fault in (None, 'sdf_valid')
+    assert report['ok'] is okay, report['gates']['G7']
     assert report['parity']['isaaclab']['status'] == 'incomplete'
-    assert report['parity']['isaaclab']['admissible'] is (fault is None)
+    assert report['parity']['isaaclab']['admissible'] is okay
