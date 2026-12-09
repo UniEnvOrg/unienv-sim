@@ -186,13 +186,19 @@ def _run(args):
     return int(bool(failed or interrupted or (args.require_coverage and (incomplete or excluded))))
 
 
+def _pair_timeout(backend, timeout):
+    # A fresh Kit audit cache can spend >150 s compiling shaders before the
+    # probe starts. Cache presence cannot establish that this cell is warm.
+    return max(300., timeout) if backend == 'isaaclab' else timeout
+
+
 def _run_asset(tmp, config, host_env, *, worker_python=None):
     from contextlib import ExitStack
 
     path, backend, timeout = config['path'], config['backend'], config['timeout']
     host_python = config.get('host_python')
     config = {k: v for k, v in config.items() if k != 'host_python'}
-    deadline = monotonic() + timeout
+    deadline = monotonic() + _pair_timeout(backend, timeout)
     request, result = tmp / 'request.json', tmp / 'result.json'
 
     def phase(*, surrogate=False):

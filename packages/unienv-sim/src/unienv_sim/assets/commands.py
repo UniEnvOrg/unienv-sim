@@ -171,5 +171,6 @@ def install_parser(commands):
     p.add_argument("--require-coverage", action="store_true", help="fail on exclusions or missing observations not covered by a documented limitation")
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--workers", default=2, type=int)
-    p.add_argument("--timeout", default=120., type=float, help="loaded parity deadline per asset/backend pair (seconds)")
+    p.add_argument("--timeout", default=120., type=float,
+                   help="loaded parity deadline per asset/backend pair in seconds (Kit minimum: 300 for cold startup)")
     p.set_defaults(handler=parity)
