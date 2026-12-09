@@ -113,6 +113,30 @@ def test_grasp_rejects_nonfinite_pad_force(jaw_program):
     np.testing.assert_array_equal(xp.to_numpy(ref.status(state)["success"]), [False, True, False])
 
 
+def test_grasp_rerank_falls_back_to_side_after_top_down_miss(jaw_program):
+    xp, _, bind, obs, table = jaw_program
+    # The only other candidate approaches horizontally. Its orientation is
+    # irrelevant to the selection check; the preference uses the approach axis.
+    values = xp.at(table.values)[0, 1, 3:6].set(xp.asarray([1., 0., 0.], dtype=xp.float32), copy=True)
+    table = GraspTable(values, table.counts, table.quaternion)
+    gripper = SimpleNamespace(open=-1., close=1.)
+    ref = bind(grasp("obj", table, gripper=gripper, pad_force="pad_force",
+                     open_seconds=.01, close_seconds=.01, check_seconds=.02, rerank_on_retry=True,
+                     filter=tabletop_filter(gripper, prefer_top_down=True)))
+    state = ref.initial(None, obs)
+    np.testing.assert_array_equal(xp.to_numpy(state["rank"]), [[0, -1, -1, -1]] * 3)
+    for z in (0., .075, 0., 0.):
+        tcp = obs["tcp"] + xp.asarray([0., 0., z, 0., 0., 0., 0.], dtype=xp.float32)
+        state = ref.observe_transition(state, None, dict(obs, tcp=tcp), .02)
+    # Only row 1 grasps successfully. The two misses must see the sideways
+    # fallback while row 1 keeps its original saved rank.
+    force = xp.asarray([[[0., 0., 0.]] * 2, [[.3, 0., 0.]] * 2, [[0., 0., 0.]] * 2], dtype=xp.float32)
+    state = ref.observe_transition(state, None, dict(obs, pad_force=force), .02)
+    np.testing.assert_array_equal(xp.to_numpy(state["candidate"]), [1, 0, 1])
+    np.testing.assert_array_equal(xp.to_numpy(state["retry"]), [1, 0, 1])
+    np.testing.assert_array_equal(xp.to_numpy(ref.status(state)["failure"]), [False, False, False])
+
+
 def test_grasp_retry_home_is_per_row_and_waits_for_measured_joints(jaw_program):
     xp, jit, _, obs, table = jaw_program
     graph = grasp("obj", table, gripper=SimpleNamespace(open=-1., close=1.), pad_force="pad_force",

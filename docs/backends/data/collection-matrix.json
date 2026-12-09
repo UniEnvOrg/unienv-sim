@@ -6128,6 +6128,8 @@
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
+        "measured_at_commit": "2c13a22fe45c58bff95ef88e55f4ec3f56c2f2ae",
+        "evidence_scope": "Fixed ranking and explicit joint-home opt-in; these rollouts did not exercise omission of the home keyword or opt-in reranking. Archived retry counters are zero for every unaffected row, so none reached retry home. These measurements predate the review fixes and later main changes.",
         "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
@@ -6465,6 +6467,8 @@
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
+        "measured_at_commit": "2c13a22fe45c58bff95ef88e55f4ec3f56c2f2ae",
+        "evidence_scope": "Fixed ranking and explicit joint-home opt-in; these rollouts did not exercise omission of the home keyword or opt-in reranking. Archived retry counters are zero for every unaffected row, so none reached retry home. These measurements predate the review fixes and later main changes.",
         "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
@@ -6804,6 +6808,8 @@
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
+        "measured_at_commit": "2c13a22fe45c58bff95ef88e55f4ec3f56c2f2ae",
+        "evidence_scope": "Fixed ranking and explicit joint-home opt-in; these rollouts did not exercise omission of the home keyword or opt-in reranking. Archived retry counters are zero for every unaffected row, so none reached retry home. These measurements predate the review fixes and later main changes.",
         "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
@@ -7151,6 +7157,8 @@
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
+        "measured_at_commit": "2c13a22fe45c58bff95ef88e55f4ec3f56c2f2ae",
+        "evidence_scope": "Fixed ranking and explicit joint-home opt-in; these rollouts did not exercise omission of the home keyword or opt-in reranking. Archived retry counters are zero for every unaffected row, so none reached retry home. These measurements predate the review fixes and later main changes.",
         "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
@@ -7507,6 +7515,8 @@
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
+        "measured_at_commit": "2c13a22fe45c58bff95ef88e55f4ec3f56c2f2ae",
+        "evidence_scope": "Fixed ranking and explicit joint-home opt-in; these rollouts did not exercise omission of the home keyword or opt-in reranking. Archived retry counters are zero for every unaffected row, so none reached retry home. These measurements predate the review fixes and later main changes.",
         "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
@@ -7846,6 +7856,8 @@
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
+        "measured_at_commit": "2c13a22fe45c58bff95ef88e55f4ec3f56c2f2ae",
+        "evidence_scope": "Fixed ranking and explicit joint-home opt-in; these rollouts did not exercise omission of the home keyword or opt-in reranking. Archived retry counters are zero for every unaffected row, so none reached retry home. These measurements predate the review fixes and later main changes.",
         "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [
@@ -8187,6 +8199,8 @@
       },
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_pick_place.py::test_pick_place",
+        "measured_at_commit": "2c13a22fe45c58bff95ef88e55f4ec3f56c2f2ae",
+        "evidence_scope": "Fixed ranking and explicit joint-home opt-in; these rollouts did not exercise omission of the home keyword or opt-in reranking. Archived retry counters are zero for every unaffected row, so none reached retry home. These measurements predate the review fixes and later main changes.",
         "fixture": "Franka Hand E1 legacy FR3 fixture, or public Menagerie FR3 x Robotiq 2F-85 0.1.0, Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. S2 cube, 40 mm and 64 g; common tabletop.",
         "envs": 2,
         "seeds": [

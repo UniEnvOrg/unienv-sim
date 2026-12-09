@@ -252,6 +252,8 @@ class EmbodimentHandle:
         if action != "joint" and len(emb.arms) > 1 and solver is not None and not isinstance(solver, str):
             raise ValueError("A multi-arm embodiment needs a solver name, not one shared solver instance")
         nodes = []
+        # A registered controller may still implement the pre-home-lane constructor.
+        home_options = {} if home_joint_speed is None else {"home_joint_speed": home_joint_speed}
         frames = _frames(emb.asset)
         for side, tcp_name in emb.frames.items():
             tcp = frames[tcp_name]
@@ -267,7 +269,7 @@ class EmbodimentHandle:
                     nodes.append(EEFPoseController(world, prefix + "arm", entity, tcp, joints,
                                                    mode="absolute" if action == "eef_abs" else "delta",
                                                    frame=frame, rotation=rotation, solver=solver, max_joint_speed=rate,
-                                                   home_joint_speed=home_joint_speed))
+                                                   **home_options))
             if g := eef.gripper:
                 nodes.append(GripperActionNode(world, prefix + "gripper", entity, g))
                 joints, pads = joints + g.joints, g.pads

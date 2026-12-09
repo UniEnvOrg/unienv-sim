@@ -163,6 +163,7 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
                 success = np.zeros(2, dtype=bool)
                 left_home = [None, None]
                 prior_home = np.zeros(2, dtype=bool)
+                entered_home = np.zeros(2, dtype=bool)
                 for step in range(STEPS):
                     # Scope sync-debug to the reusable policy, not upstream simulators or evidence reads.
                     with _assert_async_cuda(policy.state['tcp'], lambda *_: None):
@@ -177,6 +178,7 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
                     status = policy.status()
                     phases = xp.to_numpy(status['phase'])
                     now_home = phases == home_phase
+                    entered_home |= now_home
                     for row in np.flatnonzero(prior_home & ~now_home & ~xp.to_numpy(status['failure'])):
                         left_home[row] = xp.to_numpy(obs['priv']['q'])[row, home_columns].tolist()
                     prior_home = now_home
@@ -188,15 +190,16 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
                                'graph_completed': xp.to_numpy(status['success']).tolist(),
                                'retry': xp.to_numpy(status['retry']).tolist(),
                                'final_xyz': xp.to_numpy(obs['priv']['object'])[:, :3].tolist(), 'miss_seed': miss_row,
-                               'measured_home_joints': left_home})
+                               'entered_home': entered_home.tolist(), 'measured_home_joints': left_home})
             record_property('rollouts', record)
             if str(xp.device(policy.state['tcp'])).startswith('cuda:') and type(policy.state['tcp']).__module__ == 'torch':
                 record_property('torch_cuda_sync_debug', 'pass')
             print(json.dumps(record), flush=True)
             assert all(record[0]['grasped']) and all(record[0]['placed']), record
             assert all(record[0]['graph_completed']), record
+            assert not any(record[0]['entered_home']), record
             for row, rollout in enumerate(record[1:]):
                 assert rollout['retry'][row] >= 1 and rollout['grasped'][row] and rollout['placed'][row], record
                 assert rollout['graph_completed'][row] and rollout['measured_home_joints'][row] is not None, record
-                assert rollout['measured_home_joints'][1 - row] is None, record
+                assert rollout['entered_home'] == [row == 0, row == 1], record
                 np.testing.assert_allclose(rollout['measured_home_joints'][row], list(home.values()), atol=.03, rtol=0)
