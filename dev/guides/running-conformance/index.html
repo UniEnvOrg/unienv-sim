@@ -9334,7 +9334,13 @@ self-hosted GitHub runner and does not install packages:</p>
 <code>$XDG_CONFIG_HOME/unienv-sim/nightly.toml</code> (default: <code>~/.config/unienv-sim/nightly.toml</code>).
 For example, <code>mujoco = "/absolute/path/to/bin/python"</code>. <code>--config</code> selects another
 file; repeat <code>--python BACKEND=/absolute/path/to/bin/python</code> to supply or override
-entries. <code>--plan</code> validates the configuration without starting simulators.
+entries. Configure OvPhysX with <code>ovphysx = "/absolute/path/to/bin/python"</code>
+using an interpreter with the Kit-less OvPhysX/OVRTX runtime. On the
+verification host this is the <code>unienv-sim-newton-ovrtx</code> environment, also used
+for OvPhysX G7 cells. If the <code>ovphysx</code> entry is absent, the nightly defers its
+conformance, loaded-asset checks, and any requested pairings that require it.
+Other backends still run; a deferred nightly does not publish support reports.
+<code>--plan</code> lists unconfigured interpreters without starting simulators.
 The remote Blender benchmark uses <code>[python].blender</code> or <code>--host-python</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OMNI_KIT_ACCEPT_EULA</span><span class="o">=</span>YES<span class="w">  </span><span class="c1"># only if you accept NVIDIA's Isaac Sim EULA</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>scripts/nightly.py<span class="w"> </span>--output-dir<span class="w"> </span>build/nightly
