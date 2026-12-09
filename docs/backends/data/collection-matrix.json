@@ -2309,16 +2309,16 @@
         "anchor_tolerance_mm": 0.7,
         "realization": "supplied",
         "pad_centers_mm": [
-          93.15894594130195,
-          73.84925157389806,
-          52.32365571110556,
-          29.39551002179042,
-          8.505465026129665,
-          93.07621572135031
+          93.16213032458232,
+          73.85300243742297,
+          52.3271975961012,
+          29.398822894173982,
+          8.50708392434292,
+          93.0864957463983
         ],
-        "worst_pad_symmetry_mm": 0.04900171142112856,
-        "worst_closure_mm": 0.12688181956845015,
-        "closed_pad_centres_delta_from_mujoco_mm": -0.33603872788665257,
+        "worst_pad_symmetry_mm": 0.029276205284319824,
+        "worst_closure_mm": 0.1278465199199742,
+        "closed_pad_centres_delta_from_mujoco_mm": -0.3344198296733971,
         "g7": {
           "assembly": {
             "status": "failed",
@@ -2338,90 +2338,55 @@
               "failed": 2
             },
             "terminal_gap": {
-              "before": {
-                "point_um": 170.31,
-                "affine_rad": 0.0006036758422851562
-              },
-              "after": {
-                "point_um": 22.37,
-                "affine_rad": 0.00015559792518615723
-              }
-            },
-            "finger_transient_variant": {
-              "status": "gave_up",
-              "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
-              "subject": "g_fingers_actuator",
-              "expected_driven_left_rad_s": 0.04005692537811844,
-              "expected_coupled_right_rad_s": 0.04005692537811844,
-              "attempts": [
-                {
-                  "integrator": "implicitfast",
-                  "result": "Reproduced the raw G7 response exactly",
-                  "driven_left_rad_s": 0.021031133830547333,
-                  "coupled_right_rad_s": 0.18849575519561768
-                },
-                {
-                  "integrator": "rk4",
-                  "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
-                  "driven_left_rad_s": 0.06854929774999619,
-                  "coupled_right_rad_s": 0.07377678155899048
-                }
-              ]
-            },
-            "sustained_closure_variant": {
-              "status": "gave_up",
-              "reason": {
-                "kind": "unknown",
-                "detail": "The authored tuning is verified in the Newton model. Raising the solver iteration cap did not resolve the 100 ms terminal point or affine gap. No sustained closure variant met G7; published settings and raw failures are unchanged."
-              },
-              "attempts": [
-                {
-                  "remedy": "Restore the vendor equality tuning through Newton’s native MJCF attributes",
-                  "variant": "implicitfast with 100 solver iterations",
-                  "params": {
-                    "solref": [
-                      0.005,
-                      1.0
-                    ],
-                    "solimp": [
-                      0.95,
-                      0.99,
-                      0.001,
-                      0.5,
-                      2.0
-                    ]
-                  },
-                  "result": "Improves terminal closure but does not meet G7 point or affine tolerance",
-                  "evidence": {
-                    "before_point_um": 170.31,
-                    "before_affine_urad": 603.6758422851562,
-                    "point_um": 22.37012042945665,
-                    "affine_urad": 155.59792518615723,
-                    "max_raw_endpoint_difference_rad": 0.0
-                  }
-                },
-                {
-                  "remedy": "Increase only the native solver iteration cap to 400 at the same 5 ms step and authored tuning",
-                  "variant": "implicitfast with 400 solver iterations",
-                  "params": {
-                    "iterations": 400
-                  },
-                  "result": "Terminal point and affine gaps remain outside G7 tolerance",
-                  "evidence": {
-                    "point_um": 22.37012042945665,
-                    "affine_urad": 155.59792518615723,
-                    "max_raw_endpoint_difference_rad": 0.0
-                  }
-                }
-              ]
+              "point_um": 21.871693615860316,
+              "affine_urad": 0.0
             },
             "admissibility": {
               "status": "blocked",
-              "reason": "Unresolved transient and 100 ms terminal closure failures; gave_up records only stopped variant attempts."
+              "reason": "Native split restored; 5 ms hard-tangent and 100 ms point-gap checks still fail."
             },
             "transient_oracle": {
               "mode": "hard_tangent",
-              "reason": "no matched native MuJoCo integration scheme used by this backend"
+              "reason": "no matched canonical native reference for this backend/step"
+            },
+            "split_tendon": {
+              "timestep_s": 0.005,
+              "hold_s": 0.1,
+              "newton_version": "1.6.1",
+              "mujoco_version": "3.12.0",
+              "max_loaded_minus_native_newton_transient_rad_s": 3.0547380447387695e-07,
+              "max_loaded_minus_native_newton_preload_rad_s": 0.00021389499306678772,
+              "native_controls": {
+                "mujoco": {
+                  "max_point_um": 21.961247837175375,
+                  "max_affine_urad": 0.006950837461161541,
+                  "finger_driver_delta_rad_s": [
+                    0.061309320508435176,
+                    0.06131007829367016
+                  ]
+                },
+                "newton": {
+                  "max_point_um": 21.898851772647504,
+                  "max_affine_urad": 0.0,
+                  "finger_driver_delta_rad_s": [
+                    0.06130928359925747,
+                    0.0613100603222847
+                  ]
+                }
+              },
+              "before_one_sided_finger_delta_rad_s": [
+                0.18849575519561768,
+                0.021031133830547333
+              ],
+              "after_split_finger_delta_rad_s": [
+                0.06130940467119217,
+                0.061310186982154846
+              ],
+              "terminal_gap": {
+                "point_um": 21.871693615860316,
+                "affine_urad": 0.0
+              },
+              "note": "This isolates the force distribution bug, not a G7 waiver. The 5 ms point gap also occurs in plain MuJoCo, and the hard-tangent items remain failures."
             }
           },
           "hand": {
@@ -2441,94 +2406,59 @@
               "failed": 2
             },
             "terminal_gap": {
-              "before": {
-                "point_um": 150.76,
-                "affine_rad": 0.0006119012832641602
-              },
-              "after": {
-                "point_um": 21.47,
-                "affine_rad": 0.00015237927436828613
-              }
-            },
-            "finger_transient_variant": {
-              "status": "gave_up",
-              "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
-              "subject": "fingers_actuator",
-              "expected_driven_left_rad_s": 0.04005913536381266,
-              "expected_coupled_right_rad_s": 0.04005913536381266,
-              "attempts": [
-                {
-                  "integrator": "implicitfast",
-                  "result": "Reproduced the raw G7 response exactly",
-                  "driven_left_rad_s": 0.021024277433753014,
-                  "coupled_right_rad_s": 0.18857921659946442
-                },
-                {
-                  "integrator": "rk4",
-                  "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
-                  "driven_left_rad_s": 0.0701560229063034,
-                  "coupled_right_rad_s": 0.07521350681781769
-                }
-              ]
-            },
-            "sustained_closure_variant": {
-              "status": "gave_up",
-              "reason": {
-                "kind": "unknown",
-                "detail": "The authored tuning is verified in the Newton model. Raising the solver iteration cap did not resolve the 100 ms terminal point or affine gap. No sustained closure variant met G7; published settings and raw failures are unchanged."
-              },
-              "attempts": [
-                {
-                  "remedy": "Restore the vendor equality tuning through Newton’s native MJCF attributes",
-                  "variant": "implicitfast with 100 solver iterations",
-                  "params": {
-                    "solref": [
-                      0.005,
-                      1.0
-                    ],
-                    "solimp": [
-                      0.95,
-                      0.99,
-                      0.001,
-                      0.5,
-                      2.0
-                    ]
-                  },
-                  "result": "Improves terminal closure but does not meet G7 point or affine tolerance",
-                  "evidence": {
-                    "before_point_um": 150.76,
-                    "before_affine_urad": 611.9012832641602,
-                    "point_um": 21.46980589127821,
-                    "affine_urad": 152.37927436828613,
-                    "max_raw_endpoint_difference_rad": 1.3877787807814457e-17
-                  }
-                },
-                {
-                  "remedy": "Increase only the native solver iteration cap to 400 at the same 5 ms step and authored tuning",
-                  "variant": "implicitfast with 400 solver iterations",
-                  "params": {
-                    "iterations": 400
-                  },
-                  "result": "Terminal point and affine gaps remain outside G7 tolerance",
-                  "evidence": {
-                    "point_um": 21.46980589127821,
-                    "affine_urad": 152.37927436828613,
-                    "max_raw_endpoint_difference_rad": 1.3877787807814457e-17
-                  }
-                }
-              ]
+              "point_um": 21.079332949967796,
+              "affine_urad": 2.4437904357910156
             },
             "admissibility": {
               "status": "blocked",
-              "reason": "Unresolved transient and 100 ms terminal closure failures; gave_up records only stopped variant attempts."
+              "reason": "Native split restored; 5 ms hard-tangent and 100 ms point-gap checks still fail."
             },
             "transient_oracle": {
               "mode": "hard_tangent",
-              "reason": "no matched native MuJoCo integration scheme used by this backend"
+              "reason": "no matched canonical native reference for this backend/step"
+            },
+            "split_tendon": {
+              "timestep_s": 0.005,
+              "hold_s": 0.1,
+              "newton_version": "1.6.1",
+              "mujoco_version": "3.12.0",
+              "max_loaded_minus_native_newton_transient_rad_s": 8.940696716308594e-07,
+              "max_loaded_minus_native_newton_preload_rad_s": 0.00014051049947738647,
+              "native_controls": {
+                "mujoco": {
+                  "max_point_um": 21.447666624388162,
+                  "max_affine_urad": 2.4301438306673084,
+                  "finger_driver_delta_rad_s": [
+                    0.061354533016550875,
+                    0.06130291143853339
+                  ]
+                },
+                "newton": {
+                  "max_point_um": 20.931932859145718,
+                  "max_affine_urad": 2.4139881134033203,
+                  "finger_driver_delta_rad_s": [
+                    0.06135428696870804,
+                    0.061302656307816505
+                  ]
+                }
+              },
+              "before_one_sided_finger_delta_rad_s": [
+                0.18857921659946442,
+                0.021024277433753014
+              ],
+              "after_split_finger_delta_rad_s": [
+                0.06135454773902893,
+                0.06130290776491165
+              ],
+              "terminal_gap": {
+                "point_um": 21.079332949967796,
+                "affine_urad": 2.4437904357910156
+              },
+              "note": "This isolates the force distribution bug, not a G7 waiver. The 5 ms point gap also occurs in plain MuJoCo, and the hard-tangent items remain failures."
             }
           }
         },
-        "realization_reason": "The same strict supplied USD now transports both pinned knee springs through the core IR. Newton uses native passive MuJoCo solver attributes.",
+        "realization_reason": "The same strict supplied USD now transports both pinned knee springs through the core IR. Newton uses native passive MuJoCo solver attributes. The working stage restores the vendor 50/50 split position tendon through MjcTendon/MjcActuator; supplied USD bytes are unchanged.",
         "spring_rule": "physics.isaac.joint_spring.native",
         "post_reset": {
           "num_envs": 2,
@@ -2539,27 +2469,27 @@
           "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
           "full": {
             "pad_centers_mm": [
-              93.15894594130195,
-              73.84925157389806,
-              52.32365571110556,
-              29.39551002179042,
-              8.505465026129665,
-              93.07621572135031
+              93.16213032458232,
+              73.85300243742297,
+              52.3271975961012,
+              29.398822894173982,
+              8.50708392434292,
+              93.0864957463983
             ],
-            "worst_pad_symmetry_mm": 0.04900171142112856,
-            "worst_closure_mm": 0.12688181956845015
+            "worst_pad_symmetry_mm": 0.029276205284319824,
+            "worst_closure_mm": 0.1278465199199742
           },
           "masked": {
             "pad_centers_mm": [
-              93.15894594130195,
-              73.84925157389806,
-              52.32365571110556,
-              29.39551002179042,
-              8.505465026129665,
-              93.07621572135031
+              93.16213032458232,
+              73.85300243742297,
+              52.3271975961012,
+              29.398822894173982,
+              8.50708392434292,
+              93.0864957463983
             ],
-            "worst_pad_symmetry_mm": 0.04900171142112856,
-            "worst_closure_mm": 0.12688181956845015
+            "worst_pad_symmetry_mm": 0.029276205284319824,
+            "worst_closure_mm": 0.1278465199199742
           }
         },
         "pre_equality_tuning": {
@@ -2620,6 +2550,38 @@
             0.5,
             2.0
           ]
+        },
+        "before_split_tendon_post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.15894594130195,
+              73.84925157389806,
+              52.32365571110556,
+              29.39551002179042,
+              8.505465026129665,
+              93.07621572135031
+            ],
+            "worst_pad_symmetry_mm": 0.04900171142112856,
+            "worst_closure_mm": 0.12688181956845015
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.15894594130195,
+              73.84925157389806,
+              52.32365571110556,
+              29.39551002179042,
+              8.505465026129665,
+              93.07621572135031
+            ],
+            "worst_pad_symmetry_mm": 0.04900171142112856,
+            "worst_closure_mm": 0.12688181956845015
+          }
         }
       }
     },

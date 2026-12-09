@@ -476,19 +476,38 @@ def test_passive_tendon_force_damping_and_limit(joint_type, isaac_backend, isaac
     from unienv_sim.conformance.scenes import host, initialize
 
     backend = isaac_backend
+    if backend == "isaaclab-newton":
+        from pxr import Usd, UsdPhysics
+        from types import SimpleNamespace
+        from unienv_sim_isaaclab._tendons import author_tendons
+
+        # A USD relationship deduplicates paths; the coefficient array must
+        # describe exactly the same ordered terms for the native split drive.
+        stage = Usd.Stage.CreateInMemory()
+        root = stage.DefinePrim("/Asset")
+        prims = {n: UsdPhysics.RevoluteJoint.Define(stage, f"/Asset/{n}").GetPrim() for n in ("driver", "follower")}
+        tendon = Tendon("split", (("driver", .2), ("driver", .3), ("follower", .5)), spring_length=(0., 0.))
+        ir = SimpleNamespace(movable_joints=[SimpleNamespace(name=n) for n in prims], tendons=(tendon,))
+        split = author_tendons(stage, root, ir, prims, newton=True, driven={"split"})["split"]
+        assert split.GetRelationship("mjc:path").GetTargets() == [p.GetPath() for p in prims.values()]
+        np.testing.assert_allclose(split.GetAttribute("mjc:path:coef").Get(), [.5, .5])
     variants = {"spring": {"stiffness": 20., "spring_length": (.1, .1)},
                 "damper": {"damping": 2.5}, "bare": {}}
     variants["dead_zone"] = {"stiffness": 20., "spring_length": (-.1, .1)}
     if backend == "isaaclab-newton":
         variants["limit"] = {"range": (-.3, .3)}
+        variants["spring_repeated"] = variants["spring"]
     objects = []
     for i, (name, cfg) in enumerate(variants.items()):
-        tendons = (Tendon(name, (("joint", 2.),), **cfg),) if cfg else ()
+        terms = (("joint", .5), ("joint", 1.5)) if name == "spring_repeated" else (("joint", 2.),)
+        tendons = (Tendon(name, terms, **cfg),) if cfg else ()
         objects.append(ObjectSpec(name, _scalar_joint_asset(name, joint_type, tendons=tendons),
                                   Pose((0., 2.*i, .5)), fixed=True))
     world = isaac_world(SceneSpec(.02, objects=objects), physics=backend, num_envs=2, options={"env_spacing": 12.})
     initialize(world)
     state = {"spring": {"joint_pos": [[.2], [-.1]]}, "damper": {"joint_vel": [[1.], [-1.]]}}
+    if "spring_repeated" in variants:
+        state["spring_repeated"] = state["spring"]
     if "dead_zone" in variants:
         state["dead_zone"] = {"joint_pos": [[.02], [-.2]]}
     world.write_state(state)
@@ -498,6 +517,8 @@ def test_passive_tendon_force_damping_and_limit(joint_type, isaac_backend, isaac
     # Stiffness 20 along a tendon with gearing 2 and initially +/- .3
     # length error gives +/-12 N or N*m at each (unit-inertia) DOF.
     np.testing.assert_allclose(host(state["spring"]["joint_vel"])[:, 0], [-.47, .47], atol=.075)
+    if "spring_repeated" in variants:
+        np.testing.assert_allclose(host(state["spring_repeated"]["joint_vel"]), host(state["spring"]["joint_vel"]), atol=1e-5)
     # Tendon damping transforms with gearing squared; both rows decay.
     np.testing.assert_allclose(host(state["damper"]["joint_vel"])[:, 0], [.67, -.67], atol=.09)
     if "dead_zone" in variants:

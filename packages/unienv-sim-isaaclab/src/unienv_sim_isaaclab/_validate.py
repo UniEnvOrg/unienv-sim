@@ -42,7 +42,7 @@ def _validate_tendons(assets, backend):
                 refuse(backend, "physics.isaac.coupling.unsupported", f"entity/{label}", f"{backend}: {label} affine mimic needs axes with the same coordinate units")
         for t in asset.ir.tendons:
             label = f"{name}/{t.name}"
-            if not t.joints or len(t.joints) != len({key for key, _ in t.joints}):
+            if not t.joints or (backend != "isaaclab-newton" and len(t.joints) != len({key for key, _ in t.joints})):
                 raise ValueError(f"{backend}: {label} requires distinct tendon axes")
             if any(key not in joints or not math.isfinite(coef) for key, coef in t.joints):
                 raise ValueError(f"{backend}: {label} requires movable tendon axes and finite coefficients")

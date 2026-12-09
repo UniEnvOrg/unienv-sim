@@ -18,6 +18,7 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.clone_groups.unsupported", "collision.clone_isolation", "refused", "preserve native collision policies"),
     ParityRule("physics.isaac.joint_dynamics.unsupported", "joint.dynamics", "refused", "reject joint dynamics"),
     ParityRule("physics.isaac.coupling.unsupported", "joint.coupling", "refused", "reject joint coupling"),
+    ParityRule("physics.isaac.tendon.drive", "asset.tendon_actuator", "native", "preserve native fixed-tendon force distribution"),
     ParityRule("physics.isaac.tendon.soft_limit", "joint.tendon.limits", "approximated", "set PhysX penalty-spring limits"),
     ParityRule("physics.isaac.tendon.rest_interval", "joint.tendon.rest_interval", "approximated", "use a dead-band penalty spring"),
     ParityRule("physics.isaac.tendon.unsupported", "joint.tendon", "refused", "reject tendon"),
