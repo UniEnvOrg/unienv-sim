@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from math import isfinite
 from .mesh_options import MeshImport
 
 from dataclasses import dataclass, field, fields, is_dataclass
@@ -228,11 +229,40 @@ class Frame:
 
 
 @dataclass(frozen=True)
+class PIDDrive:
+    """PID in transmission coordinates with zero state on reset.
+
+    The derivative is on feedback, integral is updated before computing
+    force, and slew limits the clamped setpoint after the first step. imax
+    bounds the *force contribution*, not the raw accumulated error.
+    """
+    kp: float
+    ki: float
+    kd: float
+    imax: Optional[float] = None
+    slewmax: Optional[float] = None
+    force_range: Optional[Tuple[float, float]] = None
+    law: Literal["integrate_then_force_zero_reset"] = "integrate_then_force_zero_reset"
+
+    def __post_init__(self):
+        limits = tuple(x for x in (self.imax, self.slewmax) if x is not None)
+        if (self.law != "integrate_then_force_zero_reset"
+                or any(not isfinite(v) or v < 0 for v in (self.kp, self.ki, self.kd, *limits))
+                or (self.force_range is not None and (len(self.force_range) != 2 or not all(map(isfinite, self.force_range))
+                                                     or self.force_range[0] >= self.force_range[1]))):
+            raise ValueError("PID law requires finite nonnegative gains and clamps and an ordered finite force range")
+
+    @property
+    def state_size(self):
+        return int(bool(self.ki)) + int(self.slewmax is not None)
+
+
+@dataclass(frozen=True)
 class Actuator:
     """A joint actuator with physical gains (kp in N*m/rad or N/m, kd in N*m*s/rad or N*s/m)."""
     name: str
     joint: str
-    kind: Literal["position", "velocity", "effort"]
+    kind: Literal["position", "velocity", "effort", "pid"]
     kp: float = 0.0
     kd: float = 0.0
     effort_limit: Optional[float] = None
@@ -249,6 +279,15 @@ class Actuator:
     source: Optional[SourceLocation] = field(default=None, compare=False)
     #: Original fixed-tendon transmission, when imported alongside its scalar reduction.
     tendon: Optional[str] = None
+    pid: Optional[PIDDrive] = None
+
+    def __post_init__(self):
+        if (self.kind == "pid") != (self.pid is not None):
+            raise ValueError("PID configuration must be present exactly for a PID actuator")
+
+    @property
+    def command_kind(self) -> Literal["position", "velocity", "effort"]:
+        return "position" if self.kind == "pid" else self.kind
 
 
 @dataclass(frozen=True)
@@ -439,7 +478,7 @@ class AssetIR:
                         continue
                     if isinstance(value, JointLimits) and f.name in ("planning_velocity", "effort_range") and item is None:
                         continue  # keep canonical hashes when neither optional limit is authored
-                    if f.name in ("solver_parameters", "tendon") and item is None:
+                    if f.name in ("solver_parameters", "tendon", "pid") and item is None:
                         continue  # maintain old hashes for equalities without tuning
                     if isinstance(value, AssetIR) and f.name == "scene_base" and item is None:
                         continue  # preserve the unmarked asset's hash
@@ -476,6 +515,9 @@ class AssetIR:
         for link in data['links']:
             if not link['fixed_massless']:
                 del link['fixed_massless']
+        for drive in data['actuators']:
+            if drive['pid'] is None:
+                del drive['pid']
         if not self.controllers:
             data.pop("controllers")
         if not self.keyframes:

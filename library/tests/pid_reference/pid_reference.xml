@@ -1,0 +1,40 @@
+<mujoco model="pid_reference">
+  <compiler angle="radian"/>
+  <option timestep="0.002" integrator="Euler" gravity="0 0 -9.81"/>
+  <extension>
+    <plugin plugin="mujoco.pid">
+      <instance name="hinge_controller">
+        <config key="kp" value="5"/>
+        <config key="ki" value="4"/>
+        <config key="kd" value="0.3"/>
+        <config key="imax" value="0.0006"/>
+        <config key="slewmax" value="1.2"/>
+      </instance>
+    </plugin>
+  </extension>
+  <worldbody>
+    <body name="base">
+      <geom name="base_geom" type="box" size=".1 .14 .025" rgba=".17 .22 .31 1"/>
+      <body name="pendulum" pos="0 -.09 .14">
+        <joint name="hinge" type="hinge" axis="0 1 0" range="-1.4 1.4" damping=".025" armature=".006"/>
+        <geom name="pendulum_geom" type="box" size=".09 .021 .022" pos=".09 0 0" mass=".3" rgba=".24 .69 .38 1"/>
+      </body>
+      <body name="sled" pos="0 .09 .13">
+        <joint name="slide" type="slide" axis="0 0 1" range="-.075 .075" damping=".9" armature=".015"/>
+        <geom name="sled_geom" type="box" size=".038 .026 .026" mass=".14" rgba=".75 .44 .18 1"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <plugin name="hinge_pid" joint="hinge" actdim="2" ctrlrange="-.85 .93" forcerange="-.18 .29"
+            instance="hinge_controller"/>
+    <plugin name="slide_pid" joint="slide" ctrlrange="-.045 .045" forcerange="-2.3 2.3" actdim="1" plugin="mujoco.pid">
+      <config key="kp" value="140"/>
+      <config key="ki" value="120"/>
+      <config key="kd" value="1.6"/>
+      <config key="imax" value="0.002"/>
+    </plugin>
+  </actuator>
+  <sensor><jointactuatorfrc name="hinge_effort" joint="hinge"/></sensor>
+  <keyframe><key name="home" qpos="0 0"/></keyframe>
+</mujoco>

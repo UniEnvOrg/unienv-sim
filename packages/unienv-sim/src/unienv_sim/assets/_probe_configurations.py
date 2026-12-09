@@ -30,7 +30,7 @@ def _intervals(ir, limit_interiors=None):
         if bounds[name][0] > bounds[name][1]:
             raise ProbeUnavailable(f'no interior probe interval for joint {name!r} outside its authored limit margin')
     for drive in ir.actuators:
-        if drive.kind == 'position' and drive.ctrl_range and drive.gear:
+        if drive.command_kind == 'position' and drive.ctrl_range and drive.gear:
             ratio = drive.control_scale / drive.gear
             lo, hi = sorted(v * ratio for v in drive.ctrl_range)
             if np.isnan((lo, hi)).any():

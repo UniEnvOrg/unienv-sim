@@ -273,6 +273,9 @@ def _check_physics_assets(spec, handles, scene, *, simulate=True):
         if missing:
             refuse_asset("joint_type", entity,
                          f"Backend {physics!r}: unsupported internal joint coordinates {missing} in {entity!r}")
+        pid = [act.name for act in ir.actuators if act.kind == 'pid']
+        if pid and 'pid' not in (caps.actuator_kinds or ()):
+            refuse_asset('actuator', entity, f"Backend {physics!r}: unsupported native PID actuators {pid} in {entity!r}")
         for feature, label, have, wanted in (
             ("actuator", "actuator", caps.actuator_kinds, {a.kind for a in ir.actuators}),
             ("loop_closure", "loop closure", caps.loop_closure_kinds, {c.kind for c in ir.loop_closures}),

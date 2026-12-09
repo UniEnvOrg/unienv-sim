@@ -140,7 +140,14 @@ class Part:
         jid = self.index.native_joint_ids[self.index.joint_names.index(actuator.joint)]
         trn, target = m.actuator_trntype[aid], m.actuator_trnid[aid, 0]
         scalar = m.jnt_type[jid] in (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
-        if (not scalar or m.actuator_gaintype[aid] != int(mj.mjtGain.mjGAIN_FIXED)
+        if actuator.kind == 'pid':
+            from unienv_sim.assets._mujoco_pid import read_pid
+
+            motor = read_pid(m, aid)
+            if target != jid or motor != (actuator.gear, actuator.ctrl_range, actuator.pid):
+                raise ValueError(f"mujoco: {self.key}/{name}: native PID semantics differ from the IR")
+            return aid, actuator.gear
+        if (not scalar or m.actuator_plugin[aid] >= 0 or m.actuator_gaintype[aid] != int(mj.mjtGain.mjGAIN_FIXED)
                 or m.actuator_dyntype[aid] != int(mj.mjtDyn.mjDYN_NONE)
                 or m.actuator_biastype[aid] not in (int(mj.mjtBias.mjBIAS_NONE), int(mj.mjtBias.mjBIAS_AFFINE))):
             raise ValueError(f"mujoco: unsupported transmission for {self.key}/{name}; expected a stateless scalar drive")

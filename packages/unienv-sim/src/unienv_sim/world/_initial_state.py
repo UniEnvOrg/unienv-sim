@@ -62,7 +62,7 @@ def write_initial_state(self, ids, mask):
                 slices = joint_slices(ir)
                 for i, actuator in enumerate(ir.actuators):
                     start, width, _, _ = slices[actuator.joint]
-                    if actuator.kind == "position" and width == 1:
+                    if actuator.command_kind == "position" and width == 1:
                         targets[:, i] = q[:, start]
                 data.update({f.ACTUATOR_TARGET_POS: targets, f.ACTUATOR_TARGET_VEL: np.zeros_like(targets),
                              f.ACTUATOR_EFFORT: np.zeros_like(targets)})

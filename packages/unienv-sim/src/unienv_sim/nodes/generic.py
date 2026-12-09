@@ -320,10 +320,10 @@ class ActuatorTargetNode(GenericNode):
     def after_reload(self, *, priority=0, mask=None):
         entity, kind, mode, normalized = self.entity, self.kind, self.mode, self.normalized
         ir = self.world.asset_ir(entity)
-        matching = tuple(dict.fromkeys(a.joint for a in ir.actuators if a.kind == kind))
+        matching = tuple(dict.fromkeys(a.joint for a in ir.actuators if a.command_kind == kind))
         joints = {matching[i] for i in resolve_names(matching, self.joints)}
         ids = tuple(i for i, a in enumerate(ir.actuators)
-                    if a.kind == kind and a.joint in joints)
+                    if a.command_kind == kind and a.joint in joints)
         if not ids:
             raise ValueError(f"Entity {entity!r} has no matching {kind} actuators")
         command_field = f.ACTUATOR_TARGET_FIELDS[kind]

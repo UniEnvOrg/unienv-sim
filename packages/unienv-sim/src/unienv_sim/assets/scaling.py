@@ -14,6 +14,9 @@ def scale_ir(ir, factor, *, preserve_density=False):
     if factor == 1:
         return ir
 
+    if any(a.kind == 'pid' for a in ir.actuators):
+        raise ValueError('Scaling a PID actuator is not represented')
+
     def vec(v, s=factor):
         return tuple(x * s for x in v)
 

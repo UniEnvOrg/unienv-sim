@@ -117,6 +117,8 @@ def bind_overrides(ir, overrides, entity):
             for field, (value, source) in winner.items():
                 if not isinstance(value, Dist) or (section == "links" and field in {"friction", "restitution"}):
                     continue
+                if section == "actuators" and any(a.joint == target and a.kind == "pid" for a in ir.actuators):
+                    raise ValueError(f"PID actuator runtime overrides are not represented: {target}")
                 if section == "actuators" and field in {"kp", "kd"} and any(
                     a.joint == target and a.kind == "effort" for a in ir.actuators
                 ):

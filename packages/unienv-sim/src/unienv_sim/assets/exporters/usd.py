@@ -112,6 +112,7 @@ def transform(prim, pose, scale=None):
 
 
 def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=None):
+    out.require_supported_drives()
     from pxr import Sdf, UsdGeom, UsdPhysics
 
     out.report_equality_tuning_loss()

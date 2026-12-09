@@ -342,7 +342,10 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
 
     drive_patches = {name: drive_values(name) for name in drive_rules}
     for drive in ir.actuators:
-        drives.append(replace(drive, **drive_patches.get(drive.joint, {})))
+        patch = drive_patches.get(drive.joint, {})
+        if drive.kind == 'pid' and patch:
+            raise ValueError(f'PID actuator overrides are not represented: {drive.name}')
+        drives.append(replace(drive, **patch))
     for name, values in drive_patches.items():
         if name in existing or not values:
             continue
