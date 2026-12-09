@@ -1,0 +1,18 @@
+<mujoco model="droid_zed_mini_wrist_mount">
+  <asset>
+    <material name="printed_polymer" rgba="0.65 0.64 0.6 1" roughness="0.8" metallic="0" />
+    <mesh name="bracket" file="bracket.obj" />
+    <mesh name="hull_0" file="hull_0.obj" />
+    <mesh name="hull_1" file="hull_1.obj" />
+    <mesh name="hull_2" file="hull_2.obj" />
+  </asset>
+  <worldbody>
+    <body name="bracket">
+      <inertial pos="0.075936778269924 -0.00717309920039029 0.00581751998578197" quat="0.691629637336032 -0.0650958410476279 -0.0681178032344304 0.716080261646169" mass="0.0614002235295688" diaginertia="1.65613444316303e-05 8.38448169109715e-05 9.57850931635091e-05" />
+      <geom name="detail" type="mesh" mesh="bracket" material="printed_polymer" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="hull_0_collision" type="mesh" mesh="hull_0" group="3" rgba="0 0 0 0" />
+      <geom name="hull_1_collision" type="mesh" mesh="hull_1" group="3" rgba="0 0 0 0" />
+      <geom name="hull_2_collision" type="mesh" mesh="hull_2" group="3" rgba="0 0 0 0" />
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,58 @@
+id = "robots/parts/cameras/zed_mini"
+version = "0.1.0"
+kind = "camera"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model.xml"
+
+[interface]
+role = "camera"
+frames.mount = { link = "housing", pose = [0, 0, 0, 1, 0, 0, 0] }
+frames.left_optical = { link = "housing", pose = [0.02675, 0.02245, 0, 0.5, -0.5, 0.5, -0.5] }
+frames.right_optical = { link = "housing", pose = [0.02675, -0.04055, 0, 0.5, -0.5, 0.5, -0.5] }
+
+[files]
+"model.xml" = "repo:model.xml"
+"case.obj" = "repo:case.obj"
+"face.obj" = "repo:face.obj"
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Original simplified housing authored in Blender from the cited dimensions and photos. No vendor CAD redistributed. Optical centres are nominal 3.5 mm behind the lens cover; not a stereo or hand-eye calibration."
+datasheet = "https://cdn.sanity.io/files/s18ewfw4/staging/42d4565bf4075b166968566a75d8a8f2294e56e0.pdf/ZED%20Mini%20-%20Datasheet.pdf"
+optics_source = "https://support.stereolabs.com/hc/en-us/articles/360007395634-What-is-the-camera-focal-length-and-field-of-view"
+visual_builder = "tools/scripts/build_wrist_camera_geometry.py"
+notices = ["LICENSE"]
+
+[metadata.camera]
+optical_axes = "right_down_forward"
+mount = { frame = "mount", description = "Centre of rear locating plane for a cradle; Mini drawing shows four rear M2x0.4 at 116.7 × 18.1 mm and two edge M2 at 56 mm pitch, 2.3 mm engagement." }
+stereo = { left = "left", right = "right", baseline_m = 0.063, source = "https://cdn.sanity.io/files/s18ewfw4/staging/42d4565bf4075b166968566a75d8a8f2294e56e0.pdf/ZED%20Mini%20-%20Datasheet.pdf" }
+
+[metadata.camera.sensors.left]
+frame = "left_optical"
+default_mode = "hd720_60"
+modes = [
+  { name = "hd2k_15", resolution = [2208, 1242], fps = 15, fx_fy_cx_cy = [1492, 1492, 1103.5, 620.5], distortion = { model = "none", coefficients = [] }, source = "https://support.stereolabs.com/hc/en-us/articles/360007395634-What-is-the-camera-focal-length-and-field-of-view per-mode nominal rectified focal length; centred principal point (not factory calibration)." },
+  { name = "hd1080_30", resolution = [1920, 1080], fps = 30, fx_fy_cx_cy = [1478, 1478, 959.5, 539.5], distortion = { model = "none", coefficients = [] }, source = "https://support.stereolabs.com/hc/en-us/articles/360007395634-What-is-the-camera-focal-length-and-field-of-view per-mode nominal rectified focal length; centred principal point (not factory calibration)." },
+  { name = "hd720_60", resolution = [1280, 720], fps = 60, fx_fy_cx_cy = [736, 736, 639.5, 359.5], distortion = { model = "none", coefficients = [] }, source = "https://support.stereolabs.com/hc/en-us/articles/360007395634-What-is-the-camera-focal-length-and-field-of-view per-mode nominal rectified focal length; centred principal point (not factory calibration)." },
+  { name = "wvga_100", resolution = [672, 376], fps = 100, fx_fy_cx_cy = [367, 367, 335.5, 187.5], distortion = { model = "none", coefficients = [] }, source = "https://support.stereolabs.com/hc/en-us/articles/360007395634-What-is-the-camera-focal-length-and-field-of-view per-mode nominal rectified focal length; centred principal point (not factory calibration)." },
+]
+
+[metadata.camera.sensors.right]
+frame = "right_optical"
+default_mode = "hd720_60"
+modes = [
+  { name = "hd2k_15", resolution = [2208, 1242], fps = 15, fx_fy_cx_cy = [1492, 1492, 1103.5, 620.5], distortion = { model = "none", coefficients = [] }, source = "https://support.stereolabs.com/hc/en-us/articles/360007395634-What-is-the-camera-focal-length-and-field-of-view per-mode nominal rectified focal length; centred principal point (not factory calibration)." },
+  { name = "hd1080_30", resolution = [1920, 1080], fps = 30, fx_fy_cx_cy = [1478, 1478, 959.5, 539.5], distortion = { model = "none", coefficients = [] }, source = "https://support.stereolabs.com/hc/en-us/articles/360007395634-What-is-the-camera-focal-length-and-field-of-view per-mode nominal rectified focal length; centred principal point (not factory calibration)." },
+  { name = "hd720_60", resolution = [1280, 720], fps = 60, fx_fy_cx_cy = [736, 736, 639.5, 359.5], distortion = { model = "none", coefficients = [] }, source = "https://support.stereolabs.com/hc/en-us/articles/360007395634-What-is-the-camera-focal-length-and-field-of-view per-mode nominal rectified focal length; centred principal point (not factory calibration)." },
+  { name = "wvga_100", resolution = [672, 376], fps = 100, fx_fy_cx_cy = [367, 367, 335.5, 187.5], distortion = { model = "none", coefficients = [] }, source = "https://support.stereolabs.com/hc/en-us/articles/360007395634-What-is-the-camera-focal-length-and-field-of-view per-mode nominal rectified focal length; centred principal point (not factory calibration)." },
+]

@@ -1,0 +1,13 @@
+<mujoco model="realsense_d405">
+  <asset>
+    <material name="graphite" rgba="0.102 0.113 0.127 1" roughness="0.7" metallic="0" />
+    <mesh name="case" file="assets/d405_solid.stl" />
+  </asset>
+  <worldbody>
+    <body name="housing">
+      <inertial pos="-0.0114111626070578 -8.27318801105207e-05 8.52813559302623e-05" quat="0.486402932511035 0.515108563862367 0.482939312799199 0.514630911268798" mass="0.058" diaginertia="1.06351216168126e-05 1.06440890272408e-05 1.62357619617517e-05" />
+      <geom name="case_visual" type="mesh" mesh="case" material="graphite" group="2" contype="0" conaffinity="0" mass="0" quat="0.5 0.5 0.5 0.5" />
+      <geom name="case_collision" type="mesh" mesh="case" group="3" rgba="0 0 0 0" condim="6" friction="1 5e-3 5e-4" solref=".01 1" quat="0.5 0.5 0.5 0.5" />
+    </body>
+  </worldbody>
+</mujoco>

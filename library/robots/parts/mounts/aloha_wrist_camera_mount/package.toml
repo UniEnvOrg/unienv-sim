@@ -1,0 +1,44 @@
+id = "robots/parts/mounts/aloha_wrist_camera_mount"
+version = "0.1.0"
+kind = "mount"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model.xml"
+
+[interface]
+role = "mount"
+frames.parent = { link = "bracket" }
+frames.camera_mount = { link = "bracket", pose = [-0.007740571744569, 0.056945035797744, 0.0, 0.690345469159318, -0.690345469159318, 0.153046179995455, -0.153046179995455] }
+
+[[external]]
+name = "menagerie-aloha"
+url = "https://github.com/google-deepmind/mujoco_menagerie"
+rev = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
+path = "aloha"
+mount = "."
+include = ["assets/vx300s_7_gripper_wrist_mount.stl", "LICENSE"]
+
+[files]
+"model.xml" = "repo:model.xml"
+"LICENSE-UniEnv" = "repo:LICENSE-UniEnv"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"assets/vx300s_7_gripper_wrist_mount.stl" = "BSD-3-Clause"
+"LICENSE" = "BSD-3-Clause"
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Unmodified right ALOHA 2 wrist bracket STL, retaining the source CAD holes, dimensions, and slanted camera seat. Nominal inertia assumes printed polymer at 1240 kg/m³; original wrist pose is retained from the pinned MJCF."
+source = "https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/aloha"
+notices = ["LICENSE", "LICENSE-UniEnv", "NOTICE"]
+
+[metadata.camera_mount]
+frame = "camera_mount"
+package = "robots/parts/cameras/realsense_d405@0.1.0"
+sensor = "depth"
