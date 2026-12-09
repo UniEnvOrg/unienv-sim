@@ -21,7 +21,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "9"  # canonical portable inertia; in-memory native readback stays raw
+    version = "10"  # keep the synthetic world massless; preserve signed volume
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -287,7 +287,7 @@ class _Reader:
                                  Provenance(str(self.f.path), "usd", "", "usd", version)))
         # Derivation is a portable import policy. An effective stage readback
         # must expose what is actually authored, not repair the realization.
-        return self.f.result(derive_missing_inertia(ir, self.f) if file_backed else ir)
+        return self.f.result(derive_missing_inertia(ir, self.f, skip=(self.link_names[self.world],)) if file_backed else ir)
 
     def _isolated_free_body(self, links, joints, frames, loops, filt, model, paths):
         # An unjointed single rigid USD body has an entity pose/twist, not an
@@ -353,15 +353,17 @@ class _Reader:
                 return None
             return Inertial(mass, com, tensor_components(I))
         density = float(api.GetDensityAttr().Get() or 0.) * self.kg / self.m**3
+        notes = []
         try:
             inertial, hull = inertia_from_collisions(collisions, self.f.path.parent, mass=mass,
-                                                     density=density if density > 0 else 1000.)
+                                                     density=density if density > 0 else 1000., notes=notes)
         except ValueError as exc:
             self.loss(prim, "usd_inertia", f"no explicit inertia and {exc}; link left massless")
             return None
         assumption = f'{mass:g} kg authored mass' if mass > 0 else f'{density if density > 0 else 1000.:g} kg/m³'
         self.f.loss("USD_INERTIA_COMPUTED", "derived_inertia", f"computed inertia from collision volumes using {assumption}"
-                    + (" (convex hull for non-volume meshes)" if hull else ""), _loc(prim),
+                    + (" (convex hull for non-volume meshes)" if hull else "")
+                    + ("; " + "; ".join(notes) if notes else ""), _loc(prim),
                     "Author UsdPhysics mass and diagonal inertia explicitly for reproducible dynamics.", action="approximated")
         return inertial
 

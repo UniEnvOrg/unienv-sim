@@ -17,12 +17,12 @@ from ..convert import AssetError, Diagnostic, ImportResult, LossEntry, LossRepor
 from ..ir import AssetIR, Box, CollisionGeom, Inertial, Link, Mesh, PBRMaterial, Provenance, VisualGeom
 from ..mesh_options import MeshImport
 from ...scene.spec import Pose
-from .primitives import Findings, Location, name_for, tensor_components, vec
+from .primitives import Findings, Location, name_for, solid_mesh, tensor_components, vec
 
 
 class MeshImporter:
     formats = ('obj', 'stl', 'ply', 'dae', 'off', 'fbx')
-    version = '2'  # canonical inertia for finite collision approximations
+    version = '3'  # report derived inertia; preserve signed cavity volume
 
     def load(self, path: Path, *, mesh: MeshImport | None = None) -> ImportResult:
         path = Path(path).resolve()
@@ -140,27 +140,26 @@ class MeshImporter:
 
         # Strip materials/UV seams before testing volume: STL triangle soup
         # and UV-split OBJ vertices can still represent a closed surface.
-        surface = t.Trimesh(vertices=np.concatenate(positions), faces=np.concatenate(triangles),
-                            process=True, validate=True)
-        solid = surface
-        hull = None
+        surface = t.Trimesh(vertices=np.concatenate(positions), faces=np.concatenate(triangles), process=True)
+        surface.update_faces(surface.unique_faces() & surface.nondegenerate_faces())
+        solid, used_hull, winding_change = solid_mesh(surface)
+        hull = solid if used_hull else None
         loc = Location('inertial')
-        if not surface.is_watertight or not surface.is_winding_consistent or not np.isfinite(surface.volume) or surface.volume == 0:
-            hull = _convex_hull(surface)
-            solid = hull
-            f.loss('MESH_INERTIA_CONVEX_HULL' if hull is not None else 'MESH_INERTIA_NO_VOLUME', 'derived_inertia',
-                   'integrated inertia over the convex hull of a non-watertight or unoriented surface' if hull is not None
-                   else 'the surface and its convex hull have no closed volume; no inertia was inferred', loc,
-                   'Supply a closed, oriented mesh for exact volume integration. A non-solid mesh without inertia must be fixed.',
-                   action='approximated' if hull is not None else 'dropped')
+        hint = 'Supply explicitly authored mass properties to control the dynamics.'
         inertial = None
-        if solid is not None:
-            if solid.volume < 0:
-                solid = solid.copy()
-                solid.invert()
+        if solid is None:
+            f.loss('MESH_INERTIA_NO_VOLUME', 'derived_inertia', 'the surface has no usable positive volume'
+                   + (f'; {winding_change}' if winding_change else ''), loc, hint)
+        else:
             props = solid.mass_properties
-            mass = options.mass if options.mass is not None else props.volume * (options.density or 1000.)
+            density = options.density or 1000.
+            mass = options.mass if options.mass is not None else props.volume * density
             inertial = Inertial(float(mass), vec(props.center_mass), tensor_components(props.inertia * (mass / props.mass)), 'computed')
+            assumed = f'using {mass:g} kg authored mass' if options.mass is not None else f'at {density:g} kg/m³'
+            f.loss('MESH_INERTIA_CONVEX_HULL' if used_hull else 'MESH_INERTIA_DERIVED', 'derived_inertia',
+                   f'computed inertia from mesh volume {assumed}'
+                   + ('; used the convex hull of the non-volume surface' if used_hull else '')
+                   + (f'; {winding_change}' if winding_change else ''), loc, hint, action='approximated')
 
         source = f.source(Location('collision'))
         method = options.collision

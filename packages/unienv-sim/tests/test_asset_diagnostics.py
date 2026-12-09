@@ -289,3 +289,98 @@ def test_dynamic_nonvolumetric_collider_refuses_before_solver_build():
     with pytest.raises(ValueError, match='moving colliders lack usable mass properties.*repair'):
         _check_physics_assets(backend, handles, SceneSpec(.01, objects=[ObjectSpec('surface',asset)]))
     _check_physics_assets(backend, handles, SceneSpec(.01, objects=[ObjectSpec('surface',asset,fixed=True)]))
+
+
+@pytest.mark.parametrize('transport', ['inline', 'urdf', 'obj'])
+def test_signed_collision_volume_keeps_cavity(tmp_path, monkeypatch, transport):
+    t = pytest.importorskip('trimesh')
+    from unienv_sim.assets import AssetIR, CollisionGeom, Link, TriangleMesh
+    from unienv_sim.assets.importers.primitives import Findings
+    from unienv_sim.assets.repair import derive_missing_inertia
+
+    cavity = t.creation.box(extents=(1., 1., 1.))
+    cavity.invert()
+    shell = t.util.concatenate((t.creation.box(extents=(2., 2., 2.)), cavity))
+    assert shell.is_watertight and shell.is_winding_consistent and shell.volume == pytest.approx(7.)
+    if transport == 'inline':
+        geometry = TriangleMesh(tuple(map(tuple, shell.vertices)), tuple(map(tuple, shell.faces)))
+        ir = AssetIR('fixture', 'body', (Link('body', collisions=(CollisionGeom('shell', geometry),)),))
+        findings = Findings(tmp_path / 'fixture')
+        result = findings.result(derive_missing_inertia(ir, findings))
+    else:
+        path = tmp_path / 'shell.obj'
+        shell.export(path)
+        if transport == 'urdf':
+            path = tmp_path / 'fixture.urdf'
+            path.write_text('<robot name="demo"><link name="body"><collision><geometry>'
+                            '<mesh filename="shell.obj"/></geometry></collision></link></robot>')
+        monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
+        result = get_importer(path.suffix[1:]).load(path)
+    inertia = result.ir.links[0].inertial
+    assert inertia.mass == pytest.approx(7000.)
+    assert inertia.com == pytest.approx((0., 0., 0.))
+    assert inertia.inertia == pytest.approx((31000 / 6.,) * 3 + (0.,) * 3)
+    assert any(e.feature in ('derived_inertia', 'inertia_inferred') and e.action == 'approximated'
+               for e in result.loss.entries)
+    assert not any('winding repair' in e.detail for e in result.loss.entries)
+
+
+def test_collision_inertia_skips_zero_volume_instead_of_losing_solid(tmp_path):
+    pytest.importorskip('trimesh')
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, Link, TriangleMesh
+    from unienv_sim.assets.importers.primitives import Findings
+    from unienv_sim.assets.repair import derive_missing_inertia
+
+    triangle = CollisionGeom('open_triangle', TriangleMesh(((0., 0., 0.), (1., 0., 0.), (0., 1., 0.)), ((0, 1, 2),)))
+    cube = CollisionGeom('cube', Box((1., 1., 1.)))
+    ir = AssetIR('fixture', 'body', (Link('body', collisions=(triangle, cube)),))
+    findings = Findings(tmp_path / 'fixture')
+    result = derive_missing_inertia(ir, findings)
+    assert result.links[0].inertial.mass == pytest.approx(1000.)
+    assert any(e.feature == 'derived_inertia' and e.action == 'approximated'
+               and "skipped collision 'open_triangle': no usable positive volume" in e.detail for e in findings.losses)
+
+
+def test_collision_inertia_reports_winding_repair_that_changes_volume(tmp_path):
+    t = pytest.importorskip('trimesh')
+    from unienv_sim.assets import AssetIR, CollisionGeom, Link, TriangleMesh
+    from unienv_sim.assets.importers.primitives import Findings
+    from unienv_sim.assets.repair import derive_missing_inertia
+
+    cube = t.creation.box()
+    face = int(cube.face_normals[:, 0].argmax())
+    cube.faces[face] = cube.faces[face][::-1]
+    assert cube.is_watertight and not cube.is_winding_consistent and cube.volume != pytest.approx(1.)
+    mesh = TriangleMesh(tuple(map(tuple, cube.vertices)), tuple(map(tuple, cube.faces)))
+    ir = AssetIR('fixture', 'body', (Link('body', collisions=(CollisionGeom('cube', mesh),)),))
+    findings = Findings(tmp_path / 'fixture')
+    result = derive_missing_inertia(ir, findings)
+    assert result.links[0].inertial.mass == pytest.approx(1000.)
+    assert any('winding repair changed signed collision volume' in e.detail for e in findings.losses)
+
+
+@pytest.mark.parametrize(('compiler', 'defaults', 'klass', 'inertial', 'mass_property', 'expected'), [
+    ('', '', '', '<inertial pos="0 0 0" mass="0" diaginertia="0 0 0"/>', '', None),
+    ('', '', '', '', 'density="0"', None),
+    ('', '', '', '', 'mass="0"', None),
+    ('', '<default><default class="shim"><geom density="0"/></default></default>',
+     'childclass="shim"', '', '', None),
+    ('<compiler inertiafromgeom="false"/>', '', '', '', 'density="1000"', None),
+    ('<compiler inertiafromgeom="false"/>', '', '', '', '', 24.),
+    ('', '', '', '', 'density="2000"', 48.),
+])
+def test_fixed_mjcf_inertia_only_filled_when_unauthored(tmp_path, compiler, defaults, klass, inertial,
+                                                     mass_property, expected):
+    mj = pytest.importorskip('mujoco')
+    path = tmp_path / 'fixed.xml'
+    path.write_text(f'<mujoco>{compiler}{defaults}<worldbody>\n<body name="fixed" {klass}>\n{inertial}\n'
+                    f'<geom type="box" size=".1 .15 .2" {mass_property}/>\n</body></worldbody></mujoco>')
+    result = get_importer('mjcf').load(path)
+    body = next(link for link in result.ir.links if link.name == 'fixed')
+    if expected is None:
+        assert body.inertial is None
+        assert not result.loss.entries
+        assert mj.MjModel.from_xml_path(str(path)).body_mass[1] == 0.
+    else:
+        assert body.inertial.mass == pytest.approx(expected)
+        assert ('derived_inertia' in result.loss.features()) == (expected == 24.)

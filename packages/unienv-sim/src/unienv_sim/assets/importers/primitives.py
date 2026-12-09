@@ -138,3 +138,37 @@ def name_for(preferred, used, next_suffix=None):
     if next_suffix is not None:
         next_suffix[preferred] = i
     return name
+
+
+def solid_mesh(mesh):
+    """Get positive volume without turning consistently wound cavities into solids."""
+    from scipy.spatial import QhullError
+
+    def signed_volume(value):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return float(value.volume)
+
+    closed = mesh.is_watertight and mesh.is_winding_consistent
+    volume = signed_volume(mesh)
+    changed = None
+    if not closed:
+        mesh = mesh.copy()
+        mesh.fix_normals(multibody=True)
+        corrected = signed_volume(mesh)
+        if not np.isclose(corrected, volume, rtol=1e-12, atol=0., equal_nan=True):
+            changed = f"winding repair changed signed collision volume from {volume:.9g} to {corrected:.9g} m³"
+        volume = corrected
+        closed = mesh.is_watertight and mesh.is_winding_consistent
+    if closed:
+        # A nonpositive signed sum is not a physical volume. Do not silently
+        # turn it into the mass of a different solid.
+        return (mesh if np.isfinite(volume) and volume > 0. else None), False, changed
+    points = mesh.vertices[mesh.referenced_vertices]
+    if len(points) < 4 or np.linalg.matrix_rank(points - points[0]) < 3:
+        return None, False, changed
+    try:
+        hull = mesh.convex_hull
+    except QhullError:
+        return None, False, changed
+    volume = signed_volume(hull)
+    return (hull, True, changed) if np.isfinite(volume) and volume > 0. else (None, False, changed)

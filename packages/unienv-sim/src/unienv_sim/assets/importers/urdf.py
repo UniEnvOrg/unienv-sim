@@ -15,7 +15,7 @@ from ...scene.spec import Pose
 from ..convert import AssetError, native_exception
 from ..ir import (AssetIR, Box, Capsule, CollisionGeom, Cylinder, Inertial, Joint, JointCoupling,
                   JointLimits, Link, Mesh, PBRMaterial, Plane, SCALAR_JOINT_TYPES, Sphere, VisualGeom)
-from .primitives import Findings, Location, compose_pose, name_for, read_xml, rotation, tensor_components, vec
+from .primitives import Findings, Location, compose_pose, name_for, read_xml, rotation, solid_mesh, tensor_components, vec
 
 
 _SPRING_TAGS = {"springStiffness": "stiffness", "springReference": "springref"}
@@ -27,7 +27,7 @@ class _InvalidElement(ValueError):
 
 class URDFImporter:
     formats = ("urdf",)
-    version = "5"  # preserve explicit zero inertia only on fixed children
+    version = "6"  # preserve signed collision volume
 
     def load(self, path: Path):
         reader = _Reader(path)
@@ -456,8 +456,11 @@ class _Reader(Findings):
                 if isinstance(shape, Mesh):
                     if shape not in self.mesh_mass:
                         self.mesh_mass[shape] = mesh_properties(self.path.parent / shape.path, shape.scale)
-                    mass, com, inertia, hull = self.mesh_mass[shape]
+                    mass, com, inertia, hull, changed = self.mesh_mass[shape]
                     approximated |= hull
+                    if changed:
+                        self.loss("COLLISION_INERTIA_WINDING_REPAIRED", "derived_inertia", f"{geom.name!r}: {changed}",
+                                  self.locations[e], "Provide a closed, consistently wound collision mesh.", action="approximated")
                 elif isinstance(shape, Plane):
                     continue  # An infinite surface supplies no volume to integrate.
                 else:
@@ -519,7 +522,7 @@ def mesh_properties(path, scale, reference=Pose()):
     import trimesh
 
     # Scene transforms (including instances) must be applied before computing inertia.
-    mesh = trimesh.load_scene(path, process=True).to_mesh()
+    mesh = trimesh.load_scene(path, process=False).to_mesh()
     if path.suffix.lower() in (".gltf", ".glb"):
         mesh.apply_transform(np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]]))
     if reference != Pose():
@@ -529,11 +532,14 @@ def mesh_properties(path, scale, reference=Pose()):
         transform[:3, 3] = -R @ reference.position
         mesh.apply_transform(transform)
     mesh.apply_scale(scale)
-    # STL/OBJ duplication and inconsistent winding need repair before testing volume.
+    # Weld STL triangle soup / OBJ UV seams without changing authored winding.
     mesh.merge_vertices(merge_tex=True, merge_norm=True)
-    mesh.fix_normals(multibody=True)
-    hull = not mesh.is_volume
-    if hull:
-        mesh = mesh.convex_hull
-    props = mesh.mass_properties
-    return float(props.mass * 1000), props.center_mass, props.inertia * 1000, hull
+    return mesh_volume_properties(mesh)
+
+
+def mesh_volume_properties(mesh):
+    solid, hull, changed = solid_mesh(mesh)
+    if solid is None:
+        return 0., np.zeros(3), np.zeros((3, 3)), hull, changed
+    props = solid.mass_properties
+    return float(props.volume * 1000), props.center_mass, props.inertia * 1000, hull, changed
