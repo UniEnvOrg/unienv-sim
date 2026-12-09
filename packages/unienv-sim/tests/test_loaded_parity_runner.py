@@ -903,6 +903,29 @@ def test_native_pin_accepts_warp_scaffold_and_reads_mjx_warp_implementation():
     assert _loaded_root_pin(mj, part, host, lowered.replace(_impl=fault), equalities) is None
 
 
+def test_newton_referenced_route_excludes_hosted_standalone(tmp_path, monkeypatch):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('pxr.Usd')
+    pytest.importorskip('unienv_sim_isaaclab.spec')
+    from unienv_sim import Asset
+    from unienv_sim.assets._loaded_model import realization_evidence
+    from unienv_sim.assets._soft_equality_probe import checked_referenced_usd
+    from unienv_sim.assets.asset import Assets
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.remote.documents import FileHandle, archive_assets, open_assets
+
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
+    source = tmp_path / 'standalone.xml'
+    source.write_text('<mujoco><worldbody><body name="box"><geom type="box" size=".1 .1 .1"/>'
+                      '</body></worldbody></mujoco>')
+    backend = get_backend('isaaclab-newton')
+    handle = Asset.load(source).handle(backend.name, 'physics')
+    archive = archive_assets(backend, Assets({'asset': handle}, 'physics'), Assets({}, 'render'), {'physics'})
+    hosted = open_assets(json.loads(json.dumps(archive)))[0]['asset']
+    assert isinstance(hosted, FileHandle)
+    assert not checked_referenced_usd(hosted, realization_evidence(hosted))
+
+
 @pytest.mark.parametrize('fingers,imp', [
     (('right_finger_joint', 'left_finger_joint'), (.9, .95)),   # FR3 × ALOHA
     (('finger_joint1', 'finger_joint2'), (.95, .99)),          # FR3 × Franka Hand

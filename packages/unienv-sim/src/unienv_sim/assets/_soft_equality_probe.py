@@ -611,8 +611,10 @@ def _compile_isolated(mj, asset, opt, observed, checks, *, newton, isolated_root
 
 def checked_referenced_usd(handle, report):
     """Inspect the actual built handle, not a client's proposed realization."""
-    recipe, selection = handle.composition, handle.provenance
-    return bool(recipe and recipe.realization == 'verbatim' and recipe.strict and not recipe.replaying
+    if (recipe := handle.composition) is None:
+        return False  # A standalone hosted FileHandle has no AssetHandle provenance.
+    selection = handle.provenance
+    return bool(recipe.realization == 'verbatim' and recipe.strict and not recipe.replaying
                 and handle.native and not handle.body_map and not handle.joint_map
                 and handle.overrides == AssetOverrides() and selection and selection.target == 'usd' and selection.resolved_path is None
                 and report == {'status': 'passed', 'differences': [], 'native_differences': []}
