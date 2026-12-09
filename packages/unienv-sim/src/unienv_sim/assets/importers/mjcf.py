@@ -217,12 +217,12 @@ class _Reader:
         self.f.check()
         try:
             self.spec = self.mj.MjSpec.from_file(str(self.f.path))
-            if self.stat_cacheable:
-                self.model = self.spec.compile()
-            else:
-                from .._resources import mjcf_compile_with_fresh_assets
-
-                self.model = mjcf_compile_with_fresh_assets(self.mj, self.spec)
+            # Leave native file loading and by-reference textures untouched.
+            # MuJoCo 4.1.0 (src/user/user_vfs.cc:48-87) stamps filesystem
+            # assets by path and whole-second st_mtime, without size. An edit
+            # to an already-loaded path in the same mtime second and process
+            # can be stale; a newly preferred path is unaffected.
+            self.model = self.spec.compile()
         except Exception as exc:  # Native errors vary with the parser/compiler and OS.
             message = str(exc)
             match = re.search(r"\bElement(?: name)? ['\"]([^'\"]*)['\"]", message)

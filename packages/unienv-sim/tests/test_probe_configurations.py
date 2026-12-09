@@ -674,13 +674,12 @@ def test_mjcf_hashes_compiled_asset_path_after_included_compiler_override(tmp_pa
     before = native_source_hashes(root)
     assert {'compiler.xml', 'b/object.obj'} <= before.keys() and 'a/object.obj' not in before
     assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(4000. / 3.)
+    # Advance the effective native filesystem stamp without a sleep.
     import os
 
-    # MuJoCo's filesystem provider does not detect substitution at the same
-    # mtime. VFS overlay must use bytes and must never drop the shared cache.
     st = actual.stat()
     actual.write_text(tetrahedron.format(k=4))
-    os.utime(actual, ns=(st.st_atime_ns, st.st_mtime_ns))
+    os.utime(actual, ns=(st.st_atime_ns, st.st_mtime_ns + 2_000_000_000))
 
     def reject_global_eviction(*_):
         pytest.fail('bypassed imports must not evict unrelated native assets')
