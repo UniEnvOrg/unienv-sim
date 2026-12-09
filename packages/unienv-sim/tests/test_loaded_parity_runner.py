@@ -317,6 +317,9 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     assert oracle['mode'] == 'canonical_mjcf_soft_equality', oracle
     assert oracle['canonical_sources'][0]['files'][model.name] == asset.ir.provenance.source_hash
     assert oracle['timestep_s'] == .002 and oracle['mujoco_version']
+    assert evidence['timestep'] == {'mode': 'mjcf_effective', 'timestep_s': .002, 'control_dt_s': .01,
+                                    'world_timestep_s': .002, 'world_subtimestep_s': .002,
+                                    'native_timestep_s': .002, 'native_subtimestep_s': .002}
     assert evidence['hard_tangent_transient']['actuator_response']['drive']['within_tolerance']
     selected = evidence['actuator_probe_sampling']['selected']
     assert selected['canonical']['active_pairs'] == selected['native']['active_pairs'] == 0
@@ -329,6 +332,52 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     assert hosted['status'] == 'passed', hosted['items']
     assert hosted['evidence']['transient_oracle']['construction'] == 'plain_mujoco_pinned_files'
     assert hosted['checks']['equality_parameters'] == {'passed': 1}
+    assert hosted['evidence']['timestep'] == evidence['timestep']
+
+    # An included authored step need not divide the nominal control interval.
+    clock = tmp_path / 'clock.xml'
+    clock.write_text('<mujocoinclude><option timestep=".004"/></mujocoinclude>')
+    timed = tmp_path / 'timed.xml'
+    timed.write_text(model.read_text().replace('<worldbody>', '<include file="clock.xml"/><worldbody>', 1))
+    for _ in range(2):  # metadata survives the native import cache hit
+        timed_report = run_loaded(Asset.load(timed), 'mujoco', device='cpu', samples=2, seed=0)
+        timing = timed_report['evidence']['timestep']
+        assert timing == {'mode': 'mjcf_effective', 'timestep_s': .004, 'control_dt_s': .012,
+                          'world_timestep_s': .004, 'world_subtimestep_s': .004,
+                          'native_timestep_s': .004, 'native_subtimestep_s': .004}
+        assert timed_report['evidence']['transient_oracle']['timestep_s'] == .004
+        assert timed_report['status'] == 'passed', timed_report['items']
+    with monkeypatch.context() as patch:
+        compile_timed = MujocoWorld._compile_physics
+        def wrong_clock(self, native):
+            # Fault only in the solver, after the wrapper chose its schedule.
+            assert self.world_timestep == self.world_subtimestep == native.opt.timestep == .004
+            native.opt.timestep = .0044
+            return compile_timed(self, native)
+
+        patch.setattr(MujocoWorld, '_compile_physics', wrong_clock)
+        retimed = run_loaded(Asset.load(timed), 'mujoco', device='cpu', samples=2, seed=0)
+    assert retimed['status'] == 'incomplete', retimed['items']
+    assert retimed['checks'] == {'physics_timestep': {'unavailable': 1}}
+    assert 'loaded solver step 0.0044 s' in retimed['items'][0]['detail']
+    assert retimed['evidence']['timestep']['world_timestep_s'] == .004
+    assert retimed['evidence']['timestep']['native_timestep_s'] == .0044
+
+    # The native compiler resolves a nested include against the top-level
+    # directory first. Do not derive its step from our diagnostics XML walk.
+    nested = tmp_path / 'nested'
+    nested.mkdir()
+    (nested / 'l1.xml').write_text('<mujocoinclude><include file="clock.xml"/></mujocoinclude>')
+    competing = nested / 'clock.xml'
+    saved = timed.read_text()
+    timed.write_text(saved.replace('file="clock.xml"', 'file="nested/l1.xml"'))
+    from unienv_sim.assets._probe_clock import ProbeClock
+
+    for root_step, nested_step in ((.004, .002), (.002, .004)):
+        clock.write_text(f'<mujocoinclude><option timestep="{root_step}"/></mujocoinclude>')
+        competing.write_text(f'<mujocoinclude><option timestep="{nested_step}"/></mujocoinclude>')
+        timing = ProbeClock.source(Asset.load(timed))
+        assert timing.mode == 'mjcf_effective' and timing.timestep_s == root_step
 
     # Change the loader shared by the runtime attachment paths, upstream of
     # the compiled model. The pinned files and imported IR have not changed.

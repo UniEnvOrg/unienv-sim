@@ -536,9 +536,20 @@ def test_usd_isolated_body_uses_scene_placement_and_keeps_stage_datum(tmp_path, 
     physics.CreateRestitutionAttr(.2)
     S.MaterialBindingAPI.Apply(box.GetPrim()).Bind(material, materialPurpose="physics")
     G.Xform.Define(stage, "/Model/Body/Marker").AddTranslateOp().Set(Gf.Vec3d(2, 0, 0))
+    stage.SetTimeCodesPerSecond(24.)
+    if offset:
+        from pxr import Sdf
+
+        scene = P.Scene.Define(stage, '/Physics').GetPrim()
+        scene.CreateAttribute('physxScene:timeStepsPerSecond', Sdf.ValueTypeNames.Int).Set(250)
     stage.GetRootLayer().Save()
 
     asset = Asset.load({"*": path})
+    from unienv_sim.assets._probe_clock import ProbeClock
+
+    clock = ProbeClock.source(asset)
+    assert (clock.mode, clock.timestep_s, clock.control_dt_s) == (
+        ('authored', .004, .012) if offset else ('backend_default', None, .01))
     assert asset.ir.root == "Body" and not asset.ir.joints and len(asset.ir.links) == 1
     assert "USD_FREE_BASE" in {d.code for d in asset.diagnostics}
     link, = asset.ir.links
