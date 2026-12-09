@@ -59,10 +59,14 @@ def canonical_contacts(ir):
     import mujoco as mj
 
     from ._loaded_model import mjcf_penetrations
+    from ._resources import replace_ir
     from .convert import get_exporter
     from .export_cache import export_cached
 
-    exported = export_cached(ir, get_exporter('mjcf'), 'physics', False)
+    # The reference performs position-only collision detection. It need not
+    # encode dynamics constraints or drives in the installed MJCF version.
+    contact_ir = replace_ir(ir, actuators=(), couplings=(), loop_closures=(), tendons=(), keyframes={}, default_keyframe=None)
+    exported = export_cached(contact_ir, get_exporter('mjcf'), 'physics', False)
     if any(entry.feature.startswith('collision') and entry.category != 'exact' for entry in exported.loss.entries):
         raise ValueError('canonical collision policy or geometry was lost during the reference export')
     model = mj.MjModel.from_xml_path(str(exported.path))
