@@ -19,7 +19,7 @@
   reason: The OvPhysX 0.6.4 Python TensorType and PhysX API expose per-shape contact offsets and material, ray/scene queries, and contacts at a given step. They do not expose the native cooked rigid hull vertex/topology data or the complete eligible collider pair table. The four standard loaded nightly inputs report both exact checks unavailable after a successful native build.
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
   recheck_when: The public OvPhysX API exposes cooked rigid geometry or compiled pair eligibility readback.
-  probe: unienv_sim assets parity --backends ovphysx (nightly hosted fixture plus arm.xml, box.urdf and free_base.xml)
+  probe: null
 - feature: runtime.ovrtx_schema_order
   rung: mapped
   fallback: Register the OVRTX USD schema paths with OVStage and the host USD registry before OvPhysX materializes its first physics stage.
