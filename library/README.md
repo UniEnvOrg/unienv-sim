@@ -7,10 +7,11 @@ pinned GitHub inputs are fetched read-only by `stage` and are not packed into
 release archives. Large modified meshes and gated inputs are not in Git. The
 drawer is original, not a derivative of RoboCasa.
 
-**Deferred to A9:** package `hdri/studio_small_09` when hash-locked public URLs
-are supported. The original 2K Poly Haven image must stay external, not be
-copied into a release archive. The asset-card renderer already uses its own
-hash-pinned Poly Haven URL and render store, not the library package.
+The A9 package `hdri/studio_small_09` references the original 2K Poly Haven
+image by a hash-locked public URL; it does not copy the image into a release
+archive. The asset-card renderer uses its own pinned URL and render store.
+See [the SimReady pilots](objects/simready/README.md) for the A9 USD and GLB
+pairs and their local verification.
 
 ## Reproduce the local preflight
 

@@ -21,7 +21,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "6"  # track collision transport exactness
+    version = "7"  # collision exactness, portable OmniPBR inputs and guide exclusion
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -332,17 +332,19 @@ class _Reader:
     def geom(self, prim):
         p, g = self.p, self.g
         path = prim.GetPath()
+        image = g.Imageable(prim)
+        visible = image.ComputeVisibility() != g.Tokens.invisible and image.ComputePurpose() != g.Tokens.guide
+        collision = prim.HasAPI(p.CollisionAPI) and p.CollisionAPI(prim).GetCollisionEnabledAttr().Get()
+        if not (visible or collision):
+            return  # A hidden, non-colliding guide is not part of the rigid asset.
         owner = self.owner(path)
         local = np.linalg.solve(self.frames[owner], self.affine(prim))
         basis = _orthogonal(local[:3, :3])
         residual = basis.T @ local[:3, :3]
         pose = self.pose(local)
-        collision = prim.HasAPI(p.CollisionAPI) and p.CollisionAPI(prim).GetCollisionEnabledAttr().Get()
         shape = self.geometry(prim, residual, collision_exact=False if collision else None)
         if shape is None:
             return
-        visible = (g.Imageable(prim).ComputeVisibility() != g.Tokens.invisible
-                   and g.Imageable(prim).ComputePurpose() != g.Tokens.guide)
         if visible:
             name = name_for(_name(prim), self.used_geo_names[owner, "visual"], self.geo_suffixes[owner, "visual"])
             self.visuals[owner].append(VisualGeom(name, shape, pose, self.material(prim), self.f.source(_loc(prim))))
@@ -516,6 +518,13 @@ class _Reader:
         if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
             mdl = mat and (mat.GetSurfaceOutput("mdl") or (shader and shader.GetImplementationSource() == "sourceAsset"))
             if mdl:
+                mdl_shader = mat.ComputeSurfaceSource("mdl")[0] or shader
+                if mdl_shader:
+                    asset = mdl_shader.GetSourceAsset("mdl")
+                    shader_name = mdl_shader.GetSourceAssetSubIdentifier("mdl")
+                    if (asset and Path(asset.path).name == "OmniPBR.mdl"
+                            and shader_name in ("OmniPBR", "")):
+                        return self.omnipbr(mat, mdl_shader)
                 self.f.loss("USD_MDL_UNSUPPORTED", "mdl_material", "MDL surface needs Omniverse Kit; using displayColor when available",
                             _loc(mat.GetPrim()), "Bake MDL to UsdPreviewSurface textures or author displayColor.")
             elif mat:
@@ -571,6 +580,63 @@ class _Reader:
                            alpha_cutoff=threshold or .5, metallic_texture=metal if not packed else None,
                            roughness_texture=rough if not packed else None, opacity_texture=opacity_path,
                            source=self.f.source(_loc(mat.GetPrim())))
+
+    def omnipbr(self, mat, shader):
+        """Read OmniPBR's data interface, never load or execute the MDL module."""
+        loc = _loc(shader.GetPrim())
+
+        def value(key, default):
+            attr = shader.GetInput(key)
+            raw = attr.Get() if attr else None
+            return default if raw is None else raw
+
+        def texture(key):
+            asset = value(key, None)
+            if not asset or not asset.path:
+                return None
+            if not asset.resolvedPath or not Path(asset.resolvedPath).is_file():
+                self.f.loss("TEXTURE_NOT_FOUND", "texture", f"OmniPBR {key} has no accessible local file", loc,
+                            "Supply the referenced texture beside the composed USD layers.")
+                return None
+            return os.path.relpath(asset.resolvedPath, self.f.path.parent)
+
+        base = texture("diffuse_texture")
+        tint = value("diffuse_tint", (1., 1., 1.))
+        color = np.asarray((1., 1., 1.) if base else value("diffuse_color_constant", (.2, .2, .2))) * tint
+        normal = texture("normalmap_texture")
+        orm = texture("ORM_texture") if value("enable_ORM_texture", False) else None
+        metal = None if orm else texture("metallic_texture")
+        rough = None if orm else texture("reflectionroughness_texture")
+        # SimReady also authors the same packed texture on the two legacy
+        # slots, with the usual AO/Roughness/Metallic RGB layout.
+        if metal and metal == rough and Path(metal).stem.lower().endswith(("_orm", "_orm_1")):
+            orm, metal, rough = metal, None, None
+        metallic = float(value("metallic_constant", 1. if orm or metal else 0.))
+        roughness = float(value("reflection_roughness_constant", 1. if orm or rough else .5))
+        emission = bool(value("enable_emission", False))
+        strength = float(value("emissive_intensity", 1.)) if emission else 0.
+        if strength > 1.:
+            self.loss(shader.GetPrim(), "omnipbr_emission_strength", "emission above unit strength clamped to glTF factors",
+                      action="approximated")
+        opacity = bool(value("enable_opacity", False))
+        alpha = float(value("opacity_constant", 1.)) if opacity else 1.
+        transparent = texture("opacity_texture") if opacity else None
+        approximated = []
+        if normal and (value("bump_factor", 1.) != 1. or value("flip_tangent_u", False) or value("flip_tangent_v", False)):
+            approximated.append("normal strength or tangent flips")
+        if (tuple(value("texture_scale", (1., 1.))) != (1., 1.)
+                or tuple(value("texture_translate", (0., 0.))) != (0., 0.) or value("texture_rotate", 0.) != 0.):
+            approximated.append("UV transform")
+        if approximated:
+            self.loss(shader.GetPrim(), "omnipbr_inputs", "unmapped OmniPBR " + ", ".join(approximated), action="approximated")
+        return PBRMaterial(name=_name(mat.GetPrim()), base_color=(*vec(np.clip(color, 0., 1.)), alpha),
+                           base_color_texture=base, metallic=metallic, roughness=roughness,
+                           metallic_roughness_texture=orm, occlusion_texture=orm, normal_texture=normal,
+                           metallic_texture=metal, roughness_texture=rough,
+                           emissive=vec(np.clip(np.asarray(value("emissive_color", (1., 1., 1.))) * strength, 0., 1.)),
+                           emissive_texture=texture("emissive_texture") if emission else None,
+                           alpha_mode="blend" if alpha < 1. or transparent else "opaque", opacity_texture=transparent,
+                           source=self.f.source(loc))
 
     def endpoint(self, prim, rel):
         paths = rel.GetTargets()
