@@ -1,6 +1,7 @@
 """Lifecycle of Isaac Lab's process-wide runtime and current simulation context."""
 import atexit
 from contextlib import ExitStack
+import os
 import sys
 
 from .spec import PYTHON_VERSION
@@ -84,8 +85,28 @@ def launch(*, uses_kit, device, options=None, physics_scene=None, proxy_bodies=(
                                "or run the Isaac Lab backend in a separate host.")
         if not has_kit():
             atexit.register(_shutdown)
-            _stack.enter_context(launch_simulation(SimulationCfg(physics=physics, device=device), dict(
-                headless=True, device=device, livestream=0, require_kit=uses_kit, enable_cameras=uses_kit,
-                kit_args="--/renderer/multiGpu/enabled=false" if uses_kit else "")))
+            audit_root = os.environ.get("UNIENV_SIM_KIT_AUDIT_ROOT") if uses_kit else None
+            if audit_root:
+                # Pass separate argv tokens (KitLauncher splits kit_args on spaces).
+                # Kit's default portable mode writes into the installed package.
+                from unienv_sim.assets.cache_store import cache_home
+
+                # Only RTX/MDL derived caches may survive the audit. In
+                # particular, omni_cache also holds generated Python code.
+                cache = cache_home() / "kit-audit-cache"
+                cache.mkdir(parents=True, exist_ok=True, mode=0o700)
+                argv = sys.argv.copy()
+                sys.argv.extend(("--portable-root", audit_root, "--reset-user",
+                                 "--/app/extensions/registryEnabled=false",
+                                 f"--/rtx/shaderDb/shaderCachePath={cache}/shadercache",
+                                 f"--/rtx/shaderDb/driverShaderCachePath={cache}/nv_shadercache",
+                                 f"--/UJITSO/datastore/localCachePath={cache}/DerivedDataCache"))
+            try:
+                _stack.enter_context(launch_simulation(SimulationCfg(physics=physics, device=device), dict(
+                    headless=True, device=device, livestream=0, require_kit=uses_kit, enable_cameras=uses_kit,
+                    kit_args="--/renderer/multiGpu/enabled=false" if uses_kit else "")))
+            finally:
+                if audit_root:
+                    sys.argv[:] = argv
         _mode = (uses_kit, device)
     return physics

@@ -1658,11 +1658,12 @@ def test_g7_reuse_misses_when_binding_changes(project, monkeypatch, change):
 def test_g7_fingerprint_rejects_nonstock_dispatch(monkeypatch):
     monkeypatch.setattr(parity, "run", lambda *args, **kwargs: None)
     monkeypatch.setattr(_g7_reuse.subprocess, "run", lambda *args, **kwargs: pytest.fail("Must not probe the wrong interpreter"))
-    assert _g7_reuse.runtime_fingerprints(parity.BACKENDS, ()) is None
+    assert _g7_reuse.runtime_fingerprints(("mujoco",), ()) is None
 
 
 def test_g7_probe_fingerprints_actual_native_and_shared_adapter_code(tmp_path, monkeypatch):
     from importlib import metadata
+    from unienv_sim.plugins.spec import BackendSpec, PhysicsRole
 
     monkeypatch.setattr(_g7_reuse, "RUNTIME_IMPORTS", {"mjx": ("unienv_sim_mujoco",), "mjwarp": ("unienv_sim_mujoco",)})
     providers = {backend: f"unienv_sim_{backend}" for backend in ("genesis", "mjx", "mjwarp", "mujoco")}
@@ -1671,11 +1672,16 @@ def test_g7_probe_fingerprints_actual_native_and_shared_adapter_code(tmp_path, m
         module = tmp_path / name
         module.mkdir()
         (module / "__init__.py").write_text('raise RuntimeError("probe must not import native code")\n')
+    (tmp_path / "pyproject.toml").write_text("[project]\nname = 'source-overlay'\n")
     monkeypatch.syspath_prepend(str(tmp_path))
     for name in modules:
         monkeypatch.delitem(sys.modules, name, raising=False)
-    entries = [SimpleNamespace(name=name, module=module + ".spec", value=module + ".spec:BACKEND",
-                               dist=SimpleNamespace(version="same")) for name, module in providers.items()]
+    entries = []
+    for name, module in providers.items():
+        distribution, value, world, prepare = _g7_reuse.PROVIDERS[name]
+        spec = BackendSpec(name, {}, physics=PhysicsRole(world, None, ()), prepare_assets=prepare)
+        entries.append(SimpleNamespace(name=name, module=module + ".spec", value=value,
+                                       dist=SimpleNamespace(name=distribution, version="same"), load=lambda spec=spec: spec))
     monkeypatch.setattr(metadata, "entry_points", lambda **kwargs: entries)
     monkeypatch.setattr(metadata, "distribution", lambda name: SimpleNamespace(version="same", read_text=lambda _: ""))
     required = {b: _g7_reuse.RUNTIMES[b] for b in providers}
@@ -1694,8 +1700,47 @@ def test_g7_probe_fingerprints_actual_native_and_shared_adapter_code(tmp_path, m
     assert changed["import_dependencies"]["pxr"] != worker["import_dependencies"]["pxr"]
 
 
+@pytest.mark.parametrize("distribution, value, accepted_metadata", (
+    ("kit-replacement", "kit_replacement:BACKEND", False),
+    ("unienv-sim-mujoco", "kit_replacement:BACKEND", False),
+    ("kit-replacement", "unienv_sim_mujoco.spec:BACKEND", False),
+    ("unienv-sim-mujoco", "unienv_sim_mujoco.spec:BACKEND", True),
+))
+def test_g7_rejects_kit_provider_claiming_stock_mujoco_name(tmp_path, monkeypatch, distribution, value, accepted_metadata):
+    from importlib import metadata
+    from unienv_sim.plugins import get_backend
+
+    dist_info = tmp_path / (distribution.replace("-", "_") + "-1.0.dist-info")
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text(f"Name: {distribution}\nVersion: 1.0\n")
+    (dist_info / "entry_points.txt").write_text(f"[unienv_sim.backends]\nmujoco = {value}\n")
+    # Keep real distribution-backed EntryPoints but isolate the registry from
+    # the developer's installed official provider. The test module mimics the
+    # lightweight spec exposed by the repro, without importing a simulator.
+    dist, = metadata.distributions(path=[str(tmp_path)])
+    monkeypatch.setattr(metadata, "entry_points", lambda **kw: dist.entry_points.select(**kw))
+    module_name = value.split(":")[0]
+    from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole
+
+    kit = BackendSpec("mujoco", {"World": ">=1,<2"},
+                      physics=PhysicsRole("unienv_sim_isaaclab.world:KitWorld", PhysicsCapabilities(), ("usd",)))
+    monkeypatch.setitem(sys.modules, module_name, SimpleNamespace(BACKEND=kit))
+    assert get_backend("mujoco").physics.world.endswith(":KitWorld")
+    if not accepted_metadata:
+        monkeypatch.setattr(metadata.EntryPoint, "load", lambda _: pytest.fail("a foreign provider was imported"))
+    with pytest.raises(ValueError, match="non-stock physics role" if accepted_metadata else "non-stock provider"):
+        _g7_reuse._probe({"mujoco": _g7_reuse.RUNTIMES["mujoco"]})
+
+
+@pytest.mark.parametrize("backend", ("isaaclab", "ovphysx", "unrecognized"))
+def test_g7_does_not_probe_or_bind_unattested_runtime(monkeypatch, backend):
+    monkeypatch.setattr(_g7_reuse.subprocess, "run", lambda *a, **k: pytest.fail("unattested runtime was probed"))
+    assert _g7_reuse.runtime_fingerprints(("mujoco", backend), ()) is None
+
+
 @pytest.mark.parametrize("hosted", (False, True))
-def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch, hosted):
+@pytest.mark.parametrize("fixture_fingerprints", (False, True))
+def test_supervised_stock_commands_and_reuse_policy(project, monkeypatch, hosted, fixture_fingerprints):
     p = project
     p.author()
     p.stage()
@@ -1744,6 +1789,7 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch, h
 
         if command[2] != _g7_reuse.__name__:
             return portable(command)
+        assert fixture_fingerprints, "unattested full G7 matrix must not be probed"
         required = json.loads(command[-1])
         python = command[0]
         assert cwd == original and env["PYTHONPATH"] == "expected-path"
@@ -1751,6 +1797,10 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch, h
         return SimpleNamespace(stdout=json.dumps({"controller": {"python": python},
                                                  "backends": {b: {"python": python} for b in required}}))
 
+    if fixture_fingerprints:
+        # Synthetic all-attested matrix to exercise binding mechanics; the
+        # real policy below must never try to fingerprint Kit or OvPhysX.
+        monkeypatch.setattr(_g7_reuse, "RUNTIMES", dict.fromkeys(parity.BACKENDS, {}))
     monkeypatch.setattr(parity.subprocess, "run", fingerprint_probe)
     monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", runtime_fingerprints)
     monkeypatch.setattr(parity.subprocess, "Popen", popen)
@@ -1771,12 +1821,18 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch, h
     first, = p.verify(supervisor=policy)
     monkeypatch.chdir(original)
     monkeypatch.setenv("PYTHONPATH", "expected-path")
-    second, = p.verify(supervisor=parity.SupervisedRunner(cells, observe=lambda *_: pytest.fail("reused G7 launched a child")))
-    assert first["ok"] and first["g7_run"] and second["ok"] and second["g7_reused_from"]
-    runtime = first["g7_run"]["binding"]["runtime"]
-    assert runtime["backends"]["isaaclab"]["python"] == (host_python if hosted else sys.executable)
-    assert runtime.get("workers", {}) == ({"isaaclab": {"python": sys.executable}} if hosted else {})
-    assert calls == list(parity.BACKENDS) and observed == [(b, 12345) for b in calls]
+    assert first["ok"]
+    if fixture_fingerprints:
+        second, = p.verify(supervisor=parity.SupervisedRunner(cells, observe=lambda *_: pytest.fail("reused G7 launched a child")))
+        assert first["g7_run"] and second["ok"] and second["g7_reused_from"]
+        runtime = first["g7_run"]["binding"]["runtime"]
+        assert runtime["backends"]["isaaclab"]["python"] == (host_python if hosted else sys.executable)
+        assert runtime.get("workers", {}) == ({"isaaclab": {"python": sys.executable}} if hosted else {})
+        assert calls == list(parity.BACKENDS) and observed == [(b, 12345) for b in calls]
+    else:
+        second, = p.verify(supervisor=parity.SupervisedRunner(cells, observe=lambda *args: observed.append(args)))
+        assert second["ok"] and "g7_run" not in first and "g7_run" not in second and "g7_reused_from" not in second
+        assert calls == list(parity.BACKENDS) * 2 and observed == [(b, 12345) for b in calls]
 
 
 def test_supervisor_cannot_supply_a_launcher_or_accept_rows_after_a_stop(project, monkeypatch):

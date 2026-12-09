@@ -14,20 +14,29 @@ from .pack import record
 
 # Bump if dispatch, probes or the evidence contract changes in a way the
 # source and runtime hashes below do not already capture.
-SCHEMA = 2
+SCHEMA = 3
+# Only backends whose runtime is represented by the stateless Python probe.
+# A Kit cell can load native libraries and extensions the probe never sees.
 RUNTIMES = {
     "mujoco": {"mujoco": "mujoco"},
     "mjwarp": {"mujoco": "mujoco", "mujoco-warp": "mujoco_warp", "warp-lang": "warp"},
     "mjx": {"mujoco": "mujoco", "mujoco-mjx": "mujoco", "jax": "jax", "jaxlib": "jaxlib"},
     "genesis": {"genesis-world": "genesis"},
-    "isaaclab": {"isaaclab": "isaaclab", "isaacsim": "isaacsim"},
     "isaaclab-newton": {"isaaclab": "isaaclab", "newton": "newton", "warp-lang": "warp"},
-    "ovphysx": {"isaaclab": "isaaclab", "ovphysx": "ovphysx"},
+}
+# Bind the official distribution, exported BackendSpec, physics world and
+# preparation hook. A third-party entry may legally claim a stock name.
+PROVIDERS = {
+    "mujoco": ("unienv-sim-mujoco", "unienv_sim_mujoco.spec:BACKEND", "unienv_sim_mujoco.world:MujocoWorld", None),
+    "mjwarp": ("unienv-sim-mjwarp", "unienv_sim_mjwarp.spec:BACKEND", "unienv_sim_mjwarp.world:MjWarpWorld", None),
+    "mjx": ("unienv-sim-mjx", "unienv_sim_mjx.spec:BACKEND", "unienv_sim_mjx.world:MjxWorld", None),
+    "genesis": ("unienv-sim-genesis", "unienv_sim_genesis.spec:BACKEND", "unienv_sim_genesis.world:GenesisWorld", None),
+    "isaaclab-newton": ("unienv-sim-isaaclab", "unienv_sim_isaaclab.spec:NEWTON",
+                        "unienv_sim_isaaclab.world:NewtonWorld", "unienv_sim_isaaclab._runtime:prepare_newton_assets"),
 }
 COMMON_IMPORTS = ("mujoco", "numpy", "pxr", "scipy", "trimesh", "unienv", "unienv_interface", "xbarray")
 RUNTIME_IMPORTS = {"genesis": ("torch", "warp", "gs_madrona"), "mjwarp": ("torch", "unienv_sim_mujoco"),
-                   "mjx": ("warp", "unienv_sim_mujoco"), "isaaclab": ("omni", "pxr", "torch", "warp"),
-                   "isaaclab-newton": ("newton_usd_schemas", "pxr", "torch"), "ovphysx": ("pxr", "torch")}
+                   "mjx": ("warp", "unienv_sim_mujoco"), "isaaclab-newton": ("newton_usd_schemas", "pxr", "torch")}
 
 
 def _import_digest(name):
@@ -82,6 +91,23 @@ def _import_digest(name):
     return digest.hexdigest()
 
 
+def _require_provider(backend, ep):
+    from packaging.utils import canonicalize_name
+    from unienv_sim.plugins.registry import _disabled
+    from unienv_sim.plugins.spec import BackendSpec
+
+    distribution, entry, world, prepare = PROVIDERS[backend]
+    if (ep.dist is None or canonicalize_name(ep.dist.name or "") != distribution or ep.value != entry
+            or _disabled(backend, distribution)):
+        raise ValueError(f"Cannot fingerprint non-stock provider for {backend}")
+    # Resolve only this checked, simulator-free entry point, not every plugin
+    # installed in the interpreter. Neither the world nor hook is imported.
+    spec = ep.load()
+    if (not isinstance(spec, BackendSpec) or spec.name != backend or spec.physics is None
+            or spec.physics.world != world or spec.prepare_assets != prepare):
+        raise ValueError(f"Cannot fingerprint non-stock physics role for {backend}")
+
+
 def _probe(required):
     from functools import cache
     from importlib import metadata, util
@@ -113,6 +139,7 @@ def _probe(required):
         if len(matches) != 1:
             raise ValueError(f"Cannot fingerprint provider for {backend}")
         ep, = matches
+        _require_provider(backend, ep)
         extras = RUNTIME_IMPORTS.get(backend, ())
         if backend in {"mjx", "mjwarp"}:
             sources("unienv_sim_mujoco")  # Required, not an optional extra.
@@ -125,6 +152,10 @@ def _probe(required):
 
 def runtime_fingerprints(backends, host_env, *, supervisor=None):
     """Return None if the controller or any selected backend cannot be identified."""
+    # G7 evidence binds the whole selected matrix, not individual rows. If
+    # even one selected runtime cannot be attested, run all selected cells.
+    if not set(backends) <= RUNTIMES.keys():
+        return None
     from unienv_sim.remote.launch import _env_interpreter
     from . import parity
 
