@@ -1437,6 +1437,16 @@ CORRECTIONS = {
          "03f870fc8f93e173b76259a08ceb17db3f2086cca0a81906fba0bdc98217c33e",
          ("media were rendered from a pre-fix staging (duplicate dark tip shells) that doesn't match the published "
           "digest (approved 2026-12-09)")),
+        ("robots/parts/eefs/wuji2_left", "0.1.0",
+         "f15f73d435eca01a7b1206f0feceb0e88a507b5c8945dae65d9aeb264eb857f0",
+         "5baecb59ab7528c1514f94452790c3a957185e3a6c5d17c2deb476e0be077e53",
+         ("media were rendered from a pre-publish staging (Kit SDF overlay) that doesn't match the published digest "
+          "(approved 2026-12-09)")),
+        ("robots/parts/eefs/wuji2_right", "0.1.0",
+         "7a03e1e15b2f9f9ab8c658f2b77a2124dc0265fa3cfe055c2a330f017e5c0d7a",
+         "02a3993b2516a34fbb771a68f6860055b57846d021e8df2f5493f2633cc71e33",
+         ("media were rendered from a pre-publish staging (Kit SDF overlay) that doesn't match the published digest "
+          "(approved 2026-12-09)")),
     )
     for key in ("frame", "raster-no-pbr", "raster-pbr", "ray-traced-pbr")
 }
