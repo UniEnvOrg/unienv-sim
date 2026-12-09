@@ -220,6 +220,41 @@ def fail(row, cause="unexplained", **fields):
                                         "detail": "runner recorded a build refusal"}], **fields)
 
 
+@pytest.mark.parametrize("extra,ok", [(None, True), ("failed", False), ("unavailable", False)])
+def test_g7_physx_observation_gap(project, extra, ok):
+    p = project
+    p.author()
+    for row in p.rows:
+        if row["backend"] not in {"isaaclab", "ovphysx"}:
+            continue
+        row.update(status="incomplete", items=[
+            {"check": "native_build", "status": "passed"},
+            {"check": "inertia.mass", "status": "passed"},
+            {"check": "collision_geometry", "status": "unavailable", "cause": "coverage",
+             "detail": "PhysX tensor view does not expose cooked hulls"},
+            {"check": "collision_filter", "status": "unavailable", "cause": "coverage",
+             "detail": "PhysX tensor view does not expose per-pair cooked filter state"},
+        ])
+        if row["backend"] == "ovphysx":
+            row["items"].append({"check": "kinematics", "status": "unavailable", "cause": "coverage",
+                                 "detail": "backend does not expose loaded link poses"})
+            if extra:
+                row["items"].append({"check": "actuator_response", "status": extra,
+                                     "cause": "unexplained" if extra == "failed" else "coverage"})
+    p.stage()
+    report, = p.verify()
+    assert report["ok"] is ok
+    for backend in ("isaaclab", "ovphysx"):
+        row = report["parity"][backend]
+        assert row["status"] == "incomplete"
+        assert row["admissible"] is (ok or backend == "isaaclab")
+    if ok:
+        assert p.publish(dry_run=True)["packages"][0]["parity"]["ovphysx"]["cause"] == "coverage"
+    else:
+        with pytest.raises(ValueError, match="All verification gates must pass"):
+            p.publish(dry_run=True)
+
+
 @pytest.mark.parametrize("scenario,ok", [("nowhere", False), ("unexplained", False), ("triaged", True),
                                          ("nonrigid", True), ("give_up", True), ("give_up_without_attempts", False),
                                          ("variant_without_provenance", False), ("timeout", False)])
