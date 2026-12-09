@@ -119,9 +119,10 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   and adapter import files (including shared adapters) without starting simulators. Missing or changed inputs, raw runner evidence or runtime
   information cause a fresh run. A local supervisor can pass a
   `parity.SupervisedRunner` to `verify.verify(..., supervisor=...)` or
-  `cli.main(..., supervisor=...)`. Its launch callback only supervises the
-  stock command and environment (for example, enforcing memory limits);
-  the verifier binds the explicit interpreter/device/environment/retry plan.
+  `cli.main(..., supervisor=...)`. The verifier launches and owns the stock
+  subprocess and binds its interpreter/device/environment/retry plan. Optional
+  `before(backend)` waits for resources; `observe(backend, pid)` may stop the
+  owned child (for example, for excess memory). A stopped run is not evidence.
   Arbitrary replacements of `parity.run` cannot seed or reuse fingerprints. Each reused row points to the original report
   archived by SHA-256 under `reports/g7/`; that archive and raw outputs stay
   local. All other gates, including the version transition and index parent,

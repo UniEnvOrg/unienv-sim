@@ -1300,14 +1300,28 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
     p.stage()
     calls = []
 
-    def launch(command, env, log, timeout):
+    def popen(command, *, env, stdout, stderr, start_new_session):
         backend = command[command.index("--backends") + 1]
         assert command[:5] == [sys.executable, "-m", "unienv_sim", "assets", "parity"]
         assert command[-4:] == ["--device", "cpu", "--timeout", "120.0"]
-        assert env["CUDA_VISIBLE_DEVICES"] == "" and timeout == 120.
+        assert env["CUDA_VISIBLE_DEVICES"] == ""
         calls.append(backend)
         p.run(Path(command[5]), Path(command[command.index("--out") + 1]), backends=(backend,))
-        return 0
+        class Child:
+            pid = 12345
+            polls = 0
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def poll(self):
+                self.polls += 1
+                return 0 if self.polls > 1 else None
+
+        return Child()
 
     def portable(command, **kwargs):
         p.run(Path(command[5]), Path(command[command.index("--out") + 1]))
@@ -1318,8 +1332,60 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
 
     monkeypatch.setattr(parity.subprocess, "run", portable)
     monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", actual_fingerprints)
-    policy = parity.SupervisedRunner(dict.fromkeys(parity.BACKENDS, parity.Cell(sys.executable, "cpu", (("CUDA_VISIBLE_DEVICES", ""),))), launch)
+    monkeypatch.setattr(parity.subprocess, "Popen", popen)
+    monkeypatch.setattr(parity, "sleep", lambda _: None)
+    observed = []
+    cells = dict.fromkeys(parity.BACKENDS, parity.Cell(sys.executable, "cpu", (("CUDA_VISIBLE_DEVICES", ""),)))
+    policy = parity.SupervisedRunner(cells, observe=lambda *args: observed.append(args))
     first, = p.verify(supervisor=policy)
     second, = p.verify(supervisor=policy)
     assert first["ok"] and first["g7_run"] and second["ok"] and second["g7_reused_from"]
-    assert calls == list(parity.BACKENDS)
+    assert calls == list(parity.BACKENDS) and observed == [(b, 12345) for b in calls]
+
+
+def test_supervisor_cannot_supply_a_launcher_or_accept_rows_after_a_stop(project, monkeypatch):
+    p = project
+    p.author()
+    p.stage()
+    cells = dict.fromkeys(parity.BACKENDS, parity.Cell(sys.executable, "cpu"))
+    with pytest.raises(TypeError):
+        parity.SupervisedRunner(cells, lambda *args: 0)  # Former replacement launcher.
+    stopped = []
+
+    class Child:
+        pid = 12345
+        returncode = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def poll(self):
+            return self.returncode
+
+        def terminate(self):
+            stopped.append(self.pid)
+            self.returncode = -15
+
+        def wait(self, **kwargs):
+            return self.returncode
+
+    def popen(command, **kwargs):
+        # Valid-looking rows already hit disk, then the supervisor stops the
+        # process. Verification must discard them rather than cache a pass.
+        p.run(Path(command[5]), Path(command[command.index("--out") + 1]),
+              backends=(command[command.index("--backends") + 1],))
+        return Child()
+
+    def portable(command, **kwargs):
+        p.run(Path(command[5]), Path(command[command.index("--out") + 1]))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(parity.subprocess, "run", portable)
+    monkeypatch.setattr(parity.subprocess, "Popen", popen)
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", lambda *args, **kwargs: {"fixture": "v1"})
+    result, = p.verify(supervisor=parity.SupervisedRunner(cells, observe=lambda backend, pid: True))
+    assert stopped == [12345] and not result["ok"]
+    assert "stopped its child" in result["gates"]["G7"]["detail"] and "g7_run" not in result

@@ -1,7 +1,9 @@
 """Adapter for the core asset parity CLI's JSON report, and the G7 policy."""
 import os
+import signal
 import subprocess
 import sys
+from time import monotonic, sleep
 
 from dataclasses import dataclass, fields, replace
 from pathlib import Path, PurePosixPath
@@ -58,12 +60,12 @@ class Cell:
 class SupervisedRunner:
     """Run stock parity serially, letting the caller enforce process resource caps.
 
-    ``launch(command, env, log, timeout)`` must launch the given command and
-    environment unchanged. Return its exit status normally. On a resource
-    cutoff raise (discard its output); do not turn a killed run into evidence.
-    The caller supervises execution, not command construction or evidence.
+    The verifier starts and owns the exact stock subprocess. ``before(backend)``
+    may wait for resources; ``observe(backend, pid)`` may raise or return True
+    to stop the owned child. Neither hook receives its command, environment,
+    evidence path or return code. A stopped child never yields G7 evidence.
     """
-    def __init__(self, cells, launch):
+    def __init__(self, cells, *, observe, before=None):
         from math import isfinite
         from types import MappingProxyType
 
@@ -74,7 +76,8 @@ class SupervisedRunner:
                     or any(not isfinite(t) or t <= 0 for t in (cell.timeout, cell.retry_timeout) if t is not None)):
                 raise ValueError(f"Invalid supervised parity cell for {name}")
         self.cells = MappingProxyType(dict(cells))
-        self.launch = launch
+        self.observe = observe
+        self.before = before
 
     def run(self, tree, output, *, backends=(), host_env=()):
         from collections import Counter
@@ -95,7 +98,23 @@ class SupervisedRunner:
                     path = Path(tmp) / f"{backend}-{tag}.json"
                     command = _command(tree, path, interpreter=cell.interpreter, backends=(backend,),
                                        device=cell.device, timeout=timeout)
-                    code = self.launch(command, env.copy(), output.with_name(f"{backend}-{tag}.log"), timeout)
+                    if self.before is not None:
+                        self.before(backend)
+                    with output.with_name(f"{backend}-{tag}.log").open("wb") as log:
+                        with subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env,
+                                              start_new_session=os.name == "posix") as child:
+                            deadline = monotonic() + timeout + 120.
+                            try:
+                                while (code := child.poll()) is None:
+                                    if self.observe(backend, child.pid):
+                                        raise ValueError(f"{backend} G7 resource supervisor stopped its child")
+                                    if monotonic() >= deadline:
+                                        raise ValueError(f"{backend} G7 runner exceeded its dispatch deadline")
+                                    sleep(.5)
+                            finally:
+                                _stop_owned(child)
+                    if code < 0:
+                        raise ValueError(f"{backend} G7 runner was terminated by signal {-code}; discarded its output")
                     return _collect(path, code)["reports"]
 
                 measured = attempt(cell.timeout, "first")
@@ -113,6 +132,24 @@ class SupervisedRunner:
                                                   for item in row["items"] if item["status"] == "failed"))}
         write(output, payload)
         return payload
+
+
+def _stop_owned(child):
+    if child.poll() is not None:
+        return
+    # Allow the runner to clean up its isolated native workers on SIGTERM.
+    child.terminate()
+    try:
+        child.wait(timeout=15.)
+    except subprocess.TimeoutExpired:
+        if os.name == "posix":
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        else:
+            child.kill()
+        child.wait()
 
 
 def _sanitize(value):
