@@ -92,3 +92,24 @@ matte_black = { source = "Base colour from hand2/hand2_2/body/mjcf/right.xml@4fe
 metal_silver = { source = "Base colour from hand2/hand2_2/body/mjcf/right.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Satin aluminium finger links.", metallic = 0.92, roughness = 0.42 }
 mount_white = { source = "UniEnv scalar authoring for the white physical mount; no texture.", rationale = "Matte white plastic wrist mount.", metallic = 0.0, roughness = 0.72 }
 sensor_pad = { source = "Base colour from hand2/hand2_2/body/mjcf/right.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Matte sensor pad elastomer.", metallic = 0.0, roughness = 0.92 }
+
+# Exact canonical hulls for the colliders that exceeded the Kit GPU cook tolerance.
+[attribution.kit_sdf]
+'index_distal/__mj_geom_21' = '3b6257538215678ff62b1fa812a4f56f00bb36fdb47a7088e53d0fc0396dc6d6'
+'index_middle/__mj_geom_19' = 'd32c0aec86bb34e5a1349d7733bd68a0308eab24d637d4070e85d7c858894c7c'
+'index_proximal_abd/__mj_geom_17' = '1304a9e3a10326947932ba437ffe8fe40dffe8068967befb01b91c8ab6204385'
+'index_tip_sensor_frame/__mj_geom_23' = 'a91951001648bf98be03566b29ad037e21042e602e3133f7c5b0392e96233061'
+'middle_distal/__mj_geom_31' = '3b6257538215678ff62b1fa812a4f56f00bb36fdb47a7088e53d0fc0396dc6d6'
+'middle_middle/__mj_geom_29' = '32401e41d9c6bd745881e6c04150efc51ee5b3da07f816bf0835af2d34ec5cd3'
+'middle_proximal_abd/__mj_geom_27' = 'd44634891d3e8aeb51eb0d7b23c4fef39b6d8c256a39e3dae2ba3f685b0ee405'
+'middle_tip_sensor_frame/__mj_geom_33' = 'a91951001648bf98be03566b29ad037e21042e602e3133f7c5b0392e96233061'
+'pinky_distal/__mj_geom_51' = 'b196e2ea534de6e4b47705cfc691e68ed070458ab01b00cb57c094989f84c48c'
+'pinky_middle/__mj_geom_49' = '7c85122342e2b8999749b40c241189baa23813a65eefa25b0856e0c17eaa503b'
+'pinky_tip_sensor_frame/__mj_geom_53' = 'b2f3ff44bdf44122fdf9e319632722b20f044f59a0005c05cca03489d9461e8c'
+'ring_distal/__mj_geom_41' = '3b6257538215678ff62b1fa812a4f56f00bb36fdb47a7088e53d0fc0396dc6d6'
+'ring_middle/__mj_geom_39' = '95db5d66df3b0a6fddc5493f51231049575c7ed3563ac22cd9d1df2e836a0fad'
+'ring_proximal_abd/__mj_geom_37' = '8cab4175fa1428d47c5abe17f345ee76706ec0597c3c1b50dc1c9e84146d0206'
+'ring_tip_sensor_frame/__mj_geom_43' = 'a91951001648bf98be03566b29ad037e21042e602e3133f7c5b0392e96233061'
+'thumb_distal/__mj_geom_11' = 'bffb24a5e2a68bb491b61c832e10f9fcd29cf9cbc01608c2373513601e03e850'
+'thumb_tip_sensor_frame/__mj_geom_13' = 'b782c8b43a254ccc7de5344773e9c3b45120e380ac9bb80576692b28c5dafdb7'
+'wrist/__mj_geom_3' = '60bdaae400286a607c7f577e2ce4c06bdbec236f2fb4d75dfc5eb32fc9c9203c'
