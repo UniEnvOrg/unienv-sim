@@ -10,7 +10,7 @@
       <geom density="0" group="3" friction="1 .005 .0001" />
     </default>
     <default class="umi_finger_slide">
-      <joint type="slide" frictionloss="0.1" armature="0.1" damping="10.1" range="0 .042" />
+      <joint type="slide" frictionloss="0.05" armature="0" damping="10.1" range="0 .042" />
     </default>
     <default class="umi_fastener">
       <geom type="cylinder" size=".0027 .00055" material="black_oxide" contype="0" conaffinity="0" density="0" group="2" />

@@ -51,7 +51,7 @@ include = ["LICENSE", "meshes/wsg_body.obj"]
 
 [attribution]
 text = "Universal Manipulation Interface robot deployment gripper, not the hand-held rig. The WSG 50-110 housing is the BSD-3-Clause TRI drawing-based model (no CADENAS or vendor mesh); the GoPro and fingers come from the MIT model carried in unienv-genesis. UniEnv authors the WSG jaw brackets, port details, textures-free finishes, and rigid mount."
-changes = "Keep the legacy dual 42 mm symmetric closing drives and open home, pad direction, and FR3 grasp TCP pose. Replace the hand-held housing, mirrors, trigger, and carriage models with robot-side WSG geometry. Place the GoPro beside the wrist per the UMI deployment."
+changes = "Keep the legacy dual 42 mm symmetric closing drives and open home, pad direction, and FR3 grasp TCP pose. Replace the hand-held housing, mirrors, trigger, and carriage models with robot-side WSG geometry. Place the GoPro beside the wrist per the UMI deployment. Retune two simulator-only slider terms for the WSG-50 model: remove the inherited 0.1 kg armature and reduce dry friction from 0.1 to 0.05 N. On MuJoCo, the stock 4 mm single-jaw retry rises from 0.897 to 2.204 mm/s. For a symmetric 42 mm open/close step, initial actuator effort stays 4.2 N, peak closing speed changes from 180.1 to 190.0 mm/s, and sampled travel changes by at most 0.9 mm from 50 to 1500 ms. Gains, viscous damping, force limits and travel are unchanged."
 modified = ["umi_gripper.xml", "gopro_collision.obj"]
 collision = "Separate WSG body, jaw and camera colliders. Keep the reduced pinned GoPro hull (45 support vertices, 0.886 mm inward error). Exclude contact within the slider guide."
 notices = ["LICENSE", "LICENSE-UniEnv", "wsg50/LICENSE", "NOTICE"]
