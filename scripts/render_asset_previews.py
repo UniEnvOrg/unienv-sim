@@ -114,6 +114,9 @@ RENDERERS = {
     "blender.cycles": Renderer("Blender Cycles", None, "mujoco", 1),
     # No simulator: the package's own image (an HDRI as a tonemapped panorama, a texture as its swatch).
     "media.preview": Renderer("Package image", None, "none", 1),
+    # One still per declared keyframe pose (assemblies: their effective keyframes, overrides applied), drawn by
+    # KEYFRAME_RENDERER with the studio rig; shown as a pose selector on the card, not as a renderer tab.
+    "mujoco.filament.keyframe": Renderer("MuJoCo Filament", None, "mujoco", 1),
 }
 #: A route's epoch for one kind, where a change redrew only that kind's cards: (route, kind) -> render_epoch.
 KIND_EPOCHS = {("g13.frame", "eef"): 2}   # end effectors: the mount point and declared approach/open, no axis triad
@@ -129,6 +132,8 @@ FRAME = "g13.frame"
 #: Kinds without geometry: their card shows the package's own image, from the PREVIEW route, not renders.
 MEDIA_KINDS = frozenset({"hdri", "texture"})
 PREVIEW, PREVIEW_CLASS = "media.preview", "preview"
+KEYFRAME, KEYFRAME_RENDERER, KEYFRAME_CLASS = "mujoco.filament.keyframe", "mujoco.filament", "keyframe-"
+KEYFRAME_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")   # a keyframe name that is also a path segment
 PANORAMA = (640, 320)   # an HDRI's lat-long thumbnail
 SWATCH = 512            # a texture swatch's longer side
 PREVIEW_KEY = .18       # an HDRI preview's exposure maps its log-average luminance to this (Reinhard's key)
@@ -651,6 +656,8 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         return render_media(ref, store)
     if renderer == FRAME:
         return render_frame(ref, store)
+    if renderer == KEYFRAME:
+        return render_keyframes(ref, store, physics, hdri)
     package = _find(ref)
     if not _applies(package, renderer):
         return {"ref": ref, "renderer": renderer, "not_applicable": package.metadata.get("kind")}
@@ -729,6 +736,13 @@ def plan(renderer: str, store: Path, *, still_only=False):
     for package in discover():
         if not _applies(package, renderer):
             continue
+        if renderer == KEYFRAME:
+            asset, _ = _load(package)
+            names = [name for name, _ in _keyframe_poses(asset.ir)]
+            folder = render_dir(store / content_hash(package.ref), KEYFRAME)
+            if names:
+                rows.append((package.ref, [n for n in names if not _committed(folder / n / "still.webp")]))
+            continue
         animated = False
         if not still_only and renderer not in (FRAME, PREVIEW):
             asset, embodiment = _load(package)
@@ -736,6 +750,99 @@ def plan(renderer: str, store: Path, *, still_only=False):
         files = outputs(render_dir(store / content_hash(package.ref), renderer, package.metadata.get("kind")), animated)
         rows.append((package.ref, sorted(k for k, v in files.items() if not _committed(v))))
     return rows
+
+# ------------------------------------------------------------------ keyframe poses
+def _keyframe_poses(ir) -> list:
+    """[(name, joint_pos)] for the declared keyframes, the default first: each from the joints' defaults with the
+    keyframe's positions (clipped to the limits) and coupled followers it leaves out following their leaders."""
+    import numpy as np
+    from unienv_sim.state import joint_slices
+
+    slices = joint_slices(ir)
+    joints = {j.name: j for j in ir.movable_joints}
+    base = np.zeros(sum(n for _, n, _, _ in slices.values()))
+    for name, (offset, width, _, _) in slices.items():
+        if width == 1:
+            base[offset] = joints[name].default_position
+        elif width in (4, 7):
+            base[offset + width - 4] = 1.  # identity quaternion
+    names = sorted(ir.keyframes, key=lambda name: name != ir.default_keyframe)
+    poses = []
+    for name in names:
+        if not KEYFRAME_NAME.fullmatch(name):
+            continue
+        values, q = ir.keyframes[name], base.copy()
+        for joint, value in values.items():
+            if joint in slices and slices[joint][1] == 1:
+                lim = joints[joint].limits
+                lo = -np.inf if lim is None or lim.lower is None else lim.lower
+                hi = np.inf if lim is None or lim.upper is None else lim.upper
+                q[slices[joint][0]] = np.clip(value, lo, hi)
+        for c in ir.couplings:
+            if c.follower in slices and c.follower not in values:
+                lead = q[slices[c.leader][0]] if c.leader in slices else 0.
+                q[slices[c.follower][0]] = c.multiplier * lead + c.offset
+        poses.append((name, q))
+    return poses
+
+
+def render_keyframes(ref: str, store: Path, physics: str | None = None, hdri: str | None = None) -> dict:
+    """The keyframe stills: one per declared keyframe pose, all from one camera that frames every pose."""
+    import numpy as np
+    from PIL import Image
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import host, initialize
+
+    package = _find(ref)
+    if not _applies(package, KEYFRAME):
+        return {"ref": ref, "renderer": KEYFRAME, "not_applicable": package.metadata.get("kind")}
+    digest = content_hash(ref)
+    asset, embodiment = _load(package)
+    poses = _keyframe_poses(asset.ir)
+    folder = render_dir(store / digest, KEYFRAME)
+    todo = {name: q for name, q in poses if not _committed(folder / name / "still.webp")}
+    if not todo:
+        return {"ref": ref, "renderer": KEYFRAME, "skipped": [name for name, _ in poses]}
+    lighting, studio_values = studio(hdri_path(hdri))
+    stack = np.stack([q for _, q in poses])
+    pose, intrinsics, lift, distance = framing(_points(asset.ir, stack))
+    started = time.time()
+    world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, KEYFRAME_RENDERER, lighting),
+                       physics=physics or RENDERERS[KEYFRAME].physics, seed=0)
+    try:
+        initialize(world)
+        frames = {}
+        for name, q in todo.items():
+            if q.size:
+                world.write_state({"asset": {"joint_pos": world.backend.asarray(q[None], device=world.device)}})
+            data = world.render_pipeline.render(["preview"])["preview"]
+            frames[name] = np.ascontiguousarray(host(data["rgb"])[0][..., :3]).astype(np.uint8)
+        metadata = world.render_pipeline.output_metadata("preview", "rgb")
+        meta_lighting = {"selection": metadata.get("lighting"),
+                         "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
+        device = world.device
+    finally:
+        world.close()
+    for name, frame in frames.items():
+        _refuse_blank([frame], {"still"}, f"{KEYFRAME} {name}", device)
+    written = []
+    with tempfile.TemporaryDirectory(dir=store) as scratch:
+        scratch = Path(scratch)
+        for name, frame in frames.items():
+            Image.fromarray(frame).save(scratch / f"{name}.webp", quality=90, method=6)
+            record = {"ref": ref, "content_hash": digest, "renderer": KEYFRAME, "drawn_by": KEYFRAME_RENDERER,
+                      "render_epoch": RENDERERS[KEYFRAME].render_epoch, "keyframe": name,
+                      "default": name == asset.ir.default_keyframe, "order": [n for n, _ in poses],
+                      "positions": {k: float(v) for k, v in asset.ir.keyframes[name].items()},
+                      "physics": physics or RENDERERS[KEYFRAME].physics, "resolution": RESOLUTION,
+                      "camera": {"pose": [*pose.position, *pose.quat], "distance": distance}, "studio": studio_values,
+                      "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
+                      "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(KEYFRAME)}
+            (scratch / f"{name}.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
+            if _commit(scratch / f"{name}.webp", scratch / f"{name}.json", folder / name / "still.webp"):
+                written.append(name)
+    return {"ref": ref, "renderer": KEYFRAME, "written": written, "keyframes": [n for n, _ in poses]}
+
 
 # ------------------------------------------------------------------ frame sheet (G13)
 SHEET_CELL = (480, 360)   # 2 x 2 cells: front, side, top views and a legend; 960 x 720 like the 4:3 card stage
@@ -1422,6 +1529,7 @@ def _card(package, sidecar, packages, store, files, stages=None):
             entry["motion"] = (folder / "motion.webm").as_posix()
             files[entry["motion"]] = hit["motion"]
         media[key] = entry
+    keyframes = _keyframe_media(roots, pid, meta, digest, media, files)
     annotations = _annotations(meta)
     title = _title(meta)
     short = [a for a in annotations if len(a) <= 48 and a.lower() != title.lower()]
@@ -1448,8 +1556,35 @@ def _card(package, sidecar, packages, store, files, stages=None):
         "source": source, "attribution": _attribution(meta), "parity": parity, "published": published,
         "snippet": {"repo": REPOS[tier], "ref": f"{pid}@{_caret(meta['version'])}",
                     "local": None if published else f"local://{pid}@{meta['version']}"},
-        "media": media, "render_key": digest, "digest": own,
+        "media": media, "render_key": digest, "digest": own, **({"keyframes": keyframes} if keyframes else {}),
     }
+
+
+def _keyframe_media(roots, pid, meta, digest, media, files) -> list:
+    """Adds a package's keyframe stills to ``media`` (class ``keyframe-<name>``) and ``files``; returns their names,
+    the default first, from the first root that has any."""
+    if meta.get("kind") in MEDIA_KINDS:
+        return []
+    for root, ready in roots:
+        base = render_dir(root, KEYFRAME)
+        hits = {d.name: d / "still.webp" for d in sorted(base.iterdir()) if d.is_dir() and KEYFRAME_NAME.fullmatch(d.name)
+                and ready(d / "still.webp")} if base.is_dir() else {}
+        if not hits:
+            continue
+        try:
+            order = json.loads(next(iter(hits.values())).with_suffix(".json").read_text(encoding="utf-8")).get("order")
+        except (OSError, ValueError):
+            order = None
+        names = [n for n in (order if isinstance(order, list) else []) if n in hits]
+        names += [n for n in hits if n not in names]
+        for name in names:
+            folder = Path(MEDIA, *pid.split("/"), meta["version"], f"{KEYFRAME_CLASS}{name}")
+            entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
+                     "note": _lighting_note(hits[name].with_suffix(".json"))}
+            files[entry["still"]] = hits[name]
+            media[f"{KEYFRAME_CLASS}{name}"] = entry
+        return names
+    return []
 
 
 def _blob_sha(data: bytes) -> str:
@@ -1734,7 +1869,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     frozen_at = _frozen_at(frozen)
     new, reused, kept, replaced, conflicts, corrected = {}, 0, [], [], [], []
     for card in (card for card in cards if card["id"] not in held):
-        for key, route in _card_routes(card.get("kind")).items():
+        routes = {**_card_routes(card.get("kind")), **{key: KEYFRAME for key in card["media"] if key.startswith(KEYFRAME_CLASS)}}
+        for key, route in routes.items():
             folder = posixpath.normpath(f"{MEDIA}/{card['id']}/{card['version']}/{key}")
             entry = card["media"].get(key)
             ours = {path: files[path].read_bytes() for path in (entry or {}).values() if path in files}
