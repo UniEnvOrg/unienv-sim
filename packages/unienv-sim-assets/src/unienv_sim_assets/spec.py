@@ -71,10 +71,11 @@ def _exact_ref(value, field, *, published_part=False):
 class ExternalSpec:
     name: str
     url: str
-    rev: str
+    rev: str | None
     path: str
     mount: str
     include: tuple[str, ...]
+    sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -97,7 +98,7 @@ class PackageSpec:
 
 @dataclass(frozen=True)
 class ExternalLock:
-    rev: str
+    rev: str | None
     files: Mapping[str, str]
 
 
@@ -123,6 +124,8 @@ class PackageLock:
             spec = mounts[name]
             if locked.rev != spec.rev:
                 raise ValueError(f"External {name!r} changes its locked revision")
+            if spec.sha256 is not None and locked.files != {spec.path: spec.sha256}:
+                raise ValueError(f"External {name!r} differs from its authored URL hash")
             for relative, digest in locked.files.items():
                 path = (PurePosixPath(spec.mount) / relative).as_posix()
                 if path in result:
@@ -133,13 +136,26 @@ class PackageLock:
 
 def _external(data):
     data = _mapping(data, "external entry")
+    name = _string(data.get("name"), "external.name")
+    url = _string(data.get("url"), "external.url")
+    mount = _path(data.get("mount", "."), "external.mount", root=True)
+    if data.get("sha256") is not None:
+        from urllib.parse import urlsplit
+
+        parsed = urlsplit(url)
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+                or parsed.fragment or parsed.query or parsed.port not in (None, 443)
+                or not parsed.path or "\\" in url or any(c.isspace() for c in url)):
+            raise ValueError("A hash-locked external requires a plain public HTTPS URL")
+        path = _path(data.get("path"), "external.path")
+        if data.get("rev") is not None or data.get("include", []) not in ([], [path]):
+            raise ValueError("A hash-locked URL has one explicit file path and no revision or globs")
+        return ExternalSpec(name, url, None, path, mount, (path,), _sha(data["sha256"], "external.sha256"))
     include = data.get("include")
     if not isinstance(include, list) or not include:
         raise ValueError("external.include must be a nonempty array of glob patterns")
-    return ExternalSpec(_string(data.get("name"), "external.name"), _string(data.get("url"), "external.url"),
-                        _rev(data.get("rev"), "external.rev"), _path(data.get("path"), "external.path", root=True),
-                        _path(data.get("mount"), "external.mount", root=True),
-                        tuple(_path(glob, "external.include") for glob in include))
+    return ExternalSpec(name, url, _rev(data.get("rev"), "external.rev"), _path(data.get("path"), "external.path", root=True),
+                        mount, tuple(_path(glob, "external.include") for glob in include))
 
 
 def _check_id_kind(id, kind):
@@ -276,7 +292,8 @@ def read_lock(path: Path) -> PackageLock:
     for name, entry in _mapping(data.get("external", {}), "external").items():
         _string(name, "external name")
         item = _mapping(entry, f"external.{name}")
-        external[name] = ExternalLock(_rev(item.get("rev"), f"external.{name}.rev"),
+        rev = item.get("rev")
+        external[name] = ExternalLock(_rev(rev, f"external.{name}.rev") if rev is not None else None,
                                       _hashes(item.get("files"), f"external.{name}.files"))
     parts = {name: _exact_ref(value, f"parts.{name}") for name, value in _mapping(data.get("parts", {}), "parts").items()}
     digest = _string(data.get("digest"), "digest")

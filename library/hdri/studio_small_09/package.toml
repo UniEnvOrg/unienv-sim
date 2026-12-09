@@ -1,0 +1,19 @@
+id = "hdri/studio_small_09"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "studio_small_09_2k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_09_2k.hdr"
+path = "studio_small_09_2k.hdr"
+sha256 = "36724313c0fc66dab126ff90f081b85a0b1ef47be65eda1417bd20b033f0573f"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Studio Small 09 by Sergej Majboroda, Poly Haven (CC0 1.0), unchanged 2K Radiance HDRI. This is the asset-card lighting input."
+source = "https://polyhaven.com/a/studio_small_09"
