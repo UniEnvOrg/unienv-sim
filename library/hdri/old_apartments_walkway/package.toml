@@ -1,0 +1,24 @@
+id = "hdri/old_apartments_walkway"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "old_apartments_walkway_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/old_apartments_walkway_1k.hdr"
+path = "old_apartments_walkway_1k.hdr"
+sha256 = "c181cbafab7368ff54d9a701fc3d40fd3a8c3788c77d89fe6fd3aae58523133e"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Old Apartments Walkway by Octavian Tudose, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/old_apartments_walkway"
+
+[metadata]
+name = "Old Apartments Walkway"
+legacy_file = "old_apartments_walkway_1k.hdr"
+rotation_deg = -95.0

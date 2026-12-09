@@ -110,11 +110,28 @@ changed to a single batch-wide choice.
 
 ### Material provenance
 
-The procedural S1/S2 table and floor use original UniEnv scalar PBR finishes,
-with no texture or third-party asset. The tabletop represents satin-finished
+By default the procedural S1/S2 table and floor use original UniEnv scalar
+PBR finishes, with no texture or third-party asset. The tabletop represents satin-finished
 wood (metallic `0`, roughness `.62`), the legs powder-coated steel (`0`, `.53`),
 and the floor matte concrete (`0`, `.81`). They use the same `PBRMaterial`
 definitions in every backend; callers can still provide their own materials.
+
+With the optional `assets` extra, pass a `texture/` package ref to
+`tabletop_material` for `TableRecipe(material=...)`, or an `hdri/` package ref
+to `hdri_lighting`. These resolve the canonical image, not a geometry asset:
+
+```python
+from unienv_sim_collection.scenes import TableRecipe, hdri_lighting, tabletop_material
+
+repo = "hf://UniEnvOrg/unienv-sim-assets"
+recipe = TableRecipe(material=tabletop_material(f"{repo}/texture/wood_texture_1@0.1.0"))
+lighting = hdri_lighting([f"{repo}/hdri/studio_small_09@0.1.0"], intensity=350)
+```
+
+Texture slots named like the old JPEGs are CC0 replacements, not the original
+images. The default HDRI yaw comes from the package, in radians at runtime.
+For multiple maps with different authored yaws, explicitly choose a common
+rotation or distribution; texture and rotation choices are not coupled.
 
 Locally staged robot parts record finish estimates in `attribution.materials`
 along with the original base-colour source. Material values are visual

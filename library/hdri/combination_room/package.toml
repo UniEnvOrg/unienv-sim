@@ -1,0 +1,24 @@
+id = "hdri/combination_room"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "combination_room_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/combination_room_1k.hdr"
+path = "combination_room_1k.hdr"
+sha256 = "abed0388ab47b5d2fcb67d2ca65a169705470815808e2f8f709d15f003732222"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Combination Room by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/combination_room"
+
+[metadata]
+name = "Combination Room"
+legacy_file = "combination_room_1k.hdr"
+rotation_deg = -45.0

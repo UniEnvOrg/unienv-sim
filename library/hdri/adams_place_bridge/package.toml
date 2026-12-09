@@ -1,0 +1,24 @@
+id = "hdri/adams_place_bridge"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "adams_place_bridge_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/adams_place_bridge_1k.hdr"
+path = "adams_place_bridge_1k.hdr"
+sha256 = "f6214d659b433279f51a963a521ce762ccee62284fa7e3790db05dfdbfadc7d3"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Adams Place Bridge by Andreas Mischok, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/adams_place_bridge"
+
+[metadata]
+name = "Adams Place Bridge"
+legacy_file = "adams_place_bridge_1k.hdr"
+rotation_deg = -45.0

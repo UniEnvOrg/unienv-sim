@@ -1,0 +1,24 @@
+id = "hdri/billiard_hall"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "billiard_hall_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/billiard_hall_1k.hdr"
+path = "billiard_hall_1k.hdr"
+sha256 = "c4db78fffe0f022735c70dda4dddc6df8de3fc0b47628f2573e2599309e657ff"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Billiard Hall by Greg Zaal, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/billiard_hall"
+
+[metadata]
+name = "Billiard Hall"
+legacy_file = "billiard_hall_1k.hdr"
+rotation_deg = 45.0

@@ -1,0 +1,24 @@
+id = "hdri/teufelsberg_inner"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "teufelsberg_inner_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/teufelsberg_inner_1k.hdr"
+path = "teufelsberg_inner_1k.hdr"
+sha256 = "d94b9d4cc17e2076b1d63a11d633b4c38745ce494c43462b4fc6940b8aefba04"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Teufelsberg Inner by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/teufelsberg_inner"
+
+[metadata]
+name = "Teufelsberg Inner"
+legacy_file = "teufelsberg_inner_1k.hdr"
+rotation_deg = 20.0

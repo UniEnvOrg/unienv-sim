@@ -1,0 +1,24 @@
+id = "hdri/bush_restaurant"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "bush_restaurant_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/bush_restaurant_1k.hdr"
+path = "bush_restaurant_1k.hdr"
+sha256 = "9b06293a1b0f246ae57017b04d701be9a4743399478b94e8a6d2f3e9afc9433a"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Bush Restaurant by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/bush_restaurant"
+
+[metadata]
+name = "Bush Restaurant"
+legacy_file = "bush_restaurant_1k.hdr"
+rotation_deg = 90.0

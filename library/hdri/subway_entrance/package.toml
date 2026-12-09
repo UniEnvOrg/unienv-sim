@@ -1,0 +1,24 @@
+id = "hdri/subway_entrance"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "subway_entrance_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/subway_entrance_1k.hdr"
+path = "subway_entrance_1k.hdr"
+sha256 = "6192b549164dcf56b021b05e719d0061315dbbaf38773256a7a25018b47492d3"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Subway Entrance by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/subway_entrance"
+
+[metadata]
+name = "Subway Entrance"
+legacy_file = "subway_entrance_1k.hdr"
+rotation_deg = -20.0

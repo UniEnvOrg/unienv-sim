@@ -1,0 +1,24 @@
+id = "hdri/monkstown_castle"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "monkstown_castle_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/monkstown_castle_1k.hdr"
+path = "monkstown_castle_1k.hdr"
+sha256 = "e8d16ee28654f465ad13e3a99583020007d4e817bc2f56e7007de0cbd7bbe2ec"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Monkstown Castle by Savva Zakharov, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/monkstown_castle"
+
+[metadata]
+name = "Monkstown Castle"
+legacy_file = "monkstown_castle_1k.hdr"
+rotation_deg = -30.0

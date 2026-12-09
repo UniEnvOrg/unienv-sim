@@ -1,0 +1,24 @@
+id = "hdri/machine_shop_03"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "machine_shop_03_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/machine_shop_03_1k.hdr"
+path = "machine_shop_03_1k.hdr"
+sha256 = "fd8dee8f101f0599901856814fa16b920572960e9f0a932bec101e91590b1600"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Machine Shop 03 by Oliksiy Yakovlyev, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/machine_shop_03"
+
+[metadata]
+name = "Machine Shop 03"
+legacy_file = "machine_shop_03_1k.hdr"
+rotation_deg = -125.0

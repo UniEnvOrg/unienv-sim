@@ -1,0 +1,24 @@
+id = "hdri/story_studio_04"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "story_studio_04_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/story_studio_04_1k.hdr"
+path = "story_studio_04_1k.hdr"
+sha256 = "279f3e64e3fc1cf3065a5caf3a5660784a435f8c34b04c4b6a0013a7b61d3fea"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Story Studio 04 by Grzegorz Wronkowski, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/story_studio_04"
+
+[metadata]
+name = "Story Studio 04"
+legacy_file = "story_studio_04_1k.hdr"
+rotation_deg = 180.0

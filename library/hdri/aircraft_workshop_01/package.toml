@@ -1,0 +1,24 @@
+id = "hdri/aircraft_workshop_01"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "aircraft_workshop_01_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/aircraft_workshop_01_1k.hdr"
+path = "aircraft_workshop_01_1k.hdr"
+sha256 = "056899b97c20ab6ddcaa598a266b4aae651fa2dab3c0e2a02f349f08e0e1f2d1"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Aircraft Workshop 01 by Oliksiy Yakovlyev, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/aircraft_workshop_01"
+
+[metadata]
+name = "Aircraft Workshop 01"
+legacy_file = "aircraft_workshop_01_1k.hdr"
+rotation_deg = -45.0

@@ -1,0 +1,24 @@
+id = "hdri/surgery"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "surgery_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/surgery_1k.hdr"
+path = "surgery_1k.hdr"
+sha256 = "f1c8cb4b237158dad8c2ebcc8a0657a077ca9fa83c222ad88f970b8a401a26ad"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Surgery by Oliksiy Yakovlyev, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/surgery"
+
+[metadata]
+name = "Surgery"
+legacy_file = "surgery_1k.hdr"
+rotation_deg = 0.0

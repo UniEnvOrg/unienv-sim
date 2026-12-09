@@ -1,0 +1,24 @@
+id = "hdri/art_studio"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "art_studio_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/art_studio_1k.hdr"
+path = "art_studio_1k.hdr"
+sha256 = "5bd8efb8d01d9e2262f23347305c3c697910067e185bdc0c9f7ca2bb9a3321cc"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Art Studio by Oliksiy Yakovlyev, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/art_studio"
+
+[metadata]
+name = "Art Studio"
+legacy_file = "art_studio_1k.hdr"
+rotation_deg = -30.0

@@ -1,0 +1,24 @@
+id = "hdri/interior_construction"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "interior_construction_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/interior_construction_1k.hdr"
+path = "interior_construction_1k.hdr"
+sha256 = "95032046ab6fbaab661734fa346efd716847a525f00f5a0fd9665b238f14c7e7"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Interior Construction by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/interior_construction"
+
+[metadata]
+name = "Interior Construction"
+legacy_file = "interior_construction_1k.hdr"
+rotation_deg = 30.0

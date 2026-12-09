@@ -1,0 +1,24 @@
+id = "hdri/dancing_hall"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "dancing_hall_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/dancing_hall_1k.hdr"
+path = "dancing_hall_1k.hdr"
+sha256 = "e76e7838ae18cd32628143c6b8f1e92453d247a3e20dff773246c7c119ceb043"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Dancing Hall by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/dancing_hall"
+
+[metadata]
+name = "Dancing Hall"
+legacy_file = "dancing_hall_1k.hdr"
+rotation_deg = 45.0

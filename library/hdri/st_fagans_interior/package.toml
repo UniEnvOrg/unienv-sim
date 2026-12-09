@@ -1,0 +1,24 @@
+id = "hdri/st_fagans_interior"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "st_fagans_interior_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/st_fagans_interior_1k.hdr"
+path = "st_fagans_interior_1k.hdr"
+sha256 = "8b73849c956e2d97e7a6cfacbe9396d90a84fcbd9b24327a37a6629150055cca"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "St. Fagans Interior by Morgan Evans, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/st_fagans_interior"
+
+[metadata]
+name = "St. Fagans Interior"
+legacy_file = "st_fagans_interior_1k.hdr"
+rotation_deg = 50.0

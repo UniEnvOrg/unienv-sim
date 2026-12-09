@@ -1,0 +1,2301 @@
+{
+  "file_api": "https://api.polyhaven.com/files/{polyhaven}",
+  "license": "CC0-1.0",
+  "packages": {
+    "hdri/abandoned_bakery": {
+      "author": "Sergej Majboroda",
+      "filename": "abandoned_bakery_1k.hdr",
+      "legacy_file": "abandoned_bakery_1k.hdr",
+      "legacy_rotation_deg": 135.0,
+      "md5": "9a835b2f0e7a42e2b98fefd19c4a3b9d",
+      "polyhaven": "abandoned_bakery",
+      "sha256": "e4cbde5721d3d4d6d76de5444a430f3bfaaa08a48044ce30e7c50d8cd1200d5b",
+      "size": 1730263
+    },
+    "hdri/abandoned_construction": {
+      "author": "Sergej Majboroda",
+      "filename": "abandoned_construction_1k.hdr",
+      "legacy_file": "abandoned_construction_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "863a7f37235e7e53458764ab5cc5a9ca",
+      "polyhaven": "abandoned_construction",
+      "sha256": "44eb0b4d765f18708b696459c1e2fcde620b2a468e78960efac6ebd6e71d3aa3",
+      "size": 1708048
+    },
+    "hdri/abandoned_factory_canteen_01": {
+      "author": "Sergej Majboroda",
+      "filename": "abandoned_factory_canteen_01_1k.hdr",
+      "legacy_file": "abandoned_factory_canteen_01_1k.hdr",
+      "legacy_rotation_deg": 55.0,
+      "md5": "e4a50bfbd96959bd67b313236f140b99",
+      "polyhaven": "abandoned_factory_canteen_01",
+      "sha256": "73a29dbe6fe6e4e2ec26a430fa9e9f4b39c8b72a0990e9330381d20f68479f4c",
+      "size": 1653994
+    },
+    "hdri/abandoned_factory_canteen_02": {
+      "author": "Sergej Majboroda",
+      "filename": "abandoned_factory_canteen_02_1k.hdr",
+      "legacy_file": "abandoned_factory_canteen_02_1k.hdr",
+      "legacy_rotation_deg": -35.0,
+      "md5": "2f2cd6af286f845c00fe5e4ab86c359c",
+      "polyhaven": "abandoned_factory_canteen_02",
+      "sha256": "4257af72173b265db3cc5075812fe661f86174c6e5f5bdfc52913125f3a724b8",
+      "size": 1675278
+    },
+    "hdri/abandoned_games_room_01": {
+      "author": "Octavian Tudose",
+      "filename": "abandoned_games_room_01_1k.hdr",
+      "legacy_file": "abandoned_games_room_01_1k.hdr",
+      "legacy_rotation_deg": -60.0,
+      "md5": "068b6f31ddf28bf52984fd0397b8c877",
+      "polyhaven": "abandoned_games_room_01",
+      "sha256": "a94c3bc4540e6ee4590a0480a6947ee9258572fc41e1f317f921618775998f24",
+      "size": 1650845
+    },
+    "hdri/abandoned_games_room_02": {
+      "author": "Octavian Tudose",
+      "filename": "abandoned_games_room_02_1k.hdr",
+      "legacy_file": "abandoned_games_room_02_1k.hdr",
+      "legacy_rotation_deg": 20.0,
+      "md5": "ab5561a2259f98ffe2111fff100c8c84",
+      "polyhaven": "abandoned_games_room_02",
+      "sha256": "30933f1acb31dce62d2977e6b55361d698fcdfbddc80ac03f2311543f7184046",
+      "size": 1647181
+    },
+    "hdri/abandoned_garage": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "abandoned_garage_1k.hdr",
+      "legacy_file": "abandoned_garage_1k.hdr",
+      "legacy_rotation_deg": 50.0,
+      "md5": "b13874a6b3e8f947d1a5a5a9f0dced35",
+      "polyhaven": "abandoned_garage",
+      "sha256": "ed3fb1003d981d4737299e38894f2ed50a585f265e664057cf3572618e6e96c7",
+      "size": 1718216
+    },
+    "hdri/abandoned_greenhouse": {
+      "author": "Andreas Mischok",
+      "filename": "abandoned_greenhouse_1k.hdr",
+      "legacy_file": "abandoned_greenhouse_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "de07ab6778a2eb73b3d8ac826b23f5e2",
+      "polyhaven": "abandoned_greenhouse",
+      "sha256": "d6c3d214ecbb76a1e132bc9b5afe7d1c98fdb5f106ff598077f23bd3e566b466",
+      "size": 1739912
+    },
+    "hdri/abandoned_hall_01": {
+      "author": "Octavian Tudose",
+      "filename": "abandoned_hall_01_1k.hdr",
+      "legacy_file": "abandoned_hall_01_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "d5f7e66438f44dd986876fa1cf90acd9",
+      "polyhaven": "abandoned_hall_01",
+      "sha256": "f16c526542d633b2be92fcf14d3fe9edb757c99895d772c199b02031d28daa76",
+      "size": 1636687
+    },
+    "hdri/abandoned_tiled_room": {
+      "author": "Sergej Majboroda",
+      "filename": "abandoned_tiled_room_1k.hdr",
+      "legacy_file": "abandoned_tiled_room_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "914f6a2e54cdc0d89211bc0fcc8759dd",
+      "polyhaven": "abandoned_tiled_room",
+      "sha256": "48849070068cc99430a3f0d7ff6a721a851b956324e4e28338ef35e395afaad1",
+      "size": 1791628
+    },
+    "hdri/abandoned_workshop": {
+      "author": "Sergej Majboroda",
+      "filename": "abandoned_workshop_1k.hdr",
+      "legacy_file": "abandoned_workshop_1k.hdr",
+      "legacy_rotation_deg": 60.0,
+      "md5": "3131ea8d1ff78b036ba259e8d4577327",
+      "polyhaven": "abandoned_workshop",
+      "sha256": "b77e1f3286de70f21df2ac0f55c9bec64775b99ecc1f7c648b6e0fda21233399",
+      "size": 1697985
+    },
+    "hdri/abandoned_workshop_02": {
+      "author": "Sergej Majboroda",
+      "filename": "abandoned_workshop_02_1k.hdr",
+      "legacy_file": "abandoned_workshop_02_1k.hdr",
+      "legacy_rotation_deg": -20.0,
+      "md5": "158bec00dcdfec7fe42b1b98b5c91bcb",
+      "polyhaven": "abandoned_workshop_02",
+      "sha256": "66619e42deb309da299f9552059f216a3dfe644cf0a9ad56f3f194923c53733f",
+      "size": 1755439
+    },
+    "hdri/acoustical_shell": {
+      "author": "Alexander Scholten",
+      "filename": "acoustical_shell_1k.hdr",
+      "legacy_file": "acoustical_shell_1k.hdr",
+      "legacy_rotation_deg": 30.0,
+      "md5": "70218ae0362601726fb8efd5e8f54240",
+      "polyhaven": "acoustical_shell",
+      "sha256": "6ccd3af5897be2cec602748325e705e4dc1fb94677a54f47fb90851789616415",
+      "size": 1681811
+    },
+    "hdri/adams_place_bridge": {
+      "author": "Andreas Mischok",
+      "filename": "adams_place_bridge_1k.hdr",
+      "legacy_file": "adams_place_bridge_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "8405de209b3ec65a2167481938e4084a",
+      "polyhaven": "adams_place_bridge",
+      "sha256": "f6214d659b433279f51a963a521ce762ccee62284fa7e3790db05dfdbfadc7d3",
+      "size": 1613851
+    },
+    "hdri/aerodynamics_workshop": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "aerodynamics_workshop_1k.hdr",
+      "legacy_file": "aerodynamics_workshop_1k.hdr",
+      "legacy_rotation_deg": -60.0,
+      "md5": "d697c35023a899f39a6ce2e334b47dec",
+      "polyhaven": "aerodynamics_workshop",
+      "sha256": "a023beb0e6c4835c39fd5b6a6b0617abeac29c6cc7a9831037d79a5ee98dab92",
+      "size": 1488808
+    },
+    "hdri/aft_lounge": {
+      "author": "Greg Zaal",
+      "filename": "aft_lounge_1k.hdr",
+      "legacy_file": "aft_lounge_1k.hdr",
+      "legacy_rotation_deg": -10.0,
+      "md5": "52d29fc0e9ff63d190c88d13489a1bad",
+      "polyhaven": "aft_lounge",
+      "sha256": "834db19b480d788e41e303934b39255353467c2aa8ddf6b6ad80d137a8db55e3",
+      "size": 1776815
+    },
+    "hdri/aircraft_workshop_01": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "aircraft_workshop_01_1k.hdr",
+      "legacy_file": "aircraft_workshop_01_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "a50268d898067babd9f45aae44cdf73f",
+      "polyhaven": "aircraft_workshop_01",
+      "sha256": "056899b97c20ab6ddcaa598a266b4aae651fa2dab3c0e2a02f349f08e0e1f2d1",
+      "size": 1771415
+    },
+    "hdri/art_studio": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "art_studio_1k.hdr",
+      "legacy_file": "art_studio_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "71dab669fc3114ce071829c03c666f74",
+      "polyhaven": "art_studio",
+      "sha256": "5bd8efb8d01d9e2262f23347305c3c697910067e185bdc0c9f7ca2bb9a3321cc",
+      "size": 1698243
+    },
+    "hdri/auto_service": {
+      "author": "Sergej Majboroda",
+      "filename": "auto_service_1k.hdr",
+      "legacy_file": "auto_service_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "0ccca9e03c88b517923824047f4a08a4",
+      "polyhaven": "auto_service",
+      "sha256": "181670b40df0df9c0bff7e74ce1da7f0023ec5c24adc751e041b8f0b2c84aaf7",
+      "size": 1649107
+    },
+    "hdri/autoshop_01": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "autoshop_01_1k.hdr",
+      "legacy_file": "autoshop_01_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "8450e5fed3067f4f9c05bbc890e3a22e",
+      "polyhaven": "autoshop_01",
+      "sha256": "234578c4ab8efd6611c17f0ba8b2ed6554045a175f6b9f5b716f4c9740a05903",
+      "size": 1622432
+    },
+    "hdri/ballroom": {
+      "author": "Sergej Majboroda",
+      "filename": "ballroom_1k.hdr",
+      "legacy_file": "ballroom_1k.hdr",
+      "legacy_rotation_deg": 10.0,
+      "md5": "ae5892fce776eb531176e54e9c0176df",
+      "polyhaven": "ballroom",
+      "sha256": "ed82cd88ab800ec1b90af07a53f27787b00114678c4ec048fcc5267d407f105c",
+      "size": 1670493
+    },
+    "hdri/bank_vault": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "bank_vault_1k.hdr",
+      "legacy_file": "bank_vault_1k.hdr",
+      "legacy_rotation_deg": 35.0,
+      "md5": "7e429429b74106d741251aa4b1cedae6",
+      "polyhaven": "bank_vault",
+      "sha256": "7b2d1c970bb31ed992dc142bf76a0ec63c75b93521256e159fb04a14a8242aaf",
+      "size": 1671294
+    },
+    "hdri/basement_boxing_ring": {
+      "author": "Sergej Majboroda",
+      "filename": "basement_boxing_ring_1k.hdr",
+      "legacy_file": "basement_boxing_ring_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "abe81b138909079214727ca572e9fd6f",
+      "polyhaven": "basement_boxing_ring",
+      "sha256": "fa9a0915880f935a3b786b4d3f48bf6f06e7b97b4aceb1bcce06f0a1c1a3554a",
+      "size": 1515030
+    },
+    "hdri/bell_tower": {
+      "author": "Dario Barresi",
+      "filename": "bell_tower_1k.hdr",
+      "legacy_file": "bell_tower_1k.hdr",
+      "legacy_rotation_deg": 70.0,
+      "md5": "27a0d183d6eb4028838e962e5a527736",
+      "polyhaven": "bell_tower",
+      "sha256": "651a452571a73d869b0ae5ea307949a6ee20c64eed7fb1ff2d1aead4b3cb4eee",
+      "size": 1673856
+    },
+    "hdri/billiard_hall": {
+      "author": "Greg Zaal, Jarod Guest",
+      "filename": "billiard_hall_1k.hdr",
+      "legacy_file": "billiard_hall_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "1733d3312d8ed5bd31717979903902e7",
+      "polyhaven": "billiard_hall",
+      "sha256": "c4db78fffe0f022735c70dda4dddc6df8de3fc0b47628f2573e2599309e657ff",
+      "size": 1629669
+    },
+    "hdri/birbeck_street_underpass": {
+      "author": "Andreas Mischok",
+      "filename": "birbeck_street_underpass_1k.hdr",
+      "legacy_file": "birbeck_street_underpass_1k.hdr",
+      "legacy_rotation_deg": 35.0,
+      "md5": "9b0f2fe8d50817730a2e0d02511fbe8d",
+      "polyhaven": "birbeck_street_underpass",
+      "sha256": "716795f8efccd382e5c9592d0e54e7842f2580d46868af9b8d6b8335d5aee7f1",
+      "size": 1722457
+    },
+    "hdri/blocky_photo_studio": {
+      "author": "Sergej Majboroda",
+      "filename": "blocky_photo_studio_1k.hdr",
+      "legacy_file": "blocky_photo_studio_1k.hdr",
+      "legacy_rotation_deg": 120.0,
+      "md5": "ec4045848f5b355b79cb72a6349e9828",
+      "polyhaven": "blocky_photo_studio",
+      "sha256": "45ecf08f0d6e3f11ccfa70c5b34f478833940a4784d6ccb5842938e90e6e66ac",
+      "size": 1589468
+    },
+    "hdri/blue_photo_studio": {
+      "author": "Sergej Majboroda",
+      "filename": "blue_photo_studio_1k.hdr",
+      "legacy_file": "blue_photo_studio_1k.hdr",
+      "legacy_rotation_deg": 85.0,
+      "md5": "bb72036ac6771905847d9c6f6b6a505f",
+      "polyhaven": "blue_photo_studio",
+      "sha256": "65f086b4e9b64f4e2d01e3268a30fd982572be81d88c0477349e3a704032294f",
+      "size": 1657733
+    },
+    "hdri/boiler_room": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "boiler_room_1k.hdr",
+      "legacy_file": "boiler_room_1k.hdr",
+      "legacy_rotation_deg": 90.0,
+      "md5": "d0949aff31c4875691863aa00f02173d",
+      "polyhaven": "boiler_room",
+      "sha256": "9faea542579ab959d378ff534a6178d1d9e95a4daba082ade93d28936e4f08da",
+      "size": 1709233
+    },
+    "hdri/boma": {
+      "author": "Greg Zaal, Jarod Guest",
+      "filename": "boma_1k.hdr",
+      "legacy_file": "boma_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "ed94e0690c45224175f9ef03d69b266d",
+      "polyhaven": "boma",
+      "sha256": "902ce1f3c85fa53d198e1719330146d8725fb26b881fb29a33264416d4333b36",
+      "size": 1775456
+    },
+    "hdri/brown_photostudio_01": {
+      "author": "Sergej Majboroda",
+      "filename": "brown_photostudio_01_1k.hdr",
+      "legacy_file": "brown_photostudio_01_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "d0ba0ffbc6f86bba94236d3d2d83fc9d",
+      "polyhaven": "brown_photostudio_01",
+      "sha256": "ca919c41d78c8fc0dd104f47fd9201530ddcbd3c3574c3d1fc5362846e4076e1",
+      "size": 1649529
+    },
+    "hdri/brown_photostudio_02": {
+      "author": "Sergej Majboroda",
+      "filename": "brown_photostudio_02_1k.hdr",
+      "legacy_file": "brown_photostudio_02_1k.hdr",
+      "legacy_rotation_deg": 30.0,
+      "md5": "1362911793f932724326e6e56421f102",
+      "polyhaven": "brown_photostudio_02",
+      "sha256": "469abc5e6035b6c450bae8adbb448f8d1fa7c51d9e384e501516c28352c91b58",
+      "size": 1648130
+    },
+    "hdri/brown_photostudio_03": {
+      "author": "Sergej Majboroda",
+      "filename": "brown_photostudio_03_1k.hdr",
+      "legacy_file": "brown_photostudio_03_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "c4361446ffef178947fc726147a0c3f8",
+      "polyhaven": "brown_photostudio_03",
+      "sha256": "34d729f520199532f14149ab3ac3dc7031898b134ef95a5f3ad6d7032f7f507e",
+      "size": 1604365
+    },
+    "hdri/brown_photostudio_04": {
+      "author": "Sergej Majboroda",
+      "filename": "brown_photostudio_04_1k.hdr",
+      "legacy_file": "brown_photostudio_04_1k.hdr",
+      "legacy_rotation_deg": 40.0,
+      "md5": "792fd5d91f9df0ece2c6fa6fe5b9bbb8",
+      "polyhaven": "brown_photostudio_04",
+      "sha256": "b7f6d58feb02b256decca21f0f93768f044d5f4629c84088d05588dd3f8d27a9",
+      "size": 1637479
+    },
+    "hdri/brown_photostudio_05": {
+      "author": "Sergej Majboroda",
+      "filename": "brown_photostudio_05_1k.hdr",
+      "legacy_file": "brown_photostudio_05_1k.hdr",
+      "legacy_rotation_deg": 5.0,
+      "md5": "eedff5f77988fe883cefb60ab4fd0a90",
+      "polyhaven": "brown_photostudio_05",
+      "sha256": "413284b1bdcf82ec5615f1dac8b2d330e772017f1cf86cdbb7f0e99df314b6b9",
+      "size": 1572626
+    },
+    "hdri/brown_photostudio_06": {
+      "author": "Sergej Majboroda",
+      "filename": "brown_photostudio_06_1k.hdr",
+      "legacy_file": "brown_photostudio_06_1k.hdr",
+      "legacy_rotation_deg": -25.0,
+      "md5": "aaab1467057457d8547d09d7f6788ac7",
+      "polyhaven": "brown_photostudio_06",
+      "sha256": "c06158ce884f6aff3ff80c34878983eeeaf6420f0d47cd6a35384bed05cf8360",
+      "size": 1569967
+    },
+    "hdri/brown_photostudio_07": {
+      "author": "Sergej Majboroda",
+      "filename": "brown_photostudio_07_1k.hdr",
+      "legacy_file": "brown_photostudio_07_1k.hdr",
+      "legacy_rotation_deg": 90.0,
+      "md5": "7a793561ec0e89b13878be4799c99513",
+      "polyhaven": "brown_photostudio_07",
+      "sha256": "b44f6c010742675ef4887fe40b353960a53dd97a262622e2891d620ffc021591",
+      "size": 1664165
+    },
+    "hdri/burnt_warehouse": {
+      "author": "Sergej Majboroda",
+      "filename": "burnt_warehouse_1k.hdr",
+      "legacy_file": "burnt_warehouse_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "998170d2c49357a89ddd4ed61261bb99",
+      "polyhaven": "burnt_warehouse",
+      "sha256": "3dd3dbd95e679f391b528684605ef777d26e5f8e045d7cdec79970282d086241",
+      "size": 1827366
+    },
+    "hdri/bush_restaurant": {
+      "author": "Greg Zaal",
+      "filename": "bush_restaurant_1k.hdr",
+      "legacy_file": "bush_restaurant_1k.hdr",
+      "legacy_rotation_deg": 90.0,
+      "md5": "66573962dda2ab3015eaa2441fd12842",
+      "polyhaven": "bush_restaurant",
+      "sha256": "9b06293a1b0f246ae57017b04d701be9a4743399478b94e8a6d2f3e9afc9433a",
+      "size": 1674345
+    },
+    "hdri/carpentry_shop_01": {
+      "author": "Greg Zaal",
+      "filename": "carpentry_shop_01_1k.hdr",
+      "legacy_file": "carpentry_shop_01_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "a179ff141e86d13af1b695f42b1cd20d",
+      "polyhaven": "carpentry_shop_01",
+      "sha256": "c2bf31836a7ef304f672068887cd6d9e73e2971ad41e84fd234a027d98755ea7",
+      "size": 1716794
+    },
+    "hdri/castle_zavelstein_cellar": {
+      "author": "Andreas Mischok",
+      "filename": "castle_zavelstein_cellar_1k.hdr",
+      "legacy_file": "castle_zavelstein_cellar_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "0b39c985fca70f89b52cf771b1a1afe7",
+      "polyhaven": "castle_zavelstein_cellar",
+      "sha256": "4d4706e24dabb0b538f1706444b51418b3c563a2f33be60ea1e6385bd8e1e6fb",
+      "size": 1713566
+    },
+    "hdri/christmas_photo_studio_01": {
+      "author": "Sergej Majboroda",
+      "filename": "christmas_photo_studio_01_1k.hdr",
+      "legacy_file": "christmas_photo_studio_01_1k.hdr",
+      "legacy_rotation_deg": 10.0,
+      "md5": "ce525ae5411199cde5b9c80f868a79b2",
+      "polyhaven": "christmas_photo_studio_01",
+      "sha256": "82950e69e235894bfa6bd8a62837b5f12993f51f67913b1ddf7d58290b546b13",
+      "size": 1679082
+    },
+    "hdri/christmas_photo_studio_03": {
+      "author": "Sergej Majboroda",
+      "filename": "christmas_photo_studio_03_1k.hdr",
+      "legacy_file": "christmas_photo_studio_03_1k.hdr",
+      "legacy_rotation_deg": -130.0,
+      "md5": "6c7dbb7054a40839f844034c456bed46",
+      "polyhaven": "christmas_photo_studio_03",
+      "sha256": "86d42dfa77cbd851952de05a852181496ededfc13fcc8098ff4fa1ee08b15c6e",
+      "size": 1655117
+    },
+    "hdri/christmas_photo_studio_04": {
+      "author": "Sergej Majboroda",
+      "filename": "christmas_photo_studio_04_1k.hdr",
+      "legacy_file": "christmas_photo_studio_04_1k.hdr",
+      "legacy_rotation_deg": 5.0,
+      "md5": "fe29894e4778794245f41415e5fc6813",
+      "polyhaven": "christmas_photo_studio_04",
+      "sha256": "cdf42fe639dc9ab852ae54b4acc210c15d9ef57dd89dc7e7b9c5c12f25294e5f",
+      "size": 1540259
+    },
+    "hdri/christmas_photo_studio_05": {
+      "author": "Sergej Majboroda",
+      "filename": "christmas_photo_studio_05_1k.hdr",
+      "legacy_file": "christmas_photo_studio_05_1k.hdr",
+      "legacy_rotation_deg": -10.0,
+      "md5": "832b317b73babd67bfe3539dd85bae92",
+      "polyhaven": "christmas_photo_studio_05",
+      "sha256": "93e1a76d64e0b7928ad7658a92e0536e1631e48f1085377d09fe641b190f8349",
+      "size": 1513182
+    },
+    "hdri/christmas_photo_studio_06": {
+      "author": "Sergej Majboroda",
+      "filename": "christmas_photo_studio_06_1k.hdr",
+      "legacy_file": "christmas_photo_studio_06_1k.hdr",
+      "legacy_rotation_deg": 30.0,
+      "md5": "6cff43298fcf317ff3a9e5c0f0be4db5",
+      "polyhaven": "christmas_photo_studio_06",
+      "sha256": "5b77bea8cba8253878e9ec121ff955f40fe090b745ac69e38e06294809f60a38",
+      "size": 1631504
+    },
+    "hdri/christmas_photo_studio_07": {
+      "author": "Sergej Majboroda",
+      "filename": "christmas_photo_studio_07_1k.hdr",
+      "legacy_file": "christmas_photo_studio_07_1k.hdr",
+      "legacy_rotation_deg": 20.0,
+      "md5": "758f6f60c527939d8f1aad3c50006dd7",
+      "polyhaven": "christmas_photo_studio_07",
+      "sha256": "bac0e7652c12d9a7ca6c3b823900fc328520daff3dd3fe4921a895357f641366",
+      "size": 1647650
+    },
+    "hdri/cinema_lobby": {
+      "author": "Sergej Majboroda",
+      "filename": "cinema_lobby_1k.hdr",
+      "legacy_file": "cinema_lobby_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "2d6f48fd544781e698670a9408ce6778",
+      "polyhaven": "cinema_lobby",
+      "sha256": "41e012e5325368204891fd98e082490db7b00e4643d1c53e0ca2a6b3cf8965ea",
+      "size": 1682194
+    },
+    "hdri/climbing_gym": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "climbing_gym_1k.hdr",
+      "legacy_file": "climbing_gym_1k.hdr",
+      "legacy_rotation_deg": 120.0,
+      "md5": "fed1243251287294035c5405413576a1",
+      "polyhaven": "climbing_gym",
+      "sha256": "b0bf154aa8e46e4a348674bc40a67bdcb91061b585d1d5993b45dcb9d1be7c95",
+      "size": 1701639
+    },
+    "hdri/colorful_studio": {
+      "author": "Sergej Majboroda",
+      "filename": "colorful_studio_1k.hdr",
+      "legacy_file": "colorful_studio_1k.hdr",
+      "legacy_rotation_deg": 10.0,
+      "md5": "cdcf68b2180b7029ba66f0acc1150914",
+      "polyhaven": "colorful_studio",
+      "sha256": "a445d350bf7f83932c0a408f8a6d7c7380a2ee8e8b788cb9c38e0081c9cc3acd",
+      "size": 1666933
+    },
+    "hdri/combination_room": {
+      "author": "Sergej Majboroda",
+      "filename": "combination_room_1k.hdr",
+      "legacy_file": "combination_room_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "490f50c323b9329e5aa4a2ea32dc23aa",
+      "polyhaven": "combination_room",
+      "sha256": "abed0388ab47b5d2fcb67d2ca65a169705470815808e2f8f709d15f003732222",
+      "size": 1661444
+    },
+    "hdri/concrete_tunnel_02": {
+      "author": "Andreas Mischok",
+      "filename": "concrete_tunnel_02_1k.hdr",
+      "legacy_file": "concrete_tunnel_02_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "fd6fa7ef3250c525b441d03d5b1c4c2c",
+      "polyhaven": "concrete_tunnel_02",
+      "sha256": "5849bc3cf383869196a554b7d7ebce68038befd193d823e5c763869004723df1",
+      "size": 1692169
+    },
+    "hdri/country_club": {
+      "author": "Sergej Majboroda",
+      "filename": "country_club_1k.hdr",
+      "legacy_file": "country_club_1k.hdr",
+      "legacy_rotation_deg": 40.0,
+      "md5": "54f7154010b3bea20ec0caedf343169f",
+      "polyhaven": "country_club",
+      "sha256": "5079c0cc5b9e32e725e421ceb4c40d93f3d3f955fb00b166fbe5f29e9b3a6739",
+      "size": 1728719
+    },
+    "hdri/creepy_bathroom": {
+      "author": "Greg Zaal",
+      "filename": "creepy_bathroom_1k.hdr",
+      "legacy_file": "creepy_bathroom_1k.hdr",
+      "legacy_rotation_deg": 50.0,
+      "md5": "dc16316ae1f22fd865d6459af9125ede",
+      "polyhaven": "creepy_bathroom",
+      "sha256": "214cc81b592c1b5669ad407fbf0a5ccd8d1d079fa8ac16604ad48a357d8c2422",
+      "size": 1639848
+    },
+    "hdri/crossfit_gym": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "crossfit_gym_1k.hdr",
+      "legacy_file": "crossfit_gym_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "e0e07efadb05283e21f3a921433434d7",
+      "polyhaven": "crossfit_gym",
+      "sha256": "6af14faa06146f064239de6bda46e15342696dc816e91d92ceae49d3257196e9",
+      "size": 1692150
+    },
+    "hdri/cyclorama_hard_light": {
+      "author": "Sergej Majboroda",
+      "filename": "cyclorama_hard_light_1k.hdr",
+      "legacy_file": "cyclorama_hard_light_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "dc91db55904c205bd6b44e4029972962",
+      "polyhaven": "cyclorama_hard_light",
+      "sha256": "fbb6e0605eb9b361cc4c1ea25cc609c7189f640ade5b6f9077cf95930a991607",
+      "size": 1409707
+    },
+    "hdri/dancing_hall": {
+      "author": "Sergej Majboroda",
+      "filename": "dancing_hall_1k.hdr",
+      "legacy_file": "dancing_hall_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "2d8c98f2e75647367251284d9692a91a",
+      "polyhaven": "dancing_hall",
+      "sha256": "e76e7838ae18cd32628143c6b8f1e92453d247a3e20dff773246c7c119ceb043",
+      "size": 1725266
+    },
+    "hdri/debris_basement_corridor": {
+      "author": "Elvis Posa",
+      "filename": "debris_basement_corridor_1k.hdr",
+      "legacy_file": "debris_basement_corridor_1k.hdr",
+      "legacy_rotation_deg": -35.0,
+      "md5": "31ec77b2be7ef7a12450470fae329d93",
+      "polyhaven": "debris_basement_corridor",
+      "sha256": "f6f81c771882031da07398d580f8208095d96aa171cceee0d68b7e008c21211c",
+      "size": 1610030
+    },
+    "hdri/decor_shop": {
+      "author": "Sergej Majboroda",
+      "filename": "decor_shop_1k.hdr",
+      "legacy_file": "decor_shop_1k.hdr",
+      "legacy_rotation_deg": 5.0,
+      "md5": "73bc2e920d763bbfd6e5685c8965bed7",
+      "polyhaven": "decor_shop",
+      "sha256": "0577ace66c6a973b509b57fe3fbedd9349303c0c5622617691a4fb3fbf0e592e",
+      "size": 1626098
+    },
+    "hdri/drachenfels_cellar": {
+      "author": "Andreas Mischok",
+      "filename": "drachenfels_cellar_1k.hdr",
+      "legacy_file": "drachenfels_cellar_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "4543ffe81a4be5acef2d99e9b7fc4283",
+      "polyhaven": "drachenfels_cellar",
+      "sha256": "48cf7aabc3462eeb27fee0e6f6221d8debd9632a8f21aaa2ed17879950f7d9ec",
+      "size": 1849258
+    },
+    "hdri/dresden_station_night": {
+      "author": "Greg Zaal",
+      "filename": "dresden_station_night_1k.hdr",
+      "legacy_file": "dresden_station_night_1k.hdr",
+      "legacy_rotation_deg": 150.0,
+      "md5": "69a3138edfa2905b17777929fd868a35",
+      "polyhaven": "dresden_station_night",
+      "sha256": "dc4e77f2cb039118e88e67d21410b676046b85169aa1d59982db137aeb9cf173",
+      "size": 1744020
+    },
+    "hdri/empty_play_room": {
+      "author": "Greg Zaal, Jarod Guest",
+      "filename": "empty_play_room_1k.hdr",
+      "legacy_file": "empty_play_room_1k.hdr",
+      "legacy_rotation_deg": 30.0,
+      "md5": "432ad2c39feb03155e12d299bcd84ca8",
+      "polyhaven": "empty_play_room",
+      "sha256": "d4d0d267d4c943337d5ad86b19b3b07dfd0483c1c975c2e88a5fcda4758a4ddc",
+      "size": 1594619
+    },
+    "hdri/empty_warehouse_01": {
+      "author": "Sergej Majboroda",
+      "filename": "empty_warehouse_01_1k.hdr",
+      "legacy_file": "empty_warehouse_01_1k.hdr",
+      "legacy_rotation_deg": 30.0,
+      "md5": "ab2931b0191b050b97b1e08ab67b0fb0",
+      "polyhaven": "empty_warehouse_01",
+      "sha256": "9b3d611cadc32c3a0c7e084ce5611c0650293881c4a041e7fa13748fe0dc6451",
+      "size": 1672140
+    },
+    "hdri/empty_workshop": {
+      "author": "Sergej Majboroda",
+      "filename": "empty_workshop_1k.hdr",
+      "legacy_file": "empty_workshop_1k.hdr",
+      "legacy_rotation_deg": 15.0,
+      "md5": "288059ac470230c86ec3cb00d96de4bf",
+      "polyhaven": "empty_workshop",
+      "sha256": "16e32fda97c5b77b5e591d7cb1f8093e4336542385d7b04a69f772d2cd6c64cc",
+      "size": 1719455
+    },
+    "hdri/en_suite": {
+      "author": "Greg Zaal",
+      "filename": "en_suite_1k.hdr",
+      "legacy_file": "en_suite_1k.hdr",
+      "legacy_rotation_deg": 180.0,
+      "md5": "52bd96c4ac9b93616a5a334d1678a148",
+      "polyhaven": "en_suite",
+      "sha256": "12819558440a112269f126a39a65eaf273c7410131ce0060f0f391b2d0cb61a6",
+      "size": 1591215
+    },
+    "hdri/entrance_hall": {
+      "author": "Sergej Majboroda",
+      "filename": "entrance_hall_1k.hdr",
+      "legacy_file": "entrance_hall_1k.hdr",
+      "legacy_rotation_deg": 40.0,
+      "md5": "0a7355285e1c7f5e9a4cd368b15fc2cf",
+      "polyhaven": "entrance_hall",
+      "sha256": "33a4537d666e156f19b0e47c8a2d56ee52d48dfa52d46b04fbbca617c97aee80",
+      "size": 1621287
+    },
+    "hdri/events_hall_interior": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "events_hall_interior_1k.hdr",
+      "legacy_file": "events_hall_interior_1k.hdr",
+      "legacy_rotation_deg": 115.0,
+      "md5": "a6615b36aebaf83a8ea10e7751c19d85",
+      "polyhaven": "events_hall_interior",
+      "sha256": "16ec486dfe40a09b1316f009a2df71d9f5e1edd1973e6654ccbd939537f0f58f",
+      "size": 1718945
+    },
+    "hdri/ferndale_studio_01": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "ferndale_studio_01_1k.hdr",
+      "legacy_file": "ferndale_studio_01_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "ddd6a0f7818a8be46298dd9b9fa38d0b",
+      "polyhaven": "ferndale_studio_01",
+      "sha256": "e76abcf0e02675ec3ec49a608e94742f1e9cb47069f99a31cc95233d29ca2745",
+      "size": 1632708
+    },
+    "hdri/ferndale_studio_03": {
+      "author": "Dimitrios Savva, Greg Zaal",
+      "filename": "ferndale_studio_03_1k.hdr",
+      "legacy_file": "ferndale_studio_03_1k.hdr",
+      "legacy_rotation_deg": -15.0,
+      "md5": "7754253e64ca78e4d8630785de157e7e",
+      "polyhaven": "ferndale_studio_03",
+      "sha256": "6ef28f78bc80056ef6fc4d15c5e730be81b61a3c7ae48bc5d8d33dc522d2b1de",
+      "size": 1597780
+    },
+    "hdri/ferndale_studio_04": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "ferndale_studio_04_1k.hdr",
+      "legacy_file": "ferndale_studio_04_1k.hdr",
+      "legacy_rotation_deg": -15.0,
+      "md5": "a506ad2c279d40fc975e4f027bd2d630",
+      "polyhaven": "ferndale_studio_04",
+      "sha256": "71e136500f8b0227ac287ebf00a68d83773ea4eb11d84f54ead1af4a73d5937a",
+      "size": 1564004
+    },
+    "hdri/ferndale_studio_07": {
+      "author": "Dimitrios Savva, Greg Zaal",
+      "filename": "ferndale_studio_07_1k.hdr",
+      "legacy_file": "ferndale_studio_07_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "797ed418ce66b33b30aaacbb5eff0c9b",
+      "polyhaven": "ferndale_studio_07",
+      "sha256": "77807b818b4f0985abde94e203b2dc1586dad535ee294a0d0f1f0d4754d2e54d",
+      "size": 1578021
+    },
+    "hdri/ferndale_studio_08": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "ferndale_studio_08_1k.hdr",
+      "legacy_file": "ferndale_studio_08_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "246ce4e1b290be412e42b9eecae04ca0",
+      "polyhaven": "ferndale_studio_08",
+      "sha256": "28d8b17e014d4b1ae2491958381edd6f4595b3484cad3263f73482d497500a0d",
+      "size": 1534910
+    },
+    "hdri/ferndale_studio_09": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "ferndale_studio_09_1k.hdr",
+      "legacy_file": "ferndale_studio_09_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "496254d61d43c4125816d28c85a247bc",
+      "polyhaven": "ferndale_studio_09",
+      "sha256": "d23f07c2cbe711d78c1e8842acea2e5c72a764778aafb98d2edb355337021e31",
+      "size": 1598657
+    },
+    "hdri/ferndale_studio_11": {
+      "author": "Dimitrios Savva, Greg Zaal",
+      "filename": "ferndale_studio_11_1k.hdr",
+      "legacy_file": "ferndale_studio_11_1k.hdr",
+      "legacy_rotation_deg": 170.0,
+      "md5": "00988d4a5e2552fc17a6164f4b890f8d",
+      "polyhaven": "ferndale_studio_11",
+      "sha256": "739bb5d1a47b3e2b60da67e55131ce1a966b7521bb9e0390eadde9fdace9cf3d",
+      "size": 1613605
+    },
+    "hdri/ferndale_studio_12": {
+      "author": "Dimitrios Savva, Greg Zaal",
+      "filename": "ferndale_studio_12_1k.hdr",
+      "legacy_file": "ferndale_studio_12_1k.hdr",
+      "legacy_rotation_deg": 170.0,
+      "md5": "ffb9f4df366d6ae4b0d5c4ec2d614db4",
+      "polyhaven": "ferndale_studio_12",
+      "sha256": "8ae085f1a4edc82dcc598a877a69f94611b3f56c89291cfe46fe525c02aab550",
+      "size": 1579034
+    },
+    "hdri/floral_tent": {
+      "author": "Greg Zaal",
+      "filename": "floral_tent_1k.hdr",
+      "legacy_file": "floral_tent_1k.hdr",
+      "legacy_rotation_deg": 235.0,
+      "md5": "1a632f50f9389b79ba9313dfc85c1a29",
+      "polyhaven": "floral_tent",
+      "sha256": "aac7369a53c772cfb57161a8071759f3f3f37cd988aee951e680dee928b6d79d",
+      "size": 1762476
+    },
+    "hdri/garage": {
+      "author": "Greg Zaal",
+      "filename": "garage_1k.hdr",
+      "legacy_file": "garage_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "ece1c55eb8d1bfb59026153510d1b7cd",
+      "polyhaven": "garage",
+      "sha256": "56e27c86b33a23bf5eab06d0d7b2601e70a15c9cb3f26d0fba274b00aa842837",
+      "size": 1612302
+    },
+    "hdri/georgentor": {
+      "author": "Greg Zaal",
+      "filename": "georgentor_1k.hdr",
+      "legacy_file": "georgentor_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "ed85ba5f87d84195e61261ed02976779",
+      "polyhaven": "georgentor",
+      "sha256": "6cafd317067cda1a6e41dca961c7088144c1752974b5ca8baa2e7f4fa3310c0c",
+      "size": 1702901
+    },
+    "hdri/graaff_reinet_groote_kerk": {
+      "author": "Dario Barresi",
+      "filename": "graaff_reinet_groote_kerk_1k.hdr",
+      "legacy_file": "graaff_reinet_groote_kerk_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "213111be39d0b220987efaf41826c2db",
+      "polyhaven": "graaff_reinet_groote_kerk",
+      "sha256": "2cfc81395f27f08f6d9bd41c232f9efa990ac4c24088a838493f17a75cdf80c4",
+      "size": 1684846
+    },
+    "hdri/gym_01": {
+      "author": "Sergej Majboroda",
+      "filename": "gym_01_1k.hdr",
+      "legacy_file": "gym_01_1k.hdr",
+      "legacy_rotation_deg": 10.0,
+      "md5": "65aeb6cb2d9515052021abd31089a229",
+      "polyhaven": "gym_01",
+      "sha256": "9d2bd9ad2ff619614c75fc63fbddf0ee268307cbf156318f24874017547ab542",
+      "size": 1723805
+    },
+    "hdri/hall_of_finfish": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "hall_of_finfish_1k.hdr",
+      "legacy_file": "hall_of_finfish_1k.hdr",
+      "legacy_rotation_deg": -5.0,
+      "md5": "987fadf51ebcb673321214ea79209609",
+      "polyhaven": "hall_of_finfish",
+      "sha256": "8e24d8d9315e9a9b8bc123ca3e3648f28219e87eb53a4bb82d6c7b7882f6896f",
+      "size": 1633336
+    },
+    "hdri/hall_of_mammals": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "hall_of_mammals_1k.hdr",
+      "legacy_file": "hall_of_mammals_1k.hdr",
+      "legacy_rotation_deg": 10.0,
+      "md5": "d26ebe703b4886b688ccf86d8b208ab4",
+      "polyhaven": "hall_of_mammals",
+      "sha256": "5c333ce7c5e2cbd030bea804d03235594d4b448bbd14288206c2f52e31a594f0",
+      "size": 1667030
+    },
+    "hdri/hamburg_hbf": {
+      "author": "Greg Zaal",
+      "filename": "hamburg_hbf_1k.hdr",
+      "legacy_file": "hamburg_hbf_1k.hdr",
+      "legacy_rotation_deg": 15.0,
+      "md5": "133db19ba092dd1d41c7ac6f641e60a4",
+      "polyhaven": "hamburg_hbf",
+      "sha256": "dedfeb9efe9c2863bdfe13e9ed41e3cc649f7c1c7bfcd327b0206b47e9f4ee90",
+      "size": 1736568
+    },
+    "hdri/hangar_interior": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "hangar_interior_1k.hdr",
+      "legacy_file": "hangar_interior_1k.hdr",
+      "legacy_rotation_deg": 40.0,
+      "md5": "11bde1787d58db3768cb8a5a4dd806ff",
+      "polyhaven": "hangar_interior",
+      "sha256": "9c403bd7b45735e9d83efbc5917a56c83218e1254dc5004c5e73777aa4e45e00",
+      "size": 1755683
+    },
+    "hdri/hayloft": {
+      "author": "Adrian Kubasa",
+      "filename": "hayloft_1k.hdr",
+      "legacy_file": "hayloft_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "518f9cbb0a49789f468c5590b81b5f18",
+      "polyhaven": "hayloft",
+      "sha256": "62cc00058e501cb9fdc36b18111e5628f261f41262129632332272a06a27cdd6",
+      "size": 1765053
+    },
+    "hdri/hikers_cave": {
+      "author": "Greg Zaal",
+      "filename": "hikers_cave_1k.hdr",
+      "legacy_file": "hikers_cave_1k.hdr",
+      "legacy_rotation_deg": -0.0,
+      "md5": "ecc07fe6a2aba07a6c812b2fb200cd07",
+      "polyhaven": "hikers_cave",
+      "sha256": "200e040e83bc7ed32fc92540a2f4128f72a030c606d933f12fce6f58a55fc25f",
+      "size": 1845444
+    },
+    "hdri/industrial_pipe_and_valve_01": {
+      "author": "Philip Modin",
+      "filename": "industrial_pipe_and_valve_01_1k.hdr",
+      "legacy_file": "industrial_pipe_and_valve_01_1k.hdr",
+      "legacy_rotation_deg": -10.0,
+      "md5": "20f753b7c7776582854ea367ff58082f",
+      "polyhaven": "industrial_pipe_and_valve_01",
+      "sha256": "3cdc7b53ddc93659e4dc0d65eaae780ea115022cc2220dc47e41e9aa930b5a87",
+      "size": 1705340
+    },
+    "hdri/industrial_pipe_and_valve_02": {
+      "author": "Philip Modin",
+      "filename": "industrial_pipe_and_valve_02_1k.hdr",
+      "legacy_file": "industrial_pipe_and_valve_02_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "84340334d17039711ccbc192e7e19d55",
+      "polyhaven": "industrial_pipe_and_valve_02",
+      "sha256": "fcb6d9c6bf1d4713aa916bfd750528ec24cd0e62a02e84614ea67149dc2216af",
+      "size": 1692422
+    },
+    "hdri/industrial_wooden_attic": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "industrial_wooden_attic_1k.hdr",
+      "legacy_file": "industrial_wooden_attic_1k.hdr",
+      "legacy_rotation_deg": 50.0,
+      "md5": "a851a17cca3332492d04fd8b6221afb2",
+      "polyhaven": "industrial_wooden_attic",
+      "sha256": "3a4872ce8bf7470ecef65c23bfe17c65445a8db7c8af752d98172b570c7d875e",
+      "size": 1712074
+    },
+    "hdri/industrial_workshop_foundry": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "industrial_workshop_foundry_1k.hdr",
+      "legacy_file": "industrial_workshop_foundry_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "d65e13e0b4aff7fd0a2fa32a7c0fd4e3",
+      "polyhaven": "industrial_workshop_foundry",
+      "sha256": "3ee689931f2b1a661e1c8d101539cdd82a8546655813c1fdcd26ab6f248aa54f",
+      "size": 1701301
+    },
+    "hdri/interior_construction": {
+      "author": "Sergej Majboroda",
+      "filename": "interior_construction_1k.hdr",
+      "legacy_file": "interior_construction_1k.hdr",
+      "legacy_rotation_deg": 30.0,
+      "md5": "2daf62eca442d6ab24d7acac9e40b308",
+      "polyhaven": "interior_construction",
+      "sha256": "95032046ab6fbaab661734fa346efd716847a525f00f5a0fd9665b238f14c7e7",
+      "size": 1660670
+    },
+    "hdri/kart_club": {
+      "author": "Sergej Majboroda",
+      "filename": "kart_club_1k.hdr",
+      "legacy_file": "kart_club_1k.hdr",
+      "legacy_rotation_deg": 75.0,
+      "md5": "7c28f0eac369cda20740a4f53993ca3d",
+      "polyhaven": "kart_club",
+      "sha256": "f614fbd3f2c48ce90157b1cb9df22c7ffb6a58c9bec9727141a26e69ae2c6fe1",
+      "size": 1732363
+    },
+    "hdri/lapa": {
+      "author": "Greg Zaal",
+      "filename": "lapa_1k.hdr",
+      "legacy_file": "lapa_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "0ce666a0ca4a1ecd421461fd6d39b101",
+      "polyhaven": "lapa",
+      "sha256": "649514cd3b57bd1673028b79a64d533ef235c7561710a2b8bcd150d000c5a1a9",
+      "size": 1725562
+    },
+    "hdri/large_corridor": {
+      "author": "Sergej Majboroda",
+      "filename": "large_corridor_1k.hdr",
+      "legacy_file": "large_corridor_1k.hdr",
+      "legacy_rotation_deg": -120.0,
+      "md5": "25bda381ca70b74c1d66f8ea47c2f58d",
+      "polyhaven": "large_corridor",
+      "sha256": "5de5e2bf0e20505e83c072cd2861f4b4d83ad84790a9e17d5001416449115f4f",
+      "size": 1604744
+    },
+    "hdri/leadenhall_market": {
+      "author": "Andreas Mischok",
+      "filename": "leadenhall_market_1k.hdr",
+      "legacy_file": "leadenhall_market_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "347112e6925f2a607e9dc6e611b0a1c6",
+      "polyhaven": "leadenhall_market",
+      "sha256": "06d1e27d9c12c1821103fbd83546d63ce5b03392b47e76dc87231aa50933a975",
+      "size": 1781823
+    },
+    "hdri/lebombo": {
+      "author": "Greg Zaal",
+      "filename": "lebombo_1k.hdr",
+      "legacy_file": "lebombo_1k.hdr",
+      "legacy_rotation_deg": 70.0,
+      "md5": "eb75d6df7d824e83940e2c7f2ef65c70",
+      "polyhaven": "lebombo",
+      "sha256": "a02c9615adeba91a753c3e4737c3ce7a719273df822eeaa85d24982bd43c9ecb",
+      "size": 1476953
+    },
+    "hdri/lythwood_lounge": {
+      "author": "Greg Zaal",
+      "filename": "lythwood_lounge_1k.hdr",
+      "legacy_file": "lythwood_lounge_1k.hdr",
+      "legacy_rotation_deg": -135.0,
+      "md5": "32fe358aa620f9ae759f05ea55d79b83",
+      "polyhaven": "lythwood_lounge",
+      "sha256": "7de73ed75fbd52179152230198b3fb18bf8c36993b5608b724e899c426e53f78",
+      "size": 1538903
+    },
+    "hdri/machine_shop_02": {
+      "author": "Sergej Majboroda",
+      "filename": "machine_shop_02_1k.hdr",
+      "legacy_file": "machine_shop_02_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "7750784f644e66c5ade95e4381e38e6f",
+      "polyhaven": "machine_shop_02",
+      "sha256": "51daf55cce4919262ddab7f224cff97f66daf341a5c96d31ef6a43b71ff18c99",
+      "size": 1695085
+    },
+    "hdri/machine_shop_03": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "machine_shop_03_1k.hdr",
+      "legacy_file": "machine_shop_03_1k.hdr",
+      "legacy_rotation_deg": -125.0,
+      "md5": "8e463a4fef8b9872eadcf0335decf6d5",
+      "polyhaven": "machine_shop_03",
+      "sha256": "fd8dee8f101f0599901856814fa16b920572960e9f0a932bec101e91590b1600",
+      "size": 1695712
+    },
+    "hdri/marry_hall": {
+      "author": "Sergej Majboroda",
+      "filename": "marry_hall_1k.hdr",
+      "legacy_file": "marry_hall_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "09ab9ddddfec1fd41dead7e212e4f942",
+      "polyhaven": "marry_hall",
+      "sha256": "c5bcebf1e3c2249ceea6811c2115d42743d588522831bfd47fce208f5aeb2a8a",
+      "size": 1619181
+    },
+    "hdri/metro_noord": {
+      "author": "Greg Zaal",
+      "filename": "metro_noord_1k.hdr",
+      "legacy_file": "metro_noord_1k.hdr",
+      "legacy_rotation_deg": 10.0,
+      "md5": "341b0e5c1af242131ef9373137971e24",
+      "polyhaven": "metro_noord",
+      "sha256": "c752d74f5ad49538f335018935d03bbd6fbc754e1bbdafdd7cb575b13ba3cb65",
+      "size": 1745415
+    },
+    "hdri/metro_vijzelgracht": {
+      "author": "Greg Zaal",
+      "filename": "metro_vijzelgracht_1k.hdr",
+      "legacy_file": "metro_vijzelgracht_1k.hdr",
+      "legacy_rotation_deg": -25.0,
+      "md5": "e336d066ce38547ea82d6045e963f75f",
+      "polyhaven": "metro_vijzelgracht",
+      "sha256": "961762bc03d94f2361dd54a4cc493a819149314bdaad064b17ea2c3daac23d66",
+      "size": 1614172
+    },
+    "hdri/mirrored_hall": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "mirrored_hall_1k.hdr",
+      "legacy_file": "mirrored_hall_1k.hdr",
+      "legacy_rotation_deg": 10.0,
+      "md5": "6f298673a74e7504697e2f1fd5152822",
+      "polyhaven": "mirrored_hall",
+      "sha256": "467939a19736f88bea24eed82d9536d7777323572590f567debc084d41c62e2b",
+      "size": 1728564
+    },
+    "hdri/missile_launch_facility_01": {
+      "author": "Sergej Majboroda",
+      "filename": "missile_launch_facility_01_1k.hdr",
+      "legacy_file": "missile_launch_facility_01_1k.hdr",
+      "legacy_rotation_deg": -80.0,
+      "md5": "2ee0d0df5123ffd384f607d9d8cbfc32",
+      "polyhaven": "missile_launch_facility_01",
+      "sha256": "5edd330ffb209d11b35b7de78a89c4fa823c9074a3825b93d386980b5825fd42",
+      "size": 1660327
+    },
+    "hdri/monkstown_castle": {
+      "author": "Savva Zakharov",
+      "filename": "monkstown_castle_1k.hdr",
+      "legacy_file": "monkstown_castle_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "92aaefed207706e71272b9d65334443f",
+      "polyhaven": "monkstown_castle",
+      "sha256": "e8d16ee28654f465ad13e3a99583020007d4e817bc2f56e7007de0cbd7bbe2ec",
+      "size": 1798936
+    },
+    "hdri/monochrome_studio_01": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "monochrome_studio_01_1k.hdr",
+      "legacy_file": "monochrome_studio_01_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "324bb3fe916f97711b7e0ec9007f267b",
+      "polyhaven": "monochrome_studio_01",
+      "sha256": "d98e310345d4cae2e34777c84fd725207086ea39f9ab51060ad8c3093d46f3a5",
+      "size": 1583836
+    },
+    "hdri/monochrome_studio_02": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "monochrome_studio_02_1k.hdr",
+      "legacy_file": "monochrome_studio_02_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "4fe33170d9dcb6256c339f177be35ace",
+      "polyhaven": "monochrome_studio_02",
+      "sha256": "c8e142f3dbeb5d3f3dc42921b61481269bf9c6f29f3e28330f284c478f3c7e6e",
+      "size": 1562415
+    },
+    "hdri/monochrome_studio_03": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "monochrome_studio_03_1k.hdr",
+      "legacy_file": "monochrome_studio_03_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "f6c672a3a4048b6a99b3567aa93ab1f9",
+      "polyhaven": "monochrome_studio_03",
+      "sha256": "ee4bbd1f5a0007cb1bc365c0f1960734e4cfa8abf07580e38f0bc8f86b343377",
+      "size": 1573747
+    },
+    "hdri/monochrome_studio_04": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "monochrome_studio_04_1k.hdr",
+      "legacy_file": "monochrome_studio_04_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "40ef583f5dd65621eebdac3c483ec437",
+      "polyhaven": "monochrome_studio_04",
+      "sha256": "7223baee8b7a8ef39a3ec253594f50449304dca6502785f3ea3fb9a6afa60356",
+      "size": 1577213
+    },
+    "hdri/moon_lab": {
+      "author": "Greg Zaal",
+      "filename": "moon_lab_1k.hdr",
+      "legacy_file": "moon_lab_1k.hdr",
+      "legacy_rotation_deg": 60.0,
+      "md5": "4a4ce47c86c540f037b13c5c5ace1ac5",
+      "polyhaven": "moon_lab",
+      "sha256": "9685b4f1a9683d4d429a0d41924be550cd7a694931cc781e60ad0a773e104789",
+      "size": 1770205
+    },
+    "hdri/museum_of_ethnography": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "museum_of_ethnography_1k.hdr",
+      "legacy_file": "museum_of_ethnography_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "44b6716c0ef9d5724f0feeff7e5babaf",
+      "polyhaven": "museum_of_ethnography",
+      "sha256": "40ba39d87dee4cb4d001ca37034856f9952468dc3c97bf63994c25592701a0f4",
+      "size": 1658398
+    },
+    "hdri/music_hall_01": {
+      "author": "Sergej Majboroda",
+      "filename": "music_hall_01_1k.hdr",
+      "legacy_file": "music_hall_01_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "02f0a7d63619de43e7b52723611e1456",
+      "polyhaven": "music_hall_01",
+      "sha256": "23605901f991c37bb770457abe3db9bdfebaaae22a8f1cda63888c1781922fc3",
+      "size": 1650132
+    },
+    "hdri/music_hall_02": {
+      "author": "Sergej Majboroda",
+      "filename": "music_hall_02_1k.hdr",
+      "legacy_file": "music_hall_02_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "4bd960ad85b8adbfa5c359399bdbeb70",
+      "polyhaven": "music_hall_02",
+      "sha256": "353d97222b8d20c6b82678ae51fb65d14130c012d7a73b2accba40a5f846a0ea",
+      "size": 1596653
+    },
+    "hdri/neon_photostudio": {
+      "author": "Sergej Majboroda",
+      "filename": "neon_photostudio_1k.hdr",
+      "legacy_file": "neon_photostudio_1k.hdr",
+      "legacy_rotation_deg": -10.0,
+      "md5": "df19f0735e91abfb02558d898114efd3",
+      "polyhaven": "neon_photostudio",
+      "sha256": "f9dabe9dc6a37157a0d771cb92411ba7d9eb17df2b816cc12daec02b33cf78f2",
+      "size": 1618638
+    },
+    "hdri/newman_cafeteria": {
+      "author": "Savva Zakharov",
+      "filename": "newman_cafeteria_1k.hdr",
+      "legacy_file": "newman_cafeteria_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "293d7ab7eaf0f80a922e96d15dfd2495",
+      "polyhaven": "newman_cafeteria",
+      "sha256": "22d6a1ed3304596859c8c86f047956eba9b26abd88ab94964f0297c0a2c666c2",
+      "size": 1497172
+    },
+    "hdri/newman_lobby": {
+      "author": "Savva Zakharov",
+      "filename": "newman_lobby_1k.hdr",
+      "legacy_file": "newman_lobby_1k.hdr",
+      "legacy_rotation_deg": 5.0,
+      "md5": "093008edb2f1031d68508f6589fc4c39",
+      "polyhaven": "newman_lobby",
+      "sha256": "4bf7bca622fe840866fef6fb66578bd62dae054d1e9ef5bfb5a389554ae758e2",
+      "size": 1534472
+    },
+    "hdri/newman_locker_room": {
+      "author": "Savva Zakharov",
+      "filename": "newman_locker_room_1k.hdr",
+      "legacy_file": "newman_locker_room_1k.hdr",
+      "legacy_rotation_deg": 95.0,
+      "md5": "e7d6f9607c3efefc8479dee2dfb9f278",
+      "polyhaven": "newman_locker_room",
+      "sha256": "9505c6dcb53ce6c815e3bc320c2665d8943c7542ab1c3d7e27cf360f22d9b772",
+      "size": 1583564
+    },
+    "hdri/old_apartments_walkway": {
+      "author": "Octavian Tudose",
+      "filename": "old_apartments_walkway_1k.hdr",
+      "legacy_file": "old_apartments_walkway_1k.hdr",
+      "legacy_rotation_deg": -95.0,
+      "md5": "9eaef603818c3e58e56bcb47453ce5ad",
+      "polyhaven": "old_apartments_walkway",
+      "sha256": "c181cbafab7368ff54d9a701fc3d40fd3a8c3788c77d89fe6fd3aae58523133e",
+      "size": 1654164
+    },
+    "hdri/old_bus_depot": {
+      "author": "Sergej Majboroda",
+      "filename": "old_bus_depot_1k.hdr",
+      "legacy_file": "old_bus_depot_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "b6ac4b5f771c59eb27f6a78b4afbea10",
+      "polyhaven": "old_bus_depot",
+      "sha256": "514e5bbb8cb922bc872bac8aa2e0a6b85eff5a088bc5a21576842cd9de68b8f7",
+      "size": 1722804
+    },
+    "hdri/old_depot": {
+      "author": "Sergej Majboroda",
+      "filename": "old_depot_1k.hdr",
+      "legacy_file": "old_depot_1k.hdr",
+      "legacy_rotation_deg": 60.0,
+      "md5": "ef6df51b7676f172170078ebaee87097",
+      "polyhaven": "old_depot",
+      "sha256": "f64f2de5562fb48a2f59066da847ad078a9ba3bff8fc31aa92abdf26314cf100",
+      "size": 1707135
+    },
+    "hdri/old_hall": {
+      "author": "Sergej Majboroda",
+      "filename": "old_hall_1k.hdr",
+      "legacy_file": "old_hall_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "f0594102087ff016f5603e30cf82dbef",
+      "polyhaven": "old_hall",
+      "sha256": "53171ea15e3152783c2be072aa2b48837080799bfca7215864ccb5d91e79ccfd",
+      "size": 1677409
+    },
+    "hdri/old_room": {
+      "author": "Sergej Majboroda",
+      "filename": "old_room_1k.hdr",
+      "legacy_file": "old_room_1k.hdr",
+      "legacy_rotation_deg": 60.0,
+      "md5": "cbada9bb6c45da61d47794bd4971550d",
+      "polyhaven": "old_room",
+      "sha256": "0f30ea16d212f485c1d2b4c1234707ce6d17657a0f2db553b3f181ed8d8d66cc",
+      "size": 1610118
+    },
+    "hdri/outdoor_chapel": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "outdoor_chapel_1k.hdr",
+      "legacy_file": "outdoor_chapel_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "4137c2a54154aa7e20df2efa46b624ab",
+      "polyhaven": "outdoor_chapel",
+      "sha256": "4c5af6af1f83c8b485a69db3ddedb4c36127b78476f58ccf700453a948cd792b",
+      "size": 1738805
+    },
+    "hdri/parking_garage": {
+      "author": "Greg Zaal, Rico Cilliers",
+      "filename": "parking_garage_1k.hdr",
+      "legacy_file": "parking_garage_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "fb5bca0d7ea84dc3d87f4277d85497bf",
+      "polyhaven": "parking_garage",
+      "sha256": "4e24c86612d135be324401d8803c282b97164507f9e0c93e24358ff6aa73b8dd",
+      "size": 1653486
+    },
+    "hdri/paul_lobe_haus": {
+      "author": "Greg Zaal",
+      "filename": "paul_lobe_haus_1k.hdr",
+      "legacy_file": "paul_lobe_haus_1k.hdr",
+      "legacy_rotation_deg": 15.0,
+      "md5": "56b98b3b018c14716f733682eca4c200",
+      "polyhaven": "paul_lobe_haus",
+      "sha256": "d933e4b75c0c7197e06facbfebaba6b99022c001815e4ebeeec0c89b43458d9b",
+      "size": 1665540
+    },
+    "hdri/pav_studio_01": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "pav_studio_01_1k.hdr",
+      "legacy_file": "pav_studio_01_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "3d1fd6023f4f4e9330cd6a9e1659ef8f",
+      "polyhaven": "pav_studio_01",
+      "sha256": "1bf1af63fe78a3bcae79c5dfc96811fcbe55104c73678d21ca89d7e4f6d6a623",
+      "size": 1484832
+    },
+    "hdri/pav_studio_02": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "pav_studio_02_1k.hdr",
+      "legacy_file": "pav_studio_02_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "2e0484cb3277255893b729afb2dafd5f",
+      "polyhaven": "pav_studio_02",
+      "sha256": "0ee4a74424d858bf6cf77a3614f6cf964a64ec9dd777a71319eb33ae63ba1154",
+      "size": 1318168
+    },
+    "hdri/pav_studio_03": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "pav_studio_03_1k.hdr",
+      "legacy_file": "pav_studio_03_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "3ed3ec416701f2861ded5817b2273dc2",
+      "polyhaven": "pav_studio_03",
+      "sha256": "e63de51c3912a227e6229dd7bfbf40f97aa08e934a6da8741e68f8cecaf96950",
+      "size": 1537010
+    },
+    "hdri/peppermint_powerplant": {
+      "author": "Andreas Mischok",
+      "filename": "peppermint_powerplant_1k.hdr",
+      "legacy_file": "peppermint_powerplant_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "91cc57b66855f7dd6d4119953e4c2752",
+      "polyhaven": "peppermint_powerplant",
+      "sha256": "9b60b6426ffa0db92964ee5ee2a342d3ab6930c842a2ce5338f8976625f58a49",
+      "size": 1773702
+    },
+    "hdri/phone_shop": {
+      "author": "Philip Modin",
+      "filename": "phone_shop_1k.hdr",
+      "legacy_file": "phone_shop_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "d51639e99ad3f54c4b740d6022252da3",
+      "polyhaven": "phone_shop",
+      "sha256": "af018eff4b79caff944d6c3a6390d904dbf2a5829cf2d4748cffa69396f20562",
+      "size": 1686918
+    },
+    "hdri/photo_studio_broadway_hall": {
+      "author": "Sergej Majboroda",
+      "filename": "photo_studio_broadway_hall_1k.hdr",
+      "legacy_file": "photo_studio_broadway_hall_1k.hdr",
+      "legacy_rotation_deg": 50.0,
+      "md5": "d6b9a610b5cfe21e04ac30fe2f578699",
+      "polyhaven": "photo_studio_broadway_hall",
+      "sha256": "2baa3a9130d7d4c1e9df31eb0467006e6fafe5c3b0ec0ade3cf828c7967f139a",
+      "size": 1603835
+    },
+    "hdri/photo_studio_loft_hall": {
+      "author": "Sergej Majboroda",
+      "filename": "photo_studio_loft_hall_1k.hdr",
+      "legacy_file": "photo_studio_loft_hall_1k.hdr",
+      "legacy_rotation_deg": 15.0,
+      "md5": "bc32a903ad3ac00bfcea0ec815ef4cea",
+      "polyhaven": "photo_studio_loft_hall",
+      "sha256": "2243ac7b3418e0f4ade3a39ebf29856e6c581134ce8e557d9e6464ff15459513",
+      "size": 1640243
+    },
+    "hdri/photo_studio_london_hall": {
+      "author": "Sergej Majboroda",
+      "filename": "photo_studio_london_hall_1k.hdr",
+      "legacy_file": "photo_studio_london_hall_1k.hdr",
+      "legacy_rotation_deg": -20.0,
+      "md5": "d6f92889bf3194e3ef11e5d37f26c6af",
+      "polyhaven": "photo_studio_london_hall",
+      "sha256": "16b02cae8c4a132b7a9b34efe5e67705d3299dbdf833f838045746ff103e3d6f",
+      "size": 1631821
+    },
+    "hdri/pillars": {
+      "author": "Greg Zaal",
+      "filename": "pillars_1k.hdr",
+      "legacy_file": "pillars_1k.hdr",
+      "legacy_rotation_deg": 60.0,
+      "md5": "9bd45511dc187854410bfcb6932d9bd1",
+      "polyhaven": "pillars",
+      "sha256": "264f676bdd4ba73f1f7e1a75ba9eac9a8a74e96e39e8aa7eabd4e2d98798b4c0",
+      "size": 1737864
+    },
+    "hdri/pine_attic": {
+      "author": "Sergej Majboroda",
+      "filename": "pine_attic_1k.hdr",
+      "legacy_file": "pine_attic_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "62aeef5fe36341e66bda90426bb7f781",
+      "polyhaven": "pine_attic",
+      "sha256": "0de6c843a820c05fc922f8ce502cec44ea617428dbdad788c20d71341c62a535",
+      "size": 1644300
+    },
+    "hdri/poly_haven_studio": {
+      "author": "Greg Zaal",
+      "filename": "poly_haven_studio_1k.hdr",
+      "legacy_file": "poly_haven_studio_1k.hdr",
+      "legacy_rotation_deg": 145.0,
+      "md5": "a1065f613cb6e0388d82a99dcee23d3b",
+      "polyhaven": "poly_haven_studio",
+      "sha256": "dfc8505761018d644997a803f332339328af2b53e82023fb3bec37cefdf43b83",
+      "size": 1682195
+    },
+    "hdri/provence_studio": {
+      "author": "Sergej Majboroda",
+      "filename": "provence_studio_1k.hdr",
+      "legacy_file": "provence_studio_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "a2aa154b8dbad4e5b05891bf15ff254e",
+      "polyhaven": "provence_studio",
+      "sha256": "7c8110b4d08f5c6ab98f577316f98dfc302e68e700bc61fb55fe282060f3f01b",
+      "size": 1601611
+    },
+    "hdri/reinforced_concrete_01": {
+      "author": "Sergej Majboroda",
+      "filename": "reinforced_concrete_01_1k.hdr",
+      "legacy_file": "reinforced_concrete_01_1k.hdr",
+      "legacy_rotation_deg": 60.0,
+      "md5": "ed58cf0b74f5b0f095bfbef29e40b037",
+      "polyhaven": "reinforced_concrete_01",
+      "sha256": "29d35bc649f94092a6e385985932aadf3c9b77ca3da6208425d5cec8940b7adf",
+      "size": 1711907
+    },
+    "hdri/relax_inn_seaview_suite": {
+      "author": "Dario Barresi, Jenelle van Heerden",
+      "filename": "relax_inn_seaview_suite_1k.hdr",
+      "legacy_file": "relax_inn_seaview_suite_1k.hdr",
+      "legacy_rotation_deg": -40.0,
+      "md5": "0ee4fac879d931a7cfa70ad8ad7d434f",
+      "polyhaven": "relax_inn_seaview_suite",
+      "sha256": "ab8a6cadd2e2d637c63c1614c118c2f9bbd5cf8e3ec90b83fe8a9b5100ed27e9",
+      "size": 1604354
+    },
+    "hdri/rostock_arches": {
+      "author": "Greg Zaal",
+      "filename": "rostock_arches_1k.hdr",
+      "legacy_file": "rostock_arches_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "8a178df0f990cab06459229754c24dae",
+      "polyhaven": "rostock_arches",
+      "sha256": "14e28605f27f1303adb48f69ce2dd801fafef75ac40eb801830024c79dd672e2",
+      "size": 1660086
+    },
+    "hdri/rostock_laage_airport": {
+      "author": "Greg Zaal",
+      "filename": "rostock_laage_airport_1k.hdr",
+      "legacy_file": "rostock_laage_airport_1k.hdr",
+      "legacy_rotation_deg": -10.0,
+      "md5": "ca1f40ff9dd4ca2c2b74b31c7fe7f6f6",
+      "polyhaven": "rostock_laage_airport",
+      "sha256": "9e5e543df28a37130faadaecdcf3e7768fa64c9a06326929505252fa535d1c96",
+      "size": 1666919
+    },
+    "hdri/school_hall": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "school_hall_1k.hdr",
+      "legacy_file": "school_hall_1k.hdr",
+      "legacy_rotation_deg": -100.0,
+      "md5": "9f34c5cb1438b5c2017a5acbefdefcb3",
+      "polyhaven": "school_hall",
+      "sha256": "14dad2701a576b271010d123467438b80fafc82b814e25c7c21d90a33c6170af",
+      "size": 1693261
+    },
+    "hdri/school_quad": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "school_quad_1k.hdr",
+      "legacy_file": "school_quad_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "dd88f896c7e5fe98194058a38799a044",
+      "polyhaven": "school_quad",
+      "sha256": "264c1dce1fa1ed2a29df04a29be6b1d32d4aa73910e43f26efa276f8a0f0831e",
+      "size": 1775896
+    },
+    "hdri/sculpture_exhibition": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "sculpture_exhibition_1k.hdr",
+      "legacy_file": "sculpture_exhibition_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "83f856768e2d794dac600584a67b8e2f",
+      "polyhaven": "sculpture_exhibition",
+      "sha256": "75ebd277a1157ecb3630f961024b05374da817b7b4ef0c8a9bb26922935f568e",
+      "size": 1575991
+    },
+    "hdri/sepulchral_chapel_basement": {
+      "author": "Andreas Mischok",
+      "filename": "sepulchral_chapel_basement_1k.hdr",
+      "legacy_file": "sepulchral_chapel_basement_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "5b78d3f04456adc5315d8300f4301d27",
+      "polyhaven": "sepulchral_chapel_basement",
+      "sha256": "b3e539cf944dd37bf9c1c9b35878a228d4c05c8636fa29bb1871bf139967bf60",
+      "size": 1633435
+    },
+    "hdri/sepulchral_chapel_rotunda": {
+      "author": "Andreas Mischok",
+      "filename": "sepulchral_chapel_rotunda_1k.hdr",
+      "legacy_file": "sepulchral_chapel_rotunda_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "4c3f3ba46ad171cc4f863258d536fb8e",
+      "polyhaven": "sepulchral_chapel_rotunda",
+      "sha256": "9c4aa22b8b74146fb67bfa40680cbf877ffd734fa06a12d87a399a1d2963c717",
+      "size": 1673712
+    },
+    "hdri/short_tunnel": {
+      "author": "Greg Zaal",
+      "filename": "short_tunnel_1k.hdr",
+      "legacy_file": "short_tunnel_1k.hdr",
+      "legacy_rotation_deg": 30.0,
+      "md5": "4badfe01fb53f009006542278830a6a7",
+      "polyhaven": "short_tunnel",
+      "sha256": "ff0e148670a82739a1103970521ccbdc4abab16a293d79c0ad626a5a98ab9fcf",
+      "size": 1621731
+    },
+    "hdri/skylit_garage": {
+      "author": "Greg Zaal, Rico Cilliers",
+      "filename": "skylit_garage_1k.hdr",
+      "legacy_file": "skylit_garage_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "13d04c91be821334d93516144eee9b81",
+      "polyhaven": "skylit_garage",
+      "sha256": "0b1d8183323a4b9d3cdf769168d0b3ccac7bd9a0749eae00ec3a451fa9dc460e",
+      "size": 1697898
+    },
+    "hdri/small_cathedral": {
+      "author": "Sergej Majboroda",
+      "filename": "small_cathedral_1k.hdr",
+      "legacy_file": "small_cathedral_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "4252570f7b4687a453e8feab9b4abf6e",
+      "polyhaven": "small_cathedral",
+      "sha256": "69aba290fe2ce551df6b38267e35010181e7ba6366454432f86799c2611f6bc6",
+      "size": 1665438
+    },
+    "hdri/small_cathedral_02": {
+      "author": "Sergej Majboroda",
+      "filename": "small_cathedral_02_1k.hdr",
+      "legacy_file": "small_cathedral_02_1k.hdr",
+      "legacy_rotation_deg": 10.0,
+      "md5": "bfd58eef3f311695fbb43d55a4f5f980",
+      "polyhaven": "small_cathedral_02",
+      "sha256": "da99ae7aac826d4ca7fe231d19fca7b1a2ec87d08d4e97f484184482cbd3aade",
+      "size": 1606266
+    },
+    "hdri/small_cave": {
+      "author": "Andreas Mischok",
+      "filename": "small_cave_1k.hdr",
+      "legacy_file": "small_cave_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "d2ea8554ee085472e17b24e64a3d5590",
+      "polyhaven": "small_cave",
+      "sha256": "cf46966b6e9dabc28794952b0c6c59c01ec4eab80b16a5c62be3372f7a38a95e",
+      "size": 1836366
+    },
+    "hdri/small_empty_house": {
+      "author": "Greg Zaal",
+      "filename": "small_empty_house_1k.hdr",
+      "legacy_file": "small_empty_house_1k.hdr",
+      "legacy_rotation_deg": -10.0,
+      "md5": "04ff3d6affad585a768a0751e7433cf9",
+      "polyhaven": "small_empty_house",
+      "sha256": "ac0bfa735c42bf0d9ae1d7289dc577182aa122c79ad5565ec0dfa7fa1d4c8400",
+      "size": 1509651
+    },
+    "hdri/small_empty_room_1": {
+      "author": "Sergej Majboroda",
+      "filename": "small_empty_room_1_1k.hdr",
+      "legacy_file": "small_empty_room_1_1k.hdr",
+      "legacy_rotation_deg": -40.0,
+      "md5": "ecb0a2934b03edb73cba34167e6b7499",
+      "polyhaven": "small_empty_room_1",
+      "sha256": "b3e042c4a650370c383699f61f65fcca4f037af32660994dafa61fbb257a4b52",
+      "size": 1548604
+    },
+    "hdri/small_empty_room_2": {
+      "author": "Sergej Majboroda",
+      "filename": "small_empty_room_2_1k.hdr",
+      "legacy_file": "small_empty_room_2_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "6ef5a8c89ec36091cbc1547e5e5c96b7",
+      "polyhaven": "small_empty_room_2",
+      "sha256": "35d36fb65a90a93548f8129464c6a57908f0012d039fea308b3d0f1133bb65c1",
+      "size": 1477109
+    },
+    "hdri/small_empty_room_3": {
+      "author": "Sergej Majboroda",
+      "filename": "small_empty_room_3_1k.hdr",
+      "legacy_file": "small_empty_room_3_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "8c8dc407c9774e2fd404dd27c8a05490",
+      "polyhaven": "small_empty_room_3",
+      "sha256": "5095c22c076ea51d97966efef0e66f3d09bd073e044a3142e35f3ee71eb301fd",
+      "size": 1533412
+    },
+    "hdri/small_empty_room_4": {
+      "author": "Sergej Majboroda",
+      "filename": "small_empty_room_4_1k.hdr",
+      "legacy_file": "small_empty_room_4_1k.hdr",
+      "legacy_rotation_deg": 145.0,
+      "md5": "b8fbe3efd4cb8823adde7f71b248804a",
+      "polyhaven": "small_empty_room_4",
+      "sha256": "56e1bd966a28b225b36705f9357e891eb8c7302c9800a12bba0abe38b760788f",
+      "size": 1573667
+    },
+    "hdri/small_hangar_01": {
+      "author": "Sergej Majboroda",
+      "filename": "small_hangar_01_1k.hdr",
+      "legacy_file": "small_hangar_01_1k.hdr",
+      "legacy_rotation_deg": 30.0,
+      "md5": "b7924b8a0a03e08527bc74ea69f56d40",
+      "polyhaven": "small_hangar_01",
+      "sha256": "2ddc8b58715d325fde50f35bafe3cbe37434252bb51e1b744697f902bfebfb98",
+      "size": 1697028
+    },
+    "hdri/small_hangar_02": {
+      "author": "Sergej Majboroda",
+      "filename": "small_hangar_02_1k.hdr",
+      "legacy_file": "small_hangar_02_1k.hdr",
+      "legacy_rotation_deg": 30.0,
+      "md5": "4ab25c8ea4057a2d47584fe6cbec9210",
+      "polyhaven": "small_hangar_02",
+      "sha256": "17af6be8a2ab5c6fdc0e54e064ec3798e745180afaf7cb7d71140abf17e959cf",
+      "size": 1697607
+    },
+    "hdri/small_workshop": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "small_workshop_1k.hdr",
+      "legacy_file": "small_workshop_1k.hdr",
+      "legacy_rotation_deg": 75.0,
+      "md5": "c61cc25804e783673486214af7455b4a",
+      "polyhaven": "small_workshop",
+      "sha256": "6693c278f2904a3f450ee431725c605c05d575670307da187cd825e21c13e4c0",
+      "size": 1728826
+    },
+    "hdri/smelting_tower_interior": {
+      "author": "Savva Zakharov",
+      "filename": "smelting_tower_interior_1k.hdr",
+      "legacy_file": "smelting_tower_interior_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "27602a1467c65c88741ffc19063c6d9a",
+      "polyhaven": "smelting_tower_interior",
+      "sha256": "e222fde87a52921ac36cfa4e7dc42c8da7d0c4e7a6fd256e8eb0366b64a7a77e",
+      "size": 1787811
+    },
+    "hdri/solitude_interior": {
+      "author": "Andreas Mischok",
+      "filename": "solitude_interior_1k.hdr",
+      "legacy_file": "solitude_interior_1k.hdr",
+      "legacy_rotation_deg": -40.0,
+      "md5": "26f92884e2be416f5fd8e6a1e8ad3621",
+      "polyhaven": "solitude_interior",
+      "sha256": "7c68f9ebe3f182d463438ab8bb900015f0fa3742d31f490a96503b0bbd6f65dc",
+      "size": 1627346
+    },
+    "hdri/squash_court": {
+      "author": "Greg Zaal, Jarod Guest",
+      "filename": "squash_court_1k.hdr",
+      "legacy_file": "squash_court_1k.hdr",
+      "legacy_rotation_deg": 15.0,
+      "md5": "bfe00fdbb7e89aead28c5e24653f832b",
+      "polyhaven": "squash_court",
+      "sha256": "e293b50f325a4cff94f3a59d77569d441b4276594019a7162d79bda096a81ceb",
+      "size": 1622268
+    },
+    "hdri/st_fagans_interior": {
+      "author": "Morgan Evans",
+      "filename": "st_fagans_interior_1k.hdr",
+      "legacy_file": "st_fagans_interior_1k.hdr",
+      "legacy_rotation_deg": 50.0,
+      "md5": "937ea0620f22d026a14710f2e1343498",
+      "polyhaven": "st_fagans_interior",
+      "sha256": "8b73849c956e2d97e7a6cfacbe9396d90a84fcbd9b24327a37a6629150055cca",
+      "size": 1524050
+    },
+    "hdri/story_studio_01": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "story_studio_01_1k.hdr",
+      "legacy_file": "story_studio_01_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "5a394655c900cba32054230679d77814",
+      "polyhaven": "story_studio_01",
+      "sha256": "79dd23a397bd35d80b56a781d80c500cadeb6b0d7e4018961251c6031de14a1c",
+      "size": 1390936
+    },
+    "hdri/story_studio_02": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "story_studio_02_1k.hdr",
+      "legacy_file": "story_studio_02_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "d5a9b2e6890176a89161213c96d0d399",
+      "polyhaven": "story_studio_02",
+      "sha256": "8d34f9d4bf9cb422130060057a3bb53481f52014d6598fecde4ab42e8ae54c3b",
+      "size": 1415241
+    },
+    "hdri/story_studio_03": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "story_studio_03_1k.hdr",
+      "legacy_file": "story_studio_03_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "14bb3d9b25903d4780a06cf7971394b4",
+      "polyhaven": "story_studio_03",
+      "sha256": "ba8bea4b07b7dbf3ce19c94cea988875c21be2f4797e09e435e2bf052fdd8ecf",
+      "size": 1442995
+    },
+    "hdri/story_studio_04": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "story_studio_04_1k.hdr",
+      "legacy_file": "story_studio_04_1k.hdr",
+      "legacy_rotation_deg": 180.0,
+      "md5": "da50fe2460224f544d6d3163f6ac5156",
+      "polyhaven": "story_studio_04",
+      "sha256": "279f3e64e3fc1cf3065a5caf3a5660784a435f8c34b04c4b6a0013a7b61d3fea",
+      "size": 1368186
+    },
+    "hdri/story_studio_05": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "story_studio_05_1k.hdr",
+      "legacy_file": "story_studio_05_1k.hdr",
+      "legacy_rotation_deg": 180.0,
+      "md5": "1bacfac9b161d5c3ce08eea380299fe9",
+      "polyhaven": "story_studio_05",
+      "sha256": "9f2438169705859ed17dea999778878e9688e184c078f53ef4add950d58a2ab7",
+      "size": 1377985
+    },
+    "hdri/studio_country_hall": {
+      "author": "Sergej Majboroda",
+      "filename": "studio_country_hall_1k.hdr",
+      "legacy_file": "studio_country_hall_1k.hdr",
+      "legacy_rotation_deg": -10.0,
+      "md5": "4b0399205216c56612a91939c54a79a6",
+      "polyhaven": "studio_country_hall",
+      "sha256": "3e5b7ed89e94b0d5ab5c2e5fd8012a9c89503f10a5690e35481553b0dc802026",
+      "size": 1684515
+    },
+    "hdri/studio_kominka_02": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "studio_kominka_02_1k.hdr",
+      "legacy_file": "studio_kominka_02_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "5dcf5a00438a634857ca216b9e37632d",
+      "polyhaven": "studio_kominka_02",
+      "sha256": "a98f1efd62e80402ab86f25b634cdfa088aa6043766b7e0e2ee810a726dee049",
+      "size": 1474794
+    },
+    "hdri/studio_kominka_03": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "studio_kominka_03_1k.hdr",
+      "legacy_file": "studio_kominka_03_1k.hdr",
+      "legacy_rotation_deg": -80.0,
+      "md5": "16e84545e6a49278e1f5b3b752bf034b",
+      "polyhaven": "studio_kominka_03",
+      "sha256": "7f29735e9b29f8f3367b2d2ae12f94cb7f93af7e1391573fec6cc7851a0e4060",
+      "size": 1476649
+    },
+    "hdri/studio_kominka_04": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "studio_kominka_04_1k.hdr",
+      "legacy_file": "studio_kominka_04_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "4898c923025de9a4c503521c397ac021",
+      "polyhaven": "studio_kominka_04",
+      "sha256": "abe65ff39df769baa2a36989ddd8075cb88eb9d50a42fc71d3e1e0eb428f9c23",
+      "size": 1474736
+    },
+    "hdri/studio_kontrast_01": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "studio_kontrast_01_1k.hdr",
+      "legacy_file": "studio_kontrast_01_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "b9393b171bf8e8ab635b6109e3ee45fe",
+      "polyhaven": "studio_kontrast_01",
+      "sha256": "82da87f380a002027252f8a05133170a3c617bd41f561bef342bee130a404f7d",
+      "size": 1437441
+    },
+    "hdri/studio_kontrast_02": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "studio_kontrast_02_1k.hdr",
+      "legacy_file": "studio_kontrast_02_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "43dc1c74c406d06a5f3b55735b18e64f",
+      "polyhaven": "studio_kontrast_02",
+      "sha256": "b74b5649df40c061e387da9452150d8588acab2bc520ff7f36e5ef21d15e6cd7",
+      "size": 1392879
+    },
+    "hdri/studio_kontrast_03": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "studio_kontrast_03_1k.hdr",
+      "legacy_file": "studio_kontrast_03_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "c3420db48e996696bac33b4f36e06316",
+      "polyhaven": "studio_kontrast_03",
+      "sha256": "dcfd2cc6ba8f400d339371349049d30e0a259f46bc0ace371b0acf6c802ae0fe",
+      "size": 1473323
+    },
+    "hdri/studio_small_08": {
+      "author": "Sergej Majboroda",
+      "filename": "studio_small_08_1k.hdr",
+      "legacy_file": "studio_small_08_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "de3ba64222895aca876b1d1c2e0cf81a",
+      "polyhaven": "studio_small_08",
+      "sha256": "f6a989f89432eb4eee3191364a9c1ceed195c4ec3544173a3c04fd96cb91d0ba",
+      "size": 1508872
+    },
+    "hdri/studio_small_09": {
+      "additional_2k": {
+        "filename": "studio_small_09_2k.hdr",
+        "md5": "b056fea247bc84b81d2e0987d44c87d8",
+        "sha256": "36724313c0fc66dab126ff90f081b85a0b1ef47be65eda1417bd20b033f0573f",
+        "size": 6312947
+      },
+      "author": "Sergej Majboroda",
+      "filename": "studio_small_09_1k.hdr",
+      "legacy_file": "studio_small_09_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "d5d7eb9d26d341d6aa4d11c1a54fd97c",
+      "polyhaven": "studio_small_09",
+      "sha256": "e7cfda5f4e98e623db12b8bfd0184e048488e4855d9c83e2751fb44a32e80c45",
+      "size": 1615248
+    },
+    "hdri/studio_wizja_01": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "studio_wizja_01_1k.hdr",
+      "legacy_file": "studio_wizja_01_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "cfc131938e6a2e8686089d27288da4f3",
+      "polyhaven": "studio_wizja_01",
+      "sha256": "a5f2ec5caf4c5d630194fa4f65a001df02d8bf30dfd4164b2983c5dca79e4ff6",
+      "size": 1359911
+    },
+    "hdri/studio_wizja_02": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "studio_wizja_02_1k.hdr",
+      "legacy_file": "studio_wizja_02_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "5e42295bda31b6f301ebc1669adf4c60",
+      "polyhaven": "studio_wizja_02",
+      "sha256": "0a3bf6b96d0129e179bc55f6701d95489e8e777fd9e8e293c1b4bd694a916581",
+      "size": 1422591
+    },
+    "hdri/studio_wizja_03": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "studio_wizja_03_1k.hdr",
+      "legacy_file": "studio_wizja_03_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "7a4c7aaa88b5d89797656efc92848653",
+      "polyhaven": "studio_wizja_03",
+      "sha256": "b2e82d67f8289c2d58e959f36d041eb3a5388c575bf1f62f63050851feaffdf0",
+      "size": 1474318
+    },
+    "hdri/subway_entrance": {
+      "author": "Greg Zaal",
+      "filename": "subway_entrance_1k.hdr",
+      "legacy_file": "subway_entrance_1k.hdr",
+      "legacy_rotation_deg": -20.0,
+      "md5": "da63842baa46e7234f39669751df853c",
+      "polyhaven": "subway_entrance",
+      "sha256": "6192b549164dcf56b021b05e719d0061315dbbaf38773256a7a25018b47492d3",
+      "size": 1708791
+    },
+    "hdri/surgery": {
+      "author": "Oliksiy Yakovlyev",
+      "filename": "surgery_1k.hdr",
+      "legacy_file": "surgery_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "5c882608d3acd416842eb13df13941d1",
+      "polyhaven": "surgery",
+      "sha256": "f1c8cb4b237158dad8c2ebcc8a0657a077ca9fa83c222ad88f970b8a401a26ad",
+      "size": 1412776
+    },
+    "hdri/teufelsberg_inner": {
+      "author": "Greg Zaal",
+      "filename": "teufelsberg_inner_1k.hdr",
+      "legacy_file": "teufelsberg_inner_1k.hdr",
+      "legacy_rotation_deg": 20.0,
+      "md5": "c13e217a606bbcc1ddf49039341265c2",
+      "polyhaven": "teufelsberg_inner",
+      "sha256": "d94b9d4cc17e2076b1d63a11d633b4c38745ce494c43462b4fc6940b8aefba04",
+      "size": 1707455
+    },
+    "hdri/thatch_chapel": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "thatch_chapel_1k.hdr",
+      "legacy_file": "thatch_chapel_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "d9ad29c3e3ed13210e3acd2d68f5f814",
+      "polyhaven": "thatch_chapel",
+      "sha256": "70def2c1e0f6d817e8aa185df40d85820a6ab51fc1b9e86c94d447fcba41ffa1",
+      "size": 1734245
+    },
+    "hdri/trekker_monument": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "trekker_monument_1k.hdr",
+      "legacy_file": "trekker_monument_1k.hdr",
+      "legacy_rotation_deg": 90.0,
+      "md5": "6a7fc67d2381ea0a894071d528fc7cfb",
+      "polyhaven": "trekker_monument",
+      "sha256": "13905bbab2e7a10a475474ec3fcaa847942dd7174d4e8dd3168189587030d79f",
+      "size": 1642757
+    },
+    "hdri/tv_studio": {
+      "author": "Sergej Majboroda",
+      "filename": "tv_studio_1k.hdr",
+      "legacy_file": "tv_studio_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "88a1d999abe50a392dca1dcc05d2125c",
+      "polyhaven": "tv_studio",
+      "sha256": "9d58cd8967b2250e8771e459b39a6e83fae5d9189c3331f9e22c7b6f13ede79a",
+      "size": 1710289
+    },
+    "hdri/unfinished_office": {
+      "author": "Sergej Majboroda",
+      "filename": "unfinished_office_1k.hdr",
+      "legacy_file": "unfinished_office_1k.hdr",
+      "legacy_rotation_deg": -40.0,
+      "md5": "1627e93320c94747f0597f8ac8142ff4",
+      "polyhaven": "unfinished_office",
+      "sha256": "49066c90ac8f4a64ce9a0480f061cdf6be79802be8946dae196a9a5d1e454ae4",
+      "size": 1436842
+    },
+    "hdri/unfinished_office_night": {
+      "author": "Sergej Majboroda",
+      "filename": "unfinished_office_night_1k.hdr",
+      "legacy_file": "unfinished_office_night_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "8bfa3cc1a920d71a40d8d2837d7bfbd0",
+      "polyhaven": "unfinished_office_night",
+      "sha256": "105cffc93bfd78589757875f3b15aaabde608c1ef58844acf787847dbcebc562",
+      "size": 1417086
+    },
+    "hdri/university_workshop": {
+      "author": "Savva Zakharov",
+      "filename": "university_workshop_1k.hdr",
+      "legacy_file": "university_workshop_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "7d530f6c8939dc013ad3e775401f1ea2",
+      "polyhaven": "university_workshop",
+      "sha256": "a125ada38fc602025326f29b68df09531bb16f899f1973b03d9ac5ac98142548",
+      "size": 1702577
+    },
+    "hdri/ushaka_sea_world_aquarium": {
+      "author": "Dario Barresi, Jarod Guest",
+      "filename": "ushaka_sea_world_aquarium_1k.hdr",
+      "legacy_file": "ushaka_sea_world_aquarium_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "177c71f8b7e95bc1a31b381380cccfcf",
+      "polyhaven": "ushaka_sea_world_aquarium",
+      "sha256": "c58102a583bd0da9c31a0ceb8f2fbeb9609439c2e0c3305f5a5874b863231d9c",
+      "size": 1734824
+    },
+    "hdri/vestibule": {
+      "author": "Sergej Majboroda",
+      "filename": "vestibule_1k.hdr",
+      "legacy_file": "vestibule_1k.hdr",
+      "legacy_rotation_deg": 55.0,
+      "md5": "d54fb181ddbafde2d5bb29085277b66e",
+      "polyhaven": "vestibule",
+      "sha256": "f9f046f3c67342e9b41be85171027b6b4b3e5db8ae4ff86172292236a6d93ccc",
+      "size": 1657793
+    },
+    "hdri/voortrekker_interior": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "voortrekker_interior_1k.hdr",
+      "legacy_file": "voortrekker_interior_1k.hdr",
+      "legacy_rotation_deg": -30.0,
+      "md5": "5f1c40f76b0d654578e4219db3279a20",
+      "polyhaven": "voortrekker_interior",
+      "sha256": "f1bc3345b09bb900d351c912f2cd0a1fc2ddd8cb19ba49c26f2c3b6b2f3ba357",
+      "size": 1652504
+    },
+    "hdri/warm_bar": {
+      "author": "Greg Zaal, Jarod Guest",
+      "filename": "warm_bar_1k.hdr",
+      "legacy_file": "warm_bar_1k.hdr",
+      "legacy_rotation_deg": -75.0,
+      "md5": "88537d4c950219aa026ceca58a147baa",
+      "polyhaven": "warm_bar",
+      "sha256": "610f4496687a175cca1d993f01931c1a0c42e81ad8878d3ada6363b2334c5555",
+      "size": 1487340
+    },
+    "hdri/warm_reception_dinner": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "warm_reception_dinner_1k.hdr",
+      "legacy_file": "warm_reception_dinner_1k.hdr",
+      "legacy_rotation_deg": 30.0,
+      "md5": "8c6c3de99bcde3e60233073d03340ed3",
+      "polyhaven": "warm_reception_dinner",
+      "sha256": "b962f460b5dba51fcd5e246733135bd59503dbae39a8023ec66ad35adccbdc70",
+      "size": 1437537
+    },
+    "hdri/warm_restaurant": {
+      "author": "Greg Zaal, Jarod Guest",
+      "filename": "warm_restaurant_1k.hdr",
+      "legacy_file": "warm_restaurant_1k.hdr",
+      "legacy_rotation_deg": 80.0,
+      "md5": "0c59f97f387dbc027452bbb9330183a8",
+      "polyhaven": "warm_restaurant",
+      "sha256": "fb0657b1145fa21107e5e925a9da6c8e84038ea6df585412e42400e8970670d1",
+      "size": 1662018
+    },
+    "hdri/warm_restaurant_night": {
+      "author": "Greg Zaal, Jarod Guest",
+      "filename": "warm_restaurant_night_1k.hdr",
+      "legacy_file": "warm_restaurant_night_1k.hdr",
+      "legacy_rotation_deg": 90.0,
+      "md5": "484f0fe0ce07ae50b9374e0481c617ca",
+      "polyhaven": "warm_restaurant_night",
+      "sha256": "a2100b4a4be021707604e7e839833c7ce9e77d6bf23243b2e85c0ef13ef3230f",
+      "size": 1454358
+    },
+    "hdri/white_home_studio": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "white_home_studio_1k.hdr",
+      "legacy_file": "white_home_studio_1k.hdr",
+      "legacy_rotation_deg": 10.0,
+      "md5": "db56f6ecb642b58f862125219d267d20",
+      "polyhaven": "white_home_studio",
+      "sha256": "62b0ecd8e67a8e02ec040494dc919cb6496f9bb8568b395b159e3a7480beae69",
+      "size": 1520776
+    },
+    "hdri/white_studio_01": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "white_studio_01_1k.hdr",
+      "legacy_file": "white_studio_01_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "3ba8b01952872b10a1607019e74d3013",
+      "polyhaven": "white_studio_01",
+      "sha256": "b576e1da3ee367fc8dd2b340d52c3b2d13711e6526ac5ac01576cf9890e1382a",
+      "size": 1404354
+    },
+    "hdri/white_studio_02": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "white_studio_02_1k.hdr",
+      "legacy_file": "white_studio_02_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "de0608c7d9058459925684ef2228ea61",
+      "polyhaven": "white_studio_02",
+      "sha256": "5374836115b7e5834bdd0608007285957c0dba8fdaab5fe8f0a512a5b483c6ef",
+      "size": 1312076
+    },
+    "hdri/white_studio_03": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "white_studio_03_1k.hdr",
+      "legacy_file": "white_studio_03_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "6d2782035a887a4f649f3929d5900efc",
+      "polyhaven": "white_studio_03",
+      "sha256": "ae94a965734e6306216feb48d6dd7154b1dbc484a605200bf13cb9ae23799b7b",
+      "size": 1390531
+    },
+    "hdri/white_studio_04": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "white_studio_04_1k.hdr",
+      "legacy_file": "white_studio_04_1k.hdr",
+      "legacy_rotation_deg": -45.0,
+      "md5": "e07293a23f095f2f918be8fcae45d045",
+      "polyhaven": "white_studio_04",
+      "sha256": "2ea6542d8a2eeb522dda8e69978b3f4b905bb1579afc03ae032dcdb85e5de3a0",
+      "size": 1363488
+    },
+    "hdri/white_studio_05": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "white_studio_05_1k.hdr",
+      "legacy_file": "white_studio_05_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "0d6e6507ea92c5e4e1c48b8b9424ea9f",
+      "polyhaven": "white_studio_05",
+      "sha256": "f35a0efc252d4d5f9bc29187ea741b9bb60b0f541a82c3912396fcb0049d1ef6",
+      "size": 1357682
+    },
+    "hdri/white_studio_06": {
+      "author": "Grzegorz Wronkowski",
+      "filename": "white_studio_06_1k.hdr",
+      "legacy_file": "white_studio_06_1k.hdr",
+      "legacy_rotation_deg": 0.0,
+      "md5": "d9950d6316c57b1b92494d909bd1a92a",
+      "polyhaven": "white_studio_06",
+      "sha256": "f7fd2eb1940bbc7fdc4a33bb3c7bcff50da852aaffd3727799b29fa82d16dbe5",
+      "size": 1330672
+    },
+    "hdri/wooden_lounge": {
+      "author": "Greg Zaal",
+      "filename": "wooden_lounge_1k.hdr",
+      "legacy_file": "wooden_lounge_1k.hdr",
+      "legacy_rotation_deg": 10.0,
+      "md5": "6ef153599d22f74d01e96aa91b77d132",
+      "polyhaven": "wooden_lounge",
+      "sha256": "f160ef7575e24a634f120f31f67c480923aa46f589ed4987756f9a8f1c5c1433",
+      "size": 1631135
+    },
+    "hdri/wooden_studio_02": {
+      "author": "Alexander Scholten",
+      "filename": "wooden_studio_02_1k.hdr",
+      "legacy_file": "wooden_studio_02_1k.hdr",
+      "legacy_rotation_deg": -25.0,
+      "md5": "891e062e78a9e18df36aa43600a387fc",
+      "polyhaven": "wooden_studio_02",
+      "sha256": "c7352adc46e15611c2187f854ab74579d9ec02f4a3576995b7b1eedf4faeba1b",
+      "size": 1631792
+    },
+    "hdri/wooden_studio_07": {
+      "author": "Alexander Scholten",
+      "filename": "wooden_studio_07_1k.hdr",
+      "legacy_file": "wooden_studio_07_1k.hdr",
+      "legacy_rotation_deg": 90.0,
+      "md5": "06d9210faa4cbbf819260d57e9b5d8e3",
+      "polyhaven": "wooden_studio_07",
+      "sha256": "3933f219f62d7915e78be4ec59dd886d5242f5dc6da15592dd63671e2bc3d927",
+      "size": 1517534
+    },
+    "hdri/wooden_studio_09": {
+      "author": "Alexander Scholten",
+      "filename": "wooden_studio_09_1k.hdr",
+      "legacy_file": "wooden_studio_09_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "d8ae495c8032021cd1a2a95d8cf74e1f",
+      "polyhaven": "wooden_studio_09",
+      "sha256": "29ccc004660ae082fa11a602e160f98051d792f3af94d9eb6715d2e3fec5dd95",
+      "size": 1516235
+    },
+    "hdri/wooden_studio_10": {
+      "author": "Alexander Scholten",
+      "filename": "wooden_studio_10_1k.hdr",
+      "legacy_file": "wooden_studio_10_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "884fd235db23ab0c2e4424f7aad5c66e",
+      "polyhaven": "wooden_studio_10",
+      "sha256": "e478824b1ac508f3754478b88d5f341cd99b96126b2ea713d2d973fafc701ed6",
+      "size": 1453939
+    },
+    "hdri/wooden_studio_11": {
+      "author": "Alexander Scholten",
+      "filename": "wooden_studio_11_1k.hdr",
+      "legacy_file": "wooden_studio_11_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "8177ff88e3a3be6539b9c1286ed2978a",
+      "polyhaven": "wooden_studio_11",
+      "sha256": "ee924ab82402477a7cf2e3a55a2c67038d485e0d15e8851b11ce494c3332d35b",
+      "size": 1528017
+    },
+    "hdri/wooden_studio_12": {
+      "author": "Alexander Scholten",
+      "filename": "wooden_studio_12_1k.hdr",
+      "legacy_file": "wooden_studio_12_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "2d2bc0d3a64204d2f22a141a7bdf3ed8",
+      "polyhaven": "wooden_studio_12",
+      "sha256": "07548fb85e055517c09b5bc78614649b56ed7a37847a38600dab00be0b280530",
+      "size": 1585020
+    },
+    "hdri/wooden_studio_13": {
+      "author": "Alexander Scholten",
+      "filename": "wooden_studio_13_1k.hdr",
+      "legacy_file": "wooden_studio_13_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "3a90a870819823d6e25dd1e6a7ab4b7b",
+      "polyhaven": "wooden_studio_13",
+      "sha256": "b9ee3091a0c7cec292d50fd8a56e64e811c5f98df91bd648d3eafee1a854df81",
+      "size": 1576665
+    },
+    "hdri/wooden_studio_15": {
+      "author": "Alexander Scholten",
+      "filename": "wooden_studio_15_1k.hdr",
+      "legacy_file": "wooden_studio_15_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "4c5d03a90d86e5825332e788de11bcff",
+      "polyhaven": "wooden_studio_15",
+      "sha256": "f32ce9e334e66758f9be3506480ee446eef13bf13bef90f386bad94e1839ffcb",
+      "size": 1529320
+    },
+    "hdri/wooden_studio_16": {
+      "author": "Alexander Scholten",
+      "filename": "wooden_studio_16_1k.hdr",
+      "legacy_file": "wooden_studio_16_1k.hdr",
+      "legacy_rotation_deg": -90.0,
+      "md5": "3ecdfdffb23ad8c4b3a7837643e53433",
+      "polyhaven": "wooden_studio_16",
+      "sha256": "86109fd7859d52aaf99c36b6e79fe9582311da53489d33b9a7b3eb9fc0b4e52c",
+      "size": 1518886
+    },
+    "hdri/wrestling_gym": {
+      "author": "Sergej Majboroda",
+      "filename": "wrestling_gym_1k.hdr",
+      "legacy_file": "wrestling_gym_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "3e76779d5552518ea3ec6d3c77c0898d",
+      "polyhaven": "wrestling_gym",
+      "sha256": "1adb51e3ba5c9e4405770f26afd122613544a4ac0ed6934b148ba70cecb30f5c",
+      "size": 1540197
+    },
+    "hdri/yoga_room": {
+      "author": "Sergej Majboroda",
+      "filename": "yoga_room_1k.hdr",
+      "legacy_file": "yoga_room_1k.hdr",
+      "legacy_rotation_deg": 45.0,
+      "md5": "04ac51c8f0c35136155c98d133bf6f85",
+      "polyhaven": "yoga_room",
+      "sha256": "f34fa2070819280910025d12c60060fcecda57874469cfb239948beb910d58f4",
+      "size": 1605708
+    },
+    "hdri/zwartkops_pit": {
+      "author": "Dimitrios Savva, Jarod Guest",
+      "filename": "zwartkops_pit_1k.hdr",
+      "legacy_file": "zwartkops_pit_1k.hdr",
+      "legacy_rotation_deg": 15.0,
+      "md5": "d660bfbf73b2d7dfd4ad17df1407b698",
+      "polyhaven": "zwartkops_pit",
+      "sha256": "6f13423c275ed41675fc65eda97881ea0ef14dcb9f8291042d6292165571c19f",
+      "size": 1649927
+    },
+    "texture/black_texture": {
+      "filename": "black.png",
+      "legacy_file": "black_texture.jpg",
+      "origin": "Original 16 × 16 solid black swatch; no source image.",
+      "sha256": "f953fefc62ac75b9c15631c5ffbe4e234fc4e36d3bc98b972a971fb8fb1b5875",
+      "size": 73,
+      "visual_substitution": true
+    },
+    "texture/stone_texture_1": {
+      "author": "Dimitrios Savva",
+      "filename": "slate_floor_02_diff_1k.jpg",
+      "legacy_file": "stone_texture_1.jpg",
+      "md5": "5a59972c473632672d9761f5c998654a",
+      "polyhaven": "slate_floor_02",
+      "sha256": "c531c542b7c312051e27e896ca5beb2623d0f15457d81b8fb32a521d4183a670",
+      "size": 607643,
+      "visual_substitution": true
+    },
+    "texture/stone_texture_2": {
+      "author": "Rob Tuytel",
+      "filename": "marble_01_diff_1k.jpg",
+      "legacy_file": "stone_texture_2.jpg",
+      "md5": "04325ced5018eb8a2e598a4ef69cb176",
+      "polyhaven": "marble_01",
+      "sha256": "b10dabea976d68baa976a0d4e8dac58789df8d26a1b50697f320106f1b00a229",
+      "size": 305029,
+      "visual_substitution": true
+    },
+    "texture/stone_texture_3": {
+      "author": "Charlotte Baglioni",
+      "filename": "stone_tiles_02_diff_1k.jpg",
+      "legacy_file": "stone_texture_3.jpg",
+      "md5": "8d2ebfc3505efbb610aa5010d38d2df8",
+      "polyhaven": "stone_tiles_02",
+      "sha256": "687ef4a6cc07fb680352cf26b0a2a6256d4c18d8084dcd59ac739bc509296e18",
+      "size": 817710,
+      "visual_substitution": true
+    },
+    "texture/stone_texture_4": {
+      "author": "Dimitrios Savva",
+      "filename": "slate_floor_03_diff_1k.jpg",
+      "legacy_file": "stone_texture_4.jpg",
+      "md5": "c918b0472995e9d836adbeb5d768338c",
+      "polyhaven": "slate_floor_03",
+      "sha256": "9d2394a0d382e0570ea080dc810c0a15984c5494dc0fe03e4eddefd3cc49cffc",
+      "size": 677347,
+      "visual_substitution": true
+    },
+    "texture/wood_texture_1": {
+      "author": "Dario Barresi, Dimitrios Savva, Rico Cilliers",
+      "filename": "dark_wood_diff_1k.jpg",
+      "legacy_file": "wood_texture_1.jpg",
+      "md5": "47fa883f1bb33acc5711245f64b75975",
+      "polyhaven": "dark_wood",
+      "sha256": "d68da31655bf47024af893156a6a01a6c95bb60f55d97e2dc9bdd47be320e5b5",
+      "size": 754754,
+      "visual_substitution": true
+    },
+    "texture/wood_texture_2": {
+      "author": "Rob Tuytel",
+      "filename": "fine_grained_wood_col_1k.jpg",
+      "legacy_file": "wood_texture_2.jpg",
+      "md5": "3db9decdde678e087e67ff99d30c0a73",
+      "polyhaven": "fine_grained_wood",
+      "sha256": "d171f45ef01bc6e239b00dfaa4961bcd27f7d8e93e3962da3bd3d0ce703d802c",
+      "size": 336305,
+      "visual_substitution": true
+    },
+    "texture/wood_texture_3": {
+      "author": "Rob Tuytel",
+      "filename": "kitchen_wood_diff_1k.jpg",
+      "legacy_file": "wood_texture_3.jpg",
+      "md5": "e7e721ebed8ad133cdeb8273a1f104ef",
+      "polyhaven": "kitchen_wood",
+      "sha256": "6d0170f1ab1b9353aab6f0382a7753026e32a5b58f779651cd05a91618dfcdab",
+      "size": 879137,
+      "visual_substitution": true
+    },
+    "texture/wood_texture_4": {
+      "author": "Jenelle van Heerden, Rico Cilliers",
+      "filename": "lacquered_cherry_wood_diff_1k.jpg",
+      "legacy_file": "wood_texture_4.jpg",
+      "md5": "4e72bd6e1f2eff09528a50dc297d9a6c",
+      "polyhaven": "lacquered_cherry_wood",
+      "sha256": "781a173cfbe1b11a00d2f73a7736b7db6f908e47bbad8eaaf9d59c36490ab857",
+      "size": 618034,
+      "visual_substitution": true
+    },
+    "texture/wood_texture_5": {
+      "author": "Dimitrios Savva",
+      "filename": "oak_wood_planks_diff_1k.jpg",
+      "legacy_file": "wood_texture_5.jpg",
+      "md5": "e9e25ac7abcc482f73214fda23e2de25",
+      "polyhaven": "oak_wood_planks",
+      "sha256": "f715ed3e4346e94f971ef8dd61221ff6cc774886c20f65381e01e1dc0bb0a634",
+      "size": 696814,
+      "visual_substitution": true
+    },
+    "texture/wood_texture_6": {
+      "author": "Rob Tuytel",
+      "filename": "plywood_diff_1k.jpg",
+      "legacy_file": "wood_texture_6.jpg",
+      "md5": "8032b768029adffbbfb223dd890102de",
+      "polyhaven": "plywood",
+      "sha256": "800905650fc6cab2fe7c77c41851f8ea89669f1287ad5ce67c48f435654c0af8",
+      "size": 882059,
+      "visual_substitution": true
+    },
+    "texture/wood_texture_7": {
+      "author": "Jenelle van Heerden",
+      "filename": "rosewood_veneer1_diff_1k.jpg",
+      "legacy_file": "wood_texture_7.jpg",
+      "md5": "dc521e4adac8d21b4439bb920fbe0682",
+      "polyhaven": "rosewood_veneer1",
+      "sha256": "b4d36340d33b5bc8ff46864992d53ba3fbc92956ad3cc28d6b2acfa107801be0",
+      "size": 836142,
+      "visual_substitution": true
+    },
+    "texture/wood_texture_8": {
+      "author": "Rob Tuytel",
+      "filename": "rough_wood_diff_1k.jpg",
+      "legacy_file": "wood_texture_8.jpg",
+      "md5": "92d4b3dd46bab95248f5a7680b7882e7",
+      "polyhaven": "rough_wood",
+      "sha256": "abc46d8e3163d911220f4ec3a4043b68d2b0c6d750513f80871211acfefb2a98",
+      "size": 567074,
+      "visual_substitution": true
+    }
+  },
+  "poly_haven_terms": "https://polyhaven.com/license"
+}

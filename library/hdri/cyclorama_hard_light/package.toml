@@ -1,0 +1,24 @@
+id = "hdri/cyclorama_hard_light"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "cyclorama_hard_light_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/cyclorama_hard_light_1k.hdr"
+path = "cyclorama_hard_light_1k.hdr"
+sha256 = "fbb6e0605eb9b361cc4c1ea25cc609c7189f640ade5b6f9077cf95930a991607"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Cyclorama Hard Light by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/cyclorama_hard_light"
+
+[metadata]
+name = "Cyclorama Hard Light"
+legacy_file = "cyclorama_hard_light_1k.hdr"
+rotation_deg = 0.0

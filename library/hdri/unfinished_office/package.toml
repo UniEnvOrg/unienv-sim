@@ -1,0 +1,24 @@
+id = "hdri/unfinished_office"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "unfinished_office_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/unfinished_office_1k.hdr"
+path = "unfinished_office_1k.hdr"
+sha256 = "49066c90ac8f4a64ce9a0480f061cdf6be79802be8946dae196a9a5d1e454ae4"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Unfinished Office by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/unfinished_office"
+
+[metadata]
+name = "Unfinished Office"
+legacy_file = "unfinished_office_1k.hdr"
+rotation_deg = -40.0

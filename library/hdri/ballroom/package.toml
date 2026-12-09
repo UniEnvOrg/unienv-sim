@@ -1,0 +1,24 @@
+id = "hdri/ballroom"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "ballroom_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/ballroom_1k.hdr"
+path = "ballroom_1k.hdr"
+sha256 = "ed82cd88ab800ec1b90af07a53f27787b00114678c4ec048fcc5267d407f105c"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Ballroom by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/ballroom"
+
+[metadata]
+name = "Ballroom"
+legacy_file = "ballroom_1k.hdr"
+rotation_deg = 10.0

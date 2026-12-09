@@ -1,0 +1,24 @@
+id = "hdri/warm_reception_dinner"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "warm_reception_dinner_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/warm_reception_dinner_1k.hdr"
+path = "warm_reception_dinner_1k.hdr"
+sha256 = "b962f460b5dba51fcd5e246733135bd59503dbae39a8023ec66ad35adccbdc70"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Warm Reception Dinner by Dimitrios Savva, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/warm_reception_dinner"
+
+[metadata]
+name = "Warm Reception Dinner"
+legacy_file = "warm_reception_dinner_1k.hdr"
+rotation_deg = 30.0

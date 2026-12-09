@@ -1,0 +1,24 @@
+id = "hdri/entrance_hall"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "entrance_hall_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/entrance_hall_1k.hdr"
+path = "entrance_hall_1k.hdr"
+sha256 = "33a4537d666e156f19b0e47c8a2d56ee52d48dfa52d46b04fbbca617c97aee80"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Entrance Hall by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/entrance_hall"
+
+[metadata]
+name = "Entrance Hall"
+legacy_file = "entrance_hall_1k.hdr"
+rotation_deg = 40.0

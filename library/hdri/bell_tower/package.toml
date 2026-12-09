@@ -1,0 +1,24 @@
+id = "hdri/bell_tower"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "bell_tower_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/bell_tower_1k.hdr"
+path = "bell_tower_1k.hdr"
+sha256 = "651a452571a73d869b0ae5ea307949a6ee20c64eed7fb1ff2d1aead4b3cb4eee"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Bell Tower by Dario Barresi, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/bell_tower"
+
+[metadata]
+name = "Bell Tower"
+legacy_file = "bell_tower_1k.hdr"
+rotation_deg = 70.0

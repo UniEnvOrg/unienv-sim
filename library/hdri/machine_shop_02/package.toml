@@ -1,0 +1,24 @@
+id = "hdri/machine_shop_02"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "machine_shop_02_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/machine_shop_02_1k.hdr"
+path = "machine_shop_02_1k.hdr"
+sha256 = "51daf55cce4919262ddab7f224cff97f66daf341a5c96d31ef6a43b71ff18c99"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Machine Shop 02 by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/machine_shop_02"
+
+[metadata]
+name = "Machine Shop 02"
+legacy_file = "machine_shop_02_1k.hdr"
+rotation_deg = 0.0

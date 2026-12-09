@@ -1,0 +1,24 @@
+id = "hdri/outdoor_chapel"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "outdoor_chapel_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/outdoor_chapel_1k.hdr"
+path = "outdoor_chapel_1k.hdr"
+sha256 = "4c5af6af1f83c8b485a69db3ddedb4c36127b78476f58ccf700453a948cd792b"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Outdoor Chapel by Dimitrios Savva, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/outdoor_chapel"
+
+[metadata]
+name = "Outdoor Chapel"
+legacy_file = "outdoor_chapel_1k.hdr"
+rotation_deg = 0.0

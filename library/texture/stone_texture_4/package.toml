@@ -1,0 +1,24 @@
+id = "texture/stone_texture_4"
+version = "0.1.0"
+kind = "texture"
+
+[sources]
+"*" = "slate_floor_03_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/slate_floor_03/slate_floor_03_diff_1k.jpg"
+path = "slate_floor_03_diff_1k.jpg"
+sha256 = "9d2394a0d382e0570ea080dc810c0a15984c5494dc0fe03e4eddefd3cc49cffc"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Slate Floor 03 by Dimitrios Savva, Poly Haven (CC0 1.0). Unchanged 1K diffuse map; replaces the rights-unverified legacy slot stone_texture_4.jpg (not the same image)."
+source = "https://polyhaven.com/a/slate_floor_03"
+
+[metadata]
+name = "Slate Floor 03 (tabletop stone texture 4)"
+legacy_file = "stone_texture_4.jpg"
+visual_substitution = true

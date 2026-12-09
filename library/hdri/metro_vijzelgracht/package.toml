@@ -1,0 +1,24 @@
+id = "hdri/metro_vijzelgracht"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "metro_vijzelgracht_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/metro_vijzelgracht_1k.hdr"
+path = "metro_vijzelgracht_1k.hdr"
+sha256 = "961762bc03d94f2361dd54a4cc493a819149314bdaad064b17ea2c3daac23d66"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Metro: Vijzelgracht by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/metro_vijzelgracht"
+
+[metadata]
+name = "Metro: Vijzelgracht"
+legacy_file = "metro_vijzelgracht_1k.hdr"
+rotation_deg = -25.0

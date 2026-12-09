@@ -1,0 +1,24 @@
+id = "hdri/solitude_interior"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "solitude_interior_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/solitude_interior_1k.hdr"
+path = "solitude_interior_1k.hdr"
+sha256 = "7c68f9ebe3f182d463438ab8bb900015f0fa3742d31f490a96503b0bbd6f65dc"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Solitude Interior by Andreas Mischok, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/solitude_interior"
+
+[metadata]
+name = "Solitude Interior"
+legacy_file = "solitude_interior_1k.hdr"
+rotation_deg = -40.0

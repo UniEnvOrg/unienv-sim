@@ -1,0 +1,24 @@
+id = "hdri/garage"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "garage_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/garage_1k.hdr"
+path = "garage_1k.hdr"
+sha256 = "56e27c86b33a23bf5eab06d0d7b2601e70a15c9cb3f26d0fba274b00aa842837"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Garage by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/garage"
+
+[metadata]
+name = "Garage"
+legacy_file = "garage_1k.hdr"
+rotation_deg = 45.0

@@ -1,0 +1,24 @@
+id = "hdri/abandoned_tiled_room"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "abandoned_tiled_room_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/abandoned_tiled_room_1k.hdr"
+path = "abandoned_tiled_room_1k.hdr"
+sha256 = "48849070068cc99430a3f0d7ff6a721a851b956324e4e28338ef35e395afaad1"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Abandoned Tiled Room by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/abandoned_tiled_room"
+
+[metadata]
+name = "Abandoned Tiled Room"
+legacy_file = "abandoned_tiled_room_1k.hdr"
+rotation_deg = -30.0

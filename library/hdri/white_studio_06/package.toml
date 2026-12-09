@@ -1,0 +1,24 @@
+id = "hdri/white_studio_06"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "white_studio_06_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/white_studio_06_1k.hdr"
+path = "white_studio_06_1k.hdr"
+sha256 = "f7fd2eb1940bbc7fdc4a33bb3c7bcff50da852aaffd3727799b29fa82d16dbe5"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "White Studio 06 by Grzegorz Wronkowski, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/white_studio_06"
+
+[metadata]
+name = "White Studio 06"
+legacy_file = "white_studio_06_1k.hdr"
+rotation_deg = 0.0

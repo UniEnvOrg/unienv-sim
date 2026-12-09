@@ -1,0 +1,24 @@
+id = "hdri/sepulchral_chapel_basement"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "sepulchral_chapel_basement_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/sepulchral_chapel_basement_1k.hdr"
+path = "sepulchral_chapel_basement_1k.hdr"
+sha256 = "b3e539cf944dd37bf9c1c9b35878a228d4c05c8636fa29bb1871bf139967bf60"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Sepulchral Chapel Basement by Andreas Mischok, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/sepulchral_chapel_basement"
+
+[metadata]
+name = "Sepulchral Chapel Basement"
+legacy_file = "sepulchral_chapel_basement_1k.hdr"
+rotation_deg = 0.0

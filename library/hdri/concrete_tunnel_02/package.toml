@@ -1,0 +1,24 @@
+id = "hdri/concrete_tunnel_02"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "concrete_tunnel_02_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/concrete_tunnel_02_1k.hdr"
+path = "concrete_tunnel_02_1k.hdr"
+sha256 = "5849bc3cf383869196a554b7d7ebce68038befd193d823e5c763869004723df1"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Concrete Tunnel 02 by Andreas Mischok, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/concrete_tunnel_02"
+
+[metadata]
+name = "Concrete Tunnel 02"
+legacy_file = "concrete_tunnel_02_1k.hdr"
+rotation_deg = 45.0

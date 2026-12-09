@@ -1,0 +1,24 @@
+id = "hdri/leadenhall_market"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "leadenhall_market_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/leadenhall_market_1k.hdr"
+path = "leadenhall_market_1k.hdr"
+sha256 = "06d1e27d9c12c1821103fbd83546d63ce5b03392b47e76dc87231aa50933a975"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Leadenhall Market by Andreas Mischok, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/leadenhall_market"
+
+[metadata]
+name = "Leadenhall Market"
+legacy_file = "leadenhall_market_1k.hdr"
+rotation_deg = 0.0

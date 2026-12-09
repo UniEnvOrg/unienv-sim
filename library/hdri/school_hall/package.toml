@@ -1,0 +1,24 @@
+id = "hdri/school_hall"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "school_hall_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/school_hall_1k.hdr"
+path = "school_hall_1k.hdr"
+sha256 = "14dad2701a576b271010d123467438b80fafc82b814e25c7c21d90a33c6170af"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "School Hall by Dimitrios Savva, Jarod Guest, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/school_hall"
+
+[metadata]
+name = "School Hall"
+legacy_file = "school_hall_1k.hdr"
+rotation_deg = -100.0

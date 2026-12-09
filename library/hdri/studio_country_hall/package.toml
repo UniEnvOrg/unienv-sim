@@ -1,0 +1,24 @@
+id = "hdri/studio_country_hall"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "studio_country_hall_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_country_hall_1k.hdr"
+path = "studio_country_hall_1k.hdr"
+sha256 = "3e5b7ed89e94b0d5ab5c2e5fd8012a9c89503f10a5690e35481553b0dc802026"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Studio Country Hall by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/studio_country_hall"
+
+[metadata]
+name = "Studio Country Hall"
+legacy_file = "studio_country_hall_1k.hdr"
+rotation_deg = -10.0

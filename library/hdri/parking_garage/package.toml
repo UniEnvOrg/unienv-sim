@@ -1,0 +1,24 @@
+id = "hdri/parking_garage"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "parking_garage_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/parking_garage_1k.hdr"
+path = "parking_garage_1k.hdr"
+sha256 = "4e24c86612d135be324401d8803c282b97164507f9e0c93e24358ff6aa73b8dd"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Parking Garage by Greg Zaal, Rico Cilliers, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/parking_garage"
+
+[metadata]
+name = "Parking Garage"
+legacy_file = "parking_garage_1k.hdr"
+rotation_deg = 0.0

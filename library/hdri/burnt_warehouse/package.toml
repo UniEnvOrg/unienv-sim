@@ -1,0 +1,24 @@
+id = "hdri/burnt_warehouse"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "burnt_warehouse_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/burnt_warehouse_1k.hdr"
+path = "burnt_warehouse_1k.hdr"
+sha256 = "3dd3dbd95e679f391b528684605ef777d26e5f8e045d7cdec79970282d086241"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Burnt Warehouse by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/burnt_warehouse"
+
+[metadata]
+name = "Burnt Warehouse"
+legacy_file = "burnt_warehouse_1k.hdr"
+rotation_deg = 0.0

@@ -1,0 +1,24 @@
+id = "hdri/abandoned_bakery"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "abandoned_bakery_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/abandoned_bakery_1k.hdr"
+path = "abandoned_bakery_1k.hdr"
+sha256 = "e4cbde5721d3d4d6d76de5444a430f3bfaaa08a48044ce30e7c50d8cd1200d5b"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Abandoned Bakery by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/abandoned_bakery"
+
+[metadata]
+name = "Abandoned Bakery"
+legacy_file = "abandoned_bakery_1k.hdr"
+rotation_deg = 135.0

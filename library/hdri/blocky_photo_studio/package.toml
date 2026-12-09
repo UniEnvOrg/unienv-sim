@@ -1,0 +1,24 @@
+id = "hdri/blocky_photo_studio"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "blocky_photo_studio_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/blocky_photo_studio_1k.hdr"
+path = "blocky_photo_studio_1k.hdr"
+sha256 = "45ecf08f0d6e3f11ccfa70c5b34f478833940a4784d6ccb5842938e90e6e66ac"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Blocky Photo Studio by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/blocky_photo_studio"
+
+[metadata]
+name = "Blocky Photo Studio"
+legacy_file = "blocky_photo_studio_1k.hdr"
+rotation_deg = 120.0

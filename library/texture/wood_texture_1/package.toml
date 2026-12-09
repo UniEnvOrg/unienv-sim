@@ -1,0 +1,24 @@
+id = "texture/wood_texture_1"
+version = "0.1.0"
+kind = "texture"
+
+[sources]
+"*" = "dark_wood_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_wood/dark_wood_diff_1k.jpg"
+path = "dark_wood_diff_1k.jpg"
+sha256 = "d68da31655bf47024af893156a6a01a6c95bb60f55d97e2dc9bdd47be320e5b5"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Dark Wood by Dario Barresi, Dimitrios Savva, Rico Cilliers, Poly Haven (CC0 1.0). Unchanged 1K diffuse map; replaces the rights-unverified legacy slot wood_texture_1.jpg (not the same image)."
+source = "https://polyhaven.com/a/dark_wood"
+
+[metadata]
+name = "Dark Wood (tabletop wood texture 1)"
+legacy_file = "wood_texture_1.jpg"
+visual_substitution = true

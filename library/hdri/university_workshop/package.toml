@@ -1,0 +1,24 @@
+id = "hdri/university_workshop"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "university_workshop_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/university_workshop_1k.hdr"
+path = "university_workshop_1k.hdr"
+sha256 = "a125ada38fc602025326f29b68df09531bb16f899f1973b03d9ac5ac98142548"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "University Workshop by Savva Zakharov, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/university_workshop"
+
+[metadata]
+name = "University Workshop"
+legacy_file = "university_workshop_1k.hdr"
+rotation_deg = 45.0

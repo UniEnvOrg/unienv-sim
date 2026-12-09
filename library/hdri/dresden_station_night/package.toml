@@ -1,0 +1,24 @@
+id = "hdri/dresden_station_night"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "dresden_station_night_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/dresden_station_night_1k.hdr"
+path = "dresden_station_night_1k.hdr"
+sha256 = "dc4e77f2cb039118e88e67d21410b676046b85169aa1d59982db137aeb9cf173"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Dresden Station Night by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/dresden_station_night"
+
+[metadata]
+name = "Dresden Station Night"
+legacy_file = "dresden_station_night_1k.hdr"
+rotation_deg = 150.0

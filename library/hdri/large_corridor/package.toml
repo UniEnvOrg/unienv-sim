@@ -1,0 +1,24 @@
+id = "hdri/large_corridor"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "large_corridor_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/large_corridor_1k.hdr"
+path = "large_corridor_1k.hdr"
+sha256 = "5de5e2bf0e20505e83c072cd2861f4b4d83ad84790a9e17d5001416449115f4f"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Large Corridor by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/large_corridor"
+
+[metadata]
+name = "Large Corridor"
+legacy_file = "large_corridor_1k.hdr"
+rotation_deg = -120.0

@@ -1,0 +1,24 @@
+id = "hdri/pillars"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "pillars_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/pillars_1k.hdr"
+path = "pillars_1k.hdr"
+sha256 = "264f676bdd4ba73f1f7e1a75ba9eac9a8a74e96e39e8aa7eabd4e2d98798b4c0"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Pillars by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/pillars"
+
+[metadata]
+name = "Pillars"
+legacy_file = "pillars_1k.hdr"
+rotation_deg = 60.0

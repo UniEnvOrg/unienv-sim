@@ -1,0 +1,24 @@
+id = "texture/wood_texture_7"
+version = "0.1.0"
+kind = "texture"
+
+[sources]
+"*" = "rosewood_veneer1_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rosewood_veneer1/rosewood_veneer1_diff_1k.jpg"
+path = "rosewood_veneer1_diff_1k.jpg"
+sha256 = "b4d36340d33b5bc8ff46864992d53ba3fbc92956ad3cc28d6b2acfa107801be0"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Rosewood Veneer1 by Jenelle van Heerden, Poly Haven (CC0 1.0). Unchanged 1K diffuse map; replaces the rights-unverified legacy slot wood_texture_7.jpg (not the same image)."
+source = "https://polyhaven.com/a/rosewood_veneer1"
+
+[metadata]
+name = "Rosewood Veneer1 (tabletop wood texture 7)"
+legacy_file = "wood_texture_7.jpg"
+visual_substitution = true

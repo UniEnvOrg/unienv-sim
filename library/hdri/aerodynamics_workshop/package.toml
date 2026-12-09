@@ -1,0 +1,24 @@
+id = "hdri/aerodynamics_workshop"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "aerodynamics_workshop_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/aerodynamics_workshop_1k.hdr"
+path = "aerodynamics_workshop_1k.hdr"
+sha256 = "a023beb0e6c4835c39fd5b6a6b0617abeac29c6cc7a9831037d79a5ee98dab92"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Aerodynamics Workshop by Oliksiy Yakovlyev, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/aerodynamics_workshop"
+
+[metadata]
+name = "Aerodynamics Workshop"
+legacy_file = "aerodynamics_workshop_1k.hdr"
+rotation_deg = -60.0

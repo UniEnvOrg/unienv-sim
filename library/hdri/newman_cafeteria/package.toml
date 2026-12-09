@@ -1,0 +1,24 @@
+id = "hdri/newman_cafeteria"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "newman_cafeteria_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/newman_cafeteria_1k.hdr"
+path = "newman_cafeteria_1k.hdr"
+sha256 = "22d6a1ed3304596859c8c86f047956eba9b26abd88ab94964f0297c0a2c666c2"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Newman Cafeteria by Savva Zakharov, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/newman_cafeteria"
+
+[metadata]
+name = "Newman Cafeteria"
+legacy_file = "newman_cafeteria_1k.hdr"
+rotation_deg = 0.0

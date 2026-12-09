@@ -1,0 +1,24 @@
+id = "hdri/hall_of_finfish"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "hall_of_finfish_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/hall_of_finfish_1k.hdr"
+path = "hall_of_finfish_1k.hdr"
+sha256 = "8e24d8d9315e9a9b8bc123ca3e3648f28219e87eb53a4bb82d6c7b7882f6896f"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Hall of Finfish by Oliksiy Yakovlyev, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/hall_of_finfish"
+
+[metadata]
+name = "Hall of Finfish"
+legacy_file = "hall_of_finfish_1k.hdr"
+rotation_deg = -5.0

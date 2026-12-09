@@ -1,0 +1,24 @@
+id = "hdri/abandoned_workshop"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "abandoned_workshop_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/abandoned_workshop_1k.hdr"
+path = "abandoned_workshop_1k.hdr"
+sha256 = "b77e1f3286de70f21df2ac0f55c9bec64775b99ecc1f7c648b6e0fda21233399"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Abandoned workshop by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/abandoned_workshop"
+
+[metadata]
+name = "Abandoned workshop"
+legacy_file = "abandoned_workshop_1k.hdr"
+rotation_deg = 60.0

@@ -1,0 +1,24 @@
+id = "hdri/basement_boxing_ring"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "basement_boxing_ring_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/basement_boxing_ring_1k.hdr"
+path = "basement_boxing_ring_1k.hdr"
+sha256 = "fa9a0915880f935a3b786b4d3f48bf6f06e7b97b4aceb1bcce06f0a1c1a3554a"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Basement Boxing Ring by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/basement_boxing_ring"
+
+[metadata]
+name = "Basement Boxing Ring"
+legacy_file = "basement_boxing_ring_1k.hdr"
+rotation_deg = -45.0

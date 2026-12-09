@@ -1,0 +1,24 @@
+id = "hdri/old_room"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "old_room_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/old_room_1k.hdr"
+path = "old_room_1k.hdr"
+sha256 = "0f30ea16d212f485c1d2b4c1234707ce6d17657a0f2db553b3f181ed8d8d66cc"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Old Room by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/old_room"
+
+[metadata]
+name = "Old Room"
+legacy_file = "old_room_1k.hdr"
+rotation_deg = 60.0

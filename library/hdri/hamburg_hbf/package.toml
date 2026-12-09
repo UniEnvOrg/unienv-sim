@@ -1,0 +1,24 @@
+id = "hdri/hamburg_hbf"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "hamburg_hbf_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/hamburg_hbf_1k.hdr"
+path = "hamburg_hbf_1k.hdr"
+sha256 = "dedfeb9efe9c2863bdfe13e9ed41e3cc649f7c1c7bfcd327b0206b47e9f4ee90"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Hamburg Hbf by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/hamburg_hbf"
+
+[metadata]
+name = "Hamburg Hbf"
+legacy_file = "hamburg_hbf_1k.hdr"
+rotation_deg = 15.0

@@ -1,0 +1,24 @@
+id = "hdri/moon_lab"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "moon_lab_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/moon_lab_1k.hdr"
+path = "moon_lab_1k.hdr"
+sha256 = "9685b4f1a9683d4d429a0d41924be550cd7a694931cc781e60ad0a773e104789"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Moon Lab by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/moon_lab"
+
+[metadata]
+name = "Moon Lab"
+legacy_file = "moon_lab_1k.hdr"
+rotation_deg = 60.0

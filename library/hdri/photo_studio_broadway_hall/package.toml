@@ -1,0 +1,24 @@
+id = "hdri/photo_studio_broadway_hall"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "photo_studio_broadway_hall_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/photo_studio_broadway_hall_1k.hdr"
+path = "photo_studio_broadway_hall_1k.hdr"
+sha256 = "2baa3a9130d7d4c1e9df31eb0467006e6fafe5c3b0ec0ade3cf828c7967f139a"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Photo Studio Broadway Hall by Sergej Majboroda, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/photo_studio_broadway_hall"
+
+[metadata]
+name = "Photo Studio Broadway Hall"
+legacy_file = "photo_studio_broadway_hall_1k.hdr"
+rotation_deg = 50.0
