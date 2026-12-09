@@ -215,3 +215,43 @@ def test_export_refuses_writes_for_a_published_assembly_with_draft_parts(tmp_pat
     else:
         with pytest.raises(SystemExit, match="published recipe"):
             rap.export_docs(None, (), docs=tmp_path, dry_run=True)
+
+
+def _vp9_ffmpeg():
+    import os
+    import shutil
+    import subprocess
+    ffmpeg = os.environ.get("UNIENV_SIM_TEST_FFMPEG") or shutil.which("ffmpeg")
+    if not ffmpeg:
+        return None
+    probe = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True, check=False)
+    return ffmpeg if "libvpx-vp9" in probe.stdout else None
+
+
+def test_motion_clips_are_byte_reproducible(tmp_path):
+    ffmpeg = _vp9_ffmpeg()
+    if ffmpeg is None:
+        pytest.skip("needs ffmpeg with libvpx-vp9 (PATH or UNIENV_SIM_TEST_FFMPEG)")
+    import numpy as np
+    rng = np.random.default_rng(0)
+    w, h = rap.RESOLUTION
+    frames = [rng.integers(0, 256, (h, w, 3), dtype=np.uint8) for _ in range(6)]
+    first, second = tmp_path / "a.webm", tmp_path / "b.webm"
+    rap._encode_motion(ffmpeg, frames, first)
+    rap._encode_motion(ffmpeg, frames, second)
+    assert first.read_bytes() == second.read_bytes()  # no per-run segment UID: re-renders keep their sha256
+
+
+def test_each_card_of_a_batch_reports_memory(tmp_path, monkeypatch, capsys):
+    rendered = []
+
+    def fake_render_one(ref, renderer, store, *args):
+        rendered.append(ref)
+        return {"ref": ref, "renderer": renderer, "written": ["still"]}
+
+    monkeypatch.setattr(rap, "render_one", fake_render_one)
+    assert rap.main(["--renderer", rap.FRAME, "--store", str(tmp_path), "--ref", "local://a@1", "--ref", "local://b@1"]) == 0
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert rendered == [line["ref"] for line in lines] == ["local://a@1", "local://b@1"]
+    for line in lines:
+        assert line["peak_rss_mb"] > 0 and (line["rss_mb"] is None or 0 < line["rss_mb"] <= line["peak_rss_mb"])

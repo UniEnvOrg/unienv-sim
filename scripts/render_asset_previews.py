@@ -47,7 +47,8 @@ Run it in the renderer's own environment, with the asset packages on
 
 ``--all`` renders the missing assets in one renderer process, a fresh world per card (so the imports and
 renderer start-up are paid once); after a failure, or with ``--one-process-per-card``, the assets still missing
-are rendered one subprocess each. Videos need ``ffmpeg``
+are rendered one subprocess each. Each card's JSON line carries the process's ``rss_mb`` and ``peak_rss_mb``, so
+memory growth over a long batch shows card by card. Videos need ``ffmpeg``
 with libvpx-vp9 on ``PATH`` (or ``--ffmpeg``). The camera is framed from the
 asset's visual geometry over its whole motion, so it is the same for every renderer.
 
@@ -113,8 +114,11 @@ MOTION_VERSION = 1   # bump only when the showcase motion below changes
 RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
 #: libvpx-vp9 speed settings (quality is set by -crf): preset 4 with 8 threads encodes a showcase clip about 2.3x
-#: faster than libvpx's default preset 0, at SSIM -0.0007 and about 5% more bytes.
+#: faster than libvpx's default preset 0, at SSIM -0.0007; clips grow 2-9% (OVRTX, GL) to about 40% (Filament).
 VP9_SPEED = ("-row-mt", "1", "-threads", "8", "-cpu-used", "4")
+#: Muxer flags for byte-reproducible clips: without them each run writes a fresh WebM segment UID, so re-rendering
+#: the same frames gives different bytes (and a different sha256 on the Hub). The encoded frames are unchanged.
+WEBM_BITEXACT = ("-fflags", "+bitexact")
 #: Routes rendered with TorchScript off (PYTORCH_JIT=0): Isaac Lab's import compiles torch.jit.script functions
 #: (about 10 s per process) that a preview render never needs compiled; the outputs are unchanged.
 NO_TORCH_JIT = frozenset({"isaaclab-newton.ovrtx"})
@@ -556,6 +560,15 @@ def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting)
                      physics=PhysicsSpec(gravity=(0., 0., 0.)))
 
 
+def _encode_motion(ffmpeg: str | None, frames, out: Path) -> None:
+    """Encode RGB frames (H x W x 3 uint8, RESOLUTION) as the showcase VP9 WebM; same frames give the same bytes."""
+    subprocess.run([ffmpeg or shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-y",
+                    "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RESOLUTION[0]}x{RESOLUTION[1]}",
+                    "-r", str(FPS), "-i", "-", "-an", "-c:v", "libvpx-vp9", "-crf", "35", "-b:v", "0",
+                    *VP9_SPEED, "-pix_fmt", "yuv420p", *WEBM_BITEXACT, str(out)],
+                   input=b"".join(f.tobytes() for f in frames), check=True)
+
+
 def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics: str | None = None,
                hdri: str | None = None) -> dict:
     """Render one asset with one renderer, writing only keys that do not exist yet."""
@@ -604,11 +617,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
             written += ["still"] if _publish(scratch / "still.webp", todo["still"]) else []
         if "motion" in todo:
             raw = scratch / "motion.webm"
-            subprocess.run([ffmpeg or shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-y",
-                            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RESOLUTION[0]}x{RESOLUTION[1]}",
-                            "-r", str(FPS), "-i", "-", "-an", "-c:v", "libvpx-vp9", "-crf", "35", "-b:v", "0",
-                            *VP9_SPEED, "-pix_fmt", "yuv420p", str(raw)],
-                           input=b"".join(f.tobytes() for f in frames), check=True)
+            _encode_motion(ffmpeg, frames, raw)
             written += ["motion"] if _publish(raw, todo["motion"]) else []
         record = {"ref": ref, "content_hash": digest, "renderer": renderer,
                   "render_epoch": RENDERERS[renderer].render_epoch, "motion_version": MOTION_VERSION,
@@ -1588,6 +1597,20 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     return {**summary, "commit": sha}
 
 
+def _rss_mb() -> dict:
+    """This process's resident memory now and at its peak, in MB (None where the platform does not report it)."""
+    try:
+        import resource  # POSIX only
+    except ImportError:
+        return {"rss_mb": None, "peak_rss_mb": None}
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2**20 if sys.platform == "darwin" else 2**10)  # B / KiB
+    try:
+        now = int(Path("/proc/self/statm").read_text().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 2**20
+    except (OSError, ValueError, IndexError):
+        now = None
+    return {"rss_mb": None if now is None else round(now), "peak_rss_mb": round(peak)}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--renderer", choices=sorted(RENDERERS))
@@ -1637,8 +1660,9 @@ def main(argv=None):
         return 0
     if args.ref:
         for ref in args.ref:  # a failure stops the batch; --all then renders what is left one card per process
-            print(json.dumps(render_one(ref, args.renderer, store, args.ffmpeg, args.physics, args.hdri)), flush=True)
+            result = render_one(ref, args.renderer, store, args.ffmpeg, args.physics, args.hdri)
             gc.collect()
+            print(json.dumps({**result, **_rss_mb()}), flush=True)  # growth across a batch shows card by card
         return 0
 
     def run(refs):
