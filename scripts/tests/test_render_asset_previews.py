@@ -69,6 +69,46 @@ def test_epoch_bump_needs_a_recorded_earlier_epoch():
     assert rap._epoch_bump(record, entry, OVRTX, card, DIGEST)
 
 
+def test_eef_frame_points_use_authored_sites_and_do_not_infer_missing_pad_centres():
+    import numpy as np
+    from unienv_sim import Pose
+
+    tip, tcp = np.eye(4), np.eye(4)
+    tip[:3, 3], tcp[:3, 3] = (.1, .2, .3), (.4, .5, .6)
+    points, missing = rap._eef_landmarks({"pads": ["known_pad", "absent_pad"], "tips": ["missing_tip"]},
+                                         {"thumb_tip": tip, "tcp": tcp, "unrelated": np.eye(4)},
+                                         {"known_pad": Pose((1., 2., 3.)), "another_fingertip": Pose()})
+    assert {label: (tuple(point), color) for point, color, label in points} == {
+        "thumb_tip": ((.1, .2, .3), "landmark"), "tcp": ((.4, .5, .6), "landmark"),
+        "known_pad (link)": ((1., 2., 3.), "pad")}
+    assert missing == ["missing_tip (tip)", "known_pad pad centre", "absent_pad (pad)"]
+    assert rap._eef_landmarks({}, {}, {"finger_tip": Pose()}) == ([], ["fingertip points", "pad centres", "TCP"])
+
+
+def test_arm_frame_sheet_marks_the_local_axes_at_authored_mounts(tmp_path, monkeypatch):
+    from math import sqrt
+    from types import SimpleNamespace
+    from unienv_sim import Pose
+    from unienv_sim.assets.composition import PartInterface
+    from unienv_sim.assets.ir import AssetIR, Frame, Link
+    from unienv_sim_assets.publish import frame as g13
+
+    root, flange = "base", Pose((.1, .2, .3), (sqrt(.5), 0., 0., sqrt(.5)))
+    asset = SimpleNamespace(ir=AssetIR("arm", root, (Link(root),), frames=(Frame("shoulder_mount", root), Frame("probe", root))),
+                  interface=PartInterface("arm", {"flange": Frame("flange", root, flange),
+                                                  "sensor_plate": Frame("sensor_plate", root, Pose((1., 0., 0.)))}))
+    meta = {"kind": "arm", "id": "robots/test/arm", "version": "1.0.0"}
+    monkeypatch.setattr(g13, "inspect", lambda *a, **kw: {"checks": {"transforms": {"status": "passed"}}})
+    _, marks, bounds, legend = rap._frame_marks(asset, rap.Package("arm", tmp_path, meta))
+    assert {mark["label"] for mark in marks if mark["type"] == "point"} == {"flange", "sensor_plate", "shoulder_mount"}
+    triad = [mark for mark in marks if mark.get("origin") == [.1, .2, .3] and mark["type"] == "arrow"]
+    assert [mark["color"] for mark in triad] == ["x", "y", "z"]
+    for mark, axis in zip(triad, [(0., 1., 0.), (-1., 0., 0.), (0., 0., 1.)]):
+        assert mark["dir"] == pytest.approx(axis)
+    assert [.1, .2, .3] in bounds and legend["undeclared"] == ""
+    assert rap.render_epoch(rap.FRAME, "eef") == 3 and rap.render_epoch(rap.FRAME, "arm") == 2
+    assert rap.render_epoch(rap.FRAME, "assembled") == rap.render_epoch(rap.FRAME, "object") == 1
+
 def test_published_mismatch_covers_held_and_unlisted_versions():
     frozen = {("objects/a", "0.1.0"): "a" * 64, ("objects/b", "0.1.0"): "b" * 64, ("objects/c", "0.1.0"): "c" * 64}
     cards = [{"id": "objects/b", "version": "0.1.0", "digest": "b" * 64, "render_key": "b" * 64, "media": {}}]
