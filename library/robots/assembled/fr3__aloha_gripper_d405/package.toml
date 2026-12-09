@@ -1,0 +1,45 @@
+id = "robots/assembled/fr3__aloha_gripper_d405"
+version = "0.1.0"
+kind = "assembled"
+
+[frame]
+mount_face = "g_mount_face"
+mount_to = "a_child"
+up = "+z"
+front = "+x"
+origin = "base"
+
+[composition]
+root = "body"
+parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0#sha256:c579927f13fc4ad55af75dd6da2095a8f529029694a32afcaa6746cba341b53b", eef_arm = "robots/parts/eefs/aloha_gripper@0.3.0", adapter = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/mounts/aloha_fr3_adapter@0.2.0#sha256:0781f9120989aa7ef04675b18e2ba104d49855732a42fe4447b3ea489be57538", mount = "robots/parts/mounts/aloha_wrist_camera_mount@0.1.0", camera = "robots/parts/cameras/realsense_d405@0.1.0" }
+mounts = [
+  { parent = "body", child = "adapter", at = "flange", prefix = "a_", exclude = [["fr3_link7", "a_plate"]] },
+  { parent = "adapter", child = "eef_arm", at = "child", prefix = "g_", pose = { position = [0.0, 0.0, 0.0387], quat = [0.7071067811865476, 0, 0, 0.7071067811865476] }, keyframes = "source", exclude = [["a_plate", "g_gripper_base"]] },
+  { parent = "eef_arm", child = "mount", at = "camera_mount", prefix = "m_", exclude = [["g_left_finger", "m_bracket"], ["g_right_finger", "m_bracket"]] },
+  { parent = "mount", child = "camera", at = "camera_mount", prefix = "c_", exclude = [["g_left_finger", "c_housing"], ["g_right_finger", "c_housing"]] },
+]
+frames = [
+  { link = "g_palm", name = "tcp", origin = { position = [0.0, 0.0, 0.0], quat = [1.0, 0.0, 0.0, 0.0] } },
+  { name = "wrist_camera", link = "c_housing", origin = { position = [-0.0037, 0.009, 0.0], quat = [0.5, -0.5, 0.5, -0.5] } },
+  { name = "wrist_camera_legacy", link = "g_gripper_base", origin = { position = [0.0, -0.0824748, -0.0095955], quat = [0.976296007119933, -0.216439613938103, 0.0, 0.0] } },
+]
+
+[composition.controllers.arm]
+links = "tcp"
+
+[files]
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "FR3 and ALOHA 2 gripper with separate bracket and RealSense D405, restoring the pinned ALOHA geometry poses. wrist_camera is the nominal physical left optical frame; wrist_camera_legacy is the unchanged Menagerie virtual camera in right/down/forward coordinates."
+reference_assembly = "robots/assembled/fr3__aloha_gripper@0.2.0#sha256:c9d729559d1f92072def217f41cf0a73330b6e1bae8f16a201143b07ff4a63f8"
+geometry_source = "https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/aloha"
+notices = ["LICENSE"]
+
+[metadata.camera_mount]
+frame = "m_camera_mount"
+package = "robots/parts/cameras/realsense_d405@0.1.0"
+sensor = "depth"
