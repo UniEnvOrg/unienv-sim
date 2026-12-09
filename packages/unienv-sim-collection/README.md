@@ -554,8 +554,15 @@ materials for the OBJs whose `mtllib` files are absent at the pin. UniEnv's
 adaptation and recipe are Apache-2.0 (`LICENSE-UniEnv`, `NOTICE`). The command
 does not download or publish. This package does not use the LEAP Hand v2.
 
-The recipe keeps the legacy mount and palm TCP, four distal pads, zero hand
-home and 16 independent position drives with legacy controller gains 3/0.1.
+The local staging command above reproduces the legacy mount fixture. The
+release recipe pins FR3 `0.1.1` and LEAP v1 `0.1.1`, preserving the stock
+simulated dorsal-lid mount from the [FR3 mount audit](../../library/robots/assembled/FR3-mount-audit.md).
+Kit uses the eight locked FR3 hulls and four locked LEAP tip hulls; all twelve
+exceed the GPU convex cooking cap. LEAP `0.1.1` changes only package metadata:
+its canonical MJCF, meshes and other backend routes are unchanged from `0.1.0`.
+
+Both recipes retain the palm TCP, four distal pads, zero hand home and 16
+independent position drives with legacy controller gains 3/0.1.
 Set `UNIENV_SIM_E3_LEAP_V1_LIBRARY=/tmp/leap-v1-library` and run
 `test_leap_v1.py --collection-backend=<name>` for the B7 FK/home/pads/gains
 acceptance. The matrix reports standard G7 separately from supplementary
