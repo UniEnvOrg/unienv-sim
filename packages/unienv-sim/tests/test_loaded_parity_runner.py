@@ -317,6 +317,8 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     assert oracle['mode'] == 'canonical_mjcf_soft_equality', oracle
     assert oracle['canonical_sources'][0]['files'][model.name] == asset.ir.provenance.source_hash
     assert oracle['timestep_s'] == .002 and oracle['mujoco_version']
+    assert evidence['timestep'] == {'mode': 'mjcf_default', 'timestep_s': .002, 'control_dt_s': .01,
+                                    'world_timestep_s': .002, 'world_subtimestep_s': .002}
     assert evidence['hard_tangent_transient']['actuator_response']['drive']['within_tolerance']
     selected = evidence['actuator_probe_sampling']['selected']
     assert selected['canonical']['active_pairs'] == selected['native']['active_pairs'] == 0
@@ -329,6 +331,30 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     assert hosted['status'] == 'passed', hosted['items']
     assert hosted['evidence']['transient_oracle']['construction'] == 'plain_mujoco_pinned_files'
     assert hosted['checks']['equality_parameters'] == {'passed': 1}
+
+    # An included authored step need not divide the nominal control interval.
+    clock = tmp_path / 'clock.xml'
+    clock.write_text('<mujocoinclude><option timestep=".004"/></mujocoinclude>')
+    timed = tmp_path / 'timed.xml'
+    timed.write_text(model.read_text().replace('<worldbody>', '<include file="clock.xml"/><worldbody>', 1))
+    for _ in range(2):  # metadata survives the native import cache hit
+        timed_report = run_loaded(Asset.load(timed), 'mujoco', device='cpu', samples=2, seed=0)
+        timing = timed_report['evidence']['timestep']
+        assert timing == {'mode': 'authored', 'timestep_s': .004, 'control_dt_s': .012,
+                          'world_timestep_s': .004, 'world_subtimestep_s': .004}
+        assert timed_report['evidence']['transient_oracle']['timestep_s'] == .004
+        assert timed_report['status'] == 'passed', timed_report['items']
+    with monkeypatch.context() as patch:
+        init = MujocoWorld.__init__
+        def wrong_clock(self, *args, **kwargs):
+            init(self, *args, **kwargs)
+            self.world_timestep = self.world_subtimestep = .006
+
+        patch.setattr(MujocoWorld, '__init__', wrong_clock)
+        retimed = run_loaded(Asset.load(timed), 'mujoco', device='cpu', samples=2, seed=0)
+    assert retimed['status'] == 'incomplete', retimed['items']
+    assert retimed['checks'] == {'physics_timestep': {'unavailable': 1}}
+    assert 'adapter cannot honor source step' in retimed['items'][0]['detail']
 
     # Change the loader shared by the runtime attachment paths, upstream of
     # the compiled model. The pinned files and imported IR have not changed.

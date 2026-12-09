@@ -7,7 +7,7 @@ import numpy as np
 from unienv_interface.remote import RemoteError
 
 from ._probe_configurations import ProbeUnavailable, active_pairs
-from ._resources import resource_files
+from ._resources import native_source_hashes, resource_files
 from .importers.primitives import name_for
 from .ir import file_hash
 from .overrides import AssetOverrides
@@ -65,14 +65,17 @@ def _verify_leaf(asset, path):
     return files
 
 
-def _pin(asset, realized, prefix, inputs, checks):
+def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None):
     """Bind the original recipe and all native leaf files, not a selected derivative."""
     if asset.overrides != AssetOverrides():
         raise ProbeUnavailable('soft equality reference does not apply asset overrides')
     if (recipe := asset.composition) is not None:
-        if realized.composition is None or realized.composition.realization != 'verbatim':
-            raise DifferentSource('loaded composition does not use the canonical native part tree')
         manifest = asset.manifest
+        if newton:
+            if not prefix:
+                realized = _pin_newton_usd(asset, realized, supplied, inputs, checks)
+        elif realized.composition is None or realized.composition.realization != 'verbatim':
+            raise DifferentSource('loaded composition does not use the canonical native part tree')
         if manifest is not None and manifest.composition is not None and manifest.hashes:
             path = manifest.composition
             name = path.relative_to(manifest.path.parent).as_posix()
@@ -84,17 +87,49 @@ def _pin(asset, realized, prefix, inputs, checks):
             inputs.append({'part': list(prefix), 'recipe': verify_recipe()})
             checks.append(verify_recipe)
         for name, part in recipe.parts.items():
-            _pin(part, realized.composition.parts[name], (*prefix, name), inputs, checks)
+            _pin(part, realized.composition.parts[name] if realized is not None else None, (*prefix, name),
+                 inputs, checks, newton=newton)
         return
     path = asset._canonical_path
     if path is None or asset.ir.provenance is None or asset.ir.provenance.source_format != 'mjcf':
         raise ProbeUnavailable('canonical component has no native MJCF file')
-    if realized.input_path != path or not realized.native or realized.body_map or realized.joint_map:
-        raise DifferentSource('loaded MJCF source or aliases differ from the pinned canonical source')
+    if realized is not None and (realized.input_path != path or realized.body_map or realized.joint_map
+                                 or (realized.native if newton else not realized.native)):
+        raise DifferentSource('loaded source or aliases differ from the pinned canonical MJCF source')
     def verify_source():
         return _verify_leaf(asset, path)
     inputs.append({'part': list(prefix), 'files': verify_source()})
     checks.append(verify_source)
+
+
+def _pin_newton_usd(asset, realized, report, inputs, checks):
+    # Only a strict supplied realization (not a variant or a replay fallback)
+    # can stand in for the recipe here. The oracle itself still compiles MJCF.
+    recipe = realized.composition
+    row = (report or {}).get('supplied')
+    path, manifest = realized.input_path, asset.manifest
+    if (recipe is None or recipe.realization != 'supplied' or not recipe.strict or not realized.native
+            or recipe.replaying or not row or report['status'] != 'passed' or report['native_differences']
+            or path is None or manifest is None or not manifest.hashes
+            or realized.provenance is None or realized.provenance.target != 'usd'
+            or row['source_key'] != realized.source_key or realized.body_map or realized.joint_map):
+        raise ProbeUnavailable('Newton reference needs a strict pinned supplied USD realization of the canonical recipe')
+
+    def verify_usd():
+        files = native_source_hashes(path)
+        if not files or files != row['files']:
+            raise SourceChanged('loaded Newton USD dependency changed after the realization check')
+        for name, digest in files.items():
+            source = (path.parent / name).resolve()
+            if (not source.is_relative_to(manifest.path.parent) or
+                    manifest.hashes.get(source.relative_to(manifest.path.parent).as_posix(), '').lower() != digest):
+                raise SourceChanged(f'loaded Newton USD dependency does not match the release manifest: {name}')
+        return files
+
+    inputs.append({'part': [], 'supplied_usd': verify_usd(), 'source_key': row['source_key']})
+    checks.append(verify_usd)
+    # Nothing in the supplied USD consumes a separately selected recipe leaf.
+    return None
 
 
 def _native_spec(mj, asset):
@@ -206,6 +241,10 @@ def _signature(model, fields, mj, *, prefix='', wrapper='', root='world'):
 
 def loaded_equalities(adapter, entity):
     """Read-only observation of the tested model, also available over hosting."""
+    if adapter.backend_name == 'isaaclab-newton':
+        from unienv_sim_isaaclab._newton_upstream import loaded_soft_equalities
+
+        return loaded_soft_equalities(adapter, entity)
     import mujoco as mj
 
     got = adapter.native_binding(entity).model
@@ -230,12 +269,67 @@ def loaded_equalities(adapter, entity):
             'equalities': _signature(got, native, mj, prefix=part.prefix, wrapper=part.wrapper, root=part.ir.root)}
 
 
-def _check_equalities(expected, actual):
+def _check_equalities(expected, actual, *, point_atol=None):
     def same(a, b):
-        return all(np.allclose(a[k], b[k], rtol=1e-6, atol=1e-14) if k in ('eq_data', 'eq_solref', 'eq_solimp')
-                   else a[k] == b[k] for k in a)
+        if a.keys() != b.keys():
+            return False
+        for k in a:
+            if k == 'eq_data' and point_atol is not None:
+                # Across MJCF/USD, compare meaningful columns rather than
+                # backend padding and the unused torque scale. Point anchors
+                # pass via USD float vectors, so use the existing SI bound.
+                if a['eq_type'] == 0:
+                    delta = np.asarray(a[k][:6]) - np.asarray(b[k][:6])
+                    if not np.all(np.linalg.norm(delta.reshape(2, 3), axis=1) <= point_atol):
+                        return False
+                elif a['eq_type'] != 2 or not np.allclose(a[k][:5], b[k][:5], rtol=1e-6, atol=1e-14):
+                    return False
+            elif k in ('eq_data', 'eq_solref', 'eq_solimp'):
+                if not np.allclose(a[k], b[k], rtol=1e-6, atol=1e-14):
+                    return False
+            elif a[k] != b[k]:
+                return False
+        return True
     return sorted(name for name in expected.keys() | actual.keys()
                   if name not in expected or name not in actual or not same(expected[name], actual[name]))
+
+
+def _newton_scene_options(opt, observed):
+    # SolverMuJoCo's documented G7 defaults: its native contact solver, no
+    # multiccd; neither options nor equalities for the solve come from runtime.
+    couplings = {'impratio_invsqrt': opt.impratio ** -.5, 'run_collision_detection': True,
+                 'graph_conditional': True, 'broadphase': 0, 'broadphase_filter': 11,
+                 'contact_sensor_maxmatch': 64, 'warn_overflow': True}
+    canon = {}
+    for key, value in observed.items():
+        if key in couplings:
+            want = couplings[key]
+        elif hasattr(opt, key):
+            want = np.asarray(getattr(opt, key)).tolist()
+        else:
+            raise ProbeUnavailable(f'no declared counterpart for Newton solver option: {key}')
+        if np.shape(value) != np.shape(want) or not np.allclose(value, want, rtol=1e-6, atol=0.):
+            raise ProbeUnavailable(f'Newton loaded scene option differs from the native reference: {key}')
+        canon[key] = want
+    if not {'timestep', 'integrator', 'disableflags', 'run_collision_detection'} <= canon.keys():
+        raise ProbeUnavailable('Newton solver did not expose its step, integrator and equality/contact flags')
+    return canon
+
+
+def _newton_equalities(expected, actual):
+    # Newton's generated USD names are not equality names. The directed pair
+    # and kind must be unique; never silently deduplicate native rows.
+    def key(row):
+        return row['eq_type'], tuple(row['objects'])
+
+    aligned = {}
+    for label, row in expected.items():
+        matches = [name for name, got in actual.items() if key(got) == key(row)]
+        if len(matches) == 1 and matches[0] not in aligned.values():
+            aligned[label] = matches[0]
+    actual = {label: actual[name] for label, name in aligned.items()} | {
+        f'native/{name}': row for name, row in actual.items() if name not in aligned.values()}
+    return actual
 
 
 def _control(mj, model, drive, aid, jid):
@@ -277,7 +371,7 @@ def _control(mj, model, drive, aid, jid):
 
 
 class SoftEqualityReference:
-    def __init__(self, asset, world, entity, initial, observe, *, backend):
+    def __init__(self, asset, world, entity, initial, observed, *, backend, step, tolerance):
         import mujoco as mj
 
         self.mj = mj
@@ -286,20 +380,26 @@ class SoftEqualityReference:
         # Independently declare the G7 scene. Compare to an observation of the
         # tested world, never use that world's solver settings as the oracle.
         opt = mj.MjSpec().option
-        opt.timestep, opt.gravity = .002, (0., 0., 0.)
+        opt.timestep, opt.gravity = step, (0., 0., 0.)
         opt.integrator, opt.solver = mj.mjtIntegrator.mjINT_IMPLICITFAST, mj.mjtSolver.mjSOL_NEWTON
         opt.cone = mj.mjtCone.mjCONE_PYRAMIDAL
-        opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
-        if backend != 'mjx' and any(j.friction > 0. for j in asset.ir.movable_joints):
-            opt.noslip_iterations = 3
-        observed = observe()
-        want_options = _options(opt, observed['scene_options'])
+        newton = backend == 'isaaclab-newton'
+        if newton:
+            opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_MULTICCD)
+            opt.tolerance = 1e-6  # SolverMuJoCo convergence default, independent of readback
+            want_options = _newton_scene_options(opt, observed['scene_options'])
+        else:
+            opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
+            if backend != 'mjx' and any(j.friction > 0. for j in asset.ir.movable_joints):
+                opt.noslip_iterations = 3
+            want_options = _options(opt, observed['scene_options'])
+            if observed['scene_options'] != want_options:
+                raise ProbeUnavailable('loaded scene options differ from the native G7 scene')
         if not observed['fixed'] or observed['scale'] != 1.:
             raise ProbeUnavailable('soft equality reference requires a fixed, unscaled probe')
-        if observed['scene_options'] != want_options:
-            raise ProbeUnavailable('loaded scene options differ from the native 2 ms G7 scene')
         inputs, checks = [], []
-        _pin(asset, world.physics_assets[entity], (), inputs, checks)
+        _pin(asset, world.physics_assets[entity], (), inputs, checks, newton=newton,
+             supplied=observed.get('realization'))
         try:
             spec = _native_spec(mj, asset)
             existing = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
@@ -330,12 +430,16 @@ class SoftEqualityReference:
         expected = {field: getattr(model, field) for field in _FIELDS}
         expected['eq_active'] = self.data.eq_active
         self.expected_constraints = _signature(model, expected, mj)
-        self.native_constraints = observed['equalities']
-        self.changed = _check_equalities(self.expected_constraints, self.native_constraints)
+        self.native_constraints = (_newton_equalities(self.expected_constraints, observed['equalities'])
+                                   if newton else observed['equalities'])
+        self.changed = _check_equalities(self.expected_constraints, self.native_constraints,
+                                         point_atol=tolerance.position_m if newton else None)
         self.evidence = {'mode': MODE, 'construction': 'plain_mujoco_pinned_files', 'mujoco_version': mj.__version__,
                          'timestep_s': opt.timestep, 'integrator': mj.mjtIntegrator(int(opt.integrator)).name,
                          'scene_options': want_options, 'canonical_sources': inputs, 'joint_order': joint_order,
                          'canonical_equalities': self.expected_constraints}
+        if newton:
+            self.evidence.update(solver=observed['solver'], runtime_mujoco_version=observed['mujoco_version'])
 
     def step(self, q, targets):
         mj, model, data = self.mj, self.model, self.data
@@ -356,15 +460,24 @@ def reference(a, asset, world, adapter, entity, initial, *, host):
     record = a.evidence['transient_oracle'] = {'mode': 'hard_tangent'}
     if not (asset.ir.loop_closures or asset.ir.couplings):
         return None
-    if adapter.backend_name not in {'mujoco', 'mjwarp', 'mjx'} or not np.isclose(world.world_timestep, .002):
+    backend = adapter.backend_name
+    step = a.evidence.get('timestep', {}).get('timestep_s', .002)
+    if backend not in {'mujoco', 'mjwarp', 'mjx', 'isaaclab-newton'} or step is None or not np.isclose(
+            world.world_timestep, step, rtol=1e-7, atol=0.):
         record['reason'] = 'no matched canonical native reference for this backend/step'
         return None
     if not _declares_tuning(asset):
         return None
     try:
-        observe = (lambda: adapter._loaded_parity(entity, 'equalities')) if host is not None else (
-            lambda: loaded_equalities(adapter, entity))
-        oracle = SoftEqualityReference(asset, world, entity, initial, observe, backend=adapter.backend_name)
+        observed = (adapter._loaded_parity(entity, 'equalities') if host is not None
+                    else loaded_equalities(adapter, entity))
+        if backend == 'isaaclab-newton':
+            record['solver'] = observed['solver']
+            if observed['solver'] != 'SolverMuJoCo':
+                record['reason'] = 'native canonical reference requires Newton SolverMuJoCo'
+                return None
+        oracle = SoftEqualityReference(asset, world, entity, initial, observed, backend=backend,
+                                       step=step, tolerance=a.tol)
     except DifferentSource as exc:
         record['reason'] = str(exc)
         return None

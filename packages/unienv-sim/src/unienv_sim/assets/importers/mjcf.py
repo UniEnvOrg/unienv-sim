@@ -105,7 +105,8 @@ class MJCFImporter:
             result = reader.load()
             inputs = reader.cache_inputs()
             files = reader.source_hashes(inputs, result.ir.provenance.source_hash)
-            result = replace(result, native_files=files, authored_equality_tuning=reader.authored_equality_tuning(result.ir))
+            result = replace(result, native_files=files, authored_equality_tuning=reader.authored_equality_tuning(result.ir),
+                             authored_timesteps=(float(reader.model.opt.timestep),) if reader.authored_timestep else ())
             return result, inputs if track_inputs and files is not None else None
         except AssetError:
             raise
@@ -135,6 +136,7 @@ class _Reader:
         self.locations = defaultdict(list)
         self.kind_locations = defaultdict(list)
         self.xml_errors = {}
+        self.authored_timestep = False
         self.equality_declarations = {}
         self.equality_defaults = set()
         self.default_parents = {}
@@ -352,6 +354,8 @@ class _Reader:
                 if owner is not None and owner.tag == 'equality':
                     self.equality_declarations[str(path), loc.line, loc.column] = (
                         item.get('class', 'main'), bool(item.attrib.keys() & {'solref', 'solimp'}))
+                if item.tag == 'option' and 'timestep' in item.attrib:
+                    self.authored_timestep = True
                 if item.tag == 'default':
                     name = item.get('class', 'main')
                     if any(row.attrib.keys() & {'solref', 'solimp'} for row in item.findall('equality')):

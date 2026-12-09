@@ -39,7 +39,7 @@ def _load_locked(importer, path, mujoco, file):
                 if all(cache.snapshot(Path(p)) == s for p, s in inputs.items()):
                     return ImportResult(AssetIR.from_dict(payload["ir"]), tuple(Diagnostic(**d) for d in payload["diagnostics"]),
                                         LossReport(tuple(LossEntry(**x) for x in payload["loss"])), payload["native_files"],
-                                        payload["authored_equality_tuning"])
+                                        payload["authored_equality_tuning"], tuple(payload["authored_timesteps"]))
                 # Native file caching can overlook same-mtime mesh edits.
                 # Drop its process cache only after a known dependency changed.
                 mujoco.mj_clearCache(mujoco.mj_getCache())
@@ -49,5 +49,6 @@ def _load_locked(importer, path, mujoco, file):
     if inputs:
         cache.write(file, {"inputs": inputs, "ir": result.ir.to_dict(), "diagnostics": [asdict(d) for d in result.diagnostics],
                            "loss": [asdict(x) for x in result.loss.entries], "native_files": result.native_files,
-                           "authored_equality_tuning": result.authored_equality_tuning})
+                           "authored_equality_tuning": result.authored_equality_tuning,
+                           "authored_timesteps": result.authored_timesteps})
     return result
