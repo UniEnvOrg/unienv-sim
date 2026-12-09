@@ -58,8 +58,8 @@ def _extract(repo, path, scratch):
         target.write_bytes(_git(repo, "cat-file", "blob", oid.decode()))
 
 
-def _package(path, package_id, kind, licence, attribution):
-    metadata = {"id": package_id, "version": VERSION, "kind": kind, "licenses": {"**": licence, **({"pbr-materials.xml": "Apache-2.0"} if package_id == HAND else {})},
+def _package(path, package_id, kind, licences, attribution):
+    metadata = {"id": package_id, "version": VERSION, "kind": kind, "licenses": licences,
                 "attribution": attribution}
     parity = json.loads(_PARITY.read_text(encoding="utf-8"))
     metadata["parity"] = parity[package_id]
@@ -142,12 +142,13 @@ def _part(root, package_id, role, source, licence, frames):
                          else "Root-relative mesh filenames; retained home qpos and let core restore identical position actuator targets.")
     attribution = {"model": title, "url": MENAGERIE, "rev": REV, "path": source.parent.name,
                    "source_sha256": inputs, "changes": changed, **materials}
-    _package(folder, package_id, role, licence, attribution)
     owned = {filename, "pbr-materials.xml"} if materials else {filename}
     hashes = {name: sha256((folder / name).read_bytes()).hexdigest() for name in sorted((inputs.keys() - {source.name}) | owned)}
+    licences = {name: "Apache-2.0" if name == "pbr-materials.xml" else licence for name in hashes}
+    _package(folder, package_id, role, licences if package_id == HAND else {"**": licence}, attribution)
     _write(folder / "manifest.json", {"name": package_id.rsplit("/", 1)[1], "sources": {"*": filename},
                                      "interface": {"role": role, "frames": frames}, "hashes": hashes,
-                                     "licenses": {name: "Apache-2.0" if name == "pbr-materials.xml" else licence for name in hashes}})
+                                     "licenses": licences})
 
 
 def stage(repo: Path, root: Path) -> Path:
@@ -170,7 +171,7 @@ def stage(repo: Path, root: Path) -> Path:
         "overrides": {"actuators": {f"g_{name}": {"kp": 3., "kd": .1} for name in JOINTS}},
     })
     _write(assembly / "manifest.json", {"name": "fr3__allegro", "composition": "composition.json"})
-    _package(assembly, ASSEMBLY, "assembled", "Apache-2.0", {"parts": [ARM, HAND], "changes": "Mount at legacy 100 mm offset and tune hand drives to the legacy Kp=3, Kd=0.1."})
+    _package(assembly, ASSEMBLY, "assembled", {"**": "Apache-2.0"}, {"parts": [ARM, HAND], "changes": "Mount at legacy 100 mm offset and tune hand drives to the legacy Kp=3, Kd=0.1."})
     return assembly
 
 
