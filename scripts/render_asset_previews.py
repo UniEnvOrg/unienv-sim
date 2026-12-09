@@ -45,7 +45,9 @@ Run it in the renderer's own environment, with the asset packages on
     python scripts/render_asset_previews.py --renderer mujoco.filament --ref local://objects/ycb/hammer@1.0.0
     python scripts/render_asset_previews.py --export-docs
 
-``--all`` renders each missing asset in its own subprocess. Videos need ``ffmpeg``
+``--all`` renders the missing assets in one renderer process, a fresh world per card (so the imports and
+renderer start-up are paid once); after a failure, or with ``--one-process-per-card``, the assets still missing
+are rendered one subprocess each. Videos need ``ffmpeg``
 with libvpx-vp9 on ``PATH`` (or ``--ffmpeg``). The camera is framed from the
 asset's visual geometry over its whole motion, so it is the same for every renderer.
 
@@ -61,6 +63,7 @@ are stored with each output and shown on the viewer tab. Download the HDRI once
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import posixpath
@@ -112,6 +115,9 @@ FPS, DURATION_S = 24, 3.6
 #: libvpx-vp9 speed settings (quality is set by -crf): preset 4 with 8 threads encodes a showcase clip about 2.3x
 #: faster than libvpx's default preset 0, at SSIM -0.0007 and about 5% more bytes.
 VP9_SPEED = ("-row-mt", "1", "-threads", "8", "-cpu-used", "4")
+#: Routes rendered with TorchScript off (PYTORCH_JIT=0): Isaac Lab's import compiles torch.jit.script functions
+#: (about 10 s per process) that a preview render never needs compiled; the outputs are unchanged.
+NO_TORCH_JIT = frozenset({"isaaclab-newton.ovrtx"})
 ARM_SWEEP = .15   # share of the way from home to each joint limit
 VFOV_DEG, AZIMUTH_DEG, ELEVATION_DEG, MARGIN = 30.0, -38.0, 22.0, .08
 STILL_FILL = .72   # the home pose's largest share of the frame width or height
@@ -1590,9 +1596,15 @@ def main(argv=None):
     parser.add_argument("--ffmpeg", help="ffmpeg with libvpx-vp9 (default: from PATH)")
     parser.add_argument("--hdri", help=f"local copy of the pinned HDRI (default: ${HDRI_ENV})")
     what = parser.add_mutually_exclusive_group(required=True)
-    what.add_argument("--ref", help="exact local ref of one staged package")
-    what.add_argument("--all", action="store_true", help="every staged package, one subprocess each")
+    what.add_argument("--ref", action="append",
+                      help="exact local ref of a staged package (repeatable: rendered in order in this process, "
+                           "a fresh world each)")
+    what.add_argument("--all", action="store_true",
+                      help="every staged package with missing outputs, in one renderer process")
     what.add_argument("--plan", action="store_true", help="list missing outputs and exit")
+    parser.add_argument("--one-process-per-card", action="store_true",
+                        help="with --all: render each package in its own subprocess (also the fallback after a "
+                             "failed batch)")
     what.add_argument("--export-docs", action="store_true",
                       help=f"upload card media to {RENDERS_REPO} and write docs/asset-library/{SNAPSHOT}")
     parser.add_argument("--dry-run", action="store_true", help="with --export-docs: list the upload, write nothing")
@@ -1604,6 +1616,8 @@ def main(argv=None):
     parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
                                          "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")
     args = parser.parse_args(argv)
+    if args.renderer in NO_TORCH_JIT:  # before anything imports torch; also inherited by the per-card processes
+        os.environ.setdefault("PYTORCH_JIT", "0")
     store = store_root(args.store)
     if args.export_docs:
         value = args.published or os.environ.get("UNIENV_SIM_ASSETS_PUBLISHED", "")
@@ -1622,18 +1636,26 @@ def main(argv=None):
             print(f"{ref:60s} {', '.join(missing) or 'complete'}")
         return 0
     if args.ref:
-        print(json.dumps(render_one(args.ref, args.renderer, store, args.ffmpeg, args.physics, args.hdri)), flush=True)
+        for ref in args.ref:  # a failure stops the batch; --all then renders what is left one card per process
+            print(json.dumps(render_one(ref, args.renderer, store, args.ffmpeg, args.physics, args.hdri)), flush=True)
+            gc.collect()
         return 0
-    status = 0
-    for ref, missing in plan(args.renderer, store):
-        if not missing:
-            continue
-        cmd = [sys.executable, __file__, "--renderer", args.renderer, "--store", str(store), "--ref", ref,
+
+    def run(refs):
+        cmd = [sys.executable, __file__, "--renderer", args.renderer, "--store", str(store),
+               *[arg for ref in refs for arg in ("--ref", ref)],
                *(["--ffmpeg", args.ffmpeg] if args.ffmpeg else []), *(["--physics", args.physics] if args.physics else []),
                *(["--hdri", args.hdri] if args.hdri else [])]
         rc = subprocess.run(cmd, check=False).returncode
-        print(f"{ref} {args.renderer} exit={rc}", flush=True)
-        status = status or rc
+        print(f"{' '.join(refs)} {args.renderer} exit={rc}", flush=True)
+        return rc
+
+    todo = [ref for ref, missing in plan(args.renderer, store) if missing]
+    if todo and not args.one_process_per_card and run(todo) == 0:
+        return 0
+    status = 0
+    for ref in [ref for ref, missing in plan(args.renderer, store) if missing and ref in todo]:
+        status = run([ref]) or status
     return status
 
 
