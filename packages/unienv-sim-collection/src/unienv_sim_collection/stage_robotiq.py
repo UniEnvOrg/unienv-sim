@@ -263,11 +263,11 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     arm_library, menagerie, root = (path.resolve() for path in (arm_library, menagerie, root))
     arm_path = arm_library / FR3 / VERSION / "tree"
     _audit_arm(arm_path)
-    parity = json.loads(_PARITY.read_text(encoding="utf-8")) if _PARITY.is_file() else {}
+    parity = json.loads(_PARITY.read_text(encoding="utf-8"))
     root.mkdir(parents=True)
     copytree(arm_path, root / FR3)
     arm = Asset.load(root / FR3)
-    hand = _hand(root, menagerie, parity.get(ROBOTIQ, {}))
+    hand = _hand(root, menagerie, parity[ROBOTIQ])
     # The audited FR3 flange has a -45 degree turn. Neutralize it for the
     # Menagerie base mount; retain the vendor's own base and pinch transforms.
     mount = Mount("eef_arm", "body", "flange", Pose((0., 0., 0.), (.9238795325112867, 0., 0., .3826834323650898)),
@@ -297,7 +297,7 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
                                                            "source": f"{VENDOR}/{SOURCE}@{REV}#default.spring_link",
                                                            "reason": "Retain knee preload omitted by portable IR",
                                                            "native_dof_attributes": _NEWTON_PRELOAD}}},
-                                       "parity": parity.get(ASSEMBLY, {})})
+                                       "parity": parity[ASSEMBLY]})
     _json(directory / "manifest.json", {"name": name, "composition": "composition.json", "licenses": licenses,
                                         "hashes": _hashes(directory, licenses), "sources": sources})
     return directory

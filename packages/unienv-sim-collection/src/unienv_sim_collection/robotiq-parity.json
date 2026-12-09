@@ -1,0 +1,1373 @@
+{
+  "robots/parts/eefs/robotiq_2f85": {
+    "mujoco": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 66
+          },
+          "collision_geometry.count": {
+            "passed": 15
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 14
+          },
+          "collision_geometry.volume": {
+            "passed": 14
+          },
+          "inertia.com": {
+            "passed": 14
+          },
+          "inertia.mass": {
+            "passed": 15
+          },
+          "inertia.tensor": {
+            "passed": 15
+          },
+          "joint_limits.lower": {
+            "passed": 8
+          },
+          "joint_limits.upper": {
+            "passed": 8
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 32
+          },
+          "kinematics.position": {
+            "passed": 32
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "items": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ]
+      }
+    },
+    "mjwarp": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 66
+          },
+          "collision_geometry.count": {
+            "passed": 15
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 14
+          },
+          "collision_geometry.volume": {
+            "passed": 14
+          },
+          "inertia.com": {
+            "passed": 14
+          },
+          "inertia.mass": {
+            "passed": 15
+          },
+          "inertia.tensor": {
+            "passed": 15
+          },
+          "joint_limits.lower": {
+            "passed": 8
+          },
+          "joint_limits.upper": {
+            "passed": 8
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 32
+          },
+          "kinematics.position": {
+            "passed": 32
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "items": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ]
+      }
+    },
+    "mjx": {
+      "status": "incomplete",
+      "variant": "mjx",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 66
+          },
+          "collision_geometry.count": {
+            "passed": 15
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 14
+          },
+          "collision_geometry.volume": {
+            "passed": 14
+          },
+          "inertia.com": {
+            "passed": 14
+          },
+          "inertia.mass": {
+            "passed": 15
+          },
+          "inertia.tensor": {
+            "passed": 15
+          },
+          "joint_limits.lower": {
+            "passed": 8
+          },
+          "joint_limits.upper": {
+            "passed": 8
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 32
+          },
+          "kinematics.position": {
+            "passed": 32
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "selected_representation": {
+          "source_key": "mjx",
+          "different": true,
+          "canonical": {
+            "status": "passed",
+            "measurements": 43
+          },
+          "selected": {
+            "status": "passed",
+            "measurements": 43
+          }
+        },
+        "items": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ],
+        "hull_fit": {
+          "six_meshes": true,
+          "worst_directed_distance_mm": 0.69895,
+          "worst_volume_loss_pct": 2.4013
+        }
+      }
+    },
+    "genesis": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 66
+          },
+          "collision_geometry.count": {
+            "passed": 15
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 14
+          },
+          "collision_geometry.volume": {
+            "passed": 14
+          },
+          "inertia.com": {
+            "passed": 14
+          },
+          "inertia.mass": {
+            "passed": 15
+          },
+          "inertia.tensor": {
+            "passed": 15
+          },
+          "joint_limits.lower": {
+            "passed": 8
+          },
+          "joint_limits.upper": {
+            "passed": 8
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 32
+          },
+          "kinematics.position": {
+            "passed": 32
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "items": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ]
+      }
+    },
+    "isaaclab": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia.com": {
+            "passed": 14
+          },
+          "inertia.mass": {
+            "passed": 15
+          },
+          "inertia.tensor": {
+            "passed": 15
+          },
+          "joint_limits.lower": {
+            "passed": 8
+          },
+          "joint_limits.upper": {
+            "passed": 8
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 32
+          },
+          "kinematics.position": {
+            "passed": 32
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "items": [
+          {
+            "check": "collision_geometry",
+            "subject": "robotiq_2f85",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "robotiq_2f85",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 66
+          },
+          "collision_geometry.count": {
+            "passed": 15
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 14
+          },
+          "collision_geometry.volume": {
+            "passed": 14
+          },
+          "inertia.com": {
+            "passed": 14
+          },
+          "inertia.mass": {
+            "passed": 15
+          },
+          "inertia.tensor": {
+            "passed": 15
+          },
+          "joint_limits.lower": {
+            "passed": 8
+          },
+          "joint_limits.upper": {
+            "passed": 8
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 32
+          },
+          "kinematics.position": {
+            "passed": 32
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "items": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ]
+      }
+    },
+    "ovphysx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia.com": {
+            "passed": 14
+          },
+          "inertia.mass": {
+            "passed": 15
+          },
+          "inertia.tensor": {
+            "passed": 15
+          },
+          "joint_limits.lower": {
+            "passed": 8
+          },
+          "joint_limits.upper": {
+            "passed": 8
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "items": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "robotiq_2f85",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "robotiq_2f85",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ]
+      }
+    }
+  },
+  "robots/assembled/fr3__robotiq_2f85": {
+    "mujoco": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 190
+          },
+          "collision_geometry.count": {
+            "passed": 25
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 22
+          },
+          "collision_geometry.volume": {
+            "passed": 22
+          },
+          "inertia.com": {
+            "passed": 22
+          },
+          "inertia.mass": {
+            "passed": 25
+          },
+          "inertia.tensor": {
+            "passed": 25
+          },
+          "joint_limits.lower": {
+            "passed": 15
+          },
+          "joint_limits.upper": {
+            "passed": 15
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 62
+          },
+          "kinematics.position": {
+            "passed": 62
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "part_selections": [
+          {
+            "part": [
+              "body"
+            ],
+            "source_key": "*",
+            "different": false,
+            "links": {
+              "world": "world",
+              "base": "base",
+              "fr3_link0": "fr3_link0",
+              "fr3_link1": "fr3_link1",
+              "fr3_link2": "fr3_link2",
+              "fr3_link3": "fr3_link3",
+              "fr3_link4": "fr3_link4",
+              "fr3_link5": "fr3_link5",
+              "fr3_link6": "fr3_link6",
+              "fr3_link7": "fr3_link7"
+            }
+          },
+          {
+            "part": [
+              "eef_arm"
+            ],
+            "source_key": "*",
+            "different": false,
+            "links": {
+              "g_world": "world",
+              "g_base_mount": "base_mount",
+              "g_base": "base",
+              "g_right_driver": "right_driver",
+              "g_right_coupler": "right_coupler",
+              "g_right_spring_link": "right_spring_link",
+              "g_right_follower": "right_follower",
+              "g_right_pad": "right_pad",
+              "g_right_silicone_pad": "right_silicone_pad",
+              "g_left_driver": "left_driver",
+              "g_left_coupler": "left_coupler",
+              "g_left_spring_link": "left_spring_link",
+              "g_left_follower": "left_follower",
+              "g_left_pad": "left_pad",
+              "g_left_silicone_pad": "left_silicone_pad"
+            }
+          }
+        ],
+        "realization": {
+          "status": "passed",
+          "differences": [],
+          "native_differences": []
+        },
+        "items": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ],
+        "collection_validation": "See collection-matrix.json E2.mujoco; independent native end-to-end sweep, not a replacement for the G7 oracle."
+      }
+    },
+    "mjwarp": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 190
+          },
+          "collision_geometry.count": {
+            "passed": 25
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 22
+          },
+          "collision_geometry.volume": {
+            "passed": 22
+          },
+          "inertia.com": {
+            "passed": 22
+          },
+          "inertia.mass": {
+            "passed": 25
+          },
+          "inertia.tensor": {
+            "passed": 25
+          },
+          "joint_limits.lower": {
+            "passed": 15
+          },
+          "joint_limits.upper": {
+            "passed": 15
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 62
+          },
+          "kinematics.position": {
+            "passed": 62
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "part_selections": [
+          {
+            "part": [
+              "body"
+            ],
+            "source_key": "*",
+            "different": false,
+            "links": {
+              "world": "world",
+              "base": "base",
+              "fr3_link0": "fr3_link0",
+              "fr3_link1": "fr3_link1",
+              "fr3_link2": "fr3_link2",
+              "fr3_link3": "fr3_link3",
+              "fr3_link4": "fr3_link4",
+              "fr3_link5": "fr3_link5",
+              "fr3_link6": "fr3_link6",
+              "fr3_link7": "fr3_link7"
+            }
+          },
+          {
+            "part": [
+              "eef_arm"
+            ],
+            "source_key": "*",
+            "different": false,
+            "links": {
+              "g_world": "world",
+              "g_base_mount": "base_mount",
+              "g_base": "base",
+              "g_right_driver": "right_driver",
+              "g_right_coupler": "right_coupler",
+              "g_right_spring_link": "right_spring_link",
+              "g_right_follower": "right_follower",
+              "g_right_pad": "right_pad",
+              "g_right_silicone_pad": "right_silicone_pad",
+              "g_left_driver": "left_driver",
+              "g_left_coupler": "left_coupler",
+              "g_left_spring_link": "left_spring_link",
+              "g_left_follower": "left_follower",
+              "g_left_pad": "left_pad",
+              "g_left_silicone_pad": "left_silicone_pad"
+            }
+          }
+        ],
+        "realization": {
+          "status": "passed",
+          "differences": [],
+          "native_differences": []
+        },
+        "items": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ],
+        "collection_validation": "See collection-matrix.json E2.mjwarp; independent native end-to-end sweep, not a replacement for the G7 oracle."
+      }
+    },
+    "mjx": {
+      "status": "incomplete",
+      "variant": "mjx",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 190
+          },
+          "collision_geometry.count": {
+            "passed": 25
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 22
+          },
+          "collision_geometry.volume": {
+            "passed": 22
+          },
+          "inertia.com": {
+            "passed": 22
+          },
+          "inertia.mass": {
+            "passed": 25
+          },
+          "inertia.tensor": {
+            "passed": 25
+          },
+          "joint_limits.lower": {
+            "passed": 15
+          },
+          "joint_limits.upper": {
+            "passed": 15
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 62
+          },
+          "kinematics.position": {
+            "passed": 62
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "part_selections": [
+          {
+            "part": [
+              "body"
+            ],
+            "source_key": "*",
+            "different": false,
+            "links": {
+              "world": "world",
+              "base": "base",
+              "fr3_link0": "fr3_link0",
+              "fr3_link1": "fr3_link1",
+              "fr3_link2": "fr3_link2",
+              "fr3_link3": "fr3_link3",
+              "fr3_link4": "fr3_link4",
+              "fr3_link5": "fr3_link5",
+              "fr3_link6": "fr3_link6",
+              "fr3_link7": "fr3_link7"
+            }
+          },
+          {
+            "part": [
+              "eef_arm"
+            ],
+            "source_key": "mjx",
+            "different": true,
+            "links": {
+              "g_world": "world",
+              "g_base_mount": "base_mount",
+              "g_base": "base",
+              "g_right_driver": "right_driver",
+              "g_right_coupler": "right_coupler",
+              "g_right_spring_link": "right_spring_link",
+              "g_right_follower": "right_follower",
+              "g_right_pad": "right_pad",
+              "g_right_silicone_pad": "right_silicone_pad",
+              "g_left_driver": "left_driver",
+              "g_left_coupler": "left_coupler",
+              "g_left_spring_link": "left_spring_link",
+              "g_left_follower": "left_follower",
+              "g_left_pad": "left_pad",
+              "g_left_silicone_pad": "left_silicone_pad"
+            }
+          }
+        ],
+        "realization": {
+          "status": "passed",
+          "differences": [],
+          "native_differences": []
+        },
+        "selected_representation": {
+          "source_key": null,
+          "different": true,
+          "canonical": {
+            "status": "passed",
+            "measurements": 69
+          },
+          "selected": {
+            "status": "passed",
+            "measurements": 69
+          }
+        },
+        "items": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ],
+        "hull_fit": {
+          "six_meshes": true,
+          "worst_directed_distance_mm": 0.69895,
+          "worst_volume_loss_pct": 2.4013
+        },
+        "collection_validation": "See collection-matrix.json E2.mjx; independent native end-to-end sweep, not a replacement for the G7 oracle."
+      }
+    },
+    "genesis": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 190
+          },
+          "collision_geometry.count": {
+            "passed": 25
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 22
+          },
+          "collision_geometry.volume": {
+            "passed": 22
+          },
+          "inertia.com": {
+            "passed": 22
+          },
+          "inertia.mass": {
+            "passed": 25
+          },
+          "inertia.tensor": {
+            "passed": 25
+          },
+          "joint_limits.lower": {
+            "passed": 15
+          },
+          "joint_limits.upper": {
+            "passed": 15
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 62
+          },
+          "kinematics.position": {
+            "passed": 62
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "part_selections": [
+          {
+            "part": [
+              "body"
+            ],
+            "source_key": "*",
+            "different": false,
+            "links": {
+              "world": "world",
+              "base": "base",
+              "fr3_link0": "fr3_link0",
+              "fr3_link1": "fr3_link1",
+              "fr3_link2": "fr3_link2",
+              "fr3_link3": "fr3_link3",
+              "fr3_link4": "fr3_link4",
+              "fr3_link5": "fr3_link5",
+              "fr3_link6": "fr3_link6",
+              "fr3_link7": "fr3_link7"
+            }
+          },
+          {
+            "part": [
+              "eef_arm"
+            ],
+            "source_key": "*",
+            "different": false,
+            "links": {
+              "g_world": "world",
+              "g_base_mount": "base_mount",
+              "g_base": "base",
+              "g_right_driver": "right_driver",
+              "g_right_coupler": "right_coupler",
+              "g_right_spring_link": "right_spring_link",
+              "g_right_follower": "right_follower",
+              "g_right_pad": "right_pad",
+              "g_right_silicone_pad": "right_silicone_pad",
+              "g_left_driver": "left_driver",
+              "g_left_coupler": "left_coupler",
+              "g_left_spring_link": "left_spring_link",
+              "g_left_follower": "left_follower",
+              "g_left_pad": "left_pad",
+              "g_left_silicone_pad": "left_silicone_pad"
+            }
+          }
+        ],
+        "realization": {
+          "status": "not_run",
+          "reason": "adapter did not report check_realization"
+        },
+        "items": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ],
+        "collection_validation": "See collection-matrix.json E2.genesis; independent native end-to-end sweep, not a replacement for the G7 oracle."
+      }
+    },
+    "isaaclab": {
+      "status": "incomplete",
+      "variant": "isaaclab:physics",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia.com": {
+            "passed": 22
+          },
+          "inertia.mass": {
+            "passed": 25
+          },
+          "inertia.tensor": {
+            "passed": 25
+          },
+          "joint_limits.lower": {
+            "passed": 15
+          },
+          "joint_limits.upper": {
+            "passed": 15
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 62
+          },
+          "kinematics.position": {
+            "passed": 62
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "part_selections": [
+          {
+            "part": [
+              "body"
+            ],
+            "source_key": null,
+            "different": false,
+            "links": {
+              "world": "world",
+              "base": "base",
+              "fr3_link0": "fr3_link0",
+              "fr3_link1": "fr3_link1",
+              "fr3_link2": "fr3_link2",
+              "fr3_link3": "fr3_link3",
+              "fr3_link4": "fr3_link4",
+              "fr3_link5": "fr3_link5",
+              "fr3_link6": "fr3_link6",
+              "fr3_link7": "fr3_link7"
+            }
+          },
+          {
+            "part": [
+              "eef_arm"
+            ],
+            "source_key": null,
+            "different": false,
+            "links": {
+              "g_world": "world",
+              "g_base_mount": "base_mount",
+              "g_base": "base",
+              "g_right_driver": "right_driver",
+              "g_right_coupler": "right_coupler",
+              "g_right_spring_link": "right_spring_link",
+              "g_right_follower": "right_follower",
+              "g_right_pad": "right_pad",
+              "g_right_silicone_pad": "right_silicone_pad",
+              "g_left_driver": "left_driver",
+              "g_left_coupler": "left_coupler",
+              "g_left_spring_link": "left_spring_link",
+              "g_left_follower": "left_follower",
+              "g_left_pad": "left_pad",
+              "g_left_silicone_pad": "left_silicone_pad"
+            }
+          }
+        ],
+        "realization": {
+          "status": "not_run",
+          "reason": "adapter did not report check_realization"
+        },
+        "items": [
+          {
+            "check": "collision_geometry",
+            "subject": "fr3__robotiq_2f85",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__robotiq_2f85",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ],
+        "collection_validation": "See collection-matrix.json E2.isaaclab; independent native end-to-end sweep, not a replacement for the G7 oracle."
+      }
+    },
+    "isaaclab-newton": {
+      "status": "incomplete",
+      "variant": "isaaclab-newton:physics",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 190
+          },
+          "collision_geometry.count": {
+            "passed": 25
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 22
+          },
+          "collision_geometry.volume": {
+            "passed": 22
+          },
+          "inertia.com": {
+            "passed": 22
+          },
+          "inertia.mass": {
+            "passed": 25
+          },
+          "inertia.tensor": {
+            "passed": 25
+          },
+          "joint_limits.lower": {
+            "passed": 15
+          },
+          "joint_limits.upper": {
+            "passed": 15
+          },
+          "joint_state": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 62
+          },
+          "kinematics.position": {
+            "passed": 62
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "part_selections": [
+          {
+            "part": [
+              "body"
+            ],
+            "source_key": null,
+            "different": false,
+            "links": {
+              "world": "world",
+              "base": "base",
+              "fr3_link0": "fr3_link0",
+              "fr3_link1": "fr3_link1",
+              "fr3_link2": "fr3_link2",
+              "fr3_link3": "fr3_link3",
+              "fr3_link4": "fr3_link4",
+              "fr3_link5": "fr3_link5",
+              "fr3_link6": "fr3_link6",
+              "fr3_link7": "fr3_link7"
+            }
+          },
+          {
+            "part": [
+              "eef_arm"
+            ],
+            "source_key": null,
+            "different": false,
+            "links": {
+              "g_world": "world",
+              "g_base_mount": "base_mount",
+              "g_base": "base",
+              "g_right_driver": "right_driver",
+              "g_right_coupler": "right_coupler",
+              "g_right_spring_link": "right_spring_link",
+              "g_right_follower": "right_follower",
+              "g_right_pad": "right_pad",
+              "g_right_silicone_pad": "right_silicone_pad",
+              "g_left_driver": "left_driver",
+              "g_left_coupler": "left_coupler",
+              "g_left_spring_link": "left_spring_link",
+              "g_left_follower": "left_follower",
+              "g_left_pad": "left_pad",
+              "g_left_silicone_pad": "left_silicone_pad"
+            }
+          }
+        ],
+        "realization": {
+          "status": "not_run",
+          "reason": "adapter did not report check_realization"
+        },
+        "items": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ],
+        "collection_validation": "See collection-matrix.json E2.isaaclab-newton; independent native end-to-end sweep, not a replacement for the G7 oracle."
+      }
+    },
+    "ovphysx": {
+      "status": "incomplete",
+      "variant": "ovphysx:physics",
+      "evidence": {
+        "raw_status": "incomplete",
+        "seed": 0,
+        "samples": 2,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia.com": {
+            "passed": 22
+          },
+          "inertia.mass": {
+            "passed": 25
+          },
+          "inertia.tensor": {
+            "passed": 25
+          },
+          "joint_limits.lower": {
+            "passed": 15
+          },
+          "joint_limits.upper": {
+            "passed": 15
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "configuration_sampling": {
+          "count": 2,
+          "seed": 0
+        },
+        "part_selections": [
+          {
+            "part": [
+              "body"
+            ],
+            "source_key": null,
+            "different": false,
+            "links": {
+              "world": "world",
+              "base": "base",
+              "fr3_link0": "fr3_link0",
+              "fr3_link1": "fr3_link1",
+              "fr3_link2": "fr3_link2",
+              "fr3_link3": "fr3_link3",
+              "fr3_link4": "fr3_link4",
+              "fr3_link5": "fr3_link5",
+              "fr3_link6": "fr3_link6",
+              "fr3_link7": "fr3_link7"
+            }
+          },
+          {
+            "part": [
+              "eef_arm"
+            ],
+            "source_key": null,
+            "different": false,
+            "links": {
+              "g_world": "world",
+              "g_base_mount": "base_mount",
+              "g_base": "base",
+              "g_right_driver": "right_driver",
+              "g_right_coupler": "right_coupler",
+              "g_right_spring_link": "right_spring_link",
+              "g_right_follower": "right_follower",
+              "g_right_pad": "right_pad",
+              "g_right_silicone_pad": "right_silicone_pad",
+              "g_left_driver": "left_driver",
+              "g_left_coupler": "left_coupler",
+              "g_left_spring_link": "left_spring_link",
+              "g_left_follower": "left_follower",
+              "g_left_pad": "left_pad",
+              "g_left_silicone_pad": "left_silicone_pad"
+            }
+          }
+        ],
+        "realization": {
+          "status": "not_run",
+          "reason": "adapter did not report check_realization"
+        },
+        "items": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "fr3__robotiq_2f85",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__robotiq_2f85",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "small-signal oracle requires a scalar tree without loop closures",
+            "tracking": "docs/guides/running-conformance.md#loaded-parity-for-closed-chains"
+          }
+        ],
+        "collection_validation": "See collection-matrix.json E2.ovphysx; independent native end-to-end sweep, not a replacement for the G7 oracle."
+      }
+    }
+  }
+}
