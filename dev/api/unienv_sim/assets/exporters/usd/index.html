@@ -3715,6 +3715,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.assets.exporters.usd.crease_normals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;crease_normals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.assets.exporters.usd.mesh_prim" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9383,6 +9394,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.assets.exporters.usd.crease_normals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;crease_normals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.assets.exporters.usd.mesh_prim" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9557,6 +9579,14 @@
               <td>
                 <div class="doc-md-description">
                   
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            crease_normals (unienv_sim.assets.exporters.usd.crease_normals)" href="#unienv_sim.assets.exporters.usd.crease_normals">crease_normals</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Face-corner normals: each corner averages (area-weighted) only the faces at its vertex whose normal is</p>
                 </div>
               </td>
             </tr>
@@ -9759,7 +9789,7 @@
   </span>
 
 <a href="#unienv_sim.assets.exporters.usd.USDExporter.version" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">version</span> <span class="o">=</span> <span class="s1">'11'</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">version</span> <span class="o">=</span> <span class="s1">'12'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -9959,6 +9989,27 @@
 </code></pre></div>
 
     <div class="doc doc-contents ">
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.assets.exporters.usd.crease_normals" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">crease_normals</span>
+
+
+<a href="#unienv_sim.assets.exporters.usd.crease_normals" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">crease_normals</span><span class="p">(</span><span class="n">vertices</span><span class="p">,</span> <span class="n">faces</span><span class="p">,</span> <span class="n">cos_limit</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Face-corner normals: each corner averages (area-weighted) only the faces at its vertex whose normal is
+within the crease angle of its own face, so hard edges stay sharp and curved surfaces stay smooth.</p>
 
 
     </div>
