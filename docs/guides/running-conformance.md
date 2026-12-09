@@ -39,13 +39,23 @@ Failed tests carry pytest's message; skipped tests carry a `skip_reason` naming 
 
 ### Probe configurations in self-contact
 
-The standard loaded-parity probe can sample a configuration in self-contact.
-The small-signal actuator oracle does not model contact forces, so it cannot
-assess drive response at that pose. When the evidence isolates the failures to
-self-contact, record the row as `incomplete` with cause `coverage` and name the
-contact pair and configuration. Keep the raw result; a diagnostic rerun does
-not replace it. The tracked fix is deterministic contact-free sampling for
-all assets in the standard probe, rather than picking a new seed per asset.
+The loaded-parity actuator probe tries at most 128 configurations from the
+joint ranges and position control limits, honoring affine joint couplings.
+It tries the midpoint and authored home/reference first, then uses a seeded
+search. Each candidate must be free of active contacts in MuJoCo's CPU
+collision model of the canonical asset. Where native contact readback exists,
+the selected backend's assembled model must also be contact-free. The report
+records the seed, rejected pairs, and selected configuration; a native contact
+result of `null` means the backend did not provide readback.
+
+A floating base can be pinned only when it is an isolated entity-placement
+coordinate and the MJCF-family probe can reuse the same selected source and
+dependencies. A floating joint inside a wrapper (for example, a mobile base
+beside an authored floor) is missing coverage: the probe does not rebuild it
+from the portable IR or move the floor to manufacture a pass. If no pose
+clears within the budget, the actuator check is `incomplete` with cause
+`coverage`: the small-signal oracle cannot assess drive response in contact.
+Do not change an asset's seed or ignore a contact pair to turn it into a pass.
 
 ### Loaded parity for closed chains
 
