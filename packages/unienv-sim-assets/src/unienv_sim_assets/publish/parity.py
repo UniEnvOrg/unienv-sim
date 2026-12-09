@@ -5,10 +5,12 @@ import signal
 import subprocess
 import sys
 from collections import Counter
+from contextlib import contextmanager
 from time import monotonic, sleep
 
 from dataclasses import dataclass, fields, replace
 from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
 
 from ..bump import _B7, _content, _dynamics_changes, _geometry_equal
 from ..external import external_files
@@ -45,9 +47,33 @@ def _collect(output, returncode):
     return read_json(output)
 
 
-def run(tree, output, *, backends=(), host_env=(), capture=None):
-    env = {**os.environ, capture[0]: capture[1]} if capture else None
-    result = subprocess.run(_command(tree, output, backends=backends, host_env=host_env), check=False, env=env)
+@contextmanager
+def private_python(env, *, use_current=False, prefix=None):
+    """Every stock subprocess starts outside any inherited Python cache."""
+    from unienv_sim.assets._g7_inputs import PYCACHE, isolated_bytecode
+
+    env = dict(env)
+    if prefix is None and use_current and isolated_bytecode():
+        prefix = sys.pycache_prefix
+    def isolated(path):
+        return {key: value for key, value in env.items() if key != 'PYTHONDONTWRITEBYTECODE'} | {
+            'PYTHONPYCACHEPREFIX': path, PYCACHE: path}
+
+    if prefix is not None:
+        yield isolated(prefix)
+    else:
+        with TemporaryDirectory(prefix='unienv-g7-python-') as temp:
+            yield isolated(temp)
+
+
+def run(tree, output, *, backends=(), host_env=(), capture=None, python_cache=None):
+    start = monotonic()
+    with private_python(os.environ, use_current=True, prefix=python_cache) as env:
+        if capture:
+            env[capture[0]] = capture[1]
+        result = subprocess.run(_command(tree, output, backends=backends, host_env=host_env), check=False, env=env)
+    if backends:
+        print(f'G7 private-cache process {", ".join(backends)}: {monotonic() - start:.3f}s including imports', flush=True)
     return _collect(output, result.returncode)
 
 
@@ -104,19 +130,21 @@ class SupervisedRunner:
         runner._context = (Path.cwd(), MappingProxyType(dict(os.environ)))
         return runner
 
-    def run(self, tree, output, *, backends=(), host_env=(), capture=None):
-        from tempfile import TemporaryDirectory
+    def run(self, tree, output, *, backends=(), host_env=(), capture=None, python_cache=None):
+        if host_env:
+            raise ValueError("Supervised parity cells already specify the runtime interpreters; do not pass --host-env")
+        if self._context is None:
+            return self._snapshot().run(tree, output, backends=backends, capture=capture, python_cache=python_cache)
+        cwd, base_env = self._context
+        tree, output = cwd / tree, cwd / output
+        with private_python(base_env, use_current=True, prefix=python_cache) as env:
+            return self._run_cells(tree, output, backends, capture, cwd, env)
 
+    def _run_cells(self, tree, output, backends, capture, cwd, base_env):
         from unienv_sim.assets._parity_runner import _pair_timeout
 
         from .common import write
 
-        if host_env:
-            raise ValueError("Supervised parity cells already specify the runtime interpreters; do not pass --host-env")
-        if self._context is None:
-            return self._snapshot().run(tree, output, backends=backends, capture=capture)
-        cwd, base_env = self._context
-        tree, output = cwd / tree, cwd / output
         if not backends:
             result = subprocess.run(_command(tree, output), cwd=cwd, env=base_env, check=False)
             return _collect(output, result.returncode)
@@ -125,6 +153,9 @@ class SupervisedRunner:
         with TemporaryDirectory(prefix="g7-cells-", dir=output.parent) as tmp:
             for backend, cell in cells:
                 env = {**base_env, **dict(cell.env)}
+                for key in ('PYTHONPYCACHEPREFIX', 'UNIENV_SIM_G7_PYCACHE'):
+                    env[key] = base_env[key]
+                env.pop('PYTHONDONTWRITEBYTECODE', None)
                 if capture:
                     env[capture[0]] = capture[1]
 
@@ -135,6 +166,7 @@ class SupervisedRunner:
                                        host_python=cell.host_python, device=cell.device, timeout=timeout)
                     if self.before is not None:
                         self.before(backend)
+                    start = monotonic()
                     with output.with_name(f"{backend}-{tag}.log").open("wb") as log:
                         with subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, cwd=cwd, env=env,
                                               start_new_session=os.name == "posix") as child:
@@ -148,6 +180,7 @@ class SupervisedRunner:
                                     sleep(.5)
                             finally:
                                 _stop_owned(child)
+                        log.write(f'G7 private-cache process: {monotonic() - start:.3f}s including imports\n'.encode())
                     if code < 0:
                         raise ValueError(f"{backend} G7 runner was terminated by signal {-code}; discarded its output")
                     return _collect(path, code)["reports"]

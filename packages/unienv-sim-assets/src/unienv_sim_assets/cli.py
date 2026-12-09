@@ -72,6 +72,20 @@ def _approve(plan):
 
 
 def main(argv=None, *, supervisor=None):
+    if argv is None and supervisor is None and sys.argv[1:2] in (['verify'], ['publish']):
+        import os
+
+        from unienv_sim.assets._g7_inputs import isolated_bytecode
+
+        if not isolated_bytecode():
+            import subprocess
+
+            if os.environ.get('_UNIENV_SIM_G7_CLI_CHILD'):
+                print('unienv-sim-assets: could not isolate Python bytecode', file=sys.stderr)
+                return 1
+            with parity.private_python(os.environ) as env:
+                return subprocess.call([sys.executable, '-m', 'unienv_sim_assets.cli', *sys.argv[1:]],
+                                       env={**env, '_UNIENV_SIM_G7_CLI_CHILD': '1'})
     args = _parser().parse_args(argv)
     try:
         if args.command == "licenses":

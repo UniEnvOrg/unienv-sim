@@ -232,7 +232,8 @@ without requiring a change to the conformance plugin.
 Stock asset release verification accepts repeatable `--reuse-from DIR`
 arguments pointing to prior verification envelopes. It reuses individual
 backend receipts only when the package and pinned parts, worker and owned-host
-runtime fingerprints, G7 versions, and observed repo inputs match. Both code
+runtime fingerprints, effective audit parameters, G7 versions, and observed
+repo inputs match. Both code
 commits must belong to the first-parent history of `origin/main`. An old
 receipt, changed input, or missing host observation triggers a fresh cell.
 The publish dry-run identifies reused cells by source commit and receipt

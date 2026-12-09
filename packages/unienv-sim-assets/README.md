@@ -131,13 +131,29 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   The verifier chooses fresh or reused evidence **per backend**. Both source
   and current code must be on the first-parent history of `origin/main`; the
   current checkout must be clean. Package and exact part digests, authored
-  spec/lock, worker and owned-host environment versions, and the G7 spec and
-  harness must agree. Stock workers fingerprint their loaded repo Python
+  spec/lock, effective sample/seed/tolerance/device settings, worker, CLI
+  dispatcher and owned-host environments, and the G7 spec and harness must
+  agree. Stock processes fingerprint their loaded repo Python
   module files and all tracked non-Python files under the corresponding
   package `src/` trees, plus the backend's G7 coverage ledger. A changed,
   added or removed input, a missing observation (including an unsupported
   host), or a legacy receipt makes that cell run fresh. Kit runs use a
-  disposable profile; only derived RTX/MDL caches persist.
+  disposable profile; only derived RTX/MDL caches persist. The environment
+  fingerprint includes installed versions and wheel RECORD digests. It assumes
+  RECORD-owned installs are immutable (reinstall, don't patch site-packages
+  in place). Source-checkout dependencies without RECORDs are hashed directly,
+  including package data. Linux mapped native objects not covered by RECORD
+  are byte-hashed; GPU cells bind physical device identities and driver.
+  Loader injection such as `LD_PRELOAD` or `LD_AUDIT` disables reuse.
+
+  Stock release CLI subprocesses use a private `PYTHONPYCACHEPREFIX` for each
+  invocation, shared with owned workers and hosts and removed on exit. This
+  avoids reusing stale timestamp bytecode from repo/site `__pycache__`.
+  Python API users who require reuse should likewise launch their release
+  code with `PYTHONPYCACHEPREFIX` and `UNIENV_SIM_G7_PYCACHE` set to the same
+  fresh temporary directory before importing UniEnv, then remove it on exit.
+  Owned audit subprocesses still use a private cache when the caller was
+  started without one.
 
   Original raw cell receipts are stored by SHA-256 under `reports/g7/`.
   Keep the prior envelopes intact; the verifier copies the exact reused

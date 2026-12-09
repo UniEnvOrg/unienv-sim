@@ -1,8 +1,9 @@
 """Run G1–G13 on staged plain trees and bind the evidence to the release inputs."""
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, replace
 from functools import cache
+import os
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -192,32 +193,37 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
     launch = {"capture": (CHECKOUT, str(checkout.root))} if checkout is not None else {}
     snapshot = catalog.snapshot(catalog.tier)
 
-    envelopes = [(p, store.read_json(p / SIDECAR)) for p in staged(staging)]
-    dispositions = _dispositions(envelopes, disposition_rows, backends)
-    if supervisor is not None:
-        needed = {backend for p, _ in envelopes for backend in backends if backend not in dispositions.get(p, {})}
-        if not needed <= supervisor.cells.keys():
-            raise ValueError("Pass a stock SupervisedRunner with one cell per measured backend instead of --host-env")
-    with TemporaryDirectory(prefix="unienv-verify-") as tmp:
-        copies = []
-        for i, (envelope, sidecar) in enumerate(envelopes):
-            work = Path(tmp) / str(i)
-            try:
-                inventory = _snapshot(envelope, sidecar, work)
-            except Exception as exc:
-                inventory, error = None, checks.scrub(str(exc), str(work), str(envelope))
-            else:
-                error = None
-                catalog.add(work, sidecar)
-            copies.append((envelope, sidecar, work, inventory, error))
-        reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-                        frame_sheets, run, reuse_from, checkout, runtime, launch, dispositions.get(envelope, {}))
-                   for envelope, sidecar, copy, inventory, error in copies]
-        catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
-    if staging not in {p for p, _ in envelopes}:
-        write(staging / REPORT, {"schema": VERIFY_REPORT_SCHEMA, "ok": all(r["ok"] for r in reports), "repo": catalog.tier,
-                                 "index_parent": snapshot.parent, "packages": reports})
-    return reports
+    with (parity.private_python(os.environ, use_current=True) if stock else nullcontext()) as isolated:
+        if runtime is not None:
+            runtime.probe_env = isolated
+        if isolated is not None:
+            launch["python_cache"] = isolated["PYTHONPYCACHEPREFIX"]
+        envelopes = [(p, store.read_json(p / SIDECAR)) for p in staged(staging)]
+        dispositions = _dispositions(envelopes, disposition_rows, backends)
+        if supervisor is not None:
+            needed = {backend for p, _ in envelopes for backend in backends if backend not in dispositions.get(p, {})}
+            if not needed <= supervisor.cells.keys():
+                raise ValueError("Pass a stock SupervisedRunner with one cell per measured backend instead of --host-env")
+        with TemporaryDirectory(prefix="unienv-verify-") as tmp:
+            copies = []
+            for i, (envelope, sidecar) in enumerate(envelopes):
+                work = Path(tmp) / str(i)
+                try:
+                    inventory = _snapshot(envelope, sidecar, work)
+                except Exception as exc:
+                    inventory, error = None, checks.scrub(str(exc), str(work), str(envelope))
+                else:
+                    error = None
+                    catalog.add(work, sidecar)
+                copies.append((envelope, sidecar, work, inventory, error))
+            reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
+                            frame_sheets, run, reuse_from, checkout, runtime, launch, dispositions.get(envelope, {}))
+                       for envelope, sidecar, copy, inventory, error in copies]
+            catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
+        if staging not in {p for p, _ in envelopes}:
+            write(staging / REPORT, {"schema": VERIFY_REPORT_SCHEMA, "ok": all(r["ok"] for r in reports), "repo": catalog.tier,
+                                     "index_parent": snapshot.parent, "packages": reports})
+        return reports
 
 
 def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
@@ -411,7 +417,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             cached = {} if dispositions else _g7_reuse.candidates(reuse_from, package, backends, checkout, runtime)
                             _g7_reuse.clear_outputs(envelope)
                             try:
-                                run(scratch, portable)
+                                run(scratch, portable, **{k: v for k, v in launch.items() if k != "capture"})
                             except Exception as exc:
                                 gates["G6"]["portable_detail"] = checks.scrub(str(exc), str(scratch))
 

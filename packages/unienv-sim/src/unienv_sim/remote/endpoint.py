@@ -253,7 +253,7 @@ class Endpoint(LeasedEndpoint):
         if view == "g7_inputs":
             from ..assets._g7_inputs import snapshot
 
-            return snapshot()
+            return snapshot("host")
         if view == "terminal_repx":
             if self._asset_audit is None or self.spec.name != "isaaclab":
                 raise ValueError("RepX is forbidden on non-disposable simulator hosts")

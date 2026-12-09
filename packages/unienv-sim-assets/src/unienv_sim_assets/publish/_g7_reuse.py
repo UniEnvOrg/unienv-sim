@@ -3,6 +3,7 @@ from dataclasses import asdict
 from hashlib import sha256
 import os
 from pathlib import Path, PurePosixPath
+from time import monotonic
 import re
 import subprocess
 import sys
@@ -15,7 +16,7 @@ from .pack import record
 
 # Bump for G7 contract changes not reflected in the observed source bytes.
 SPEC = 1
-HARNESS = 1
+HARNESS = 2
 _HEX = re.compile(r"[0-9a-f]{64}")
 _POLICY = ("_g7_reuse.py", "verify.py", "parity.py", "checks.py", "common.py")
 _POLICY_ROOT = Path(__file__).resolve().parent
@@ -148,71 +149,144 @@ def checkout():
 class Runtime:
     """Use the same worker and owned-host interpreters as stock dispatch."""
     def __init__(self, host_env, supervisor):
+        from unienv_sim.assets._g7_inputs import FileDigests
+
         self.host_env = dict(value.split('=', 1) for value in host_env)
         self.supervisor = supervisor
         self.cwd, self.env = supervisor._context if supervisor else (Path.cwd(), dict(os.environ))
+        self.root = Path(__file__).resolve().parents[5]
+        self.files = FileDigests()
+        self.probe_env = None
+        self._probed = {}
+        self._gpus = {}
 
-    def _environment(self, interpreter, patch):
+    def _environment(self, interpreter, env, argv, backend, external):
         from unienv_sim.assets import _g7_inputs
+        from contextlib import nullcontext
+        from .parity import private_python
 
-        probe = subprocess.check_output([interpreter, '-c',
-            f'from {_g7_inputs.__name__} import environment, _origins; print(environment(), _origins())'],
-            cwd=self.cwd, env={**self.env, **dict(patch)}, stderr=subprocess.DEVNULL, timeout=60).decode().strip()
-        version, imports = probe.split()
-        if not all(_HEX.fullmatch(value) for value in (version, imports)):
-            raise ValueError('G7 environment returned no digest')
-        return {'environment': version, 'import_path': imports}
+        key = interpreter, tuple(sorted(env.items())), tuple(argv), backend if argv else None
+        if key in self._probed:
+            previous = self._probed[key]
+            if set(external) <= previous['external'].keys():
+                return {**previous, 'external': {name: previous['external'][name] for name in external}}
+        else:
+            previous = None
+        if previous is None or not set(external) <= previous['external'].keys():
+            import json
 
-    def probe(self, backend):
-        from unienv_sim.remote.launch import _env_interpreter
+            start = monotonic()
+            if self.probe_env is not None:
+                current = {**env, **{k: self.probe_env[k] for k in ('PYTHONPYCACHEPREFIX', _g7_inputs.PYCACHE)}}
+                current.pop('PYTHONDONTWRITEBYTECODE', None)
+                context = nullcontext(current)
+            else:
+                context = private_python(env, use_current=True)
+            with context as isolated:
+                raw = subprocess.check_output([interpreter, '-c',
+                    f'from {_g7_inputs.__name__} import probe; import json, sys; '
+                    'print(json.dumps(probe(*json.loads(sys.argv[1]))))',
+                    json.dumps([str(self.root), argv, backend, sorted(set(external) | (previous['external'].keys() if previous else set()))])],
+                    cwd=self.cwd, env=isolated, stderr=subprocess.PIPE, timeout=90)
+            self._probed[key] = store.parse_json(raw)
+            print(f'G7 input reprobe {backend}: {monotonic() - start:.3f}s', flush=True)
+        result = self._probed[key]
+        return {**result, 'external': {name: result['external'][name] for name in external}}
 
-        try:
-            cell = self.supervisor.cells[backend] if self.supervisor else None
-            worker, patch = (cell.interpreter, cell.env) if cell else (sys.executable, ())
-            host = cell.host_python if cell else (_env_interpreter(self.host_env[backend]) if backend in self.host_env else None)
-            # Don't expose values in the evidence. Include knobs that affect the
-            # backend or configure its import/loader. PYTHONPATH ordering is
-            # preserved; only relocation of the checkout itself is ignored.
-            prefixes = ('CUDA_', 'NVIDIA_', 'JAX_', 'XLA_', 'WARP_', 'GENESIS_', 'ISAAC_', 'ISAACLAB_',
-                        'OVPHYSX_', 'NEWTON_', 'MUJOCO_', 'UNIENV_SIM_', 'OMNI_KIT_')
-            keys = {'PYTHONPATH', 'LD_LIBRARY_PATH', 'DYLD_LIBRARY_PATH', 'PATH'}
-            relevant = {key: value for key, value in {**self.env, **dict(patch)}.items()
-                        if key in keys or key.startswith(prefixes)}
-            root = str(Path(__file__).resolve().parents[5])
-            relevant = {key: value.replace(root, '<checkout>') for key, value in relevant.items()}
-            cell_spec = asdict(cell) if cell else None
-            if cell_spec:
-                cell_spec['env'] = sorted((key, value.replace(root, '<checkout>')) for key, value in patch)
-            cfg = self.cwd / 'unienv_sim.toml'
-            return {'worker': self._environment(worker, patch),
-                    **({'host': self._environment(host, patch)} if host else {}),
-                    'dispatch': _digest((worker, host, cell_spec, relevant,
-                                         record(cfg) if cfg.is_file() else None))}
-        except (KeyError, OSError, RuntimeError, TypeError, ValueError, subprocess.SubprocessError):
+    def _devices(self, effective, env, backend):
+        # With no visible GPU, the cell cannot have a CUDA device input. On
+        # GPU lanes conservatively bind every physical device visible to the
+        # machine (Kit graphics can ignore CUDA_VISIBLE_DEVICES), order/UUID,
+        # and the driver. The effective device/env are bound separately.
+        if (env.get('CUDA_VISIBLE_DEVICES') in ('', '-1')
+                and (str(effective['device']).startswith('cpu') or backend == 'mujoco' and effective['device'] is None)):
             return None
+        if 'all' not in self._gpus:
+            raw = subprocess.check_output(['nvidia-smi', '--query-gpu=index,uuid,name,driver_version,pci.bus_id',
+                                           '--format=csv,noheader'], env=env, cwd=self.cwd, timeout=15)
+            rows = [line.split(', ') for line in raw.decode().splitlines()]
+            if not rows or any(len(row) != 5 or not row[1].startswith('GPU-') for row in rows):
+                raise ValueError('Cannot identify the accelerator and driver')
+            self._gpus['all'] = _digest(rows)
+        return self._gpus['all']
+
+    def _plan(self, backend):
+        from unienv_sim.assets._g7_inputs import PYCACHE, injectable
+        from unienv_sim.remote.launch import _env_interpreter
+        from .parity import _command
+
+        cell = self.supervisor.cells[backend] if self.supervisor else None
+        worker, patch = (cell.interpreter, dict(cell.env)) if cell else (sys.executable, {})
+        host = cell.host_python if cell else (_env_interpreter(self.host_env[backend]) if backend in self.host_env else None)
+        env = {**self.env, **patch}
+        if injectable(env):
+            raise ValueError('Native loader injection is not attestable')
+        # Keep the externally visible metadata path-free. User-owned arbitrary
+        # env values (including secrets) aren't needed in the public claim.
+        prefixes = ('CUDA_', 'NVIDIA_', 'JAX_', 'XLA_', 'WARP_', 'GENESIS_', 'ISAAC_', 'ISAACLAB_',
+                    'OVPHYSX_', 'NEWTON_', 'MUJOCO_', 'UNIENV_SIM_', 'OMNI_KIT_', 'OMP_', 'MKL_',
+                    'OPENBLAS_', 'BLIS_', 'VECLIB_', 'NUMEXPR_', 'TBB_', 'GOMP_', 'KMP_', 'LD_',
+                    'DYLD_', 'PYTHON', 'PXR_', 'EGL_', 'VK_')
+        skip = {PYCACHE, 'PYTHONPYCACHEPREFIX', 'PYTHONDONTWRITEBYTECODE', 'UNIENV_SIM_G7_CHECKOUT',
+                'UNIENV_SIM_KIT_AUDIT_ROOT'}
+        relevant = {key: value.replace(str(self.root), '<checkout>') for key, value in env.items()
+                    if key not in skip and (key == 'PATH' or key.startswith(prefixes))}
+        cell_spec = asdict(cell) if cell else None
+        if cell_spec:
+            cell_spec['env'] = sorted((key, value.replace(str(self.root), '<checkout>'))
+                                      for key, value in patch.items() if key not in skip)
+        cfg = self.cwd / 'unienv_sim.toml'
+        argv = _command('g7-input', 'g7-output', backends=(backend,), interpreter=worker,
+                        host_env=(f'{backend}={self.host_env[backend]}',) if backend in self.host_env else (),
+                        host_python=cell.host_python if cell else None, device=cell.device if cell else None,
+                        timeout=cell.timeout if cell else None)[3:]
+        dispatch = _digest((worker, host, cell_spec, relevant, record(cfg) if cfg.is_file() else None))
+        return worker, host, env, argv, dispatch
+
+    def probe(self, backend, observed):
+        worker, host, env, argv, dispatch = self._plan(backend)
+        roles = {'controller': worker, 'worker': worker, **({'host': host} if host else {})}
+        if set(roles) != set(observed):
+            raise ValueError('Missing G7 process observation')
+        signature = {}
+        for role, interpreter in roles.items():
+            packet = observed[role]
+            if packet['isolated_bytecode'] is not True:
+                raise ValueError('Unattested Python cache')
+            inputs = self._environment(interpreter, env, argv if role == 'controller' else (), backend, packet['external'])
+            if any(inputs[k] != packet[k] for k in ('environment', 'import_path', 'external')):
+                raise ValueError('G7 environment or source routing changed')
+            if role == 'controller' and packet['parameters'] != inputs['parameters']:
+                raise ValueError('Effective G7 run parameters changed')
+            signature[role] = inputs
+        effective = signature['controller']['parameters']
+        return {'dispatch': dispatch, 'devices': self._devices(effective, env, backend), 'processes': signature}
 
 
 def _binding(checkout, runtime, backend, observed):
     if checkout is None or runtime is None or not isinstance(observed, dict):
         return None
     try:
-        expected = runtime.probe(backend)
-        if expected is None or set(observed) != set(expected) - {'dispatch'}:
-            return None
+        expected = runtime.probe(backend, observed)
         module_digests = {}
+        external = {}
+        start = monotonic()
         for role, actual in observed.items():
-            if {k: actual[k] for k in ('environment', 'import_path')} != expected[role]:
-                return None
             for path, digest in actual['modules'].items():
                 if module_digests.setdefault(path, digest) != digest:
                     return None
+            external[role] = runtime.files.inputs(actual)
+        print(f'G7 native and external input hashing {backend}: {monotonic() - start:.3f}s', flush=True)
         modules = sorted(module_digests)
         files = {path: checkout.live_hash(path) for path in sorted(checkout.files(modules, backend))}
         if any(files.get(path) != digest for path, digest in module_digests.items()) or not checkout.matches(
                 files, checkout.tip, modules, backend):
             return None
-        return {'modules': modules, 'files': files, 'environment': expected, 'spec': SPEC, 'harness': HARNESS}
-    except (AttributeError, KeyError, OSError, TypeError, ValueError, UnicodeError, subprocess.SubprocessError):
+        return {'modules': modules, 'files': files, 'environment': expected, 'external': external,
+                'observed': {role: {k: v for k, v in actual.items() if k != 'modules'} for role, actual in observed.items()},
+                'spec': SPEC, 'harness': HARNESS}
+    except (AttributeError, KeyError, OSError, TypeError, ValueError, UnicodeError, subprocess.SubprocessError) as exc:
+        print(f'G7 {backend} receipt fresh-only: {type(exc).__name__}: {exc}', flush=True)
         return None
 
 
@@ -259,7 +333,9 @@ def _validate(envelope, backend, claim, package, checkout, runtime):
             or body['source_sha'] != origin or not body['verdict']['admissible']
             or 'gave_up' in (body['row']['status'], body['verdict']['status'])
             or fingerprint['spec'] != SPEC or fingerprint['harness'] != HARNESS
-            or fingerprint['environment'] != runtime.probe(backend)
+            or fingerprint['environment'] != runtime.probe(backend, fingerprint['observed'])
+            or fingerprint['external'] != {role: runtime.files.inputs(actual)
+                                           for role, actual in fingerprint['observed'].items()}
             or not checkout.matches(fingerprint['files'], origin, fingerprint['modules'], backend)):
         raise ValueError(f'{backend}: G7 reuse fingerprint or receipt does not match')
     return body
