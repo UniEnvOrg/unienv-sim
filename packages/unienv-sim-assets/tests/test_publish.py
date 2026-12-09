@@ -316,6 +316,67 @@ def test_external_never_archived(project, monkeypatch):
         p.publish()
 
 
+def test_plain_url_external_is_hash_locked_at_stage_verify_and_fetch(project, monkeypatch, tmp_path):
+    p = project
+    original = b"v 0 0 0\n"
+    current = b"v 0 0 1\n"
+    url = "https://example.org/assets/source.obj"
+    p.author(extra=f'''[[external]]
+name = "source"
+url = "{url}"
+path = "mesh.obj"
+mount = "external"
+sha256 = "{sha256(original).hexdigest()}"
+''')
+    checked = []
+    def open_url(value, *, timeout):
+        assert value == url and timeout == 30
+        return io.BytesIO(current)
+    monkeypatch.setattr(external, "_public_https", checked.append)
+    monkeypatch.setattr(external, "build_opener", lambda redirect: SimpleNamespace(open=open_url))
+    with pytest.raises(ValueError, match="differs from its lock"):
+        p.stage()
+    current = original
+    envelope, = p.stage()
+    assert p.verify()[0]["ok"]
+    assert checked == [url, url, url]
+    with ZipFile(envelope / "package.zip") as archive:
+        assert "external/mesh.obj" not in archive.namelist()
+    inventory = store.Inventory.read(store.read_json(envelope / "sidecar.json"))
+    store.fetch_externals(inventory, tmp_path / "resolved", open_file=external.open_external)
+    assert (tmp_path / "resolved/external/mesh.obj").read_bytes() == original
+    current = b"v 0 0 2\n"
+    report, = p.verify()
+    assert report["gates"]["G9"]["status"] == "failed"
+    with pytest.raises(store.IntegrityError, match="SHA-256 or size mismatch"):
+        store.fetch_externals(inventory, tmp_path / "changed", open_file=external.open_external)
+
+
+@pytest.mark.parametrize("kind", ["datasets", "models"])
+def test_hub_external_pins_type_commit_file_and_public_download(monkeypatch, tmp_path, kind):
+    from huggingface_hub import HfApi, RepoFile
+    from unienv_sim_assets.spec import _external
+
+    expected = "dataset" if kind == "datasets" else "model"
+    remote = "upstream/mesh.obj"
+    src = tmp_path / "mesh.obj"
+    src.write_bytes(b"v 0 0 0\n")
+    def tree(self, repo_id, *, path_in_repo, revision, repo_type, recursive, token):
+        assert (repo_id, path_in_repo, revision, repo_type, recursive, token) == ("org/test", "upstream", REV, expected, True, False)
+        return [RepoFile(path=remote, size=src.stat().st_size, oid="fixture", lfs=None)]
+    def download(repo_id, filename, *, repo_type, revision, local_dir, token):
+        assert (repo_id, filename, repo_type, revision, token) == ("org/test", remote, expected, REV, False)
+        assert Path(local_dir).is_dir()
+        return src
+    monkeypatch.setattr(HfApi, "list_repo_tree", tree)
+    monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
+    spec = _external({"name": "source", "url": f"hf://{kind}/org/test", "rev": REV,
+                      "path": "upstream", "mount": "vendor", "include": ["mesh.obj"]})
+    assert external.list_external(spec) == ["mesh.obj"]
+    with external.open_external(spec, "mesh.obj") as stream:
+        assert stream.read() == src.read_bytes()
+
+
 def test_race_after_approval(project, monkeypatch):
     p = project
     p.author()
