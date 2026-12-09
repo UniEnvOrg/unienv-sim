@@ -9,6 +9,7 @@ from unienv_sim import Asset, RobotSpec, SceneSpec, make_world
 from unienv_sim._reference.backend import MemoryAsset
 from unienv_sim.conformance.controllers import track_reference_trajectories
 from unienv_sim.controllers import PyRokiIK
+from unienv_sim.errors import SelectionError
 from unienv_sim.state.layout import joint_slices
 
 
@@ -54,6 +55,18 @@ def test_menagerie_track(model, links, radius):
     asset = source
     if model.startswith(("franka_emika_panda/", "ufactory_xarm7/")):
         asset = MemoryAsset(replace(source.ir, tendons=(), loop_closures=()))
+    elif model == "unitree_g1/g1.xml":
+        # This kinematic test reads wrist poses, not the four native IMU channels.
+        # Use only the rigid IR after checking that no other refusal is bypassed.
+        with pytest.raises(SelectionError) as exc:
+            source.handle("reference", "physics").prepare()
+        refusals = sorted((item.rule_id, item.subject_id.rsplit("/", 1)[-1]) for item in exc.value.items)
+        assert refusals == sorted(
+            ("asset.sensor.dropped", f"{kind}[@name='imu-{body}-{signal}']")
+            for body in ("torso", "pelvis")
+            for kind, signal in (("gyro", "angular-velocity"), ("accelerometer", "linear-acceleration"))
+        )
+        asset = Asset(source.ir)
     scene = SceneSpec(.02, robots=[RobotSpec("arm", asset, initial_joint_positions=start)])
     track_reference_trajectories(make_world(scene, physics="reference", num_envs=2), "arm", links,
                                  solver=PyRokiIK(), radius=radius, samples=36)
