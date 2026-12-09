@@ -310,7 +310,9 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     report = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
     assert report['checks']['actuator_response'] == {'passed': 1}, report['items']
     evidence = report['evidence']
-    fit, = evidence['actuator_probe_point_loops']
+    selected = evidence['actuator_probe_sampling']['selected']
+    assert selected['canonical']['active_pairs'] == selected['native']['active_pairs'] == 0
+    fit = selected['point_loops']
     assert fit['max_anchor_residual_m'] < 1e-8
     assert (fit['jacobian_rank'], fit['independent_dofs']) == (1, 1)
     assert evidence['actuator_probe_q'] == pytest.approx([.125, .125])

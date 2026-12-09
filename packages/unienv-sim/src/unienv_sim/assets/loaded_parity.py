@@ -12,7 +12,7 @@ from ..state.layout import joint_reference_position, joint_slices
 from ._actuator_probe import larger_command, measured_deadband, native_effort
 from ._loaded_model import array, contact_evidence, link_poses, snapshot
 from .importers.primitives import rotation
-from .ir import MINIMAL_LINK_INERTIAL, Plane
+from .ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
 
 
 @dataclass(frozen=True)
@@ -510,15 +510,17 @@ def _impulse_response(effective, projection, impulse, friction, elapsed):
     return projection @ v
 
 
-def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, effort=lambda: None):
+def _step_response(a, world, entity, initial, configuration, effort):
     ir = a.ir
     drives = list(enumerate(ir.actuators))
     if not drives:
         a.item('actuator_response', entity, 'skipped', detail='no scalar actuators')
         return
     joints = ir.movable_joints
-    if any(j.type not in ('revolute', 'continuous', 'prismatic') for j in joints):
-        a.item('actuator_response', entity, 'unavailable', detail='small-signal oracle requires scalar joints')
+    if any(j.type not in SCALAR_JOINT_TYPES for j in joints):
+        a.item('actuator_response', entity, 'unavailable',
+               detail='small-signal oracle requires scalar joints; '
+                      'cannot pin internal joints of the selected native model')
         return
     if any(loop.kind != 'point' for loop in ir.loop_closures):
         a.item('actuator_response', entity, 'unavailable', detail='closed-chain small-signal oracle supports only point loops')
@@ -535,82 +537,10 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
             name, scale = c.leader, scale * c.multiplier
         if name in independent:
             projection[row, independent[name]] = scale
-    # Authored zero/power-off poses can be folded into self-contact (Panda)
-    # or even outside the hard stops. Probe the same deterministic interior
-    # pose on every backend, not its individual reset position.
-    q = (np.array([[joint_reference_position(j)[0] for j in joints]], dtype=np.float64)
-         if ir.loop_closures else np.asarray(initial[f.JOINT_POS], dtype=np.float64).copy())
-    for j in joints:
-        if j.limits and j.name not in affine:
-            lo, hi = j.limits.lower, j.limits.upper
-            i = col[j.name]
-            if ir.loop_closures and not np.isfinite((lo, hi)).all():
-                q[0, i] = np.clip(q[0, i], lo + 1e-5, hi - 1e-5)
-            else:
-                q[0, i] = (lo + hi) * .5
-    # Try the midpoint first; if it intersects, search other interior poses
-    # before declaring missing coverage. Do not choose a pose by its response.
-    rng = np.random.default_rng(seed)
-    trials = []
-    loop_trials = []
-    reference_contacts = None
-    for attempt in range(9):
-        if attempt:
-            for j in joints:
-                if j.name in affine:
-                    continue
-                if j.limits and (not ir.loop_closures or np.isfinite((j.limits.lower, j.limits.upper)).all()):
-                    lo, hi = j.limits.lower, j.limits.upper
-                    q[0, col[j.name]] = lo + (hi - lo) * rng.uniform(.15, .85)
-                elif ir.loop_closures:
-                    scale = .1 if j.type == 'prismatic' else 1.
-                    guess = joint_reference_position(j)[0] + rng.uniform(-scale, scale)
-                    q[0, col[j.name]] = (np.clip(guess, j.limits.lower + 1e-5, j.limits.upper - 1e-5)
-                                          if j.limits else guess)
-        for _ in affine:
-            for follower, c in affine.items():
-                q[0, col[follower]] = c.offset + (c.multiplier * q[0, col[c.leader]] if c.leader is not None else 0.)
-        if ir.loop_closures:
-            from ._closed_chain_probe import point_loop_probe
-
-            result = point_loop_probe(ir, q, projection, tolerance=min(a.tol.position_m, 1e-6))
-            loop_trials.append({'attempt': attempt, **(result[2] if result is not None else {'feasible': False})})
-            if result is None:
-                continue
-            trial_q, tangent, _ = result
-        else:
-            if attempt and any(j.limits and not j.limits.lower <= q[0, col[j.name]] <= j.limits.upper
-                               for j in joints):
-                continue
-            trial_q = q
-        world.write_state({entity: {f.JOINT_POS: trial_q, f.JOINT_VEL: np.zeros_like(trial_q)}})
-        evidence = contacts()
-        if evidence is None and ir.loop_closures:
-            if reference_contacts is None:
-                from ._closed_chain_probe import canonical_contacts
-
-                reference_contacts = canonical_contacts(ir)
-            evidence = reference_contacts(trial_q)
-        if evidence is not None:
-            trials.append({'attempt': attempt, **evidence})
-        if evidence is None or not evidence['penetrating_pairs']:
-            q = trial_q
-            if ir.loop_closures:
-                projection = tangent
-            break
-    if loop_trials:
-        a.evidence['actuator_probe_point_loops'] = loop_trials
-        if all(t.get('feasible') is False for t in loop_trials):
-            a.item('actuator_response', entity, 'unavailable', detail='no feasible interior scalar point-loop pose with a usable tangent')
-            return
-        a.evidence['actuator_probe_q'] = q[0].tolist()
-    if trials:
-        a.evidence['actuator_probe_contacts'] = trials
-        if trials[-1]['penetrating_pairs']:
-            a.item('actuator_response', entity, 'unavailable',
-                   detail='native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian')
-            return
-        a.evidence['actuator_probe_q'] = q[0].tolist()
+    prepared = configuration(projection)
+    if prepared is None:
+        return
+    q, projection = prepared
     matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
     reduced = projection.T @ matrix @ projection
     if not reduced.size or np.linalg.matrix_rank(reduced) != projection.shape[1]:
@@ -729,6 +659,88 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                 a.compare('actuator_response', d.name, expected, actual, atol=resolution, rtol=a.tol.response_rtol, detail=detail)
 
 
+def _actuator_probe(a, asset, world, initial, *, host, seed):
+    from ._probe_configurations import CanonicalContacts, ProbeUnavailable, select_configuration
+
+    entity = 'asset'
+    adapter = world._composed_world
+
+    def configuration(projection):
+        evidence = a.evidence['actuator_probe_sampling'] = {}
+        try:
+            canonical = CanonicalContacts(asset, a.ir)
+        except Exception as exc:
+            a.item('actuator_response', entity, 'unavailable',
+                   detail=f'canonical collision probe unavailable: {type(exc).__name__}: {exc}')
+            return None
+        evidence['collision_source'] = canonical.source
+
+        def native(q):
+            world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
+            return (adapter._loaded_parity(entity, 'contacts') if host is not None
+                    else contact_evidence(adapter, entity))
+
+        project = None
+        if a.ir.loop_closures:
+            from functools import partial
+
+            from ._closed_chain_probe import point_loop_probe
+
+            project = partial(point_loop_probe, a.ir, projection=projection, tolerance=min(a.tol.position_m, 1e-6))
+        try:
+            selected = select_configuration(a.ir, seed, canonical, native, evidence, project=project)
+        except ProbeUnavailable as exc:
+            a.item('actuator_response', entity, 'unavailable', detail=str(exc))
+            return None
+        q, tangent = (selected, projection) if project is None else selected
+        a.evidence['actuator_probe_q'] = q[0].tolist()
+        return q, tangent
+
+    def effort():
+        return adapter._loaded_parity(entity, 'effort') if host is not None else native_effort(adapter, entity)
+
+    _step_response(a, world, entity, initial, configuration, effort)
+
+
+def _pin_identity(world):
+    """Identify the native source and dependencies actually selected for physics."""
+    from ._resources import source_fingerprint
+
+    handle = world.physics_assets['asset']
+    source = handle.provenance
+    if (source is None or not source.native or source.target != 'mjcf' or source.resolved_path is None
+            or handle.composition is not None or any(j.type not in SCALAR_JOINT_TYPES for j in handle.ir.movable_joints)):
+        return None
+    return (source.source_key, source.resolved_path, source_fingerprint(source.resolved_path, handle.ir))
+
+
+def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed):
+    from .. import PhysicsSpec, RobotSpec, SceneSpec, make_world
+    from ..conformance.scenes import initialize
+
+    if original is None:
+        a.item('actuator_response', 'asset', 'unavailable',
+               detail='cannot identify the selected MJCF source for the isolated base pin')
+        return
+    a.evidence['actuator_probe_pin'] = {'mode': 'isolated_entity_root', 'source_match': False}
+    scene = SceneSpec(.01, robots=[RobotSpec('asset', asset, fixed_base=True)],
+                      physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    audit_world = make_world(scene, physics=backend, device=device, physics_host=host,
+                             options=_rigid_probe_options(backend, a.ir))
+    try:
+        initialize(audit_world, seed=seed)
+        if _pin_identity(audit_world) != original:
+            a.item('actuator_response', 'asset', 'unavailable',
+                   detail='isolated base pin did not retain the selected native physics source and dependencies')
+            return
+        # The MJCF-family adapters assemble the same part; fixed_base changes only its
+        # outer placement from a free joint to mocap. Internal joints cannot be pinned here.
+        a.evidence['actuator_probe_pin']['source_match'] = True
+        _actuator_probe(a, asset, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed)
+    finally:
+        audit_world.close()
+
+
 def _rigid_probe_options(backend, ir):
     # The actuator transient oracle uses ideal bounded dry friction. Use the
     # native unregularized friction pass where the MuJoCo rigid solver offers
@@ -760,6 +772,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     # An isolated MJCF free joint is represented by the scene root pose and
     # twist. Preserve its mobility when choosing the audit's scene placement.
     free_base = any(d.code == 'MJCF_FREE_BASE' for d in asset.diagnostics)
+    scalar = (all(j.type in SCALAR_JOINT_TYPES for j in a.ir.movable_joints)
+              and all(loop.kind == 'point' for loop in a.ir.loop_closures))
     movable_joints = asset.ir.movable_joints
     kwargs = ({'robots': [RobotSpec('asset', asset, fixed_base=not free_base)]} if movable_joints
               else {'objects': [ObjectSpec('asset', asset, fixed=not free_base)]})
@@ -807,14 +821,12 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             a.item('model', asset.name, 'unavailable', detail=f'{type(exc).__name__}: {exc}')
             model = {'unavailable': {'model': 'native snapshot unavailable'}}
         a.evidence['frame_source'] = 'native attachment transforms' if 'sites' in model else 'IR attachment offsets on native link poses'
-        for name, check in [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model.get('sites'))),
-                            ('model', lambda: _static(a, model)),
-                            ('collision_geometry', lambda: _collisions(a, model, seed)),
-                            ('actuator_response', lambda: _step_response(a, world, 'asset', state,
-                                lambda: adapter._loaded_parity('asset', 'contacts') if host is not None
-                                else contact_evidence(adapter, 'asset'), seed=seed,
-                                effort=lambda: adapter._loaded_parity('asset', 'effort') if host is not None
-                                else native_effort(adapter, 'asset')))]:
+        needs_pin = a.ir.actuators and scalar and free_base
+        checks = [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model.get('sites'))),
+                  ('model', lambda: _static(a, model)), ('collision_geometry', lambda: _collisions(a, model, seed))]
+        if not needs_pin:
+            checks.append(('actuator_response', lambda: _actuator_probe(a, asset, world, state, host=host, seed=seed)))
+        for name, check in checks:
             try:
                 check()
             except HostCallUncertain:
@@ -835,6 +847,21 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                 raise
             except Exception as exc:
                 a.item('visual',asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
+        if needs_pin:
+            if backend not in {'mujoco', 'mjwarp', 'mjx'}:
+                a.item('actuator_response', 'asset', 'unavailable',
+                       detail='no verified pin of the selected model for this backend')
+                return a.result()
+            try:
+                original = _pin_identity(world)
+                # Finish every other observation before releasing the host lease.
+                world.close()
+                world = None
+                _pinned_actuator_probe(a, asset, backend, original, device=device, host=host, seed=seed)
+            except HostCallUncertain:
+                raise
+            except Exception as exc:
+                a.item('actuator_response', asset.name, 'unavailable', detail=f'pinned probe build: {type(exc).__name__}: {exc}')
     except HostCallUncertain:
         raise
     except Exception as exc:

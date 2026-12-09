@@ -1,0 +1,184 @@
+"""CPU-only pose selection for the loaded-parity small-signal oracle."""
+from tempfile import TemporaryDirectory
+
+import numpy as np
+
+from .importers.primitives import name_for
+from .overrides import AssetOverrides
+
+BUDGET = 128
+
+
+class ProbeUnavailable(ValueError):
+    """Coverage is missing; measurements made at an unscreened pose cannot pass."""
+
+
+def _intervals(ir):
+    joints = {j.name: j for j in ir.movable_joints}
+    bounds = {n: (j.limits.lower, j.limits.upper) if j.limits else (-np.inf, np.inf)
+              for n, j in joints.items()}
+    for drive in ir.actuators:
+        if drive.kind == 'position' and drive.ctrl_range and drive.gear:
+            ratio = drive.control_scale / drive.gear
+            lo, hi = sorted(v * ratio for v in drive.ctrl_range)
+            if np.isnan((lo, hi)).any():
+                raise ProbeUnavailable(f'invalid position control limits for {drive.name}')
+            old_lo, old_hi = bounds[drive.joint]
+            bounds[drive.joint] = max(lo, old_lo), min(hi, old_hi)
+
+    followers = {c.follower: c for c in ir.couplings}
+    roots = {n: bounds[n] for n in joints if n not in followers}
+    affine = {}
+    for name, (lo, hi) in bounds.items():
+        root, scale, offset, seen = name, 1., 0., set()
+        while root in followers:
+            if root in seen:
+                raise ProbeUnavailable('cyclic joint coupling')
+            seen.add(root)
+            c = followers[root]
+            root, scale, offset = c.leader, scale * c.multiplier, offset + scale * c.offset
+            if root is None or scale == 0.:
+                root, scale = None, 0.
+                break
+        affine[name] = root, scale, offset
+        if root is None:
+            if not lo <= offset <= hi:
+                raise ProbeUnavailable(f'constant coupling for {name} is outside its joint/control limits')
+        elif root not in roots:
+            raise ProbeUnavailable(f'joint coupling for {name} has no scalar leader')
+        else:
+            low, high = sorted(((lo - offset) / scale, (hi - offset) / scale))
+            old_lo, old_hi = roots[root]
+            roots[root] = max(low, old_lo), min(high, old_hi)
+        if lo > hi or np.isnan((lo, hi)).any() or not np.isfinite((scale, offset)).all():
+            raise ProbeUnavailable(f'invalid or empty joint/control limits for {name}')
+    return joints, bounds, roots, affine
+
+
+def _candidates(ir, seed, budget):
+    joints, bounds, roots, affine = _intervals(ir)
+    lower, upper, reference, midpoint = [], [], [], []
+    home = ir.keyframes.get(ir.default_keyframe, {})
+    for name, (lo, hi) in roots.items():
+        if lo > hi or lo == np.inf or hi == -np.inf:
+            raise ProbeUnavailable(f'no coupled joint/control interval for {name}')
+        j = joints[name]
+        ref = np.clip(home.get(name, j.default_position), lo, hi)
+        radius = .1 if j.type == 'prismatic' else np.pi
+        lower.append(lo if np.isfinite(lo) else ref - radius)
+        upper.append(hi if np.isfinite(hi) else ref + radius)
+        reference.append(ref)
+        midpoint.append(lo / 2 + hi / 2 if np.isfinite((lo, hi)).all() else ref)
+    lower, upper, reference, midpoint = map(np.asarray, (lower, upper, reference, midpoint))
+    # Stay slightly inside stops/clamps where possible. Honor constant intervals.
+    start, end = .995 * lower + .005 * upper, .005 * lower + .995 * upper
+    reference = np.clip(reference, start, end)
+    rng = np.random.default_rng(seed)
+    for attempt in range(budget):
+        if attempt == 0:
+            x = midpoint
+        elif attempt == 1:
+            x = reference
+        else:
+            x = rng.uniform(start, end)
+            if attempt % 2:
+                x = .75 * reference + .25 * x
+        values = dict(zip(roots, x))
+        q = np.asarray([offset if root is None else scale * values[root] + offset
+                        for root, scale, offset in affine.values()])
+        if np.isfinite(q).all() and all(lo <= v <= hi for v, (lo, hi) in zip(q, bounds.values())):
+            yield attempt, q[None, :]
+
+
+def active_pairs(data):
+    hits = {}
+    for contact in data.contact[:data.ncon]:
+        if contact.efc_address >= 0:
+            key = tuple(sorted((int(contact.geom1), int(contact.geom2))))
+            hits[key] = min(float(contact.dist), hits.get(key, np.inf))
+    return hits
+
+
+class CanonicalContacts:
+    def __init__(self, asset, ir):
+        import mujoco as mj
+
+        self.mj = mj
+        provenance = asset.ir.provenance
+        native = (asset._canonical_path is not None and provenance is not None
+                  and provenance.source_format == 'mjcf' and asset.composition is None
+                  and asset.overrides == AssetOverrides())
+        if native:
+            self.model = mj.MjModel.from_xml_path(str(asset._canonical_path))
+        else:
+            with TemporaryDirectory(prefix='unienv-parity-collision-') as directory:
+                collision_asset = asset
+                if ir.loop_closures:
+                    from .asset import Asset
+                    from ._resources import replace_ir
+
+                    # These constraints and drives are irrelevant to collision
+                    # at specified q and need not fit the installed MJCF schema.
+                    collision_asset = Asset(replace_ir(ir, actuators=(), couplings=(), loop_closures=(),
+                                                       tendons=(), keyframes={}, default_keyframe=None))
+                result = collision_asset.export('mjcf', directory, role='physics')
+                if any(e.category == 'refused' or ir.loop_closures and e.feature.startswith('collision')
+                       and e.category != 'exact' for e in result.loss.entries):
+                    raise ProbeUnavailable('canonical MJCF collision build has a refused conversion')
+                self.model = mj.MjModel.from_xml_path(str(result.path))
+        self.data = mj.MjData(self.model)
+        self.source = 'canonical_mjcf' if native else 'canonical_ir_to_mjcf'
+        joints = self._names('joint', self.model.njnt)
+        self.qadr = [int(self.model.jnt_qposadr[joints[j.name]]) for j in ir.movable_joints]
+
+    def _names(self, kind, count):
+        get = getattr(self.model, kind)
+        names = [get(i).name for i in range(count)]
+        used = set(filter(None, names))
+        return {name or name_for(f'__mj_{kind}_{i}', used): i for i, name in enumerate(names)}
+
+    def __call__(self, q):
+        self.data.qpos[self.qadr] = q[0]
+        self.mj.mj_fwdPosition(self.model, self.data)
+        hits = active_pairs(self.data)
+        deepest = sorted(hits, key=lambda pair: (hits[pair], pair))[:4]
+        return {'active_pairs': len(hits), 'deepest': [
+            {'distance_m': hits[pair], 'geoms': [self.model.geom(i).name or f'#{i}' for i in pair],
+             'bodies': [self.model.body(self.model.geom_bodyid[i]).name for i in pair]}
+            for pair in deepest]}
+
+
+def select_configuration(ir, seed, canonical, native, evidence, *, budget=BUDGET, project=None):
+    """Take the first admissible pose, without choosing by measured drive response."""
+    evidence.update(seed=seed, budget=budget, screened=0, canonical_rejections=0, native_rejections=0, trials=[])
+    if project is not None:
+        _, bounds, _, affine = _intervals(ir)
+        evidence['loop_rejections'] = 0
+    for attempt, q in _candidates(ir, seed, budget):
+        trial = {'attempt': attempt}
+        if project is not None:
+            fit = project(q)
+            if fit is None or any(not lo <= value <= hi or
+                                  affine[name][0] is not None and min(value - lo, hi - value) <= 1e-6
+                                  for (name, (lo, hi)), value in zip(bounds.items(), fit[0][0])):
+                evidence['loop_rejections'] += 1
+                continue
+            q, tangent, metrics = fit
+            trial['point_loops'] = metrics
+        evidence['screened'] += 1
+        result = canonical(q)
+        trial.update(q=q[0].tolist(), canonical=result)
+        if result['active_pairs']:
+            evidence['canonical_rejections'] += 1
+        else:
+            trial['native'] = native(q)
+            if trial['native'] is None or not trial['native']['active_pairs']:
+                evidence['selected'] = trial
+                return q if project is None else (q, tangent)
+            evidence['native_rejections'] += 1
+        if len(evidence['trials']) < 8:
+            evidence['trials'].append(trial)
+    if project is not None and not evidence['screened']:
+        raise ProbeUnavailable(f'no feasible interior scalar point-loop pose with a usable tangent within {budget} candidates')
+    raise ProbeUnavailable(f'no contact-free actuator probe pose within {budget} deterministic candidates '
+                           f"({evidence['screened']} in range and screened); the linear oracle has no contact Jacobian")
