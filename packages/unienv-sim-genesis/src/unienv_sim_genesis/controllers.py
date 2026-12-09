@@ -79,9 +79,7 @@ class GenesisIK:
 
 
 class GenesisEEFPoseController(EEFPoseController):
-    """Use native Genesis IK; ``solver='portable'`` keeps the portable PyRoki path."""
+    """Use portable IK by default; opt in to native Genesis IK with ``solver='native'``."""
 
+    _default_solver = "portable"
     native_solver_factory = GenesisIK
-
-    def __init__(self, world, *args, solver="native", **kwargs):
-        super().__init__(world, *args, solver=solver, **kwargs)

@@ -395,16 +395,22 @@ def test_native_genesis_ik_receives_clipped_gripper_and_preserves_live_state(gen
     from unienv_sim.conformance.scenes import initialize
     from unienv_sim.controllers import EEFPoseController
     from unienv_sim.state import fields as f
+    from unienv_sim.controllers.ik import PortableIK
     from unienv_sim_genesis.controllers import GenesisEEFPoseController, GenesisIK
 
     scene = SceneSpec(.02, robots=[RobotSpec("arm", Asset(contract_arm()))],
                       physics=PhysicsSpec(gravity=(0., 0., 0.)))
     world = make_world(scene, physics="genesis", device=genesis_device, num_envs=2)
-    node = EEFPoseController(world, "tip", "arm", "tcp", gripper_joints=("q6",))
+    node = EEFPoseController(world, "tip", "arm", "tcp", gripper_joints=("q6",), solver="native")
+    default = EEFPoseController(world, "tip_default", "arm", "tcp", gripper_joints=("q6",))
     try:
         initialize(world)
+        default.after_reload()
         node.after_reload()
+        assert isinstance(default.solver, PortableIK)
+        assert default.action_space.metadata["solver"] == default.solver.name
         assert isinstance(node, GenesisEEFPoseController) and isinstance(node.solver, GenesisIK)
+        assert node.action_space.metadata["solver"] == "genesis-native"
         host = world.backend.to_numpy
         before = host(world.state()["arm"][f.JOINT_POS]).copy()
         command = world.backend.asarray([[.02, 0, 0, 0, 0, 0, 1.]] * 2, device=world.device)

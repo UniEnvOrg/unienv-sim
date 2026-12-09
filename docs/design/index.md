@@ -672,15 +672,15 @@ Observations come from **generic nodes** (joint state, poses) and **components**
 
 ## 8. Actions and the control stack
 
-Every physics backend implements **joint targets** (position, velocity, effort) through actuators with the IR's physical gains. Above that, a **controller node** turns a higher-level action (end-effector pose, delta, twist) into joint targets. By default it uses the **backend's built-in controller**; the portable solver is the fallback and the explicit choice for cross-simulator work.
+Every physics backend implements **joint targets** (position, velocity, effort) through actuators with the IR's physical gains. Above that, a **controller node** turns a higher-level action (end-effector pose, delta, twist) into joint targets. The bundled backends default to the **portable bounded IK solver** for EEF pose control.
 
 ![Control stack](img/control-stack.svg)
 
-### Built-in first, one definition
+### Portable by default, one definition
 
 Built-in controllers are usually the fastest and best integrated (they run inside the backend's step, on its device). Each is registered as an **override** of the standard controller node, so it must meet that node's definition: the target frame, what "delta" is relative to, clamping, rate. The conformance kit checks it by tracking reference trajectories within tolerance.
 
-The portable solver is used where a backend has no built-in IK (MuJoCo, MJX, MJWarp), and on request (`solver="portable"`) when the *same* action must give the *same* joint targets on every simulator, e.g. for the drift check or a cross-simulator benchmark. Its robot model comes from the same asset IR, so its kinematics can't disagree with the simulator's. Which controller produced the targets is recorded in the action metadata.
+Use `solver="portable"` to request the same solver explicitly for a drift check or cross-simulator benchmark. Its kinematic model comes from the asset IR. Genesis and the Isaac family retain their built-in IK as `solver="native"`; unconstrained local updates can stall near joint limits, which is why these adapters default to bounded portable IK. The action metadata identifies the actual solver.
 
 ### PyRoki vs cuRobo
 
@@ -689,7 +689,7 @@ The portable solver is used where a backend has no built-in IK (MuJoCo, MJX, MJW
 | Runtime | JAX: CPU, GPU, TPU, AMD | CUDA only (NVIDIA) |
 | Batched | vmap over envs | yes, very fast |
 | Collision-aware planning | basic (spheres, costs) | full motion generation, MPC |
-| Role | fallback / parity IK | planner, demo generation |
+| Role | default / parity IK | planner, demo generation |
 
 **Action spaces** carry UniEnv's `action_metadata(control=..., mode=..., frame=..., rotation=...)`, so a policy, dataset or wrapper can tell an absolute end-effector pose in the base frame from a joint-position delta without guessing.
 
@@ -986,8 +986,7 @@ env = make_env(world, [
     JointStateNode(world, "arm_state", entity="arm"),
     CameraNode(world, "front_cam", camera="front"),
     EEFPoseController(world, "eef", entity="arm", links="right_tcp", mode="delta", frame="base"),
-                                                   # built-in IK if the backend has one, else PyRoki;
-                                                   # solver="portable" for identical targets everywhere
+                                                   # bounded portable IK; solver="native" opts in where provided
     PickPlace(world, max_episode_steps=300),
 ])                                                 # info["success"] is promoted to the top level
 context, obs, info = env.reset(seed=0)
@@ -1234,7 +1233,7 @@ unienv-sim/
 | Canonical interchange file format | (a) USD + glTF + sidecar, (b) MJCF via mjSpec, (c) URDF + GLB + sidecar, (d) IR JSON + mesh files | Decided: (d). The IR round-trips through JSON, so IR JSON plus its mesh / texture files is a lossless store with no sidecar. USD is the main export format (Isaac, Newton, exchange); MuJoCo gets MJCF generated through `mjSpec`; Genesis, PyRoki and cuRobo get URDF + GLB. Any format works as input. |
 | Where SceneSpec lives | New package, or inside UniEnvPy | Decided: the new `unienv-sim` repository; UniEnvPy stays simulator-free. |
 | Repository layout | One repository per backend, or one repository with a package per backend | Decided: one `unienv-sim` monorepo, with core and a plugin package per backend. `unienv-sim-assets` owns the asset library, licence policy and resolver plugins; `unienv-sim-collection` owns the object catalogue. The portable asset IR and composition live in core. |
-| Default IK | Backend built-in, PyRoki (JAX), cuRobo (CUDA) | Decided: the backend's built-in controller; PyRoki where there is none and for parity; cuRobo for planning. |
+| Default IK | Backend built-in, PyRoki (JAX), cuRobo (CUDA) | Bounded portable IK (PyRoki or NumPy); built-in IK is an opt-in on Genesis and Isaac; cuRobo for planning. |
 | Drift tolerance | Report only, absolute thresholds, or regression thresholds | Decided: report per backend pair and reference scene; CI fails when a drift metric is at least **10% higher than in the last release**, ignoring values below a small numerical floor so float noise can't trigger it. Contact-rich scenes compared by outcome distributions over many seeds. |
 | MJX path | A normal World, a FuncWorld, or both; JAX or Warp implementation underneath | Decided: MuJoCo Warp and MJX are separate packages with their own implementations; **MuJoCo Warp first**. MJX later, as a FuncWorld on the JAX implementation, used statefully through `FuncWorldBasedWorld`. |
 | Name | `unienv-sim`, `unienv-scene`, ... | Decided: `unienv-sim`. |

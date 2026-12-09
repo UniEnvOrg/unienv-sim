@@ -120,7 +120,7 @@ class IsaacDifferentialIK:
 
 
 class IsaacEEFPoseController(EEFPoseController):
-    native_solver_factory = IsaacDifferentialIK
+    """Use portable IK by default; opt in to Isaac differential IK with ``solver='native'``."""
 
-    def __init__(self, world, *args, solver="native", impl=None, **kwargs):
-        super().__init__(world, *args, solver=solver, **kwargs)
+    _default_solver = "portable"
+    native_solver_factory = IsaacDifferentialIK
