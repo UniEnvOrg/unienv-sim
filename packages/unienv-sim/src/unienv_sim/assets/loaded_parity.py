@@ -146,8 +146,7 @@ def _kinematics(a, world, entity, state, samples, seed, observe, model):
             if poses is None:
                 welded = model.get('unavailable_cause', {}).get('inertia') == 'native_welded_ownership'
                 a.item('kinematics', entity, 'unavailable',
-                       cause='native_welded_ownership' if welded else
-                       'coverage' if a.backend == 'ovphysx' else 'native_observation_unavailable',
+                       cause='native_welded_ownership' if welded else 'native_observation_unavailable',
                        detail=('fixed assembly is welded to the scene; no native per-link poses' if welded
                                else 'backend does not expose loaded link poses'))
                 return

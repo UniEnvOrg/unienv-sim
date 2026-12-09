@@ -223,7 +223,7 @@ def fail(row, cause="unexplained", **fields):
                                         "detail": "runner recorded a build refusal"}], **fields)
 
 
-@pytest.mark.parametrize("extra,ok", [(None, True), ("failed", False), ("unavailable", False)])
+@pytest.mark.parametrize("extra,ok", [(None, True), ("failed", False), ("unavailable", False), ("kinematics", False)])
 def test_g7_physx_observation_gap(project, extra, ok):
     p = project
     p.author()
@@ -238,9 +238,10 @@ def test_g7_physx_observation_gap(project, extra, ok):
              "ledger_key": "asset_parity.cooked_collision_readback"},
         ])
         if row["backend"] == "ovphysx":
-            row["items"].append({"check": "kinematics", "status": "unavailable", "cause": "coverage",
-                                 "detail": "backend does not expose loaded link poses"})
-            if extra:
+            if extra == "kinematics":
+                row["items"].append({"check": "kinematics", "status": "unavailable", "cause": "coverage",
+                                     "detail": "backend does not expose loaded link poses"})
+            elif extra:
                 row["items"].append({"check": "actuator_response", "status": extra,
                                      "cause": "unexplained" if extra == "failed" else "coverage"})
     p.stage()
@@ -1964,8 +1965,9 @@ mounts = []
                                        'supplied': {'source_key': key, 'files': worker_files}}
             row['checks'] = {'native_build': {'passed': 1}, 'actuator_response': {'passed': 1}}
             row['status'] = 'incomplete'
-            row['items'] = [{'check': 'kinematics', 'status': 'unavailable', 'cause': 'coverage',
-                             'detail': 'backend does not expose loaded link poses'}]
+            row['items'] = [{'check': 'collision_geometry', 'status': 'unavailable', 'cause': 'coverage',
+                             'detail': 'PhysX tensor view does not expose cooked hulls',
+                             'ledger_key': 'asset_parity.cooked_collision_readback'}]
             if scenario == 'bad_response':
                 row.update(status='failed', items=[{'check': 'actuator_response', 'status': 'failed', 'cause': 'unexplained'}])
             write(output, payload)

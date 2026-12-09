@@ -340,7 +340,7 @@ def _physx_drive_inputs(world, entity):
 
 def link_poses(world, entity):
     """Native pose readback for backends omitting body poses from public state."""
-    if world.backend_name not in ('isaaclab', 'isaaclab-newton') or entity not in world.index:
+    if world.backend_name not in ('isaaclab', 'isaaclab-newton', 'ovphysx') or entity not in world.index:
         return None
     bind = world._rigids.get(entity)
     if bind is None or bind.native is None or bind.welded_static:

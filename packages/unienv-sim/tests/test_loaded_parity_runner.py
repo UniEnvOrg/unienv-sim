@@ -47,6 +47,25 @@ def test_hull_distance_has_same_interior_and_exterior_semantics():
                                [-1, 0, 0, np.sqrt(2), -.5, 1])
 
 
+def test_ovphysx_loaded_link_poses_flush_and_use_native_link_order():
+    from unienv_sim.assets._loaded_model import link_poses
+
+    # PhysX tensors use world-space xyz + xyzw, and native link order can
+    # differ from the canonical order. Rebuild the pose only from the tensor.
+    native = np.zeros((1, 2, 7))
+    def forward():
+        native[0] = [[12., 20., 30., 0., 1., 0., 0.], [11., 22., 33., 0., 0., 0., 1.]]
+
+    body = SimpleNamespace(data=SimpleNamespace(body_link_pose_w=native))
+    binding = SimpleNamespace(native=body, welded_static=False, scene_base=False,
+                              index=SimpleNamespace(native_body_ids=[1, 0]))
+    world = SimpleNamespace(backend_name='ovphysx', index={'asset': binding.index}, _rigids={'asset': binding},
+                            native=SimpleNamespace(forward=forward), _origins=np.array([[10., 20., 30.]]))
+    assert link_poses(world, 'asset') == [[[1., 2., 3., 1., 0., 0., 0.], [2., 0., 0., 0., 0., 1., 0.]]]
+    binding.welded_static = True
+    assert link_poses(world, 'asset') is None  # No canonical FK substitute.
+
+
 def test_missing_coverage_only_fails_in_strict_mode(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, '_files', lambda args: ['unavailable.xml'])
     monkeypatch.setattr(runner, '_run_asset', lambda tmp, config, env: {

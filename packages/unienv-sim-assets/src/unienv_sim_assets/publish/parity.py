@@ -448,12 +448,10 @@ _PHYSX_OBSERVATION_GAPS = {
     "collision_geometry": "PhysX tensor view does not expose cooked hulls",
     "collision_filter": "PhysX tensor view does not expose per-pair cooked filter state",
 }
-_OVPHYSX_OBSERVATION_GAPS = {**_PHYSX_OBSERVATION_GAPS,
-    "kinematics": "backend does not expose loaded link poses"}
 
 
 def _observation_gap(backend, raw, items, checks):
-    gaps = {"isaaclab": _PHYSX_OBSERVATION_GAPS, "ovphysx": _OVPHYSX_OBSERVATION_GAPS}.get(backend, {})
+    gaps = _PHYSX_OBSERVATION_GAPS if backend in {"isaaclab", "ovphysx"} else {}
     # Core stores successful observations as counters, not in `items`.
     passed = {name for name, counts in checks.items() if counts.get("passed", 0) > 0}
     if (raw != "incomplete" or not items or "native_build" not in passed or not passed - {"native_build"}
@@ -472,7 +470,7 @@ def _observation_gap(backend, raw, items, checks):
             return (item.get("ledger_key") == "asset_parity.cooked_collision_pair_table"
                     and {"collision_geometry.count", "collision_filter.shape_pair_membership"} <= passed)
         return (check in gaps and detail == gaps[check]
-                and (check == "kinematics" or item.get("ledger_key") == "asset_parity.cooked_collision_readback"))
+                and item.get("ledger_key") == "asset_parity.cooked_collision_readback")
 
     return all(map(known, items))
 
