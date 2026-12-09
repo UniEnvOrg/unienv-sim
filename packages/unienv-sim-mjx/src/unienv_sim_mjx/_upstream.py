@@ -84,16 +84,18 @@ def audit_position_constraints(row_model, state):
     if fwd_position is None:
         return None
 
-    def position_rows(data, params):
-        model = row_model(data, params)
-        data = fwd_position(model, data)
-        return tuple(data_field(data, key) for key in (
-            "efc_type", "efc_J", "efc_D", "efc_pos", "efc_frictionloss"))
+    data, params = jax.tree.map(lambda a: a[0], (state.data, state.parameters))
+    model = row_model(data, params)
+    # Compiling the entire position pipeline fuses every static mesh pair.
+    # Use the pinned MJX stages and bounded blocks of its existing kernels.
+    if _supported_data_layout():
+        from ._position_audit import bounded_position
 
-    # Bounded by the caller before dispatch. No native mass or actuator
-    # Jacobian is returned: the predictor must use the canonical model.
-    return jax.jit(position_rows)(jax.tree.map(lambda a: a[0], state.data),
-                                  jax.tree.map(lambda a: a[0], state.parameters))
+        data = bounded_position(model, data)
+    else:
+        data = fwd_position(model, data)
+    return tuple(data_field(data, key) for key in (
+        "efc_type", "efc_J", "efc_D", "efc_pos", "efc_frictionloss"))
 
 
 def audit_active_contacts(data):
