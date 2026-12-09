@@ -263,14 +263,19 @@ def test_g7_physx_observation_gap(project, extra, ok):
     ("genesis", "bad_scope"), ("genesis", "no_native_build"), ("genesis", "no_response"),
     ("genesis", "failed_response"), ("genesis", "approximated_response"),
     ("genesis", "extra_gap"), ("genesis", "unreported_gap"), ("genesis", "no_other_pass"),
+    ("genesis", "one_of_two"), ("genesis", "one_skipped"), ("genesis", "extra_response"),
+    ("genesis", "empty_items_as_only_pass"),
 ])
 def test_g7_upstream_impedance_requires_scoped_ledger_and_measured_response(project, backend, scenario):
-    project.author()
+    project.author(xml="""<mujoco model="two_drive"><worldbody><body name="base">
+      <body name="a"><joint name="a"/><geom size=".01"/></body>
+      <body name="b"><joint name="b"/><geom size=".01"/></body>
+      </body></worldbody><actuator><motor joint="a"/><motor joint="b"/></actuator></mujoco>""")
     row = next(row for row in project.rows if row["backend"] == backend)
     gap = dict(check="actuator_response.impedance", subject="asset", status="unavailable",
                cause="upstream_observation_unavailable", coverage="documented_limitation",
                limitation=f"docs/backends/upstream/{backend}.yaml:asset_parity.live_constraint_rows")
-    checks = {"native_build": {"passed": 1}, "actuator_response": {"passed": 16}, gap["check"]: {"unavailable": 1}}
+    checks = {"native_build": {"passed": 1}, "actuator_response": {"passed": 2}, gap["check"]: {"unavailable": 1}}
     row.update(status="passed_with_documented_gaps", items=[gap], checks=checks)
     if scenario == "wrong_backend":
         gap["limitation"] = gap["limitation"].replace("/genesis.yaml:", "/isaaclab-newton.yaml:")
@@ -295,10 +300,19 @@ def test_g7_upstream_impedance_requires_scoped_ledger_and_measured_response(proj
         checks[gap["check"]]["unavailable"] = 2
         if scenario == "extra_gap":
             row["items"].append({**gap, "subject": "other", "limitation": "not in the ledger"})
-    if scenario == "no_other_pass":
+    if scenario in {"one_of_two", "one_skipped"}:
+        checks["actuator_response"]["passed"] = 1
+    if scenario == "one_skipped":
+        checks["actuator_response"]["skipped"] = 1
+        row["items"].append(dict(check="actuator_response", subject="b", status="skipped"))
+    if scenario == "extra_response":
+        checks["actuator_response"]["passed"] = 3
+    if scenario == "empty_items_as_only_pass":
+        row.update(items=[], checks={})
+    if scenario in {"no_other_pass", "empty_items_as_only_pass"}:
         for other in project.rows:
             if other is not row:
-                other.update(status="incomplete")
+                fail(other, "upstream_limitation", upstream="https://example.org/unit-test")
     project.stage()
     report, = project.verify()
     observed = report["parity"][row["backend"]]
@@ -309,7 +323,7 @@ def test_g7_upstream_impedance_requires_scoped_ledger_and_measured_response(proj
     else:
         assert not observed["admissible"]
     assert report["ok"] == (scenario == "matched")
-    if scenario == "no_other_pass":
+    if scenario in {"no_other_pass", "empty_items_as_only_pass"}:
         assert "No backend passed loaded parity" in report["gates"]["G7"]["detail"]
 
 

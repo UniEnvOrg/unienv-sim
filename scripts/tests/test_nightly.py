@@ -412,5 +412,19 @@ def test_documented_coverage_requires_scoped_entry_from_trusted_ledger(tmp_path,
     assert nightly.documented_coverage(rows, "genesis") == []
     ledger.write_text(metadata)
     assert nightly.documented_coverage(rows, "genesis") == []
-    ledger.write_text(metadata + "  coverage_check: actuator_response.impedance\n")
+    ledger.write_text(metadata + "  coverage_checks: [actuator_response.impedance]\n")
     assert nightly.documented_coverage(rows, "genesis") == [{"source": "fixture.xml", "ledger_keys": [feature]}]
+
+
+def test_legacy_coverage_keeps_exact_scope_and_backend():
+    item = {"status": "unavailable", "cause": "coverage", "check": "actuator_response.impedance",
+            "ledger_key": "asset_parity.live_constraint_rows"}
+    row = {"source": "fixture.xml", "status": "incomplete", "items": [item]}
+    assert nightly.documented_coverage([row], "genesis") == [
+        {"source": "fixture.xml", "ledger_keys": [item["ledger_key"]]}]
+    assert nightly.documented_coverage([{**row, "items": [{**item, "check": "actuator_response"}]}], "genesis") == []
+    assert nightly.documented_coverage([row], "isaaclab") == []
+    for check in ("collision_geometry", "collision_filter"):
+        cooked = {**item, "check": check, "ledger_key": "asset_parity.cooked_collision_readback"}
+        assert nightly.documented_coverage([{**row, "items": [cooked]}], "isaaclab") == [
+            {"source": "fixture.xml", "ledger_keys": [cooked["ledger_key"]]}]

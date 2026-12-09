@@ -15,7 +15,8 @@ from ..store import read_json
 from .checks import scrub
 
 BACKENDS = tuple(_B7)
-PASS = {"passed", "passed_with_approximation", "passed_with_documented_gaps"}
+PASS = {"passed", "passed_with_approximation"}
+DOCUMENTED_GAPS = "passed_with_documented_gaps"
 INFRA = {"infrastructure", "worker_timeout", "resource_budget", "worker_interrupted", "environment"}
 
 
@@ -476,19 +477,20 @@ def _observation_gap(backend, raw, items, checks):
     return all(map(known, items))
 
 
-def _documented_impedance_gap(backend, raw, items, checks, raw_items):
+def _documented_impedance_gap(backend, items, checks, raw_items, drive_count):
     """The drive response was measured; only readback of live resistance is missing."""
     from unienv_sim import _coverage_ledger
 
-    if (raw != "passed_with_documented_gaps" or not items
-            or not _blocking_items_complete({"checks": checks}, items)
-            or any(item.get("status") not in {"unavailable", "skipped"} for item in raw_items)
+    if (not items or not drive_count or not _blocking_items_complete({"checks": checks}, items)
+            or any(item.get("status") not in {"unavailable", "skipped"}
+                   or item.get("check") == "actuator_response" for item in raw_items)
             or any(counts.get("failed", 0) or counts.get("approximated", 0) for counts in checks.values())):
         return False
-    for name in ("native_build", "actuator_response"):
-        passed = checks.get(name, {}).get("passed")
-        if type(passed) is not int or passed <= 0:
-            return False
+    built = checks.get("native_build", {}).get("passed")
+    response = checks.get("actuator_response", {})
+    if (type(built) is not int or built <= 0 or type(response.get("passed")) is not int
+            or response != {"passed": drive_count}):
+        return False
     ledger = _coverage_ledger.entries(backend)
     return all(item.get("check") == "actuator_response.impedance"
                and item.get("cause") == "upstream_observation_unavailable"
@@ -688,7 +690,8 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
         measured = evidence.get("selected_representation") or {}
         key = report.get("variant") or physics.get("source_key") or measured.get("source_key")
         raw = status = report.get("status", "missing_status")
-        if key is None and status in PASS and set(spec.sources) == {"*"}:
+        loaded = raw in PASS or raw == DOCUMENTED_GAPS
+        if key is None and loaded and set(spec.sources) == {"*"}:
             key = "*"
         raw_items = report.get("items", [])
         items = [item for item in raw_items if item.get("status") in _BLOCKING_ITEM_STATUSES]
@@ -719,7 +722,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
         if measured.get("different") and key not in variants and spec.composition is None:
             errors.append(f"{backend}: tested a different physics representation without variant provenance")
             invalid_evidence = True
-        if spec.variants and status in PASS and key is None:
+        if spec.variants and loaded and key is None:
             errors.append(f"{backend}: loaded report did not identify its physics source")
             invalid_evidence = True
 
@@ -732,7 +735,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
         # A genuine pre-build refusal has no selected handles; only the
         # existing refusal rules can admit it, never the variant waiver.
         built = report.get("checks", {}).get("native_build", {}).get("passed")
-        if resolve_part is not None and (raw in PASS or built or physics or measured or "part_selections" in evidence):
+        if resolve_part is not None and (loaded or built or physics or measured or "part_selections" in evidence):
             part_errors = _part_selection_errors(part_selections, expected_parts)
             if not part_errors:
                 used, part_changed, links, part_errors = _part_variants(part_selections, resolve_part)
@@ -792,6 +795,13 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
             status, cause, admissible = "failed", "asset_defect", False
         elif invalid_evidence:
             status, admissible = "incomplete", False
+        elif raw == DOCUMENTED_GAPS:
+            native_checks = report.get("checks", {})
+            evidence["documented_coverage"] = {"raw_status": raw, "checks": native_checks}
+            admissible = (asset is not None and cause == "upstream_observation_unavailable"
+                          and not variant.get("changed") and not part_changed and not measured.get("different")
+                          and _documented_impedance_gap(backend, items, native_checks, raw_items, len(asset.ir.actuators)))
+            status, cause = "incomplete", "coverage" if admissible else cause
         elif (asset is not None and asset.ir.loop_closures
               and not (key in variants and (measured.get("different") or variants[key]["changed"]))
               and not part_changed and not measured.get("different")
@@ -803,11 +813,6 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
               and not variant.get("changed") and not part_changed and not measured.get("different")):
             # Keep coverage incomplete; this row does not count as a pass and
             # cannot certify a changed physical representation.
-            status, cause, admissible = "incomplete", "coverage", True
-        elif (cause == "upstream_observation_unavailable"
-              and not variant.get("changed") and not part_changed and not measured.get("different")
-              and _documented_impedance_gap(backend, raw, items, report.get("checks", {}), raw_items)):
-            evidence["documented_coverage"] = {"raw_status": raw, "checks": report["checks"]}
             status, cause, admissible = "incomplete", "coverage", True
         elif status in PASS:
             admissible = ((status != "passed_with_approximation" or bool(evidence))
@@ -836,7 +841,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
                 status in {"failed", "refused", "incomplete"} and (cause == "unexplained" or "unexplained" in causes
                                                                     or cause is None and status != "incomplete")) and not reason_recorded:
             errors.append(f"{backend}: non-rigid secondary row has no recorded reason")
-        if raw not in PASS | INFRA | {"failed", "refused", "gave_up", "unexplained", "not_run", "incomplete"}:
+        if raw not in PASS | INFRA | {DOCUMENTED_GAPS, "failed", "refused", "gave_up", "unexplained", "not_run", "incomplete"}:
             errors.append(f"{backend}: unknown or missing runner status {raw!r}")
         rows[backend] = _sanitize({"status": status, "rung": report.get("rung") or "loaded", "variant": key,
                                    "cause": cause or (None if status in PASS else "unexplained"), "evidence": evidence,

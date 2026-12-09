@@ -48,12 +48,14 @@ def observation_key(item, backend, ledger, *, legacy=False):
         if not isinstance(ref, str) or not ref.startswith(prefix):
             return None
         key = ref[len(prefix):]
-        record = ledger.get(key, {})
-        if (record.get("rung") == "refused"
-                and isinstance(item.get("check"), str) and record.get("coverage_check") == item["check"]):
-            return key
     elif legacy and item.get("cause") == "coverage":
         key = item.get("ledger_key")
-        if isinstance(key, str) and key in ledger:
-            return key
+    else:
+        return None
+    if not isinstance(key, str):
+        return None
+    record = ledger.get(key, {})
+    scope = record.get("coverage_checks")
+    if record.get("rung") == "refused" and isinstance(scope, list) and item.get("check") in scope:
+        return key
     return None

@@ -181,7 +181,7 @@
   recheck_when: Static imports retain link ownership or expose original link identities in the native view.
   probe: null
 - feature: asset_parity.live_constraint_rows
-  coverage_check: actuator_response.impedance
+  coverage_checks: [actuator_response.impedance]
   rung: refused
   fallback: Report the canonical drive comparison and an observation gap; do not infer that a response mismatch is due to solver regularization.
   reason: >-

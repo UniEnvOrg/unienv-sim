@@ -112,6 +112,7 @@
   recheck_when: PhysX accepts truly massless articulation frames without synthesizing mass or inertia.
   probe: test_floating_6dof.py::test_floating_franka_hand
 - feature: asset_parity.cooked_collision_readback
+  coverage_checks: [collision_geometry, collision_filter]
   rung: refused
   fallback: Inspect authored collision data separately; it is not evidence about the cooked solver shapes.
   reason: The PhysX tensor view has no cooked hull or eligible-pair table. Kit's separate, terminal RepX audit observes cooked geometry but not the eligible-pair table.
@@ -119,6 +120,7 @@
   recheck_when: The tensor API exposes cooked geometry and per-pair filter state.
   probe: null
 - feature: asset_parity.cooked_collision_pair_table
+  coverage_checks: [collision_filter]
   rung: refused
   fallback: Compare cooked geometry and per-shape filter membership from a disposable RepX load; do not infer eligible pairs.
   reason: >-
@@ -164,7 +166,7 @@
   recheck_when: The Kit convex cooker can preserve near-planar GPU collision meshes without inflation.
   probe: null
 - feature: asset_parity.repx_extension_geometry
-  coverage_check: collision_geometry
+  coverage_checks: [collision_geometry]
   rung: refused
   fallback: Compare the shape count and filter words, and leave geometry unavailable only for the affected records.
   reason: Kit 6.2 emitted shape paths, poses and SimulationFilterData but no Geometry node for 24 ANYmal B colliders, while serializing its standard box and sphere shapes normally. A missing geometry node is not a measured match.
