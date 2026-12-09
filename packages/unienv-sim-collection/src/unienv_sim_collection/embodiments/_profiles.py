@@ -53,6 +53,9 @@ class EefControl:
 _FR3_CONTROL = ArmControl(tuple(f"fr3_joint{i}" for i in range(1, 8)), reference_speed=.4)
 ARMS: Mapping[str, ArmControl] = {
     "fr3": _FR3_CONTROL,
+    # Panda's published arm controller uses this reference speed. The packaged
+    # asset supplies joint limits, force limits and the home keyframe.
+    "panda": ArmControl(tuple(f"joint{i}" for i in range(1, 8)), reference_speed=.4),
     **{f"marvin_{side}": ArmControl(tuple(f"Joint{i}_{side[0].upper()}" for i in range(1, 8)), reference_speed=.2)
        for side in ("left", "right")},
 }
