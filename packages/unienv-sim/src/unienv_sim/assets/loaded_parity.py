@@ -146,12 +146,10 @@ def _kinematics(a, world, entity, state, samples, seed, observe, model):
             if poses is None:
                 welded = model.get('unavailable_cause', {}).get('inertia') == 'native_welded_ownership'
                 a.item('kinematics', entity, 'unavailable',
-                       cause='native_welded_ownership' if welded else
-                       'coverage' if a.backend == 'ovphysx' else 'native_observation_unavailable',
+                       cause='native_welded_ownership' if welded else 'native_observation_unavailable',
                        detail=('fixed assembly is welded to the scene; no native per-link poses' if welded
                                else 'backend does not expose loaded link poses'))
                 return
-            poses = np.asarray(poses)
         q = actual.get(f.JOINT_POS, config)
         expected = body_poses_from_joints(ir, state[f.ROOT_POSE], config)
         if config.size:
@@ -160,7 +158,18 @@ def _kinematics(a, world, entity, state, samples, seed, observe, model):
             a.compare('joint_state', str(n), want.tolist(), aligned.tolist(), atol=a.tol.limits,
                       detail='equivalent quaternion signs are aligned before comparison' if orientations else None)
         links = {link.name: i for i, link in enumerate(ir.links)}
-        rows = [(name, expected[:, i], poses[:, i]) for name, i in links.items()]
+        if isinstance(poses, dict):
+            poses = {i: np.asarray(poses[name]) for name, i in links.items() if name in poses}
+        else:
+            packed = np.asarray(poses)
+            poses = {i: packed[:, i] for i in links.values()}
+        rows = []
+        for name, i in links.items():
+            if i in poses:
+                rows.append((name, expected[:, i], poses[i]))
+            else:
+                a.item('kinematics', name, 'unavailable', cause='native_observation_unavailable',
+                       detail=f'configuration {n}; link has no native pose readback')
         for fr in ir.frames:
             local = np.asarray((*fr.origin.position, *fr.origin.quat))
             i = links[fr.link]
@@ -175,7 +184,11 @@ def _kinematics(a, world, entity, state, samples, seed, observe, model):
                 # Some backends expose attachments only as IR offsets. In
                 # that case verify their composition with native link poses.
                 actual_local, actual_link = local, i
-            rows.append((fr.name, compose_pose(expected[:, i], local), compose_pose(poses[:, actual_link], actual_local)))
+            if actual_link not in poses:
+                a.item('kinematics.frame', fr.name, 'unavailable', cause='native_observation_unavailable',
+                       detail=f'configuration {n}; parent link has no native pose readback')
+                continue
+            rows.append((fr.name, compose_pose(expected[:, i], local), compose_pose(poses[actual_link], actual_local)))
         for name, want, got in rows:
             a.compare('kinematics.position', name, 0., float(np.linalg.norm(want[0,:3]-got[0,:3])),
                       atol=a.tol.position_m, detail=f'configuration {n}; metres')

@@ -416,6 +416,17 @@ def test_documented_coverage_requires_scoped_entry_from_trusted_ledger(tmp_path,
     assert nightly.documented_coverage(rows, "genesis") == [{"source": "fixture.xml", "ledger_keys": [feature]}]
 
 
+def test_ovphysx_cooked_readback_covers_only_two_incomplete_checks():
+    key = "asset_parity.cooked_collision_readback"
+    items = [dict(check=check, status="unavailable", cause="coverage", ledger_key=key)
+             for check in ("collision_geometry", "collision_filter")]
+    row = dict(source="fixture.xml", status="incomplete", items=items)
+    assert nightly.documented_coverage([row], "ovphysx") == [{"source": "fixture.xml", "ledger_keys": [key]}]
+    for extra in ({**items[0], "check": "kinematics"}, {**items[0], "status": "failed"}):
+        assert nightly.documented_coverage([{**row, "items": [*items, extra]}], "ovphysx") == []
+    assert nightly.documented_coverage([{**row, "status": "failed"}], "ovphysx") == []
+
+
 def test_legacy_coverage_keeps_exact_scope_and_backend():
     item = {"status": "unavailable", "cause": "coverage", "check": "actuator_response.impedance",
             "ledger_key": "asset_parity.live_constraint_rows"}
