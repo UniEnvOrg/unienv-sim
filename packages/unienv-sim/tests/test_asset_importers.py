@@ -491,3 +491,106 @@ def test_glb_allows_known_visual_extensions_with_physics(physics_glb):
     doc, _, load = physics_glb
     doc["extensionsUsed"] += ["KHR_materials_clearcoat", "KHR_texture_transform", "EXT_meshopt_compression"]
     assert load().ir.links[0].inertial.mass == 2
+
+
+@pytest.mark.parametrize("offset", [False, True])
+def test_usd_isolated_body_uses_scene_placement_and_keeps_stage_datum(tmp_path, offset):
+    pytest.importorskip("pxr")
+    from pxr import Gf, Usd, UsdGeom as G, UsdPhysics as P, UsdShade as S
+    from unienv_sim.assets import Asset
+
+    path = tmp_path / "single.usda"
+    stage = Usd.Stage.CreateNew(str(path))
+    G.SetStageUpAxis(stage, G.Tokens.z)
+    G.SetStageMetersPerUnit(stage, 1.)
+    stage.SetDefaultPrim(G.Xform.Define(stage, "/Model").GetPrim())
+    body = G.Xform.Define(stage, "/Model/Body")
+    if offset:
+        body.AddTranslateOp().Set(Gf.Vec3d(1, 2, 3))
+        body.AddRotateZOp().Set(90.)
+    P.RigidBodyAPI.Apply(body.GetPrim())
+    mass = P.MassAPI.Apply(body.GetPrim())
+    mass.CreateMassAttr(2.)
+    mass.CreateCenterOfMassAttr(Gf.Vec3f(.5, 0, 0))
+    mass.CreateDiagonalInertiaAttr(Gf.Vec3f(2, 3, 4))
+    box = G.Cube.Define(stage, "/Model/Body/Box")
+    box.AddTranslateOp().Set(Gf.Vec3d(1, 0, 0))
+    P.CollisionAPI.Apply(box.GetPrim())
+    material = S.Material.Define(stage, "/Model/Surface")
+    physics = P.MaterialAPI.Apply(material.GetPrim())
+    physics.CreateStaticFrictionAttr(.85)
+    physics.CreateDynamicFrictionAttr(.15)
+    physics.CreateRestitutionAttr(.2)
+    S.MaterialBindingAPI.Apply(box.GetPrim()).Bind(material, materialPurpose="physics")
+    G.Xform.Define(stage, "/Model/Body/Marker").AddTranslateOp().Set(Gf.Vec3d(2, 0, 0))
+    stage.GetRootLayer().Save()
+
+    asset = Asset.load({"*": path})
+    assert asset.ir.root == "Body" and not asset.ir.joints and len(asset.ir.links) == 1
+    assert "USD_FREE_BASE" in {d.code for d in asset.diagnostics}
+    link, = asset.ir.links
+    assert link.inertial.mass == 2.
+    assert link.inertial.com == pytest.approx((1, 2.5, 3) if offset else (.5, 0, 0))
+    assert link.inertial.inertia == pytest.approx((3, 2, 4, 0, 0, 0) if offset else (2, 3, 4, 0, 0, 0))
+    assert link.collisions[0].origin.position == pytest.approx((1, 3, 3) if offset else (1, 0, 0))
+    assert link.visuals[0].origin == link.collisions[0].origin
+    assert asset.ir.frames[0].origin.position == pytest.approx((1, 4, 3) if offset else (2, 0, 0))
+    from unienv_sim.plugins import backends
+
+    for backend in ("isaaclab", "isaaclab-newton", "ovphysx"):
+        if backend not in backends():
+            continue
+        handle = asset.handle(backend, "physics")
+        transported = handle.file("usd")
+        assert (transported == path) is (not offset)
+        loaded = Usd.Stage.Open(str(transported))
+        collider, = (prim for prim in loaded.Traverse() if prim.HasAPI(P.CollisionAPI))
+        bound, _ = S.MaterialBindingAPI(collider).ComputeBoundMaterial("physics")
+        contact = P.MaterialAPI(bound.GetPrim())
+        assert contact.GetStaticFrictionAttr().Get() == pytest.approx(.85)
+        assert contact.GetDynamicFrictionAttr().Get() == pytest.approx(.15)
+        assert contact.GetRestitutionAttr().Get() == pytest.approx(.2)
+        assert "contact_parameter" not in handle.loss("usd").features()
+
+    from unienv_sim.assets.overrides import AssetOverrides, LinkOverride
+
+    override = asset.with_overrides(AssetOverrides(links={"Body": LinkOverride(friction=.3)}))
+    updated = override.ir.links[0].collisions[0].contact
+    assert updated.friction == updated.backends["usd"]["static_friction"] == .3
+
+    # An actual enabled joint must not collapse, even with the importer's prefix.
+    joint = P.Joint.Define(stage, "/Model/__usd_body")
+    joint.CreateBody1Rel().SetTargets([body.GetPath()])
+    stage.GetRootLayer().Save()
+    ir = get_importer("usd").load(path).ir
+    assert ir.root == "world" and ir.joints[0].type == "floating"
+
+
+@pytest.mark.parametrize("schema", [False, True])
+def test_usd_reads_authored_mesh_cooking_with_or_without_schema(tmp_path, schema):
+    pytest.importorskip("pxr")
+    from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+
+    path = tmp_path / "mesh.usda"
+    stage = Usd.Stage.CreateNew(str(path))
+    mesh = UsdGeom.Mesh.Define(stage, "/Mesh")
+    mesh.CreateSubdivisionSchemeAttr("none")
+    mesh.CreatePointsAttr([(0, 0, 0), (1, 0, 0), (0, 1, 0)])
+    mesh.CreateFaceVertexCountsAttr([3])
+    mesh.CreateFaceVertexIndicesAttr([0, 1, 2])
+    prim = mesh.GetPrim()
+    stage.SetDefaultPrim(prim)
+    UsdPhysics.CollisionAPI.Apply(prim)
+    if schema:
+        attr = UsdPhysics.MeshCollisionAPI.Apply(prim).CreateApproximationAttr()
+    else:
+        attr = prim.CreateAttribute("physics:approximation", Sdf.ValueTypeNames.Token, custom=False)
+    for token, expected in [("convexDecomposition", "convex_decomposition"), ("convexHull", "convex_hull"), ("none", "mesh")]:
+        attr.Set(token)
+        stage.GetRootLayer().Save()
+        collider, = get_importer("usd").load(path).ir.links[0].collisions
+        assert collider.mesh_approximation == expected
+    attr.Set("sdf")
+    stage.GetRootLayer().Save()
+    result = get_importer("usd").load(path)
+    assert any(loss.feature == "usd_collision_approximation" and loss.collision_exact is False for loss in result.loss.entries)

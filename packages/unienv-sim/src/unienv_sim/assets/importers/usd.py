@@ -21,7 +21,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "7"  # collision exactness, portable OmniPBR inputs and guide exclusion
+    version = "8"  # preserve isolated USD root placement and authored mesh cooking
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -276,10 +276,48 @@ class _Reader:
                 links = links[1:]
                 ordered.remove(boundary[0])
                 filt = replace(filt, exclude_pairs=tuple(pair for pair in filt.exclude_pairs if "__usd_stage__" not in pair))
+        elif file_backed:
+            free = self._isolated_free_body(links, ordered, frames, loops, filt, model, by_name)
+            if free is not None:
+                body, frames = free
+                pseudo_world, links, ordered = body.name, [body], []
         return self.f.result(AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
                                     loop_closures=tuple(loops), collision_filter=filt,
                                     provenance=(self.f.provenance("usd", "usd", version) if file_backed else
                                                 Provenance(str(self.f.path), "usd", "", "usd", version))))
+
+    def _isolated_free_body(self, links, joints, frames, loops, filt, model, paths):
+        # An unjointed single rigid USD body has an entity pose/twist, not an
+        # internal floating coordinate. Only collapse the synthetic world; never
+        # discard authored topology, geometry, frames or collision relationships.
+        if len(links) != 2 or len(joints) != 1 or loops or self.articulations or not model:
+            return None
+        world, body = links
+        joint, = joints
+        if (joint not in self.implicit_free or world.visuals or world.collisions
+                or any(frame.link == world.name for frame in frames)
+                or any(world.name in pair for pair in filt.exclude_pairs)
+                or any(world.name in members for members in filt.groups.values())
+                or not paths[body.name].HasPrefix(model.GetPath())):
+            return None
+        offset = joint.origin
+        self.f.add("info", "USD_FREE_BASE", "isolated USD body mobility is represented by the scene root pose and twist",
+                   Location(joint.source.element_path), "Set initial placement with SceneSpec.")
+        if offset != Pose():
+            self.f.add("info", "USD_FREE_BASE_REBASED", "authored body-local quantities expressed about the original stage origin",
+                       Location(joint.source.element_path), "Use a portable export when the native body frame is needed.")
+        def transform(item):
+            return replace(item, origin=compose_pose(offset, item.origin))
+
+        inertia = body.inertial
+        if inertia is not None and offset != Pose():
+            from .._kinematics import tensor
+
+            R = rotation(offset.quat)
+            inertia = replace(inertia, com=vec(R @ inertia.com + offset.position),
+                              inertia=tensor_components(R @ tensor(inertia.inertia) @ R.T))
+        return (replace(body, inertial=inertia, visuals=tuple(map(transform, body.visuals)),
+                        collisions=tuple(map(transform, body.collisions))), tuple(map(transform, frames)))
 
     def site_frames(self):
         names = set()
@@ -351,12 +389,17 @@ class _Reader:
         if collision:
             name = name_for(_name(prim), self.used_geo_names[owner, "collision"], self.geo_suffixes[owner, "collision"])
             approx = None
-            if prim.HasAPI(p.MeshCollisionAPI):
-                token = str(p.MeshCollisionAPI(prim).GetApproximationAttr().Get())
-                approx = {"convexHull": "convex_hull", "convexDecomposition": "convex_decomposition"}.get(token)
-                if token not in ("none", "convexHull", "convexDecomposition"):
-                    self.loss(prim, "usd_collision_approximation", f"using triangle mesh instead of {token!r}",
-                              action="approximated", collision_exact=False)
+            if prim.IsA(g.Mesh):
+                # Some exporters author the standard token directly on the
+                # collider without applying MeshCollisionAPI (e.g. SimReady).
+                attr = prim.GetAttribute("physics:approximation")
+                if attr and attr.HasAuthoredValueOpinion():
+                    token = str(attr.Get())
+                    approx = {"none": "mesh", "convexHull": "convex_hull",
+                              "convexDecomposition": "convex_decomposition"}.get(token)
+                    if approx is None:
+                        self.loss(prim, "usd_collision_approximation", f"using triangle mesh instead of {token!r}",
+                                  action="approximated", collision_exact=False)
             bound, _ = self.s.MaterialBindingAPI(prim).ComputeBoundMaterial("physics")
             contact = ContactParams()
             if bound and bound.GetPrim().HasAPI(p.MaterialAPI):
@@ -661,6 +704,7 @@ class _Reader:
         joints, drives, loops = [], [], []
         excludes, incoming = set(), set()
         names, existing = set(), {}
+        self.implicit_free = set()
         for prim in self.prims:
             if not prim.IsA(p.Joint):
                 continue
@@ -779,8 +823,11 @@ class _Reader:
             parent = self.link_names[owner]
             api = p.RigidBodyAPI(prim)
             floating = prim.HasAPI(p.RigidBodyAPI) and api.GetRigidBodyEnabledAttr().Get() and not api.GetKinematicEnabledAttr().Get()
-            joints.append(Joint(name_for(f"__usd_{name}", names), "floating" if floating else "fixed", parent, name,
-                                self.pose(np.linalg.solve(self.frames[owner], self.frames[path])), source=self.f.source(_loc(prim))))
+            joint = Joint(name_for(f"__usd_{name}", names), "floating" if floating else "fixed", parent, name,
+                          self.pose(np.linalg.solve(self.frames[owner], self.frames[path])), source=self.f.source(_loc(prim)))
+            if floating and owner == self.world:
+                self.implicit_free.add(joint)
+            joints.append(joint)
         return joints, drives, loops, excludes
 
     def drive(self, prim, name, linear, units, reversed_):

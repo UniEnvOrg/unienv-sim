@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "9"  # transport scalar passive joint springs
+    version = "10"  # preserve separately authored static and dynamic friction
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
@@ -369,18 +369,21 @@ def collision_geometry(stage, out, path, geom):
     prim.SetDisplayName(geom.name)
     UsdPhysics.CollisionAPI.Apply(prim)
     params = geom.contact
-    if params.friction is not None or params.restitution is not None:
+    static_friction = params.backends.get("usd", {}).get("static_friction", params.friction)
+    if static_friction is not None or params.friction is not None or params.restitution is not None:
         mat = UsdShade.Material.Define(stage, path + "/PhysicsMaterial")
         api = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
+        if static_friction is not None:
+            api.CreateStaticFrictionAttr(static_friction)
         if params.friction is not None:
-            api.CreateStaticFrictionAttr(params.friction)
             api.CreateDynamicFrictionAttr(params.friction)
         if params.restitution is not None:
             api.CreateRestitutionAttr(params.restitution)
         UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat, materialPurpose="physics")
     for backend, values in params.backends.items():
         for key in values:
-            out.loss("contact_parameter", geom.name, f"{backend}.{key} is not a UsdPhysics property")
+            if (backend, key) != ("usd", "static_friction"):
+                out.loss("contact_parameter", geom.name, f"{backend}.{key} is not a UsdPhysics property")
     return geo
 
 
