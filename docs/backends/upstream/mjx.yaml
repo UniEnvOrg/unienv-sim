@@ -97,9 +97,13 @@
 - feature: performance.cold_articulated_compile
   rung: exact
   fallback: Use a trusted persistent JAX compilation cache, or stage compilation before interactive use. The cache cannot remove the first compile for a new executable.
-  reason: Lowering a full FR3 collision scene to MJX JAX is substantially more expensive than lightweight articulated fixtures; it can exceed interactive build budgets. No solver staging, topology, or engine internals are changed to hide the cost.
+  reason: >-
+    MJX JAX specializes narrowphase groups by mesh ID pairs, not geometry dimensions.
+    On the locked FR3 × Wuji2 assembly, compiling only the native collision stage hit
+    the host RSS guard with 549 groups, without a UniEnv adapter or a solver. See
+    [the guarded measurements](upstream/repros/mjx-mesh-pair-compile.md).
   checked_with: {mujoco-mjx: '4.1.0', jax: '0.12.1'}
-  recheck_when: Upstream improves articulated collision compilation time or supports reuse across compatible loaded models.
+  recheck_when: Upstream improves articulated collision compilation time or groups narrowphase across different mesh IDs.
   probe: null
 - feature: sensor.jax_contact_fields
   rung: exact
