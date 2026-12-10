@@ -101,8 +101,12 @@ world = make_world(scene, physics="isaaclab-newton", fallback_policy={
 })
 ```
 
-A backend rule replaces the wildcard rule for that capability. The default
-non-native list is `device_substep_clamp`, then `reject`. `make_env` accepts the
+Use the exact registry ID (`isaaclab-newton`) or its `:physics` alias
+(`isaaclab-newton:physics`), but not both in one policy. Unknown or malformed
+selectors are errors, never wildcard fallbacks. Stock optional IDs are recognized
+without installing their simulator; third-party IDs must be installed as entry
+point metadata or registered where the scene is read. A backend rule replaces the
+wildcard rule for that capability. The default non-native list is `device_substep_clamp`, then `reject`. `make_env` accepts the
 same table before freeze and replaces an explicitly supplied world policy. The
 scene records the policy for hosted builds and replay. There is no implicit host
 fallback; `host_substep_clamp` is a reserved explicit choice, not an implemented

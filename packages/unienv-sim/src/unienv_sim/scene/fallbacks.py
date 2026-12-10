@@ -1,4 +1,5 @@
 """Ordered, non-native physics fallbacks. Native support is always preferred."""
+import re
 from collections.abc import Mapping, Sequence
 
 VELOCITY_LIMIT = "joint.velocity_limit"
@@ -12,10 +13,25 @@ def normalize_fallback_policy(policy):
         return {}
     if not isinstance(policy, Mapping):
         raise TypeError("fallback_policy must map backend names (or '*') to capability rules")
+    if not policy:
+        return {}
+    from ..plugins.registry import known_physics_backend_ids
+
+    known = known_physics_backend_ids()
     rules = {}
-    for backend, capabilities in policy.items():
-        if not isinstance(backend, str) or not backend or not isinstance(capabilities, Mapping):
+    for selector, capabilities in policy.items():
+        if not isinstance(selector, str) or not isinstance(capabilities, Mapping):
             raise TypeError("fallback_policy must map backend names (or '*') to capability rules")
+        if selector == "*":
+            backend = selector
+        else:
+            if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*(?::physics)?", selector):
+                raise ValueError(f"Invalid fallback backend selector {selector!r}; use '*' or '<backend>[:physics]'")
+            backend = selector.removesuffix(":physics")
+            if backend not in known:
+                raise ValueError(f"Unknown fallback physics backend {backend!r}; known: {', '.join(sorted(known))}")
+        if backend in rules:
+            raise ValueError(f"Duplicate fallback backend {backend!r} (bare/role-qualified selectors are aliases)")
         rules[backend] = {}
         for feature, choices in capabilities.items():
             if feature not in OPTIONS:

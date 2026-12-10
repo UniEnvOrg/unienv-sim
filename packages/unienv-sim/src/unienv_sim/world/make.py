@@ -69,8 +69,8 @@ def make_world(
     ``render_options`` is keyed by backend; its ``graphics`` and ``device`` select drawing
     paths independently of the array ``device``. Use ``physics_host`` / ``render_host`` or
     ``[hosting.<backend>]`` in ``unienv_sim.toml`` to host a role remotely.
-    ``fallback_policy`` maps ``"*"`` or a backend to ordered non-native choices
-    per capability. Native support is always preferred.
+    ``fallback_policy`` maps ``"*"``, a backend ID, or ``"<backend>:physics"`` to
+    ordered non-native choices per capability. Native support is always preferred.
     """
     from ..plugins.registry import backends, get_backend
 
