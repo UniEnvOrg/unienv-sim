@@ -10572,21 +10572,30 @@ moves; world-static meshes are cached. This does not claim the portable Range
 contract for arbitrary live collision geometry. Fixed deformable attachment
 mounts on OvPhysX keep their authored bind pose, including across reset.</p>
 <h3 id="ovrtx-rgb-on-rtx-3080">OVRTX RGB on RTX 3080<a class="headerlink" href="#ovrtx-rgb-on-rtx-3080" title="Permanent link">&para;</a></h3>
-<p>With driver <strong>595.99.02</strong> and the pinned wheels above, a GeForce RTX 3080
-returned all-black RGB for the stock conformance <code>grey_card</code> at both
-160×160 and 320×320. Metric depth and <code>seg_link</code> still located the card
-correctly. An RTX PRO 6000 Blackwell Max-Q on the same driver produced
-nonzero RGB at both sizes and passed the Tianji Marvin CCS 696 OVRTX render check. This is
-an observed GPU/driver combination, not a limitation established for all
-Ampere GPUs. Use a verified RTX host when RGB is required.</p>
+<p>On the dual-GPU test host, the initial run returned black RGB on an RTX 3080
+with driver <strong>595.99.02</strong> and OVRTX <strong>0.5.1.385782</strong>; depth and link labels
+were correct. The same 3080, driver, and wheel produced color when the process
+could access only the 3080. This is not an Ampere RGB limitation. The verified
+workaround is single-device visibility and consistent device selection; the
+original failing condition has not been isolated to one driver or SDK setting.</p>
 <p>Reproduce with <code>unienv_sim.conformance.scenes.grey_card(path)</code> at the origin,
-a camera at <code>(0, 0, 2)</code> with wxyz <code>(0, 1, 0, 0)</code>, and <code>Intrinsics(s, s, s/2, s/2)</code>
-for <code>s</code> in <code>(160, 320)</code>. Use a downward distant light at 1,800 lux and a
-solid RGB background <code>(0.05, 0.1, 0.2)</code> at 614.4 nits. Route <code>rgb</code>, <code>depth</code>
-and <code>seg_link</code> to <code>ovphysx.ovrtx</code>. On the RTX 3080 the uint8 RGB maximum
-was <code>0</code> at both sizes; the masks contained 1,296 and 5,184 card pixels
-and center depth was 1.99 m. On Blackwell the RGB maxima were 196 and 195,
-with the same masks and depth.</p>
+a camera at <code>(0, 0, 2)</code> with wxyz <code>(0, 1, 0, 0)</code>, and <code>Intrinsics(160, 160, 80, 80)</code>.
+Use a downward distant light at 1,800 lux and a solid RGB background
+<code>(0.05, 0.1, 0.2)</code> at 614.4 nits. With <code>ovphysx.ovrtx</code>, the isolated 3080 gave
+RGB max 192 in both the RGB-only camera request and the RGB, depth, and
+<code>seg_link</code> request. The latter returned 1,296 card pixels at 1.99 m. Both
+requests authored <code>RealTimePathTracing</code>, not Minimal mode. The default color
+route can still request depth internally for its camera processing, even when
+the caller asks for RGB only. A 640×480 RGB-only <code>isaaclab-newton.ovrtx</code> card
+preview also matched the published Blackwell frame at the same camera and
+asset digest (mean absolute RGB difference 0.98 on the 0–255 scale).</p>
+<p>Use a single-GPU host or isolate the selected GPU by physical UUID, for
+example with NVIDIA CDI. On a multi-GPU host, <code>CUDA_VISIBLE_DEVICES</code> alone
+does not constrain Vulkan device visibility. Set OVRTX's <code>active_cuda_gpus</code>
+and the USD render product's <code>deviceIds</code> to the same visible CUDA ordinal
+(<code>"0"</code> and <code>[0]</code> when only one GPU is visible). Verify OVRTX's CUDA-to-Vulkan
+mapping and active physical GPU before relying on RGB. An unrestricted host
+with only the environment variable is not a verified substitute.</p>
 <h2 id="deformables">Deformables<a class="headerlink" href="#deformables" title="Permanent link">&para;</a></h2>
 <p>All three backends import the cached canonical cloth triangles and volume tetrahedra, and
 transfer <code>(N, V, 3)</code> position and velocity in portable world coordinates. Isaac Lab's
@@ -11882,10 +11891,10 @@ its 30% native visibility floor has not been calibrated to the portable contract
 </tr>
 <tr>
 <td><code>render.ovrtx.rgb_rtx3080</code></td>
-<td><strong>refused</strong>: Use a verified OVRTX host for RGB; depth and link labels were correct on the affected GPU.</td>
-<td>The stock grey card returned RGB max 0 at 160×160 and 320×320 on GeForce RTX 3080, driver 595.99.02, with correct depth and link masks (1,296 and 5,184 card pixels). On RTX PRO 6000 Blackwell Max-Q with the same driver and wheels, RGB maxima were 196 and 195 and the Tianji Marvin CCS 696 render acceptance passed. See the OVRTX RGB on RTX 3080 section of isaac-lab.md for the standalone reproduction.</td>
+<td><strong>mapped</strong>: Isolate the target GPU by physical UUID or use a single-GPU host; match OVRTX active_cuda_gpus and USD deviceIds to its visible CUDA ordinal.</td>
+<td>The initial dual-GPU probe returned black RGB on an RTX 3080 despite valid depth and link labels. On the same card, driver 595.99.02 and OVRTX wheel, single-device isolation produced RGB max 192 both with and without requested depth and segmentation. Both render products used RealTimePathTracing. Native logs confirmed the CUDA-to-Vulkan mapping and physical GPU. CUDA_VISIBLE_DEVICES alone is not a verified isolation mechanism. See the OVRTX RGB on RTX 3080 section of isaac-lab.md for reproduction and matching controls.</td>
 <td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code>, <code>ovphysx 0.6.4.72118723</code></td>
-<td>Re-run the stock grey card on the RTX 3080 after an OVRTX or driver update.</td>
+<td>Repeat the stock grey-card probe on any new device-selection or driver configuration before treating it as supported.</td>
 <td>—</td>
 </tr>
 <tr>
