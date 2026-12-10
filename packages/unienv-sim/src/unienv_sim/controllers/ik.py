@@ -7,6 +7,7 @@ import numpy as np
 
 from ..assets.ir import Joint, Link
 from ..errors import IKUnavailableError
+from ._jax import configure_jax_memory, warn_cpu_jax
 from .ik_model import IKModel, retry_ik
 
 
@@ -24,6 +25,8 @@ class _BoundedIK:
         self.rotation_weight = rotation_weight
 
     def setup(self, ir, links, joints):
+        # Both PyRoki and mink's qpsolvers discovery can import JAX.
+        configure_jax_memory()
         self.model = IKModel(ir, links, joints)
         self.home_retry_rows = None
 
@@ -216,6 +219,11 @@ class PyRokiIK(_BoundedIK):
         xyz_to_wxyz = [3, 4, 5, 6, 0, 1, 2]
         solved = self._compiled(target[..., xyz_to_wxyz], q[:, self._order],
                                 self.model.frozen_poses(fixed)[..., xyz_to_wxyz])
+        # JAX chooses its default device only after initializing the installed
+        # plugins and finding usable devices. Inspect actual placement rather
+        # than assuming a CUDA wheel means GPU or overriding the user's default.
+        if solved.device.platform == "cpu":
+            warn_cpu_jax()
         return np.asarray(solved, dtype=q.dtype)[:, self._inverse]
 
 
