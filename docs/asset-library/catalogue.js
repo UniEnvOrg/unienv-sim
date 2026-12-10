@@ -193,6 +193,11 @@
     header.append(el('h3', 'av-title', card.title), el('span', 'av-version', `v${card.version}`));
     body.append(header, el('code', 'av-id', card.id));
     if (card.subtitle) body.append(el('p', 'av-sub', card.subtitle));
+    if (card.scan_artifact?.label === 'Upstream scan artifact' && typeof card.scan_artifact.detail === 'string') {
+      const note = el('p', 'av-note');
+      note.append(el('strong', '', card.scan_artifact.label), document.createTextNode(` — ${card.scan_artifact.detail}`));
+      body.append(note);
+    }
     if (card.correction_pending) body.append(el('p', 'av-note', 'Preview correction pending. Older previews do not show this published version.'));
     const tags = el('div', 'av-badges'); tags.append(badge(nc ? 'nc' : 'public', nc ? 'NC · gated package' : 'Public'));
     const min = card.min_unienv_sim;
