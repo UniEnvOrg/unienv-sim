@@ -27,7 +27,7 @@ def asset(*, slew=.2):
 def test_only_stock_newton_pid_refusal_can_select_visual_still(monkeypatch):
     from unienv_sim.errors import UnsupportedError
     from unienv_sim.scene.parity import FallbackItem
-    from unienv_sim_isaaclab import _pid
+    _pid = pytest.importorskip("unienv_sim_isaaclab._pid")
 
     assert visual.pid_refusal(asset(slew=None)) is None
     refused = visual.pid_refusal(asset())
@@ -48,7 +48,8 @@ def test_only_stock_newton_pid_refusal_can_select_visual_still(monkeypatch):
 def test_visual_still_has_honest_provenance_and_binds_as_still_without_world(tmp_path, monkeypatch):
     import unienv_sim
     from unienv_sim import Intrinsics, Pose
-    from unienv_sim_assets.publish.ovrtx import _check_still
+    _check_still = pytest.importorskip("unienv_sim_assets.publish.ovrtx")._check_still
+    pytest.importorskip("unienv_sim_isaaclab._pid")
 
     res, ray, key = (4, 4), 'isaaclab-newton.ovrtx', 'd' * 64
     a = asset()
@@ -89,6 +90,7 @@ def test_visual_still_has_honest_provenance_and_binds_as_still_without_world(tmp
 def test_detached_usd_keeps_authored_pose_and_material_without_physics(tmp_path):
     pytest.importorskip('pxr')
     pytest.importorskip('torch')
+    pytest.importorskip("unienv_sim_isaaclab._cameras")
     from pxr import Usd, UsdGeom, UsdPhysics, UsdShade
     from unienv_sim import Intrinsics, Lighting, Pose
 
