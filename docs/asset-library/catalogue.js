@@ -146,6 +146,9 @@
       tab.setAttribute('aria-controls', frame.id); frame.setAttribute('aria-labelledby', tab.id);
       frame.setAttribute('role', 'tabpanel'); frame.hidden = i !== first;
       if (media(entry?.still)) {
+        if (entry.note?.startsWith('Visual-only still:')) {
+          tab.append(el('span', 'av-tab-name', 'Visual-only still'));
+        }
         frame.append(img(entry.still, `${card.title} — ${klass.label}`));
         if (media(entry.motion)) {
           const video = el('video'); video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'none';
