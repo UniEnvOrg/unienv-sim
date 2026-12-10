@@ -9815,11 +9815,20 @@ clamp controls to each row's sampled range. Fixed sums require native MJCF and
 no instance scaling. No named delta or joint-speed limit
 is provided in this slice. Existing <code>joints=</code>, default selection, delta, and joint
 rate limiter behavior are unchanged. Do not pass <code>joints=</code> and <code>actuators=</code> to the
-same node. Other named transmissions or backends refuse rather than substituting
-an approximation. Spatial tendon drives and portable export of summed drives
-are not supported here. The portable conversion records the omission; the
-native world may use the exact drive. Fetch compiled fields/report again after a
-world rebuild.</p>
+same node. Fetch compiled fields/report again after a world rebuild.</p>
+<p>Tetheria’s <code>right_index_A_tendon</code> is a spatial position drive. Its setpoint is
+<code>x = gear × routed cable length</code>, in metres; with Tetheria’s unit gear, <code>0.08</code>
+requests 8 cm. The range is <code>0.058520–0.110387 m</code>. With nonunit or negative gear,
+<code>x</code> is not the bare cable length. The action field lists the ordered native
+routing sites and wrapping geoms (with side sites where present), not joint
+coefficients. The compiled check requires the unscaled canonical native MJCF of
+a standalone non-slot asset and verifies the route and scalar servo. MuJoCo
+keeps the source’s wrapping, passive springs, and equalities. A missing action
+leaves the cable command unchanged.</p>
+<p>This slice supports named sites and sphere/cylinder wraps. Unsupported routes
+(e.g. pulleys) or non-position drives are omitted from discovery with a reason;
+selecting one refuses. Portable exporters report the omitted tendon drives.
+Other backends do not gain a mapping or an approximation from this metadata.</p>
 <h2 id="a-gripper-without-an-arm">A gripper without an arm<a class="headerlink" href="#a-gripper-without-an-arm" title="Permanent link">&para;</a></h2>
 <p>Use the asset-library mount part <code>robots/parts/mounts/floating_6dof</code> as the root of a <code>Composition</code>, and attach the EEF’s <code>mount</code> to its <code>child</code> frame. Place the composed robot with <code>RobotSpec(..., base_pose=..., fixed_base=True)</code>. The stage has no visual or collision geometry. Its six moving links have small positive mass and inertia, so the joint drives, downstream payload, and contact forces are simulated normally.</p>
 <p>Command the position actuators <code>x</code>, <code>y</code>, <code>z</code> (metres in the base frame) and <code>roll</code>, <code>pitch</code>, <code>yaw</code> (radians about successive <strong>local</strong> X, Y, and Z axes), or use <code>EEFPoseController</code> on the mounted EEF’s TCP. The authored travel is ±0.5 m on each linear axis, ±π on roll and yaw, and ±1.45 rad on pitch, inside the Euler singularities. For a different payload or timestep, retune the native defaults with <code>AssetOverrides</code> just as you would for an arm.</p>
