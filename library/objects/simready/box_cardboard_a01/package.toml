@@ -1,0 +1,68 @@
+id = "objects/simready/box_cardboard_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "box_cardboard_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Cardbox_A1_Albedo_1.png",
+  "simready_usd/Textures/T_Cardbox_A1_Normal_1.png",
+  "simready_usd/Textures/T_Cardbox_A1_ORM_1.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_box_cardboard_a01_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "box_cardboard_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_cardboard_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_cardboard_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+modified = ["asset.usda", "collision.usda"]
+materials = "Upstream USD Preview Surface / OmniPBR texture maps and scalar inputs. OmniPBR module files are BSD-3-Clause upstream dependencies and are not executed by the portable importer."
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 1.0
+mass_basis = "Keep the 1 kg upstream GLB baseline for an empty carton; the source encloses 0.1847295 m^3 but does not model the cardboard thickness (solid volume times 689 kg/m^3 would give 127.3 kg). Rescale the original USD collider inertia from 0.999966 kg to 1 kg."
+collision = "One 30-vertex inscribed convex hull, fitted from the original USD in its original body frame; replaces upstream SDF."
+[attribution.physics.generated]
+tool = "build_collision.py:greedy-support-hull"
+version = "1"
+params = { max_vertices = 30 }
