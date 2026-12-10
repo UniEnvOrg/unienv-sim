@@ -87,6 +87,57 @@ def test_visual_still_has_honest_provenance_and_binds_as_still_without_world(tmp
         rap.render_one(package.ref, ray, other, None, still_only=True)
 
 
+def test_ovphysx_still_requires_actual_ovphysx_and_native_ovrtx(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import unienv_sim
+    from unienv_sim import Intrinsics, Pose
+    from unienv_sim.conformance import scenes
+    ovrtx = pytest.importorskip("unienv_sim_assets.publish.ovrtx")
+
+    ray, key = rap.OVPHYSX_STILL, 'c' * 64
+    a = asset()  # A PID asset must not trigger the detached Newton path here.
+    package = rap.Package('local://tests/example@0.1.0', tmp_path, {'id': 'tests/example', 'kind': 'fixture'})
+    for name, fn in {'_find': lambda r: package, 'content_hash': lambda r: key, '_load': lambda p: (a, None),
+                     '_points': lambda *_: np.zeros((1, 3)), 'framing': lambda *_: (Pose(), Intrinsics(9., 9., 2., 2.), 0., 1.),
+                     'hdri_path': lambda *_: None, 'studio': lambda *_, **__: (None, {})}.items():
+        monkeypatch.setattr(rap, name, fn)
+    monkeypatch.setattr(rap, 'RESOLUTION', (4, 4))
+    monkeypatch.setattr(scenes, 'initialize', lambda world: world)
+    monkeypatch.setattr(scenes, 'host', lambda frame: frame)
+
+    native = {'renderer': ray, 'render_api': 'ovrtx'}
+    pipeline = SimpleNamespace(
+        render=lambda _: {'preview': {'rgb': np.arange(48, dtype=np.uint8).reshape(1, 4, 4, 3)}},
+        output_metadata=lambda *_: native)
+    world = SimpleNamespace(backend_name='ovphysx', device='cuda:0', render_pipeline=pipeline,
+                            backend=SimpleNamespace(asarray=lambda q, **_: q), write_state=lambda _: None,
+                            close=lambda: None)
+
+    def make_world(scene, *, physics, seed):
+        assert scene.cameras[0].outputs['rgb'] == ray and physics == 'ovphysx'
+        return world
+
+    monkeypatch.setattr(unienv_sim, 'make_world', make_world)
+    with pytest.raises(ValueError, match='requires --still-only'):
+        rap.render_one(package.ref, ray, tmp_path, None)
+    with pytest.raises(ValueError, match='OvPhysX physics'):
+        rap.render_one(package.ref, ray, tmp_path, None, physics='isaaclab-newton', still_only=True)
+    for field, wrong in (('backend_name', 'isaaclab-newton'), ('renderer', 'isaaclab-newton.ovrtx'), ('render_api', 'warp')):
+        provenance = vars(world) if field == 'backend_name' else native
+        actual = provenance[field]
+        provenance[field] = wrong
+        with pytest.raises(RuntimeError, match='native OVRTX'):
+            rap.render_one(package.ref, ray, tmp_path, None, still_only=True)
+        provenance[field] = actual
+    assert rap.render_one(package.ref, ray, tmp_path, None, still_only=True)['written'] == ['still']
+    still = rap.render_dir(tmp_path / key, ray) / 'still.webp'
+    proof = json.loads(still.with_suffix('.json').read_bytes())
+    assert (proof['renderer'], proof['physics'], proof['render_mode'], proof['physics_realized'], proof['frames']) == (
+        ray, 'ovphysx', 'loaded', True, 1)
+    ovrtx._check_still(still, still.with_suffix('.json'), key)
+
+
 def test_detached_usd_keeps_authored_pose_and_material_without_physics(tmp_path):
     pytest.importorskip('pxr')
     pytest.importorskip('torch')

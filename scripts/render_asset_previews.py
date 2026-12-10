@@ -101,11 +101,16 @@ class Renderer:
     note: str = ""       # lighting note for the tab when the studio rig does not apply
 
 
+OVPHYSX_STILL = "ovphysx.ovrtx"
+
+
 RENDERERS = {
     "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 2,
                           "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials"),
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
     "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 3),
+    # Release evidence only; do not add a second ray-traced card class.
+    OVPHYSX_STILL: Renderer("OVRTX (OvPhysX)", None, "ovphysx", 1),
     # Not a renderer comparison: the package's G13 frame declarations drawn on its home pose.
     "g13.frame": Renderer("G13 frame sheet", "Frame", "mujoco", 2),
     # Rendered once, kept in stores, not shown: the cards compare one renderer per rendering class.
@@ -157,7 +162,7 @@ VP9_SPEED = ("-row-mt", "1", "-threads", "8", "-cpu-used", "4")
 WEBM_BITEXACT = ("-fflags", "+bitexact")
 #: Routes rendered with TorchScript off (PYTORCH_JIT=0): Isaac Lab's import compiles torch.jit.script functions
 #: (about 10 s per process) that a preview render never needs compiled; the outputs are unchanged.
-NO_TORCH_JIT = frozenset({"isaaclab-newton.ovrtx"})
+NO_TORCH_JIT = frozenset({"isaaclab-newton.ovrtx", OVPHYSX_STILL})
 ARM_SWEEP = .15   # share of the way from home to each joint limit
 VFOV_DEG, AZIMUTH_DEG, ELEVATION_DEG, MARGIN = 30.0, -38.0, 22.0, .08
 STILL_FILL = .72   # the home pose's largest share of the frame width or height
@@ -675,6 +680,8 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     from unienv_sim import make_world
     from unienv_sim.conformance.scenes import host, initialize
 
+    if renderer == OVPHYSX_STILL and (not still_only or physics not in (None, "ovphysx")):
+        raise ValueError(f"{OVPHYSX_STILL} requires --still-only and OvPhysX physics")
     if renderer == PREVIEW:
         return render_media(ref, store)
     if renderer == FRAME:
@@ -704,9 +711,10 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     floor_offset = np.array((0., 0., lift))
     gl_bounds = (points.min(0) + floor_offset, points.max(0) + floor_offset) if renderer == "mujoco.gl" else None
     lighting, studio_values = studio(hdri_path(hdri), gl_bounds=gl_bounds)
+    physics = physics or RENDERERS[renderer].physics
     visual = {}
     refusal = None
-    if still_only and renderer == "isaaclab-newton.ovrtx" and physics in (None, "isaaclab-newton"):
+    if still_only and renderer == "isaaclab-newton.ovrtx" and physics == "isaaclab-newton":
         from _visual_ovrtx import contact_pair_refusal, pid_refusal
 
         refusal = pid_refusal(asset) or contact_pair_refusal(asset, digest)
@@ -724,7 +732,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                   "keyframe": keyframe, "loaded_route_refusal": refusal}
     else:
         world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting),
-                           physics=physics or RENDERERS[renderer].physics, seed=0)
+                           physics=physics, seed=0)
         try:
             initialize(world)
             entity = "asset"
@@ -737,6 +745,10 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                 data = world.render_pipeline.render(["preview"])["preview"]
                 frames.append(np.ascontiguousarray(host(data["rgb"])[0][..., :3]).astype(np.uint8))
             metadata = world.render_pipeline.output_metadata("preview", "rgb")
+            if renderer == OVPHYSX_STILL:
+                if world.backend_name != "ovphysx" or metadata.get("renderer") != renderer or metadata.get("render_api") != "ovrtx":
+                    raise RuntimeError("OvPhysX still requires a loaded OvPhysX world and the native OVRTX renderer")
+                visual = {"render_mode": "loaded", "physics_realized": True, "render_api": metadata["render_api"]}
             # The core's own records: the selected rig and every lighting fallback it applied.
             meta_lighting = {"selection": metadata.get("lighting"),
                              "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
@@ -756,7 +768,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                   "motion_version": animation_version, **({"showcase": showcase} if showcase else {}),
                   # `physics` is the legacy route identifier read by the G11 still binder;
                   # physics_realized=false is explicit when no simulator was launched.
-                  "physics": physics or RENDERERS[renderer].physics, **visual, "frames": len(frames), "fps": FPS,
+                  "physics": physics, **visual, "frames": len(frames), "fps": FPS,
                   "resolution": RESOLUTION, "camera": {"pose": [*pose.position, *pose.quat], "distance": distance},
                   "studio": studio_values, "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(renderer)}
@@ -772,6 +784,7 @@ def _versions(renderer):
 
     names = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp"), "genesis": ("genesis-world",),
              "isaaclab": ("isaaclab", "isaacsim"), "isaaclab-newton": ("isaaclab", "newton", "ovrtx"),
+             "ovphysx": ("isaaclab", "ovphysx", "ovrtx", "ovstage"),
              "blender": ("bpy",), "g13": ("mujoco", "unienv-sim-assets"),
              "media": ("pillow", "numpy", "unienv-sim")}[renderer.split(".")[0]]
     found = {}
@@ -2825,6 +2838,8 @@ def main(argv=None):
     parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
                                          "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")
     args = parser.parse_args(argv)
+    if args.renderer == OVPHYSX_STILL and (not args.still_only or args.physics not in (None, "ovphysx")):
+        parser.error(f"{OVPHYSX_STILL} requires --still-only and OvPhysX physics")
     if args.renderer in NO_TORCH_JIT:  # before anything imports torch; also inherited by the per-card processes
         os.environ.setdefault("PYTORCH_JIT", "0")
     store = store_root(args.store)
