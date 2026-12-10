@@ -153,6 +153,27 @@ OPENBLAS_NUM_THREADS=1 XLA_PYTHON_CLIENT_PREALLOCATE=false JAX_PLATFORMS=cuda \
   python packages/unienv-sim/benchmarks/controllers.py --batches 64 1024
 ```
 
+### CPU batches: sequential mink versus PyRoki
+
+The same FR3 benchmark also compares calling mink's QP sequentially for every
+row to a vmapped PyRoki solve, on CPU. Mean ms per batch (fixed → previous
+seed), excluding the first call:
+
+| Envs | Sequential mink | PyRoki CPU |
+| ---: | ---: | ---: |
+| 2 | 2.80 → 2.30 | 3.27 → 4.90 |
+| 4 | 4.03 → 3.17 | 4.96 → 4.42 |
+| 8 | 6.46 → 4.63 | 5.82 → 5.01 |
+| 16 | 11.49 → 7.69 | 6.55 → 6.48 |
+| 64 | 41.00 → 28.12 | 13.90 → 15.16 |
+| 1024 | 671.95 → 394.82 | 206.39 → 195.64 |
+
+Mink avoided PyRoki's 3.1–3.6 s first call per shape and was faster for tiny
+batches. PyRoki was faster for sustained larger batches. Both stayed below
+0.36 µm / 0.52 µrad maximum pose error. Reproduce with the CPU command above,
+adding `--solver mink --batches 2 4 8 16 64 1024` and then repeating with
+`--solver pyroki`.
+
 ### Wound-up FR3 wrist at its lower limit
 
 Start at the Menagerie `home` configuration with only joint 7 changed to its

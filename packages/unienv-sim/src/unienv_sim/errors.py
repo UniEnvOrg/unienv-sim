@@ -15,6 +15,14 @@ class IKUnavailableError(UnienvSimError, RuntimeError):
     """The requested IK solver cannot run in this installation or placement."""
 
 
+class IKCPUWarning(UserWarning):
+    """Batched IK is using JAX on CPU, not GPU."""
+
+
+class IKJAXPreallocationWarning(UserWarning):
+    """An existing JAX GPU client may already have reserved GPU memory."""
+
+
 class AssetIntegrityError(UnienvSimError):
     """An asset resolver could not verify a package's identity or contents."""
 
