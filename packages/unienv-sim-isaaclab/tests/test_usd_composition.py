@@ -110,3 +110,38 @@ def test_fixed_outer_wrapper_reports_welded_mobile_subtree_remedy(backend, tmp_p
     assert exc.value.items[0].rule_id == "physics.isaac.dynamic_weld.unsupported"
     assert "fixed=True" not in str(exc.value)
     assert stage.GetRootLayer().ExportToString() == before
+
+
+@pytest.mark.parametrize('backend', ['ovphysx', 'isaaclab', 'isaaclab-newton'])
+@pytest.mark.parametrize(('fixed', 'articulated'), [(True, False), (False, False), (True, True)])
+def test_usd_triangle_colliders_require_an_unarticulated_fixed_body(backend, fixed, articulated, tmp_path, monkeypatch):
+    usd = pytest.importorskip('pxr.Usd')
+    physics = pytest.importorskip('pxr.UsdPhysics')
+    from unienv_sim import Asset, Pose
+    from unienv_sim.assets import AssetIR, CollisionGeom, Inertial, Joint, JointLimits, Link
+    from unienv_sim.assets.ir import TriangleMesh
+    from unienv_sim.scene.alternatives import SelectionError
+    from unienv_sim_isaaclab._usd import spawn_physics
+
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
+    shape = TriangleMesh(((0., 0., 0.), (1., 0., 0.), (0., 1., 0.)), ((0, 1, 2),))
+    inertia = Inertial(1., inertia=(.1, .1, .1, 0., 0., 0.))
+    root = Link('body', inertia, collisions=(CollisionGeom('floor', shape, mesh_approximation='mesh'),))
+    links = (root, Link('moving', inertia)) if articulated else (root,)
+    joints = (Joint('axis', 'revolute', 'body', 'moving', limits=JointLimits(-1., 1.)),) if articulated else ()
+    asset = Asset(AssetIR('mesh', 'body', links, joints))
+    handle = asset.handle(backend, 'physics')
+    stage = usd.Stage.CreateInMemory()
+    pose = Pose()
+    args = (stage, '/Mesh', handle, (*pose.position, *pose.quat), fixed)
+    kwargs = {'newton': backend == 'isaaclab-newton', 'consumer': backend}
+    if fixed and not articulated:
+        links, *_ = spawn_physics(*args, **kwargs)
+        assert physics.RigidBodyAPI(links['body']).GetKinematicEnabledAttr().Get()
+        colliders = [prim for prim in stage.Traverse() if prim.HasAPI(physics.MeshCollisionAPI)]
+        collider, = colliders
+        assert physics.MeshCollisionAPI(collider).GetApproximationAttr().Get() == 'none'
+    else:
+        with pytest.raises(SelectionError, match='triangle mesh collider .* requires an unarticulated fixed body') as exc:
+            spawn_physics(*args, **kwargs)
+        assert exc.value.items[0].rule_id == 'physics.isaac.triangle_mesh.unsupported'
