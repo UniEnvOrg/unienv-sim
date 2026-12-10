@@ -106,8 +106,8 @@ def test_arm_frame_sheet_marks_the_local_axes_at_authored_mounts(tmp_path, monke
     for mark, axis in zip(triad, [(0., 1., 0.), (-1., 0., 0.), (0., 0., 1.)]):
         assert mark["dir"] == pytest.approx(axis)
     assert [.1, .2, .3] in bounds and legend["undeclared"] == ""
-    assert rap.render_epoch(rap.FRAME, "eef") == 3 and rap.render_epoch(rap.FRAME, "arm") == 2
-    assert rap.render_epoch(rap.FRAME, "assembled") == 2 and rap.render_epoch(rap.FRAME, "object") == 1
+    assert rap.render_epoch(rap.FRAME, "eef") == 4 and rap.render_epoch(rap.FRAME, "arm") == 3
+    assert rap.render_epoch(rap.FRAME, "assembled") == 3 and rap.render_epoch(rap.FRAME, "object") == 2
 
 def test_assembled_frame_draws_mounted_ee_landmarks_at_effective_keyframe(tmp_path, monkeypatch):
     from math import pi
@@ -620,3 +620,52 @@ def test_render_catalogue_separates_test_assets_and_retains_old_rows(tmp_path):
     regular, tests = second.split(rap.README_TESTS)
     assert "objects/cube" in regular and "robots/reference_arm" not in regular
     assert "tests/pid_reference" in tests and "robots/reference_arm" in tests
+
+
+def test_frame_appearance_masks_background_and_uses_a_deadband():
+    import numpy as np
+
+    frame = np.full((4, 4, 3), 255, dtype=np.uint8)
+    mask = np.zeros((4, 4), dtype=bool)
+    mask[0, 0] = True
+    frame[0, 0] = 35
+    assert rap._sheet_appearance([(frame, mask)])["background"] == "white"
+    frame[0, 0] = 95
+    assert rap._sheet_appearance([(frame, mask)], "white")["background"] == "black"
+    frame[0, 0] = 84
+    assert rap._sheet_appearance([(frame, mask)], "black")["background"] == "black"
+    assert rap._sheet_appearance([(frame, mask)], "white")["background"] == "white"
+    assert rap._sheet_appearance([(frame, ~mask)])["subject_pixels"] == 15
+
+
+def test_frame_palette_keeps_legend_and_label_contrast():
+    def relative(rgb):
+        linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in (v / 255 for v in rgb)]
+        return sum(c * w for c, w in zip(linear, (.2126, .7152, .0722)))
+
+    for colors, field, panel in rap.SHEET_PALETTES.values():
+        for name, rgb in colors.items():
+            if name == "grid":
+                continue
+            for background in (field, panel):
+                a, b = sorted((relative(rgb), relative(background)))
+                assert (b + .05) / (a + .05) >= 4.5, name
+
+
+def test_frame_inspection_receives_camera_metadata(monkeypatch, tmp_path):
+    from unienv_sim import Asset
+    from unienv_sim.assets.ir import AssetIR, Link
+    from unienv_sim_assets.publish import frame as g13
+
+    camera = {"camera": {"left": {"calibrated": True}}}
+    asset = Asset(AssetIR("camera", "base", (Link("base"),)))
+    package = rap.Package("local://robots/parts/cameras/demo@0.1.0", tmp_path,
+                          {"id": "robots/parts/cameras/demo", "version": "0.1.0", "kind": "camera", "metadata": camera})
+
+    def inspect(*args, metadata=None, **kwargs):
+        assert metadata is camera
+        return {"checks": {"camera": {"status": "passed"}}}
+
+    monkeypatch.setattr(g13, "inspect", inspect)
+    _, _, _, legend = rap._frame_marks(asset, package)
+    assert legend["checks"] == ["camera passed"]

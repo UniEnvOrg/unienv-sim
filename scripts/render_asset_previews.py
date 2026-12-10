@@ -108,7 +108,7 @@ RENDERERS = {
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
     "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 3),
     # Not a renderer comparison: the package's G13 frame declarations drawn on its home pose.
-    "g13.frame": Renderer("G13 frame sheet", "Frame", "mujoco", 1),
+    "g13.frame": Renderer("G13 frame sheet", "Frame", "mujoco", 2),
     # Rendered once, kept in stores, not shown: the cards compare one renderer per rendering class.
     "mjwarp.raytrace": Renderer("MJWarp ray tracer", None, "mjwarp", 1),
     "genesis.raster": Renderer("Genesis rasterizer", None, "genesis", 1),
@@ -121,8 +121,8 @@ RENDERERS = {
     "mujoco.filament.keyframe": Renderer("MuJoCo Filament", None, "mujoco", 1),
 }
 #: A route's epoch for one kind, where a change redrew only that kind's cards: (route, kind) -> render_epoch.
-KIND_EPOCHS = {("g13.frame", "eef"): 3, ("g13.frame", "arm"): 2,
-               ("g13.frame", "assembled"): 2}  # mounted tool landmarks on assembled cards
+KIND_EPOCHS = {("g13.frame", "eef"): 4, ("g13.frame", "arm"): 3,
+               ("g13.frame", "assembled"): 3}  # adaptive contrast supersedes each previous Frame epoch
 
 
 def render_epoch(route: str, kind: str | None = None) -> int:
@@ -859,6 +859,16 @@ SHEET_VIEWS = (("Front (+X)", (1, 0, 0), (0, 1, 0), (0, 0, 1)), ("Side (+Y)", (0
 SHEET_COLORS = {"x": (255, 87, 87), "y": (87, 255, 101), "z": (100, 175, 255), "up": (255, 216, 77),
                 "front": (255, 159, 67), "approach": (224, 86, 253), "open": (34, 211, 238), "mount": (255, 255, 255), "landmark": (255, 255, 255),
                 "pad": (248, 165, 194), "text": (230, 233, 238), "muted": (150, 158, 170), "grid": (188, 197, 211, 60)}
+SHEET_LIGHT = {"x": (151, 31, 41), "y": (10, 104, 52), "z": (17, 75, 151), "up": (112, 76, 0),
+               "front": (149, 64, 0), "approach": (112, 36, 141), "open": (0, 95, 108), "mount": (33, 38, 45),
+               "landmark": (33, 38, 45), "pad": (139, 40, 87), "text": (28, 33, 41),
+               "muted": (67, 77, 92), "grid": (53, 68, 86, 60)}
+SHEET_PALETTES = {"black": (SHEET_COLORS, (0, 0, 0), (21, 24, 28)),
+                  "white": (SHEET_LIGHT, (255, 255, 255), (241, 244, 248))}
+# MuJoCo GL's fixed lighting puts white FR3/Panda surfaces near .36
+# after averaging shaded sides and darker joints. Keep this threshold in
+# display-luma units; it is not a material-reflectance measurement.
+SHEET_LUMA_THRESHOLD, SHEET_LUMA_DEADBAND = .33, .02
 SIGNED = {f"{sign}{name}": tuple(float(sign == "+") * 2 - 1 if i == k else 0. for i in range(3))
           for k, name in enumerate("xyz") for sign in "+-"}
 
@@ -1002,7 +1012,8 @@ def _frame_marks(asset, package):
     meta = package.metadata
     declaration = meta.get("frame") or {}
     kind = meta.get("kind", "")
-    findings = g13.inspect(asset, kind, declaration or None, package_id=meta["id"], infer_hand_links=True)
+    findings = g13.inspect(asset, kind, declaration or None, package_id=meta["id"], infer_hand_links=True,
+                           metadata=meta.get("metadata"))
     checks, inferred = findings.get("checks", {}), findings.get("inferred", {})
     marks, points, undeclared = [], [np.zeros(3)], []
 
@@ -1100,7 +1111,28 @@ def _frame_marks(asset, package):
     return findings, marks, [*bounds, *[list(map(float, p)) for p in points]], legend
 
 
-def _draw_sheet(model_path, home, marks, bounds, legend, target):
+def _sheet_appearance(views, previous="black"):
+    """Measure mean displayed luminance over segmented subject pixels only."""
+    import numpy as np
+
+    total, count = 0., 0
+    for rgb, subject in views:
+        values = rgb[subject] / 255.
+        total += float((values @ np.array([.2126, .7152, .0722])).sum())
+        count += len(values)
+    mean = total / count if count else None
+    background = previous if previous in SHEET_PALETTES else "black"
+    if mean is not None:
+        if mean < SHEET_LUMA_THRESHOLD - SHEET_LUMA_DEADBAND:
+            background = "white"
+        elif mean > SHEET_LUMA_THRESHOLD + SHEET_LUMA_DEADBAND:
+            background = "black"
+    return {"background": background, "mean_subject_luminance": None if mean is None else round(mean, 6),
+            "subject_pixels": count, "threshold": SHEET_LUMA_THRESHOLD, "deadband": SHEET_LUMA_DEADBAND,
+            "deadband_background": previous, "policy": "masked-rec709-display-luma-v1"}
+
+
+def _draw_sheet(model_path, home, marks, bounds, legend, target, *, previous_background="black", pose_joints=None):
     """Front, side and top orthographic MuJoCo views of the home pose with the marks drawn over them."""
     import math
     from xml.etree import ElementTree as ET
@@ -1138,6 +1170,11 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
     key = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_KEY, home) if home else -1
     if key >= 0:
         mujoco.mj_resetDataKeyframe(model, data, key)
+    elif pose_joints:
+        for name, value in pose_joints.items():
+            jid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
+            if jid >= 0 and model.jnt_type[jid] in (mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE):
+                data.qpos[model.jnt_qposadr[jid]] = value
     mujoco.mj_forward(model, data)
     option = mujoco.MjvOption()
     option.sitegroup[:] = 0
@@ -1151,14 +1188,25 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
             return ImageFont.load_default(size=size)
 
     small, label_font, title_font = font(12), font(13, True), font(16, True)
-    sheet = Image.new("RGB", (2 * width, 2 * height), (21, 24, 28))
     mounting_or_eef = legend["kind"] in ("arm", "eef", "assembled")
+    named_points = [m for m in marks if m["type"] == "point" and m.get("color") in ("landmark", "pad")]
+    numbered = {id(mark): i for i, mark in enumerate(named_points, 1)} if len(named_points) >= 7 else {}
     label_offsets = ([0, *(offset for i in range(1, 9) for offset in (14 * i, -14 * i))]
                      if mounting_or_eef else range(0, 112, 14))
     with mujoco.Renderer(model, width=width, height=height) as renderer:
-        for i, (name, normal, right, up) in enumerate(SHEET_VIEWS):
+        views = []
+        for i in range(len(SHEET_VIEWS)):
             renderer.update_scene(data, camera=f"_sheet_{i}", scene_option=option)
-            panel = Image.fromarray(renderer.render()).convert("RGBA")
+            rgb = renderer.render()
+            renderer.enable_segmentation_rendering()
+            seg = renderer.render()
+            renderer.disable_segmentation_rendering()
+            views.append((rgb, (seg[..., 0] >= 0) & (seg[..., 1] == int(mujoco.mjtObj.mjOBJ_GEOM))))
+        appearance = _sheet_appearance(views, previous_background)
+        palette, background, legend_bg = SHEET_PALETTES[appearance["background"]]
+        sheet = Image.new("RGB", (2 * width, 2 * height), legend_bg)
+        for i, ((name, normal, right, up), (rgb, subject)) in enumerate(zip(SHEET_VIEWS, views, strict=True)):
+            panel = Image.fromarray(np.where(subject[..., None], rgb, np.asarray(background, dtype=np.uint8))).convert("RGBA")
             layer = Image.new("RGBA", panel.size)
             draw = ImageDraw.Draw(layer)
             labels = Image.new("RGBA", panel.size) if mounting_or_eef else layer
@@ -1172,10 +1220,10 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
 
             for j in range(math.ceil((dx - wide / 2) / step), math.floor((dx + wide / 2) / step) + 1):
                 x = pixel(right * j * step + up * dy)[0]
-                draw.line((x, 0, x, height), fill=SHEET_COLORS["grid"])
+                draw.line((x, 0, x, height), fill=palette["grid"])
             for j in range(math.ceil((dy - span / 2) / step), math.floor((dy + span / 2) / step) + 1):
                 y = pixel(up * j * step + right * dx)[1]
-                draw.line((0, y, width, y), fill=SHEET_COLORS["grid"])
+                draw.line((0, y, width, y), fill=palette["grid"])
             placed = []
 
             def text(at, label, fill, size, anchor="la", source=None):
@@ -1206,10 +1254,10 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
                     if (distance := math.dist(source, target)) > 12:
                         dx, dy = target[0] - sx, target[1] - sy
                         draw.line((sx + 5 * dx / distance, sy + 5 * dy / distance, *target), fill=(*fill, 155), width=1)
-                label_draw.text((x, y), label, fill=fill, font=size, anchor=anchor, stroke_width=2, stroke_fill=(21, 24, 28))
+                label_draw.text((x, y), label, fill=fill, font=size, anchor=anchor, stroke_width=2, stroke_fill=legend_bg)
 
             for mark in marks:
-                color = SHEET_COLORS[mark["color"]] if "color" in mark else SHEET_COLORS["landmark"]
+                color = palette[mark["color"]] if "color" in mark else palette["landmark"]
                 if mark["type"] == "arrow":
                     start = np.array(mark["origin"])
                     end = start + np.array(mark["dir"]) * span * mark["scale"]
@@ -1237,17 +1285,19 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
                 elif mark["type"] == "point":
                     a = pixel(mark["at"])
                     r = 5 if mark["label"] else 3
-                    draw.ellipse((a[0] - r, a[1] - r, a[0] + r, a[1] + r), outline=(21, 24, 28), width=1, fill=color)
-                    text((a[0] + 8, a[1] - 7), mark["label"], color, label_font, source=a)
+                    draw.ellipse((a[0] - r, a[1] - r, a[0] + r, a[1] + r), outline=legend_bg, width=1, fill=color)
+                    number = numbered.get(id(mark))
+                    text((a[0] + 8, a[1] - 7), str(number) if number else mark["label"],
+                         color, small if number else label_font, source=a)
                 elif mark["type"] == "label":
                     a = pixel(mark["at"])
-                    text((a[0] - 8, a[1] + 6), mark["label"], SHEET_COLORS["text"], small, anchor="ra")
+                    text((a[0] - 8, a[1] + 6), mark["label"], palette["text"], small, anchor="ra")
                 else:  # the root origin
                     a = pixel((0, 0, 0))
                     draw.ellipse((a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6), outline=color, width=2)
                     text((a[0] - 8, a[1] + 8), mark["label"], color, small, anchor="ra")
-            draw.text((10, 8), name, fill=SHEET_COLORS["text"], font=label_font, stroke_width=2, stroke_fill=(21, 24, 28))
-            draw.text((10, height - 22), f"grid {step:g} m", fill=SHEET_COLORS["muted"], font=small)
+            draw.text((10, 8), name, fill=palette["text"], font=label_font, stroke_width=2, stroke_fill=legend_bg)
+            draw.text((10, height - 22), f"grid {step:g} m", fill=palette["muted"], font=small)
             panel = Image.alpha_composite(panel, layer)
             if mounting_or_eef:
                 panel = Image.alpha_composite(panel, labels)
@@ -1270,23 +1320,35 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
 
     title = legend["title"]
     line(title if draw.textlength(title, font=title_font) <= width - 40 else title.replace("/", "/ "),
-         SHEET_COLORS["text"], title_font, 22)
+         palette["text"], title_font, 22)
     y += 4
-    line(f"Kind: {legend['kind'] or 'unknown'}", SHEET_COLORS["muted"])
-    line(f"Declared: {legend['declared']}", SHEET_COLORS["text"])
-    line(f"Measured: {legend['measured']}", SHEET_COLORS["text"])
+    line(f"Kind: {legend['kind'] or 'unknown'}", palette["muted"])
+    line(f"Declared: {legend['declared']}", palette["text"])
+    line(f"Measured: {legend['measured']}", palette["text"])
     if legend.get("undeclared"):
-        line(f"Missing points or declarations: {legend['undeclared']}", SHEET_COLORS["text"])
+        line(f"Missing points or declarations: {legend['undeclared']}", palette["text"])
     if legend["checks"]:
-        line("G13 checks: " + ", ".join(legend["checks"]), SHEET_COLORS["muted"])
+        line("G13 checks: " + ", ".join(legend["checks"]), palette["muted"])
     y += 8
     landmark_label = "declared landmark / TCP" if legend["kind"] == "assembled" else "fingertip / TCP"
     for key, text in (("up", "up"), ("front", "front"), ("mount", "mount point"), ("approach", "approach"), ("open", "open"),
                       ("landmark", landmark_label), ("pad", "pad landmark")):
         if any(m.get("color") == key for m in marks):
-            draw.rectangle((x, y + 3, x + 18, y + 9), fill=SHEET_COLORS[key])
-            draw.text((x + 26, y), text, fill=SHEET_COLORS["text"], font=small)
+            draw.rectangle((x, y + 3, x + 18, y + 9), fill=palette[key])
+            draw.text((x + 26, y), text, fill=palette["text"], font=small)
             y += 18
+    if numbered:
+        y += 2
+        rows_per_col = min(math.ceil(len(named_points) / 2), max(3, (2 * height - 66 - y) // 13))
+        columns = math.ceil(len(named_points) / rows_per_col)
+        key_font = font(10)
+        column_width = (width - 40) / columns
+        for col_start in range(0, len(named_points), rows_per_col):
+            x_col = x + col_start // rows_per_col * column_width
+            for row, mark in enumerate(named_points[col_start:col_start + rows_per_col]):
+                draw.text((x_col, y + row * 13), f"{numbered[id(mark)]}. {mark['label']}",
+                          fill=palette[mark["color"]], font=key_font)
+        y += rows_per_col * 13
     y = max(y, 2 * height - 62)
     if legend["kind"] == "eef":
         footer = ("Home pose. Approach/open are in the mount frame. A (link) label marks a declared link origin, "
@@ -1302,8 +1364,9 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
     else:
         footer = ("Home pose. Axes: x red, y green, z blue (root frame; the mount frame for an end effector). "
                   "≈ marks a measured axis where none is declared. ⊙ toward the viewer, ⊗ away.")
-    line(footer, SHEET_COLORS["muted"], font(11), 15)
+    line(footer, palette["muted"], font(11), 15)
     sheet.save(target)
+    return appearance
 
 
 def render_frame(ref: str, store: Path) -> dict:
@@ -1326,8 +1389,15 @@ def render_frame(ref: str, store: Path) -> dict:
     findings, marks, bounds, legend = _frame_marks(asset, package)
     with tempfile.TemporaryDirectory(dir=store) as scratch:
         scratch = Path(scratch)
-        model = asset.export("mjcf", scratch / "model").path
-        _draw_sheet(model, g13._home_name(asset.ir), marks, bounds, legend, scratch / "sheet.png")
+        # A Frame sheet need not realize PID actuators. A physics export
+        # preserves legacy colliders and keys, but the render role intentionally
+        # omits drives for PID assets; set the original home key explicitly.
+        home = g13._home_name(asset.ir)
+        render_only = any(a.kind == "pid" for a in asset.ir.actuators)
+        model = asset.export("mjcf", scratch / "model", role="render" if render_only else None).path
+        # The prior Frame epoch is fixed-black: retain it in the deadband.
+        appearance = _draw_sheet(model, home, marks, bounds, legend, scratch / "sheet.png",
+                                 pose_joints=asset.ir.keyframes.get(home, {}) if render_only else None)
         sheet = Image.open(scratch / "sheet.png")
         _refuse_blank([np.asarray(sheet)], {"still"}, FRAME, f"MuJoCo {os.environ.get('MUJOCO_GL', 'default')}")
         sheet.save(scratch / "still.webp", quality=92, method=6)
@@ -1335,7 +1405,7 @@ def render_frame(ref: str, store: Path) -> dict:
         if kind in ("arm", "eef", "assembled") and not package.metadata.get("frame"):
             note = "no [frame] declared yet; authored sites shown where available"
         record = {"ref": ref, "content_hash": digest, "renderer": FRAME, "render_epoch": render_epoch(FRAME, kind),
-                  "frame": package.metadata.get("frame"), "findings": findings, "note": note,
+                  "frame": package.metadata.get("frame"), "findings": findings, "note": note, **appearance,
                   "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(FRAME)}
         if kind in ("arm", "eef", "assembled"):
