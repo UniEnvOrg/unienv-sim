@@ -467,6 +467,24 @@ def source_collider_paths(ir, source_root):
     return tuple(paths)
 
 
+def _validate_triangle_colliders(prims, consumer):
+    # Inspect effective USD, including supplied/composed layers. With no mesh
+    # approximation opinion, USD defaults to a triangle mesh.
+    for prim in prims:
+        if not prim.IsA(UsdGeom.Mesh) or not prim.HasAPI(UsdPhysics.CollisionAPI):
+            continue
+        enabled = UsdPhysics.CollisionAPI(prim).GetCollisionEnabledAttr()
+        if not enabled.Get() and not any(enabled.Get(t) for t in enabled.GetTimeSamples()):
+            continue
+        approx = prim.GetAttribute("physics:approximation")
+        if not approx or any(approx.Get(t) in (None, "none", "meshSimplification")
+                             for t in (Usd.TimeCode.Default(), *approx.GetTimeSamples())):
+            path = str(prim.GetPath())
+            refuse(consumer, "physics.isaac.triangle_mesh.unsupported", path,
+                   f"{consumer}: triangle mesh collider {path} requires an unarticulated fixed body; "
+                   "use ObjectSpec(fixed=True) or author convex colliders")
+
+
 def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None, *, consumer):
     # Core's USD exporter also reaches into compute backend initialization.
     # Keep that dependency off the stage-reader/preflight import path.
@@ -804,6 +822,8 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
         joints = {}
     mapped = tuple(_newton_restitution(prims)) if newton else ()
     _restore_plane_geometry(stage, links, handle)
+    if not fixed_rigid or articulated:
+        _validate_triangle_colliders(Usd.PrimRange(root, Usd.TraverseInstanceProxies()), consumer)
     if newton and fixed and articulated and scene_base is None:
         _static_articulation_planes(stage, base, ir, links, prims)
     if fixed and not articulated and scene_base is None:

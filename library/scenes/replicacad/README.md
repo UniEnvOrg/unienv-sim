@@ -80,10 +80,27 @@ unmodified input URDF is in its spec; the derivative hash is in its lock.
 Seven fixtures keep a +Y root-up axis and two keep +Z. The layout composes
 legacy yaw with the fixture's standing quaternion, without rebasing its root.
 The shells preserve the source stage datum and normal standalone glTF axis
-conversion. Shell collision is a backend support question: the portable GLB
-import requests convex decomposition; the MuJoCo mesh-hull fallback is not a
-faithful representation of a full room. A successful CPU parse or pose check
-does not qualify a backend's shell collision.
+conversion. The original stage GLB supplies both the visuals and the exact
+collision triangles. `static-shell.ir.json` retains the prior imported inertia
+and names the collision representation explicitly (`mesh`). Use a fixed,
+unarticulated shell, as `build_room` does. The shared Isaac USD loader refuses
+triangle colliders on non-fixed or articulated bodies; the fixed route authors
+public `UsdPhysics.MeshCollisionAPI` with approximation `none`.
+
+OvPhysX source-triangle diagnostics used downward and horizontal section rays,
+interior clearance rays, a native box hit and empty-space miss control, and a
+falling 80 mm sphere. The five standalone shells and the pinned `apt_0` had no
+unexpected or missing sampled shell hits. Maximum first-hit error was 0.021 mm;
+all six spheres rested on their intended floors. The same diagnostics exposed
+false interior hits with the GLB importer's default convex decomposition on all
+five shells. A bounded FRL CoACD pilot produced 431 pieces before finishing
+all source nodes; it exceeded the stock MuJoCo shape-correspondence budget
+and altered sampled stair surfaces. Its pieces are not included.
+
+MuJoCo collides mesh geoms as convex hulls and does not represent the static
+triangle collider. The native build is not a shell collision pass. Genesis'
+portable route requests `convexify=False` for the mesh; it is not a release
+verification and may apply its own native mesh preprocessing.
 
 ```sh
 python scripts/prepare_replicacad_intake.py "$WORK/replicacad-intake"

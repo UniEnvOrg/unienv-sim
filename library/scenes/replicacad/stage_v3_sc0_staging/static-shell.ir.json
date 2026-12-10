@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "ir": {
+    "name": "Scene",
+    "root": "Scene",
+    "links": [
+      {
+        "name": "Scene",
+        "inertial": {
+          "mass": 272084.2022948538,
+          "com": [
+            1.1408918041207334,
+            -1.4217270547681455,
+            1.5070564615141655
+          ],
+          "inertia": [
+            3712686.4512873217,
+            1332281.267809643,
+            4607882.898052357,
+            209225.9072704793,
+            -596.6320835231045,
+            450.42635186496227
+          ],
+          "source": "computed"
+        },
+        "visuals": [
+          {
+            "name": "visual",
+            "geometry": {
+              "path": "Stage_v3_sc0_staging.glb",
+              "_type": "Mesh"
+            }
+          }
+        ],
+        "collisions": [
+          {
+            "name": "collision",
+            "geometry": {
+              "path": "Stage_v3_sc0_staging.glb",
+              "_type": "Mesh"
+            },
+            "mesh_approximation": "mesh"
+          }
+        ]
+      }
+    ]
+  },
+  "resources": {
+    "Stage_v3_sc0_staging.glb": "Stage_v3_sc0_staging.glb"
+  }
+}

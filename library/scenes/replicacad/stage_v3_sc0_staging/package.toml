@@ -3,7 +3,10 @@ version = "0.1.0"
 kind = "scene"
 
 [sources]
-"*" = "Stage_v3_sc0_staging.glb"
+"*" = "static-shell.ir.json"
+
+[files]
+"static-shell.ir.json" = "repo:static-shell.ir.json"
 
 [[external]]
 name = "replicacad-stage"
@@ -29,7 +32,7 @@ reason = "Keep the original stage GLB at its authored room placement datum, with
 "**" = "CC-BY-NC-4.0"
 
 [attribution]
-text = "ReplicaCAD Stage_v3_sc0_staging, Copyright (c) Facebook, Inc. and its affiliates. CC BY-NC 4.0; see the pinned official LICENSE.txt. The full source stage GLB is byte-identical; retain its mesh and origin, with the backend-specific convex decomposition cook assessed separately."
+text = "ReplicaCAD Stage_v3_sc0_staging, Copyright (c) Facebook, Inc. and its affiliates. CC BY-NC 4.0; see the pinned official LICENSE.txt. The unchanged stage GLB supplies both visuals and exact triangles at the original datum. The portable shell requests a triangle mesh collider for a fixed, unarticulated body, not a solid convex hull."
 source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/stages/Stage_v3_sc0_staging.glb"
 license_source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/LICENSE.txt"
 notices = ["LICENSE.txt"]
