@@ -226,13 +226,14 @@
     const compact = ['hdri', 'texture'].includes(card.kind);
     const layout = card.kind === 'layout';
     const nc = card.nc || card.tier === 'nc';
+    const gatedPreview = nc && typeof card.no_public_preview === 'string' && card.no_public_preview;
     const article = el('article', `av-card${compact ? ' av-card--media' : ''}`);
     article.id = slug(card.id); article.dataset.avCard = ''; article.dataset.kind = card.kind;
-    if (compact) {
+    if (compact && !gatedPreview) {
       const thumb = el('div', `av-thumb av-thumb--${card.kind}`);
       if (media(card.media.preview?.still)) thumb.append(img(card.media.preview.still, card.title, 640, card.kind === 'hdri' ? 320 : 640));
       article.append(thumb);
-    } else if (!layout && !card.correction_pending) article.append(mediaPanel(card, classes));
+    } else if (!layout && !card.correction_pending && !gatedPreview) article.append(mediaPanel(card, classes));
     const body = el('div', 'av-body'), header = el('header', 'av-head');
     header.append(el('h3', 'av-title', card.title), el('span', 'av-version', `v${card.version}`));
     body.append(header, el('code', 'av-id', card.id));
@@ -246,6 +247,10 @@
       body.append(note);
     }
     if (card.correction_pending) body.append(el('p', 'av-note', 'Preview correction pending. Older previews do not show this published version.'));
+    if (gatedPreview) {
+      body.append(el('p', 'av-note', 'No public preview. The licence restricts previews to the gated audience.'),
+        el('p', 'av-note', `Verification — ${gatedPreview}`));
+    }
     const tags = el('div', 'av-badges'); tags.append(badge(nc ? 'nc' : 'public', nc ? 'NC · gated package' : 'Public'));
     const min = card.min_unienv_sim;
     if (newer(min, root.dataset.loader) || Number(card.asset_spec || 1) > Number(root.dataset.spec)) {
@@ -255,7 +260,8 @@
     }
     body.append(tags);
     if (nc) {
-      const note = el('p', 'av-note', layout ? 'To load the NC layout, ' : 'Previews are public. To load the NC package, ');
+      const note = el('p', 'av-note', layout ? 'To load the NC layout, ' :
+        `${gatedPreview ? '' : 'Previews are public. '}To load the NC package, `);
       note.append(link('https://huggingface.co/datasets/UniEnvOrg/unienv-sim-assets-nc', 'request access on Hugging Face'),
         document.createTextNode(' and authenticate your local client.')); body.append(note);
     }

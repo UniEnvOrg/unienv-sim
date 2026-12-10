@@ -2049,7 +2049,7 @@ def _catalog_group(metadata):
     return "test" if isinstance(catalog, dict) and catalog.get("group") == "test" else None
 
 
-def _card(package, sidecar, packages, store, files, stages=None):
+def _card(package, sidecar, packages, store, files, stages=None, *, public_preview=True):
     """One package's snapshot entry; adds the media it shows to ``files`` (docs path -> source)."""
     meta, pid = package.metadata, package.metadata["id"]
     published = sidecar is not None
@@ -2071,8 +2071,8 @@ def _card(package, sidecar, packages, store, files, stages=None):
         _say(f"cannot hash {pid}: {type(exc).__name__}")
         digest = own = None
     # A published version's own renders/ are complete as shipped; in the store, only committed outputs count.
-    roots = [*([(package.path / "renders", Path.is_file)] if published else []),
-             *([(store / digest, _committed)] if store and digest else [])]
+    roots = ([*([(package.path / "renders", Path.is_file)] if published else []),
+              *([(store / digest, _committed)] if store and digest else [])] if public_preview else [])
     media = {}
     for key, route in _card_routes(meta.get("kind")).items():
         renderer = RENDERERS[route]
@@ -2512,8 +2512,14 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     stages = _stage_sidecars(stage_roots)
     cards = []
     for _, (package, sidecar) in sorted(latest.values(), key=lambda item: item[1][0].metadata["id"]):
-        card = _card(package, sidecar, packages, store, files, stages)
+        note = (catalogue.gated_preview_note({**sidecar, "published": True,
+                                             "digest": sidecar.get("digest", "").removeprefix("sha256:")})
+                if live and sidecar else None)
+        card = _card(package, sidecar, packages, None if note else store, files, stages,
+                     **({"public_preview": False} if note else {}))
         if live:
+            if note:
+                card["no_public_preview"] = note
             card.update(catalogue.compatibility(package.metadata))
             if card.get("nc") or card.get("tier") == "nc":
                 restricted.add(card["id"])
@@ -2569,7 +2575,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         base, key = posixpath.split(folder)
         if key.startswith(KEYFRAME_CLASS) and f"{folder}/still.webp" in remote:
             pose_folders.setdefault(base, set()).add(key)
-    for card in (card for card in cards if card["id"] not in held):
+    for card in (card for card in cards if card["id"] not in held and not card.get("no_public_preview")):
         kind = card.get("kind")
         base = posixpath.normpath(f"{MEDIA}/{card['id']}/{card['version']}")
         routes = _card_routes(kind)
@@ -2741,7 +2747,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         latest_cards = {c["id"]: c for c in [*previous, *cards]}
         for card in [*latest_cards.values(), *historic_motion_cards]:
             pid, version, kind = (card[k] for k in ("id", "version", "kind"))
-            if any(fnmatch(pid, p) for p in (*hold, *exclude)) or card.get("correction_pending"):
+            if (any(fnmatch(pid, p) for p in (*hold, *exclude)) or card.get("correction_pending")
+                    or catalogue.gated_preview_note(card)):
                 continue
             for route in refresh_motion:
                 klass = class_key(RENDERERS[route])
@@ -2784,6 +2791,12 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                             replaced.append(folder)
                 if latest_cards.get(pid) is card:
                     card["media"][klass] = entry
+    if live:
+        # Fail closed even if a historical refresh or correction supplied a store for a gated preview.
+        private_prefixes = tuple(f"{MEDIA}/{pid}/{version}/" for pid, version, digest in catalogue.GATED_PREVIEW_NOTES
+                                 if frozen.get((pid, version)) == digest)
+        if any(path.startswith(private_prefixes) for path in new):
+            raise SystemExit("export-docs: refusing public media writes for a no-public-preview release")
     for path, text in (("README.md", CARD), ("renders/README", _readme(api, repo, head, cards))):
         if path not in remote or not _same(remote[path], text.encode()):
             new[path] = text.encode()
