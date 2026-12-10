@@ -16,3 +16,7 @@ dist/
 
 # Nyx emits scene exports relative to the running process.
 __nyx_cache__/
+
+# Local asset intake reports; keep these out of package source control.
+/library/objects/simready/batch-*.md
+/.asset-audits/
