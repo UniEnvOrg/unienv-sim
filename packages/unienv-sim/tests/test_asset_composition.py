@@ -323,10 +323,13 @@ def test_mujoco_composite_generated_and_checked(tmp_path, monkeypatch):
 
     world = world_for(mixed)
     try:
-        with pytest.raises(SelectionError, match="physical joint.velocity_limit") as caught:
-            initialize(world)
-        item, = caught.value.items
-        assert (item.rule_id, item.subject_id) == ("physics.mujoco.speed.unsupported", "entity/robot/joint/raise")
+        initialize(world)
+        assert world.physics_assets["robot"].composition.realization == "generated"
+        world.write_state({"robot": {"joint_vel": [[2., 0., 0.]]}})
+        world.step()
+        assert abs(world.state()["robot"]["joint_vel"][0, 0]) <= 1.
+        assert any(row["rule_id"] == "physics.mujoco.speed.device_substep_clamp" and
+                   row["subject_id"] == "entity/robot/joint/raise" for row in world.build_report()["fallbacks"])
     finally:
         world.close()
 

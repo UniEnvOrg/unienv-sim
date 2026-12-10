@@ -29,6 +29,7 @@ from ._batched import simulation_rows, worker_count
 from ._render import ClassicGL, rotation
 from ._tactile import prepare as prepare_tactile
 from ._tactile import tactile
+from ._speed import bind_velocity_clamp
 from ._validate import validate_build
 from .assembly import attach_entities, iter_sampled_properties
 from .bindings import (
@@ -101,8 +102,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
-        if "physics" in roles:
-            validate_build(scene, physics_assets)
+        self._requested_speed = validate_build(scene, physics_assets) if "physics" in roles else {}
         self._close_gl(keep_egl=True)
         if self._sim is not None:
             self._sim.close()
@@ -180,6 +180,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             base = entity_state_space(part.ir, self.batch_size, backend=self.backend, dtype=self.backend.float32,
                                       body_pose=True)
             part.values = {key: np.zeros(base[key].shape, base[key].dtype) for key in base.keys()}
+        self._speed_clamp = bind_velocity_clamp(self, m, self._requested_speed)
         sample = self.sampled_scene()
         self._choices = {name: sample.values[name]["choice"].copy().astype(np.int32) for name in self._slots}
         self._contacts = np.full((self.batch_size, m.nbody, 3), np.nan, np.float64)
@@ -208,6 +209,12 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._apply_properties(getattr(self, "_build_properties", ()))
         apply_native_overrides(self, sample)
         self._refresh(self.env_ids(None))
+
+    def _physics_build_evidence(self, full):
+        items = super()._physics_build_evidence(full)
+        if full and self._speed_clamp is not None:
+            return (*items, *self._speed_clamp.decisions)
+        return items
 
     def _build_state_spaces(self):
         xp = self.backend
@@ -747,7 +754,15 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._cached = None
 
     def sensor_field(self, key: str) -> np.ndarray:
-        native = self._sim.sensor_field(key)
+        if (self._speed_clamp is not None and not self._sim.poses_current
+                and key in {"sensordata", "xpos", "xquat", "cvel", "subtree_com"}):
+            # Hold the live last-solve contact/wrench snapshot untouched.
+            # Position/velocity sensors are refreshed on CPU scratch; other
+            # channels in sensordata retain their solver-sampled values.
+            native = np.stack([getattr(self._sim.kinematic_snapshot(row), key).copy()
+                               for row in range(self.batch_size)])
+        else:
+            native = self._sim.sensor_field(key)
         if key in self._native_sensor_data and self._native_sensor_rows.any():
             native = native.copy()
             native[self._native_sensor_rows] = self._native_sensor_data[key][self._native_sensor_rows]
@@ -758,16 +773,24 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def step(self):
         self._native_sensor_rows.fill(False)
+        clamp = self._speed_clamp
         if any(self._parked):
             # Parked parts are independent collision-free subtrees. Put them
             # back into their frozen state after each solver substep.
             for _ in range(self._substeps):
-                self._sim.step(1, contacts=self._body_contacts)
+                if clamp is None:
+                    self._sim.step(1, contacts=self._body_contacts)
+                else:
+                    self._sim.step_clamped(1, clamp)
                 for row, parts in enumerate(self._parked):
                     for p in parts:
                         self._write_part(p, row, {}, park=True)
+        elif clamp is not None:
+            self._sim.step_clamped(self._substeps, clamp)
         else:
             self._sim.step(self._substeps, contacts=self._body_contacts)
+        if clamp is not None and not self._body_contacts:
+            self._sim.refresh_clamped()
         if self._body_contacts:
             self._contact_valid.fill(True)
             self._contact_dirty.fill(True)

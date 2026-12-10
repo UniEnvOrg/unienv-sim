@@ -36,12 +36,29 @@ def _refresh_native_pose(model, data):
     mj.mj_camlight(model, data)
 
 
+def _refresh_velocity(model, data):
+    # mj_step1 would invoke the control callback. Never solve acceleration
+    # or contacts here: this is only for present-time kinematic telemetry.
+    mj.mj_fwdPosition(model, data)
+    mj.mj_sensorPos(model, data)
+    mj.mj_fwdVelocity(model, data)
+    mj.mj_sensorVel(model, data)
+
+
 class _Rows:
     def set_integration_state(self, rows, state):
         self._put_integration_state(rows, state)
         self.forward(rows)
         # Forward refreshes derived kinematics/dynamics but may update warm starts.
         self._put_integration_state(rows, state)
+
+    def kinematic_snapshot(self, row):
+        model = self.model_at(row, scratch=True)
+        data = self.snapshot(row)
+        if self.batch is None:
+            data = copy(data)
+        _refresh_velocity(model, data)
+        return data
 
     def native_snapshot(self, row):
         model, data = self._copy_native_row(row)
@@ -123,15 +140,29 @@ class _NativeBatchRows(_Rows):
         self.batch.step(nstep=substeps, stage=stage)
         self.poses_current = not contacts
 
+    def step_clamped(self, substeps, clamp):
+        qvel = self._fields['qvel']
+        # A prior Batch.forward may have cached velocity-dependent state.
+        # If the input changed, re-prime those rows after writing qvel.
+        if len(changed := np.flatnonzero(clamp.apply(qvel, report_changed=True))):
+            self.batch.forward(changed, stage=mj.mjtStage.mjSTAGE_VEL)
+        for _ in range(substeps):
+            # NONE leaves the last solution intact, with no velocity stage
+            # cached across the post-integration velocity edit.
+            self.batch.step(nstep=1, stage=mj.mjtStage.mjSTAGE_NONE)
+            clamp.apply(qvel)
+        self.poses_current = False
+
+    def refresh_clamped(self):
+        self.batch.forward(stage=mj.mjtStage.mjSTAGE_VEL)
+        self.poses_current = True
+
     def snapshot(self, row, *, render=False):
         if self._scratch is None:
             self._scratch = mj.MjData(self.model)
         self.batch.get_data(row, self._scratch)
         if render and not self.poses_current:
-            model = self.model_at(row, scratch=True)
-            mj.mj_kinematics(model, self._scratch)
-            mj.mj_comPos(model, self._scratch)
-            mj.mj_camlight(model, self._scratch)
+            _refresh_native_pose(self.model_at(row, scratch=True), self._scratch)
         return self._scratch
 
     def _copy_native_row(self, row):
@@ -181,6 +212,7 @@ class _NativeBatchRows(_Rows):
             data.append(d)
             counts[id(model)] = counts.get(id(model), 0) + 1
         live = _LiveRows(self.model, self.rows, self.workers, models, tuple(data), counts)
+        live.poses_current = self.poses_current
         self.close()
         return live
 
@@ -257,6 +289,8 @@ class _LiveRows(_Rows):
     def forward(self, rows=None):
         for row in range(self.rows) if rows is None else rows:
             mj.mj_forward(self.models[row], self.data[row])
+        if rows is None or len(rows) == self.rows:
+            self.poses_current = True
 
     def integration_state(self, rows):
         result = np.empty((len(rows), mj.mj_stateSize(self.model, _INTEGRATION)))
@@ -269,12 +303,30 @@ class _LiveRows(_Rows):
             mj.mj_resetData(self.models[row], self.data[row])
 
     def step(self, substeps, *, contacts):
+        self._advance(substeps, None)
+
+    def step_clamped(self, substeps, clamp):
+        self._advance(substeps, clamp)
+
+    def refresh_clamped(self):
+        for model, data in zip(self.models, self.data):
+            _refresh_velocity(model, data)
+        self.poses_current = True
+
+    def _advance(self, substeps, clamp):
         # Chunk work rather than submit N futures; mj_step releases the GIL.
         def advance(start, stop):
             for row in range(start, stop):
                 model, data = self.models[row], self.data[row]
-                mj.mj_step(model, data, substeps)
-                mj.mj_kinematics(model, data)
+                if clamp is None:
+                    mj.mj_step(model, data, substeps)
+                    mj.mj_kinematics(model, data)
+                else:
+                    clamp.apply_scalar(data.qvel)
+                    for _ in range(substeps):
+                        mj.mj_step(model, data)
+                        clamp.apply_scalar(data.qvel)
+        self.poses_current = clamp is None
         workers = self._legacy_workers
         if workers > 1:
             if self._pool is None:
@@ -290,9 +342,9 @@ class _LiveRows(_Rows):
         model = self.models[row]
         data = self.data[row]
         if render:
-            mj.mj_kinematics(model, data)
-            mj.mj_comPos(model, data)
-            mj.mj_camlight(model, data)
+            if not self.poses_current:
+                data = copy(data)
+            _refresh_native_pose(model, data)
         return data
 
     def _copy_native_row(self, row):

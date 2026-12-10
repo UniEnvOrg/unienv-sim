@@ -29,25 +29,30 @@ Components: `Contact` (per-body net contact force, NaN until the first step), `B
 
 ### Physical joint speed limits
 
-CPU MuJoCo refuses a physical `JointLimits.velocity` on a movable joint. The
-solver has no native passive speed limit, and this adapter has no substep
-clamp. `planning_velocity` and actuator command limits are separate and
-unchanged. See [fallback policy](../guides/native-options.md#joint-velocity-limit-fallbacks).
+MuJoCo has no native passive speed constraint. The CPU adapter's default
+`device_substep_clamp` instead clips actual CPU-resident scalar hinge/slide
+`qvel` just before each solver substep and on the final state returned by
+`step()`. The build reports an **approximation**. Loads and contacts can exceed
+the cap inside integration and affect displacement and last-solve forces.
+Velocity/kinematic observations describe the clipped state; force/contact
+observations keep the last solver sample. Direct state writes and direct
+native stepping are not covered until the next adapter `step()`.
 
-The read-only impact inventory checked exact package versions at public index
+This path does not move GPU state to the host or change actuator command limits
+or `planning_velocity`. Unsupported or ambiguous coordinates (including
+coupled joints, participating tendons, loop constraints, and deformable
+scenes) are refused. Rank/transport can carry the authored value in IR; an
+exported MJCF alone still cannot enforce the cap. Use `['reject']` to require
+native support. See [fallback policy](../guides/native-options.md#joint-velocity-limit-fallbacks).
+
+The pre-clamp impact inventory checked exact package versions at public index
 `7fae6dd9457d5a806db7941f825d4c579ba13ab1` and gated NC index
 `8e7ee3aaae486dd8130a853c55e9535372a7109a`. None of the 149 public or 7 NC
 physics versions (58 articulated) authored a finite physical cap in canonical
 IR. The 47 packaged USD files at those pins also had no active authored PhysX
-or Newton max-joint-velocity opinion. This is a digest-verified snapshot, not
-a claim about later indices or locally supplied URDFs.
-
-All nine then-unpublished ReplicaCAD fixtures at `0.1.0` have finite physical
-caps (30 DOFs total). `layouts/replicacad_apt_0@0.1.0` is G7-exempt, but its
-cabinet, door2 and fridge pins contribute five capped DOFs at runtime and
-still cannot build on CPU MuJoCo. The five ReplicaCAD shells are unaffected by
-this particular rule, as are the 24 staged RoboCasa versions in the audit.
-Earlier G7 passes did not measure passive speed enforcement.
+or Newton max-joint-velocity opinion. Nine then-unpublished ReplicaCAD
+fixtures did author caps. These are historical scope observations; the new
+CPU path does not change any earlier release verdicts.
 
 ## Rendering
 

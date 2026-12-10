@@ -8,7 +8,7 @@ from unienv_sim.conformance.scenes import initialize
 @pytest.mark.parametrize("form", ["single", "map", "ranked", "pinned"])
 @pytest.mark.parametrize("extension", ["transmission", "ros2_control"])
 @pytest.mark.parametrize("backend", ["mujoco", "mjwarp", "mjx", "genesis"])
-def test_non_native_adapters_refuse_authored_joint_velocity_limit(backend, form, extension, tmp_path):
+def test_physical_velocity_limit_transport_and_explicit_refusal(backend, form, extension, tmp_path):
     pytest.importorskip(f"unienv_sim_{backend}")
     source = tmp_path / "arm.urdf"
     source.write_text(f'''<robot name="arm"><link name="base"/><link name="tip">
@@ -27,16 +27,17 @@ def test_non_native_adapters_refuse_authored_joint_velocity_limit(backend, form,
     asset = Asset.load(value)
     if backend == "mujoco":
         handle = asset.handle(backend, "physics")
-        # Transport remains inspectable and is not evidence of a usable physics build.
+        # The file still cannot enforce it; the runtime binding has its own
+        # typed decision and must honor the explicit refusal below.
         if form in {"ranked", "pinned"}:
             with pytest.raises(SelectionError) as error:
                 handle.file("mjcf")
-            assert any(item.rule_id == "asset.joint_velocity_limit.dropped" and item.subject_id == "hinge"
-                       and item.consumer == consumer and item.refusal.code == "unsupported"
-                       and item.refusal.requested_category == "approximated" for item in error.value.items)
+            assert {item.rule_id for item in error.value.items} == {"asset.diagnostic.urdf_extension_ignored"}
         else:
             assert "joint_velocity_limit" in handle.loss("mjcf").features()
-    world = make_world(SceneSpec(.02, objects=[ObjectSpec("arm", asset, fixed=True)]), physics=backend, render=False)
+    policy = {backend: {"joint.velocity_limit": ["reject"]}}
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("arm", asset, fixed=True)], fallback_policy=policy),
+                       physics=backend, render=False)
     try:
         with pytest.raises(SelectionError, match=r"physical joint\.velocity_limit") as error:
             world.freeze_scene()

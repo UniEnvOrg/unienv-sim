@@ -126,11 +126,14 @@ not support coupled or tendon-driven joints, loop closures, deformable scenes,
 or unbound velocity opinions in supplied USD. Kit and OvPhysX retain their
 native scalar DOF caps independently of the fallback order.
 
-CPU MuJoCo, standalone MJWarp, MJX (both implementations), and Genesis refuse
-an asset with a physical cap on a movable joint. MJCF has no passive joint
-speed limit, and Genesis does not realize the URDF speed field in its rigid
-solver. None of these adapters implements a device or host substep clamp.
-An explicit `host_substep_clamp` choice does not make one available. The build
+CPU MuJoCo supports `device_substep_clamp` for supported scalar coordinates:
+its physics state already resides on the CPU. This is not host staging of
+GPU state. It shares the boundary/overshoot contract above; no native MJCF
+constraint is implied. Capped joints with ambiguous or coupled coordinates,
+and scenes with deformables or unsupported native constraints, refuse instead.
+Standalone MJWarp, MJX (both implementations), and Genesis still refuse
+physical caps. An explicit `host_substep_clamp` choice does not make a host
+staging path available. On refusal, the build
 report records `physics.<backend>.speed.unsupported` with the entity, joint,
 and authored limit. Absent or `+inf` limits, planning-only bounds, actuator
 command bounds, and render-only playback are unchanged. A successful export
@@ -138,12 +141,10 @@ or a clamped velocity target is not proof that the simulator capped actual
 joint speed. Engine-specific USD opinions not represented in the portable IR
 are a separate source-transport question.
 
-A fresh G7 MuJoCo build now refuses capped assets; this is not a pass or an
-inspection gap. The usual rules still apply: an approved, exact-digest
-MuJoCo `unsupported_physics` disposition needs a measured admissible OvPhysX
-pass and the exact OVRTX still. Newton remains outside the default measured
-set, as are standalone MJWarp, MJX, and Genesis. Old published reports are
-unchanged. Stock reuse rechecks the affected backend inputs, including their
-upstream ledgers; a receipt from before the refusal does not establish a new
-build. The [MuJoCo compatibility notes](../backends/mujoco.md#physical-joint-speed-limits)
+No prior G7 verdict is changed by a new adapter capability. If a capped input
+is refused, an approved, exact-digest MuJoCo `unsupported_physics` disposition
+still needs a measured admissible OvPhysX pass and the exact OVRTX still.
+Newton remains outside the default measured set, as are standalone MJWarp,
+MJX, and Genesis. Stock reuse rechecks the affected backend inputs, including
+its upstream ledger; a historical receipt does not establish a new build. The [MuJoCo compatibility notes](../backends/mujoco.md#physical-joint-speed-limits)
 record the versioned impact inventory.

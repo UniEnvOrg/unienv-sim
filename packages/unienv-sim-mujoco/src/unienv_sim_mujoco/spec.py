@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from unienv_sim.assets.loss_policy import register_verbatim_asset, register_verbatim_composition
+from unienv_sim.assets.loss_policy import register_transport_rules, register_verbatim_asset, register_verbatim_composition
 from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANNELS
@@ -10,6 +10,7 @@ from unienv_sim.plugins import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 from ._graphics import GL_PATHS, FILAMENT_PATHS
+from ._validate import transport
 from .family_spec import PER_ENV_OVERRIDES
 
 _GL_LIGHTING = LightingCapabilities(maps_exposure=True, max_lights=7, shadow_lights=frozenset({"distant", "spot"}), background=frozenset({"color", "texture"}),
@@ -28,6 +29,7 @@ _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 
 
 
+register_transport_rules("mujoco", "physics", "mjcf", transport)
 register_verbatim_asset("mujoco", "physics", "mjcf")
 register_verbatim_composition("mujoco", "physics", "mjcf")
 
@@ -68,7 +70,7 @@ BACKEND = BackendSpec(
         graphics_setup="unienv_sim_mujoco._graphics:setup",
     ),
     native_options_schema="unienv_sim_mujoco:native_options_mujoco.json",
-    parity_rule_tables=("unienv_sim_mujoco._validate:physics_speed.rules",),
+    parity_rule_tables=("unienv_sim_mujoco._validate:rules",),
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
     verified_with={"mujoco": "4.1.0"},
 )

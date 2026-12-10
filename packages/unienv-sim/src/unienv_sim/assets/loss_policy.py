@@ -128,6 +128,8 @@ _ASSET_RULES.extend((
       for path in ("supplied", "verbatim", "generated")),
     ParityRule("asset.physics_option.scene_owned", "asset.physics_option", "approximated",
                "use the scene's native option instead of the authored asset value"),
+    ParityRule("asset.joint_velocity_limit.runtime_binding", "asset.joint_velocity_limit", "mapped",
+               "carry canonical speed cap to adapter binding"),
     ParityRule("asset.equality_solver_parameters.transport", "asset.equality_solver_parameters", "mapped",
                "pass canonical tuning to the adapter for native verification"),
     ParityRule("asset.equality_solver_parameters.clamped", "asset.equality_solver_parameters", "approximated",
