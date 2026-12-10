@@ -10,7 +10,7 @@ from unienv_sim.assets.composition import CompositionMismatch, certify_realizati
 from unienv_sim.assets.convert import AssetError
 from unienv_sim.errors import SelectionError
 from unienv_sim.assets.exporters.primitives import collision_groups_exclude, groups_for
-from unienv_sim.assets.exporters.usd import set_joint, transform
+from unienv_sim.assets.exporters.usd import author_keyframes, set_joint, transform
 from unienv_sim.assets.importers.primitives import compose_pose
 from unienv_sim.assets.importers.usd import read_stage
 from unienv_sim.assets.ir import JointCoupling, JointLimits, SCALAR_JOINT_TYPES, Tendon
@@ -169,6 +169,7 @@ def reference_stage(composition, *, newton):
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.)
     ir = composition.ir
+    author_keyframes(root, ir)
     mounts = {j.child: j for j in ir.joints if j.type == "fixed" and
               composition.names[j.parent][0] != composition.names[j.child][0]}
     roots, links, prefixes = {}, {}, {}

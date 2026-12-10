@@ -1,4 +1,5 @@
 """Version-pinned Filament lighting tests (NVIDIA Vulkan)."""
+from contextlib import contextmanager
 from os import environ
 
 import numpy as np
@@ -12,6 +13,24 @@ from unienv_sim.world.graphics import GraphicsUnavailable
 from unienv_sim.world.light_texture import generated_texture, srgb_to_linear
 
 
+@contextmanager
+def _gpu_world(scene, **kwargs):
+    # Graphics paths are negotiated at the first reload, not at make_world().
+    world = None
+    try:
+        world = make_world(scene, physics='mujoco', **kwargs)
+        initialize(world)
+    except GraphicsUnavailable as exc:
+        if environ.get('UNIENV_SIM_REQUIRE_GPU') == '1':
+            raise
+        pytest.skip(str(exc))
+    else:
+        yield world
+    finally:
+        if world is not None:
+            world.close()
+
+
 def _object(name, geometry, position, *, color=(.6, .6, .6, 1), roughness=1.):
     visual = VisualGeom(name, geometry, material=PBRMaterial(base_color=color, roughness=roughness))
     ir = AssetIR(name, name, (Link(name, visuals=(visual,)),))
@@ -22,24 +41,15 @@ def _draw(lighting, caster):
     floor = _object('floor', Box((3., 3., .08)), (0., 0., -.04))
     camera = CameraSpec('camera', (192, 192), Intrinsics(170, 170, 96, 96), pose=Pose((0, 0, 3), (0, 1, 0, 0)),
                         outputs=dict.fromkeys(('rgb', 'depth', 'seg_link'), 'mujoco.filament'))
-    try:
-        world = make_world(SceneSpec(.02, objects=[floor, caster], lighting=lighting, cameras=[camera]),
-                           physics='mujoco', render='mujoco', num_envs=2,
-                           render_options={'mujoco': {'device': {'filament': 'gpu:vulkan'}}})
-    except GraphicsUnavailable as exc:
-        if environ.get('UNIENV_SIM_REQUIRE_GPU') == '1':
-            raise
-        pytest.skip(str(exc))
-    try:
-        initialize(world)
+    with _gpu_world(SceneSpec(.02, objects=[floor, caster], lighting=lighting, cameras=[camera]),
+                    render='mujoco', num_envs=2,
+                    render_options={'mujoco': {'device': {'filament': 'gpu:vulkan'}}}) as world:
         pipe = world.render_pipeline
         frame = {channel: np.asarray(value).copy() for channel, value in pipe.render(['camera'])['camera'].items()}
         assert pipe.output_metadata('camera', 'rgb')['render_device'] == 'gpu:vulkan'
         for value in frame.values():
             np.testing.assert_array_equal(value[0], value[1])
         return frame, world.build_report()['decisions']
-    finally:
-        world.close()
 
 
 def test_filament_screen_space_dome_occlusion_vulkan():
@@ -111,14 +121,7 @@ def test_deformable_shading_default_and_override_pixels(variant):
         options = {'device': {variant: ('gpu:opengl' if variant == 'gl' else 'gpu:vulkan')}}
         if mode != 'default':
             options['deformable_shading'] = mode
-        try:
-            world = make_world(scene, physics='mujoco', render_options={'mujoco': options})
-        except GraphicsUnavailable as exc:
-            if environ.get('UNIENV_SIM_REQUIRE_GPU') == '1':
-                raise
-            pytest.skip(str(exc))
-        try:
-            initialize(world)
+        with _gpu_world(scene, render_options={'mujoco': options}) as world:
             pos = world.state()['cloth']['vertex_pos'].copy()
             pos[..., 2] += .092 * np.sin(12 * pos[..., 0] + .46) * np.cos(8 * pos[..., 1] - .31)
             world.write_state({'cloth': {'vertex_pos': pos}})
@@ -126,8 +129,6 @@ def test_deformable_shading_default_and_override_pixels(variant):
             frame = outputs['rgb'][0].copy()
             assert np.count_nonzero(outputs['seg_link']) > 4000
             images[mode] = frame
-        finally:
-            world.close()
     np.testing.assert_array_equal(images['default'], images['smooth' if variant == 'gl' else 'flat'])
     delta = np.abs(images['smooth'].astype(np.int16) - images['flat']).max(axis=-1)
     assert np.count_nonzero(delta[36:92, 35:110] > 4) > 500
@@ -143,15 +144,7 @@ def test_filament_smooth_cloth_gradients_use_full_rgb8():
                        illuminance=1700., cast_shadows=False)
     scene = SceneSpec(.01, deformables=[cloth], cameras=[camera], physics=PhysicsSpec(gravity=(0, 0, 0)),
                       lighting=Lighting(lights=[sun], dome=DomeLight(intensity=120.)))
-    try:
-        world = make_world(scene, physics='mujoco', render_options={
-            'mujoco': {'device': {'filament': 'gpu:vulkan'}, 'deformable_shading': 'smooth'}})
-    except GraphicsUnavailable as exc:
-        if environ.get('UNIENV_SIM_REQUIRE_GPU') == '1':
-            raise
-        pytest.skip(str(exc))
-    try:
-        initialize(world)
+    with _gpu_world(scene, render_options={'mujoco': {'device': {'filament': 'gpu:vulkan'}, 'deformable_shading': 'smooth'}}) as world:
         pos = world.state()['cloth']['vertex_pos'].copy()
         x, y = pos[..., 0], pos[..., 1]
         pos[..., 2] += .092 * np.sin(12*x + .46) * np.cos(8*y - .31) + .035 * np.sin(17*y)
@@ -164,8 +157,6 @@ def test_filament_smooth_cloth_gradients_use_full_rgb8():
         # values and produced stair steps (21 levels and p95 jumps of 6 here).
         assert np.unique(green).size > 64
         assert np.quantile(jumps, .95) <= 3
-    finally:
-        world.close()
 
 
 @pytest.mark.parametrize('variant', ['gl', 'filament'])
@@ -179,15 +170,7 @@ def test_linear_base_color_on_rigid_card_and_cloth(variant):
                         background=Background(color=(.25, .25, .25), intensity=110.))
     scene = SceneSpec(.01, objects=[card], deformables=[cloth], cameras=[camera], lighting=lighting,
                       physics=PhysicsSpec(gravity=(0, 0, 0)))
-    try:
-        world = make_world(scene, physics='mujoco', render_options={
-            'mujoco': {'device': {variant: 'gpu:opengl' if variant == 'gl' else 'gpu:vulkan'}}})
-    except GraphicsUnavailable as exc:
-        if environ.get('UNIENV_SIM_REQUIRE_GPU') == '1':
-            raise
-        pytest.skip(str(exc))
-    try:
-        initialize(world)
+    with _gpu_world(scene, render_options={'mujoco': {'device': {variant: 'gpu:opengl' if variant == 'gl' else 'gpu:vulkan'}}}) as world:
         frame = world.render_pipeline.render(['cam'])['cam']
         rgb, ids = (frame[key][0] for key in ('rgb', 'seg_link'))
         for x, label in [(100, 1), (260, 2)]:
@@ -201,5 +184,3 @@ def test_linear_base_color_on_rigid_card_and_cloth(variant):
         # Independent solid sky keeps the original photometric calibration.
         assert ids[120, 10] == 0
         np.testing.assert_allclose(rgb[120, 10], 60, atol=3, rtol=0)
-    finally:
-        world.close()

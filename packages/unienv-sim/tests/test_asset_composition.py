@@ -298,6 +298,7 @@ def test_recipe_manifest_and_scene_round_trip_preserve_exact_refs(tmp_path, monk
     assert replayed.manifest.package == package and replayed.ir.content_hash() == original_hash
 
 def test_mujoco_composite_generated_and_checked(tmp_path, monkeypatch):
+    pytest.importorskip("unienv_sim_mujoco")
     from unienv_sim import RobotSpec, make_world
     from unienv_sim.assets.composition import CompositionMismatch
     from unienv_sim.conformance.scenes import initialize
