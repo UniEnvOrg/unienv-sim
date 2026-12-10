@@ -119,7 +119,7 @@ def _record_rollout(record, info, status):
 @pytest.mark.b7
 def test_open_drawer_policy(collection_backend, monkeypatch, record_property):
     monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', str(_library()))
-    drawer = Asset.load(Path(__file__).resolve().parents[3] / 'library/fixtures/drawer/drawer.xml')
+    drawer = Asset.load(Path(__file__).resolve().parents[3] / 'library/fixtures/ours/simple_drawer_1/drawer.xml')
     joint = next(j for j in drawer.ir.joints if j.name == 'drawer_slide')
     cabinet = RobotSpec('drawer', drawer, base_pose=Pose((.78, 0., .12), (0., 0., 0., 1.)))
     try:

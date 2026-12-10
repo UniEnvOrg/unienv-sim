@@ -1,13 +1,10 @@
 # Room layouts (S5)
 
-`layouts/drawer_room@0.1.0` is an unpublished public pilot. It references the
-original UniEnv three-wall room shell and articulated drawer; it contains no
-legacy asset bytes or third-party materials. The shell and drawer declare
-+Z up, +X front and a base datum. Their original PBR factors are in their
-package attribution. Both passed the G13 preflight. The pilot pins the
-unpublished drawer `0.1.1`, which adds the frame declaration without changing
-`drawer.xml`. Published drawer `0.1.0` keeps its original digest; room placement
-and reset do not depend on the new frame metadata.
+`layouts/drawer_room@0.1.1` is the public pilot recipe. It pins the original UniEnv
+three-wall room shell and [`fixtures/ours/simple_drawer_1@0.1.0`](../fixtures/ours/simple_drawer_1/package.toml)
+by digest. Both declare +Z up, +X front and a base datum. The new drawer package
+ID leaves the MJCF, placement, open fraction, link and joint names unchanged.
+The layout contains no third-party asset bytes.
 
 The legacy [`replicacad_apt_0`](replicacad_apt_0/layout.json) room and its
 pinned parts are non-commercial only; see the [ReplicaCAD inventory and
@@ -54,7 +51,7 @@ from unienv_sim import Pose, SceneSpec, make_env, make_world
 from unienv_sim_collection.scenes.rooms import build_room
 
 world = make_world(SceneSpec(0.02), physics="mujoco", num_envs=3)
-room = build_room(world, "layouts/drawer_room@0.1.0", offset=Pose())
+room = build_room(world, "layouts/drawer_room@0.1.1", offset=Pose())
 with make_env(world, [], render_mode=None) as env:
     env.reset()
     tray = room.receptacle_pose("drawer_tray")  # (3, 7) on the world device
@@ -70,7 +67,7 @@ velocity. The builder does not step or install a separate reset hook.
 
 ```sh
 unienv-sim-assets stage --out "$WORK/staged" --target "dir://$WORK/empty" \
-  layouts/drawer_room scenes/room_shell fixtures/drawer
+  layouts/drawer_room scenes/room_shell fixtures/ours/simple_drawer_1
 unienv-sim-assets verify "$WORK/staged" --backends none --frame-sheets \
   --target "dir://$WORK/empty"
 python -m pytest -q packages/unienv-sim-collection/tests/test_rooms.py
@@ -87,7 +84,7 @@ explicitly to package refs, optionally supplying standing quaternions:
 
 ```json
 {"shells": {"procedural": "scenes/room_shell@0.1.0"},
- "fixtures": {"procedural/drawer": "fixtures/drawer@0.1.1"}}
+ "fixtures": {"procedural/drawer": "fixtures/ours/simple_drawer_1@0.1.0"}}
 ```
 
 Use `--receptacles` to provide an authored receptacle table. The tool does not
@@ -101,7 +98,7 @@ The original staged layout passed masked reset and link-receptacle checks at
 **1, 2 and 3 environments on all seven backends**. The test first writes
 non-reset joint positions and velocities, then verifies restoration of the
 initial fraction on the selected row and exact preservation of other rows.
-The drawer metadata revision leaves the mechanical inputs unchanged. The
+The drawer rename leaves the mechanical inputs unchanged. The
 repinned pilot was rerun at 1, 2 and 3 environments on MuJoCo CPU.
 
 One fresh process per cell on Linux x86-64 with MuJoCo on CPU and the other

@@ -3,7 +3,7 @@
   "shell": {"ref": "scenes/room_shell@0.1.0"},
   "fixtures": {
     "drawer": {
-      "ref": "hf://UniEnvOrg/unienv-sim-assets/fixtures/drawer@0.1.1#sha256:adbe79f68ea038eed63fc26eeb82502febf1a185c650f2509025f0f262e1de10",
+      "ref": "hf://UniEnvOrg/unienv-sim-assets/fixtures/ours/simple_drawer_1@0.1.0#sha256:cee2a6ac091435abc48fede8829979923537cf0ba6f41d15c42a50bd1a94900c",
       "pose": {"position": [-0.7, 0.55, 0.0]},
       "yaw": -1.5707963267948966,
       "initial_open": {"drawer_slide": 0.36}

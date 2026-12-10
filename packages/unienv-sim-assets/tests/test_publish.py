@@ -1237,7 +1237,7 @@ mounts = []
 
 def test_stage_preserves_published_lock_and_verify_flags_frame_drift(project):
     p = project
-    package = 'fixtures/drawer'
+    package = 'fixtures/ours/simple_drawer_1'
     author = p.author(id=package, kind='fixture')
     old, = p.stage(package)
     assert p.verify()[0]['ok']
@@ -1252,7 +1252,7 @@ def test_stage_preserves_published_lock_and_verify_flags_frame_drift(project):
 
     p.author(id=package, kind='fixture', extra=FRAME)
     rejected = p.base / 'rejected'
-    with pytest.raises(ValueError, match=r'fixtures/drawer@0\.1\.0 is immutable: indexed digest .* differs'):
+    with pytest.raises(ValueError, match=r'fixtures/ours/simple_drawer_1@0\.1\.0 is immutable: indexed digest .* differs'):
         p.stage(package, out=rejected)
     assert lock.read_bytes() == published_lock
     assert not (rejected / package / '0.1.0').exists()
@@ -2706,7 +2706,7 @@ def test_legacy_layout_baking_is_explicit_and_preserves_placement(tmp_path):
     result = subprocess.run(command, capture_output=True, text=True)
     assert result.returncode != 0 and 'procedural/drawer' in result.stderr and not output.exists()
     write(mapping, {'shells': {'procedural': 'scenes/room_shell@0.1.0'},
-                    'fixtures': {'procedural/drawer': 'fixtures/drawer@0.1.0'}})
+                    'fixtures': {'procedural/drawer': 'fixtures/ours/simple_drawer_1@0.1.0'}})
     subprocess.run(command, check=True)
     recipe = read_layout(output)
     drawer, = recipe.fixtures

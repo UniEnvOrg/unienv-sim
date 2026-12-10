@@ -17,7 +17,7 @@ from unienv_sim_collection.policies import GraspCache, GraspSet, open_joint
 from unienv_sim_collection.scenes import build_room
 from unienv_sim_collection.tasks import OpenArticulatedJointTask
 
-ROOM = 'local://layouts/drawer_room@0.1.0'
+ROOM = 'hf://UniEnvOrg/unienv-sim-assets/layouts/drawer_room@0.1.1'
 STEPS = 900
 
 

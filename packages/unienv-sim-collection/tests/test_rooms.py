@@ -18,13 +18,14 @@ from unienv_sim_collection.scenes import build_room
 def room_ref(tmp_path, monkeypatch):
     pytest.importorskip('unienv_sim_assets')
     from unienv_sim_assets import resolve, store
+    from unienv_sim_assets.layout import read_layout
     from unienv_sim_assets.publish import stage
     from unienv_sim_assets.publish.catalog import Catalog
     from unienv_sim_assets.publish.common import exact
 
     src = Path(__file__).resolve().parents[3] / 'library'
     library = tmp_path / 'library'
-    ids = ('layouts/drawer_room', 'scenes/room_shell', 'fixtures/drawer')
+    ids = ('layouts/drawer_room', 'scenes/room_shell', 'fixtures/ours/simple_drawer_1')
     for id in ids:
         shutil.copytree(src / id, library / id)
     results = stage.stage(ids, library=library, intake=None, out=tmp_path / 'stage',
@@ -46,7 +47,8 @@ def room_ref(tmp_path, monkeypatch):
         (installed / store.STAMP).write_text(dumps({'digest': ref.digest, 'files': store._file_stats(installed)}))
         refs[ref.id] = str(ref)
     layout = resolve(refs[ids[0]], strict=True)
-    assert layout.tier == 'public'
+    assert layout.tier == 'public' and str(layout.version) == '0.1.1'
+    assert read_layout(layout.path / 'layout.json').parts == {'drawer': refs[ids[2]], 'shell': refs[ids[1]]}
     return layout.ref
 
 
