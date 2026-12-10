@@ -34,6 +34,13 @@
     return node;
   };
   const link = (url, name, cls = '') => { const node = el('a', cls, name); node.href = url; return node; };
+  const catalogueLink = (url, name) => {
+    const node = link(url, name);
+    // Material instant navigation otherwise ignores changes to the query on
+    // the same static shell. An explicit target keeps native navigation.
+    node.target = '_self';
+    return node;
+  };
   const web = (value) => {
     try { const u = new URL(value); return ['http:', 'https:'].includes(u.protocol) && !u.username && !u.password ? u : null; }
     catch { return null; }
@@ -327,7 +334,7 @@
     const u = new URL(`${section}/`, base);
     if (collection !== undefined) u.searchParams.set('collection', collection);
     if (page > 1) u.searchParams.set('page', page);
-    if (filters?.term) u.searchParams.set('q', filters.term);
+    if (filters?.term) u.searchParams.set('filter', filters.term);
     if (filters?.kind) u.searchParams.set('kind', filters.kind);
     return u;
   }
@@ -341,7 +348,7 @@
   function collectionLinks(base, objects, current) {
     const groups = el('ul', 'av-section-links');
     for (const [name, group] of objects.collections) {
-      const anchor = link(sectionURL(base, 'objects', 1, name), `${collectionLabel(name)} (${group.length})`);
+      const anchor = catalogueLink(sectionURL(base, 'objects', 1, name), `${collectionLabel(name)} (${group.length})`);
       if (name === current) anchor.setAttribute('aria-current', 'page');
       const li = el('li'); li.append(anchor); groups.append(li);
     }
@@ -364,7 +371,7 @@
       const term = input.value.trim().toLowerCase(); if (!term) return;
       const matches = index.assets.filter(a => searchable(a).includes(term));
       for (const a of matches.slice(0, 60)) {
-        const li = el('li'); li.append(link(target(base, a, objects), a.title), el('code', '', a.id)); results.append(li);
+        const li = el('li'); li.append(catalogueLink(target(base, a, objects), a.title), el('code', '', a.id)); results.append(li);
       }
       more.textContent = matches.length > 60 ? `Showing 60 of ${matches.length} matches; refine your search.` :
         matches.length ? `${matches.length} matches.` : 'No assets match.';
@@ -375,7 +382,7 @@
   function pageLinks(count, current, pageURL) {
     const nav = el('nav', 'av-pagination'); nav.setAttribute('aria-label', 'Catalogue pages');
     for (let page = 1; page <= count; page++) {
-      const anchor = link(pageURL(page), String(page));
+      const anchor = catalogueLink(pageURL(page), String(page));
       if (page === current) anchor.setAttribute('aria-current', 'page');
       nav.append(anchor);
     }
@@ -406,7 +413,7 @@
     kind.value = kinds.includes(params.get('kind')) ? params.get('kind') : '';
     const input = el('input', 'av-search'); input.type = 'search';
     input.placeholder = collection !== undefined ? 'Search this collection' : 'Search this section';
-    input.setAttribute('aria-label', input.placeholder); input.value = params.get('q') || '';
+    input.setAttribute('aria-label', input.placeholder); input.value = params.get('filter') || '';
     const search = el('button', 'av-filter-submit', 'Search'); search.type = 'submit';
     form.append(kind, input, search);
     const summary = el('p', 'av-muted'); summary.setAttribute('role', 'status');
