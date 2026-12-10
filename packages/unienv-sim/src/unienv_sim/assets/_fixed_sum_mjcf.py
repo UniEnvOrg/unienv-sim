@@ -3,6 +3,7 @@ from math import isfinite
 
 import numpy as np
 
+from ._actuator_input_mjcf import scalar_control_address
 from ._mujoco_pid import compiled_ranges
 
 
@@ -10,6 +11,7 @@ def read_fixed_sum_servo(model, aid):
     """Read only u -> kp*(u - g*L) - kd*g*dL; do not infer other drives."""
     import mujoco as mj
 
+    scalar_control_address(model, aid, 'position')
     g = float(model.actuator_gear[aid, 0])
     bias, x_gain, speed_gain = map(float, model.actuator_biasprm[aid, :3])
     kp, kd = -x_gain, -speed_gain
@@ -18,7 +20,6 @@ def read_fixed_sum_servo(model, aid):
             or model.actuator_gaintype[aid] != mj.mjtGain.mjGAIN_FIXED
             or model.actuator_biastype[aid] != mj.mjtBias.mjBIAS_AFFINE
             or model.actuator_plugin[aid] >= 0 or model.actuator_actnum[aid]
-            or model.actuator_ctrlnum[aid] != 1 or model.actuator_outnum[aid] != 1
             or model.actuator_delay[aid] or model.actuator_armature[aid] or model.actuator_damping[aid]
             or np.any(model.actuator_dampingpoly[aid]) or np.any(model.actuator_gear[aid, 1:])
             or model.opt.disableactuator & (1 << int(model.actuator_group[aid]))

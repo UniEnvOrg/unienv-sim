@@ -1,15 +1,63 @@
 """Eligibility and exact coordinate binding for CPU MuJoCo named actions."""
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import math
 
 import numpy as np
+from unienv_sim.assets._actuator_input_mjcf import scalar_control_address
 from unienv_sim.assets._fixed_sum_mjcf import read_fixed_sum_servo
-from unienv_sim.assets._mujoco_pid import compiled_ranges
+from unienv_sim.assets._mujoco_pid import compiled_ranges, read_pid
 from unienv_sim.assets.actuators import fixed_sum_field, joint_actuator_field, joint_command_range
 from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
+from unienv_sim.state import fields as f
+from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world.actuator_binding import ActuatorAdmission, refuse_actuator
 
 from .model import mj
+
+
+@dataclass(frozen=True)
+class _Drive:
+    report: ActuatorAdmission
+    address: int
+    scale: float = 1.
+    canonical_id: int | None = None
+
+
+def _direct_input(model, aid, jid, drive, scale):
+    """Verify the command meaning and live affine law independently of its label."""
+    adr = scalar_control_address(model, aid, drive.command_kind)
+    if (model.actuator_trntype[aid] not in (int(mj.mjtTrn.mjTRN_JOINT), int(mj.mjtTrn.mjTRN_JOINTINPARENT))
+            or model.actuator_trnid[aid, 0] != jid
+            or model.jnt_type[jid] not in (int(mj.mjtJoint.mjJNT_SLIDE), int(mj.mjtJoint.mjJNT_HINGE))
+            or not math.isfinite(scale) or not scale
+            or model.opt.disableactuator & (1 << int(model.actuator_group[aid]))
+            or model.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_ACTUATION | mj.mjtDisableBit.mjDSBL_CLAMPCTRL)):
+        raise ValueError('not an enabled single-input scalar joint drive with a finite target scale')
+    if drive.kind == 'pid':
+        gear, ctrl, pid = read_pid(model, aid, allow_packed_control=True)
+        if (gear, ctrl, pid) != (drive.gear, drive.ctrl_range, drive.pid) or scale != gear:
+            raise ValueError('native bundled PID law differs from the authored drive')
+        return adr
+    if (model.actuator_plugin[aid] >= 0 or model.actuator_actnum[aid]
+            or model.actuator_dyntype[aid] != mj.mjtDyn.mjDYN_NONE
+            or model.actuator_gaintype[aid] != mj.mjtGain.mjGAIN_FIXED
+            or model.actuator_biastype[aid] not in (int(mj.mjtBias.mjBIAS_NONE), int(mj.mjtBias.mjBIAS_AFFINE))
+            or model.actuator_delay[aid] or model.actuator_armature[aid] or model.actuator_damping[aid]
+            or np.any(model.actuator_dampingpoly[aid]) or np.any(model.actuator_gear[aid, 1:])):
+        raise ValueError('not a supported stateless fixed-gain joint servo/motor')
+    gear = float(model.actuator_gear[aid, 0])
+    gain = float(model.actuator_gainprm[aid, 0])
+    bias = model.actuator_biasprm[aid, :3] if model.actuator_biastype[aid] == mj.mjtBias.mjBIAS_AFFINE else (0., 0., 0.)
+    b0, b1, b2 = map(float, bias)
+    if not all(map(math.isfinite, (gear, gain, b0, b1, b2))) or not gear or not gain:
+        raise ValueError('nonfinite or zero native joint drive gain')
+    kp, kd = -b1, -b2
+    actual_kind = 'position' if kp else 'velocity' if kd else 'effort'
+    expected_scale = {'position': gear * kp / gain, 'velocity': gear * kd / gain,
+                      'effort': 1 / (gear * gain)}[actual_kind]
+    if actual_kind != drive.kind or kp < 0 or kd < 0 or not math.isclose(expected_scale, scale, rel_tol=1e-12):
+        raise ValueError('compiled affine law does not match the authored command kind/scale')
+    return adr
 
 
 def _ordinary(world, part, name, kind, model, i):
@@ -20,9 +68,11 @@ def _ordinary(world, part, name, kind, model, i):
     if drive.tendon is not None or joint.type not in SCALAR_JOINT_TYPES:
         refuse_actuator(world, part.entity, name, 'named joint actions require a direct scalar joint; use the legacy interface for reduced drives')
     aid, scale = part.control[i]
-    if (not math.isfinite(scale) or scale == 0 or model.opt.disableactuator & (1 << int(model.actuator_group[aid]))
-            or model.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_ACTUATION | mj.mjtDisableBit.mjDSBL_CLAMPCTRL)):
-        refuse_actuator(world, part.entity, name, 'not an enabled native drive with a finite target scale')
+    jid = part.index.native_joint_ids[part.index.joint_names.index(drive.joint)]
+    try:
+        adr = _direct_input(model, aid, jid, drive, scale)
+    except ValueError as exc:
+        refuse_actuator(world, part.entity, name, str(exc))
     ctrl, _ = compiled_ranges(model, aid)
     bounds = joint_command_range(replace(drive, ctrl_range=None), joint)
     if bounds is None:
@@ -39,8 +89,9 @@ def _ordinary(world, part, name, kind, model, i):
     if any(b.scope == 'actuator' and b.target == drive.joint and b.field == 'ctrl_range'
            for b in world.physics_plan.override_bindings.get(part.key, ())):
         limits = ('row-local sampled clamps can narrow the static policy bounds',)
-    return ActuatorAdmission(replace(field, native_control_range=ctrl, gear=float(model.actuator_gear[aid, 0])),
-                             implementation, limits)
+    report = ActuatorAdmission(replace(field, native_control_range=ctrl, gear=float(model.actuator_gear[aid, 0])),
+                               implementation, limits)
+    return _Drive(report, adr, scale, i)
 
 
 def _fixed(world, part, model, drive):
@@ -71,11 +122,12 @@ def _fixed(world, part, model, drive):
         terms[jid] = terms.get(jid, 0.) + float(model.wrap_prm[i])
     if {j: c for j, c in terms.items() if c} != {ids[n]: c for n, c in drive.terms}:
         fail('compiled tendon terms do not match the authored joint names and coefficients')
-    return ActuatorAdmission(field, 'native_fixed_sum_servo',
-        ('absolute actuator-space position target; no per-joint split', 'native MuJoCo without scaled assets or slots')), int(model.actuator_ctrladr[aid])
+    report = ActuatorAdmission(field, 'native_fixed_sum_servo',
+        ('absolute actuator-space position target; no per-joint split', 'native MuJoCo without scaled assets or slots'))
+    return _Drive(report, int(model.actuator_ctrladr[aid]))
 
 
-def bind(world, entity, kind, names, *, fixed_only=False):
+def bind(world, entity, kind, names):
     names = tuple(names)
     if not names or len(set(names)) != len(names):
         raise ValueError('Expected unique ordered actuator names')
@@ -86,34 +138,41 @@ def bind(world, entity, kind, names, *, fixed_only=False):
         raise RuntimeError('Compile the world before binding actuator actions')
     ordinary = {drive.name: i for i, drive in enumerate(part.ir.actuators)}
     fixed = {a.name: a for a in part.ir.fixed_sum_drives}
-    rows, ctrl = [], []
+    rows = []
     for name in names:
         if name in fixed:
             if kind != 'position':
                 refuse_actuator(world, entity, name, f'{name!r} requires its own position action group')
-            row, address = _fixed(world, part, model, fixed[name])
-            rows.append(row)
-            ctrl.append(address)
-        elif name in ordinary and not fixed_only:
+            rows.append(_fixed(world, part, model, fixed[name]))
+        elif name in ordinary:
             rows.append(_ordinary(world, part, name, kind, model, ordinary[name]))
         else:
             refuse_actuator(world, entity, name, 'no authored, supported drive of the requested name/kind')
-    return tuple(rows), tuple(ctrl)
+    if len({row.address for row in rows}) != len(rows):
+        refuse_actuator(world, entity, names[0], 'compiled drive controls overlap')
+    return tuple(rows)
 
 
-def write(world, entity, names, values, mask):
-    rows, ctrl = bind(world, entity, 'position', names, fixed_only=True)
+def write(world, entity, kind, names, values, mask):
+    drives = bind(world, entity, kind, names)
     ids = world.env_ids(mask)
-    from unienv_sim.state.arrays import to_numpy
-
-    values = to_numpy(values).astype(np.float32, copy=False)
-    if values.shape != (len(ids), len(ctrl)) or not np.isfinite(values).all():
+    with np.errstate(over='ignore', invalid='ignore'):
+        values = to_numpy(values).astype(np.float32, copy=False)
+    if values.shape != (len(ids), len(drives)) or not np.isfinite(values).all():
         raise ValueError('Expected finite actuator targets in the selected row and drive order')
-    for i, row in enumerate(rows):
-        if row.field.physical_range is not None:
-            lo, hi = row.field.physical_range
+    for i, drive in enumerate(drives):
+        if bounds := drive.report.field.physical_range:
+            lo, hi = bounds
             column = values[:, i].astype(np.float64)
             if np.any((column < lo) | (column > hi)):
-                raise ValueError(f'{row.field.name!r} target is outside the authored actuator bounds')
-    world._sim.set_controls(ids, list(ctrl), values)
+                raise ValueError(f'{drive.report.field.name!r} target is outside the compiled physical bounds')
+    controls = values * np.asarray([drive.scale for drive in drives])
+    if not np.isfinite(controls).all():
+        raise ValueError('Named actuator target cannot be represented as finite native control')
+    world._sim.set_controls(ids, [drive.address for drive in drives], controls)
+    columns = [(col, drive.canonical_id) for col, drive in enumerate(drives) if drive.canonical_id is not None]
+    if columns:
+        action_cols, cache_cols = zip(*columns)
+        target = world._ordinary[entity].values[f.ACTUATOR_TARGET_FIELDS[kind]]
+        target[np.ix_(ids, cache_cols)] = values[:, action_cols]
     world._cached = None

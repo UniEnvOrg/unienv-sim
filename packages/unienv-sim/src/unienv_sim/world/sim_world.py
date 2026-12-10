@@ -651,12 +651,12 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         refuse_actuator(self, entity, names[0] if names else '',
                         f'{self.backend_name}: no compiled named actuator action implementation')
 
-    def set_fixed_sum_targets(self, entity, names, values, mask=None):
-        """Write validated actuator-coordinate targets for fixed-sum position servos."""
+    def set_named_actuator_targets(self, entity, kind, names, values, mask=None):
+        """Write validated compiled targets by exact actuator name and kind."""
         from .actuator_binding import refuse_actuator
 
         refuse_actuator(self, entity, names[0] if names else '',
-                        f'{self.backend_name}: fixed-sum position targets are unsupported')
+                        f'{self.backend_name}: compiled named actuator targets are unsupported')
 
     @abstractmethod
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: Any,

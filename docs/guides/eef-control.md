@@ -50,9 +50,18 @@ By default the controller drives the position-actuated movable ancestors of the 
 
 `Asset.actuators(ref_or_loaded_asset)` returns a read-only sequence of authored
 command fields and any known importer omissions in `.omissions`. A discovered
-drive is not necessarily supported on the chosen backend. Use its exact name
-with `ActuatorTargetNode` and inspect the compiled fields before designing the
-policy:
+drive is not necessarily supported on the chosen backend. A bare URDF can
+have movable joints and readable joint state but no authored actions. Joint
+position, velocity, and effort limits do not create a motor. If the URDF has
+unread `<transmission>` or `<ros2_control>` declarations, `.omissions` reports
+those separately; they are not usable drives. To add a simulator drive on
+purpose, configure it on the scene entity (for example,
+`RobotSpec(..., overrides=AssetOverrides(actuators={"hinge":
+ActuatorOverride(kind="position", kp=20, kd=1)}))`), not by passing a joint name
+to a controller. Neither `joints=` nor `actuators=` creates a servo.
+
+To select an existing drive, use its exact name with `ActuatorTargetNode` and
+inspect the compiled fields before designing the policy:
 
 ```python
 from unienv_sim import Asset
@@ -83,8 +92,11 @@ position, velocity, and effort are separate nodes; different kinds cannot share
 one node's columns.
 
 Named binding currently supports direct scalar drives and exact fixed-sum
-position servos on local or hosted CPU MuJoCo, for non-slot entities. Fixed sums
-require native MJCF and no instance scaling. No named delta or joint-speed limit
+position servos on local or hosted CPU MuJoCo, for non-slot entities. Binding
+checks that the native actuator has one control input and that its compiled
+signature and drive law match the target kind. For example, pressure is not
+joint effort, and a passive motor has no action column. Fixed sums require native
+MJCF and no instance scaling. No named delta or joint-speed limit
 is provided in this slice. Existing `joints=`, default selection, delta, and joint
 rate limiter behavior are unchanged. Do not pass `joints=` and `actuators=` to the
 same node. Other named transmissions or backends refuse rather than substituting

@@ -12,6 +12,7 @@ from xml.parsers.expat import ExpatError
 import numpy as np
 
 from ...scene.spec import Pose
+from .._actuator_input_mjcf import scalar_control_address
 from ..convert import AssetError, native_exception
 from ..ir import (
     Actuator,
@@ -82,7 +83,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "31"  # preserve separately bound fixed-sum position servos
+    version = "32"  # checked scalar input signatures and packed ctrl ranges
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -257,7 +258,7 @@ class _Reader:
                                               ("tendon", "tendons"), ("equality", "equalities"), ("sensor", "sensors"))}
         self.names = {kind: self.object_names(kind, n) for kind, n in
                       (("body", m.nbody), ("joint", m.njnt), ("geom", m.ngeom), ("site", m.nsite),
-                       ("actuator", m.nu), ("tendon", m.ntendon), ("equality", m.neq), ("sensor", m.nsensor))}
+                       ("actuator", m.nactuator), ("tendon", m.ntendon), ("equality", m.neq), ("sensor", m.nsensor))}
         self.body_names_used = set(self.names["body"])
         self.joint_names_used = set(self.names["joint"])
         self.groups = {}
@@ -764,7 +765,7 @@ class _Reader:
                 from .._mujoco_pid import read_pid
 
                 try:
-                    gear, controls, pid = read_pid(m, i)
+                    gear, controls, pid = read_pid(m, i, allow_packed_control=True)
                 except ValueError as exc:
                     self.unsupported('actuator', f'plugin actuator {name!r}: {exc}', self.current, collision_exact=True)
                     continue
@@ -805,8 +806,10 @@ class _Reader:
                             gear, kp, kd, ctrl, force = read_fixed_sum_servo(m, i)
                             fixed_sum.append(FixedSumDrive(name, tendon_name, tuple(terms.items()), gear, kp, kd,
                                                           ctrl, force, self.f.source(self.current)))
-                        except ValueError:
-                            pass
+                        except ValueError as exc:
+                            self.unsupported('tendon_actuator', f'actuator {name!r}: tendon {tendon_name!r}: {exc}',
+                                             self.current, collision_exact=True)
+                            continue
                     self.unsupported("tendon_actuator", f"actuator {name!r}: tendon {tendon_name!r} does not reduce to one scalar "
                                      "coordinate (requires one joint or two joints with an explicit affine coupling)", self.current, collision_exact=True)
                     continue
@@ -835,6 +838,14 @@ class _Reader:
                 kind, scale = "velocity", gain / kd
             else:
                 kind = "effort"
+            try:
+                addr = scalar_control_address(m, i, kind)
+                if not all(np.isfinite((source_gear, gain, b0, b1, b2, gear))) or not gear or not gain:
+                    raise ValueError('scalar affine drive has no finite nonzero gear and input gain')
+            except ValueError as exc:
+                self.unsupported('tendon_actuator' if tendon_name is not None else 'actuator',
+                                 f'actuator {name!r}: {exc}', self.current, collision_exact=True)
+                continue
             force = float(np.abs(m.actuator_forcerange[i]).max() * abs(gear)) if m.actuator_forcelimited[i] else None
             if m.actuator_forcelimited[i] and m.actuator_forcerange[i, 0] != -m.actuator_forcerange[i, 1]:
                 self.f.loss("UNSUPPORTED_ELEMENT", "actuator_force_range", "asymmetric force limit reduced to a magnitude",
@@ -843,7 +854,7 @@ class _Reader:
             if spec is not None and (spec.delay or spec.armature or np.any(spec.damping)):
                 self.unsupported("actuator_dynamics", "actuator delay, armature or passive damping was not converted", self.current, collision_exact=True)
             out.append(Actuator(name, joint, kind, kp * gear**2, kd * gear**2, force,
-                                ctrl_range=vec(m.actuator_ctrlrange[i]) if m.actuator_ctrllimited[i] else None,
+                                ctrl_range=vec(m.actuator_ctrlrange[addr]) if m.actuator_ctrllimited[addr] else None,
                                 gear=gear, effort_gain=gain if kind == "effort" else 1., control_scale=scale, effort_bias=b0 * gear,
                                 source=self.f.source(self.current), tendon=tendon_name))
         return out, fixed_sum

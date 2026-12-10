@@ -71,6 +71,8 @@ class Part:
     gids: np.ndarray | None = None
     root_name: str = ""
     control: tuple = ()
+    control_addresses: tuple[int, ...] = ()
+    allow_packed_control = False
     floating: dict = field(default_factory=dict)
     body_map: dict = field(default_factory=dict)
     joint_map: dict = field(default_factory=dict)
@@ -134,6 +136,11 @@ class Part:
         self.q, self.v = np.array(q, np.intp), np.array(v, np.intp)
         self.gids = np.flatnonzero(np.isin(model.geom_bodyid, bids))
         self.control = tuple(self._control(model, a) for a in self.ir.actuators)
+        if self.allow_packed_control:
+            from unienv_sim.assets._actuator_input_mjcf import scalar_control_address
+
+            self.control_addresses = tuple(scalar_control_address(model, aid, a.command_kind)
+                                           for (aid, _), a in zip(self.control, self.ir.actuators))
 
     def _control(self, m, actuator):
         name = actuator.name
@@ -148,7 +155,7 @@ class Part:
                 return bind(m, aid, actuator, jid)
             from unienv_sim.assets._mujoco_pid import read_pid
 
-            motor = read_pid(m, aid)
+            motor = read_pid(m, aid, allow_packed_control=self.allow_packed_control)
             if target != jid or motor != (actuator.gear, actuator.ctrl_range, actuator.pid):
                 raise ValueError(f"mujoco: {self.key}/{name}: native PID semantics differ from the IR")
             return aid, actuator.gear

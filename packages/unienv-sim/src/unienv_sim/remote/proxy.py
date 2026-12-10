@@ -526,9 +526,9 @@ class RemoteSimWorld(_Remote, SimWorld):
 
         return tuple(ActuatorAdmission.from_dict(row) for row in self._call('bind_actuator_actions', entity, kind, names))
 
-    def set_fixed_sum_targets(self, entity, names, values, mask=None):
+    def set_named_actuator_targets(self, entity, kind, names, values, mask=None):
         self._flush_interval_targets()
-        self._call('set_fixed_sum_targets', entity, names, values, mask=mask)
+        self._call('set_named_actuator_targets', entity, kind, names, values, mask=mask)
         self._host_caches.drop(sensors=False)
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):

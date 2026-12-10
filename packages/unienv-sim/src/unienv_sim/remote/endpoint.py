@@ -397,7 +397,7 @@ _OPS = {
     "native_options": _Op(Endpoint._native_options),
     "describe": _Op(Endpoint._describe, "physics"),
     "bind_actuator_actions": _Op(Endpoint._bind_actuator_actions, "physics", True),
-    "set_fixed_sum_targets": _Op(partial(_forward, "set_fixed_sum_targets"), "physics", True),
+    "set_named_actuator_targets": _Op(partial(_forward, "set_named_actuator_targets"), "physics", True),
     "compile": _Op(Endpoint._compile, "physics", True),
     "control_interval": _Op(Endpoint._control_interval, "physics"),
     "loaded_parity": _Op(Endpoint._loaded_parity, "physics"),

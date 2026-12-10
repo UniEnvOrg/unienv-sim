@@ -5,7 +5,7 @@ import sys
 import numpy as np
 import pytest
 from unienv_sim import Asset, HostConfig, PhysicsSpec, RobotSpec, SceneSpec, make_world
-from unienv_sim.assets import AssetIR, validate_ir
+from unienv_sim.assets import ActuatorOverride, AssetIR, AssetOverrides, validate_ir
 from unienv_sim.conformance.scenes import initialize
 from unienv_sim.errors import SelectionError, UnsupportedError
 from unienv_sim.nodes import ActuatorTargetNode
@@ -185,3 +185,162 @@ def test_discovery_reports_unsupported_native_motor_omission(tmp_path):
     drives = Asset.actuators(path)
     assert not drives and len(drives.omissions) == 1
     assert 'sum_drive' in drives.omissions[0].message
+
+
+def _passive_urdf(tmp_path, extension=''):
+    path = tmp_path / 'passive.urdf'
+    path.write_text(f'''<robot name="arm"><link name="base"/><link name="tip">
+      <inertial><mass value="1"/><inertia ixx="1" iyy="1" izz="1" ixy="0" ixz="0" iyz="0"/></inertial>
+      <collision><geometry><box size=".1 .1 .1"/></geometry></collision></link>
+      <joint name="hinge" type="revolute"><parent link="base"/><child link="tip"/>
+        <limit lower="-1" upper="1" effort="10" velocity="2"/></joint>{extension}</robot>''')
+    return path
+
+
+def test_bare_urdf_limits_do_not_create_actions_but_passive_joint_state_remains(tmp_path):
+    path = _passive_urdf(tmp_path)
+    discovery = Asset.actuators(path)
+    assert len(discovery) == 0 and not discovery.omissions
+    with closing(make(path)) as world:
+        initialize(world)
+        assert world.index['hand'].joint_names == ('hinge',)
+        assert world.native_model(0).nactuator == 0
+        with pytest.raises(UnsupportedError, match='no authored'):
+            ActuatorTargetNode(world, 'named', 'hand', actuators=['hinge']).after_reload()
+        with pytest.raises(ValueError, match='no matching position actuators'):
+            ActuatorTargetNode(world, 'legacy', 'hand').after_reload()
+        world.write_state({'hand': {f.JOINT_POS: [[.25]], f.JOINT_VEL: [[-.1]]}})
+        world.step()
+        state = world.state()['hand']
+        assert state[f.JOINT_POS][0, 0] < .25
+        assert state[f.JOINT_VEL][0, 0] == pytest.approx(-.1)
+
+    # Intentional scene authoring is separate from selecting existing actuators.
+    spec = RobotSpec('hand', path, overrides=AssetOverrides(actuators={
+        'hinge': ActuatorOverride(kind='position', kp=20., kd=1.)}))
+    with closing(make_world(SceneSpec(.002, robots=[spec]), physics='mujoco', device='cpu', render=False)) as world:
+        initialize(world)
+        drive, = world.asset_ir('hand').actuators
+        assert drive.joint == 'hinge'
+        node = ActuatorTargetNode(world, 'explicit', 'hand', actuators=[drive.name])
+        node.after_reload()
+        assert node.action_fields[0].units == 'rad'
+        public_step(world, node, [[.3]])
+        assert world.state()['hand'][f.JOINT_VEL][0, 0] > 0.
+    assert not Asset.actuators(path)  # source asset is unchanged
+
+
+def test_urdf_actuator_declaration_omissions_are_not_bare_urdf(tmp_path):
+    path = _passive_urdf(tmp_path, '''<transmission name="hinge_motor"><joint name="hinge"/></transmission>
+      <ros2_control name="robot" type="system"><joint name="hinge"><command_interface name="position"/></joint></ros2_control>
+      <gazebo><unrelated/></gazebo>''')
+    asset = Asset.load(path)
+    discovery = Asset.actuators(asset)
+    assert not discovery
+    assert [d.code for d in discovery.omissions] == ['URDF_EXTENSION_IGNORED'] * 2
+    assert [d.message.split()[0] for d in discovery.omissions] == ['<transmission>', '<ros2_control>']
+    assert all(d.line is not None and d.file == str(path) for d in discovery.omissions)
+    assert any('<gazebo>' in d.message for d in asset.diagnostics)
+
+
+@pytest.mark.parametrize('rows,hosted', [(1, False), (2, False), pytest.param(2, True, marks=pytest.mark.hosting)])
+def test_packed_native_control_addresses_do_not_mutate_unselected_drives(tmp_path, rows, hosted):
+    path = fixture(tmp_path, joint=True)
+    path.write_text(path.read_text().replace('<actuator>', '<actuator>'
+        '<dcmotor name="passive_motor" joint="base" input="none" resistance="1" motorconst="0 0"/>')
+        .replace('</actuator>', '<motor name="final_aux" joint="left"/></actuator>'))
+    asset = Asset.load(path)
+    observed = Asset.actuators(asset)
+    assert {row.name for row in observed} == {'wrist_drive', 'sum_drive', 'effort_drive', 'unbounded', 'final_aux'}
+    assert any('passive_motor' in d.message for d in observed.omissions)
+    assert next(x for x in observed if x.name == 'wrist_drive').native_control_range == (-1., 2.)
+    # Reference prepared independently: target addresses are deliberately not IDs.
+    original = mj.MjModel.from_xml_path(str(path))
+    original.opt.integrator = mj.mjtIntegrator.mjINT_IMPLICITFAST
+    assert original.nactuator == original.nu + 1
+    names = ('wrist_drive', 'sum_drive', 'effort_drive', 'unbounded', 'final_aux')
+    addr = {name: int(original.actuator_ctrladr[original.actuator(name).id]) for name in names}
+    assert all(original.actuator(name).id == addr[name] + 1 for name in names)
+    with closing(make(asset, rows=rows, hosted=hosted)) as world:
+        initialize(world)
+        group = ActuatorTargetNode(world, 'cmd', 'hand', actuators=['wrist_drive', 'sum_drive'])
+        aux = ActuatorTargetNode(world, 'aux', 'hand', actuators=['final_aux', 'effort_drive'], kind='effort')
+        group.after_reload()
+        aux.after_reload()
+        reference = [mj.MjData(original) for _ in range(rows)]
+        u = np.tile([.25, .40], (rows, 1)).astype('float32')
+        e = np.tile([.13, -.17], (rows, 1)).astype('float32')
+        if rows > 1:
+            u[1] *= -1
+            e[1] *= -1
+        aux.set_next_action(e)
+        aux.pre_environment_step(.002)
+        for row, data in enumerate(reference):
+            data.ctrl[addr['final_aux']], data.ctrl[addr['effort_drive']] = e[row]
+            data.ctrl[addr['wrist_drive']] = -2 * u[row, 0]
+            data.ctrl[addr['sum_drive']] = u[row, 1]
+        for _ in range(15):
+            public_step(world, group, u)
+            for data in reference:
+                mj.mj_step(original, data)
+        state = world.state()['hand']
+        for cols, name in enumerate(('joint_pos', 'joint_vel')):
+            ref = np.stack([d.qpos if cols == 0 else d.qvel for d in reference]).astype('float32')
+            np.testing.assert_allclose(state[name], ref, atol=1e-9, rtol=1e-7)
+        slots = {drive.name: i for i, drive in enumerate(asset.ir.actuators)}
+        np.testing.assert_array_equal(state[f.ACTUATOR_EFFORT][:, [slots['final_aux'], slots['effort_drive']]], e)
+        if not hosted:
+            for row in range(rows):
+                model, data = world.native_snapshot(row)
+                for name in names:
+                    address = model.actuator_ctrladr[model.actuator('__entity0:'+name).id]
+                    assert data.ctrl[address] == reference[row].ctrl[addr[name]]
+        # Unsupported input is not admitted on either side of RPC.
+        bad = ActuatorTargetNode(world, 'passive', 'hand', actuators=['passive_motor'], kind='effort')
+        with pytest.raises(UnsupportedError, match='no authored'):
+            bad.after_reload()
+
+
+@pytest.mark.parametrize('hosted', [False, pytest.param(True, marks=pytest.mark.hosting)])
+def test_explicit_incompatible_native_signature_omitted_and_refused(tmp_path, hosted):
+    path = fixture(tmp_path, joint=True)
+    path.write_text(path.read_text().replace('<position name="sum_drive" tendon="sum" kp="70" kv="15" gear="1.0" ctrlrange="-1 1"/>',
+        '<general name="sum_drive" tendon="sum" input="vel" gaintype="fixed" biastype="affine" '
+        'gainprm="70" biasprm="0 -70 -15" ctrlrange="-1 1"/>').replace('<actuator>', '<actuator>'
+        '<general name="pressure_input" joint="base" input="pressure" gainprm="3" ctrlrange="0 1"/>'))
+    asset = Asset.load(path)
+    drives = Asset.actuators(asset)
+    assert {a.name for a in drives} == {'wrist_drive', 'effort_drive', 'unbounded'}
+    assert len(drives.omissions) == 2
+    assert any("'pressure'" in d.message and 'pressure_input' in d.message for d in drives.omissions)
+    assert any("'vel'" in d.message and 'sum_drive' in d.message for d in drives.omissions)
+    with closing(make(asset, rows=2, hosted=hosted)) as world:
+        initialize(world)
+        for name, kind in [('sum_drive', 'position'), ('pressure_input', 'effort')]:
+            node = ActuatorTargetNode(world, name, 'hand', actuators=[name], kind=kind)
+            with pytest.raises(UnsupportedError, match='no authored') as error:
+                node.after_reload()
+            assert error.value.items[0].category == 'refused'
+
+
+def test_unlabelled_bundled_pid_uses_verified_native_law(tmp_path):
+    path = fixture(tmp_path, joint=True)
+    path.write_text(path.read_text().replace('<mujoco>', '''<mujoco><extension><plugin plugin="mujoco.pid">
+        <instance name="pilot"><config key="kp" value="3"/><config key="ki" value=".4"/>
+        <config key="kd" value=".08"/><config key="imax" value=".15"/></instance></plugin></extension>''')
+        .replace('<actuator>', '<actuator><dcmotor name="passive_motor" joint="base" input="none" resistance="1" motorconst="0 0"/>'
+          '<plugin name="pid" joint="base" instance="pilot" ctrlrange="-1 1" actdim="1"/>'))
+    with closing(make(path)) as world:
+        initialize(world)
+        node = ActuatorTargetNode(world, 'pid', 'hand', actuators=['pid'])
+        node.after_reload()
+        assert node.binding_report[0].implementation == 'native_joint_pid'
+        for _ in range(10):
+            public_step(world, node, [[.5]])
+        model, data = world.native_snapshot(0)
+        drive = model.actuator('__entity0:pid').id
+        adr = int(model.actuator_ctrladr[drive])
+        assert adr != drive and mj.mj_actuatorInputName(model, drive, 0) is None
+        assert data.ctrl[adr] == .5 and np.count_nonzero(data.ctrl) == 1
+        assert data.act[model.actuator_actadr[drive]] != 0.
+        assert data.qvel[model.jnt_dofadr[model.joint('__entity0:base').id]] > 0.

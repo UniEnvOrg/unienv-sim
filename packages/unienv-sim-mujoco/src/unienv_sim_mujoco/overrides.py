@@ -100,7 +100,7 @@ def bind_native_overrides(world, model):
                     if field == "effort_limit":
                         model.actuator_forcelimited[aid] = True
                     elif field == "ctrl_range":
-                        model.actuator_ctrllimited[aid] = True
+                        model.actuator_ctrllimited[model.actuator_ctrladr[aid]] = True
                     else:
                         model.actuator_biastype[aid] = mj.mjtBias.mjBIAS_AFFINE
     world._native_overrides = bound
@@ -150,7 +150,7 @@ def native_writes(world, model, sample):
                     elif field == "ctrl_range":
                         joint = next(j for j in part.ir.movable_joints if j.name == a.joint)
                         factor = part.scale if joint.type == "prismatic" and a.kind != "effort" else 1.
-                        writes.append(("actuator_ctrlrange", (aid,), value * factor))
+                        writes.append(("actuator_ctrlrange", (int(model.actuator_ctrladr[aid]),), value * factor))
                     else:
                         gain = value / gear**2
                         chan = 1 if field == "kp" else 2

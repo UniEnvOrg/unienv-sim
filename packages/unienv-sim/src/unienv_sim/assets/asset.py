@@ -503,9 +503,15 @@ class Asset:
 
         def omissions(source):
             covered = {d.source.element_path for d in source.ir.fixed_sum_drives if d.source is not None}
-            diagnostics = tuple(d for d in source.diagnostics if d.code == 'UNSUPPORTED_ELEMENT'
-                                and d.element not in covered and (
-                                'actuator' in (d.element or '').lower() or 'actuator' in d.message.lower()))
+            def concerns_drive(d):
+                element = d.element or ''
+                if d.code == 'URDF_EXTENSION_IGNORED':
+                    tag = element.rsplit('/', 1)[-1].split('[', 1)[0]
+                    return tag in {'transmission', 'ros2_control'}
+                return (d.code == 'UNSUPPORTED_ELEMENT' and d.element not in covered
+                        and ('actuator' in element.lower() or 'actuator' in d.message.lower()))
+
+            diagnostics = tuple(d for d in source.diagnostics if concerns_drive(d))
             if source.composition is None:
                 return diagnostics
             return (*diagnostics, *(d for part in source.composition.parts.values() for d in omissions(part)))

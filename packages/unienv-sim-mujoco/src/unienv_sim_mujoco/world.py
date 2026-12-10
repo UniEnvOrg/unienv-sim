@@ -68,6 +68,8 @@ def _axes(rows, columns):
 
 @dataclass
 class _CpuPart(Part):
+    allow_packed_control = True
+
     q_columns: slice | np.ndarray | None = None
     v_columns: slice | np.ndarray | None = None
     has_virtual_bodies: bool = False
@@ -654,10 +656,10 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 sim.set_data_field(rows, "qpos", (part.q_columns,), patch[f.JOINT_POS])
             if f.JOINT_VEL in patch:
                 sim.set_data_field(rows, "qvel", (part.v_columns,), patch[f.JOINT_VEL])
-            for i, (aid, scale) in enumerate(part.control):
+            for i, (addr, (_, scale)) in enumerate(zip(part.control_addresses, part.control)):
                 key = f.ACTUATOR_TARGET_FIELDS[part.ir.actuators[i].command_kind]
                 if key in patch:
-                    sim.set_data_field(rows, "ctrl", (aid,), scale * patch[key][:, i])
+                    sim.set_data_field(rows, "ctrl", (addr,), scale * patch[key][:, i])
         sim.set_data_field(rows, "qacc_warmstart", (), 0)
         sim.forward(rows)
         self._dirty[rows] = True
@@ -697,8 +699,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         if len(part.q):
             sim.field(row, "qpos")[part.q] = state[f.JOINT_POS][row]
             sim.field(row, "qvel")[part.v] = 0 if park else state[f.JOINT_VEL][row]
-        for i, (aid, scale) in enumerate(part.control):
-            sim.field(row, "ctrl")[aid] = 0 if park else scale * state[f.ACTUATOR_TARGET_FIELDS[part.ir.actuators[i].command_kind]][row, i]
+        for i, (addr, (_, scale)) in enumerate(zip(part.control_addresses, part.control)):
+            sim.field(row, "ctrl")[addr] = 0 if park else scale * state[f.ACTUATOR_TARGET_FIELDS[part.ir.actuators[i].command_kind]][row, i]
 
     def park_slot_choice(self, slot, choice, pose, mask):
         part = self._slots[slot][choice]
@@ -735,12 +737,12 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def bind_actuator_actions(self, entity, kind, names):
         from ._actuator_actions import bind
 
-        return bind(self, entity, kind, names)[0]
+        return tuple(row.report for row in bind(self, entity, kind, names))
 
-    def set_fixed_sum_targets(self, entity, names, values, mask=None):
+    def set_named_actuator_targets(self, entity, kind, names, values, mask=None):
         from ._actuator_actions import write
 
-        write(self, entity, tuple(names), values, mask)
+        write(self, entity, kind, tuple(names), values, mask)
 
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: np.ndarray | None = None) -> None:
@@ -758,8 +760,9 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 part.values[f.ACTUATOR_TARGET_FIELDS[kind]][np.ix_(rows, targets)] = packed
                 if part.present:
                     active = ~part.parked[rows]
-                    native, scales = zip(*(part.control[j] for j in targets))
-                    self._sim.set_controls(rows[active], list(native), packed[active] * np.asarray(scales))
+                    addresses = [part.control_addresses[j] for j in targets]
+                    scales = np.asarray([part.control[j][1] for j in targets])
+                    self._sim.set_controls(rows[active], addresses, packed[active] * scales)
             self._cached = None
 
     def reset_envs(self, mask: np.ndarray | None = None) -> None:

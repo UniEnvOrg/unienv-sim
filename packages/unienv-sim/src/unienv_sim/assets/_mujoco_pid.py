@@ -30,20 +30,22 @@ def compiled_ranges(m, i):
     return ctrl, force
 
 
-def read_pid(m, i):
+def read_pid(m, i, *, allow_packed_control=False):
     """Return transmission gear, control range, and PID law; refuse any other semantics."""
     import mujoco as mj
 
+    from ._actuator_input_mjcf import scalar_control_address
+
+    adr = scalar_control_address(m, i, 'position')
     k = int(m.actuator_plugin[i])
     if k < 0 or int(m.plugin[k]) != _pid_slot():
         raise ValueError(f'not the bundled {PLUGIN} plugin')
     jid = int(m.actuator_trnid[i, 0])
-    adr = int(m.actuator_ctrladr[i])
     gear = float(m.actuator_gear[i, 0])
     if (int(m.actuator_trntype[i]) not in (int(mj.mjtTrn.mjTRN_JOINT), int(mj.mjtTrn.mjTRN_JOINTINPARENT))
             or jid < 0 or int(m.jnt_type[jid]) not in (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
-            or not np.isfinite(gear) or not gear or adr != i or m.actuator_ctrlnum[i] != 1
-            or m.actuator_outnum[i] != 1 or m.actuator_dyntype[i] != int(mj.mjtDyn.mjDYN_NONE)
+            or not np.isfinite(gear) or not gear or (not allow_packed_control and adr != i)
+            or m.actuator_dyntype[i] != int(mj.mjtDyn.mjDYN_NONE)
             or m.actuator_actlimited[i] or m.actuator_delay[i] or m.actuator_armature[i]
             or m.actuator_damping[i] or np.any(m.actuator_dampingpoly[i])
             or m.opt.disableactuator & (1 << int(m.actuator_group[i]))

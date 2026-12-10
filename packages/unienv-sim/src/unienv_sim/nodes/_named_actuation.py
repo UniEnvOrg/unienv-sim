@@ -18,14 +18,15 @@ class NamedActionBinding:
     fields: tuple[ActuatorField, ...]
     admission: tuple[ActuatorAdmission, ...]
     ordinary_action_columns: tuple[int, ...]
-    ordinary_actuator_ids: tuple[int, ...]
-    fixed_action_columns: tuple[int, ...]
-    fixed_names: tuple[str, ...]
     hold_reference_columns: tuple[int, ...]
     normalized: bool
     low: Any
     high: Any
     space: Any
+
+    @property
+    def fixed_action_columns(self):
+        return tuple(i for i, field in enumerate(self.fields) if field.transmission == 'fixed_sum')
 
     def target(self, action, backend):
         action = self.space.clip(action)
@@ -47,9 +48,9 @@ def build_named(node, ir, names):
     rows = node.world.bind_actuator_actions(node.entity, node.kind, names)
     if tuple(row.field.name for row in rows) != names:
         raise RuntimeError('Backend returned a different actuator selection or action order')
-    ordinary = {a.name: (i, a) for i, a in enumerate(ir.actuators)}
+    ordinary = {a.name: a for a in ir.actuators}
     joints = joint_slices(ir)
-    columns, ids, refs, fixed_columns, fixed_names = [], [], [], [], []
+    columns, refs = [], []
     fields, low, high = [], [], []
     for col, row in enumerate(rows):
         field = row.field
@@ -75,40 +76,32 @@ def build_named(node, ir, names):
         low.append(a)
         high.append(b)
         fields.append(replace(field, policy_range=(-1., 1.) if node.normalized else (a, b)))
-        if field.transmission == 'fixed_sum':
-            fixed_columns.append(col)
-            fixed_names.append(field.name)
-        else:
-            i, drive = ordinary[field.name]
+        if field.name in ordinary:
             columns.append(col)
-            ids.append(i)
-            refs.append(joints[drive.joint][0])
+            refs.append(joints[ordinary[field.name].joint][0])
     dtype = node.backend.float32
     lo, hi = node._array(low, dtype), node._array(high, dtype)
     space = node._box((len(names),), dtype=dtype, low=-1. if node.normalized else lo, high=1. if node.normalized else hi,
                       meta=action_metadata(control='actuator', mode='absolute', target=node.kind, names=names,
                                            normalized=node.normalized, units=tuple(f.units for f in fields),
                                            actuator_names=names, range=[low, high] if node.normalized else None))
-    admissions = tuple(replace(row, field=field) for row,field in zip(rows, fields))
-    return NamedActionBinding(node.kind, tuple(fields), admissions, tuple(columns), tuple(ids), tuple(fixed_columns),
-                              tuple(fixed_names), tuple(refs), node.normalized, lo, hi, space)
+    admissions = tuple(replace(row, field=field) for row, field in zip(rows, fields))
+    return NamedActionBinding(node.kind, tuple(fields), admissions, tuple(columns), tuple(refs),
+                              node.normalized, lo, hi, space)
 
 
 def issue(node, binding, action):
-    backend=node.backend
+    backend = node.backend
     if action is not None and not np.isfinite(to_numpy(action)).all():
         raise ValueError('Expected finite actuator actions')
-    target = None if action is None else binding.target(action, backend)
-    if target is not None and binding.fixed_names:
-        node.world.set_fixed_sum_targets(node.entity, binding.fixed_names, target[:,list(binding.fixed_action_columns)])
-    if binding.ordinary_actuator_ids:
-        ids = list(binding.ordinary_action_columns)
-        if target is None:
-            if binding.kind == 'position':
-                q = node.world.state()[node.entity][f.JOINT_POS][:,list(binding.hold_reference_columns)]
-            else:
-                q = backend.zeros((node.world.batch_size, len(ids)), dtype=binding.space.dtype, device=node.device)
-            target = backend.clip(q, binding.low[ids], binding.high[ids])
+    if action is not None:
+        node.world.set_named_actuator_targets(node.entity, binding.kind, [field.name for field in binding.fields],
+                                               binding.target(action, backend))
+    elif binding.ordinary_action_columns:
+        cols = list(binding.ordinary_action_columns)
+        if binding.kind == 'position':
+            q = node.world.state()[node.entity][f.JOINT_POS][:, list(binding.hold_reference_columns)]
         else:
-            target = target[:,ids]
-        node.world.set_actuator_targets(node.entity, binding.kind, target, binding.ordinary_actuator_ids)
+            q = backend.zeros((node.world.batch_size, len(cols)), dtype=binding.space.dtype, device=node.device)
+        target = backend.clip(q, binding.low[cols], binding.high[cols])
+        node.world.set_named_actuator_targets(node.entity, binding.kind, [binding.fields[i].name for i in cols], target)
