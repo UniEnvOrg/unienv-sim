@@ -1,6 +1,6 @@
 # Room layouts (S5)
 
-`layouts/drawer_room@0.1.1` is the public pilot recipe. It pins the original UniEnv
+`layouts/drawer_room@0.1.0` is the public pilot recipe. It pins the original UniEnv
 three-wall room shell and [`fixtures/ours/simple_drawer_1@0.1.0`](../fixtures/ours/simple_drawer_1/package.toml)
 by digest. Both declare +Z up, +X front and a base datum. The new drawer package
 ID leaves the MJCF, placement, open fraction, link and joint names unchanged.
@@ -51,7 +51,7 @@ from unienv_sim import Pose, SceneSpec, make_env, make_world
 from unienv_sim_collection.scenes.rooms import build_room
 
 world = make_world(SceneSpec(0.02), physics="mujoco", num_envs=3)
-room = build_room(world, "layouts/drawer_room@0.1.1", offset=Pose())
+room = build_room(world, "layouts/drawer_room@0.1.0", offset=Pose())
 with make_env(world, [], render_mode=None) as env:
     env.reset()
     tray = room.receptacle_pose("drawer_tray")  # (3, 7) on the world device

@@ -47,7 +47,7 @@ def room_ref(tmp_path, monkeypatch):
         (installed / store.STAMP).write_text(dumps({'digest': ref.digest, 'files': store._file_stats(installed)}))
         refs[ref.id] = str(ref)
     layout = resolve(refs[ids[0]], strict=True)
-    assert layout.tier == 'public' and str(layout.version) == '0.1.1'
+    assert layout.tier == 'public' and str(layout.version) == '0.1.0'
     assert read_layout(layout.path / 'layout.json').parts == {'drawer': refs[ids[2]], 'shell': refs[ids[1]]}
     return layout.ref
 
