@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_produce_potato_c01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_produce_potato_c01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_produce_potato_c01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0017378614, -0.0007863536, 0.03496427)
+            float3 physics:diagonalInertia = (0.000120132274, 0.00015449183, 0.00016806668)
+            float physics:mass = 0.24382
+            quatf physics:principalAxes = (0.5535497, 0.24391139, 0.29881293, 0.7381062)
+
+            over "sm_food_produce_potato_c01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_food_produce_potato_c01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__potato_c01>
+                }
+            }
+        }
+    }
+}
+

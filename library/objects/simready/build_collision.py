@@ -83,12 +83,12 @@ def _pieces(fit, name, surface):
     return sorted(pieces, key=lambda p: tuple(p.center_mass))
 
 
-def _mass(model, raw_mesh, surface, target_mass):
-    original = UsdPhysics.MassAPI(raw_mesh)
+def _mass(model, raw_mesh, surface, target_mass, *, raw_body=None):
+    original = UsdPhysics.MassAPI(raw_body if model == "authored-body" else raw_mesh)
     identity = Gf.Quatf(1, Gf.Vec3f(0))
-    if model == "authored":
-        # The scan is a closed box with no authored material thickness. Use
-        # the upstream collider mass model instead of integrating a solid block.
+    if model in {"authored", "authored-body"}:
+        # Prefer meaningful explicit body properties when available. Retain
+        # the pilot collider option for source assets such as closed cartons.
         mass = original.GetMassAttr().Get()
         required = (
             original.GetMassAttr(),
@@ -97,7 +97,7 @@ def _mass(model, raw_mesh, surface, target_mass):
         )
         if not mass or any(not attr.HasAuthoredValueOpinion() for attr in required):
             raise Skip(
-                "mass_review", "source collision mesh lacks explicit mass/COM/inertia"
+                "mass_review", "selected source prim lacks explicit mass/COM/inertia"
             )
         return (
             target_mass,
@@ -270,7 +270,9 @@ def _build(name, source, dest, *, source_rel, fit, model, target_mass):
     UsdPhysics.SetStageKilogramsPerUnit(stage, 1)
     layer.documentation = f"UniEnv physics overrides for NVIDIA SimReady {name}; upstream visuals are unchanged."
     mass = UsdPhysics.MassAPI.Apply(stage.GetPrimAtPath(body.GetPath()))
-    m, center, inertia, axes = _mass(model, raw_mesh, surface, target_mass)
+    m, center, inertia, axes = _mass(
+        model, raw_mesh, surface, target_mass, raw_body=body
+    )
     mass.CreateMassAttr(m)
     mass.CreateCenterOfMassAttr(center)
     mass.CreateDiagonalInertiaAttr(inertia)
@@ -468,7 +470,8 @@ def _run(row, output, receipts):
     result = {"id": row["id"]}
     try:
         if (
-            row.get("mass_model") not in {"authored", "volume", "axisymmetric-volume"}
+            row.get("mass_model")
+            not in {"authored", "authored-body", "volume", "axisymmetric-volume"}
             or not row.get("mass_basis", "").strip()
         ):
             raise Skip(
