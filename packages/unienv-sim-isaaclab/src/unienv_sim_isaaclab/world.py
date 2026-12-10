@@ -21,7 +21,7 @@ from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.plugins.torch_cuda import cuda_metadata
 from unienv_sim.world.index import EntityIndex
 
-from . import _native_options
+from . import _native_options, _static
 from ._binding import Binding, NativeEntry, TARGET, xyzw
 from ._deformables import (NodalBinding, author as author_deformable, author_attachments,
                            author_render_mesh, write_render_meshes)
@@ -78,6 +78,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._soft_cfgs, self._deformables, self._soft_visuals = {}, {}, {}
         self._attachment_mounts = {}
         self._native_assets = {}
+        self._static_entries, self._statics = {}, {}
         self._sim = self._cameras = None
         self._speed_clamp = None
         self._mirror = VisualMirror(self)
@@ -178,6 +179,8 @@ class IsaacWorld(SimWorld, Renderer):
                 type(sim).clear_instance()
         finally:
             self._rigids = {}
+            self._static_entries.clear()
+            self._statics.clear()
             self._deformables.clear()
             self._soft_cfgs.clear()
             self._soft_visuals.clear()
@@ -375,6 +378,11 @@ class IsaacWorld(SimWorld, Renderer):
         native_root = base.child if base is not None else ir.root
         if base is not None and not np.allclose(poses, poses[:1], rtol=0., atol=1e-7):
             raise ValueError("An anchored Isaac scene wrapper needs the same local placement in every clone")
+        collision_only = self.uses_ovphysx and _static.requested(ir)
+        if collision_only:
+            _static.validate(name, spec, poses, handle, batch_size=self.batch_size, in_slot=name in self._slot_sources,
+                             overrides=self.physics_plan.override_bindings.get(name, ()),
+                             attached=any(a.entity == name for d in self.scene.deformables for a in d.attachments))
         batched_kit = self.uses_kit and self.batch_size > 1
         resolved = None
         if self.uses_newton and any(a.kind == 'pid' for a in ir.actuators):
@@ -395,7 +403,7 @@ class IsaacWorld(SimWorld, Renderer):
             isolate_clones=(self.batch_size > 1 and self.uses_ovphysx) or (batched_kit and bool(self.scene.deformables)),
             replicate_rigids=batched_kit and not self.scene.deformables, consumer=self.backend_name,
             overrides=self.physics_plan.override_bindings.get(name, ()), resolved=resolved,
-            disable_gravity=spec.disable_gravity)
+            disable_gravity=spec.disable_gravity, collision_only=collision_only)
         self._collider_paths[name] = collider_paths
         if sdf_paths:
             self._sdf_paths[name] = sdf_paths
@@ -421,6 +429,16 @@ class IsaacWorld(SimWorld, Renderer):
                         set_pose(child.GetPrim(), (*local.position, *local.quat))
                         destinations[link] = child.GetPrim()
             attach_visuals(self._sim.stage, visual, destinations, label=partial(self._cameras.label_visual, name))
+        if collision_only:
+            from isaaclab.assets import AssetBaseCfg
+
+            ((collider, _),) = collider_paths
+            # USD stage is already authored; the declaration records this subtree
+            # for cloning but must never instantiate a RigidObject or tensor view.
+            self._static_entries[name] = _static.StaticEntry(
+                AssetBaseCfg(prim_path=regex, spawn=None, cloning_contexts=()), ir, poses, regex,
+                str(collider).replace(_ENV0, _REGEX, 1))
+            return
         defaults = {}
         for j in ir.movable_joints:
             if j.type not in SCALAR_JOINT_TYPES or j.limits is None:
@@ -473,6 +491,8 @@ class IsaacWorld(SimWorld, Renderer):
 
     def sensor_paths(self, entity):
         """Native sensor mount paths are available only for ordinary entities."""
+        if entity in self._static_entries:
+            _static.unsupported(entity, 'cannot bind a native rigid-body sensor')
         return None if entity in self._slot_sources else self._sensor_paths.get(entity)
 
     @property
@@ -494,6 +514,11 @@ class IsaacWorld(SimWorld, Renderer):
         return sensor
 
     def read_mount_motion(self, entity, link):
+        if entity in self._statics:
+            bind = self._statics[entity]
+            col = bind.index.body_names.index(link)
+            zero = self._zeros(self.batch_size, 3)
+            return self.body_poses(entity)[:, col], zero, zero
         bind = self._rigids[entity]
         col = bind.index.body_names.index(link)
         pose = self.body_poses(entity)[:, col]
@@ -514,6 +539,7 @@ class IsaacWorld(SimWorld, Renderer):
         # import its enclosing prototype to keep scenery, joints and filters.
         cfgs = [replace(e.cfg, prim_path=e.cfg.prim_path.split('/Asset/', 1)[0])
                 if e.ir.scene_base and self.uses_newton else e.cfg for e in self._entries.values()]
+        cfgs += [entry.cfg for entry in self._static_entries.values()]
         cfgs += list(self._mirror.configs.values()) + list(self._splats.values())
         if self.uses_newton:
             from ._cable import author_cable_attachments
@@ -563,7 +589,13 @@ class IsaacWorld(SimWorld, Renderer):
         # Deformables instead need USD parsing and an explicit group per clone.
         physx_deformables = not self.uses_newton and bool(self._soft_cfgs)
         batched_kit_rigids = self.uses_kit and self.batch_size > 1 and bool(self._entries) and not physx_deformables
-        replicate(self._clone_plan, replicate_physics=not (batched_kit_rigids or physx_deformables))
+        if self._static_entries:
+            full_stage = getattr(self._sim.physics_manager, 'require_full_stage', None)
+            if not callable(full_stage):
+                _static.unsupported(next(iter(self._static_entries)), 'runtime has no public full-stage import')
+            # Do not rely on rigid clone recipes to copy collision-only prims.
+            full_stage()
+        replicate(self._clone_plan, replicate_physics=not (batched_kit_rigids or physx_deformables or self._static_entries))
         if self.batch_size > 1 and (physx_deformables or (self.uses_ovphysx and self._entries)):
             from isaaclab.cloner import filter_collisions
 
@@ -629,6 +661,11 @@ class IsaacWorld(SimWorld, Renderer):
         def schema(ir):
             return entity_state_space(ir, self.batch_size, backend=self.backend, device=self.device, dtype=torch.float32)
 
+        for name, entry in self._static_entries.items():
+            bind = _static.StaticBinding(self, entry)
+            bind.assert_collision_only(name)
+            self._statics[name] = bind
+            self._index[name], spaces[name] = bind.index, schema(entry.ir)
         for name, entry in self._entries.items():
             ir = entry.ir
             bind = self._rigids[name] = Binding(
@@ -741,6 +778,7 @@ class IsaacWorld(SimWorld, Renderer):
         if self._cache is None:
             rows = self._rows(None)
             self._cache = {key: binding.read(rows) for key, binding in self._rigids.items() if key not in self._slot_sources}
+            self._cache.update({key: binding.read(rows) for key, binding in self._statics.items()})
             self._cache.update({key: binding.read(rows) for key, binding in self._deformables.items()})
             pack_slots(self, rows, self._cache)
         if mask is None:
@@ -756,6 +794,10 @@ class IsaacWorld(SimWorld, Renderer):
         fields, commit = self.stage_controller_write(fields, mask)
         rows = self._rows(mask)
         updates = checked_state(self, fields, rows)
+        for name in updates.keys() & self._statics.keys():
+            if len(rows):
+                self._statics[name].check_echo(name, rows, updates[name])
+            del updates[name]
         for name in self._attachment_mounts:
             patch = updates.get(name, {})
             if f.ROOT_POSE in patch:

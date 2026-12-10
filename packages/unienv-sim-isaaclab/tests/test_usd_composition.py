@@ -145,3 +145,53 @@ def test_usd_triangle_colliders_require_an_unarticulated_fixed_body(backend, fix
         with pytest.raises(SelectionError, match='triangle mesh collider .* requires an unarticulated fixed body') as exc:
             spawn_physics(*args, **kwargs)
         assert exc.value.items[0].rule_id == 'physics.isaac.triangle_mesh.unsupported'
+
+
+def test_ovphysx_collision_only_triangle_keeps_source_mesh_and_has_no_body(tmp_path, monkeypatch):
+    np = pytest.importorskip('numpy')
+    usd = pytest.importorskip('pxr.Usd')
+    geom = pytest.importorskip('pxr.UsdGeom')
+    physics = pytest.importorskip('pxr.UsdPhysics')
+    from unienv_sim import Asset, ObjectSpec, Pose
+    from unienv_sim.assets import AssetIR, CollisionGeom, Inertial, Link
+    from unienv_sim.assets.ir import TriangleMesh
+    from unienv_sim.scene.alternatives import SelectionError
+    from unienv_sim_isaaclab._static import validate
+    from unienv_sim_isaaclab._usd import spawn_physics
+
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
+    coords = ((0., 0., 0.), (1., 0., 0.), (0., 1., 0.))
+    shape = TriangleMesh(coords, ((0, 1, 2),))
+    link = Link('body', Inertial(7., source='computed'),
+                collisions=(CollisionGeom('floor', shape, origin=Pose((0., 0., .2)), mesh_approximation='mesh'),))
+    asset = Asset(AssetIR('shell', 'body', (link,)))
+    handle = asset.handle('ovphysx', 'physics')
+    stage = usd.Stage.CreateInMemory()
+    pose = Pose((2., 1., .5))
+    spec = ObjectSpec('shell', asset, pose=pose, fixed=True)
+    poses = np.asarray([(*pose.position, *pose.quat)])
+    kwargs = {'batch_size': 1, 'in_slot': False, 'overrides': (), 'attached': False}
+    validate('shell', spec, poses, handle, **kwargs)
+    links, joints, _, _, _, paths, _ = spawn_physics(stage, '/Room', handle, poses[0], True,
+                                                     consumer='ovphysx', collision_only=True)
+    assert not joints
+    (path, tag), = paths
+    assert tag == ('body', 'floor')
+    mesh = stage.GetPrimAtPath(path)
+    assert physics.MeshCollisionAPI(mesh).GetApproximationAttr().Get() == 'none'
+    assert physics.CollisionAPI(mesh).GetCollisionEnabledAttr().Get()
+    assert not any(p.HasAPI(physics.RigidBodyAPI) or p.HasAPI(physics.MassAPI) for p in stage.Traverse())
+    assert list(map(tuple, geom.Mesh(mesh).GetPointsAttr().Get())) == list(coords)
+    assert tuple(geom.XformCache().GetLocalToWorldTransform(links['body']).ExtractTranslation()) == pose.position
+    assert np.allclose(geom.XformCache().GetLocalToWorldTransform(mesh).ExtractTranslation(), (2., 1., .7))
+
+    with pytest.raises(SelectionError, match='requires a fixed'):
+        validate('shell', replace(spec, fixed=False), poses, handle, **kwargs)
+    with pytest.raises(SelectionError, match='num_envs=1'):
+        validate('shell', spec, np.repeat(poses, 2, axis=0), handle, **{**kwargs, 'batch_size': 2})
+    with pytest.raises(SelectionError, match='sampled body/material'):
+        validate('shell', replace(spec, friction=.4), poses, handle, **kwargs)
+    dynamic_ir = replace(asset.ir, links=(replace(link, inertial=Inertial(7.)),))
+    with pytest.raises(SelectionError, match='source-authored mass'):
+        validate('shell', spec, poses, Asset(dynamic_ir).handle('ovphysx', 'physics'), **kwargs)
+    assert asset.ir.links[0] == link  # source IR remains intact for every other adapter

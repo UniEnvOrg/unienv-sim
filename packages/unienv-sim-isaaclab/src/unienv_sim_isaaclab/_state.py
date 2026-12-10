@@ -44,7 +44,7 @@ def checked_state(world, fields, rows):
                 if array.is_floating_point() and not array.isfinite().all():
                     raise ValueError(f"Nonfinite state for {name}.{key}")
                 if (key == f.ROOT_TWIST and name not in world._choices and name not in world._variant_names
-                        and world._rigids[name].fixed and array.any()):
+                        and name in world._rigids and world._rigids[name].fixed and array.any()):
                     raise ValueError(f"Cannot set nonzero twist on fixed entity {name!r}")
                 if any((array[:, coords].norm(dim=-1) == 0).any() for coords in norms):
                     raise ValueError(f"Zero quaternion for {name}.{key}")

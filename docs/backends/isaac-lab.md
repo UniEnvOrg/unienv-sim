@@ -152,6 +152,25 @@ contract for arbitrary live collision geometry. Fixed deformable attachment
 mounts on OvPhysX keep their authored bind pose, including across reset.
 
 
+### Fixed triangle scenery on OvPhysX
+
+A fixed, unarticulated, one-link `ObjectSpec` with an explicitly requested
+triangle collision mesh (`mesh_approximation="mesh"`) can use a collision-only
+USD route on OvPhysX. The source mesh and local pose are unchanged. The scene
+has a native static collider, not a kinematic rigid body; no per-body mass,
+inertia, or rigid-body sensor is exposed. Source-authored dynamics, native USD
+replacements and composed assets are not supported by this route.
+
+Use a literal placement and `num_envs=1`. Reset and snapshot restore can echo
+that pose and zero twist but cannot move the scenery. Change placement by
+building a new scene, not by writing state. Slot parking, deformable attachments,
+and sampled body or material overrides are refused. OvPhysX imports the authored
+stage rather than relying on rigid-actor replication. Multiple clones are
+refused: distinct shapes have been observed, but cross-environment collision
+isolation has not been demonstrated for the full-stage importer.
+This does not bypass stock loaded-parity release checks; the runtime route and
+its diagnostic evidence are not a release certification.
+
 ### OVRTX RGB on RTX 3080
 
 On the dual-GPU test host, the initial run returned black RGB on an RTX 3080

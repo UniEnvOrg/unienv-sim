@@ -27,6 +27,10 @@ def physics_decisions(world):
         return DEFORMABLE_RULES.decide(rule, f"deformable/{spec.name}",
                                       consumer=consumer, role="physics", detail=detail)
 
+    for name in world._statics:
+        yield item('static_triangle.collision_only', f'entity/{name}',
+                   'Immutable collision-only triangle collider; no rigid-body mass or inertia view')
+
     for name, binding in world._rigids.items():
         for (link, geom), digest, _ in world._sdf_paths.get(name, {}).values():
             yield item("sdf.mapped", f"entity/{name}/{link}/{geom}", f"Kit GPU SDF of canonical hull SHA-256 {digest}")

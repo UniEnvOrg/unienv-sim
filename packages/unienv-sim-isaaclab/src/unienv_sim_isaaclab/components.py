@@ -66,6 +66,10 @@ class BodyProperties(BodyPropertiesContract):
 
     def _binding(self, entity, prop):
         key = self.world._variant_names.get(entity, entity)
+        if key in self.world._statics:
+            from ._static import unsupported
+
+            unsupported(key, f'cannot access runtime {prop}; there is no native rigid body')
         bind = self.world._rigids.get(key)
         if prop not in {"mass", "friction", "restitution"} or bind is None:
             raise NotImplementedError(f"{self.world.backend_name}: {prop!r} edits need a native rigid body")

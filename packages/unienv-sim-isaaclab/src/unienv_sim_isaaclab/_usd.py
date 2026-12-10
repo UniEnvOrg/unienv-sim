@@ -767,8 +767,36 @@ def _author_frame_inertia(ir, links):
     return frozenset(frames)
 
 
+def _static_triangle(root, links, handle, consumer, fixed, articulated):
+    from ._static import unsupported
+
+    # Do not remove a supplied layer's dynamics or override source selection.
+    # This route consumes the normal generated USD, then removes only the
+    # synthesized rigid schemas; source geometry and local transforms remain.
+    if consumer != 'ovphysx' or not fixed or articulated or handle.native or len(links) != 1:
+        unsupported(handle.ir.name, 'requires generated USD for a fixed, unarticulated portable triangle collider')
+    link, = links.values()
+    prims = list(Usd.PrimRange(root, Usd.TraverseInstanceProxies()))
+    colliders = [p for p in prims if p.HasAPI(UsdPhysics.CollisionAPI)]
+    if (len(colliders) != 1 or not colliders[0].GetPath().HasPrefix(link.GetPath())
+            or not colliders[0].IsA(UsdGeom.Mesh) or not colliders[0].HasAPI(UsdPhysics.MeshCollisionAPI)
+            or UsdPhysics.MeshCollisionAPI(colliders[0]).GetApproximationAttr().Get() != 'none'
+            or any(p.IsA(UsdPhysics.Joint) or p.HasAPI(UsdPhysics.ArticulationRootAPI) for p in prims)):
+        unsupported(handle.ir.name, 'generated USD did not resolve to exactly one static triangle mesh')
+    for schema in (UsdPhysics.RigidBodyAPI, UsdPhysics.MassAPI):
+        if link.HasAPI(schema) and not link.RemoveAPI(schema):
+            unsupported(handle.ir.name, 'could not remove generated rigid-body/mass schema')
+    if any(p.HasAPI(UsdPhysics.RigidBodyAPI) or p.HasAPI(UsdPhysics.MassAPI) for p in prims):
+        unsupported(handle.ir.name, 'an effective rigid-body or mass schema remains on the shell')
+    _hide_physics_visuals(prims)
+    geom, = handle.ir.links[0].collisions
+    paths = ((colliders[0].GetPath(), (handle.ir.root, geom.name)),)
+    return links, {}, (), (), frozenset(), paths, {}
+
+
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
-                  replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False):
+                  replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False,
+                  collision_only=False):
     ir = handle.ir
     scene_base = ir.scene_base_joint
     articulated = any(j is not scene_base for j in ir.movable_joints)
@@ -789,6 +817,8 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     collider_paths, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
     canonical_root = links[scene_base.child if scene_base else ir.root]
     prims = list(Usd.PrimRange(root))
+    if collision_only:
+        return _static_triangle(root, links, handle, consumer, fixed_rigid, articulated)
     if newton and (not handle.native or resolved is not None):
         _tune_newton_colliders(prims)
     if not handle.native and (newton or isolate_clones or replicate_rigids):
