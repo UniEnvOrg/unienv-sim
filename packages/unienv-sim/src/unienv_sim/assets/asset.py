@@ -502,7 +502,8 @@ class Asset:
         asset = asset_ref if isinstance(asset_ref, Asset) else Asset.load(asset_ref, **load_options)
 
         def omissions(source):
-            covered = {d.source.element_path for d in source.ir.fixed_sum_drives if d.source is not None}
+            covered = {d.source.element_path for d in (*source.ir.fixed_sum_drives, *source.ir.spatial_tendon_drives)
+                       if d.source is not None}
             def concerns_drive(d):
                 element = d.element or ''
                 if d.code == 'URDF_EXTENSION_IGNORED':
@@ -1155,6 +1156,11 @@ class AssetHandle:
         if self._transports_usd(path) and self._is_native(path, "usd", False) and self._asset._repair is None:
             return self._converted_ir(source, path, native=True)[0] if variant else self._native_usd_ir(source)
         return self._converted_ir(source, path, collision_variant=variant)[0]
+
+    @property
+    def canonical_source_path(self) -> Optional[Path]:
+        """The original canonical file, not a derivative or a backend variant."""
+        return self._asset._canonical_path
 
     @property
     def canonical_ir(self) -> AssetIR:

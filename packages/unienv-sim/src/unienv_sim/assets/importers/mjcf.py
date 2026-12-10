@@ -39,6 +39,7 @@ from ..ir import (
     Plane,
     Provenance,
     Sphere,
+    SpatialTendonDrive,
     Tendon,
     VisualGeom,
     find_scene_base,
@@ -83,7 +84,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "32"  # checked scalar input signatures and packed ctrl ranges
+    version = "33"  # discover supported native spatial tendon servos
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -123,7 +124,7 @@ class MJCFImporter:
 # This index is used only for diagnostics. MjSpec, not ElementTree, interprets the model.
 _XML_UNSUPPORTED = {
     "extension": "plugins", "plugin": "plugins", "flexcomp": "flex", "composite": "composite",
-    "flex": "flex", "skin": "skin", "spatial": "spatial_tendon",
+    "flex": "flex", "skin": "skin",
     "light": "light", "camera": "camera",
     "custom": "custom_data", "hfield": "height_field", "deformable": "deformable",
 }
@@ -297,7 +298,7 @@ class _Reader:
                        for i, name in enumerate(self.names["site"]))
         tendons = self.tendons()
         couplings, loops = self.equalities(tendons)
-        actuators, fixed_sum_drives = self.actuators(tendons, couplings)
+        actuators, fixed_sum_drives, spatial_tendon_drives = self.actuators(tendons, couplings)
         filt = self.collision_filter()
         # An isolated free root describes the entity's placement, not an
         # internal joint. Keep the world link for genuine multi-root scenes,
@@ -346,7 +347,7 @@ class _Reader:
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
                      tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt, provenance=provenance,
                      scene_base=scene_base, keyframes=keys, default_keyframe=default_name if default_name in keys else None,
-                     fixed_sum_drives=tuple(fixed_sum_drives))
+                     fixed_sum_drives=tuple(fixed_sum_drives), spatial_tendon_drives=tuple(spatial_tendon_drives))
         if file_backed:
             from ..repair import derive_missing_inertia
 
@@ -468,7 +469,9 @@ class _Reader:
                 if item.tag == "option" and item.attrib.keys() & {"solmix", "fricmix"}:
                     self.f.add("warning", "MJCF_SCENE_CONTACT_MIX", "Scene-wide contact mixing is not an asset property", loc,
                                "Set option.solmix and option.fricmix in PhysicsSpec.backends for the destination backend.")
-                if item.tag in _XML_UNSUPPORTED and not (known_custom or generated_flex or pid_extension or pid_plugin):
+                if item.tag == "spatial":
+                    self.unsupported("spatial_tendon", "spatial tendon dynamics are not realized by the portable asset IR", loc)
+                elif item.tag in _XML_UNSUPPORTED and not (known_custom or generated_flex or pid_extension or pid_plugin):
                     self.unsupported(_XML_UNSUPPORTED[item.tag], f"<{item.tag}> is not represented in the rigid asset IR", loc)
 
     def match_locations(self):
@@ -756,7 +759,7 @@ class _Reader:
         tendons = {t.name: t for t in tendons}
         scalar_types = (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
         joint_types = dict(zip(self.names["joint"], m.jnt_type))
-        out, fixed_sum = [], []
+        out, fixed_sum, spatial = [], [], []
         for i, name in enumerate(self.names["actuator"]):
             self.current = self.loc("actuator", i)
             source = int(m.actuator_trnid[i, 0])
@@ -788,7 +791,21 @@ class _Reader:
                 joint = self.names["joint"][source]
             elif tendon_name is not None:
                 tendon = tendons.get(tendon_name)
-                terms = tendon.joint_terms() if tendon is not None else {}
+                if tendon is None:
+                    from .._spatial_tendon_mjcf import read_spatial_servo
+
+                    try:
+                        if not (m.actuator(i).name and m.tendon(source).name):
+                            raise ValueError('spatial tendon and actuator must have authored names')
+                        spatial.append(SpatialTendonDrive(name, tendon_name, *read_spatial_servo(m, i),
+                                                          source=self.f.source(self.current)))
+                        problem = 'spatial position drive is metadata only in portable IR; native MJCF is required'
+                    except ValueError as exc:
+                        problem = str(exc)
+                    self.unsupported('tendon_actuator', f'actuator {name!r}: tendon {tendon_name!r}: {problem}',
+                                     self.current, collision_exact=True)
+                    continue
+                terms = tendon.joint_terms()
                 pair = next((c for c in couplings if {c.follower, c.leader} == terms.keys()), None)
                 if len(terms) == 1:
                     joint, slope = next(iter(terms.items()))
@@ -798,12 +815,12 @@ class _Reader:
                     offset = terms[pair.follower] * pair.offset
                 else:
                     if len(terms) > 1 and all(joint_types[j] in scalar_types for j in terms):
-                        from .._fixed_sum_mjcf import read_fixed_sum_servo
+                        from .._fixed_sum_mjcf import read_tendon_position_servo
 
                         # Preserve exact native position servo metadata; legacy and
                         # generic conversion still cannot realize this drive.
                         try:
-                            gear, kp, kd, ctrl, force = read_fixed_sum_servo(m, i)
+                            gear, kp, kd, ctrl, force = read_tendon_position_servo(m, i)
                             fixed_sum.append(FixedSumDrive(name, tendon_name, tuple(terms.items()), gear, kp, kd,
                                                           ctrl, force, self.f.source(self.current)))
                         except ValueError as exc:
@@ -857,7 +874,7 @@ class _Reader:
                                 ctrl_range=vec(m.actuator_ctrlrange[addr]) if m.actuator_ctrllimited[addr] else None,
                                 gear=gear, effort_gain=gain if kind == "effort" else 1., control_scale=scale, effort_bias=b0 * gear,
                                 source=self.f.source(self.current), tendon=tendon_name))
-        return out, fixed_sum
+        return out, fixed_sum, spatial
 
     def equalities(self, tendons):
         m, mj = self.model, self.mj
@@ -939,7 +956,7 @@ class _Reader:
             if not all(m.wrap_type[j] == int(self.mj.mjtWrap.mjWRAP_JOINT) for j in ids):
                 # Includes and generated specs may not have a reliable raw XML source location.
                 if not self.locations.get(name) or not any("/spatial" in p.element for p in self.locations[name]):
-                    self.unsupported("spatial_tendon", "spatial tendon is not represented in the rigid asset IR", self.current)
+                    self.unsupported("spatial_tendon", "spatial tendon dynamics are not realized by the portable asset IR", self.current)
                 continue
             if (m.tendon_armature[i] or m.tendon_frictionloss[i] or np.any(m.tendon_stiffnesspoly[i])
                 or np.any(m.tendon_dampingpoly[i])):

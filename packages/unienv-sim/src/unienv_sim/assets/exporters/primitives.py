@@ -33,6 +33,11 @@ class Output:
                 self.loss('tendon_actuator', drive.name,
                           'fixed-sum position drive requires the authored native MJCF; this exporter does not realize it',
                           collision_exact=True)
+            if target != 'ir-json':
+                for drive in ir.spatial_tendon_drives:
+                    self.loss('tendon_actuator', drive.name,
+                              'spatial tendon position drive requires the authored native MJCF; this exporter does not realize it',
+                              collision_exact=True)
         self.memo = {}
         from ._mesh import MeshMemo
 

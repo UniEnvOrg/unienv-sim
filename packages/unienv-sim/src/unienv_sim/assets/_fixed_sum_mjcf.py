@@ -1,4 +1,4 @@
-"""Exact compiled checks for ordinary native fixed-sum position servos."""
+"""Exact compiled checks for native tendon position servos."""
 from math import isfinite
 
 import numpy as np
@@ -7,7 +7,7 @@ from ._actuator_input_mjcf import scalar_control_address
 from ._mujoco_pid import compiled_ranges
 
 
-def read_fixed_sum_servo(model, aid):
+def read_tendon_position_servo(model, aid):
     """Read only u -> kp*(u - g*L) - kd*g*dL; do not infer other drives."""
     import mujoco as mj
 

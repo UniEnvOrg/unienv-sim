@@ -350,7 +350,7 @@ def graft(c: Composition, irs: Mapping[str, AssetIR]) -> tuple[AssetIR, NameMap]
     prefixes, attachments, pairs = _layout(c, irs)
     ordered = {part: irs[part] for part in (c.root, *attachments)}
     filt, groups = _collision_filter(ordered, prefixes, pairs)
-    links, joints, frames, actuators, couplings, closures, tendons, fixed_sum = ([] for _ in range(8))
+    links, joints, frames, actuators, couplings, closures, tendons, fixed_sum, spatial = ([] for _ in range(9))
     names, namespaces, resources = {}, {}, {}
     for index, (part, ir) in enumerate(ordered.items()):
         prefix = prefixes[part]
@@ -400,6 +400,9 @@ def graft(c: Composition, irs: Mapping[str, AssetIR]) -> tuple[AssetIR, NameMap]
                                  tendon=p(a.tendon) if a.tendon is not None else None) for a in ir.actuators)
         fixed_sum.extend(replace(a, name=rename("actuator", a.name), tendon=p(a.tendon),
                                  terms=tuple((p(n), coef) for n, coef in a.terms)) for a in ir.fixed_sum_drives)
+        spatial.extend(replace(a, name=rename("actuator", a.name), tendon=p(a.tendon),
+                               route=tuple(replace(w, name=p(w.name), side_site=p(w.side_site) if w.side_site else None)
+                                           for w in a.route)) for a in ir.spatial_tendon_drives)
         couplings.extend(replace(x, follower=p(x.follower), leader=p(x.leader) if x.leader is not None else None)
                          for x in ir.couplings)
         closures.extend(replace(x, name=rename("loop closure", x.name), link_a=p(x.link_a), link_b=p(x.link_b))
@@ -438,7 +441,7 @@ def graft(c: Composition, irs: Mapping[str, AssetIR]) -> tuple[AssetIR, NameMap]
                                       joints={j.name for j in joints if j.type in SCALAR_JOINT_TYPES})
     ir = AssetIR(root.name, root.root, tuple(links), tuple(joints), tuple(frames), tuple(actuators), tuple(couplings),
                  tuple(closures), tuple(tendons), filt, keyframes=keyframes, default_keyframe=default_keyframe,
-                 controllers=controllers, fixed_sum_drives=tuple(fixed_sum))
+                 controllers=controllers, fixed_sum_drives=tuple(fixed_sum), spatial_tendon_drives=tuple(spatial))
     ir = at_default_keyframe(ir)
     if c.interface is not None:
         _validate_interface(c.root, c.interface, ir)

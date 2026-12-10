@@ -56,11 +56,11 @@ def build_named(node, ir, names):
         field = row.field
         declaration = authored[field.name]
         if any(getattr(field, key) != getattr(declaration, key)
-               for key in ('kind', 'transmission', 'target', 'units', 'joints', 'tendon')):
+               for key in ('kind', 'transmission', 'target', 'units', 'joints', 'tendon', 'route')):
             refuse_actuator(node.world, node.entity, field.name, 'selected native drive changes the canonical command coordinate')
-        if field.transmission == 'fixed_sum' and (field.gear, field.native_control_range) != (
+        if field.transmission in ('fixed_sum', 'spatial_tendon') and (field.gear, field.native_control_range) != (
                 declaration.gear, declaration.native_control_range):
-            refuse_actuator(node.world, node.entity, field.name, 'selected native drive changes the authored fixed-sum gear or range')
+            refuse_actuator(node.world, node.entity, field.name, 'selected native drive changes the authored tendon-drive gear or range')
         lo, hi = field.physical_range if field.physical_range is not None else (-np.inf, np.inf)
         # Float32 action endpoints must not round beyond authored bounds.
         with np.errstate(over="ignore"):

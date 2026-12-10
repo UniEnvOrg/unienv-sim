@@ -78,6 +78,7 @@ class Part:
     joint_map: dict = field(default_factory=dict)
     values: dict = field(default_factory=dict)
     generated_geom_names: bool = False
+    canonical_spatial_source: bool = False
     mapped_pid: set[str] = field(default_factory=set)
 
     def body_name(self, link: str) -> str:
@@ -499,6 +500,9 @@ def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity
 
         lower(child, part, handle)
     part.generated_geom_names = path is not None and path != handle.source_path
+    if part.ir.spatial_tendon_drives and backend == 'mujoco' and composition is None and handle.native and path is not None:
+        canonical = handle.canonical_source_path
+        part.canonical_spatial_source = canonical is not None and path.resolve() == canonical.resolve()
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")
     mocaps = [body.name for body in child.bodies if body.mocap]

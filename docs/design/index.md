@@ -710,7 +710,7 @@ After scene compilation and binding, the controller exposes:
 
 **Examples.** On Shadow, MuJoCo can bind `rh_A_FFJ0` to a sum of two joint angles. A target of 1 radian requests a *total* of 1, not 0.5 at each joint; its range is 0–3.1415 rad. On an Isaac route lacking this drive, strict binding refuses. A future tested torque-based approximation could expose the same action contract with explicit opt-in; it is not an existing capability. Tetheria’s `right_index_A_tendon` instead targets a routed cable: 0.08 means 8 cm (range 0.058520–0.110387 m). These examples both have unit gear; in general actuator coordinates need not equal the bare transmission coordinates. Do not use a fixed joint-angle split as a substitute for cable wrapping.
 
-**Current slice.** See [named actuator commands](../guides/eef-control.md#command-authored-actuators-by-name) for CPU MuJoCo direct and fixed-sum position drive support. Spatial tendon routing and Tetheria coverage are separate follow-ons. Any approximation on another backend needs separate behavioral validation.
+**Current slice.** See [named actuator commands](../guides/eef-control.md#command-authored-actuators-by-name) for CPU MuJoCo direct, fixed-sum, and spatial tendon drive support. Spatial discovery describes ordered routing and actuator-space position, and binding requires the unscaled canonical native asset. Portable export and approximation on another backend need separate implementations and behavioral validation.
 
 <a id="native"></a>
 

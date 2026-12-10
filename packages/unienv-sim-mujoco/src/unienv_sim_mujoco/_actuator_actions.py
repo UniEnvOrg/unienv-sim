@@ -4,9 +4,10 @@ import math
 
 import numpy as np
 from unienv_sim.assets._actuator_input_mjcf import scalar_control_address
-from unienv_sim.assets._fixed_sum_mjcf import read_fixed_sum_servo
+from unienv_sim.assets._fixed_sum_mjcf import read_tendon_position_servo
 from unienv_sim.assets._mujoco_pid import compiled_ranges, read_pid
-from unienv_sim.assets.actuators import fixed_sum_field, joint_actuator_field, joint_command_range
+from unienv_sim.assets._spatial_tendon_mjcf import read_spatial_servo
+from unienv_sim.assets.actuators import fixed_sum_field, joint_actuator_field, joint_command_range, spatial_tendon_field
 from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from unienv_sim.state import fields as f
 from unienv_sim.state.arrays import to_numpy
@@ -109,7 +110,7 @@ def _fixed(world, part, model, drive):
     try:
         aid = model.actuator(part.prefix + drive.name).id
         tid = model.tendon(part.prefix + drive.tendon).id
-        spec = read_fixed_sum_servo(model, aid)
+        spec = read_tendon_position_servo(model, aid)
     except (KeyError, ValueError) as exc:
         fail(f'native actuator or tendon is missing or does not implement the authored position servo: {exc}')
     if model.actuator_trnid[aid, 0] != tid or spec != (drive.gear, drive.kp, drive.kd, drive.ctrl_range, drive.force_range):
@@ -128,6 +129,27 @@ def _fixed(world, part, model, drive):
     return _Drive(report, int(model.actuator_ctrladr[aid]))
 
 
+def _spatial(world, part, model, drive):
+    def fail(message):
+        refuse_actuator(world, part.entity, drive.name, message)
+
+    if not part.canonical_spatial_source or part.generated_geom_names or part.scale != 1.:
+        fail('spatial binding requires the unscaled canonical native MJCF of a standalone asset')
+    try:
+        aid = model.actuator(part.prefix + drive.name).id
+        tid = model.tendon(part.prefix + drive.tendon).id
+        spec = read_spatial_servo(model, aid, prefix=part.prefix)
+    except (KeyError, ValueError) as exc:
+        fail(f'native spatial actuator or tendon is missing or unsupported: {exc}')
+    if (model.actuator_trnid[aid, 0] != tid
+            or spec != (drive.route, drive.gear, drive.kp, drive.kd, drive.ctrl_range, drive.force_range)):
+        fail('compiled native routing, servo gains, gear, ranges or tendon differ from authored metadata')
+    report = ActuatorAdmission(spatial_tendon_field(drive), 'native_spatial_tendon_servo',
+        ('absolute actuator-space setpoint in metres (signed gear times routed length)',
+         'canonical native wrapping and tendon physics; no per-joint split or portable conversion'))
+    return _Drive(report, int(model.actuator_ctrladr[aid]))
+
+
 def bind(world, entity, kind, names):
     names = tuple(names)
     if not names or len(set(names)) != len(names):
@@ -139,12 +161,17 @@ def bind(world, entity, kind, names):
         raise RuntimeError('Compile the world before binding actuator actions')
     ordinary = {drive.name: i for i, drive in enumerate(part.ir.actuators)}
     fixed = {a.name: a for a in part.ir.fixed_sum_drives}
+    spatial = {a.name: a for a in part.ir.spatial_tendon_drives}
     rows = []
     for name in names:
         if name in fixed:
             if kind != 'position':
                 refuse_actuator(world, entity, name, f'{name!r} requires its own position action group')
             rows.append(_fixed(world, part, model, fixed[name]))
+        elif name in spatial:
+            if kind != 'position':
+                refuse_actuator(world, entity, name, f'{name!r} requires its own position action group')
+            rows.append(_spatial(world, part, model, spatial[name]))
         elif name in ordinary:
             rows.append(_ordinary(world, part, name, kind, model, ordinary[name]))
         else:

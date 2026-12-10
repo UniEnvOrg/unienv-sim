@@ -330,6 +330,47 @@ class FixedSumDrive:
 
 
 @dataclass(frozen=True)
+class SpatialTendonWrap:
+    """A named native routing element, in path order (not a joint coefficient)."""
+
+    kind: Literal['site', 'sphere', 'cylinder']
+    name: str
+    side_site: Optional[str] = None
+
+    def __post_init__(self):
+        if (self.kind not in ('site', 'sphere', 'cylinder') or not self.name
+                or self.side_site == '' or (self.kind == 'site' and self.side_site is not None)):
+            raise ValueError('Expected a named site or a named native wrap geometry with an optional side site')
+
+
+@dataclass(frozen=True)
+class SpatialTendonDrive:
+    """Native routed scalar servo, x = signed gear * cable length (metres).
+
+    This describes the command and checked routing topology only. The native
+    MJCF still owns wrap geometry, tendon dynamics, springs and equalities.
+    """
+
+    name: str
+    tendon: str
+    route: Tuple[SpatialTendonWrap, ...]
+    gear: float
+    kp: float
+    kd: float = 0.
+    ctrl_range: Optional[Tuple[float, float]] = None
+    force_range: Optional[Tuple[float, float]] = None
+    source: Optional[SourceLocation] = field(default=None, compare=False)
+
+    def __post_init__(self):
+        if (not self.name or not self.tendon or len(self.route) < 2
+                or self.route[0].kind != 'site' or self.route[-1].kind != 'site'
+                or not all(map(isfinite, (self.gear, self.kp, self.kd))) or not self.gear or self.kp <= 0 or self.kd < 0
+                or any(len(r) != 2 or not all(map(isfinite, r)) or r[0] >= r[1]
+                       for r in (self.ctrl_range, self.force_range) if r is not None)):
+            raise ValueError('SpatialTendonDrive requires a site-ended path, finite nonzero gear and valid servo gains/ranges')
+
+
+@dataclass(frozen=True)
 class JointCoupling:
     """``follower = multiplier * leader + offset`` (mimic joints, coupled fingers), stated explicitly
     because importers honour URDF ``<mimic>`` inconsistently."""
@@ -444,6 +485,7 @@ class AssetIR:
     controllers: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     #: Authored drives without a one-to-one joint action column.
     fixed_sum_drives: Tuple[FixedSumDrive, ...] = ()
+    spatial_tendon_drives: Tuple[SpatialTendonDrive, ...] = ()
 
     @property
     def scene_base_joint(self) -> Optional[Joint]:
@@ -500,7 +542,7 @@ class AssetIR:
                     if (isinstance(value, AssetIR) and f.name == "provenance") or not f.compare:
                         continue
                     item = getattr(value, f.name)
-                    if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe", "controllers", "fixed_sum_drives") and not item:
+                    if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe", "controllers", "fixed_sum_drives", "spatial_tendon_drives") and not item:
                         continue  # keep hashes unchanged for existing assets with no keyframes
                     if isinstance(value, Link) and f.name in ("gravity_compensation", "fixed_massless") and not item:
                         continue  # preserve hashes of links that use the defaults
@@ -550,6 +592,8 @@ class AssetIR:
                 del drive['pid']
         if not self.fixed_sum_drives:
             data.pop("fixed_sum_drives")
+        if not self.spatial_tendon_drives:
+            data.pop("spatial_tendon_drives")
         if not self.controllers:
             data.pop("controllers")
         if not self.keyframes:

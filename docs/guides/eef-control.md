@@ -103,11 +103,22 @@ clamp controls to each row's sampled range. Fixed sums require native MJCF and
 no instance scaling. No named delta or joint-speed limit
 is provided in this slice. Existing `joints=`, default selection, delta, and joint
 rate limiter behavior are unchanged. Do not pass `joints=` and `actuators=` to the
-same node. Other named transmissions or backends refuse rather than substituting
-an approximation. Spatial tendon drives and portable export of summed drives
-are not supported here. The portable conversion records the omission; the
-native world may use the exact drive. Fetch compiled fields/report again after a
-world rebuild.
+same node. Fetch compiled fields/report again after a world rebuild.
+
+Tetheria’s `right_index_A_tendon` is a spatial position drive. Its setpoint is
+`x = gear × routed cable length`, in metres; with Tetheria’s unit gear, `0.08`
+requests 8 cm. The range is `0.058520–0.110387 m`. With nonunit or negative gear,
+`x` is not the bare cable length. The action field lists the ordered native
+routing sites and wrapping geoms (with side sites where present), not joint
+coefficients. The compiled check requires the unscaled canonical native MJCF of
+a standalone non-slot asset and verifies the route and scalar servo. MuJoCo
+keeps the source’s wrapping, passive springs, and equalities. A missing action
+leaves the cable command unchanged.
+
+This slice supports named sites and sphere/cylinder wraps. Unsupported routes
+(e.g. pulleys) or non-position drives are omitted from discovery with a reason;
+selecting one refuses. Portable exporters report the omitted tendon drives.
+Other backends do not gain a mapping or an approximation from this metadata.
 
 ## A gripper without an arm
 

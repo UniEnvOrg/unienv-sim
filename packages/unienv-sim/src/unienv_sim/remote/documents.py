@@ -86,6 +86,8 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
                               consistency_passed=bool(consistency is not None and consistency.ok),
                               source_key=handle.source_key, source_path=str(handle.source_path.absolute()) if handle.source_path else None,
                               joint_map=dict(handle.joint_map), body_map=dict(handle.body_map), overrides=handle.overrides.to_dict())
+            if role == 'physics' and ir.spatial_tendon_drives and handle.canonical_source_path is not None:
+                docs[name]['canonical_source_path'] = str(handle.canonical_source_path.absolute())
             if kitsdf:
                 docs[name]["kit_sdf_manifest"] = str(handle._asset.manifest.path)
                 docs[name]["kit_sdf_lock"] = kitsdf
@@ -105,6 +107,8 @@ class FileHandle:
         self.consistency_passed = doc.get("consistency_passed", False)
         self.source_key = doc["source_key"]
         self.source_path = Path(doc["source_path"]) if doc["source_path"] else None
+        canonical = doc.get('canonical_source_path')
+        self.canonical_source_path = Path(canonical) if canonical is not None else None
         self.supplied = self.source_key is not None
         self.joint_map, self.body_map = doc["joint_map"], doc["body_map"]
         self.overrides = AssetOverrides.from_dict(doc["overrides"])

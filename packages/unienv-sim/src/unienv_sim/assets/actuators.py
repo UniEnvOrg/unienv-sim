@@ -7,7 +7,7 @@ from math import inf, isfinite
 
 from ..state.layout import joint_units
 from .convert import Diagnostic
-from .ir import SCALAR_JOINT_TYPES, SourceLocation
+from .ir import SCALAR_JOINT_TYPES, SourceLocation, SpatialTendonWrap
 
 
 @dataclass(frozen=True)
@@ -24,6 +24,7 @@ class ActuatorField:
     tendon: str | None = None
     policy_range: tuple[float, float] | None = None
     source: SourceLocation | None = None
+    route: tuple[SpatialTendonWrap, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -94,7 +95,14 @@ def fixed_sum_field(drive, joints):
                          drive.ctrl_range, drive.ctrl_range, drive.terms, tendon=drive.tendon, source=drive.source)
 
 
+def spatial_tendon_field(drive):
+    return ActuatorField(drive.name, 'position', 'spatial_tendon', 'actuator_length', 'm', drive.gear,
+                         drive.ctrl_range, drive.ctrl_range, (), tendon=drive.tendon, source=drive.source,
+                         route=drive.route)
+
+
 def describe_actuators(ir):
     joints = {j.name: j for j in ir.movable_joints}
     return tuple(joint_actuator_field(a, joints[a.joint]) for a in ir.actuators) + tuple(
-        fixed_sum_field(a, joints) for a in ir.fixed_sum_drives)
+        fixed_sum_field(a, joints) for a in ir.fixed_sum_drives) + tuple(
+        spatial_tendon_field(a) for a in ir.spatial_tendon_drives)

@@ -1,7 +1,7 @@
 from .ir import (
     Box, Sphere, Capsule, Cylinder, Ellipsoid, Plane, Mesh, TriangleMesh, Geometry, PBRMaterial, VisualGeom, ContactParams,
     CollisionGeom, Inertial, SourceLocation, Link, JointLimits, JointType, Joint, Frame, Actuator, FixedSumDrive, JointCoupling,
-    LoopClosure, EqualitySolverParameters, Tendon, CollisionFilter, Provenance, AssetIR,
+    LoopClosure, EqualitySolverParameters, Tendon, SpatialTendonDrive, SpatialTendonWrap, CollisionFilter, Provenance, AssetIR,
 )
 from .convert import (Role, LossEntry, LossReport, Severity, Diagnostic, NativeDiagnostic, AssetError, ImportResult, ExportResult,
                       Importer, Exporter, get_importer, get_exporter)
