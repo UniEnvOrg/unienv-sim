@@ -144,11 +144,38 @@ OPTICAL_FRAME_KEYS = frozenset({
 })
 
 
+# Only the three reviewed SimReady correction keys; generic importer behavior
+# is not blanket clearance to replace render evidence for other packages.
+USD_FACE_MATERIAL_KEYS = frozenset({
+    "e47694b62ea1b9e5291b9fa65e8fa44f7e0f2e9d3e46ec1f2e23159dca2c6372",  # box_cube_a03
+    "022d095821393e9fb8d86e4a671499545ed8aebc7cd9d4aace6df464ee460091",  # box_flat_a08
+    "a5f9a86b2efce46eb1353c63a4a617a8f5216671b46f28debc14ef0f16c9095b",  # box_flat_white_b14
+})
+
+
+def _subset_proof(render_key, route):
+    return ({"usd_face_materials": "portable-subsets-v1"}
+            if route in ("mujoco.gl", "g13.frame") and render_key in USD_FACE_MATERIAL_KEYS else {})
+
+
+def _subset_producer(asset, render_key, route):
+    proof = _subset_proof(render_key, route)
+    if proof:
+        provenance = asset.ir.provenance
+        if (provenance is None or provenance.importer != "usd" or provenance.importer_version != "14"):
+            raise ValueError(f"{render_key}/{route}: expected subset-preserving portable USD input")
+    return proof
+
+
+def _matches_subset_proof(record, render_key, route):
+    return all(record.get(k) == v for k, v in _subset_proof(render_key, route).items())
+
+
 def render_epoch(route: str, kind: str | None = None, *, render_key: str | None = None) -> int:
     if route == render_realization.ROUTE and render_key in NATIVE_VISUAL_CORRECTIONS:
         return render_realization.STILL_EPOCH
     epoch = KIND_EPOCHS.get((route, kind), RENDERERS[route].render_epoch)
-    return epoch + (route == "g13.frame" and render_key in OPTICAL_FRAME_KEYS)
+    return epoch + bool(_subset_proof(render_key, route)) + (route == "g13.frame" and render_key in OPTICAL_FRAME_KEYS)
 
 
 #: The viewer's tabs, in order.
@@ -168,8 +195,8 @@ SIMULATED_MOTION_VERSION = 2
 SIMULATED_MOTION_EPOCH = 2  # minimum; animated classes always advance from their prior epoch
 
 
-def _simulated_epoch(route, kind):
-    return max(render_epoch(route, kind) + 1, SIMULATED_MOTION_EPOCH)
+def _simulated_epoch(route, kind, *, render_key=None):
+    return max(render_epoch(route, kind, render_key=render_key) + 1, SIMULATED_MOTION_EPOCH)
 RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
 #: libvpx-vp9 speed settings (quality is set by -crf): preset 4 with 8 threads encodes a showcase clip about 2.3x
@@ -380,6 +407,27 @@ def _native_still_source(asset, digest, route, animated, physics):
     if proof is None and digest in NATIVE_VISUAL_CORRECTIONS:
         raise ValueError(f"{digest}: historical still is held; exact native alignment on loaded Newton is required")
     return proof
+
+
+def _ready_render(media, ready, key, route, epoch):
+    if not ready(media):
+        return False
+    if not _subset_proof(key, route):
+        return True
+    try:
+        record = json.loads(media.with_suffix(".json").read_bytes())
+        return ((record.get("content_hash"), record.get("renderer"), record.get("render_epoch")) == (key, route, epoch)
+                and _matches_subset_proof(record, key, route))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def _needs_current_render(media, key, route, epoch):
+    if not _committed(media):
+        return True
+    if not _ready_render(media, _committed, key, route, epoch):
+        raise ValueError(f"{key}/{route}: conflicting receipt at epoch {epoch}; use a clean store")
+    return False
 
 
 @contextlib.contextmanager
@@ -752,14 +800,16 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     home, keys = _motion_keys(asset.ir, package, embodiment)
     # Still, motion and aligned visual evidence have disjoint cache identities.
     animated = bool(keys) and not still_only
+    kind = package.metadata.get("kind")
     physics = physics or RENDERERS[renderer].physics
     expected = _native_still_source(asset, digest, renderer, animated, physics)
-    epoch = (_simulated_epoch(renderer, package.metadata.get("kind")) if animated else
-             render_realization.STILL_EPOCH if expected is not None else None)
+    epoch = (_simulated_epoch(renderer, kind, render_key=digest) if animated else
+             render_realization.STILL_EPOCH if expected is not None else render_epoch(renderer, kind, render_key=digest))
+    subset_proof = _subset_producer(asset, digest, renderer)
     animation_version = SIMULATED_MOTION_VERSION if animated else MOTION_VERSION
-    folder = render_dir(store / digest, renderer, package.metadata.get("kind"), epoch=epoch)
+    folder = render_dir(store / digest, renderer, kind, epoch=epoch)
     files = outputs(folder, animated=animated, motion_version=animation_version)
-    todo = {k: v for k, v in files.items() if not _committed(v)}
+    todo = {k: v for k, v in files.items() if _needs_current_render(v, digest, renderer, epoch)}
     if not todo:
         if expected is not None:
             _aligned_still(files["still"], digest, expected=expected)
@@ -842,7 +892,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         if "motion" in todo:
             _encode_motion(ffmpeg, frames, media["motion"])
         record = {"ref": ref, "content_hash": digest, "renderer": renderer,
-                  "render_epoch": epoch or render_epoch(renderer, package.metadata.get("kind")),
+                  "render_epoch": epoch, **subset_proof,
                   "motion_version": animation_version, **({"showcase": showcase} if showcase else {}),
                   # `physics` is the legacy route identifier read by the G11 still binder;
                   # physics_realized=false is explicit when no simulator was launched.
@@ -899,12 +949,14 @@ def plan(renderer: str, store: Path, *, still_only=False, physics=None):
                 animated = bool(keys)
             expected = _native_still_source(asset, digest, renderer, animated, physics or RENDERERS[renderer].physics)
         kind = package.metadata.get("kind")
-        epoch = (_simulated_epoch(renderer, kind) if animated else render_realization.STILL_EPOCH if expected is not None else None)
+        epoch = (_simulated_epoch(renderer, kind, render_key=digest) if animated else
+                 render_realization.STILL_EPOCH if expected is not None else render_epoch(renderer, kind, render_key=digest))
         version = SIMULATED_MOTION_VERSION if animated else MOTION_VERSION
         files = outputs(render_dir(store / digest, renderer, kind, epoch=epoch), animated, motion_version=version)
         if expected is not None and _committed(files["still"]):
             _aligned_still(files["still"], digest, expected=expected)
-        rows.append((package.ref, sorted(k for k, v in files.items() if not _committed(v))))
+        rows.append((package.ref, sorted(k for k, v in files.items()
+                                        if not _ready_render(v, _committed, digest, renderer, epoch))))
     return rows
 
 # ------------------------------------------------------------------ keyframe poses
@@ -1568,13 +1620,15 @@ def render_frame(ref: str, store: Path) -> dict:
     digest = content_hash(ref)
     kind = package.metadata.get("kind")
     files = outputs(render_dir(store / digest, FRAME, kind), animated=False)
-    if _committed(files["still"]):
+    epoch = render_epoch(FRAME, kind, render_key=digest)
+    if not _needs_current_render(files["still"], digest, FRAME, epoch):
         return {"ref": ref, "renderer": FRAME, "skipped": ["still"]}
     from unienv_sim_assets.publish import frame as g13
 
     from _camera_frame_overlay import declared_optics
 
     asset, _ = _load(package)
+    subset_proof = _subset_producer(asset, digest, FRAME)
     started = time.time()
     optics, legacy_optical = declared_optics(asset, package.metadata)
     if digest in OPTICAL_FRAME_KEYS and not optics:
@@ -1602,7 +1656,7 @@ def render_frame(ref: str, store: Path) -> dict:
         if optics:
             note = (note + " " if note else "") + "Declared nominal camera optics; not measured calibration."
         record = {"ref": ref, "content_hash": digest, "renderer": FRAME,
-                  "render_epoch": render_epoch(FRAME, kind, render_key=digest),
+                  "render_epoch": epoch, **subset_proof,
                   "frame": package.metadata.get("frame"), "findings": findings, "note": note, **appearance,
                   "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(FRAME)}
@@ -2174,7 +2228,9 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
                     files_v2, realized = hit_v2
                     found.insert(0, (files_v2, ready))
                     break
-        hit, ready = next(((f, ready) for f, ready in found if ready(f["still"])), (None, None))
+        epoch = realized.get("render_epoch", render_epoch(route, meta.get("kind"), render_key=digest))
+        hit, ready = next(((f, ready) for f, ready in found if _ready_render(f["still"], ready, digest, route, epoch)),
+                          (None, None))
         if hit is None:
             continue
         folder = Path(MEDIA, *pid.split("/"), meta["version"], key)
@@ -2185,7 +2241,7 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
             raw = json.loads(hit["still"].with_suffix(".json").read_bytes())
             entry.update(_frame_appearance(raw))
         files[entry["still"]] = hit["still"]
-        if "motion" in hit and ready(hit["motion"]):
+        if "motion" in hit and _ready_render(hit["motion"], ready, digest, route, epoch):
             entry["motion"] = (folder / "motion.webm").as_posix()
             files[entry["motion"]] = hit["motion"]
         media[key] = entry
@@ -2334,6 +2390,7 @@ def _identity(render_key, route, kind=None) -> dict:
     """What makes two renders of one class interchangeable: the exact package digest (and, for an
     assembled package, its parts' digests), the renderer epoch, the showcase motion and the studio HDRI."""
     return {"render_key": render_key, "renderer": route, "render_epoch": render_epoch(route, kind, render_key=render_key),
+            **_subset_proof(render_key, route),
             **({"motion_version": MOTION_VERSION} if route != KEYFRAME else {}), "env": HDRI["sha256"][:12]}
 
 
@@ -2348,15 +2405,16 @@ def _remote_identity(record, render_key, route, kind, entry):
         return result
     if route not in (FRAME, PREVIEW, KEYFRAME) and (record.get("motion_version") == SIMULATED_MOTION_VERSION
             or (entry and entry.get("motion_version") == SIMULATED_MOTION_VERSION)):
-        result.update(motion_version=SIMULATED_MOTION_VERSION, render_epoch=_simulated_epoch(route, kind))
+        result.update(motion_version=SIMULATED_MOTION_VERSION,
+                      render_epoch=_simulated_epoch(route, kind, render_key=render_key))
     return result
 
 
 def _simulated_media(root, route, kind, digest, ready):
-    epoch = _simulated_epoch(route, kind)
+    epoch = _simulated_epoch(route, kind, render_key=digest)
     local = outputs(render_dir(root, route, kind, epoch=epoch), animated=True,
                     motion_version=SIMULATED_MOTION_VERSION)
-    if not all(ready(path) for path in local.values()):
+    if not all(_ready_render(path, ready, digest, route, epoch) for path in local.values()):
         return None
     still, clip = [json.loads(local[name].with_suffix(".json").read_bytes()) for name in ("still", "motion")]
     identity = ("content_hash", "renderer", "render_epoch", "motion_version", "showcase")
@@ -2775,7 +2833,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 continue
             provenance = json.loads(still.with_suffix(".json").read_bytes())
             if (provenance.get("content_hash"), provenance.get("renderer"), provenance.get("render_epoch")) != (
-                    want, route, render_epoch(route, kind, render_key=want)):
+                    want, route, render_epoch(route, kind, render_key=want)) or not _matches_subset_proof(provenance, want, route):
                 raise SystemExit(f"export-docs: wrong historical correction provenance for {pid}@{version}/{klass}")
             motion = outputs_at["motion"]
             has_motion = _committed(motion)
@@ -2786,8 +2844,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             new[f"{folder}/still.webp"] = still.read_bytes()
             if has_motion:
                 proof = json.loads(motion.with_suffix(".json").read_bytes())
-                if proof.get("content_hash") != want:
-                    raise SystemExit(f"export-docs: wrong historical motion digest for {pid}@{version}/{klass}")
+                if proof.get("content_hash") != want or not _matches_subset_proof(proof, want, route):
+                    raise SystemExit(f"export-docs: wrong historical motion provenance for {pid}@{version}/{klass}")
                 new[entry["motion"]] = motion.read_bytes()
             new[f"{folder}/{RECORD}"] = _record_bytes(entry, route, kind)
             replaced.append(folder)
@@ -2817,7 +2875,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             raw = json.loads(target.with_suffix(".json").read_bytes())
             digest = card["render_key"]
             if (raw.get("content_hash"), raw.get("renderer"), raw.get("render_epoch")) != (
-                    digest, FRAME, render_epoch(FRAME, kind, render_key=digest)):
+                    digest, FRAME, render_epoch(FRAME, kind, render_key=digest)) or not _matches_subset_proof(raw, digest, FRAME):
                 raise SystemExit(f"export-docs: wrong Frame provenance for {pid}@{version}")
             entry = {"render_key": card["render_key"], "motion": None, "note": _frame_note(target.with_suffix(".json")),
                      **_frame_appearance(raw)}
@@ -2852,7 +2910,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             published = frozen.get((pid, version))
             if (not published or published != card["digest"] or recipe_key(pid, version) != digest
                     or (proof.get("content_hash"), proof.get("renderer"), proof.get("render_epoch"),
-                        proof.get("motion_version")) != (digest, route, render_epoch(route, kind), MOTION_VERSION)):
+                        proof.get("motion_version")) != (digest, route, render_epoch(route, kind, render_key=digest), MOTION_VERSION)
+                    or not _matches_subset_proof(proof, digest, route)):
                 raise SystemExit(f"export-docs: wrong MuJoCo GL still provenance for {pid}@{version}")
             entry = {"still": f"{folder}/still.webp", "render_key": digest, "motion": None, "note": RENDERERS[route].note}
             if _epoch_bump(record, entry, route, card, published):
@@ -2864,8 +2923,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             elif any(record.get(k) != v for k, v in _identity(digest, route, kind).items()):
                 raise SystemExit(f"export-docs: frozen MuJoCo GL still folder: {folder}")
             if (latest_cards.get(pid) is card and (f"{folder}/{RECORD}" in new
-                    or card["media"][klass].get("render_epoch") != render_epoch(route, kind))):
-                card["media"][klass] = {**entry, "render_epoch": render_epoch(route, kind)}
+                    or card["media"][klass].get("render_epoch") != render_epoch(route, kind, render_key=digest))):
+                card["media"][klass] = {**entry, "render_epoch": render_epoch(route, kind, render_key=digest)}
     if live and store and refresh_motion:
         if previous is None:
             previous = catalogue.load_previous(api, repo, head, remote)
