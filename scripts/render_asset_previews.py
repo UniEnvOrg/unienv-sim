@@ -142,7 +142,11 @@ SWATCH = 512            # a texture swatch's longer side
 PREVIEW_KEY = .18       # an HDRI preview's exposure maps its log-average luminance to this (Reinhard's key)
 MOTION_VERSION = 1   # historical store/video identity, retained for remote compatibility
 SIMULATED_MOTION_VERSION = 2
-SIMULATED_MOTION_EPOCH = 2
+SIMULATED_MOTION_EPOCH = 2  # minimum; animated classes always advance from their prior epoch
+
+
+def _simulated_epoch(route, kind):
+    return max(render_epoch(route, kind) + 1, SIMULATED_MOTION_EPOCH)
 RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
 #: libvpx-vp9 speed settings (quality is set by -crf): preset 4 with 8 threads encodes a showcase clip about 2.3x
@@ -666,7 +670,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     # Still-only jobs keep their existing route identity (including stock
     # OVRTX proofs). Affected animated routes get a new epoch and clip name.
     animated = bool(keys) and not still_only
-    epoch = max(render_epoch(renderer, package.metadata.get("kind")), SIMULATED_MOTION_EPOCH) if animated else None
+    epoch = _simulated_epoch(renderer, package.metadata.get("kind")) if animated else None
     animation_version = SIMULATED_MOTION_VERSION if animated else MOTION_VERSION
     folder = render_dir(store / digest, renderer, package.metadata.get("kind"), epoch=epoch)
     files = outputs(folder, animated=animated, motion_version=animation_version)
@@ -754,7 +758,7 @@ def plan(renderer: str, store: Path, *, still_only=False):
             _, keys = _motion_keys(asset.ir, package, embodiment)
             animated = bool(keys)
         kind = package.metadata.get("kind")
-        epoch = max(render_epoch(renderer, kind), SIMULATED_MOTION_EPOCH) if animated else None
+        epoch = _simulated_epoch(renderer, kind) if animated else None
         version = SIMULATED_MOTION_VERSION if animated else MOTION_VERSION
         files = outputs(render_dir(store / content_hash(package.ref), renderer, kind, epoch=epoch), animated,
                         motion_version=version)
@@ -1914,7 +1918,7 @@ def _card(package, sidecar, packages, store, files, stages=None):
         found = [(outputs(render_dir(root, route, meta.get("kind")), animated=True), ready) for root, ready in roots]
         simulated = {}
         if route not in (FRAME, PREVIEW):
-            epoch = max(render_epoch(route, meta.get("kind")), SIMULATED_MOTION_EPOCH)
+            epoch = _simulated_epoch(route, meta.get("kind"))
             for root, ready in roots:
                 files_v2 = outputs(render_dir(root, route, meta.get("kind"), epoch=epoch), animated=True,
                                    motion_version=SIMULATED_MOTION_VERSION)
@@ -1934,14 +1938,10 @@ def _card(package, sidecar, packages, store, files, stages=None):
         folder = Path(MEDIA, *pid.split("/"), meta["version"], key)
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
                  "note": renderer.note or (_frame_note(hit["still"].with_suffix(".json")) if route in (FRAME, PREVIEW)
-<<<<<<< HEAD
-                                           else _lighting_note(hit["still"].with_suffix(".json")))}
+                                           else _lighting_note(hit["still"].with_suffix(".json"))), **simulated}
         if route == FRAME and hit["still"].with_suffix(".json").is_file():
             raw = json.loads(hit["still"].with_suffix(".json").read_bytes())
             entry.update(_frame_appearance(raw))
-=======
-                                           else _lighting_note(hit["still"].with_suffix(".json"))), **simulated}
->>>>>>> f0aaa663 (Drive joint showcase clips with headless MuJoCo physics)
         files[entry["still"]] = hit["still"]
         if ready(hit["motion"]):
             entry["motion"] = (folder / "motion.webm").as_posix()
@@ -2105,7 +2105,7 @@ def _remote_identity(record, render_key, route, kind, entry):
     result = _identity(render_key, route, kind)
     if route not in (FRAME, PREVIEW, KEYFRAME) and record.get("motion_version") == SIMULATED_MOTION_VERSION:
         result.update(motion_version=SIMULATED_MOTION_VERSION,
-                      render_epoch=max(result["render_epoch"], SIMULATED_MOTION_EPOCH))
+                      render_epoch=_simulated_epoch(route, kind))
     elif entry and entry.get("motion_version") == SIMULATED_MOTION_VERSION:
         # Do not reuse an old remote class in place of a newly simulated clip.
         result["motion_version"] = SIMULATED_MOTION_VERSION
@@ -2113,16 +2113,12 @@ def _remote_identity(record, render_key, route, kind, entry):
 
 
 def _record(entry, route, kind=None) -> dict:
-<<<<<<< HEAD
-    return {**_identity(entry["render_key"], route, kind), "motion": entry["motion"] is not None, "note": entry["note"],
-            **(_frame_appearance(entry) if route == FRAME else {}),
-=======
     identity = _identity(entry["render_key"], route, kind)
     if entry.get("motion_version") == SIMULATED_MOTION_VERSION and route not in (FRAME, PREVIEW, KEYFRAME):
         identity.update(render_epoch=entry["render_epoch"], motion_version=SIMULATED_MOTION_VERSION)
     return {**identity, "motion": entry["motion"] is not None, "note": entry["note"],
             **({"showcase": entry["showcase"]} if "showcase" in entry else {}),
->>>>>>> f0aaa663 (Drive joint showcase clips with headless MuJoCo physics)
+            **(_frame_appearance(entry) if route == FRAME else {}),
             **({k: entry[k] for k in ("keyframe", "keyframe_index")} if route == KEYFRAME else {})}
 
 
@@ -2406,12 +2402,9 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 card["media"][key] = {"still": f"{folder}/still.webp",
                                       "motion": f"{folder}/motion.webm" if route != KEYFRAME and record.get("motion") else None,
                                       **{k: record.get(k) for k in ("render_key", "note")},
-<<<<<<< HEAD
                                       **(_frame_appearance(record) if route == FRAME else {}),
-=======
                                       **({k: record[k] for k in ("motion_version", "render_epoch", "showcase") if k in record}
                                          if record.get("motion_version") == SIMULATED_MOTION_VERSION else {}),
->>>>>>> f0aaa663 (Drive joint showcase clips with headless MuJoCo physics)
                                       **(_keyframe_fields(record, key) if route == KEYFRAME else {})}
                 kept.append(folder)
             elif entry:
