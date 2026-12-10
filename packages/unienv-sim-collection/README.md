@@ -791,11 +791,11 @@ python -m unienv_sim_collection.stage_marvin_ccs_696 /tmp/marvin-ccs-696-library
 Set `UNIENV_SIM_ASSETS_LOCAL=/tmp/marvin-ccs-696-library` and `HF_HUB_OFFLINE=1` to
 resolve the staged packages through `marvin_ccs_696`. The stage checks each file in
 the enumerated source closure against SHA-256 before using it. It does not recurse through
-arbitrary vendor directories or upload anything. Marvin uses
+arbitrary vendor directories or upload anything. Tianji Marvin CCS 696 uses
 `LicenseRef-Tianji-Marvin` and is intended for the gated non-commercial
 collection; public-only resolution refuses it. The optional Sharpa recipe
 and render variant are not staged pending clearance. The Genesis-only base
-physics source uses the original two convex collision hulls rather than the
+physics source uses the authored single convex collider rather than the
 static mesh cooker's decomposition; its render source stays unchanged.
 
 B7: set `UNIENV_SIM_MARVIN_CCS_696_LIBRARY` to the staged library, with the audited
