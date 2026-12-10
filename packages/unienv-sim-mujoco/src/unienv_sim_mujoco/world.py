@@ -29,7 +29,7 @@ from ._batched import simulation_rows, worker_count
 from ._render import ClassicGL, rotation
 from ._tactile import prepare as prepare_tactile
 from ._tactile import tactile
-from ._speed import bind_velocity_clamp, first_request, require_callback_free
+from ._speed import bind_velocity_clamp, first_request, require_callback_free, require_plugin_free
 from ._validate import validate_build
 from .assembly import attach_entities, iter_sampled_properties
 from .bindings import (
@@ -138,11 +138,15 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def compile(self) -> None:
 
+        request = None
         if not self._render_only:
-            require_callback_free(first_request(self._requested_speed), 'compile capped world')
+            request = first_request(self._requested_speed)
+            require_callback_free(request, 'compile capped world')
             prepare_native_drives(self)
             prepare_tactile(self)
-        self._host = m = self._spec.compile()
+        m = self._spec.compile()
+        require_plugin_free(m, request)
+        self._host = m
         if not self._render_only:
             observe(self, mj, m.opt, "mujoco")
         for flex in self._flexes.values():

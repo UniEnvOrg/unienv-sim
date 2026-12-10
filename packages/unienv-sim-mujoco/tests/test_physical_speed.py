@@ -33,7 +33,8 @@ def _asset(tmp_path, *, caps=_CAPS, coupled=False):
     return Asset(replace(original, joints=joints, couplings=(JointCoupling('turn','z'),) if coupled else ()))
 
 
-def _world(tmp_path, rows, *, caps=_CAPS, contacts=False, policy=None, coupled=False, integrator='implicitfast', hosted=False):
+def _world(tmp_path, rows, *, caps=_CAPS, contacts=False, policy=None, coupled=False, integrator='implicitfast', hosted=False,
+           native_elements=()):
     objects = [ObjectSpec('passive', _asset(tmp_path, caps=caps, coupled=coupled), fixed=True)]
     if contacts:
         path = tmp_path/'plane.xml'
@@ -44,7 +45,8 @@ def _world(tmp_path, rows, *, caps=_CAPS, contacts=False, policy=None, coupled=F
                       native_elements=[
                           NativeElement('v_z', 'mujoco:physics', 'sensor', {'type':'jointvel', 'joint':['passive','z']}),
                           NativeElement('accel','mujoco:physics','sensor',
-                                        {'type':'accelerometer','mount':['passive','slider']})])
+                                        {'type':'accelerometer','mount':['passive','slider']}),
+                          *native_elements])
     from unienv_sim import HostConfig
 
     return make_world(scene, physics='mujoco', render=False, num_envs=rows,
@@ -359,3 +361,36 @@ def test_capped_batched_first_substep_after_velocity_stage_matches_scalar_refere
             actual = world.native_snapshot(row)[1]
             np.testing.assert_allclose(actual.qpos,data.qpos,rtol=0,atol=1e-12)
             np.testing.assert_allclose(actual.qvel,data.qvel,rtol=0,atol=1e-12)
+
+
+@pytest.mark.parametrize('rows', [1, 2])
+def test_native_plugin_cap_refused_before_simulation_rows(tmp_path, monkeypatch, rows):
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_mujoco import world as adapter
+
+    def pid(ctx, _):
+        spec = ctx.builder
+        spec.activate_plugin('mujoco.pid')
+        plugin = spec.add_plugin(name='test_pid', plugin_name='mujoco.pid', active=1)
+        plugin.config = {'kp': '1'}
+        drive = spec.add_actuator(name='pid_drive', target='__entity0:z', trntype=mj.mjtTrn.mjTRN_JOINT)
+        drive.plugin = plugin
+        return drive
+
+    element = NativeElement('pid_drive', 'mujoco:physics', 'actuator', callback=pid)
+    original = adapter.simulation_rows
+    allocated = []
+
+    def track(model, *args):
+        allocated.append(model.nplugin)
+        return original(model, *args)
+
+    monkeypatch.setattr(adapter, 'simulation_rows', track)
+    with closing(_world(tmp_path, rows, native_elements=[element])) as capped:
+        with pytest.raises(UnsupportedError, match='capped models with native plugins') as error:
+            initialize(capped)
+        assert error.value.items[0].rule_id == 'physics.mujoco.speed.unsupported'
+        assert not allocated
+    with closing(initialize(_world(tmp_path, rows, caps={}, native_elements=[element]))) as uncapped:
+        uncapped.step()
+    assert allocated == [1]

@@ -32,14 +32,17 @@ def first_request(requested):
     return None
 
 
+def require_plugin_free(model, request):
+    # Check immediately after the native compile, before allocating runtime
+    # simulation rows or forwarding them. Compilation itself may use plugins.
+    if request is not None and model.nplugin:
+        refuse(*request, 'capped models with native plugins are outside the verified callback-free scope')
+
+
 def bind_velocity_clamp(world, model, requested):
     if not requested:
         return None
     request = first_request(requested)
-    # The public Python API cannot classify arbitrary engine-plugin code as
-    # passive/sensor-safe. Do not invoke it in an extra forward or on scratch.
-    if model.nplugin:
-        refuse(*request, 'capped models with native plugins are outside the verified callback-free scope')
     joint_eq = model.eq_type == mj.mjtEq.mjEQ_JOINT
     constrained = set(model.eq_obj1id[joint_eq]) | set(model.eq_obj2id[joint_eq])
     joint_wrap = model.wrap_type == mj.mjtWrap.mjWRAP_JOINT

@@ -46,9 +46,11 @@ their refresh does not overwrite the last solved acceleration/force channels.
 Capped world build/step or sensor refresh refuses Python-binding registrations
 of `mjcb_passive`, `mjcb_contactfilter`, `mjcb_sensor`, or `mjcb_time`, including
 late registration before the affected call. It never clears a callback.
-Process-global callback reconfiguration concurrent with a world operation,
-callbacks installed outside the Python API, and capped models with native
-plugins are outside this supported path. Uncapped behavior is unchanged.
+Process-global callback reconfiguration concurrent with a world operation
+and callbacks installed outside the Python API are outside this supported
+path. A capped model with native plugins is refused after native compilation
+(which may initialize plugins internally), before allocating or forwarding
+runtime simulation rows. Uncapped behavior is unchanged.
 
 This path does not move GPU state to the host or change actuator command limits
 or `planning_velocity`. Unsupported or ambiguous coordinates (including
