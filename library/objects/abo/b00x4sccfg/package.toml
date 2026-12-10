@@ -1,0 +1,42 @@
+id = "objects/abo/b00x4sccfg"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+up = "+z"
+front = "none"
+origin = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"material.mtl" = "intake:objects/abo/b00x4sccfg/material.mtl"
+"model.obj" = "intake:objects/abo/b00x4sccfg/model.obj"
+"pbr-materials.mtl" = "intake:objects/abo/b00x4sccfg/pbr-materials.mtl"
+"texture.png" = "intake:objects/abo/b00x4sccfg/texture.png"
+
+[metadata]
+"graspable" = false
+"language_annotations" = ["shelf", "monitor arms & stands", "amazonbasics adjustable monitor stand", "monitor stand with column-style stackable legs to choose your height", "adjustable height up to", "wide storage space underneath for laptops and video game consoles", "non-skid feet help keep stand in place"]
+"obb" = [[0.0, -9.999999994736442e-09, 0.049999805], [0.41, 0.28000008, 0.09999961], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.24824385430459622
+"tags" = ["monitor_arms_stands", "shelf"]
+
+[licenses]
+# Keep the complete legacy derivative, including the fitted wrapper, in the NC lane.
+"**" = "CC-BY-NC-4.0"
+
+[attribution]
+"base_color_source" = "Retained base colour, map_Kd and UVs from the legacy ABO scan (material.mtl, CC-BY-NC-4.0)."
+"material_factors_author" = "UniEnv, original visual estimates of the physical finishes"
+"materials" = { "scan_0" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default for a combined scan with no reliable material category or surface masks." } }
+"modified" = ["model.obj", "pbr-materials.mtl", "model.xml"]
+"simulation_model" = "Explicit rigid compound: slab, two side supports, four pads; inertia from uniform equivalent density estimate, not measured. See DERIVATION.md."
+"legacy_scan_package_digest" = "sha256:d5132adf9bbb00108c48436072aac26fd6c4c8fe25ace86e2afccbb56e230a98"
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/index.html"
+"source_id" = "B00X4SCCFG"
+"source_sha256" = "eedb27f4ed8f4e63d8feb343e4782bdcb34e57738baa605f016f9c7f0ddb0199"
+"text" = "Amazon.com, Amazon Berkeley Objects (ABO), B00X4SCCFG (legacy derived OBJ scan). Dataset: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source: https://amazon-berkeley-objects.s3.amazonaws.com/index.html. This legacy derivative is retained in the CC BY-NC 4.0 lane (https://creativecommons.org/licenses/by-nc/4.0/). Original legacy OBJ and base-colour texture conversion; this version retains the prior UniEnv PBR material estimates and updated OBJ material binding. UniEnv added explicit MJCF visual, contact and estimated inertia semantics."
