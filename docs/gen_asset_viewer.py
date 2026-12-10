@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 MATRIX = HERE / "backends" / "data" / "collection-matrix.json"
 REPROS = HERE / "backends" / "upstream" / "repros"
 SECTIONS = {
-    "robots": "Robots", "ycb": "Objects · YCB", "gso": "Objects · GSO", "objects": "Objects · Other",
+    "robots": "Robots", "objects": "Objects",
     "fixtures": "Fixtures and props", "scenes": "Scenes", "hdri": "HDRI", "textures": "Textures",
     "tests": "Test assets",
 }

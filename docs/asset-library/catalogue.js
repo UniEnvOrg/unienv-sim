@@ -4,8 +4,17 @@
   const repo = 'UniEnvOrg/unienv-sim-asset-renders';
   const hub = `https://huggingface.co/datasets/${repo}/resolve/`;
   const preferredMedia = ['ray-traced-pbr', 'raster-pbr', 'raster-no-pbr', 'frame'];
-  const sections = { robots: 'Robots', ycb: 'Objects · YCB', gso: 'Objects · GSO', objects: 'Objects · Other',
-    fixtures: 'Fixtures and props', scenes: 'Scenes', hdri: 'HDRI', textures: 'Textures', tests: 'Test assets' };
+  const sections = { robots: 'Robots', objects: 'Objects', fixtures: 'Fixtures and props', scenes: 'Scenes',
+    hdri: 'HDRI', textures: 'Textures', tests: 'Test assets' };
+  // Storage sections in schema 1, not the public collection list. The exporter
+  // preserves their shard paths for old clients and incremental releases.
+  const objectSections = new Set(['ycb', 'gso', 'objects']);
+  const collectionPageSize = 200;
+  const collectionName = id => /^objects\/([a-z0-9_]+)\//.exec(id)?.[1] || '';
+  const collectionLabel = name => !name ? 'Uncategorized' :
+    name.split('_').filter(Boolean).map(word => /^[a-z]{1,3}$/.test(word) ? word.toUpperCase() :
+      word === 'simready' ? 'SimReady' : word[0].toUpperCase() + word.slice(1)).join(' ') || name;
+  const lexical = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const backends = { mujoco: 'MuJoCo', mjwarp: 'MJWarp', mjx: 'MJX', genesis: 'Genesis',
     isaaclab: 'Isaac Lab', 'isaaclab-newton': 'Isaac Newton', ovphysx: 'OvPhysX' };
   const backendPath = { genesis: 'genesis', isaaclab: 'isaac-lab', 'isaaclab-newton': 'isaac-lab', ovphysx: 'isaac-lab' };
@@ -212,8 +221,6 @@
     const nc = card.nc || card.tier === 'nc';
     const article = el('article', `av-card${compact ? ' av-card--media' : ''}`);
     article.id = slug(card.id); article.dataset.avCard = ''; article.dataset.kind = card.kind;
-    const inspection = Object.values(card.parity || {}).some(inspect);
-    article.dataset.search = [card.id, card.title, ...entry.search, ...(inspection ? ['inspection coverage'] : [])].join(' ').toLowerCase();
     if (compact) {
       const thumb = el('div', `av-thumb av-thumb--${card.kind}`);
       if (media(card.media.preview?.still)) thumb.append(img(card.media.preview.still, card.title, 640, card.kind === 'hdri' ? 320 : 640));
@@ -301,17 +308,53 @@
     if (!r.ok) throw new Error(`Catalogue request failed (${r.status})`);
     return [await r.json(), r];
   };
-  function target(base, entry) {
-    const u = new URL(`${entry.section}/`, base); if (entry.page > 1) u.searchParams.set('page', entry.page);
-    u.hash = slug(entry.id); return u;
+  function objectCollections(index) {
+    const collections = new Map(), locations = new Map();
+    for (const entry of index.assets) {
+      if (!objectSections.has(entry.section)) continue;
+      const name = collectionName(entry.id);
+      if (!collections.has(name)) collections.set(name, []);
+      collections.get(name).push(entry);
+    }
+    for (const [name, entries] of collections) {
+      entries.sort((a, b) => lexical(a.id, b.id));
+      entries.forEach((entry, i) => locations.set(entry.id, { name, page: 1 + Math.floor(i / collectionPageSize) }));
+    }
+    const ordered = [...collections].sort(([a], [b]) => lexical(collectionLabel(a), collectionLabel(b)) || lexical(a, b));
+    return { collections: new Map(ordered), locations };
   }
-  function overview(index, root, base) {
+  function sectionURL(base, section, page = 1, collection, filters) {
+    const u = new URL(`${section}/`, base);
+    if (collection !== undefined) u.searchParams.set('collection', collection);
+    if (page > 1) u.searchParams.set('page', page);
+    if (filters?.term) u.searchParams.set('q', filters.term);
+    if (filters?.kind) u.searchParams.set('kind', filters.kind);
+    return u;
+  }
+  function target(base, entry, objects) {
+    const location = objects.locations.get(entry.id);
+    const u = location ? sectionURL(base, 'objects', location.page, location.name) :
+      sectionURL(base, entry.section, entry.page);
+    u.hash = slug(entry.id);
+    return u;
+  }
+  function collectionLinks(base, objects, current) {
+    const groups = el('ul', 'av-section-links');
+    for (const [name, group] of objects.collections) {
+      const anchor = link(sectionURL(base, 'objects', 1, name), `${collectionLabel(name)} (${group.length})`);
+      if (name === current) anchor.setAttribute('aria-current', 'page');
+      const li = el('li'); li.append(anchor); groups.append(li);
+    }
+    return groups;
+  }
+  function overview(index, root, base, objects) {
     const body = root.querySelector('[data-av-content]');
     const groups = el('ul', 'av-section-links');
     const total = Object.entries(index.sections).filter(([k]) => k !== 'tests').reduce((sum, [, v]) => sum + v.count, 0);
     body.append(el('p', '', `${total} catalogue assets · ${index.sections.tests.count} test assets (separate count)`));
     for (const [s, title] of Object.entries(sections)) {
-      const li = el('li'); li.append(link(new URL(`${s}/`, base), `${title} (${index.sections[s].count})`)); groups.append(li);
+      const count = s === 'objects' ? objects.locations.size : index.sections[s].count;
+      const li = el('li'); li.append(link(sectionURL(base, s), `${title} (${count})`)); groups.append(li);
     }
     const input = el('input', 'av-search'); input.type = 'search'; input.placeholder = 'Search all asset names and IDs';
     input.setAttribute('aria-label', input.placeholder);
@@ -319,83 +362,119 @@
     function search() {
       results.replaceChildren(); more.textContent = '';
       const term = input.value.trim().toLowerCase(); if (!term) return;
-      const matches = index.assets.filter(a => [a.id, a.title, ...a.search].join(' ').toLowerCase().includes(term));
+      const matches = index.assets.filter(a => searchable(a).includes(term));
       for (const a of matches.slice(0, 60)) {
-        const li = el('li'); li.append(link(target(base, a), a.title), el('code', '', a.id)); results.append(li);
+        const li = el('li'); li.append(link(target(base, a, objects), a.title), el('code', '', a.id)); results.append(li);
       }
       more.textContent = matches.length > 60 ? `Showing 60 of ${matches.length} matches; refine your search.` :
         matches.length ? `${matches.length} matches.` : 'No assets match.';
     }
     input.addEventListener('input', search); body.append(groups, input, more, results);
   }
-  function pageLinks(info, current, root, base) {
+  const searchable = entry => [entry.id, entry.title, ...entry.search].join(' ').toLowerCase();
+  function pageLinks(count, current, pageURL) {
     const nav = el('nav', 'av-pagination'); nav.setAttribute('aria-label', 'Catalogue pages');
-    for (const row of info.pages) {
-      const u = new URL(`${root.dataset.section}/`, base); if (row.number > 1) u.searchParams.set('page', row.number);
-      const a = link(u, String(row.number)); if (row.number === current) a.setAttribute('aria-current', 'page'); nav.append(a);
+    for (let page = 1; page <= count; page++) {
+      const anchor = link(pageURL(page), String(page));
+      if (page === current) anchor.setAttribute('aria-current', 'page');
+      nav.append(anchor);
     }
     return nav;
   }
-  async function section(root, index, revision, base) {
-    const name = root.dataset.section, info = index.sections[name];
-    const body = root.querySelector('[data-av-content]');
-    const requested = Number(new URL(location.href).searchParams.get('page') || 1);
-    const page = info.pages.find(p => p.number === requested);
-    if (!page) {
-      body.append(el('p', '', info.count ? 'This catalogue page does not exist.' : 'No published assets in this section.'));
-      if (info.count) body.append(pageLinks(info, 0, root, base));
-      return;
+  async function section(root, index, revision, base, objects) {
+    const name = root.dataset.section, body = root.querySelector('[data-av-content]');
+    const params = new URL(location.href).searchParams;
+    const collection = name === 'objects' && params.has('collection') ? params.get('collection') : undefined;
+    if (name === 'objects') {
+      body.append(collectionLinks(base, objects, collection));
+      if (collection !== undefined && !objects.collections.has(collection)) {
+        body.append(el('p', '', 'No published assets in this collection.'));
+        return;
+      }
+      if (collection !== undefined) body.append(el('h2', '', collectionLabel(collection)));
     }
-    if (page.path !== `catalog/${name}${requested > 1 ? `-${requested}` : ''}.json`) throw new Error('Invalid catalogue shard path');
-    const [[shard], [context]] = await Promise.all([
-      json(`${hub}${revision}/${page.path}`), json(new URL('viewer-context.json', base)).catch(() => [{}])]);
-    if (shard.schema !== 1 || shard.section !== name || shard.page !== requested || shard.cards.length !== page.count) {
-      throw new Error('The catalogue shard did not match the index');
+    const entries = collection !== undefined ? objects.collections.get(collection) :
+      index.assets.filter(a => name === 'objects' ? objectSections.has(a.section) : a.section === name)
+        .sort((a, b) => lexical(a.id, b.id));
+    const form = el('form', 'av-toolbar');
+    form.setAttribute('aria-label', 'Filter assets');
+    const kinds = ['', ...new Set(entries.map(a => a.kind))];
+    const kind = el('select', 'av-kind-filter'); kind.setAttribute('aria-label', 'Asset kind');
+    for (const k of kinds) {
+      const opt = el('option', '', k ? k[0].toUpperCase() + k.slice(1) : 'All kinds'); opt.value = k; kind.append(opt);
     }
-    if (!root.isConnected) return;
-    const entries = index.assets.filter(a => a.section === name);
-    const byId = new Map(entries.map(a => [a.id, a]));
-    const toolbar = el('div', 'av-toolbar');
-    const filters = el('div', 'av-filters'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Filter by kind');
-    let kind = '';
-    for (const k of ['', ...new Set(entries.map(a => a.kind))]) {
-      const button = el('button', '', k ? k[0].toUpperCase() + k.slice(1) : 'All'); button.type = 'button';
-      button.setAttribute('aria-pressed', String(!k));
-      button.addEventListener('click', () => {
-        kind = k; [...filters.children].forEach(b => b.setAttribute('aria-pressed', String(b === button))); apply();
-      }); filters.append(button);
-    }
-    const input = el('input', 'av-search'); input.type = 'search'; input.placeholder = 'Search this section';
-    input.setAttribute('aria-label', input.placeholder);
-    const other = el('ul', 'av-search-results'), summary = el('p', 'av-muted');
+    kind.value = kinds.includes(params.get('kind')) ? params.get('kind') : '';
+    const input = el('input', 'av-search'); input.type = 'search';
+    input.placeholder = collection !== undefined ? 'Search this collection' : 'Search this section';
+    input.setAttribute('aria-label', input.placeholder); input.value = params.get('q') || '';
+    const search = el('button', 'av-filter-submit', 'Search'); search.type = 'submit';
+    form.append(kind, input, search);
+    const summary = el('p', 'av-muted'); summary.setAttribute('role', 'status');
+    const pageNav = el('div');
     const grid = el('div', `av-grid${['hdri', 'textures'].includes(name) ? ' av-grid--media' : name === 'robots' ? ' av-grid--wide' : ''}`);
-    for (const card of shard.cards) {
-      const entry = byId.get(card.id);
-      if (!entry || entry.version !== card.version || entry.page !== requested || !/^[a-z0-9_\/-]+$/.test(card.id)) {
-        throw new Error('The catalogue card did not match the index');
+    body.append(form, summary, pageNav, grid);
+
+    const shards = new Map();
+    let context, generation = 0, debounce;
+    function cardShard(section, page) {
+      if (!Object.hasOwn(sections, section) && !objectSections.has(section)) throw new Error('Invalid catalogue section');
+      const path = `catalog/${section}${page > 1 ? `-${page}` : ''}.json`;
+      const ref = index.sections[section]?.pages.find(row => row.number === page);
+      if (!Number.isSafeInteger(page) || page < 1 || ref?.path !== path) throw new Error('Invalid catalogue shard path');
+      if (!shards.has(path)) {
+        shards.set(path, json(`${hub}${revision}/${path}`).then(([shard]) => {
+          if (shard.schema !== 1 || shard.section !== section || shard.page !== page || shard.cards.length !== ref.count) {
+            throw new Error('The catalogue shard did not match the index');
+          }
+          return new Map(shard.cards.map(card => [card.id, card]));
+        }).catch(error => { shards.delete(path); throw error; }));
       }
-      grid.append(cardNode(card, entry, index.classes, root, base, context));
+      return shards.get(path);
     }
-    function apply() {
-      const term = input.value.trim().toLowerCase(); let shown = 0;
-      for (const card of grid.children) {
-        card.hidden = Boolean((kind && kind !== card.dataset.kind) || (term && !card.dataset.search.includes(term)));
-        if (!card.hidden) shown++;
+    async function show(wanted, updateURL) {
+      const pass = ++generation, term = input.value.trim().toLowerCase();
+      const matches = entries.filter(a => (!kind.value || a.kind === kind.value) && (!term || searchable(a).includes(term)));
+      const pages = Math.ceil(matches.length / collectionPageSize);
+      const current = Math.min(Math.max(1, Number.isSafeInteger(wanted) ? wanted : 1), pages || 1);
+      const start = (current - 1) * collectionPageSize;
+      const visible = matches.slice(start, start + collectionPageSize);
+      const url = page => sectionURL(base, name, page, collection, { term, kind: kind.value });
+      if (updateURL) history.replaceState(history.state, '', url(current));
+      pageNav.replaceChildren(...(pages > 1 ? [pageLinks(pages, current, url)] : []));
+      grid.replaceChildren();
+      summary.textContent = visible.length ? 'Loading matching assets…' : `No matches · ${entries.length} assets in this view`;
+      if (!visible.length) return;
+      try {
+        context ||= json(new URL('viewer-context.json', base)).then(([data]) => data).catch(() => ({}));
+        const [records, metadata] = await Promise.all([
+          Promise.all(visible.map(entry => cardShard(entry.section, entry.page).then(cards => cards.get(entry.id)))), context]);
+        if (!root.isConnected || pass !== generation) return;
+        const nodes = visible.map((entry, i) => {
+          const card = records[i];
+          if (!card || entry.version !== card.version || entry.kind !== card.kind || !/^[a-z0-9_\/-]+$/.test(card.id)) {
+            throw new Error('The catalogue card did not match the index');
+          }
+          return cardNode(card, entry, index.classes, root, base, metadata);
+        });
+        grid.replaceChildren(...nodes);
+        summary.textContent = `${start + 1}–${start + visible.length} of ${matches.length} matches · ${entries.length} assets in this view`;
+        document.dispatchEvent(new Event('unienv:catalogue-mounted'));
+        if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+      } catch (error) {
+        if (!root.isConnected || pass !== generation) return;
+        console.warn('Asset catalogue:', error.message);
+        const retry = el('button', 'av-filter-submit', 'Retry'); retry.type = 'button';
+        retry.addEventListener('click', () => show(current, false));
+        summary.textContent = 'The matching asset cards could not be loaded. ';
+        summary.append(retry);
       }
-      other.replaceChildren();
-      const elsewhere = (kind || term) ? entries.filter(a => a.page !== requested && (!kind || a.kind === kind) &&
-        (!term || [a.id, a.title, ...a.search].join(' ').toLowerCase().includes(term))) : [];
-      for (const a of elsewhere.slice(0, 30)) {
-        const li = el('li'); li.append(link(target(base, a), `${a.title} (page ${a.page})`)); other.append(li);
-      }
-      summary.textContent = `${shown} on this page${elsewhere.length ? ` · ${elsewhere.length} matching assets on other pages` : ''}`;
     }
-    input.addEventListener('input', apply); toolbar.append(filters, input);
-    body.append(toolbar, summary, other);
-    if (info.pages.length > 1) body.append(pageLinks(info, requested, root, base));
-    body.append(grid); apply();
-    document.dispatchEvent(new Event('unienv:catalogue-mounted'));
-    if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+    form.addEventListener('submit', event => { event.preventDefault(); clearTimeout(debounce); show(1, true); });
+    kind.addEventListener('change', () => { clearTimeout(debounce); show(1, true); });
+    input.addEventListener('input', () => {
+      ++generation; clearTimeout(debounce); debounce = setTimeout(() => show(1, true), 180);
+    });
+    await show(Number(params.get('page') || 1), false);
   }
   let liveIndex;
   async function mount(root) {
@@ -407,12 +486,14 @@
       liveIndex ||= json(`${hub}main/catalog/index.json`).catch(error => { liveIndex = null; throw error; });
       const [index, response] = await liveIndex;
       const revision = response.headers.get('X-Repo-Commit') || '';
-      if (index.schema !== 1 || !/^[a-f0-9]{40}$/.test(revision) || Object.keys(sections).some(k => !index.sections[k])) {
+      if (index.schema !== 1 || !/^[a-f0-9]{40}$/.test(revision) || !Array.isArray(index.assets) ||
+          [...Object.keys(sections), ...objectSections].some(key => !index.sections[key])) {
         throw new Error('This docs version cannot read the catalogue format');
       }
       if (!root.isConnected) return;
-      if (root.dataset.section) await section(root, index, revision, base);
-      else overview(index, root, base);
+      const objects = objectCollections(index);
+      if (root.dataset.section) await section(root, index, revision, base, objects);
+      else overview(index, root, base, objects);
       status.hidden = true;
     } catch (error) {
       if (!root.isConnected) return;
