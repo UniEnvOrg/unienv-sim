@@ -9708,7 +9708,7 @@
               <td><code><a class="autorefs autorefs-internal" title="            derived_file (unienv_sim.assets.cache_store.derived_file)" href="#unienv_sim.assets.cache_store.derived_file">derived_file</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Materialize one content-addressed artifact; never publish partial writes.</p>
+                  <p>Materialize an artifact atomically; optionally validate/read under its lock.</p>
                 </div>
               </td>
             </tr>
@@ -9846,12 +9846,12 @@
 
 
 <a href="#unienv_sim.assets.cache_store.derived_file" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">derived_file</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">digest</span><span class="p">,</span> <span class="n">suffix</span><span class="p">,</span> <span class="n">write</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">derived_file</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">digest</span><span class="p">,</span> <span class="n">suffix</span><span class="p">,</span> <span class="n">write</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">read</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Materialize one content-addressed artifact; never publish partial writes.</p>
+        <p>Materialize an artifact atomically; optionally validate/read under its lock.</p>
 
 
     </div>

@@ -9614,6 +9614,16 @@ a convex representation. <code>collision="none"</code> makes an asset without co
 Inertia is integrated over a closed solid, with a reported convex-hull fallback
 if the surface is open. See <a href="../../design/#loose-meshes-as-assets">loose meshes</a>
 for the format and cache details. A splat PLY belongs in <code>SplatSpec</code>, not <code>Asset.load</code>.</p>
+<p>For physics in MuJoCo, a USD <code>convexDecomposition</code> request or an imported glTF
+scene that requests decomposition without supplying pieces is realized on CPU
+with <code>unienv-sim[mesh-decomposition]</code>. The MuJoCo export preserves the collider's
+pose, contact parameters and masks on each piece, and does not change authored
+mass properties. Identical geometry and tool settings reuse the cached pieces.
+<code>MJCF_COLLISION_DECOMPOSED</code> and the build report record the piece count and tool
+settings as an approximation, including on cache hits. If CoACD is unavailable
+or cannot produce usable pieces, the build fails instead of silently using a
+single hull. Pre-authored convex pieces do not use CoACD; prefer these when
+simulators must share exactly the same collision geometry.</p>
 <p>How MJCF maps onto the IR: the compiled world body becomes the root link. Geoms with nonzero contact masks are collision geometry; geoms in the default-visible groups 0–2 with nonzero alpha are visuals; a geom can be both. Zero-mass frames and synthetic intermediate links (for bodies with several joints) have no <code>Inertial</code>. Elements without a portable equivalent are reported, never silently converted into different constraints or drives.</p>
 <h2 id="diagnostics">Diagnostics<a class="headerlink" href="#diagnostics" title="Permanent link">&para;</a></h2>
 <p>Every importer reports structured diagnostics, like a compiler:</p>
