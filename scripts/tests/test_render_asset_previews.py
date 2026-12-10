@@ -808,6 +808,58 @@ def test_refresh_gl_stills_only_advances_verified_static_class(tmp_path, monkeyp
         rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
 
 
+def test_catalogue_support_only_keeps_exact_live_dependency_and_closure(tmp_path, monkeypatch):
+    pytest.importorskip('huggingface_hub')
+    import _asset_catalogue as catalogue
+
+    dep, robot, version = 'robots/parts/arms/demo', 'robots/assembled/demo', '0.1.0'
+    own, parent = 'b' * 64, 'c' * 40
+    repo = rap.REPOS['public']
+    def entry(pid, key, parts):
+        ref = f'hf://{repo}/{pid}@{version}#sha256:{key}'
+        return rap.Package(ref, tmp_path, {'id': pid, 'version': version}), {'parts': parts, 'digest': f'sha256:{key}'}
+
+    dependency = entry(dep, DIGEST, {})
+    ref = dependency[0].ref
+    packages = {(dep, version): dependency, (robot, version): entry(robot, own, {'arm': ref})}
+    frozen = {(dep, version): DIGEST, (robot, version): own}
+    prior = {'id': dep, 'version': version, 'digest': DIGEST, 'published': True, 'media': {'legacy': {}}}
+    key = rap.combine(own, [DIGEST])
+    def hub(*args, inventory):
+        inventory.extend((pid, ver, 'public', None, f'sha256:{digest}') for (pid, ver), digest in frozen.items())
+        return frozen
+
+    def card(package, sidecar, available_packages, *args):
+        assert package.metadata['id'] == robot
+        assert rap._render_key(package, sidecar, available_packages) == key
+        return {**package.metadata, 'kind': 'assembled', 'digest': own, 'render_key': key,
+                'snippet': {}, 'media': {}}
+
+    def prepare(cards, previous, *args, **kwargs):
+        assert [c['id'] for c in cards] == [robot]
+        assert previous == [prior] and previous[0]['media'] == {'legacy': {}}
+        return [*cards, *previous]
+
+    monkeypatch.syspath_prepend(str(scripts))
+    monkeypatch.setattr(rap, '_remote', lambda *a: (parent, {}))
+    monkeypatch.setattr(rap, '_hub_published', hub)
+    monkeypatch.setattr(rap, '_hub_render_key', lambda *a: key)
+    monkeypatch.setattr(rap, '_published', lambda *a: packages)
+    monkeypatch.setattr(rap, 'discover', lambda: [])
+    monkeypatch.setattr(rap, '_readme', lambda *a: '')
+    monkeypatch.setattr(rap, '_card', card)
+    monkeypatch.setattr(catalogue, 'load_previous', lambda *a: [prior])
+    monkeypatch.setattr(catalogue, 'prepare', prepare)
+    monkeypatch.setattr(catalogue, 'documents', lambda *a, **k: {})
+    result = rap.export_docs(None, live=True, dry_run=True, support_only=[ref])
+    assert result['catalogue_cards'] == 2 and result['packages'] == 1
+    with pytest.raises(SystemExit, match='not an exact published dependency'):
+        rap.export_docs(None, live=True, dry_run=True, support_only=[packages[robot, version][0].ref])
+    prior['digest'] = own
+    with pytest.raises(SystemExit, match='not an exact published dependency'):
+        rap.export_docs(None, live=True, dry_run=True, support_only=[ref])
+
+
 def test_legacy_marvin_render_retains_side_specific_arm_control_after_rename():
     pytest.importorskip("unienv_sim_collection")
     from unienv_sim_collection.embodiments._profiles import ARMS
