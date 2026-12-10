@@ -64,6 +64,22 @@ GATED_PREVIEW_NOTES = {
         "preview shows the home pose only; it does not exercise Newton physics. The mount frame is an authored "
         "alignment, not a verified mechanical mounting datum.",
 }
+GATED_PREVIEW_NOTES.update({
+    (f"fixtures/replicacad/{name}", "0.1.0", digest):
+        "OvPhysX passed loaded physics verification. MuJoCo cannot enforce the authored joint speed limits "
+        "and refused rather than silently ignoring them. Other backends were not verified."
+    for name, digest in (
+        ("cabinet", "526a363871149b7e2798d2ce91482153873155ab9018bbfacfacd86f1b3f16d6"),
+        ("chest_of_drawers_01", "4cbf38d1de7b7d880c59f4c8e3b566ea62d1a5fe89551f90edf09fe4ed211998"),
+        ("door1", "0ad2a82440422120bd869467ba9ddfe9d661614bde503fe65638a36802880ab7"),
+        ("door2", "fb552a7d27b2e3814285dcea9e6cb3f080880faed68f7ee375a5569329056423"),
+        ("door3", "76971e822cdab2aee6a9e78433f9eec4288e05afcd1d9a4fd39ea6c43258c5a2"),
+        ("doubledoor", "a49b00cd144f3a4bd0203020101c8cfe4dedc86575285c0a35107570b3b0861b"),
+        ("fridge", "45a03fb48c0096c78cf80ac7cb3e9d29de7166064462a3a2f9245f16146cbce3"),
+        ("kitchen_counter", "ff9378c3179a1dd423c5b2420924395c0a2ea8bd8bb302c4fed19a1eae125b5e"),
+        ("kitchen_cupboard_01", "21bf28f80dd74d7757cde67fb386b469cfd6af52636ffcc42bbb7fa05535363d"),
+    )
+})
 
 
 def gated_preview_note(card):
