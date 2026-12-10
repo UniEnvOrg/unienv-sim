@@ -9,6 +9,10 @@ unpublished drawer `0.1.1`, which adds the frame declaration without changing
 `drawer.xml`. Published drawer `0.1.0` keeps its original digest; room placement
 and reset do not depend on the new frame metadata.
 
+The legacy [`replicacad_apt_0`](replicacad_apt_0/layout.json) room and its
+pinned parts are non-commercial only; see the [ReplicaCAD inventory and
+license audit](../scenes/replicacad/README.md).
+
 ## Room recipe version 1
 
 A layout ships only `layout.json`, generated `manifest.json` and `package.json`,

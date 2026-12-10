@@ -1,0 +1,17 @@
+id = "layouts/replicacad_apt_0"
+version = "0.1.0"
+kind = "layout"
+
+[sources]
+"*" = "layout.json"
+
+[files]
+"layout.json" = "repo:layout.json"
+"LICENSE.txt" = "repo:LICENSE.txt"
+
+[licenses]
+"**" = "CC-BY-NC-4.0"
+
+[attribution]
+text = "ReplicaCAD (Facebook, Inc. and its affiliates), CC BY-NC 4.0. Port of the pinned UniEnv Genesis baked apt_0 arrangement, not the original loose-clutter scene: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/scenes/rooms/replicacad/arrangements/apt_0.json. The recipe retains the legacy shell, fixture root placements, standing rotations, yaw and initial-open fractions. Official originals: https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/configs/scenes/apt_0.scene_instance.json; terms: https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/LICENSE.txt."
+notices = ["LICENSE.txt"]

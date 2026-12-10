@@ -1,0 +1,45 @@
+id = "fixtures/replicacad/doubledoor"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "doubledoor.urdf"
+
+[files]
+"doubledoor.urdf" = "intake:fixtures/replicacad/doubledoor/doubledoor.urdf"
+
+[[external]]
+name = "replicacad-meshes"
+url = "hf://datasets/ai-habitat/ReplicaCAD_dataset"
+rev = "3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d"
+path = "urdf/doors"
+include = ["double_door_L.glb", "double_door_R.glb"]
+
+[[external]]
+name = "replicacad-license"
+url = "hf://datasets/ai-habitat/ReplicaCAD_dataset"
+rev = "3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d"
+path = "."
+include = ["LICENSE.txt"]
+
+[frame]
+up = "+y"
+front = "none"
+origin = "legacy_fixture_datum"
+reason = "Retain the original URDF link datum and axes; baked room placements apply the recorded standing rotation."
+
+[licenses]
+"**" = "CC-BY-NC-4.0"
+
+[attribution]
+text = "ReplicaCAD doubledoor, Copyright (c) Facebook, Inc. and its affiliates. CC BY-NC 4.0; see the pinned official LICENSE.txt. GLB meshes are byte-identical. Only URDF numeric separators and visual-local rotations were normalized to retain legacy geometry through the portable glTF Y-up reader. Joint frames, inertias and box colliders are unchanged."
+source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/urdf/doors/doubledoor.urdf"
+license_source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/LICENSE.txt"
+notices = ["LICENSE.txt"]
+modified = ["doubledoor.urdf"]
+upstream_description = "urdf/doors/doubledoor.urdf"
+upstream_description_sha256 = "230c5f275b27a309536f9dca5e83e84ba2350e251fe040a51fcd4e5cd8938163"
+
+[metadata]
+language_annotations = ["furniture", "a double door", "a glazed double door"]
+legacy_standing_quaternion_wxyz = [0.7071067811865476, 0.7071067811865476, 0.0, 0.0]

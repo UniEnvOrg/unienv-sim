@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "shell": {
+    "ref": "hf://UniEnvOrg/unienv-sim-assets-nc/scenes/replicacad/frl_apartment_stage@0.1.0"
+  },
+  "fixtures": {
+    "fridge": {
+      "ref": "hf://UniEnvOrg/unienv-sim-assets-nc/fixtures/replicacad/fridge@0.1.0",
+      "pose": {
+        "position": [
+          -2.1782121658325195,
+          -3.2299728393554688,
+          0.9755649566650391
+        ],
+        "quat": [
+          0.7071067811865476,
+          0.7071067811865476,
+          0.0,
+          0.0
+        ]
+      },
+      "yaw": 0.0,
+      "initial_open": {}
+    },
+    "cabinet": {
+      "ref": "hf://UniEnvOrg/unienv-sim-assets-nc/fixtures/replicacad/cabinet@0.1.0",
+      "pose": {
+        "position": [
+          1.317476749420166,
+          -1.8777843713760376,
+          0.05
+        ],
+        "quat": [
+          0.7071067811865476,
+          0.7071067811865476,
+          0.0,
+          0.0
+        ]
+      },
+      "yaw": 2.5000009278662345,
+      "initial_open": {}
+    },
+    "door2": {
+      "ref": "hf://UniEnvOrg/unienv-sim-assets-nc/fixtures/replicacad/door2@0.1.0",
+      "pose": {
+        "position": [
+          -0.35,
+          2.65,
+          2.4
+        ],
+        "quat": [
+          0.7071067811865476,
+          0.7071067811865476,
+          0.0,
+          0.0
+        ]
+      },
+      "yaw": 0.0,
+      "initial_open": {}
+    }
+  }
+}
