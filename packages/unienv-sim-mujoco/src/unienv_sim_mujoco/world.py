@@ -29,6 +29,7 @@ from ._batched import simulation_rows, worker_count
 from ._render import ClassicGL, rotation
 from ._tactile import prepare as prepare_tactile
 from ._tactile import tactile
+from ._validate import validate_build
 from .assembly import attach_entities, iter_sampled_properties
 from .bindings import (
     build_state_spaces,
@@ -100,6 +101,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
+        if "physics" in roles:
+            validate_build(scene, physics_assets)
         self._close_gl(keep_egl=True)
         if self._sim is not None:
             self._sim.close()
