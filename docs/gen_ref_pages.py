@@ -77,6 +77,7 @@ DOC_ORDER = {
     "design/index.md": "Design",
     "design/adapter-api.md": "Adapter API",
     "design/control-validation.md": "Control Validation",
+    "design/reference-policy-benchmarks.md": "Reference Policy Benchmarks",
     "design/core-performance.md": "Core Performance",
     "design/caches.md": "Cache Ownership",
     "design/genesis-deformables.md": "Genesis Deformable Measurements",

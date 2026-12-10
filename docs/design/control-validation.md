@@ -194,3 +194,6 @@ All current-only results stayed at the wrist stop; all three retries reached
 joint 7 ≈ +2.0 rad. The controller slews commands when the home-seeded solution
 wins; the instantaneous feasible IK solution is not sent as a jump to the drive.
 Genesis's default remains portable; the native row was explicitly opted in.
+
+For batched reference-policy throughput rather than tracking accuracy, see
+[Reference Policy Benchmarks](reference-policy-benchmarks.md).
