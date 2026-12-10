@@ -283,7 +283,9 @@ def test_newton_static_weld_checks_native_hulls_once_and_rejects_real_extra_shap
         assert report['status'] == 'passed'
 
 
-def test_loaded_collision_probe_refuses_convexified_usd_decomposition(tmp_path):
+def test_loaded_collision_probe_requires_pieces_to_certify_usd_decomposition(tmp_path):
+    from importlib.util import find_spec
+
     pytest.importorskip('mujoco')
     pytest.importorskip('pxr')
     from pxr import Gf, Sdf, Usd, UsdGeom as G, UsdPhysics as P
@@ -317,7 +319,13 @@ def test_loaded_collision_probe_refuses_convexified_usd_decomposition(tmp_path):
         token.Set(approximation)
         stage.GetRootLayer().Save()
         row = run_loaded(Asset.load(path), 'mujoco', device='cpu', samples=1)
-        assert row['checks']['native_build'] == {'passed': 1}
+        if approximation == 'convexDecomposition' and find_spec('coacd') is None:
+            assert row['checks']['native_build'] == {'failed': 1}
+            assert any('mesh-decomposition' in (item['detail'] or '') for item in row['items'])
+            continue
+        assert row['checks']['native_build'] == {'passed': 1}, row['items']
+        if approximation == 'convexDecomposition':
+            assert any('convex collision piece(s) with CoACD' in (item['detail'] or '') for item in row['items'])
         if approximation == 'convexHull':
             assert row['status'] == 'passed' and row['checks']['collision_geometry.signed_distance'] == {'passed': 1}
         else:

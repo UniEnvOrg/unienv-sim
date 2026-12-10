@@ -76,23 +76,32 @@ def entry_lock(path):
     return path.parent / f".{path.name}.lock"
 
 
-def derived_file(domain, digest, suffix, write):
-    """Materialize one content-addressed artifact; never publish partial writes."""
+def derived_file(domain, digest, suffix, write, *, read=None):
+    """Materialize an artifact atomically; optionally validate/read under its lock."""
     root = cache_home()
     path = root / "derived" / domain / (digest + suffix)
     with lock(entry_lock(path)):
-        if not path.is_file():
+        existing = path.is_file()
+        result = path
+        if existing and read is not None:
+            try:
+                result = read(path)
+            except (OSError, ValueError):
+                existing = False
+        if not existing:
             # Close before handing the path to encoders (also works on Windows).
             with NamedTemporaryFile(dir=path.parent, prefix=".pending-", suffix=suffix, delete=False) as temp:
                 pending = Path(temp.name)
             try:
                 write(pending)
+                if read is not None:
+                    result = read(pending)
                 os.replace(pending, path)
             finally:
                 pending.unlink(missing_ok=True)
         mark_used(path)
     start_expiry(root)
-    return path
+    return result
 
 
 _RELEASE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?")

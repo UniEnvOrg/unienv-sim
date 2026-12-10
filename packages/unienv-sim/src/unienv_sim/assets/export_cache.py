@@ -62,6 +62,8 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
     if backend:
         installed = simulator_versions(backend) if target_versions is None else tuple(target_versions)
         key += "-" + hashlib.sha256(repr((backend, installed)).encode()).hexdigest()[:16]
+    if (cache_tags := getattr(exporter, "cache_tags", None)) and (tags := cache_tags(ir, role)):
+        key += "-" + hashlib.sha256(repr(tags).encode()).hexdigest()[:16]
     export_binary = getattr(exporter, "export_cached", None) if exporter.target == "usd" else None
     if export_binary is not None:
         key += "-binary"
