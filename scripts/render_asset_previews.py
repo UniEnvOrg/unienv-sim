@@ -86,7 +86,6 @@ import zipfile
 from dataclasses import dataclass
 from fnmatch import fnmatch
 from hashlib import sha256
-from itertools import pairwise
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -141,7 +140,9 @@ KEYFRAME_KINDS = frozenset({"arm", "eef", "assembled"})
 PANORAMA = (640, 320)   # an HDRI's lat-long thumbnail
 SWATCH = 512            # a texture swatch's longer side
 PREVIEW_KEY = .18       # an HDRI preview's exposure maps its log-average luminance to this (Reinhard's key)
-MOTION_VERSION = 1   # bump only when the showcase motion below changes
+MOTION_VERSION = 1   # historical store/video identity, retained for remote compatibility
+SIMULATED_MOTION_VERSION = 2
+SIMULATED_MOTION_EPOCH = 2
 RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
 #: libvpx-vp9 speed settings (quality is set by -crf): preset 4 with 8 threads encodes a showcase clip about 2.3x
@@ -305,9 +306,9 @@ def store_root(store=None) -> Path | None:
     return Path(value).expanduser() if value else None
 
 
-def render_dir(root: Path, renderer: str, kind: str | None = None) -> Path:
+def render_dir(root: Path, renderer: str, kind: str | None = None, *, epoch=None) -> Path:
     """Below ``<store>/<content hash>`` or a published version's ``renders/``."""
-    return root / renderer / f"epoch-{render_epoch(renderer, kind)}" / f"env-{HDRI['sha256'][:12]}"
+    return root / renderer / f"epoch-{epoch or render_epoch(renderer, kind)}" / f"env-{HDRI['sha256'][:12]}"
 
 
 def hdri_path(value=None) -> Path:
@@ -321,10 +322,10 @@ def hdri_path(value=None) -> Path:
     return path
 
 
-def outputs(folder: Path, animated: bool) -> dict[str, Path]:
+def outputs(folder: Path, animated: bool, *, motion_version=MOTION_VERSION) -> dict[str, Path]:
     files = {"still": folder / "still.webp"}
     if animated:
-        files["motion"] = folder / f"motion-v{MOTION_VERSION}.webm"
+        files["motion"] = folder / f"motion-v{motion_version}.webm"
     return files
 
 
@@ -395,16 +396,8 @@ def _groups(ir, package, embodiment):
     return groups
 
 
-def motion(ir, package, embodiment):
-    """Deterministic kinematic showcase, (frames, nq), starting and ending at home.
-
-    Home, then each group in turn: an arm sweeps ARM_SWEEP of the way to each
-    limit; a gripper closes and reopens, a hand flexes and returns; an articulated object
-    goes from its current position to its other limit and back. Followers of
-    explicit couplings follow their leaders. A group inside a loop closure
-    (e.g. a four-bar gripper) stays still: writing only its driver would break
-    the linkage, and a kinematic showcase solves no constraints.
-    """
+def _motion_keys(ir, package, embodiment):
+    """Authored home and showcase commands; no interpolated poses are rendered."""
     import numpy as np
     from unienv_sim.state import joint_slices
 
@@ -415,65 +408,67 @@ def motion(ir, package, embodiment):
         if width == 1:
             home[offset] = joints[name].default_position
         elif width in (4, 7):
-            home[offset + width - 4] = 1.  # identity quaternion
+            home[offset + width - 4] = 1.
     keyframe = ir.keyframes.get("home") or ir.keyframes.get(ir.default_keyframe or "", {})
     for name, value in keyframe.items():
         if name in slices and slices[name][1] == 1:
             home[slices[name][0]] = value
-    parent_joint = {j.child: j for j in ir.joints}
-
-    def chain(link):  # joints from the root down to a link
-        found = set()
-        while link in parent_joint:
-            found.add(parent_joint[link].name)
-            link = parent_joint[link].parent
-        return found
-
-    # Joints strictly inside a loop: on the path between its two links.
-    looped = set().union(*(chain(c.link_a) ^ chain(c.link_b) for c in ir.loop_closures))
 
     def limits(name):
         lim = joints[name].limits
         lo, hi = (lim.lower, lim.upper) if lim is not None else (None, None)
         return (-np.pi if lo is None else lo), (np.pi if hi is None else hi)
 
-    def pose(values):
-        q = home.copy()
-        for name, value in values.items():
-            lo, hi = limits(name)
-            q[slices[name][0]] = np.clip(value, lo, hi)
-        for c in ir.couplings:
-            if c.follower in slices:
-                lead = q[slices[c.leader][0]] if c.leader in slices else 0.
-                q[slices[c.follower][0]] = c.multiplier * lead + c.offset
-        return q
-
     def h(name):
         return home[slices[name][0]]
 
-    keys = [home]
-    for kind, spec in _groups(ir, package, embodiment):
+    keys = []
+    drives = {a.joint for a in ir.actuators}
+    followers = {c.follower for c in ir.couplings}
+    for group, (kind, spec) in enumerate(_groups(ir, package, embodiment), 1):
         names = spec.joints if kind == "gripper" else spec
-        names = [n for n in names if n in slices and slices[n][1] == 1]
-        driven = set(names) | {c.follower for c in ir.couplings if c.leader in names}
-        if not names or driven & looped:
+        names = [n for n in names if n in slices and slices[n][1] == 1 and (n not in followers or n in drives)]
+        if not names:
             continue
+        label = f"{kind} {group}"
+
+        def key(label_suffix, values):
+            q = home.copy()
+            for name, value in values.items():
+                q[slices[name][0]] = np.clip(value, *limits(name))
+            keys.append((f"{label} {label_suffix}", q, tuple(names)))
+
         if kind == "arm":
-            keys += [pose({n: h(n) + ARM_SWEEP * (limits(n)[1] - h(n)) for n in names}),
-                     pose({n: h(n) + ARM_SWEEP * (limits(n)[0] - h(n)) for n in names}), home]
+            for label_suffix, limit in (("sweep +", 1), ("sweep −", 0)):
+                key(label_suffix, {n: h(n) + ARM_SWEEP * (limits(n)[limit] - h(n)) for n in names})
         elif kind == "gripper":
-            at = {u: {n: s * u + o for n, s, o in zip(spec.joints, spec.scale, spec.offset) if n in names}
-                  for u in (spec.close, spec.open)}
-            keys += [pose(at[spec.close]), pose(at[spec.open]), home]
-        else:  # hand flexion toward the upper limits, or an object's far limit
-            far = {n: (limits(n)[1] if abs(limits(n)[1] - h(n)) >= abs(limits(n)[0] - h(n)) else limits(n)[0]) for n in names}
-            keys += [pose({n: h(n) + (.6 if kind == "hand" else 1.) * (far[n] - h(n)) for n in names}), home]
-    if len(keys) == 1:
-        return home[None]
-    per_segment = max(12, round(FPS * DURATION_S / (len(keys) - 1)))
-    ease = (1 - np.cos(np.linspace(0, np.pi, per_segment, endpoint=False))) / 2
-    frames = [a + (b - a) * t for a, b in pairwise(keys) for t in ease]
-    return np.asarray(frames)  # the loop closes on home, so the last key is not repeated
+            at = {u: {n: m * u + b for n, m, b in zip(spec.joints, spec.scale, spec.offset) if n in names}
+                  for u in (spec.open, spec.close)}
+            if any(not np.isclose(np.clip(at[spec.open][n], *limits(n)), h(n)) for n in names):
+                key("open", at[spec.open])
+            key("close", at[spec.close])
+            key("reopen", at[spec.open])
+        else:
+            def toward(n):
+                lo, hi = limits(n)
+                far = hi if abs(hi - h(n)) >= abs(lo - h(n)) else lo
+                return h(n) + (.6 if kind == "hand" else 1.) * (far - h(n))
+
+            key("flex" if kind == "hand" else "far limit", {n: toward(n) for n in names})
+        if not np.array_equal(keys[-1][1], home):
+            key("return home", {})
+    return home, keys
+
+
+def motion(asset, package, embodiment):
+    """Return recorded qpos at video cadence, and measured showcase diagnostics."""
+    from _showcase_motion import simulate
+
+    home, keys = _motion_keys(asset.ir, package, embodiment)
+    if not keys:
+        return home[None], {}
+    passive_object = package.metadata.get("kind") not in KEYFRAME_KINDS | {"mount"}
+    return simulate(asset, home, keys, FPS, DURATION_S, passive_object=passive_object)
 
 
 def _points(ir, trajectory, budget=4000):
@@ -667,16 +662,21 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         return {"ref": ref, "renderer": renderer, "not_applicable": package.metadata.get("kind")}
     digest = content_hash(ref)
     asset, embodiment = _load(package)
-    trajectory = motion(asset.ir, package, embodiment)
-    files = outputs(render_dir(store / digest, renderer), animated=not still_only and len(trajectory) > 1)
+    home, keys = _motion_keys(asset.ir, package, embodiment)
+    # Still-only jobs keep their existing route identity (including stock
+    # OVRTX proofs). Affected animated routes get a new epoch and clip name.
+    animated = bool(keys) and not still_only
+    epoch = max(render_epoch(renderer, package.metadata.get("kind")), SIMULATED_MOTION_EPOCH) if animated else None
+    animation_version = SIMULATED_MOTION_VERSION if animated else MOTION_VERSION
+    folder = render_dir(store / digest, renderer, package.metadata.get("kind"), epoch=epoch)
+    files = outputs(folder, animated=animated, motion_version=animation_version)
     todo = {k: v for k, v in files.items() if not _committed(v)}
     if not todo:
         return {"ref": ref, "renderer": renderer, "skipped": sorted(files)}
-    lighting, studio_values = studio(hdri_path(hdri))
-    if still_only:
-        trajectory = trajectory[:1]
-    pose, intrinsics, lift, distance = framing(_points(asset.ir, trajectory), _points(asset.ir, trajectory[:1]))
     started = time.time()
+    trajectory, showcase = motion(asset, package, embodiment) if animated else (home[None], {})
+    lighting, studio_values = studio(hdri_path(hdri))
+    pose, intrinsics, lift, distance = framing(_points(asset.ir, trajectory), _points(asset.ir, trajectory[:1]))
     world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting),
                        physics=physics or RENDERERS[renderer].physics, seed=0)
     try:
@@ -706,7 +706,8 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         if "motion" in todo:
             _encode_motion(ffmpeg, frames, media["motion"])
         record = {"ref": ref, "content_hash": digest, "renderer": renderer,
-                  "render_epoch": RENDERERS[renderer].render_epoch, "motion_version": MOTION_VERSION,
+                  "render_epoch": epoch or render_epoch(renderer, package.metadata.get("kind")),
+                  "motion_version": animation_version, **({"showcase": showcase} if showcase else {}),
                   "physics": physics or RENDERERS[renderer].physics, "frames": len(frames), "fps": FPS,
                   "resolution": RESOLUTION, "camera": {"pose": [*pose.position, *pose.quat], "distance": distance},
                   "studio": studio_values, "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
@@ -750,8 +751,13 @@ def plan(renderer: str, store: Path, *, still_only=False):
         animated = False
         if not still_only and renderer not in (FRAME, PREVIEW):
             asset, embodiment = _load(package)
-            animated = len(motion(asset.ir, package, embodiment)) > 1
-        files = outputs(render_dir(store / content_hash(package.ref), renderer, package.metadata.get("kind")), animated)
+            _, keys = _motion_keys(asset.ir, package, embodiment)
+            animated = bool(keys)
+        kind = package.metadata.get("kind")
+        epoch = max(render_epoch(renderer, kind), SIMULATED_MOTION_EPOCH) if animated else None
+        version = SIMULATED_MOTION_VERSION if animated else MOTION_VERSION
+        files = outputs(render_dir(store / content_hash(package.ref), renderer, kind, epoch=epoch), animated,
+                        motion_version=version)
         rows.append((package.ref, sorted(k for k, v in files.items() if not _committed(v))))
     return rows
 
@@ -1906,16 +1912,36 @@ def _card(package, sidecar, packages, store, files, stages=None):
     for key, route in _card_routes(meta.get("kind")).items():
         renderer = RENDERERS[route]
         found = [(outputs(render_dir(root, route, meta.get("kind")), animated=True), ready) for root, ready in roots]
+        simulated = {}
+        if route not in (FRAME, PREVIEW):
+            epoch = max(render_epoch(route, meta.get("kind")), SIMULATED_MOTION_EPOCH)
+            for root, ready in roots:
+                files_v2 = outputs(render_dir(root, route, meta.get("kind"), epoch=epoch), animated=True,
+                                   motion_version=SIMULATED_MOTION_VERSION)
+                if not (ready(files_v2["motion"]) and ready(files_v2["still"])):
+                    continue
+                record = json.loads(files_v2["motion"].with_suffix(".json").read_bytes())
+                if (record.get("content_hash"), record.get("renderer"), record.get("render_epoch"), record.get("motion_version")) != (
+                        digest, route, epoch, SIMULATED_MOTION_VERSION) or not isinstance(record.get("showcase"), dict):
+                    raise ValueError(f"Incorrect simulated motion provenance for {pid}")
+                simulated = {"render_epoch": epoch, "motion_version": SIMULATED_MOTION_VERSION,
+                             "showcase": record["showcase"]}
+                found.insert(0, (files_v2, ready))
+                break
         hit, ready = next(((f, ready) for f, ready in found if ready(f["still"])), (None, None))
         if hit is None:
             continue
         folder = Path(MEDIA, *pid.split("/"), meta["version"], key)
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
                  "note": renderer.note or (_frame_note(hit["still"].with_suffix(".json")) if route in (FRAME, PREVIEW)
+<<<<<<< HEAD
                                            else _lighting_note(hit["still"].with_suffix(".json")))}
         if route == FRAME and hit["still"].with_suffix(".json").is_file():
             raw = json.loads(hit["still"].with_suffix(".json").read_bytes())
             entry.update(_frame_appearance(raw))
+=======
+                                           else _lighting_note(hit["still"].with_suffix(".json"))), **simulated}
+>>>>>>> f0aaa663 (Drive joint showcase clips with headless MuJoCo physics)
         files[entry["still"]] = hit["still"]
         if ready(hit["motion"]):
             entry["motion"] = (folder / "motion.webm").as_posix()
@@ -2074,9 +2100,29 @@ def _identity(render_key, route, kind=None) -> dict:
             **({"motion_version": MOTION_VERSION} if route != KEYFRAME else {}), "env": HDRI["sha256"][:12]}
 
 
+def _remote_identity(record, render_key, route, kind, entry):
+    """A settled simulated clip wins over a still-only/legacy store view."""
+    result = _identity(render_key, route, kind)
+    if route not in (FRAME, PREVIEW, KEYFRAME) and record.get("motion_version") == SIMULATED_MOTION_VERSION:
+        result.update(motion_version=SIMULATED_MOTION_VERSION,
+                      render_epoch=max(result["render_epoch"], SIMULATED_MOTION_EPOCH))
+    elif entry and entry.get("motion_version") == SIMULATED_MOTION_VERSION:
+        # Do not reuse an old remote class in place of a newly simulated clip.
+        result["motion_version"] = SIMULATED_MOTION_VERSION
+    return result
+
+
 def _record(entry, route, kind=None) -> dict:
+<<<<<<< HEAD
     return {**_identity(entry["render_key"], route, kind), "motion": entry["motion"] is not None, "note": entry["note"],
             **(_frame_appearance(entry) if route == FRAME else {}),
+=======
+    identity = _identity(entry["render_key"], route, kind)
+    if entry.get("motion_version") == SIMULATED_MOTION_VERSION and route not in (FRAME, PREVIEW, KEYFRAME):
+        identity.update(render_epoch=entry["render_epoch"], motion_version=SIMULATED_MOTION_VERSION)
+    return {**identity, "motion": entry["motion"] is not None, "note": entry["note"],
+            **({"showcase": entry["showcase"]} if "showcase" in entry else {}),
+>>>>>>> f0aaa663 (Drive joint showcase clips with headless MuJoCo physics)
             **({k: entry[k] for k in ("keyframe", "keyframe_index")} if route == KEYFRAME else {})}
 
 
@@ -2354,13 +2400,18 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 reused += len(state)
                 if record != _record(entry, route, card.get("kind")):
                     writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route, card.get("kind"))
-            elif (record and card["render_key"] and record == {**record, **_identity(card["render_key"], route, kind)}
+            elif (record and card["render_key"] and record == {**record, **_remote_identity(record, card["render_key"], route, kind, entry)}
                   and (route != KEYFRAME or _keyframe_fields(record, key))):
                 # the uploaded media show this exact digest: keep them (a re-render may differ in bytes)
                 card["media"][key] = {"still": f"{folder}/still.webp",
                                       "motion": f"{folder}/motion.webm" if route != KEYFRAME and record.get("motion") else None,
                                       **{k: record.get(k) for k in ("render_key", "note")},
+<<<<<<< HEAD
                                       **(_frame_appearance(record) if route == FRAME else {}),
+=======
+                                      **({k: record[k] for k in ("motion_version", "render_epoch", "showcase") if k in record}
+                                         if record.get("motion_version") == SIMULATED_MOTION_VERSION else {}),
+>>>>>>> f0aaa663 (Drive joint showcase clips with headless MuJoCo physics)
                                       **(_keyframe_fields(record, key) if route == KEYFRAME else {})}
                 kept.append(folder)
             elif entry:
