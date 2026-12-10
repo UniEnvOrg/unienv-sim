@@ -1,9 +1,54 @@
 # Reference policy throughput (P5)
 
-[Benchmark data](../backends/data/refpolicy-bench.json). The checked-in report
-is pending the first uncontended measurement. These are throughput measurements,
-not acceptance thresholds or evidence of task success. Use the reference-policy
-conformance tests for the latter.
+[Benchmark data](../backends/data/refpolicy-bench.json) records **66 of 75
+measurable cells** at 1, 64 and 1,024 environments, plus six legacy OpenJoint
+rows marked not comparable. Each non-MJX backend completed all nine current
+cells. These are throughput measurements, not acceptance thresholds or
+evidence of task success. Use the reference-policy conformance tests for the
+latter.
+
+## Results at 1,024 environments
+
+Values are median **policy / environment + policy milliseconds per batched
+control tick**. The JSON contains all sizes, raw repeats, memory samples,
+and speed ratios against legacy on the same device class.
+
+| Backend | GoTo | PickPlace | OpenJoint |
+| --- | ---: | ---: | ---: |
+| Legacy Genesis (CPU) | 2.22 / 362.24 | 2.09 / 534.13 | — |
+| MuJoCo (CPU) | 1.77 / 46.86 | 3.86 / 122.80 | 3.37 / 409.98 |
+| Legacy Genesis (GPU) | 4.39 / 21.44 | 4.10 / 22.14 | — |
+| MJWarp | 4.96 / 39.70 | 10.80 / 48.62 | 12.62 / 48.27 |
+| Genesis | 5.49 / 55.40 | 10.44 / 61.46 | 9.33 / 56.69 |
+| Isaac Lab (Kit) | 6.57 / 253.93 | 15.26 / 290.62 | 13.03 / 545.48 |
+| Isaac Lab (Newton) | 4.79 / 90.57 | 10.88 / 113.60 | 8.81 / 257.28 |
+| OvPhysX | 4.87 / 196.63 | 10.72 / 244.95 | 9.27 / 401.03 |
+| MJX-Warp | Unmeasured | Unmeasured | Unmeasured |
+
+At N=1,024, MuJoCo GoTo took **7.73× less env + policy time per tick** than
+legacy Genesis on CPU. All measured current GPU backends took longer per
+env + policy tick than legacy at that size. PickPlace is unequal task work:
+legacy failed the fixture in all repeats, while the current policies
+succeeded. Even on GoTo the controller and backend are different; these
+numbers do not isolate simulator or policy speed.
+
+Most of the MJX-Warp matrix did not return a full receipt: four attempts
+hit the 30-minute deadline, one was stopped on GPU overlap, and four did
+not start. A separate 20-tick PickPlace diagnostic at N=64 reached the
+loop: the first env + policy tick took about 24 s including compilation,
+and the next 19 averaged 1.10 s/tick. That is already too slow for the full
+measurement budget if sustained. The GoTo N=1 diagnostic got into stepping
+but segfaulted during a diagnostic stack dump; the fault is not attributed
+to a specific component. Neither diagnostic substitutes for benchmark data.
+
+The benchmark and recovery batches ran from clean commit `504c436c` with the
+same fixture and per-cell timing settings. Recovery uses its own measured
+legacy denominator; the JSON records the run for each ratio. The final report
+keeps three superseded Kit receipts with observed graphics overlap and one
+OvPhysX poll failure separate from their successful retries. Resumed runs
+record whole-cell CPU load and sampled GPU client overlap in `cell_telemetry`.
+None of the selected receipts had detected GPU0 overlap; polling cannot rule
+out shorter overlaps.
 
 ## Run the matrix
 
@@ -47,10 +92,12 @@ legacy environment until the measured baseline has been archived.
 ## What is compared
 
 - Both stacks use a fixed FR3 × Robotiq 2F-85 bench, headless with a 20 ms control
-  tick and 2 ms physics substep. The current robot is the digest-pinned public
+  tick and a requested 2 ms physics substep. A null substep field means the
+  wrapper did not report it. The current robot is the digest-pinned public
   release; legacy loads its own vendor asset. They are matched workloads, **not**
   identical models, solvers, or policy implementations. The current stack uses
-  portable IK; the legacy stack uses its native controller. Legacy Genesis
+  portable IK (PyRoki or NumPy DLS depending on the runtime; see
+  `controller_solver`); the legacy stack uses its native controller. Legacy Genesis
   uses its unbatched path at N=1 and the batched path at larger sizes.
 - **GoTo** advances the TCP 35 mm in world +X at the reset orientation.
   **PickPlace** moves a 40 mm, 64 g cube between fixed placements on the same
@@ -93,3 +140,11 @@ from an early allocation followed by a plateau. Treat a reproducible growth
 row, listed in `memory_findings`, as a bug to investigate, not a speed pass/fail gate. Report the backend,
 policy, batch size, mode and raw samples, and confirm with a longer memory
 probe before attributing it to a leak.
+
+The **MuJoCo CPU GoTo N=1,024** env + policy cell grew by 10,185 RSS bytes per
+tick over its last 300 ticks. A separate 2,000-tick run reproduced the growth:
+5,485 bytes per tick over its final 1,200 ticks and 28.3 MiB of total observed
+RSS growth. Treat this as a reproducible growth bug to investigate, not a
+confirmed leak. Kit OpenJoint also flagged RSS growth at N=1 (20,849 B/tick)
+and N=1,024 (11,250 B/tick); those two findings still need longer confirmation.
+No sampled VRAM series met the sustained-growth criterion.
