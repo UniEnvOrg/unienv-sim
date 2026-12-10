@@ -1,4 +1,4 @@
-// Asset Library cards: renderer tabs, lazy motion previews, snippet copy and filters.
+// Asset Library cards: renderer tabs, lazy motion previews and snippet copy.
 (function () {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -76,49 +76,20 @@
     });
   }
 
-  function mountFilters(toolbar) {
-    if (toolbar.dataset.avMounted) return;
-    toolbar.dataset.avMounted = "1";
-    const buttons = [...toolbar.querySelectorAll("[data-av-filter]")];
-    const search = toolbar.querySelector("[data-av-search]");
-    let kind = "all";
-    const apply = () => {
-      const text = search.value.trim().toLowerCase();
-      document.querySelectorAll(".av-grid").forEach((grid) => {
-        let shown = 0;
-        grid.querySelectorAll("[data-av-card]").forEach((card) => {
-          const visible = (kind === "all" || card.dataset.kind === kind) && (!text || card.dataset.search.includes(text));
-          card.hidden = !visible;
-          shown += visible;
-        });
-        grid.hidden = !shown;
-        const heading = document.querySelector(`h2[data-av-section="${grid.dataset.avSection}"]`);
-        if (heading) {
-          heading.hidden = !shown;
-          let blurb = heading.nextElementSibling;
-          if (blurb && blurb.tagName === "P") blurb.hidden = !shown;
-        }
-      });
-    };
-    buttons.forEach((button) => button.addEventListener("click", () => {
-      kind = button.dataset.avFilter;
-      buttons.forEach((other) => other.setAttribute("aria-pressed", other === button));
-      apply();
-    }));
-    search.addEventListener("input", apply);
-  }
-
+  const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    const media = entry.target;
+    media.dataset.visible = entry.intersectionRatio >= 0.6 ? "1" : "0";
+    if (media.dataset.visible === "1") play(activeVideo(media)); else pause(media);
+  }), { threshold: [0, 0.6] });
+  const observed = new Set();
   function mount() {
-    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      const media = entry.target;
-      media.dataset.visible = entry.intersectionRatio >= 0.6 ? "1" : "0";
-      if (media.dataset.visible === "1") play(activeVideo(media)); else pause(media);
-    }), { threshold: [0, 0.6] });
-    document.querySelectorAll("[data-av-media]").forEach((media) => mountMedia(media, observer));
+    for (const media of observed) {
+      if (!media.isConnected) { observer.unobserve(media); observed.delete(media); }
+    }
+    document.querySelectorAll("[data-av-media]").forEach((media) => { mountMedia(media, observer); observed.add(media); });
     document.querySelectorAll("[data-av-copy]").forEach(mountCopy);
-    document.querySelectorAll("[data-av-toolbar]").forEach(mountFilters);
   }
-
+  document.addEventListener('unienv:catalogue-mounted', mount);
   reduced.addEventListener("change", () => { if (reduced.matches) document.querySelectorAll("[data-av-media]").forEach(pause); });
   if (typeof document$ !== "undefined") document$.subscribe(mount);  // Material instant navigation
   else document.addEventListener("DOMContentLoaded", mount);

@@ -51,6 +51,7 @@ extra_css:
 
 extra_javascript:
   - asset-library/viewer.js
+  - asset-library/catalogue.js
 
 extra:
   unienv:
