@@ -5,7 +5,8 @@ source selection, interfaces, pairing recipes and attribution, and
 `package.lock.json` for exact file digests and assembly dependency pins. The
 pinned GitHub inputs are fetched read-only by `stage` and are not packed into
 release archives. Large modified meshes and gated inputs are not in Git. The
-drawer is original, not a derivative of RoboCasa.
+[simple drawer](fixtures/ours/simple_drawer_1/package.toml) is original, not a
+derivative of RoboCasa.
 
 The [environment maps](hdri/README.md) and [tabletop textures](texture/README.md)
 are non-physics packages. They reference checksum-locked Poly Haven originals
@@ -43,7 +44,7 @@ $assets stage --repo public --out "$WORK/public-stage" --intake "$WORK/public-in
   --target "dir://$WORK/empty-public" --peer-target "dir://$WORK/empty-nc" \
   robots/parts/arms/fr3 robots/parts/eefs/franka_hand robots/assembled/fr3__franka_hand \
   objects/ycb/cracker_box objects/ycb/hammer objects/ycb/power_drill \
-  objects/gso/geometric_peg_board fixtures/drawer
+  objects/gso/geometric_peg_board fixtures/ours/simple_drawer_1
 $assets stage --repo nc --out "$WORK/nc-stage" --intake "$WORK/nc-intake" \
   --target "dir://$WORK/empty-nc" --peer-target "dir://$WORK/empty-public" \
   robots/parts/arms/marvin_ccs_696_left robots/parts/arms/marvin_ccs_696_right \
@@ -87,10 +88,10 @@ materials, fixed shoulder ownership and collision evidence.
 
 On main base `c991dd18`, the schema-2 `verify --backends none` reports passed
 G1–G6 and G8–G12 on all 13 exact `0.1.0` packages. Hash prefixes below refer to
-the current committed locks (including the later frame declarations). The
-current drawer lock is `0.1.1`; its frame-only change was verified separately
-against published `0.1.0` (digest `361886a1d30a…`). No loaded parity or publish
-command was run for the revision. The existing asset publish/ref tests passed (80), including the
+the committed locks, including the frame declarations. The simple drawer now has
+its own package ID; its `drawer.xml` is unchanged. The preflight below is not a
+loaded-parity or publication result. The asset publish/ref tests passed (80),
+including the
 refusal of a G7-deferred report. Existing material/import/export conformance
 passed (15 selected). The YCB and GSO scan textures and numeric PBR factors
 were read back from the actual staged MJCF IR, USD PreviewSurface, and GLB;
@@ -99,7 +100,7 @@ edits. This is interchange evidence, not GPU renderer acceptance.
 
 | Package | Route | SHA-256 prefix | G7 |
 |---|---|---|---|
-| `fixtures/drawer@0.1.1` | public | `adbe79f68ea0` | deferred |
+| `fixtures/ours/simple_drawer_1@0.1.0` | public | `cee2a6ac0914` | deferred |
 | `objects/gso/geometric_peg_board` | public | `09e487950838` | deferred |
 | `objects/ycb/cracker_box` | public | `3e6fc46d034d` | deferred |
 | `objects/ycb/hammer` | public | `3b7ca39c77ac` | deferred |

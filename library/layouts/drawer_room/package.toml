@@ -1,5 +1,5 @@
 id = "layouts/drawer_room"
-version = "0.1.0"
+version = "0.1.1"
 kind = "layout"
 
 [sources]

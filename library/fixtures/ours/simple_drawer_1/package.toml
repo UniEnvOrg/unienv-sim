@@ -1,5 +1,5 @@
-id = "fixtures/drawer"
-version = "0.1.1"
+id = "fixtures/ours/simple_drawer_1"
+version = "0.1.0"
 kind = "fixture"
 
 [sources]
