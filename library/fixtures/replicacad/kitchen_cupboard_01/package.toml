@@ -1,0 +1,45 @@
+id = "fixtures/replicacad/kitchen_cupboard_01"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "kitchenCupboard_01.urdf"
+
+[files]
+"kitchenCupboard_01.urdf" = "intake:fixtures/replicacad/kitchen_cupboard_01/kitchenCupboard_01.urdf"
+
+[[external]]
+name = "replicacad-meshes"
+url = "hf://datasets/ai-habitat/ReplicaCAD_dataset"
+rev = "3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d"
+path = "urdf/kitchen_cupboards"
+include = ["kitchencupboard_base.glb", "kitchencupboard_doorWhole_L.glb", "kitchencupboard_doorWhole_R.glb", "kitchencupboard_doorWindow_L.glb", "kitchencupboard_doorWindow_R.glb"]
+
+[[external]]
+name = "replicacad-license"
+url = "hf://datasets/ai-habitat/ReplicaCAD_dataset"
+rev = "3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d"
+path = "."
+include = ["LICENSE.txt"]
+
+[frame]
+up = "+z"
+front = "none"
+origin = "legacy_fixture_datum"
+reason = "Retain the original URDF link datum and axes; baked room placements apply the recorded standing rotation."
+
+[licenses]
+"**" = "CC-BY-NC-4.0"
+
+[attribution]
+text = "ReplicaCAD kitchenCupboard_01, Copyright (c) Facebook, Inc. and its affiliates. CC BY-NC 4.0; see the pinned official LICENSE.txt. GLB meshes are byte-identical. Only URDF numeric separators and visual-local rotations were normalized to retain legacy geometry through the portable glTF Y-up reader. Joint frames, inertias and box colliders are unchanged."
+source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/urdf/kitchen_cupboards/kitchenCupboard_01.urdf"
+license_source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/LICENSE.txt"
+notices = ["LICENSE.txt"]
+modified = ["kitchenCupboard_01.urdf"]
+upstream_description = "urdf/kitchen_cupboards/kitchenCupboard_01.urdf"
+upstream_description_sha256 = "8856366ccad312a676bf5ae1edbf42466e242f53ab5ef7ff81b09725b21b76b4"
+
+[metadata]
+language_annotations = ["furniture", "a kitchen cupboard", "a kitchen cupboard wall unit"]
+legacy_standing_quaternion_wxyz = [1.0, 0.0, 0.0, 0.0]

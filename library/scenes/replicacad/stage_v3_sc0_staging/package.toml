@@ -1,0 +1,38 @@
+id = "scenes/replicacad/stage_v3_sc0_staging"
+version = "0.1.0"
+kind = "scene"
+
+[sources]
+"*" = "Stage_v3_sc0_staging.glb"
+
+[[external]]
+name = "replicacad-stage"
+url = "hf://datasets/ai-habitat/ReplicaCAD_dataset"
+rev = "3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d"
+path = "stages"
+include = ["Stage_v3_sc0_staging.glb"]
+
+[[external]]
+name = "replicacad-license"
+url = "hf://datasets/ai-habitat/ReplicaCAD_dataset"
+rev = "3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d"
+path = "."
+include = ["LICENSE.txt"]
+
+[frame]
+up = "+z"
+front = "none"
+origin = "legacy_room_datum"
+reason = "Keep the original stage GLB at its authored room placement datum, with the normal glTF Y-up to Z-up conversion."
+
+[licenses]
+"**" = "CC-BY-NC-4.0"
+
+[attribution]
+text = "ReplicaCAD Stage_v3_sc0_staging, Copyright (c) Facebook, Inc. and its affiliates. CC BY-NC 4.0; see the pinned official LICENSE.txt. The full source stage GLB is byte-identical; retain its mesh and origin, with the backend-specific convex decomposition cook assessed separately."
+source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/stages/Stage_v3_sc0_staging.glb"
+license_source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/LICENSE.txt"
+notices = ["LICENSE.txt"]
+
+[metadata]
+language_annotations = ["ReplicaCAD room shell", "Stage_v3_sc0_staging"]
