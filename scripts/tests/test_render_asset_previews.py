@@ -369,7 +369,9 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
     pose = types.SimpleNamespace(position=(0., 0., 1.), quat=(1., 0., 0., 0.))
     for name, value in {"_find": lambda r: package, "content_hash": lambda r: key,
                         "_load": lambda p: (types.SimpleNamespace(ir=None), None),
-                        "motion": lambda ir, p, e: np.zeros((3, 1)), "studio": lambda h: (None, {}),
+                        "_motion_keys": lambda ir, p, e: (np.zeros(1), [("key", np.zeros(1), ("joint",))]),
+                        "motion": lambda asset, p, e: (np.zeros((3, 1)), {"engine": "MuJoCo"}),
+                        "studio": lambda h: (None, {}),
                         "hdri_path": lambda h: None, "_points": lambda *a, **k: None,
                         "framing": lambda *a: (pose, None, 0., 1.), "_scene": lambda *a: None,
                         "_versions": lambda r: {}}.items():
@@ -396,7 +398,8 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
 
     store = tmp_path / "store"
     store.mkdir()
-    files = rap.outputs(rap.render_dir(store / key, route), animated=True)
+    files = rap.outputs(rap.render_dir(store / key, route, epoch=rap.SIMULATED_MOTION_EPOCH), animated=True,
+                        motion_version=rap.SIMULATED_MOTION_VERSION)
     monkeypatch.setattr(rap, "_encode_motion", failing)
     with pytest.raises(subprocess.CalledProcessError):
         rap.render_one(ref, route, store, None)
