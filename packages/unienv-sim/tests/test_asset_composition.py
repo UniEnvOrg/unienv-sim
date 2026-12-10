@@ -323,10 +323,22 @@ def test_mujoco_composite_generated_and_checked(tmp_path, monkeypatch):
 
     world = world_for(mixed)
     try:
+        with pytest.raises(SelectionError, match="physical joint.velocity_limit") as caught:
+            initialize(world)
+        item, = caught.value.items
+        assert (item.rule_id, item.subject_id) == ("physics.mujoco.speed.unsupported", "entity/robot/joint/raise")
+    finally:
+        world.close()
+
+    # The mixed-format graft still builds without a physical speed cap.
+    urdf = directory / "arm.urdf"
+    urdf.write_text(urdf.read_text().replace(' velocity="1"', ''))
+    mixed = replace(mixed, parts={**mixed.parts, "arm": Asset.load(directory)})
+    world = world_for(mixed)
+    try:
         initialize(world)
         handle = world.physics_assets["robot"]
         assert handle.composition.realization == "generated" and not handle.native
-        assert any(item.feature == "joint_velocity_limit" for item in handle.loss("mjcf").entries)
         np.testing.assert_allclose(world.state()["robot"]["joint_pos"][0], [0., .04, .04], atol=1e-6)
     finally:
         world.close()

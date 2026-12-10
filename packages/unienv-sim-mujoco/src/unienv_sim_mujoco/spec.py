@@ -56,6 +56,7 @@ BACKEND = BackendSpec(
         hosted_components=frozenset({"Contact", "BodyProperties"}),
         host_nodes={"solver_time": "unienv_sim_mujoco.host_nodes:SolverTime"},
         overrides={kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _SENSORS},
+        validate_scene="unienv_sim_mujoco._validate:validate_scene",
     ),
     render=RenderRole(
         _WORLD,

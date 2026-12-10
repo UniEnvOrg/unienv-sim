@@ -1130,6 +1130,11 @@ class AssetHandle:
         return self._converted_ir(source, path, collision_variant=variant)[0]
 
     @property
+    def canonical_ir(self) -> AssetIR:
+        """The authored, patched IR before selecting a backend representation."""
+        return self._asset.ir
+
+    @property
     def ir(self) -> AssetIR:
         # Layout is canonical; values are from the selected role representation
         # when it has one (visual geometry or a physics collision variant).

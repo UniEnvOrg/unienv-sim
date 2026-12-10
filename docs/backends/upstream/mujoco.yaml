@@ -69,6 +69,17 @@
   checked_with: {mujoco: '4.1.0'}
   recheck_when: The solver exposes an independent impact law or changes direct-solref integration or mixing.
   probe: test_direct_restitution.py::test_direct_restitution_batched_impact
+- feature: joint.velocity_limit
+  rung: refused
+  fallback: Select a physics backend with a native speed limit or a validated substep clamp.
+  reason: >-
+    The [MuJoCo 4.1.0 joint schema](https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#body-joint)
+    has position and actuator force bounds but no passive joint speed limit. Actuator velocity
+    setpoint bounds constrain commands, not motion under external load. The CPU adapter does not
+    implement a substep clamp; a physical cap is a build refusal, not an inspection gap.
+  checked_with: {mujoco: '4.1.0'}
+  recheck_when: MuJoCo adds a native passive joint speed limit or the CPU adapter implements a verified substep clamp.
+  probe: test_asset_parity_policy.py::test_mujoco_refuses_authored_joint_velocity_limit
 - feature: physics.particles
   rung: refused
   fallback: Choose a particle solver; native flex meshes are not a liquid or granular particle solver.

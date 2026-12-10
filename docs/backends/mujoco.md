@@ -27,6 +27,28 @@ Components: `Contact` (per-body net contact force, NaN until the first step), `B
 
 **Deformables.** Native point-DOF flexes use the canonical rod edges, cloth triangles or volume tetrahedra unchanged. They support two-way rigid contact, cloth self-collision, link attachments and masked state writes/resets. Rods use native bending and a separate axial edge equality. By default it keeps segments near their rest lengths. Explicit `stretch_stiffness` sets axial rigidity `EA` in newtons (edge spring stiffness is `EA / rest_length`). One equality applies to the whole rod, so the fit is approximate for nonuniform edges. The pinned-rod test measures the extension under distributed gravity at two mesh resolutions and two stiffnesses. Cloth is an isotropic membrane and shell, not a material with three independently tunable moduli. Volumes use the discrete Neo-Hookean model. Use the discrete integrator and a suitably small timestep; no particle families or one-way coupling are declared. See [deformable parity and calibration](../design/index.md#deform).
 
+### Physical joint speed limits
+
+CPU MuJoCo refuses a physical `JointLimits.velocity` on a movable joint. The
+solver has no native passive speed limit, and this adapter has no substep
+clamp. `planning_velocity` and actuator command limits are separate and
+unchanged. See [fallback policy](../guides/native-options.md#joint-velocity-limit-fallbacks).
+
+The read-only impact inventory checked exact package versions at public index
+`7fae6dd9457d5a806db7941f825d4c579ba13ab1` and gated NC index
+`8e7ee3aaae486dd8130a853c55e9535372a7109a`. None of the 149 public or 7 NC
+physics versions (58 articulated) authored a finite physical cap in canonical
+IR. The 47 packaged USD files at those pins also had no active authored PhysX
+or Newton max-joint-velocity opinion. This is a digest-verified snapshot, not
+a claim about later indices or locally supplied URDFs.
+
+All nine then-unpublished ReplicaCAD fixtures at `0.1.0` have finite physical
+caps (30 DOFs total). `layouts/replicacad_apt_0@0.1.0` is G7-exempt, but its
+cabinet, door2 and fridge pins contribute five capped DOFs at runtime and
+still cannot build on CPU MuJoCo. The five ReplicaCAD shells are unaffected by
+this particular rule, as are the 24 staged RoboCasa versions in the audit.
+Earlier G7 passes did not measure passive speed enforcement.
+
 ## Rendering
 
 | Variant | API | Outputs | Notes |

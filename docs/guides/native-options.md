@@ -126,16 +126,26 @@ not support coupled or tendon-driven joints, loop closures, deformable scenes,
 or unbound velocity opinions in supplied USD. Kit and OvPhysX retain their
 native scalar DOF caps independently of the fallback order.
 
-Other adapters' eligibility is unchanged in this release. For example, the CPU
-MuJoCo exporter explicitly reports a dropped physical cap (`joint_velocity_limit`);
-its output cannot enforce it. A legacy CPU MuJoCo build can still run with that
-transport loss, but it is **not** policy-compliant for physical caps and is not
-evidence that the cap worked. A future adapter change must separately assess
-which builds would newly reject or need an explicit host fallback.
+CPU MuJoCo refuses an asset with a physical cap on a movable joint. MJCF has
+no passive joint speed limit, and this adapter has neither a device clamp nor
+an implemented host clamp. An explicit `host_substep_clamp` choice does not
+make one available. Refusals appear as `physics.mujoco.speed.unsupported` in the
+build report, with the entity, joint and authored limit. Absent or `+inf`
+limits, planning-only bounds, actuator command bounds and render-only playback
+are unaffected. The MJCF exporter may still report a dropped cap when asked
+for a conversion; that is not a successful physics build.
 
-This change does not alter G7 admission or make Newton a default measured
-backend. A new opt-in full verify may attempt supported Newton builds that used
-to refuse; an approximate simulator build still needs the existing stock G7
-checks and publisher re-evaluation. Old published reports stay immutable. Any
-receipt reuse remains subject to the stock input-fingerprint check; a reused
-row describes its source run, not a fresh build under a new fallback policy.
+This does not yet enforce physical speed caps across standalone MJWarp, MJX
+or Genesis. MJWarp and MJX need independently validated integration-state
+hooks (or a build refusal); a Genesis velocity target bound is not a physical
+speed cap. Engine-specific USD opinions not represented in the portable IR
+are a separate source-transport question.
+
+A fresh G7 MuJoCo build now refuses capped assets; this is not a pass or an
+inspection gap. The usual rules still apply: an approved, exact-digest
+MuJoCo `unsupported_physics` disposition needs a measured admissible OvPhysX
+pass and the exact OVRTX still. Newton remains outside the default measured
+set. Old published reports are unchanged. Stock reuse rechecks the current
+MuJoCo inputs (including its upstream ledger); a receipt from before the
+refusal does not establish a new build. The [MuJoCo compatibility notes](../backends/mujoco.md#physical-joint-speed-limits)
+record the versioned impact inventory.

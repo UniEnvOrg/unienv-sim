@@ -7,7 +7,7 @@ from unienv_sim.conformance.scenes import initialize
 
 @pytest.mark.parametrize("form", ["single", "map", "ranked", "pinned"])
 @pytest.mark.parametrize("extension", ["transmission", "ros2_control"])
-def test_mujoco_reports_or_refuses_authored_joint_velocity_limit(form, extension, tmp_path):
+def test_mujoco_refuses_authored_joint_velocity_limit(form, extension, tmp_path):
     pytest.importorskip("unienv_sim_mujoco")
     source = tmp_path / "arm.urdf"
     source.write_text(f'''<robot name="arm"><link name="base"/><link name="tip">
@@ -24,25 +24,26 @@ def test_mujoco_reports_or_refuses_authored_joint_velocity_limit(form, extension
                     overrides={"mujoco:physics": "urdf"} if form == "pinned" else None)}
     asset = Asset.load(value)
     handle = asset.handle("mujoco", "physics")
+    # Transport remains inspectable and is not evidence of a usable physics build.
+    if form in {"ranked", "pinned"}:
+        with pytest.raises(SelectionError) as error:
+            handle.file("mjcf")
+        assert any(item.rule_id == "asset.joint_velocity_limit.dropped" and item.subject_id == "hinge"
+                   and item.consumer == "mujoco:physics" and item.refusal.code == "unsupported"
+                   and item.refusal.requested_category == "approximated" for item in error.value.items)
+    else:
+        assert "joint_velocity_limit" in handle.loss("mjcf").features()
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("arm", asset, fixed=True)]), physics="mujoco")
     try:
-        if form in {"ranked", "pinned"}:
-            with pytest.raises(SelectionError) as error:
-                handle.file("mjcf")
-            assert any(item.rule_id == "asset.joint_velocity_limit.dropped" and item.subject_id == "hinge"
-                       and item.consumer == "mujoco:physics" and item.refusal.code == "unsupported"
-                       and item.refusal.requested_category == "approximated" for item in error.value.items)
-            with pytest.raises(SelectionError):
-                initialize(world)
-            category = "refused"
-        else:
+        with pytest.raises(SelectionError, match="physical joint.velocity_limit") as error:
             initialize(world)
-            category = "approximated"
+        item, = error.value.items
+        assert (item.rule_id, item.subject_id, item.category, item.consumer) == (
+            "physics.mujoco.speed.unsupported", "entity/arm/joint/hinge", "refused", "mujoco:physics")
         report = world.build_report()
-        assert report["status"] == ("failed" if category == "refused" else "built")
-        applied = {item["rule_id"]: item["category"] for item in report["fallbacks"]}
-        assert applied["asset.joint_velocity_limit.dropped"] == category
-        assert applied["asset.diagnostic.urdf_extension_ignored"] == category
+        assert report["status"] == "failed"
+        assert any(row["rule_id"] == item.rule_id and row["subject_id"] == item.subject_id
+                   for row in report["fallbacks"])
     finally:
         world.close()
 
