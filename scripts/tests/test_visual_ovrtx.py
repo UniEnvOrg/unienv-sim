@@ -57,7 +57,7 @@ def test_visual_still_has_honest_provenance_and_binds_as_still_without_world(tmp
                           {'id': 'tests/example', 'kind': 'fixture', 'version': '0.1.0'})
     for name, fn in {'_find': lambda r: package, 'content_hash': lambda r: key, '_load': lambda p: (a, None),
                      '_points': lambda *_: None, 'framing': lambda *_: (Pose(), Intrinsics(9., 9., 2., 2.), 0., 1.),
-                     'hdri_path': lambda *_: None, 'studio': lambda *_: (None, {}), '_versions': lambda *_: {}}.items():
+                     'hdri_path': lambda *_: None, 'studio': lambda *_, **__: (None, {}), '_versions': lambda *_: {}}.items():
         monkeypatch.setattr(rap, name, fn)
     monkeypatch.setattr(rap, 'RESOLUTION', res)
 
