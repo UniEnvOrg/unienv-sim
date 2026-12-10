@@ -4,7 +4,7 @@ names = ["wuji", "wuji_hand", "wuji.xml", "*_wuji", "*_wuji.xml", "*_wuji_*.xml"
 
 # These asset IDs can be staged/released only in the gated NC lane. Unlike
 # `names`, this checks package identity rather than blocking payload filenames.
-public_package_ids = [
+nc_only_package_ids = [
   "robots/assembled/marvin_dual*", "robots/assembled/marvin_ccs_696_dual*",
   "robots/parts/arms/marvin_left", "robots/parts/arms/marvin_right",
   "robots/parts/arms/marvin_ccs_696_left", "robots/parts/arms/marvin_ccs_696_right",
