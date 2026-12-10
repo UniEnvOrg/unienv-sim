@@ -138,6 +138,10 @@
       tab.title = [klass.renderer, entry?.note].filter(Boolean).join(' · ');
       tab.append(el('span', 'av-tab-class', klass.label));
       if (!pose) tab.append(el('span', 'av-tab-name', klass.renderer));
+      if (klass.key === 'raster-no-pbr' && i !== first && entry?.motion_version === 2 &&
+          media(entry.motion) && !media(card.media[classes[first]?.key]?.motion)) {
+        tab.append(el('span', 'av-tab-name', 'Simulated motion'));
+      }
       const frame = el('div', 'av-frame'); frame.id = `${id}-panel${i}`;
       tab.setAttribute('aria-controls', frame.id); frame.setAttribute('aria-labelledby', tab.id);
       frame.setAttribute('role', 'tabpanel'); frame.hidden = i !== first;
@@ -176,6 +180,28 @@
       return nx && ny ? +x[i] > +y[i] : nx !== ny ? !nx : x[i] > y[i];
     }
     return x.length > y.length;
+  }
+  function showcaseNotes(card) {
+    const report = Object.values(card.media).find(entry => entry.showcase)?.showcase;
+    if (!report) return null;
+    const detailsNode = details('Simulated showcase (MuJoCo)', 'av-details av-showcase');
+    detailsNode.append(el('p', 'av-note', 'Fixed base, gravity off, authored self-collision active. The clip shows the simulated state, not the commanded keys.'));
+    if (report.external_pull?.length) detailsNode.append(el('p', 'av-note', `Showcase: external pull, no authored actuator (${report.external_pull.join(', ')}).`));
+    if (report.undriven?.length) detailsNode.append(el('p', 'av-note', `No supported showcase drive for ${report.undriven.join(', ')}.`));
+    if (report.stopped) detailsNode.append(el('p', 'av-note', report.stopped));
+    const list = el('ul');
+    for (const s of report.segments || []) {
+      if (!s.remaining.length) continue;
+      const distances = s.remaining.map(({joint,distance,unit}) => `${joint}: ${unit === 'm' ? (distance * 1000).toFixed(2) + ' mm' : distance.toFixed(3) + ' rad'}`);
+      const contacts = s.self_contacts.map(pair => pair.join(' ↔ '));
+      list.append(el('li', '', `${s.key} did not reach its target: ${distances.join(', ')}.${contacts.length ? ` Self-contact observed: ${contacts.join(', ')}.` : ''}`));
+    }
+    for (const row of report.loop_closure || []) {
+      const angle = Object.hasOwn(row, 'max_rotation_residual_rad') ? `; ${(row.max_rotation_residual_rad).toPrecision(3)} rad rotation` : '';
+      list.append(el('li', '', `${row.name}: maximum closure gap ${(row.max_anchor_residual_m * 1000).toPrecision(3)} mm${angle}.`));
+    }
+    if (list.childElementCount) detailsNode.append(list);
+    return detailsNode;
   }
   function cardNode(card, entry, classes, root, base, context) {
     const compact = ['hdri', 'texture'].includes(card.kind);
@@ -231,6 +257,8 @@
       }
       backing.append(table); body.append(backing);
     }
+    const showcase = showcaseNotes(card);
+    if (showcase) body.append(showcase);
     if (!nc && !compact) {
       body.append(parity(card.parity || {}, 'Loaded parity (G7)', base, context));
       const mr = card.id.startsWith('robots/assembled/') && matrixRows[card.id.split('/').at(-1)];
