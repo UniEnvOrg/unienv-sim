@@ -7387,6 +7387,8 @@
       
         
       
+        
+      
     
     
     
@@ -7510,6 +7512,34 @@
     
   
     dist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/scene/fallbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fallbacks
   
 
     
@@ -10313,7 +10343,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>RGB capture needs additional GPU frames. Depth and segmentation are unaffected. Render targets with an atlas dimension below 64 pixels do not use DLAA.</td>
 <td>Use separate depth or segmentation outputs if photometric RGB is not needed. Check the BuildReport for small tiled RGB targets.</td>
 <td>default</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2052">test_isaaclab.py::test_rtx_rgb_denoising_after_camera_teleport</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2053">test_isaaclab.py::test_rtx_rgb_denoising_after_camera_teleport</a></td>
 </tr>
 </tbody>
 </table>
@@ -10334,14 +10364,14 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The unchanged solver pays no writer work for unedited shapes.<br><code>isaaclab-newton.contact</code> · reset all: 4.901 ms / 4.955 ms / 5.921 ms<br><code>isaaclab-newton.contact</code> · reset masked: 4.883 ms / 5.126 ms / 6.003 ms<br><code>isaaclab-newton.contact</code> · setter all: 0.8233 ms / 0.858 ms / 0.9305 ms<br><code>isaaclab-newton.contact</code> · setter masked: 0.8355 ms / 0.8688 ms / 1.026 ms<br><code>isaaclab-newton.contact</code> · step ms: 0.3162 ms / 0.345 ms / 0.386 ms</td>
 <td>Author restitution once unless it needs to change. Keep resample_on="reset" only when new draws are required every episode.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1863">test_isaaclab.py::test_newton_solref_restitution_rebound</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1864">test_isaaclab.py::test_newton_solref_restitution_rebound</a></td>
 </tr>
 <tr>
 <td>Replacing the rigid topology builds fresh Newton solver buffers. A native checkpoint instead restores into an existing matching build.</td>
 <td>The warm build and whole-batch native restore are separate operations; restoring a checkpoint does not change topology.<br><code>isaaclab-newton.rebuild</code> · reload all: 576.4 ms / 524.3 ms / 1328 ms<br><code>isaaclab-newton.rebuild</code> · step ms: 0.3148 ms / 0.3489 ms / 0.3868 ms<br><code>isaaclab-newton.checkpoint</code> · restore all: 2.525 ms / 1.914 ms / 2.53 ms<br><code>isaaclab-newton.checkpoint</code> · step ms: 0.3393 ms / 0.3496 ms / 0.4048 ms</td>
 <td>Keep topology fixed when resuming native state. Use portable state for cross-backend transfer.</td>
 <td>default</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1701">test_isaaclab.py::test_native_state_public_restore</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1702">test_isaaclab.py::test_native_state_public_restore</a></td>
 </tr>
 </tbody>
 </table>
@@ -10371,7 +10401,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>Cloth and volume keep depth and geometric normals, but render neutral in RGB; per-deformable IDs are unavailable for those surfaces.</td>
 <td>Choose OVRTX for coloured deformables and IDs, allowing for its documented curved-surface visibility approximation.</td>
 <td>default</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1266">test_isaaclab.py::test_deformable_warp_rgb_depth</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1267">test_isaaclab.py::test_deformable_warp_rgb_depth</a></td>
 </tr>
 </tbody>
 </table>
@@ -10392,7 +10422,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The fixture uses a 32×32 depth product on both synchronous and asynchronous routes.<br><code>isaaclab-newton.camera-reset-sync</code> · reset all: 5.325 ms / 4.915 ms / 5.058 ms<br><code>isaaclab-newton.camera-reset-sync</code> · reset masked: 4.685 ms / 5.034 ms / 5.107 ms<br><code>isaaclab-newton.camera-reset-sync</code> · step ms: 0.3229 ms / 0.4185 ms / 0.5107 ms<br><code>isaaclab-newton.camera-reset-async</code> · reset all: 7.144 ms / 5.069 ms / 5.391 ms<br><code>isaaclab-newton.camera-reset-async</code> · reset masked: 5.772 ms / 5.133 ms / 5.576 ms<br><code>isaaclab-newton.camera-reset-async</code> · step ms: 0.3904 ms / 0.4215 ms / 0.4058 ms</td>
 <td>Keep synchronous capture for immediate frames. Async is opt-in; its reset cannot preserve a queued frame from before reset.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2251">test_isaaclab.py::test_ovrtx_async_latency</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2252">test_isaaclab.py::test_ovrtx_async_latency</a></td>
 </tr>
 </tbody>
 </table>
@@ -10446,7 +10476,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The fixture uses a 32×32 depth product on both synchronous and asynchronous routes.<br><code>ovphysx.camera-reset-sync</code> · reset all: 7.394 ms / 5.338 ms / 5.946 ms<br><code>ovphysx.camera-reset-sync</code> · reset masked: 5.619 ms / 6.501 ms / 5.978 ms<br><code>ovphysx.camera-reset-sync</code> · step ms: 7.84 ms / 7.504 ms / 7.957 ms<br><code>ovphysx.camera-reset-async</code> · reset all: 5.371 ms / 5.636 ms / 6.243 ms<br><code>ovphysx.camera-reset-async</code> · reset masked: 5.4 ms / 5.692 ms / 6.268 ms<br><code>ovphysx.camera-reset-async</code> · step ms: 6.969 ms / 7.812 ms / 8.769 ms</td>
 <td>Use synchronous capture for immediate frames and to avoid queue drains. The async reset is required for a fresh first observation.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2251">test_isaaclab.py::test_ovrtx_async_latency</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2252">test_isaaclab.py::test_ovrtx_async_latency</a></td>
 </tr>
 </tbody>
 </table>
@@ -11477,10 +11507,10 @@ its 30% native visibility floor has not been calibrated to the portable contract
 </tr>
 <tr>
 <td><code>joint.velocity_limit</code></td>
-<td><strong>refused</strong>: Controller-side limits can bound a command but not enforce a physical joint velocity cap.</td>
-<td>The Isaac Lab v3.0.0 physics API and release notes do not add a cap to the selected MJWarp solver. The Newton 1.6.1 SolverMuJoCo reference and installed implementation explicitly exclude joint_velocity_limit.</td>
+<td><strong>approximated</strong>: For supported rigid scalar IR joints, clip physical DOF velocity on CUDA at each solver-substep boundary and refresh final link twists. Native-only policy still refuses.</td>
+<td>Newton 1.6.1 SolverMuJoCo does not enforce joint_velocity_limit. The Isaac Lab v3.0.0 state callbacks allow a graph-safe boundary clamp, not an in-solver speed constraint. The solver can exceed the cap during integration.</td>
 <td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code>, <code>mujoco-warp 3.12.0</code></td>
-<td>The selected solver enforces the cap during integration, including masked limits when supported.</td>
+<td>The solver implements a native speed cap or the state-synchronization or substep-callback API changes.</td>
 <td><code>test_isaaclab.py::test_newton_rejects_physical_speed_limit_at_freeze</code></td>
 </tr>
 <tr>

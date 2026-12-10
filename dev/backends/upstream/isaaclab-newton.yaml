@@ -20,11 +20,11 @@
   recheck_when: SolverMuJoCo supports an internal quaternion-based free joint without intermediary inertial links.
   probe: test_isaaclab.py::test_newton_internal_floating_torque_free_energy
 - feature: joint.velocity_limit
-  rung: refused
-  fallback: Controller-side limits can bound a command but not enforce a physical joint velocity cap.
-  reason: The Isaac Lab v3.0.0 physics API and release notes do not add a cap to the selected MJWarp solver. The Newton 1.6.1 SolverMuJoCo reference and installed implementation explicitly exclude joint_velocity_limit.
+  rung: approximated
+  fallback: For supported rigid scalar IR joints, clip physical DOF velocity on CUDA at each solver-substep boundary and refresh final link twists. Native-only policy still refuses.
+  reason: Newton 1.6.1 SolverMuJoCo does not enforce joint_velocity_limit. The Isaac Lab v3.0.0 state callbacks allow a graph-safe boundary clamp, not an in-solver speed constraint. The solver can exceed the cap during integration.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
-  recheck_when: The selected solver enforces the cap during integration, including masked limits when supported.
+  recheck_when: The solver implements a native speed cap or the state-synchronization or substep-callback API changes.
   probe: test_isaaclab.py::test_newton_rejects_physical_speed_limit_at_freeze
 - feature: deformable.rigid_coupling
   rung: approximated

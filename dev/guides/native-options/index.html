@@ -1546,6 +1546,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#joint-velocity-limit-fallbacks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Joint velocity-limit fallbacks
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7002,6 +7013,8 @@
       
         
       
+        
+      
     
     
     
@@ -7125,6 +7138,34 @@
     
   
     dist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/scene/fallbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fallbacks
   
 
     
@@ -9421,6 +9462,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#joint-velocity-limit-fallbacks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Joint velocity-limit fallbacks
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -9519,6 +9571,51 @@ under that backend's interpreter with checkout sources on <code>PYTHONPATH</code
 MJWarp and MJX, include the shared MuJoCo plugin source). Review
 changes in field availability, types, defaults and native versions before
 committing the generated JSON.</p>
+<h2 id="joint-velocity-limit-fallbacks">Joint velocity-limit fallbacks<a class="headerlink" href="#joint-velocity-limit-fallbacks" title="Permanent link">&para;</a></h2>
+<p>For a backend that implements this policy, a native physical joint speed limit
+always wins. <code>fallback_policy</code> only orders <strong>non-native</strong> implementations. For
+example, allow the default device approximation on the wildcard route but require
+native support on Newton:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">,</span> <span class="n">fallback_policy</span><span class="o">=</span><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="s2">"*"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"joint.velocity_limit"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"device_substep_clamp"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">]},</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="s2">"isaaclab-newton"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"joint.velocity_limit"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"reject"</span><span class="p">]},</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p">})</span>
+</code></pre></div>
+<p>Use the exact registry ID (<code>isaaclab-newton</code>) or its <code>:physics</code> alias
+(<code>isaaclab-newton:physics</code>), but not both in one policy. Unknown or malformed
+selectors are errors, never wildcard fallbacks. Stock optional IDs are recognized
+without installing their simulator; third-party IDs must be installed as entry
+point metadata or registered where the scene is read. A backend rule replaces the
+wildcard rule for that capability. The default non-native list is <code>device_substep_clamp</code>, then <code>reject</code>. <code>make_env</code> accepts the
+same table before freeze and replaces an explicitly supplied world policy. The
+scene records the policy for hosted builds and replay. There is no implicit host
+fallback; <code>host_substep_clamp</code> is a reserved explicit choice, not an implemented
+adapter. Exhausting the list without an available implementation refuses the
+feature. Native cannot be listed or disabled.</p>
+<p>The first adapter using this policy is rigid Isaac Lab Newton with its validated
+CUDA MJWarp runtime (Isaac Lab 3.0.0, Newton 1.6.1, MuJoCo Warp 3.12.0, Warp 1.17.0).
+For finite scalar limits from the canonical IR, it clips signed
+physical DOF velocities before every solver substep and after the final one,
+with link twists refreshed for the published state. This is an <code>approximated</code>
+<code>device_substep_clamp</code> build decision, not a constraint in the solver: a strong
+load or contact can exceed the cap <em>during</em> integration, affecting that
+substep's displacement, forces and contacts. It does not clamp acceleration,
+actuator commands, or arbitrary writes before the next physics step. It does
+not support coupled or tendon-driven joints, loop closures, deformable scenes,
+or unbound velocity opinions in supplied USD. Kit and OvPhysX retain their
+native scalar DOF caps independently of the fallback order.</p>
+<p>Other adapters' eligibility is unchanged in this release. For example, the CPU
+MuJoCo exporter explicitly reports a dropped physical cap (<code>joint_velocity_limit</code>);
+its output cannot enforce it. A legacy CPU MuJoCo build can still run with that
+transport loss, but it is <strong>not</strong> policy-compliant for physical caps and is not
+evidence that the cap worked. A future adapter change must separately assess
+which builds would newly reject or need an explicit host fallback.</p>
+<p>This change does not alter G7 admission or make Newton a default measured
+backend. A new opt-in full verify may attempt supported Newton builds that used
+to refuse; an approximate simulator build still needs the existing stock G7
+checks and publisher re-evaluation. Old published reports stay immutable. Any
+receipt reuse remains subject to the stock input-fingerprint check; a reused
+row describes its source run, not a fresh build under a new fallback policy.</p>
 
 
 

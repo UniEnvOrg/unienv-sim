@@ -6484,6 +6484,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.plugins.registry.known_physics_backend_ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;known_physics_backend_ids
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.plugins.registry.backends" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7191,6 +7202,8 @@
       
         
       
+        
+      
     
     
     
@@ -7314,6 +7327,34 @@
     
   
     dist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scene/fallbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fallbacks
   
 
     
@@ -9686,6 +9727,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.plugins.registry.known_physics_backend_ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;known_physics_backend_ids
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.plugins.registry.backends" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9883,6 +9935,14 @@
               <td>
                 <div class="doc-md-description">
                   <p>Whether the plugin declares a compatible version of the named contract.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            known_physics_backend_ids (unienv_sim.plugins.registry.known_physics_backend_ids)" href="#unienv_sim.plugins.registry.known_physics_backend_ids">known_physics_backend_ids</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Names for portable physics policy, without loading even entry point modules.</p>
                 </div>
               </td>
             </tr>
@@ -10255,6 +10315,29 @@
     <div class="doc doc-contents ">
 
         <p>Whether the plugin declares a compatible version of the named contract.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.plugins.registry.known_physics_backend_ids" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">known_physics_backend_ids</span>
+
+
+<a href="#unienv_sim.plugins.registry.known_physics_backend_ids" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">known_physics_backend_ids</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="frozenset">frozenset</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Names for portable physics policy, without loading even entry point modules.</p>
+<p>Besides stock IDs, accept registered physics providers and installed entry
+point names. A third-party entry point's actual role is verified on backend
+selection, not by importing it while decoding a scene.</p>
 
 
     </div>
