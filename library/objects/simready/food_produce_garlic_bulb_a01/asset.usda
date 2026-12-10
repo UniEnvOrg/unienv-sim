@@ -1,0 +1,118 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_produce_garlic_bulb_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_produce_garlic_bulb_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "garlicbulb_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.0011500817, 0.00027863882, 0.021377606)
+            float3 physics:diagonalInertia = (0.000010665163, 0.000011233856, 0.0000123302)
+            float physics:mass = 0.04878
+            quatf physics:principalAxes = (0.05577214, -0.66188455, -0.74694806, -0.02944303)
+
+            over "garlicbulb_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/garlicbulb_01_obj_00/VisualMaterials/m_opaque__plant__galicbulb_a01>
+                }
+            }
+        }
+    }
+}
+
