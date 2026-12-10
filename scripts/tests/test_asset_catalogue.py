@@ -100,11 +100,15 @@ def test_compatibility_is_from_authored_catalog_metadata():
         cat.compatibility({'metadata':{'catalog':{'asset_spec':True}}})
 
 
-def test_upstream_scan_notes_do_not_follow_a_new_version():
-    affected = card('objects/ycb/windex_bottle', '0.1.0')
+@pytest.mark.parametrize(('package_id', 'detail'), [
+    ('objects/ycb/windex_bottle', '19.6 mm'),
+    ('objects/ycb/a_colored_wood_blocks', 'its walls are missing'),
+])
+def test_upstream_scan_notes_do_not_follow_a_new_version(package_id, detail):
+    affected = card(package_id, '0.1.0')
     latest, = cat.prepare([affected], [], versions(affected), repo=REPO, available=paths(affected))
     assert latest['scan_artifact']['label'] == 'Upstream scan artifact'
-    assert '19.6 mm' in latest['scan_artifact']['detail']
+    assert detail in latest['scan_artifact']['detail']
     new = card(affected['id'], '0.2.0')
     latest, = cat.prepare([new], [latest], versions(affected, new), repo=REPO, available=paths(new))
     assert 'scan_artifact' not in latest
