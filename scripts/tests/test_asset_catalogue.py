@@ -114,3 +114,33 @@ def test_upstream_scan_notes_do_not_follow_a_new_version(package_id, detail):
     new = card(affected['id'], '0.2.0')
     latest, = cat.prepare([new], [latest], versions(affected, new), repo=REPO, available=paths(new))
     assert 'scan_artifact' not in latest
+
+
+def test_ycb_collision_notes_are_distinct_and_version_scoped():
+    old = card('objects/ycb/i_cups', '0.1.0')
+    latest, = cat.prepare([], [old], versions(old), repo=REPO, available=paths(old))
+    assert latest['collision_limitation']['label'] == 'Collision limitation'
+    assert 'drain holes are intentional' in latest['collision_limitation']['detail']
+    assert 'scan_artifact' not in latest
+    assert 'collision_limitation' not in old
+    new = card(old['id'], '0.2.0')
+    latest, = cat.prepare([new], [latest], versions(old, new), repo=REPO, available=paths(new))
+    assert 'collision_limitation' not in latest
+
+
+@pytest.mark.parametrize(('asset', 'title'), [
+    ('b_toy_airplane', 'Toy Airplane Kit — Driver'),
+    ('c_toy_airplane', 'Toy Airplane Kit — Socket Bit'),
+    ('d_toy_airplane', 'Toy Airplane Kit — Cross-head Bit'),
+    ('e_toy_airplane', 'Toy Airplane Kit — Flat-head Bit'),
+    ('pitcher_base', 'Pitcher with Lid'),
+])
+def test_ycb_card_copy_overrides_existing_live_card_without_touching_media(asset, title):
+    old = card(f'objects/ycb/{asset}', '0.1.0')
+    latest, = cat.prepare([], [old], versions(old), repo=REPO, available=paths(old))
+    assert latest['title'] == title and latest['subtitle']
+    assert {k: latest[k] for k in ('id', 'version', 'digest', 'render_key', 'media')} == {
+        k: old[k] for k in ('id', 'version', 'digest', 'render_key', 'media')}
+    new = card(old['id'], '0.2.0')
+    latest, = cat.prepare([new], [latest], versions(old, new), repo=REPO, available=paths(new))
+    assert latest['title'] == new['title']

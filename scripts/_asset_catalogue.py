@@ -23,6 +23,34 @@ SCAN_NOTES = {
     ("objects/ycb/windex_bottle", "0.1.0"): "The trigger head floats about 19.6 mm above the bottle; the translucent neck did not reconstruct.",
     ("objects/ycb/spoon", "0.1.0"): "The reflective spoon bowl was scanned with visible dents and ripples.",
     ("objects/ycb/skillet_lid", "0.1.0"): "A gap of about 46 mm separates the handle and rim; the glass was never reconstructed.",
+    ("objects/ycb/a_marbles", "0.1.0"): "The marble cluster reconstructed as a fused, distorted mass rather than separate spheres.",
+    ("objects/ycb/adjustable_wrench", "0.1.0"): "The reflective jaws and shaft are dark and roughly reconstructed.",
+    ("objects/ycb/b_marbles", "0.1.0"): "This card shows one marble; its uneven shape and fixed bright reflections come from the upstream scan.",
+    ("objects/ycb/bowl", "0.1.0"): "Bright studio reflections are baked into the enamel scan and remain under different lighting.",
+    ("objects/ycb/chain", "0.1.0"): "The scan has fused links and is packaged as one rigid object, not an articulated chain.",
+    ("objects/ycb/fork", "0.1.0"): "The reflective metal and tine edges appear dark and rough.",
+    ("objects/ycb/knife", "0.1.0"): "The reflective blade is dark and warped, especially near its tip.",
+    ("objects/ycb/mini_soccer_ball", "0.1.0"): "The ball is slightly uneven and parts of the printed pattern are smeared or doubled.",
+    ("objects/ycb/mug", "0.1.0"): "Bright studio reflections are baked into the enamel scan and remain under different lighting.",
+    ("objects/ycb/padlock", "0.1.0"): "The reflective U-shaped shackle collapsed into a flattened tab.",
+}
+# These are catalogue display metadata, not package metadata or an asset-version change.
+COLLISION_NOTES = {
+    **{(f"objects/ycb/{letter}_cups", "0.1.0"):
+       "The two drain holes are intentional, but the simplified collision mesh narrows the opening and may obstruct nesting or insertion."
+       for letter in "abcdefghij"},
+    **{(f"objects/ycb/{size}_clamp", "0.1.0"):
+       "The clamp is a fixed-pose scan, and its simplified collision mesh occupies part of the visible jaw opening."
+       for size in ("large", "medium")},
+    ("objects/ycb/nine_hole_peg_test", "0.1.0"):
+        "This is a rigid display scan with no separate pegs or movable drawer, and its collision mesh blocks peg insertion.",
+}
+CARD_COPY = {
+    ("objects/ycb/b_toy_airplane", "0.1.0"): ("Toy Airplane Kit — Driver", "The red toy driver from the YCB airplane kit, not the airplane itself."),
+    ("objects/ycb/c_toy_airplane", "0.1.0"): ("Toy Airplane Kit — Socket Bit", "The blue socket bit from the YCB airplane kit, not the airplane itself."),
+    ("objects/ycb/d_toy_airplane", "0.1.0"): ("Toy Airplane Kit — Cross-head Bit", "The blue cross-head bit from the YCB airplane kit, not the airplane itself."),
+    ("objects/ycb/e_toy_airplane", "0.1.0"): ("Toy Airplane Kit — Flat-head Bit", "The blue flat-head bit from the YCB airplane kit, not the airplane itself."),
+    ("objects/ycb/pitcher_base", "0.1.0"): ("Pitcher with Lid", "The pitcher was scanned with its lid fitted and is supplied as one rigid piece with no removable lid."),
 }
 DIGEST = re.compile(r"[0-9a-f]{64}")
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -158,10 +186,15 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
     filament = _deferral_keys(deferrals)
     # Cards must show the highest non-yanked source version, not merely the latest render input.
     for pid, card in checked.items():
-        if note := SCAN_NOTES.get((pid, card["version"])):
-            card["scan_artifact"] = {"label": "Upstream scan artifact", "detail": note}
-        else:
-            card.pop("scan_artifact", None)
+        key = (pid, card["version"])
+        for field, label, notes in (("scan_artifact", "Upstream scan artifact", SCAN_NOTES),
+                                    ("collision_limitation", "Collision limitation", COLLISION_NOTES)):
+            if note := notes.get(key):
+                card[field] = {"label": label, "detail": note}
+            else:
+                card.pop(field, None)
+        if key in CARD_COPY:
+            card["title"], card["subtitle"] = CARD_COPY[key]
         newer = _version_rows(versions, card)
         if not newer:
             raise ValueError(f"{pid}: cannot preserve a card with no live source release")

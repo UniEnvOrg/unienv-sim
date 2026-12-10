@@ -2626,7 +2626,11 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                        catalogue_bytes=sum(map(len, changed.values())),
                        filament_pending=sum(bool(c.get("filament_pending")) for c in catalogue_cards),
                        scan_artifacts={f"{c['id']}@{c['version']}": c["scan_artifact"]["detail"]
-                                       for c in catalogue_cards if c.get("scan_artifact")})
+                                       for c in catalogue_cards if c.get("scan_artifact")},
+                       collision_limitations={f"{c['id']}@{c['version']}": c["collision_limitation"]["detail"]
+                                              for c in catalogue_cards if c.get("collision_limitation")},
+                       card_copy={f"{c['id']}@{c['version']}": {k: c[k] for k in ("title", "subtitle")}
+                                  for c in catalogue_cards if (c["id"], c["version"]) in catalogue.CARD_COPY})
     if dry_run:
         return summary
     if head is None:
