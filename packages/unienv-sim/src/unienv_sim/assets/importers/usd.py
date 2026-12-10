@@ -22,7 +22,8 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "13"  # read portable keyframe declarations
+    version = "14"  # preserve portable visual face material subsets
+    _without_material_subsets = "13"  # keep unchanged USD imports cache-compatible
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -247,6 +248,8 @@ class _Reader:
         return poses, default
 
     def load(self, version, file_backed, root):
+        self.portable = file_backed
+        self.has_face_materials = False
         p, g = self.p, self.g
         named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
         scene_roots = [prim for prim in self.prims if prim.GetCustomDataByKey('unienvSimSceneRoot') is True]
@@ -334,6 +337,8 @@ class _Reader:
                 body, frames = free
                 pseudo_world, links, ordered = body.name, [body], []
         keyframes, default_keyframe = self.keyframes(root, ordered)
+        if not self.has_face_materials:
+            version = USDImporter._without_material_subsets
         ir = AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
                      loop_closures=tuple(loops), collision_filter=filt,
                      provenance=(self.f.provenance("usd", "usd", version) if file_backed else
@@ -444,12 +449,36 @@ class _Reader:
         basis = _orthogonal(local[:3, :3])
         residual = basis.T @ local[:3, :3]
         pose = self.pose(local)
-        shape = self.geometry(prim, residual, collision_exact=False if collision else None)
+        mesh = prim.IsA(g.Mesh)
+        binding = self.s.MaterialBindingAPI(prim) if mesh and visible else None
+        subsets = binding.GetMaterialBindSubsets() if binding else ()
+        face_materials = bool(subsets and self.portable)
+        if mesh:
+            if face_materials:
+                visual_shape, visual_ids = self.triangle_mesh(prim, residual, collision_exact=None, face_materials=True)
+                if visual_shape is None:
+                    self.subset_error(prim, "the mesh has no usable triangulation")
+            # Preserve legacy collision geometry, even on a combined
+            # render/collision prim with indexed visual normal overrides.
+            if collision or not face_materials:
+                shape, _ = self.triangle_mesh(prim, residual, collision_exact=False if collision else None)
+            else:
+                shape = visual_shape
+        else:
+            shape = self.primitive_geometry(prim, residual, collision_exact=False if collision else None)
         if shape is None:
             return
         if visible:
-            name = name_for(_name(prim), self.used_geo_names[owner, "visual"], self.geo_suffixes[owner, "visual"])
-            self.visuals[owner].append(VisualGeom(name, shape, pose, self.material(prim), self.f.source(_loc(prim))))
+            if face_materials:
+                visuals = self.material_parts(prim, binding, subsets, visual_shape, visual_ids)
+                self.has_face_materials = True
+            else:
+                if subsets:
+                    self.loss(prim, "usd_material_subsets", "effective stage readback uses the prim material")
+                visuals = [(_name(prim), shape, self.material(prim), prim)]
+            for preferred, visual, material, source in visuals:
+                name = name_for(preferred, self.used_geo_names[owner, "visual"], self.geo_suffixes[owner, "visual"])
+                self.visuals[owner].append(VisualGeom(name, visual, pose, material, self.f.source(_loc(source))))
         if collision:
             name = name_for(_name(prim), self.used_geo_names[owner, "collision"], self.geo_suffixes[owner, "collision"])
             approx = None
@@ -475,10 +504,8 @@ class _Reader:
             self.collisions[owner].append((path, CollisionGeom(name, shape, pose, contact, mesh_approximation=approx,
                                                              source=self.f.source(_loc(prim)))))
 
-    def geometry(self, prim, linear, *, collision_exact):
+    def primitive_geometry(self, prim, linear, *, collision_exact):
         g = self.g
-        if prim.IsA(g.Mesh):
-            return self.triangle_mesh(prim, linear, collision_exact=collision_exact)
         if not np.allclose(linear, np.diag(np.diag(linear)), atol=1e-10):
             self.loss(prim, "usd_primitive_transform", "sheared primitive cannot be represented in the rigid IR",
                       collision_exact=collision_exact)
@@ -526,7 +553,7 @@ class _Reader:
                   collision_exact=collision_exact)
         return None
 
-    def triangle_mesh(self, prim, linear, *, collision_exact):
+    def triangle_mesh(self, prim, linear, *, collision_exact, face_materials=False):
         g = self.g
         mesh = g.Mesh(prim)
         points = mesh.GetPointsAttr().Get(self.time)
@@ -534,14 +561,16 @@ class _Reader:
         indices = mesh.GetFaceVertexIndicesAttr().Get(self.time)
         if points is None or counts is None or indices is None or len(points) == 0:
             self.loss(prim, "usd_mesh", "missing mesh points or face topology", collision_exact=collision_exact)
-            return None
+            return None, ()
         counts, indices = np.asarray(counts), np.asarray(indices)
         if (np.any(counts < 0) or counts.sum(dtype=np.int64) != len(indices)
                 or (len(indices) and (indices.min() < 0 or indices.max() >= len(points)))):
             self.f.add("error", "USD_MESH_TOPOLOGY_INVALID", "face counts or indices do not match mesh points", _loc(prim),
                        "Correct faceVertexCounts and faceVertexIndices on the USD mesh.")
-            return None
+            return None, ()
         if mesh.GetSubdivisionSchemeAttr().Get() != g.Tokens.none:
+            if face_materials:
+                self.subset_error(prim, "only polygonal (subdivisionScheme=none) meshes are supported")
             self.loss(prim, "usd_subdivision", "using the coarse mesh cage without subdivision", action="approximated")
         verts = np.asarray(points) @ linear.T
         faces, corners, face_ids = [], [], []
@@ -562,11 +591,17 @@ class _Reader:
         else:
             for face, n in enumerate(counts):
                 start, offset = offset, offset + n
-                if face in holes or n < 3:
+                if face in holes:
+                    continue
+                if n < 3:
+                    if face_materials:
+                        self.subset_error(prim, f"face {face} has fewer than three corners")
                     continue
                 polygon = indices[start:offset]
                 triangles = _triangles(verts[polygon])
                 if triangles is None:
+                    if face_materials:
+                        self.subset_error(prim, f"face {face} cannot be triangulated")
                     self.loss(prim, "usd_mesh_face", f"face {face} could not be triangulated and was omitted",
                               collision_exact=collision_exact)
                     continue
@@ -577,7 +612,7 @@ class _Reader:
                     face_ids.append(face)
         if not len(faces):
             self.loss(prim, "usd_mesh", "no usable mesh triangles", collision_exact=collision_exact)
-            return None
+            return None, ()
 
         def interpolate(values, mode):
             if values is None or len(values) == 0:
@@ -589,6 +624,8 @@ class _Reader:
             else:
                 seq = {"faceVarying": corners, "vertex": faces, "varying": faces}.get(mode)
             if seq is None or np.max(seq) >= len(values):
+                if face_materials:
+                    self.subset_error(prim, f"invalid or unsupported {mode} mesh attribute")
                 self.loss(prim, "usd_mesh_attributes", f"invalid {mode} mesh attribute; using geometry without it")
                 return ()
             # Convert in bounded chunks to avoid a second, mesh-sized NumPy
@@ -597,24 +634,183 @@ class _Reader:
             return tuple(tuple(map(tuple, face)) for i in range(0, len(seq), 8192)
                          for face in values[seq[i:i + 8192]].tolist())
 
-        st = g.PrimvarsAPI(prim).FindPrimvarWithInheritance("st")
-        texcoords = interpolate(st.ComputeFlattened(self.time), st.GetInterpolation()) if st else ()
+        primvars = g.PrimvarsAPI(prim)
+        st = primvars.FindPrimvarWithInheritance("st")
+        flattened = st.ComputeFlattened(self.time) if st else None
+        if face_materials and st and (flattened is None or not len(flattened) or not np.isfinite(flattened).all()):
+            self.subset_error(prim, "invalid or unresolved st primvar")
+        texcoords = interpolate(flattened, st.GetInterpolation()) if st else ()
         normals = mesh.GetNormalsAttr().Get(self.time)
+        normals_mode = mesh.GetNormalsInterpolation()
+        if face_materials:
+            # A normals primvar, including indexed face-varying normals,
+            # takes precedence over Builtin normals on polygonal USD meshes.
+            primvar = primvars.FindPrimvarWithInheritance("normals")
+            if primvar:
+                normals, normals_mode = primvar.ComputeFlattened(self.time), primvar.GetInterpolation()
+                if normals is None or not len(normals):
+                    self.subset_error(prim, "invalid or unresolved normals primvar")
+            if normals is not None and len(normals) and (not np.isfinite(normals).all() or abs(np.linalg.det(linear)) <= 1e-15):
+                self.subset_error(prim, "invalid normals or singular mesh transform")
         if normals is not None and len(normals) and abs(np.linalg.det(linear)) > 1e-15:
             normals = np.asarray(normals) @ np.linalg.inv(linear)
             lens = np.linalg.norm(normals, axis=1, keepdims=True)
-            normals = interpolate(normals / np.where(lens > 0, lens, 1), mesh.GetNormalsInterpolation())
+            normals = interpolate(normals / np.where(lens > 0, lens, 1), normals_mode)
         else:
             normals = ()
-        if self.s.MaterialBindingAPI(prim).GetMaterialBindSubsets():
-            self.loss(prim, "usd_material_subsets", "per-face material subsets not converted; using prim material")
+
         def rows(array):
             array = np.asarray(array)
             return tuple(tuple(row) for i in range(0, len(array), 8192) for row in array[i:i + 8192].tolist())
 
-        return TriangleMesh(rows(verts), rows(faces), normals, texcoords)
+        return TriangleMesh(rows(verts), rows(faces), normals, texcoords), face_ids
 
-    def material(self, prim):
+    def subset_error(self, prim, message):
+        self.f.add("error", "USD_FACE_MATERIAL_UNSUPPORTED", message, _loc(prim),
+                   "Use disjoint face material subsets with a supported UsdPreviewSurface, or use native USD.")
+        self.f.check()
+
+    def material_parts(self, prim, binding, subsets, shape, face_ids):
+        """Partition the existing oriented triangle stream; never split a collider."""
+        family = binding.GetMaterialBindSubsetsFamilyType()
+        if family not in (self.g.Tokens.partition, self.g.Tokens.nonOverlapping):
+            self.subset_error(prim, f"unsupported materialBind family type {family!r}")
+        face_count = len(self.g.Mesh(prim).GetFaceVertexCountsAttr().Get(self.time))
+        face_slots = np.full(face_count, -1, dtype=np.intp)
+        ordered = sorted(subsets, key=lambda sub: sub.GetPath())
+        for slot, subset in enumerate(ordered):
+            sub = subset.GetPrim()
+            if subset.GetElementTypeAttr().Get() != self.g.Tokens.face:
+                self.subset_error(sub, "only face material subsets are supported")
+            attr = subset.GetIndicesAttr()
+            if attr.ValueMightBeTimeVarying():
+                self.subset_error(sub, "time-varying face material membership is unsupported")
+            indices = np.asarray(attr.Get(self.time) or (), dtype=np.intp)
+            if indices.size and (indices.min() < 0 or indices.max() >= face_count):
+                self.subset_error(sub, "material subset index is outside the mesh face range")
+            if np.unique(indices).size != indices.size or np.any(face_slots[indices] != -1):
+                self.subset_error(sub, "overlapping material subset face indices")
+            face_slots[indices] = slot
+        if family == self.g.Tokens.partition and np.any(face_slots == -1):
+            self.subset_error(prim, "materialBind partition does not cover all mesh faces")
+
+        # One pass through triangles, preserving their order within each part.
+        # Subset indices refer to USD polygons, not to the emitted triangles.
+        triangles = defaultdict(list)
+        for tri, slot in enumerate(face_slots[np.asarray(face_ids)]):
+            triangles[slot].append(tri)
+        parts = []
+        for slot, selected in sorted(triangles.items()):
+            source = prim if slot == -1 else ordered[slot].GetPrim()
+            effective, _ = self.s.MaterialBindingAPI(source).ComputeBoundMaterial(self.s.Tokens.preview)
+            uv_scale = 1.
+            if not effective:
+                if slot != -1:
+                    self.subset_error(source, "no effective preview material resolved for this subset")
+                before = len(self.f.losses)
+                material = self.material(prim)  # unbound residual faces use the usual display color
+                if len(self.f.losses) != before:
+                    self.subset_error(source, "unbound residual faces have unsupported varying display color")
+            else:
+                shader = effective.ComputeSurfaceSource()[0]
+                if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
+                    self.subset_error(source, "effective material has no universal UsdPreviewSurface")
+                uv_scale = self.subset_uv_scale(shader, shape, source)
+                material = self.material(prim, bound=effective)
+            # Compact positions without welding. Copy the already interpolated
+            # per-corner attributes in the same order as each oriented face.
+            vertex_map, new_vertices = {}, []
+
+            def vertex(index):
+                if index not in vertex_map:
+                    vertex_map[index] = len(new_vertices)
+                    new_vertices.append(shape.vertices[index])
+                return vertex_map[index]
+
+            faces = tuple(tuple(vertex(index) for index in shape.faces[i]) for i in selected)
+            normals = tuple(shape.normals[i] for i in selected) if shape.normals else ()
+            texcoords = tuple(shape.texcoords[i] for i in selected) if shape.texcoords else ()
+            if uv_scale != 1.:
+                texcoords = tuple(tuple((u*uv_scale, v*uv_scale) for u, v in face) for face in texcoords)
+            label = _name(prim) if slot == -1 else f"{_name(prim)}__{source.GetName()}"
+            parts.append((label, TriangleMesh(tuple(new_vertices), faces, normals, texcoords), material, source))
+        return parts
+
+    def subset_uv_scale(self, shader, shape, source):
+        # The PBR IR has one UV set and no sampler/UV transform. A positive
+        # uniform scale shared by all channels can be baked into corner UVs
+        # without rotating/mirroring the tangent basis or dropping a mapping.
+        channels = {"diffuseColor": {"rgb"}, "normal": {"rgb"}, "emissiveColor": {"rgb"},
+                    "metallic": {"r", "b"}, "roughness": {"r", "g"}, "occlusion": {"r"}}
+
+        def input_value(node, name, default):
+            attr = node.GetInput(name)
+            value = attr.Get(self.time) if attr else None
+            return default if value is None else value
+
+        def connection(node, name):
+            attr = node.GetInput(name)
+            return attr.GetConnectedSource() if attr else None
+
+        def connect_shader(source):
+            return self.s.Shader(source[0].GetPrim()) if source else self.s.Shader()
+
+        if input_value(shader, "useSpecularWorkflow", 0) != 0:
+            self.subset_error(source, "UsdPreviewSurface specular workflow is unsupported")
+        packed_channels, uv_scales = {}, set()
+        for attr in shader.GetInputs():
+            name = attr.GetBaseName()
+            if attr.GetAttr().ValueMightBeTimeVarying():
+                self.subset_error(source, f"time-varying material input {name} is unsupported")
+            if not attr.HasConnectedSource():
+                continue
+            edge = attr.GetConnectedSource()
+            node = connect_shader(edge)
+            if (not node or node.GetIdAttr().Get() != "UsdUVTexture" or str(edge[1]) not in channels.get(name, ())):
+                self.subset_error(source, f"unsupported UsdPreviewSurface connection for {name}")
+            if any(a.GetAttr().ValueMightBeTimeVarying() for a in node.GetInputs()):
+                self.subset_error(source, f"time-varying texture controls for {name}")
+            fp = input_value(node, "file", None)
+            if not fp or not fp.resolvedPath or not Path(fp.resolvedPath).is_file():
+                self.subset_error(source, f"missing resolved texture for {name}")
+            if name in ("metallic", "roughness") and str(edge[1]) != "r":
+                packed_channels[name] = fp.resolvedPath
+            color_space = "sRGB" if name in ("diffuseColor", "emissiveColor") else "raw"
+            if input_value(node, "sourceColorSpace", color_space) not in ("auto", color_space):
+                self.subset_error(source, f"unsupported texture color space for {name}")
+            if any(input_value(node, wrap, None) != "repeat" for wrap in ("wrapS", "wrapT")):
+                self.subset_error(source, f"{name} requires explicit repeat wrapping")
+            scale = tuple(input_value(node, "scale", (1.,)*4))
+            bias = tuple(input_value(node, "bias", (0.,)*4))
+            expected = ((2.,)*4, (-1.,)*4) if name == "normal" else ((1.,)*4, (0.,)*4)
+            if (scale, bias) != expected or any(connection(node, k) for k in ("file", "scale", "bias", "wrapS", "wrapT", "sourceColorSpace")):
+                self.subset_error(source, f"unsupported texture controls for {name}")
+            uv_edge = connection(node, "st")
+            uv = connect_shader(uv_edge)
+            scale = 1.
+            if uv and uv.GetIdAttr().Get() == "UsdTransform2d" and str(uv_edge[1]) == "result":
+                sx, sy = input_value(uv, "scale", (1., 1.))
+                if (not isfinite(sx) or sx <= 0. or sx != sy
+                        or tuple(input_value(uv, "translation", (0., 0.))) != (0., 0.)
+                        or input_value(uv, "rotation", 0.) != 0.
+                        or any(connection(uv, k) for k in ("scale", "translation", "rotation"))
+                        or any(a.GetAttr().ValueMightBeTimeVarying() for a in uv.GetInputs())):
+                    self.subset_error(source, f"unsupported UV transform for {name}")
+                scale = float(sx)
+                uv_edge = connection(uv, "in")
+                uv = connect_shader(uv_edge)
+            uv_scales.add(scale)
+            if (not shape.texcoords or not uv or uv.GetIdAttr().Get() != "UsdPrimvarReader_float2"
+                    or str(uv_edge[1]) != "result" or input_value(uv, "varname", None) != "st"
+                    or connection(uv, "varname") or uv.GetInput("varname").GetAttr().ValueMightBeTimeVarying()):
+                self.subset_error(source, f"{name} must use the mesh st primvar")
+        if len(uv_scales) > 1:
+            self.subset_error(source, "texture channels need different UV transforms")
+        if packed_channels and (len(packed_channels) != 2 or len(set(packed_channels.values())) != 1):
+            self.subset_error(source, "G/B roughness/metallic inputs must share one packed texture")
+        return next(iter(uv_scales), 1.)
+
+    def material(self, prim, *, bound=None):
         g, s = self.g, self.s
         colors = g.PrimvarsAPI(prim).FindPrimvarWithInheritance("displayColor")
         display = colors.ComputeFlattened() if colors else None
@@ -624,7 +820,7 @@ class _Reader:
         alpha = float(alphas[0]) if alphas is not None and len(alphas) else 1.
         if display is not None and len(display) > 1 and not np.allclose(display, display[0]):
             self.loss(prim, "usd_display_color", "varying displayColor reduced to first value", action="approximated")
-        mat, _ = s.MaterialBindingAPI(prim).ComputeBoundMaterial()
+        mat = bound if bound is not None else s.MaterialBindingAPI(prim).ComputeBoundMaterial()[0]
         shader = mat.ComputeSurfaceSource()[0] if mat else None
         if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
             mdl = mat and (mat.GetSurfaceOutput("mdl") or (shader and shader.GetImplementationSource() == "sourceAsset"))
