@@ -806,3 +806,12 @@ def test_refresh_gl_stills_only_advances_verified_static_class(tmp_path, monkeyp
     target.with_suffix('.json').write_text(json.dumps({**provenance, 'renderer': OVRTX}))
     with pytest.raises(SystemExit, match='wrong MuJoCo GL still provenance'):
         rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
+
+
+def test_legacy_marvin_render_retains_side_specific_arm_control_after_rename():
+    from unienv_sim_collection.embodiments._profiles import ARMS
+
+    for side, suffix in [('left', 'L'), ('right', 'R')]:
+        legacy = ARMS[f'marvin_{side}']
+        assert legacy == ARMS[f'marvin_ccs_696_{side}']
+        assert legacy.joints == tuple(f'Joint{i}_{suffix}' for i in range(1, 8))
