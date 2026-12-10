@@ -2,7 +2,7 @@
 
 These remain the gated, non-commercial Tianji CCS 696 packages. No upstream
 mesh has been modified or added to Git. The bare `marvin_ccs_696_dual` inherits its
-appearance from its pinned parts; `tianji_stand` is still a separate mount.
+appearance from its pinned parts; `marvin_ccs_696_stand` is still a separate mount.
 
 | Mesh | Part | Linear RGB (opaque MJCF `rgba`) | Metallic | Roughness |
 |---|---|---|---:|---:|
@@ -58,7 +58,7 @@ python -m unienv_sim_collection.stage_marvin_ccs_696 "$WORK/marvin-ccs-696-local
 python scripts/prepare_a6_intake.py "$WORK/nc-intake" --repo nc --marvin-ccs-696-library "$WORK/marvin-ccs-696-local"
 unienv-sim-assets stage --repo nc --target "dir://$WORK/empty-nc" \
   --peer-target "dir://$WORK/empty-public" --out "$WORK/nc-staged" --intake "$WORK/nc-intake" \
-  robots/parts/arms/{marvin_ccs_696_left,marvin_ccs_696_right} robots/parts/mounts/{marvin_ccs_696_base,tianji_stand} \
+  robots/parts/arms/{marvin_ccs_696_left,marvin_ccs_696_right} robots/parts/mounts/{marvin_ccs_696_base,marvin_ccs_696_stand} \
   robots/assembled/marvin_ccs_696_dual
 unienv-sim-assets verify "$WORK/nc-staged" --repo nc --target "dir://$WORK/empty-nc" \
   --peer-target "dir://$WORK/empty-public" --backends none --frame-sheets

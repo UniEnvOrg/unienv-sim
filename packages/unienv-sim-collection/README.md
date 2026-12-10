@@ -762,7 +762,7 @@ selection, pass a callable `proposer` (see `KeypointTrackerNode`'s docstring).
 `marvin_ccs_696_dual` combines both arms on their metal base mount. Its origin is
 the mounting datum, not the floor. The recipe exports `flange_left` and
 `flange_right` and preserves the legacy shoulder placements, home angles
-and position gains. The illustrative `tianji_stand` is a separate mount;
+and position gains. The illustrative `marvin_ccs_696_stand` is a separate mount;
 its top is at its origin and its feet are 0.87 m below it.
 
 ```python
@@ -772,8 +772,8 @@ from unienv_sim import ObjectSpec
 
 bare = marvin_ccs_696(left=None, right=None)
 # Optional: add the stand at the same mounting pose as the fixed-base robot.
-world.scene.add_object(ObjectSpec("tianji_stand",
-    "local://robots/parts/mounts/tianji_stand@0.1.0", fixed=True))
+world.scene.add_object(ObjectSpec("marvin_ccs_696_stand",
+    "local://robots/parts/mounts/marvin_ccs_696_stand@0.1.0", fixed=True))
 # The right flange remains independently controllable with no tool attached.
 with_gripper = marvin_ccs_696(left="aloha_gripper", right=None)
 # Expert placement: eef_poses are relative to the corresponding body flanges.

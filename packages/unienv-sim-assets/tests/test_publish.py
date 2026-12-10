@@ -1352,7 +1352,8 @@ generated = { tool = "fixture", version = "1", params = {} }
     assert g7["status"] == "failed" and "Generated variant 'mjx' changes visuals, inertials" in g7["detail"]
 
 
-@pytest.mark.parametrize("family, kind", [("arms/marvin_ccs_696_left", "arm"), ("mounts/marvin_ccs_696_base", "mount")])
+@pytest.mark.parametrize("family, kind", [("arms/marvin_ccs_696_left", "arm"), ("mounts/marvin_ccs_696_base", "mount"),
+                                          ("mounts/marvin_ccs_696_stand", "mount")])
 def test_marvin_ccs_696_cannot_publish_to_public(project, family, kind):
     id = f"robots/parts/{family}"
     project.author(id=id, kind=kind, license="LicenseRef-Tianji-Marvin", attribution='text = "Tianji Marvin CCS 696"')

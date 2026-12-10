@@ -14,7 +14,8 @@ from unienv_sim.assets.ir import Frame
 from unienv_sim.assets.composition import Mount, PartInterface
 from unienv_sim.assets.importers.primitives import compose_pose, inverse
 
-STAND = "robots/parts/mounts/tianji_stand"
+STAND = "robots/parts/mounts/marvin_ccs_696_stand"
+_HISTORICAL_STAND = "robots/parts/mounts/tianji_stand"
 BASE = "robots/parts/mounts/marvin_ccs_696_base"
 ARM = {side: f"robots/parts/arms/marvin_ccs_696_{side}" for side in ("left", "right")}
 DUAL = "robots/assembled/marvin_ccs_696_dual"
@@ -23,6 +24,7 @@ LICENSE = "LicenseRef-Tianji-Marvin"
 _SOURCES = Path(__file__).with_name("marvin_ccs_696-sources.json")
 _PARITY = Path(__file__).with_name("marvin_ccs_696-parity.json")
 _DISPLAY = {
+    STAND: {"name": "Tianji Marvin CCS 696 — Stand"},
     DUAL: {"name": "Tianji Marvin CCS 696 — Dual-arm robot"},
     BASE: {"name": "Tianji Marvin CCS 696 — Base mount"},
     **{key: {"name": f"Tianji Marvin CCS 696 — {side.capitalize()} arm"} for side, key in ARM.items()},
@@ -147,7 +149,7 @@ def _package(folder, key, kind, manifest, *, variants=None):
             attribution["shoulder_contact"] = _SHOULDER_CONTACT.format(side=side, label=side[0].upper())
     _write(folder / "package.json", {"id": key, "kind": kind, "version": VERSION, "licenses": {"**": LICENSE},
                                     "frame": {"up": "+z", "front": "+x", "origin": datum, "reason": reason},
-                                    "attribution": attribution, "parity": parity.get(key, {}),
+                                    "attribution": attribution, "parity": parity.get(_HISTORICAL_STAND, {}),
                                     **({"metadata": _DISPLAY[key]} if key in _DISPLAY else {}),
                                     **({"variants": variants} if variants else {})})
 
@@ -204,7 +206,8 @@ def stage(legacy: Path, library: Path) -> Path:
         folder.mkdir(parents=True)
         # Preserve the audited native model bytes. Asset IDs and recipe names
         # use the variant-qualified names, not the immutable MJCF model names.
-        doc.set("model", key.rsplit("/", 1)[1].replace("marvin_ccs_696_", "marvin_"))
+        native_model = "tianji_stand" if key == STAND else key.rsplit("/", 1)[1].replace("marvin_ccs_696_", "marvin_")
+        doc.set("model", native_model)
         _select_meshes(doc)
         src.copy_xml(legacy_file, doc, folder / "model.xml")
         if key == STAND:

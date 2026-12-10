@@ -109,7 +109,7 @@ def test_marvin_ccs_696_dual(collection_backend, monkeypatch, record_property):
         assembled_excludes = {frozenset(p) for p in body.ir.collision_filter.exclude_pairs}
         assert all(frozenset((fixed, f"{side}_{link1}")) in assembled_excludes
                    for fixed in ("base", f"{side}_{mount}", f"{other}_{other}_arm_mount"))
-    stand = ObjectSpec("tianji_stand", f"local://{STAND}@{VERSION}", fixed=True)
+    stand = ObjectSpec("marvin_ccs_696_stand", f"local://{STAND}@{VERSION}", fixed=True)
     hand = Asset.load("local://robots/parts/eefs/aloha_gripper@0.1.0")
     bare = marvin_ccs_696(left=None, right=None)
     assert bare.frames == {"left": "flange_left", "right": "flange_right"}
@@ -219,7 +219,7 @@ def test_marvin_ccs_696_dual(collection_backend, monkeypatch, record_property):
         seen = {labels[i].partition("/")[2] for i in np.unique(seg) if i > 0}
         for stem in ("base", "left_Link", "right_Link"):
             assert any(label.startswith(stem) for label in seen), seen
-        assert any(labels[i].startswith("tianji_stand/") for i in np.unique(seg) if i > 0)
+        assert any(labels[i].startswith("marvin_ccs_696_stand/") for i in np.unique(seg) if i > 0)
         # Separate raster passes can disagree on silhouette edge pixels. Check
         # the co-registered interior and record the full overlap fraction.
         overlap = np.isfinite(depth[seg > 0]).mean()
