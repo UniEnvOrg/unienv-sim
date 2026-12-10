@@ -375,8 +375,8 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
                         "_load": lambda p: (types.SimpleNamespace(ir=None), None),
                         "_motion_keys": lambda ir, p, e: (np.zeros(1), [("key", np.zeros(1), ("joint",))]),
                         "motion": lambda asset, p, e: (np.zeros((3, 1)), {"engine": "MuJoCo"}),
-                        "studio": lambda h: (None, {}),
-                        "hdri_path": lambda h: None, "_points": lambda *a, **k: None,
+                        "studio": lambda h, **kwargs: (None, {}),
+                        "hdri_path": lambda h: None, "_points": lambda *a, **k: np.zeros((1, 3)),
                         "framing": lambda *a: (pose, None, 0., 1.), "_scene": lambda *a: None,
                         "_versions": lambda r: {}}.items():
         monkeypatch.setattr(rap, name, value)
@@ -402,7 +402,7 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
 
     store = tmp_path / "store"
     store.mkdir()
-    files = rap.outputs(rap.render_dir(store / key, route, epoch=rap.SIMULATED_MOTION_EPOCH), animated=True,
+    files = rap.outputs(rap.render_dir(store / key, route, epoch=rap._simulated_epoch(route, None)), animated=True,
                         motion_version=rap.SIMULATED_MOTION_VERSION)
     monkeypatch.setattr(rap, "_encode_motion", failing)
     with pytest.raises(subprocess.CalledProcessError):
@@ -726,3 +726,83 @@ def test_refresh_motion_requires_exact_proof_and_advances_only_its_class(tmp_pat
     local['still'].with_suffix('.json').write_text(json.dumps({**proof, 'content_hash': 'b' * 64}))
     with pytest.raises(ValueError, match='Incorrect simulated motion provenance'):
         rap.export_docs(store, live=True, dry_run=True, refresh_motion=(route,))
+
+
+def test_gl_studio_keeps_shadows_with_native_floor_and_offsets_only_its_key(monkeypatch):
+    import numpy as np
+    from unienv_sim import Asset, Intrinsics, Pose
+    from unienv_sim.assets.ir import AssetIR, Box, Link, Plane
+    from unienv_sim.world import light_texture
+
+    monkeypatch.setattr(light_texture, 'linear_texture', lambda _: np.ones((4, 8, 3)))
+    asset = Asset(AssetIR('subject', 'base', (Link('base'),)))
+    old, old_values = rap.studio(Path('unused'))
+    lo, hi = np.array((-4., 6., 0.)), np.array((-3., 8., 2.))
+    fixed, values = rap.studio(Path('unused'), gl_bounds=(lo, hi))
+    direction = np.array(values['key_direction'])
+    assert values['key_direction'] == old_values['key_direction']
+    assert np.dot(np.array(values['key_position']) - (lo + hi) / 2, direction) == pytest.approx(np.linalg.norm(hi-lo))
+    for a, b in zip(old.options, fixed.options):
+        original, moved = a.value.lights[0], b.value.lights[0]
+        assert original.pose.position == (0., 0., 0.)
+        assert moved.pose.position == pytest.approx(values['key_position'])
+        assert moved.cast_shadows and moved.pose.quat == original.pose.quat and moved.illuminance == original.illuminance
+    for route, floor_type, height, lighting in [('mujoco.gl', Plane, 0., fixed), (OVRTX, Box, -.01, old)]:
+        scene = rap._scene(asset, None, Pose(), Intrinsics(1, 1, 1, 1), 0., route, lighting)
+        floor = scene.objects[-1]
+        assert floor.pose.position == (0., 0., height)
+        floor_link, = floor.asset.ir.links
+        assert isinstance(floor_link.visuals[0].geometry, floor_type)
+        assert not floor_link.collisions
+
+
+def test_refresh_gl_stills_only_advances_verified_static_class(tmp_path, monkeypatch):
+    huggingface_hub = pytest.importorskip('huggingface_hub')
+    import _asset_catalogue as catalogue
+
+    pid, version, kind, route, klass = 'objects/ycb/demo', '0.1.0', 'object', 'mujoco.gl', 'raster-no-pbr'
+    store, parent = tmp_path / 'store', 'd' * 40
+    folder = f'renders/{pid}/{version}/{klass}'
+    remote = {f'{folder}/{name}': (None, 'different') for name in ('still.webp', 'render.json')}
+    record = tmp_path / 'render.json'
+    legacy = {**rap._identity(DIGEST, route, kind), 'render_epoch': rap.render_epoch(route, kind) - 1,
+              'note': '', 'motion': False}
+    record.write_text(json.dumps(legacy))
+    target = rap.render_dir(store / DIGEST, route, kind) / 'still.webp'
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b'new still')
+    provenance = {'content_hash': DIGEST, 'renderer': route, 'render_epoch': rap.render_epoch(route, kind),
+                  'motion_version': rap.MOTION_VERSION}
+    target.with_suffix('.json').write_text(json.dumps(provenance))
+    card = {'id': pid, 'version': version, 'kind': kind, 'digest': DIGEST, 'render_key': DIGEST,
+            'media': {klass: {'still': f'{folder}/still.webp'}, 'frame': {'still': 'frame pin'}}}
+
+    class Api:
+        def hf_hub_download(self, *args, **kwargs):
+            return record
+
+    monkeypatch.setattr(huggingface_hub, 'HfApi', Api)
+    monkeypatch.setattr(rap, 'discover', lambda: [])
+    monkeypatch.setattr(rap, '_remote', lambda *a: (parent, remote))
+    monkeypatch.setattr(rap, '_hub_published', lambda *a, **k: {(pid, version): DIGEST})
+    monkeypatch.setattr(rap, '_hub_render_key', lambda *a: DIGEST)
+    monkeypatch.setattr(rap, '_same', lambda *a: False)
+    monkeypatch.setattr(catalogue, 'load_previous', lambda *a: [card])
+    monkeypatch.setattr(catalogue, 'prepare', lambda cards, previous, *a, **k: previous)
+    monkeypatch.setattr(catalogue, 'documents', lambda *a, **k: {})
+    plan = rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
+    assert set(plan['upload']) - {'README.md', 'renders/README'} == set(remote)
+    assert plan['replaced'] == [folder] and not plan['corrected']
+    assert card['media']['frame'] == {'still': 'frame pin'}
+    assert card['media'][klass]['render_epoch'] == provenance['render_epoch']
+
+    record.write_text(json.dumps({**legacy, 'motion': True}))
+    plan = rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
+    assert not plan['replaced']  # paired motion is untouched by a still-only request
+
+    record.write_text(json.dumps({**legacy, 'render_key': 'b' * 64}))
+    with pytest.raises(SystemExit, match='frozen MuJoCo GL still folder'):
+        rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
+    target.with_suffix('.json').write_text(json.dumps({**provenance, 'renderer': OVRTX}))
+    with pytest.raises(SystemExit, match='wrong MuJoCo GL still provenance'):
+        rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)

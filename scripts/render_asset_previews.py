@@ -102,7 +102,7 @@ class Renderer:
 
 
 RENDERERS = {
-    "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 1,
+    "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 2,
                           "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials"),
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
     "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 3),
@@ -556,7 +556,7 @@ def framing(points, still=None):
 
 
 # ------------------------------------------------------------------------ rendering
-def studio(hdri: Path):
+def studio(hdri: Path, *, gl_bounds=None):
     """The shared rig and the numbers recorded with every output.
 
     Option "studio": the HDRI as an invisible dome (image-based light and
@@ -590,7 +590,15 @@ def studio(hdri: Path):
               "saturation_nits": saturation, "background_linear": BACKGROUND,
               "dome_intensity": level * saturation / mean, "key_illuminance_lux": KEY_LEVEL * saturation * np.pi,
               "key_angle_deg": KEY_ANGLE_DEG, "key_direction": (x, y, z), "floor_albedo": FLOOR_ALBEDO}
-    key = DistantLight("key", pose=Pose(quat=tuple(quat / np.linalg.norm(quat))),
+    key_position = (0., 0., 0.)
+    if gl_bounds is not None:
+        # A directional light's position does not change its lighting, but classic MuJoCo
+        # uses it as the origin of the shadow camera. Start upstream of the whole swept
+        # asset; a key at the object origin clips the half behind its near plane.
+        lo, hi = gl_bounds
+        key_position = tuple((lo + hi) / 2 + max(np.linalg.norm(hi - lo), 1.) * np.array((x, y, z)))
+        values["key_position"] = key_position
+    key = DistantLight("key", pose=Pose(key_position, tuple(quat / np.linalg.norm(quat))),
                        illuminance=values["key_illuminance_lux"], angle=KEY_ANGLE_DEG)
     hdri_rig = Lighting(background=Background(color=BACKGROUND, intensity=saturation),
                         dome=DomeLight(texture=str(hdri), intensity=values["dome_intensity"], visible=False),
@@ -600,12 +608,16 @@ def studio(hdri: Path):
     return Alternatives(Alternative(100, hdri_rig, "studio"), Alternative(50, uniform, "uniform-sky")), values
 
 
-def _studio_floor():
-    from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
+def _studio_floor(renderer=None):
+    from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, Plane, VisualGeom
 
+    # The 40 m box inflates mjModel.stat.extent and thus the directional shadow
+    # map's width, leaving only blocky shadow texels for a small subject. A native
+    # infinite plane covers the view without adding finite bounds to that extent.
+    geometry = Plane() if renderer == "mujoco.gl" else Box((40., 40., .02))
     albedo = (*(FLOOR_ALBEDO * c / max(BACKGROUND) for c in BACKGROUND), 1.)
     return AssetIR("floor", "base", (Link("base", visuals=(VisualGeom(
-        "floor", Box((40., 40., .02)), material=PBRMaterial(base_color=albedo, roughness=1., metallic=0.)),)),))
+        "floor", geometry, material=PBRMaterial(base_color=albedo, roughness=1., metallic=0.)),)),))
 
 
 def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting):
@@ -621,7 +633,8 @@ def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting)
     else:
         robots, objects = [], [ObjectSpec("asset", asset, pose=base, fixed=True)]
     # A matte floor in the background's grey, visual only, to catch the contact shadow.
-    objects.append(ObjectSpec("floor", Asset(_studio_floor()), pose=Pose((0., 0., -.01)), fixed=True))
+    floor_z = 0. if renderer == "mujoco.gl" else -.01  # both contact surfaces are at z=0
+    objects.append(ObjectSpec("floor", Asset(_studio_floor(renderer)), pose=Pose((0., 0., floor_z)), fixed=True))
     camera = CameraSpec("preview", resolution=RESOLUTION, intrinsics=intrinsics, pose=camera_pose,
                         outputs={"rgb": renderer}, near=.01, far=100.)
     return SceneSpec(.02, robots=robots, objects=objects, cameras=[camera], lighting=lighting,
@@ -682,8 +695,11 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         return {"ref": ref, "renderer": renderer, "skipped": sorted(files)}
     started = time.time()
     trajectory, showcase = motion(asset, package, embodiment) if animated else (home[None], {})
-    lighting, studio_values = studio(hdri_path(hdri))
-    pose, intrinsics, lift, distance = framing(_points(asset.ir, trajectory), _points(asset.ir, trajectory[:1]))
+    points = _points(asset.ir, trajectory)
+    pose, intrinsics, lift, distance = framing(points, _points(asset.ir, trajectory[:1]))
+    floor_offset = np.array((0., 0., lift))
+    gl_bounds = (points.min(0) + floor_offset, points.max(0) + floor_offset) if renderer == "mujoco.gl" else None
+    lighting, studio_values = studio(hdri_path(hdri), gl_bounds=gl_bounds)
     visual = {}
     refusal = None
     if still_only and renderer == "isaaclab-newton.ovrtx" and physics in (None, "isaaclab-newton"):
@@ -2311,7 +2327,7 @@ def _hub_render_key(api, pid, version, digest, cache):
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
                 catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
-                refresh_motion=(), historic_motion_cards=()) -> dict:
+                refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=()) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
@@ -2534,6 +2550,44 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     card["media"]["frame"] = {**entry, "still": f"{path}/still.webp"}
     else:
         previous = None
+    if live and store and refresh_gl_stills:
+        if previous is None:
+            previous = catalogue.load_previous(api, repo, head, remote)
+        route, klass = "mujoco.gl", "raster-no-pbr"
+        latest_cards = {c["id"]: c for c in [*previous, *cards]}
+        for card in [*latest_cards.values(), *historic_gl_cards]:
+            pid, version, kind = (card[k] for k in ("id", "version", "kind"))
+            if (not card.get("media", {}).get(klass) or card.get("correction_pending")
+                    or any(fnmatch(pid, p) for p in (*hold, *exclude))):
+                continue
+            folder = f"{MEDIA}/{pid}/{version}/{klass}"
+            record = record_at(folder)
+            if not record or record.get("motion") or f"{folder}/{RECORD}" in new:
+                continue  # animated classes must use --refresh-motion; never unlink or overwrite the video here
+            digest = card.get("render_key")
+            if not digest:
+                continue
+            target = render_dir(store / digest, route, kind) / "still.webp"
+            if not _committed(target):
+                continue
+            proof = json.loads(target.with_suffix(".json").read_bytes())
+            published = frozen.get((pid, version))
+            if (not published or published != card["digest"] or recipe_key(pid, version) != digest
+                    or (proof.get("content_hash"), proof.get("renderer"), proof.get("render_epoch"),
+                        proof.get("motion_version")) != (digest, route, render_epoch(route, kind), MOTION_VERSION)):
+                raise SystemExit(f"export-docs: wrong MuJoCo GL still provenance for {pid}@{version}")
+            entry = {"still": f"{folder}/still.webp", "render_key": digest, "motion": None, "note": RENDERERS[route].note}
+            if _epoch_bump(record, entry, route, card, published):
+                data = target.read_bytes()
+                if entry["still"] not in remote or not _same(remote[entry["still"]], data):
+                    new[entry["still"]] = data
+                new[f"{folder}/{RECORD}"] = _record_bytes(entry, route, kind)
+                replaced.append(folder)
+            elif any(record.get(k) != v for k, v in _identity(digest, route, kind).items()):
+                raise SystemExit(f"export-docs: frozen MuJoCo GL still folder: {folder}")
+            if (latest_cards.get(pid) is card and (f"{folder}/{RECORD}" in new
+                    or card["media"][klass].get("render_epoch") != render_epoch(route, kind))):
+                card["media"][klass] = {**entry, "render_epoch": render_epoch(route, kind)}
     if live and store and refresh_motion:
         if previous is None:
             previous = catalogue.load_previous(api, repo, head, remote)
@@ -2717,6 +2771,10 @@ def main(argv=None):
                         help="export exact higher-epoch Frame sheets for versions in the live catalogue")
     parser.add_argument("--historic-frame-cards", type=Path,
                         help="with --refresh-previous-frame: additional historic cards to verify against released closures")
+    parser.add_argument("--refresh-gl-stills", action="store_true",
+                        help="export exact higher-epoch MuJoCo GL stills without an existing motion clip")
+    parser.add_argument("--historic-gl-cards", type=Path,
+                        help="with --refresh-gl-stills: additional exact historical versions to check")
     parser.add_argument("--refresh-motion", action="append", default=[], choices=("mujoco.gl", "isaaclab-newton.ovrtx"),
                         help="export higher-epoch simulated motion for exact released renders of this route")
     parser.add_argument("--historic-motion-cards", type=Path,
@@ -2743,6 +2801,9 @@ def main(argv=None):
                                      refresh_previous_frame=args.refresh_previous_frame,
                                      historic_frame_cards=(json.loads(args.historic_frame_cards.read_bytes())
                                                            if args.historic_frame_cards else ()),
+                                     refresh_gl_stills=args.refresh_gl_stills,
+                                     historic_gl_cards=(json.loads(args.historic_gl_cards.read_bytes())
+                                                         if args.historic_gl_cards else ()),
                                      refresh_motion=args.refresh_motion,
                                      historic_motion_cards=(json.loads(args.historic_motion_cards.read_bytes())
                                                             if args.historic_motion_cards else ())), indent=1), flush=True)
