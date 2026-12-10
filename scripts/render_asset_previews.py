@@ -2469,7 +2469,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         for key, route in routes.items():
             folder = f"{base}/{key}"
             entry = card["media"].get(key)
-            ours = {path: files[path].read_bytes() for path in (entry or {}).values() if path in files}
+            ours = {path: files[path].read_bytes() for media in ("still", "motion")
+                    if (path := (entry or {}).get(media)) in files}
             state = {path: "new" if path not in remote else "same" if _same(remote[path], data) else "differs"
                      for path, data in ours.items()}
             record = record_at(folder)

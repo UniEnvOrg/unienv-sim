@@ -679,6 +679,31 @@ def test_frame_inspection_receives_camera_metadata(monkeypatch, tmp_path):
     assert legend["checks"] == ["camera passed"]
 
 
+def test_new_card_exports_media_paths_not_showcase_metadata(tmp_path, monkeypatch):
+    pytest.importorskip('huggingface_hub')
+    pid, version, klass = 'robots/parts/eefs/demo', '0.1.0', 'raster-no-pbr'
+    meta = {'id': pid, 'version': version, 'kind': 'eef'}
+    package = rap.Package(f'local://{pid}@{version}', tmp_path, meta)
+    folder = f'renders/{pid}/{version}/{klass}'
+    media = {'still': f'{folder}/still.webp', 'motion': f'{folder}/motion.webm',
+             'render_key': DIGEST, 'note': '', 'motion_version': 2, 'render_epoch': 3, 'showcase': {'engine': 'MuJoCo'}}
+
+    def card_of(package, sidecar, packages, store, files, stages):
+        for role in ('still', 'motion'):
+            source = tmp_path / role
+            source.write_bytes(role.encode())
+            files[media[role]] = source
+        return {**meta, 'render_key': DIGEST, 'digest': DIGEST, 'media': {klass: media}, 'snippet': {}}
+
+    monkeypatch.setattr(rap, 'discover', lambda: [package])
+    monkeypatch.setattr(rap, '_card', card_of)
+    monkeypatch.setattr(rap, '_remote', lambda *a: ('a' * 40, {}))
+    monkeypatch.setattr(rap, '_hub_published', lambda *a: {(pid, version): DIGEST})
+    monkeypatch.setattr(rap, '_readme', lambda *a: '')
+    result = rap.export_docs(None, dry_run=True)
+    assert {f'{folder}/{name}' for name in ('still.webp', 'motion.webm', 'render.json')} <= set(result['upload'])
+
+
 def test_refresh_motion_requires_exact_proof_and_advances_only_its_class(tmp_path, monkeypatch):
     pytest.importorskip("unienv_sim_assets")
     huggingface_hub = pytest.importorskip("huggingface_hub")
