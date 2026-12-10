@@ -369,7 +369,9 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
     pose = types.SimpleNamespace(position=(0., 0., 1.), quat=(1., 0., 0., 0.))
     for name, value in {"_find": lambda r: package, "content_hash": lambda r: key,
                         "_load": lambda p: (types.SimpleNamespace(ir=None), None),
-                        "motion": lambda ir, p, e: np.zeros((3, 1)), "studio": lambda h: (None, {}),
+                        "_motion_keys": lambda ir, p, e: (np.zeros(1), [("key", np.zeros(1), ("joint",))]),
+                        "motion": lambda asset, p, e: (np.zeros((3, 1)), {"engine": "MuJoCo"}),
+                        "studio": lambda h: (None, {}),
                         "hdri_path": lambda h: None, "_points": lambda *a, **k: None,
                         "framing": lambda *a: (pose, None, 0., 1.), "_scene": lambda *a: None,
                         "_versions": lambda r: {}}.items():
@@ -396,7 +398,8 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
 
     store = tmp_path / "store"
     store.mkdir()
-    files = rap.outputs(rap.render_dir(store / key, route), animated=True)
+    files = rap.outputs(rap.render_dir(store / key, route, epoch=rap.SIMULATED_MOTION_EPOCH), animated=True,
+                        motion_version=rap.SIMULATED_MOTION_VERSION)
     monkeypatch.setattr(rap, "_encode_motion", failing)
     with pytest.raises(subprocess.CalledProcessError):
         rap.render_one(ref, route, store, None)
@@ -669,3 +672,51 @@ def test_frame_inspection_receives_camera_metadata(monkeypatch, tmp_path):
     monkeypatch.setattr(g13, "inspect", inspect)
     _, _, _, legend = rap._frame_marks(asset, package)
     assert legend["checks"] == ["camera passed"]
+
+
+def test_refresh_motion_requires_exact_proof_and_advances_only_its_class(tmp_path, monkeypatch):
+    import huggingface_hub
+    import _asset_catalogue as catalogue
+
+    pid, version, kind, route = 'robots/parts/eefs/demo', '0.1.0', 'eef', 'mujoco.gl'
+    digest, parent = DIGEST, 'd' * 40
+    store = tmp_path / 'store'
+    folder = f'renders/{pid}/{version}/raster-no-pbr'
+    legacy = {**rap._identity(digest, route, kind), 'note': '', 'motion': True}
+    remote = {f'{folder}/{name}': (None, 'different') for name in ('still.webp', 'render.json', 'motion.webm')}
+    record = tmp_path / 'render.json'
+    record.write_text(json.dumps(legacy))
+    local = rap.outputs(rap.render_dir(store / digest, route, kind, epoch=rap._simulated_epoch(route, kind)),
+                        True, motion_version=rap.SIMULATED_MOTION_VERSION)
+    proof = {'content_hash': digest, 'renderer': route, 'render_epoch': rap._simulated_epoch(route, kind),
+             'motion_version': rap.SIMULATED_MOTION_VERSION, 'showcase': {'engine': 'MuJoCo'}}
+    for media in local.values():
+        media.parent.mkdir(parents=True, exist_ok=True)
+        media.write_bytes(b'new media')
+        media.with_suffix('.json').write_text(json.dumps(proof))
+    card = {'id': pid, 'version': version, 'kind': kind, 'digest': digest, 'render_key': digest, 'media': {}}
+
+    class Api:
+        def hf_hub_download(self, *args, **kwargs):
+            return record
+
+    monkeypatch.setattr(huggingface_hub, 'HfApi', Api)
+    monkeypatch.setattr(rap, 'discover', lambda: [])
+    monkeypatch.setattr(rap, '_remote', lambda *a: (parent, remote))
+    monkeypatch.setattr(rap, '_hub_published', lambda *a, **k: {(pid, version): digest})
+    monkeypatch.setattr(rap, '_hub_render_key', lambda *a: digest)
+    monkeypatch.setattr(rap, '_same', lambda *a: False)
+    monkeypatch.setattr(catalogue, 'load_previous', lambda *a: [card])
+    monkeypatch.setattr(catalogue, 'prepare', lambda cards, previous, *a, **k: previous)
+    monkeypatch.setattr(catalogue, 'documents', lambda *a, **k: {})
+    plan = rap.export_docs(store, live=True, dry_run=True, refresh_motion=(route,))
+    assert set(plan['upload']) - {'README.md', 'renders/README'} == set(remote)
+    assert plan['replaced'] == [folder] and not plan['corrected']
+    assert card['media']['raster-no-pbr']['showcase'] == proof['showcase']
+
+    record.write_text(json.dumps({**legacy, 'render_key': 'b' * 64}))
+    with pytest.raises(SystemExit, match='frozen simulated motion folder'):
+        rap.export_docs(store, live=True, dry_run=True, refresh_motion=(route,))
+    local['still'].with_suffix('.json').write_text(json.dumps({**proof, 'content_hash': 'b' * 64}))
+    with pytest.raises(ValueError, match='Incorrect simulated motion provenance'):
+        rap.export_docs(store, live=True, dry_run=True, refresh_motion=(route,))

@@ -167,6 +167,13 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
         if newer[0]["version"] != card["version"] or newer[0]["digest"] != f"sha256:{card['digest']}":
             raise ValueError(f"{pid}: materialize newest exact published version {newer[0]['version']} before export")
         _check_card(card, repo, available, filament)
+        if any(entry.get("motion_version") == 2 and entry.get("showcase") and entry.get("motion")
+               for entry in card["media"].values()):
+            # An exact simulated clip supersedes interpolated clips for this
+            # card. Keep the other renderer stills and immutable media bytes.
+            for entry in card["media"].values():
+                if entry.get("motion_version") != 2:
+                    entry["motion"] = None
     return list(checked.values())
 
 
