@@ -28,7 +28,7 @@ part from the Menagerie/E3 stage. To create that input, run
 `python -m unienv_sim_collection.stage_allegro "$MENAGERIE_GIT" "$FR3_STAGE"`
 with a local Git object store containing the commit named in the FR3 spec.
 Only the locked FR3 files are read from that stage. For NC, run
-`python -m unienv_sim_collection.stage_marvin "$MARVIN_STAGE" --legacy "$LEGACY_ROBOTS"`
+`python -m unienv_sim_collection.stage_marvin_ccs_696 "$MARVIN_CCS_696_STAGE" --legacy "$LEGACY_ROBOTS"`
 with the verified E4 source closure. Do not use the old assembled response
 readback in place of the corrected E4 gains.
 
@@ -36,7 +36,7 @@ readback in place of the corrected E4 gains.
 python scripts/prepare_a6_intake.py "$WORK/public-intake" --repo public \
   --fr3-library "$FR3_STAGE"
 python scripts/prepare_a6_intake.py "$WORK/nc-intake" --repo nc \
-  --marvin-library "$MARVIN_STAGE"
+  --marvin-ccs-696-library "$MARVIN_CCS_696_STAGE"
 
 assets=unienv-sim-assets
 $assets stage --repo public --out "$WORK/public-stage" --intake "$WORK/public-intake" \
@@ -46,8 +46,8 @@ $assets stage --repo public --out "$WORK/public-stage" --intake "$WORK/public-in
   objects/gso/geometric_peg_board fixtures/drawer
 $assets stage --repo nc --out "$WORK/nc-stage" --intake "$WORK/nc-intake" \
   --target "dir://$WORK/empty-nc" --peer-target "dir://$WORK/empty-public" \
-  robots/parts/arms/marvin_left robots/parts/arms/marvin_right \
-  robots/parts/mounts/marvin_base robots/parts/mounts/tianji_stand robots/assembled/marvin_dual
+  robots/parts/arms/marvin_ccs_696_left robots/parts/arms/marvin_ccs_696_right \
+  robots/parts/mounts/marvin_ccs_696_base robots/parts/mounts/tianji_stand robots/assembled/marvin_ccs_696_dual
 
 $assets verify "$WORK/public-stage" --repo public --backends none \
   --target "dir://$WORK/empty-public" --peer-target "dir://$WORK/empty-nc"
@@ -76,11 +76,11 @@ values are used. Both assemblies inherit the part materials.
 
 The YCB wrappers translate their visual and collision geoms and COM together
 so the collision AABB is centred in XY and starts at `z = 0`. The cracker box
-stays upright. The Marvin arms use the legacy runtime home. `marvin_dual`
+stays upright. The Tianji Marvin CCS 696 arms use the legacy runtime home. `marvin_ccs_696_dual`
 is rooted at the shared base mount, with the illustrative stand available
 as a separate mount. Those mounting origins are documented deviations, not
 floor-plane origins. The current locks include the `[frame]` declarations. See the [Marvin finishes
-and shoulder split](robots/assembled/marvin_dual/README.md) for the figure
+and shoulder split](robots/assembled/marvin_ccs_696_dual/README.md) for the figure
 materials, fixed shoulder ownership and collision evidence.
 
 ## Local preflight evidence
@@ -107,11 +107,9 @@ edits. This is interchange evidence, not GPU renderer acceptance.
 | `robots/assembled/fr3__franka_hand` | public | `44abd362bcd0` | deferred |
 | `robots/parts/arms/fr3` | public | `c679a60c233e` | deferred |
 | `robots/parts/eefs/franka_hand` | public | `4f88480f13ad` | deferred |
-| `robots/assembled/marvin_dual` | nc | `d5575cf8b247` | deferred |
-| `robots/parts/arms/marvin_left` | nc | `d27fc4eb09ec` | deferred |
-| `robots/parts/arms/marvin_right` | nc | `e69e1e263bf1` | deferred |
-| `robots/parts/mounts/marvin_base` | nc | `85be1dd5581c` | deferred |
 | `robots/parts/mounts/tianji_stand` | nc | `6cc9f1581521` | deferred |
+
+The historical pilot receipts above predate the four variant-qualified Tianji Marvin CCS 696 IDs. Use the locks under the new IDs for current package digests.
 
 **Alternate visual sources checked.** Franka's `franka_description` at
 `7aeeddc449edf8d62b594f9e36a81da53e7796f9` offers permissive vendor DAE

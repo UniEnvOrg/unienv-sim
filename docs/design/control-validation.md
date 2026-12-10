@@ -34,8 +34,8 @@ across the three paths (simultaneous targets for all listed links):
 | Unitree Z1 / `link06` | 0.857 | 1.67 | |
 | ALOHA / both grippers | 0.649 | 2.85 | See gripper check below |
 | Unitree G1 / both wrists | 0.910 | 0.420 | Floating base; 5 mm circle / line |
-| Marvin + Wuji / both wrists | 1.08 | 0.844 | Local asset only |
-| Marvin + Wuji / three left fingertips | 0.886 | 2.66 | Circle and line only; see sweep miss below |
+| Marvin CCS 696 + legacy Wuji / both wrists | 1.08 | 0.844 | Local asset only |
+| Marvin CCS 696 + legacy Wuji / three left fingertips | 0.886 | 2.66 | Circle and line only; see sweep miss below |
 
 The reference backend rejects the unmodified Panda and xArm7 because it does
 not implement tendons or loop closures, respectively. The reported checks omit
@@ -86,8 +86,8 @@ constraints. These are descriptive maxima, not suite pass thresholds:
 | Unitree Z1 | 72.32 | 906 |
 | ALOHA, both arms | 19.57 | 65.5 |
 | Unitree G1, both wrists | 1.57 | 10.0 |
-| Marvin + Wuji, both wrists | 183.31 | 313 |
-| Marvin + Wuji, three fingertips | 239.46 | 352 |
+| Marvin CCS 696 + legacy Wuji, both wrists | 183.31 | 313 |
+| Marvin CCS 696 + legacy Wuji, three fingertips | 239.46 | 352 |
 
 Z1's line and rotation sweep were within 1.73 mm / 5.24 mrad, but its
 circle required large joint excursions and the simulated joints lagged their

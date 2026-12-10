@@ -28,7 +28,7 @@ from unienv_sim_assets.store import read_json
 DOCS = frozenset({
     'README.md', 'layouts/README.md', 'objects/simready/README.md',
     'robots/assembled/FR3-mount-audit.md',
-    'robots/assembled/fr3__robotiq_2f85/README.md', 'robots/assembled/marvin_dual/README.md',
+    'robots/assembled/fr3__robotiq_2f85/README.md', 'robots/assembled/marvin_ccs_696_dual/README.md',
 })
 NO_NATIVE_CHECKS = 3  # distinct from staging or native failure; never a successful smoke
 

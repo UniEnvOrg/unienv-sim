@@ -19,8 +19,8 @@ from unienv_sim.scene import PhysicsSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import link_pose_map
 from unienv_sim_assets import resolve
-from unienv_sim_collection.embodiments import Embodiment, assemble, marvin
-from unienv_sim_collection.stage_marvin import DUAL, STAND, VERSION
+from unienv_sim_collection.embodiments import Embodiment, assemble, marvin_ccs_696
+from unienv_sim_collection.stage_marvin_ccs_696 import DUAL, STAND, VERSION
 
 _ROUTES = {"mujoco": "mujoco.filament", "mjwarp": "mjwarp.raytrace", "mjx": "mujoco.filament",
            "genesis": "genesis.raster", "isaaclab": "isaaclab.rtx", "isaaclab-newton": "isaaclab-newton.warp",
@@ -79,9 +79,9 @@ def _nested_and_flat(body, hand):
 
 
 @pytest.mark.b7
-def test_marvin_dual(collection_backend, monkeypatch, record_property):
-    if not (staged := os.environ.get("UNIENV_SIM_MARVIN_LIBRARY")):
-        pytest.skip("set UNIENV_SIM_MARVIN_LIBRARY to the verified NC Marvin stage with ALOHA for the mixed-side fixture")
+def test_marvin_ccs_696_dual(collection_backend, monkeypatch, record_property):
+    if not (staged := os.environ.get("UNIENV_SIM_MARVIN_CCS_696_LIBRARY")):
+        pytest.skip("set UNIENV_SIM_MARVIN_CCS_696_LIBRARY to the verified NC Marvin stage with ALOHA for the mixed-side fixture")
     monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", staged)
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     backend = collection_backend
@@ -111,16 +111,16 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
                    for fixed in ("base", f"{side}_{mount}", f"{other}_{other}_arm_mount"))
     stand = ObjectSpec("tianji_stand", f"local://{STAND}@{VERSION}", fixed=True)
     hand = Asset.load("local://robots/parts/eefs/aloha_gripper@0.1.0")
-    bare = marvin(left=None, right=None)
+    bare = marvin_ccs_696(left=None, right=None)
     assert bare.frames == {"left": "flange_left", "right": "flange_right"}
-    mixed = marvin(left="aloha_gripper", right=None)
+    mixed = marvin_ccs_696(left="aloha_gripper", right=None)
     assert mixed.frames == {"left": "left_tcp", "right": "flange_right"} and set(mixed.arms) == set(_SIDES)
     nested, flat = _nested_and_flat(body, hand)
     nested_emb = Embodiment.from_assembled(nested)
     assert nested_emb.frames == {"left": "left_tcp", "right": "right_tcp"}
     assert all(nested_emb.eefs[side].gripper.joints[0].startswith(side + "_g_") for side in _SIDES)
     joint_names = tuple(j.name for j in body.ir.movable_joints)
-    golden = json.loads(Path(__file__).with_name("data").joinpath("marvin-fk.json").read_text())
+    golden = json.loads(Path(__file__).with_name("data").joinpath("marvin_ccs_696-fk.json").read_text())
     bare_frames = tuple(body.interface.frames[f"flange_{side}"] for side in _SIDES)
     for label, row in golden.items():
         arm_q = dict(zip(joint_names, row["q"]))
@@ -208,7 +208,7 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
         render_asset = variants[_ROUTES[backend]][entity]
         leaves = list(render_asset.composition.leaves())
         sources = [part.source_key for _, part in leaves if part.ir.name in
-                   {"marvin_base", "marvin_left", "marvin_right"}]
+                   {"marvin_ccs_696_base", "marvin_ccs_696_left", "marvin_ccs_696_right"}]
         assert sources == ["*:render"] * 3
         assert eligible_pairs(render_asset.ir) == eligible_pairs(nested.ir)
         record_property("marvin_render_keys", sources)

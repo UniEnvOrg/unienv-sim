@@ -36,6 +36,11 @@ def denylist(library, hashes):
             rule.check(path, digest)
 
 
+def package_lane(id, tier):
+    """Apply ID restrictions even if a recipe declares the wrong licence."""
+    read_denylist().check_package_tier(id, tier)
+
+
 def notices(spec, tree, file_licenses):
     attribution = spec.attribution
     paths = attribution.get("notices", [])

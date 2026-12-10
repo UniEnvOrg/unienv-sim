@@ -10,7 +10,7 @@ on:
       - '!library/objects/simready/README.md'
       - '!library/robots/assembled/FR3-mount-audit.md'
       - '!library/robots/assembled/fr3__robotiq_2f85/README.md'
-      - '!library/robots/assembled/marvin_dual/README.md'
+      - '!library/robots/assembled/marvin_ccs_696_dual/README.md'
 
 permissions:
   contents: read

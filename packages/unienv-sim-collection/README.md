@@ -757,25 +757,25 @@ offsets. Do not write the tracked camera's offset during an episode; cameras
 marked `runtime_control=True` are refused at build. To change the reset pixel
 selection, pass a callable `proposer` (see `KeypointTrackerNode`'s docstring).
 
-## Tianji Marvin dual arm (NC)
+## Tianji Marvin CCS 696 dual arm (NC)
 
-`marvin_dual` combines both arms on their metal base mount. Its origin is
+`marvin_ccs_696_dual` combines both arms on their metal base mount. Its origin is
 the mounting datum, not the floor. The recipe exports `flange_left` and
 `flange_right` and preserves the legacy shoulder placements, home angles
 and position gains. The illustrative `tianji_stand` is a separate mount;
 its top is at its origin and its feet are 0.87 m below it.
 
 ```python
-from unienv_sim_collection.embodiments import assemble, marvin
+from unienv_sim_collection.embodiments import assemble, marvin_ccs_696
 
 from unienv_sim import ObjectSpec
 
-bare = marvin(left=None, right=None)
+bare = marvin_ccs_696(left=None, right=None)
 # Optional: add the stand at the same mounting pose as the fixed-base robot.
 world.scene.add_object(ObjectSpec("tianji_stand",
     "local://robots/parts/mounts/tianji_stand@0.1.0", fixed=True))
 # The right flange remains independently controllable with no tool attached.
-with_gripper = marvin(left="aloha_gripper", right=None)
+with_gripper = marvin_ccs_696(left="aloha_gripper", right=None)
 # Expert placement: eef_poses are relative to the corresponding body flanges.
 custom = assemble(bare.asset, {"left": with_gripper.asset.composition.parts["eef_left"]})
 ```
@@ -784,12 +784,12 @@ To stage the NC assets locally, use the simulator's `mesh` extra and pass
 the audited legacy robot assets root:
 
 ```sh
-python -m unienv_sim_collection.stage_marvin /tmp/marvin-library \
+python -m unienv_sim_collection.stage_marvin_ccs_696 /tmp/marvin-ccs-696-library \
   --legacy "$UNIENV_SIM_LEGACY_GENESIS_ROBOTS"
 ```
 
-Set `UNIENV_SIM_ASSETS_LOCAL=/tmp/marvin-library` and `HF_HUB_OFFLINE=1` to
-resolve the staged packages through `marvin`. The stage checks each file in
+Set `UNIENV_SIM_ASSETS_LOCAL=/tmp/marvin-ccs-696-library` and `HF_HUB_OFFLINE=1` to
+resolve the staged packages through `marvin_ccs_696`. The stage checks each file in
 the enumerated source closure against SHA-256 before using it. It does not recurse through
 arbitrary vendor directories or upload anything. Marvin uses
 `LicenseRef-Tianji-Marvin` and is intended for the gated non-commercial
@@ -798,6 +798,6 @@ and render variant are not staged pending clearance. The Genesis-only base
 physics source uses the original two convex collision hulls rather than the
 static mesh cooker's decomposition; its render source stays unchanged.
 
-B7: set `UNIENV_SIM_MARVIN_LIBRARY` to the staged library, with the audited
+B7: set `UNIENV_SIM_MARVIN_CCS_696_LIBRARY` to the staged library, with the audited
 `robots/parts/eefs/aloha_gripper@0.1.0` available locally for the nested
-station fixture, and run `tests/test_marvin.py --collection-backend=<name>`.
+station fixture, and run `tests/test_marvin_ccs_696.py --collection-backend=<name>`.

@@ -1,3 +1,5 @@
+> Transitional release spec for the published legacy ID. The active asset family and reproducible intake instructions are now under [Tianji Marvin CCS 696](../marvin_ccs_696_dual/README.md).
+
 # Marvin finishes and shoulder split
 
 These remain the gated, non-commercial Tianji CCS 696 packages. No upstream
@@ -50,18 +52,3 @@ materials. With the A8 renderer fixes (`219d65f6`), the exact unchanged
 stand rendered in OVRTX with its canvas, nameplate, wheels and hardware. The
 loaded USD retained the canvas and nameplate texture bindings. No renderer
 changes are part of the asset update.
-
-To rebuild the NC intake from the approved local legacy closure:
-
-```sh
-python -m unienv_sim_collection.stage_marvin "$WORK/marvin-local"
-python scripts/prepare_a6_intake.py "$WORK/nc-intake" --repo nc --marvin-library "$WORK/marvin-local"
-unienv-sim-assets stage --repo nc --target "dir://$WORK/empty-nc" \
-  --peer-target "dir://$WORK/empty-public" --out "$WORK/nc-staged" --intake "$WORK/nc-intake" \
-  robots/parts/arms/{marvin_left,marvin_right} robots/parts/mounts/{marvin_base,tianji_stand} \
-  robots/assembled/marvin_dual
-unienv-sim-assets verify "$WORK/nc-staged" --repo nc --target "dir://$WORK/empty-nc" \
-  --peer-target "dir://$WORK/empty-public" --backends none --frame-sheets
-```
-
-This is local preflight, not G7 publication clearance.

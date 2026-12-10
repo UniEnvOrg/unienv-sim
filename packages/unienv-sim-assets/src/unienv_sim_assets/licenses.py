@@ -44,6 +44,11 @@ def file_license(path: str, licenses: Mapping[str, str]) -> str:
 class Denylist:
     names: tuple[str, ...]
     sha256: Mapping[str, str]
+    public_package_ids: tuple[str, ...] = ()
+
+    def check_package_tier(self, id: str, tier: Tier) -> None:
+        if tier != "nc" and any(fnmatchcase(id, pattern) for pattern in self.public_package_ids):
+            raise LicensePolicyError(f"{id} requires the gated NC lane; refusing tier {tier!r}")
 
     def check(self, path: str, sha256: str):
         """Refuse publication of a name or content match, independent of its declared licence."""
@@ -61,8 +66,10 @@ def read_denylist(path: Path | None = None) -> Denylist:
     with resource.open("rb") as stream:
         data = tomllib.load(stream)
     names = data.get("names", [])
-    if not isinstance(names, list):
-        raise ValueError("denylist.names must be an array of patterns")
+    nc_ids = data.get("public_package_ids", [])
+    if not isinstance(names, list) or not isinstance(nc_ids, list):
+        raise ValueError("denylist.names and denylist.public_package_ids must be arrays of patterns")
     return Denylist(tuple(_string(pattern, "denylist.names") for pattern in names),
                     {_sha(digest, "denylist.sha256"): _string(name, "denylist source")
-                     for digest, name in _mapping(data.get("sha256", {}), "denylist.sha256").items()})
+                     for digest, name in _mapping(data.get("sha256", {}), "denylist.sha256").items()},
+                    tuple(_string(pattern, "denylist.public_package_ids") for pattern in nc_ids))

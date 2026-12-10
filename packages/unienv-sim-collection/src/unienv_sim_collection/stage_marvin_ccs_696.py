@@ -1,4 +1,4 @@
-"""Stage the hand-free Marvin parts and assembly from the audited legacy closure."""
+"""Stage the hand-free Tianji Marvin CCS 696 parts and assembly from the audited legacy closure."""
 from argparse import ArgumentParser
 from copy import deepcopy
 from dataclasses import asdict
@@ -15,13 +15,18 @@ from unienv_sim.assets.composition import Mount, PartInterface
 from unienv_sim.assets.importers.primitives import compose_pose, inverse
 
 STAND = "robots/parts/mounts/tianji_stand"
-BASE = "robots/parts/mounts/marvin_base"
-ARM = {side: f"robots/parts/arms/marvin_{side}" for side in ("left", "right")}
-DUAL = "robots/assembled/marvin_dual"
+BASE = "robots/parts/mounts/marvin_ccs_696_base"
+ARM = {side: f"robots/parts/arms/marvin_ccs_696_{side}" for side in ("left", "right")}
+DUAL = "robots/assembled/marvin_ccs_696_dual"
 VERSION = "0.1.0"
 LICENSE = "LicenseRef-Tianji-Marvin"
-_SOURCES = Path(__file__).with_name("marvin-sources.json")
-_PARITY = Path(__file__).with_name("marvin-parity.json")
+_SOURCES = Path(__file__).with_name("marvin_ccs_696-sources.json")
+_PARITY = Path(__file__).with_name("marvin_ccs_696-parity.json")
+_DISPLAY = {
+    DUAL: {"name": "Tianji Marvin CCS 696 — Dual-arm robot"},
+    BASE: {"name": "Tianji Marvin CCS 696 — Base mount"},
+    **{key: {"name": f"Tianji Marvin CCS 696 — {side.capitalize()} arm"} for side, key in ARM.items()},
+}
 _FRAME_DATUMS = {
     STAND: ("mounting_plane", "The illustrative stand is authored at its top mounting plane; the floor is 0.87 m below it."),
     BASE: ("base_mount", "The datum is the metal base mount joining both arms, not a floor plane."),
@@ -143,6 +148,7 @@ def _package(folder, key, kind, manifest, *, variants=None):
     _write(folder / "package.json", {"id": key, "kind": kind, "version": VERSION, "licenses": {"**": LICENSE},
                                     "frame": {"up": "+z", "front": "+x", "origin": datum, "reason": reason},
                                     "attribution": attribution, "parity": parity.get(key, {}),
+                                    **({"metadata": _DISPLAY[key]} if key in _DISPLAY else {}),
                                     **({"variants": variants} if variants else {})})
 
 
@@ -196,7 +202,9 @@ def stage(legacy: Path, library: Path) -> Path:
     ):
         folder = library / key
         folder.mkdir(parents=True)
-        doc.set("model", key.rsplit("/", 1)[1])
+        # Preserve the audited native model bytes. Asset IDs and recipe names
+        # use the variant-qualified names, not the immutable MJCF model names.
+        doc.set("model", key.rsplit("/", 1)[1].replace("marvin_ccs_696_", "marvin_"))
         _select_meshes(doc)
         src.copy_xml(legacy_file, doc, folder / "model.xml")
         if key == STAND:
@@ -206,7 +214,7 @@ def stage(legacy: Path, library: Path) -> Path:
             sources["genesis"] = {"file": _genesis_base_hull(folder, doc), "strict": False}
             variants = {"genesis": {"limit": "The default static Genesis route decomposes each concave visual mesh; "
                                              "the original MJCF uses one convex collider for the central block.",
-                                    "generated": {"tool": "unienv_sim_collection.stage_marvin", "version": "2",
+                                    "generated": {"tool": "unienv_sim_collection.stage_marvin_ccs_696", "version": "2",
                                                   "params": {"hull": "full", "count": 1}}}}
         _part(folder, key, kind, sources, PartInterface(kind, frames), variants=variants)
 
@@ -234,7 +242,7 @@ def stage(legacy: Path, library: Path) -> Path:
                         "interface": asdict(PartInterface("arm", flanges)), "keyframes": {"home": home}},
         "overrides": {"actuators": drives},
     })
-    _package(folder, DUAL, "assembled", {"name": "marvin_dual", "composition": "composition.json"})
+    _package(folder, DUAL, "assembled", {"name": "marvin_ccs_696_dual", "composition": "composition.json"})
     return folder
 
 

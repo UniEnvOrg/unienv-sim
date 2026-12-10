@@ -61,7 +61,7 @@
   reason: >-
     The stock grey card returned RGB max 0 at 160×160 and 320×320 on GeForce RTX 3080, driver 595.99.02,
     with correct depth and link masks (1,296 and 5,184 card pixels). On RTX PRO 6000 Blackwell Max-Q with
-    the same driver and wheels, RGB maxima were 196 and 195 and the Marvin render acceptance passed.
+    the same driver and wheels, RGB maxima were 196 and 195 and the Tianji Marvin CCS 696 render acceptance passed.
     See the OVRTX RGB on RTX 3080 section of isaac-lab.md for the standalone reproduction.
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovphysx: '0.6.4.72118723'}
   recheck_when: Re-run the stock grey card on the RTX 3080 after an OVRTX or driver update.

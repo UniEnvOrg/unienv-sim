@@ -318,6 +318,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                     _, part = catalog.locate(ref, work)
                     labels.update(part["licenses"])
                 tier = package_tier(labels)
+                checks.package_lane(spec.id, tier)
+                checks.package_lane(spec.id, catalog.tier)
                 if tier != catalog.tier or tier != sidecar["tier"] or (tier == "nc" and public_only()):
                     raise ValueError(f"Licence tier {tier!r} is not allowed in {catalog.tier!r}")
                 if sidecar["file_licenses"] != licences or sidecar["licenses"] != sorted(labels):

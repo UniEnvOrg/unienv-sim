@@ -158,7 +158,7 @@ With driver **595.99.02** and the pinned wheels above, a GeForce RTX 3080
 returned all-black RGB for the stock conformance `grey_card` at both
 160×160 and 320×320. Metric depth and `seg_link` still located the card
 correctly. An RTX PRO 6000 Blackwell Max-Q on the same driver produced
-nonzero RGB at both sizes and passed the Marvin OVRTX render check. This is
+nonzero RGB at both sizes and passed the Tianji Marvin CCS 696 OVRTX render check. This is
 an observed GPU/driver combination, not a limitation established for all
 Ampere GPUs. Use a verified RTX host when RGB is required.
 
