@@ -2504,14 +2504,14 @@ CORRECTIONS.update({
     )
     for klass in ("frame", "raster-no-pbr", "ray-traced-pbr")
 })
-# Filament is not approved; its stale draft bytes stay frozen and unlinked.
 CORRECTIONS.update({
     ("objects/gso/ace_coffee_mug_kristen_16_oz_cup", "0.1.0", klass): (
         "97c736ea34b17192e3968beba9a33057893c1833926017f3fe0c3eba1e4c77b9",
         "f34ff968462a24bd1bc10df6b94c7d2f107d31b0671b50002305e4923d019cd6",
         f"Pre-release {name} still is not from the first published GSO digest (approved 2026-12-10).",
     )
-    for klass, name in (("ray-traced-pbr", "OVRTX"), ("raster-no-pbr", "MuJoCo GL"), ("frame", "Frame"))
+    for klass, name in (("ray-traced-pbr", "OVRTX"), ("raster-no-pbr", "MuJoCo GL"), ("frame", "Frame"),
+                        ("raster-pbr", "MuJoCo Filament"))
 })
 
 
