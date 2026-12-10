@@ -11,6 +11,8 @@ from .pack import record
 ROUTE = 'isaaclab-newton.ovrtx'
 PHYSICS = 'isaaclab-newton'
 OVPHYSX_ROUTE = 'ovphysx.ovrtx'
+# Epoch 1 was the pilot; epoch 2 draws the declared standing pose where present.
+OVPHYSX_EPOCH = 2
 ROUTES = {ROUTE: PHYSICS, OVPHYSX_ROUTE: 'ovphysx'}
 STILL = 'reports/ovrtx.webp'
 METADATA = 'reports/ovrtx.json'
@@ -49,8 +51,8 @@ def _check_still(image, metadata, key, *, expected_route=None):
         raise ValueError('OVRTX still does not match the staged render key and route')
     if route == OVPHYSX_ROUTE and (frames != 1 or info.get('physics_realized') is not True
                                   or info.get('render_mode') != 'loaded' or info.get('render_api') != 'ovrtx'
-                                  or 'loaded_route_refusal' in info):
-        raise ValueError('OvPhysX OVRTX evidence must be one frame drawn with loaded OvPhysX physics')
+                                  or 'loaded_route_refusal' in info or info.get('render_epoch') != OVPHYSX_EPOCH):
+        raise ValueError('OvPhysX OVRTX evidence must be one current-epoch frame drawn with loaded OvPhysX physics')
     with Image.open(image) as frame:
         if frame.format != 'WEBP' or frame.n_frames != 1 or list(frame.size) != info.get('resolution'):
             raise ValueError('Expected a single A8 WebP frame at the recorded resolution')
@@ -62,7 +64,8 @@ def bind(render_store, envelope, sidecar, catalog, work):
     key = render_key(sidecar, catalog, work)
     for route in ROUTES:
         folder = Path(render_store) / key / route
-        for image in sorted(folder.glob('epoch-*/env-*/still.webp'), reverse=True):
+        epoch = OVPHYSX_EPOCH if route == OVPHYSX_ROUTE else '*'
+        for image in sorted(folder.glob(f'epoch-{epoch}/env-*/still.webp'), reverse=True):
             meta = image.with_suffix('.json')
             if not meta.is_file():
                 continue  # The renderer commits metadata last.

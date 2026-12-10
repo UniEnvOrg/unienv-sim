@@ -102,6 +102,7 @@ class Renderer:
 
 
 OVPHYSX_STILL = "ovphysx.ovrtx"
+OVPHYSX_STILL_EPOCH = 2  # coordinated with publish.ovrtx; the epoch-1 pilot is not release evidence
 
 
 RENDERERS = {
@@ -110,7 +111,7 @@ RENDERERS = {
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
     "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 3),
     # Release evidence only; do not add a second ray-traced card class.
-    OVPHYSX_STILL: Renderer("OVRTX (OvPhysX)", None, "ovphysx", 1),
+    OVPHYSX_STILL: Renderer("OVRTX (OvPhysX)", None, "ovphysx", OVPHYSX_STILL_EPOCH),
     # Not a renderer comparison: the package's G13 frame declarations drawn on its home pose.
     "g13.frame": Renderer("G13 frame sheet", "Frame", "mujoco", 2),
     # Rendered once, kept in stores, not shown: the cards compare one renderer per rendering class.
@@ -629,11 +630,32 @@ def _studio_floor(renderer=None):
         "floor", geometry, material=PBRMaterial(base_color=albedo, roughness=1., metallic=0.)),)),))
 
 
-def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting):
+def _standing_rotation(package):
+    """Use the authored standing rotation from the resolved, digest-bound package metadata."""
+    import numpy as np
+    from unienv_sim.assets._kinematics import rotation
+
+    name = "legacy_standing_quaternion_wxyz"
+    meta = package.metadata.get("metadata", {})
+    if name not in meta:
+        return None
+    value = meta[name]
+    if (not isinstance(value, list) or len(value) != 4 or any(type(v) not in (int, float) for v in value)
+            or not np.isfinite(value).all() or not np.isclose(np.linalg.norm(value), 1., atol=1e-8, rtol=0.)):
+        raise ValueError(f"{package.ref}: expected a unit wxyz quaternion in {name}")
+    up = package.metadata.get("frame", {}).get("up")
+    axes = {axis: np.eye(3)[i] * sign for i, letter in enumerate("xyz")
+            for sign, axis in ((1, "+" + letter), (-1, "-" + letter))}
+    if up not in axes or not np.allclose(rotation(value) @ axes[up], (0., 0., 1.), atol=1e-8, rtol=0.):
+        raise ValueError(f"{package.ref}: {name} does not rotate the declared up axis to +Z")
+    return tuple(value)
+
+
+def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting, *, standing=None):
     from unienv_sim import Asset, CameraSpec, ObjectSpec, Pose, RobotSpec, SceneSpec
     from unienv_sim.scene.spec import PhysicsSpec
 
-    base = Pose((0., 0., lift))
+    base = Pose((0., 0., lift), standing) if standing is not None else Pose((0., 0., lift))
     if embodiment is not None:
         subject = embodiment.robot_spec(base_pose=base)
         robots, objects = [subject], []
@@ -707,7 +729,14 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     started = time.time()
     trajectory, showcase = motion(asset, package, embodiment) if animated else (home[None], {})
     points = _points(asset.ir, trajectory)
-    pose, intrinsics, lift, distance = framing(points, _points(asset.ir, trajectory[:1]))
+    still_points = _points(asset.ir, trajectory[:1])
+    standing = _standing_rotation(package) if renderer == OVPHYSX_STILL else None
+    if standing is not None:
+        from unienv_sim.assets._kinematics import rotation
+
+        basis = rotation(standing).T
+        points, still_points = points @ basis, still_points @ basis
+    pose, intrinsics, lift, distance = framing(points, still_points)
     floor_offset = np.array((0., 0., lift))
     gl_bounds = (points.min(0) + floor_offset, points.max(0) + floor_offset) if renderer == "mujoco.gl" else None
     lighting, studio_values = studio(hdri_path(hdri), gl_bounds=gl_bounds)
@@ -731,8 +760,9 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         visual = {"render_mode": "visual-only", "physics_realized": False, "drive_realization": "none",
                   "keyframe": keyframe, "loaded_route_refusal": refusal}
     else:
-        world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting),
-                           physics=physics, seed=0)
+        placement = {"standing": standing} if standing is not None else {}
+        scene = _scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting, **placement)
+        world = make_world(scene, physics=physics, seed=0)
         try:
             initialize(world)
             entity = "asset"
@@ -769,6 +799,9 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                   # `physics` is the legacy route identifier read by the G11 still binder;
                   # physics_realized=false is explicit when no simulator was launched.
                   "physics": physics, **visual, "frames": len(frames), "fps": FPS,
+                  **({"preview_pose": {"position": [0., 0., lift], "quat_wxyz": standing,
+                                       "rotation_source": "package.json:metadata.legacy_standing_quaternion_wxyz"}}
+                     if standing is not None else {}),
                   "resolution": RESOLUTION, "camera": {"pose": [*pose.position, *pose.quat], "distance": distance},
                   "studio": studio_values, "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(renderer)}

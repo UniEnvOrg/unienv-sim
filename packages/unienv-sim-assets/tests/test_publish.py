@@ -231,7 +231,7 @@ def test_ovphysx_ovrtx_binds_only_the_loaded_renderer_and_physics_pair(tmp_path)
     root = tmp_path / 'store'
     image = _write_ovrtx(root, key)
     new_route = root / key / ovrtx.OVPHYSX_ROUTE
-    folder = new_route / 'epoch-1/env-test'
+    folder = new_route / f'epoch-{ovrtx.OVPHYSX_EPOCH}/env-test'
     folder.parent.mkdir(parents=True)
     image.parent.rename(folder)
     image = folder / image.name
@@ -244,7 +244,8 @@ def test_ovphysx_ovrtx_binds_only_the_loaded_renderer_and_physics_pair(tmp_path)
         ovrtx.bind(root, envelope, sidecar, None, tmp_path)  # Newton files moved under the OvPhysX directory
 
     loaded = {**newton, 'renderer': ovrtx.OVPHYSX_ROUTE, 'physics': 'ovphysx',
-              'render_mode': 'loaded', 'physics_realized': True, 'render_api': 'ovrtx'}
+              'render_mode': 'loaded', 'physics_realized': True, 'render_api': 'ovrtx',
+              'render_epoch': ovrtx.OVPHYSX_EPOCH}
     for broken in ({**newton, 'renderer': ovrtx.OVPHYSX_ROUTE, 'physics': 'ovphysx'},
                    {**loaded, 'physics': ovrtx.PHYSICS}, {**loaded, 'render_api': 'warp'},
                    {**loaded, 'physics_realized': False}, {**loaded, 'render_mode': 'visual-only'},

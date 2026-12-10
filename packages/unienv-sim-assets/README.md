@@ -124,7 +124,9 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   cannot load the authored physics, `--renderer ovphysx.ovrtx --still-only`
   can instead draw with the loaded OvPhysX world. The still records its actual
   renderer and physics backend; a detached still cannot stand in for the
-  OvPhysX route. Without a matching frame, the physics run stays deferred,
+  OvPhysX route. When the exact package declares a legacy standing quaternion,
+  the OvPhysX still uses it for the preview pose and camera framing only.
+  Without a matching frame, the physics run stays deferred,
   even if one physics backend is `gave_up`. The still is a visual check,
   not an additional physics verdict. The publisher reopens the bound frame.
   HDRI, texture and layout keep the existing G7 exemption. Core's raw
