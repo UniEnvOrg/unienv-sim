@@ -207,11 +207,12 @@ def test_marvin_ccs_696_dual(collection_backend, monkeypatch, record_property):
         variants = dict(pipeline._routed_visual_assets())
         render_asset = variants[_ROUTES[backend]][entity]
         leaves = list(render_asset.composition.leaves())
-        sources = [part.source_key for _, part in leaves if part.ir.name in
-                   {"marvin_ccs_696_base", "marvin_ccs_696_left", "marvin_ccs_696_right"}]
+        # The audited MJCF model names are unchanged; identify the leaves
+        # by their slots in the nested assembly, not the asset package ID.
+        sources = [part.source_key for slot, part in leaves if slot in {"base", "left/body", "right/body"}]
         assert sources == ["*:render"] * 3
         assert eligible_pairs(render_asset.ir) == eligible_pairs(nested.ir)
-        record_property("marvin_render_keys", sources)
+        record_property("marvin_ccs_696_render_keys", sources)
         frame = pipeline.render([camera.name])[camera.name]
         seg, depth, rgb = (host(frame[k])[0] for k in ("seg_link", "depth", "rgb"))
         labels = pipeline.segmentation_labels(camera.name, "link")
