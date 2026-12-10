@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_produce_orange_f01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_produce_orange_f01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_produce_orange_f01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0001446574, 0.00040797153, 0.03343514)
+            float3 physics:diagonalInertia = (0.00006003276, 0.00006465706, 0.00006560754)
+            float physics:mass = 0.14428
+            quatf physics:principalAxes = (0.5511021, 0.40437254, 0.6013585, 0.41368744)
+
+            over "sm_food_produce_orange_f01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_food_produce_orange_f01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__orange_f01>
+                }
+            }
+        }
+    }
+}
+
