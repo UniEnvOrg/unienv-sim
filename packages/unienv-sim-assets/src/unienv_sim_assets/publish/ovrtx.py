@@ -10,6 +10,10 @@ from .pack import record
 
 ROUTE = 'isaaclab-newton.ovrtx'
 PHYSICS = 'isaaclab-newton'
+OVPHYSX_ROUTE = 'ovphysx.ovrtx'
+# Epoch 1 was the pilot; epoch 2 draws the declared standing pose where present.
+OVPHYSX_EPOCH = 2
+ROUTES = {ROUTE: PHYSICS, OVPHYSX_ROUTE: 'ovphysx'}
 STILL = 'reports/ovrtx.webp'
 METADATA = 'reports/ovrtx.json'
 INPUTS = (STILL, METADATA)
@@ -34,16 +38,21 @@ def render_key(sidecar, catalog, work):
     return visit(sidecar, frozenset())
 
 
-def _check_still(image, metadata, key):
+def _check_still(image, metadata, key, *, expected_route=None):
     from PIL import Image
 
     if not store._regular(image) or not store._regular(metadata):
         raise ValueError('Missing regular OVRTX still or renderer metadata')
     info = store.read_json(metadata)
-    frames = info.get('frames')
-    if (info.get('content_hash') != key or info.get('renderer') != ROUTE or info.get('physics') != PHYSICS
+    frames, route = info.get('frames'), info.get('renderer')
+    if (info.get('content_hash') != key or not isinstance(route, str) or route not in ROUTES
+            or (expected_route is not None and route != expected_route) or info.get('physics') != ROUTES[route]
             or type(frames) is not int or frames < 1):
         raise ValueError('OVRTX still does not match the staged render key and route')
+    if route == OVPHYSX_ROUTE and (frames != 1 or info.get('physics_realized') is not True
+                                  or info.get('render_mode') != 'loaded' or info.get('render_api') != 'ovrtx'
+                                  or 'loaded_route_refusal' in info or info.get('render_epoch') != OVPHYSX_EPOCH):
+        raise ValueError('OvPhysX OVRTX evidence must be one current-epoch frame drawn with loaded OvPhysX physics')
     with Image.open(image) as frame:
         if frame.format != 'WEBP' or frame.n_frames != 1 or list(frame.size) != info.get('resolution'):
             raise ValueError('Expected a single A8 WebP frame at the recorded resolution')
@@ -53,22 +62,24 @@ def _check_still(image, metadata, key):
 
 def bind(render_store, envelope, sidecar, catalog, work):
     key = render_key(sidecar, catalog, work)
-    route = Path(render_store) / key / ROUTE
-    for image in sorted(route.glob('epoch-*/env-*/still.webp'), reverse=True):
-        meta = image.with_suffix('.json')
-        if not meta.is_file():
-            continue  # The renderer commits metadata last.
-        with TemporaryDirectory(dir=work, prefix='ovrtx-') as tmp:
-            target = Path(tmp)
-            # Copy before examining, so the bytes we checked are the ones we bind.
-            for source, name in ((image, STILL), (meta, METADATA)):
-                if not store._regular(source):
-                    raise ValueError('Missing regular OVRTX still or renderer metadata')
-                shutil.copyfile(source, target / Path(name).name)
-            _check_still(target / Path(STILL).name, target / Path(METADATA).name, key)
-            for name in INPUTS:
-                shutil.copyfile(target / Path(name).name, envelope / name)
-        return {name: record(envelope / name) for name in INPUTS}
+    for route in ROUTES:
+        folder = Path(render_store) / key / route
+        epoch = OVPHYSX_EPOCH if route == OVPHYSX_ROUTE else '*'
+        for image in sorted(folder.glob(f'epoch-{epoch}/env-*/still.webp'), reverse=True):
+            meta = image.with_suffix('.json')
+            if not meta.is_file():
+                continue  # The renderer commits metadata last.
+            with TemporaryDirectory(dir=work, prefix='ovrtx-') as tmp:
+                target = Path(tmp)
+                # Copy before examining, so the bytes we checked are the ones we bind.
+                for source, name in ((image, STILL), (meta, METADATA)):
+                    if not store._regular(source):
+                        raise ValueError('Missing regular OVRTX still or renderer metadata')
+                    shutil.copyfile(source, target / Path(name).name)
+                _check_still(target / Path(STILL).name, target / Path(METADATA).name, key, expected_route=route)
+                for name in INPUTS:
+                    shutil.copyfile(target / Path(name).name, envelope / name)
+            return {name: record(envelope / name) for name in INPUTS}
     raise ValueError(f'No OVRTX still in the render store for render key {key}')
 
 

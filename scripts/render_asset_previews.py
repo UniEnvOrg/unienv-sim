@@ -101,11 +101,17 @@ class Renderer:
     note: str = ""       # lighting note for the tab when the studio rig does not apply
 
 
+OVPHYSX_STILL = "ovphysx.ovrtx"
+OVPHYSX_STILL_EPOCH = 2  # coordinated with publish.ovrtx; the epoch-1 pilot is not release evidence
+
+
 RENDERERS = {
     "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 2,
                           "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials"),
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
     "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 3),
+    # Release evidence only; do not add a second ray-traced card class.
+    OVPHYSX_STILL: Renderer("OVRTX (OvPhysX)", None, "ovphysx", OVPHYSX_STILL_EPOCH),
     # Not a renderer comparison: the package's G13 frame declarations drawn on its home pose.
     "g13.frame": Renderer("G13 frame sheet", "Frame", "mujoco", 2),
     # Rendered once, kept in stores, not shown: the cards compare one renderer per rendering class.
@@ -169,7 +175,7 @@ VP9_SPEED = ("-row-mt", "1", "-threads", "8", "-cpu-used", "4")
 WEBM_BITEXACT = ("-fflags", "+bitexact")
 #: Routes rendered with TorchScript off (PYTORCH_JIT=0): Isaac Lab's import compiles torch.jit.script functions
 #: (about 10 s per process) that a preview render never needs compiled; the outputs are unchanged.
-NO_TORCH_JIT = frozenset({"isaaclab-newton.ovrtx"})
+NO_TORCH_JIT = frozenset({"isaaclab-newton.ovrtx", OVPHYSX_STILL})
 ARM_SWEEP = .15   # share of the way from home to each joint limit
 VFOV_DEG, AZIMUTH_DEG, ELEVATION_DEG, MARGIN = 30.0, -38.0, 22.0, .08
 STILL_FILL = .72   # the home pose's largest share of the frame width or height
@@ -637,11 +643,32 @@ def _studio_floor(renderer=None):
         "floor", geometry, material=PBRMaterial(base_color=albedo, roughness=1., metallic=0.)),)),))
 
 
-def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting):
+def _standing_rotation(package):
+    """Use the authored standing rotation from the resolved, digest-bound package metadata."""
+    import numpy as np
+    from unienv_sim.assets._kinematics import rotation
+
+    name = "legacy_standing_quaternion_wxyz"
+    meta = package.metadata.get("metadata", {})
+    if name not in meta:
+        return None
+    value = meta[name]
+    if (not isinstance(value, list) or len(value) != 4 or any(type(v) not in (int, float) for v in value)
+            or not np.isfinite(value).all() or not np.isclose(np.linalg.norm(value), 1., atol=1e-8, rtol=0.)):
+        raise ValueError(f"{package.ref}: expected a unit wxyz quaternion in {name}")
+    up = package.metadata.get("frame", {}).get("up")
+    axes = {axis: np.eye(3)[i] * sign for i, letter in enumerate("xyz")
+            for sign, axis in ((1, "+" + letter), (-1, "-" + letter))}
+    if up not in axes or not np.allclose(rotation(value) @ axes[up], (0., 0., 1.), atol=1e-8, rtol=0.):
+        raise ValueError(f"{package.ref}: {name} does not rotate the declared up axis to +Z")
+    return tuple(value)
+
+
+def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting, *, standing=None):
     from unienv_sim import Asset, CameraSpec, ObjectSpec, Pose, RobotSpec, SceneSpec
     from unienv_sim.scene.spec import PhysicsSpec
 
-    base = Pose((0., 0., lift))
+    base = Pose((0., 0., lift), standing) if standing is not None else Pose((0., 0., lift))
     if embodiment is not None:
         subject = embodiment.robot_spec(base_pose=base)
         robots, objects = [subject], []
@@ -688,6 +715,8 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     from unienv_sim import make_world
     from unienv_sim.conformance.scenes import host, initialize
 
+    if renderer == OVPHYSX_STILL and (not still_only or physics not in (None, "ovphysx")):
+        raise ValueError(f"{OVPHYSX_STILL} requires --still-only and OvPhysX physics")
     if renderer == PREVIEW:
         return render_media(ref, store)
     if renderer == FRAME:
@@ -713,13 +742,21 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     started = time.time()
     trajectory, showcase = motion(asset, package, embodiment) if animated else (home[None], {})
     points = _points(asset.ir, trajectory)
-    pose, intrinsics, lift, distance = framing(points, _points(asset.ir, trajectory[:1]))
+    still_points = _points(asset.ir, trajectory[:1])
+    standing = _standing_rotation(package) if renderer == OVPHYSX_STILL else None
+    if standing is not None:
+        from unienv_sim.assets._kinematics import rotation
+
+        basis = rotation(standing).T
+        points, still_points = points @ basis, still_points @ basis
+    pose, intrinsics, lift, distance = framing(points, still_points)
     floor_offset = np.array((0., 0., lift))
     gl_bounds = (points.min(0) + floor_offset, points.max(0) + floor_offset) if renderer == "mujoco.gl" else None
     lighting, studio_values = studio(hdri_path(hdri), gl_bounds=gl_bounds)
+    physics = physics or RENDERERS[renderer].physics
     visual = {}
     refusal = None
-    if still_only and renderer == "isaaclab-newton.ovrtx" and physics in (None, "isaaclab-newton"):
+    if still_only and renderer == "isaaclab-newton.ovrtx" and physics == "isaaclab-newton":
         from _visual_ovrtx import contact_pair_refusal, pid_refusal
 
         refusal = pid_refusal(asset) or contact_pair_refusal(asset, digest)
@@ -736,8 +773,9 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         visual = {"render_mode": "visual-only", "physics_realized": False, "drive_realization": "none",
                   "keyframe": keyframe, "loaded_route_refusal": refusal}
     else:
-        world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting),
-                           physics=physics or RENDERERS[renderer].physics, seed=0)
+        placement = {"standing": standing} if standing is not None else {}
+        scene = _scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting, **placement)
+        world = make_world(scene, physics=physics, seed=0)
         try:
             initialize(world)
             entity = "asset"
@@ -750,6 +788,10 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                 data = world.render_pipeline.render(["preview"])["preview"]
                 frames.append(np.ascontiguousarray(host(data["rgb"])[0][..., :3]).astype(np.uint8))
             metadata = world.render_pipeline.output_metadata("preview", "rgb")
+            if renderer == OVPHYSX_STILL:
+                if world.backend_name != "ovphysx" or metadata.get("renderer") != renderer or metadata.get("render_api") != "ovrtx":
+                    raise RuntimeError("OvPhysX still requires a loaded OvPhysX world and the native OVRTX renderer")
+                visual = {"render_mode": "loaded", "physics_realized": True, "render_api": metadata["render_api"]}
             # The core's own records: the selected rig and every lighting fallback it applied.
             meta_lighting = {"selection": metadata.get("lighting"),
                              "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
@@ -769,7 +811,10 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                   "motion_version": animation_version, **({"showcase": showcase} if showcase else {}),
                   # `physics` is the legacy route identifier read by the G11 still binder;
                   # physics_realized=false is explicit when no simulator was launched.
-                  "physics": physics or RENDERERS[renderer].physics, **visual, "frames": len(frames), "fps": FPS,
+                  "physics": physics, **visual, "frames": len(frames), "fps": FPS,
+                  **({"preview_pose": {"position": [0., 0., lift], "quat_wxyz": standing,
+                                       "rotation_source": "package.json:metadata.legacy_standing_quaternion_wxyz"}}
+                     if standing is not None else {}),
                   "resolution": RESOLUTION, "camera": {"pose": [*pose.position, *pose.quat], "distance": distance},
                   "studio": studio_values, "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(renderer)}
@@ -785,6 +830,7 @@ def _versions(renderer):
 
     names = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp"), "genesis": ("genesis-world",),
              "isaaclab": ("isaaclab", "isaacsim"), "isaaclab-newton": ("isaaclab", "newton", "ovrtx"),
+             "ovphysx": ("isaaclab", "ovphysx", "ovrtx", "ovstage"),
              "blender": ("bpy",), "g13": ("mujoco", "unienv-sim-assets"),
              "media": ("pillow", "numpy", "unienv-sim")}[renderer.split(".")[0]]
     found = {}
@@ -2891,6 +2937,8 @@ def main(argv=None):
     parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
                                          "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")
     args = parser.parse_args(argv)
+    if args.renderer == OVPHYSX_STILL and (not args.still_only or args.physics not in (None, "ovphysx")):
+        parser.error(f"{OVPHYSX_STILL} requires --still-only and OvPhysX physics")
     if args.renderer in NO_TORCH_JIT:  # before anything imports torch; also inherited by the per-card processes
         os.environ.setdefault("PYTORCH_JIT", "0")
     store = store_root(args.store)

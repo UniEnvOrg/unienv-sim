@@ -120,10 +120,15 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   `--backends none` is a simulator-free preflight. A physics release also needs
   a nonblank A8 OVRTX still from the exact package and part digests. Run the
   card renderer with `--renderer isaaclab-newton.ovrtx --still-only` on the
-  OVRTX lane and give its `--store` to `verify --ovrtx-store`. Without the
-  frame, a successful physics run stays deferred, even if one physics backend
-  is `gave_up`. The OVRTX check is for the visual geometry and does not depend
-  on the OvPhysX physics result. The publisher reopens the bound frame.
+  OVRTX lane and give its `--store` to `verify --ovrtx-store`. When Newton
+  cannot load the authored physics, `--renderer ovphysx.ovrtx --still-only`
+  can instead draw with the loaded OvPhysX world. The still records its actual
+  renderer and physics backend; a detached still cannot stand in for the
+  OvPhysX route. When the exact package declares a legacy standing quaternion,
+  the OvPhysX still uses it for the preview pose and camera framing only.
+  Without a matching frame, the physics run stays deferred,
+  even if one physics backend is `gave_up`. The still is a visual check,
+  not an additional physics verdict. The publisher reopens the bound frame.
   HDRI, texture and layout keep the existing G7 exemption. Core's raw
   portable and loaded outputs live under the envelope's `reports/`. All
   content checks and parity probes read a private snapshot reconstructed from

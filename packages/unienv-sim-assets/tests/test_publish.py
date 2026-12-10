@@ -225,6 +225,46 @@ def test_ovrtx_store_binding_checks_digest_and_part_closure(tmp_path):
         ovrtx.bind(store_root, envelope, sidecar, catalog, tmp_path)
 
 
+def test_ovphysx_ovrtx_binds_only_the_loaded_renderer_and_physics_pair(tmp_path):
+    key = 'a' * 64
+    sidecar = {'digest': 'sha256:' + key, 'parts': {}}
+    root = tmp_path / 'store'
+    image = _write_ovrtx(root, key)
+    new_route = root / key / ovrtx.OVPHYSX_ROUTE
+    folder = new_route / f'epoch-{ovrtx.OVPHYSX_EPOCH}/env-test'
+    folder.parent.mkdir(parents=True)
+    image.parent.rename(folder)
+    image = folder / image.name
+    metadata = image.with_suffix('.json')
+    newton = store.read_json(metadata)
+    envelope = tmp_path / 'envelope'
+    (envelope / 'reports').mkdir(parents=True)
+
+    with pytest.raises(ValueError, match='render key and route'):
+        ovrtx.bind(root, envelope, sidecar, None, tmp_path)  # Newton files moved under the OvPhysX directory
+
+    loaded = {**newton, 'renderer': ovrtx.OVPHYSX_ROUTE, 'physics': 'ovphysx',
+              'render_mode': 'loaded', 'physics_realized': True, 'render_api': 'ovrtx',
+              'render_epoch': ovrtx.OVPHYSX_EPOCH}
+    for broken in ({**newton, 'renderer': ovrtx.OVPHYSX_ROUTE, 'physics': 'ovphysx'},
+                   {**loaded, 'physics': ovrtx.PHYSICS}, {**loaded, 'render_api': 'warp'},
+                   {**loaded, 'physics_realized': False}, {**loaded, 'render_mode': 'visual-only'},
+                   {**loaded, 'loaded_route_refusal': {}}, {**loaded, 'frames': 2}):
+        write(metadata, broken)
+        with pytest.raises(ValueError, match='OVRTX'):
+            ovrtx.bind(root, envelope, sidecar, None, tmp_path)
+
+    write(metadata, loaded)
+    inputs = ovrtx.bind(root, envelope, sidecar, None, tmp_path)
+    assert store.read_json(envelope / ovrtx.METADATA) == loaded
+    ovrtx.check(envelope, sidecar, inputs, None)
+    tampered = envelope / ovrtx.METADATA
+    write(tampered, {**loaded, 'physics': ovrtx.PHYSICS})
+    # Reopening rejects even a newly hashed incorrect renderer/backend pairing.
+    with pytest.raises(ValueError, match='render key and route'):
+        ovrtx.check(envelope, sidecar, {**inputs, ovrtx.METADATA: record(tampered)}, None)
+
+
 def test_deferred_g7_cannot_publish(project, monkeypatch):
     project.author()
     envelope, = project.stage()
