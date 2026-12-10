@@ -7,7 +7,7 @@
     The adapter has no validated substep clamp.
   checked_with: {'genesis-world': '1.5.0'}
   recheck_when: Genesis exposes a verified native passive speed limit or supports a validated substep clamp.
-  probe: test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit
+  probe: test_asset_parity_policy.py::test_physical_velocity_limit_transport_and_explicit_refusal
 - feature: assets.mjcf.pbr
   rung: mapped
   fallback: Convert the canonical material to URDF + GLB; use raster for the textured PBR channels.

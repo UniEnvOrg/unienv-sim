@@ -6,7 +6,7 @@
     The adapter has no validated substep clamp. Command limits do not bound passive motion.
   checked_with: {'mujoco-warp': '4.1.0'}
   recheck_when: The solver gains a native joint speed limit or a device clamp is validated against the integrated state.
-  probe: test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit
+  probe: test_asset_parity_policy.py::test_physical_velocity_limit_transport_and_explicit_refusal
 - feature: collision.per_world_masks
   rung: mapped
   fallback: Gate parked geoms and explicit pairs with row-local negative margins; keep spatial parking too.
