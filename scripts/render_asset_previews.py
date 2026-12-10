@@ -277,7 +277,11 @@ def _staged_part(ref, found):
 
 
 def part_refs(package: Package) -> list[str]:
-    """Exact part refs named by an assembled package's composition recipe."""
+    """Exact part refs named by a composition or layout recipe."""
+    if package.metadata.get("kind") == "layout" or _key(package.ref)[0].startswith("layouts/"):
+        from unienv_sim_assets.layout import read_layout
+
+        return list(read_layout(package.path / "layout.json", pinned=True).parts.values())
     manifest = json.loads((package.path / "manifest.json").read_text(encoding="utf-8"))
     if "composition" not in manifest:
         return []
@@ -1468,6 +1472,8 @@ def render_frame(ref: str, store: Path) -> dict:
 def _applies(package, renderer) -> bool:
     """Keyframes are for robot cards; other routes split geometry and image packages."""
     kind = package.metadata.get("kind")
+    if kind == "layout":
+        return False
     if renderer == KEYFRAME:
         return kind in KEYFRAME_KINDS
     return (renderer == PREVIEW) == (kind in MEDIA_KINDS)
@@ -1592,6 +1598,8 @@ def class_key(renderer: Renderer) -> str:
 
 def _card_routes(kind) -> dict:
     """{class key: route} a card of this kind shows: the geometry renders, or for MEDIA_KINDS the package image."""
+    if kind == "layout":
+        return {}
     return {PREVIEW_CLASS: PREVIEW} if kind in MEDIA_KINDS else {class_key(r): route for route, r in VIEWER.items()}
 
 
@@ -1936,7 +1944,8 @@ def _card(package, sidecar, packages, store, files, stages=None):
     """One package's snapshot entry; adds the media it shows to ``files`` (docs path -> source)."""
     meta, pid = package.metadata, package.metadata["id"]
     published = sidecar is not None
-    parts = [packages.get(_key(ref), (None,))[0] for ref in _part_refs(package, sidecar)]
+    part_pins = _part_refs(package, sidecar)
+    parts = [packages.get(_key(ref), (None,))[0] for ref in part_pins]
     labels = set(license_labels(meta.get("licenses")))
     rows = [{"file": pattern, "license": label} for pattern, label in sorted((meta.get("licenses") or {}).items())]
     for part in parts:
@@ -2011,6 +2020,7 @@ def _card(package, sidecar, packages, store, files, stages=None):
                     "local": None if published else f"local://{pid}@{meta['version']}"},
         "media": media, "render_key": digest, "digest": own,
         **({"group": group} if (group := _catalog_group(meta)) else {}),
+        **({"layout_parts": part_pins} if meta.get("kind") == "layout" else {}),
     }
 
 

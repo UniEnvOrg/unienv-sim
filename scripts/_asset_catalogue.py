@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from urllib.parse import quote, unquote
 
-from unienv_sim_assets.ref import Version
+from unienv_sim_assets.ref import Version, parse_ref
 
 INDEX = "catalog/index.json"
 SCHEMA = 1
@@ -64,7 +64,7 @@ def section(card):
         return "hdri" if kind == "hdri" else "textures"
     if pid.startswith("robots/"):
         return "robots"
-    if kind == "scene" or pid.startswith("scenes/"):
+    if kind in {"scene", "layout"} or pid.startswith("scenes/"):
         return "scenes"
     if kind in {"fixture", "prop"} or pid.startswith(("fixtures/", "props/", "objects/props/")):
         return "fixtures"
@@ -132,11 +132,29 @@ def _public_nc_card(card):
     # or an archive location. The client links to the gated repo's access page.
     return {**{k: deepcopy(card[k]) for k in ("id", "kind", "title", "version", "licenses", "license_rows",
                 "license_complete", "group", "min_unienv_sim", "asset_spec", "render_key", "digest", "media",
-                "keyframes", "correction_pending") if k in card}, "tier": "nc", "nc": True, "published": True}
+                "keyframes", "correction_pending", "layout_parts") if k in card}, "tier": "nc", "nc": True, "published": True}
+
+
+def _exact_layout_parts(parts):
+    if not isinstance(parts, list) or not parts:
+        return False
+    try:
+        refs = [parse_ref(ref) for ref in parts]
+        return all(ref.repo in {"UniEnvOrg/unienv-sim-assets", "UniEnvOrg/unienv-sim-assets-nc"}
+                   and ref.digest and ref.spec and Version.parse(ref.spec.removeprefix("=")) for ref in refs)
+    except ValueError:
+        return False
 
 
 def _check_card(card, repo, available, filament):
     pid, version = card["id"], card["version"]
+    if card["kind"] == "layout":
+        parts = card.get("layout_parts")
+        if (card["media"] or not card.get("license_complete") or not _exact_layout_parts(parts)
+                or not DIGEST.fullmatch(card.get("render_key") or "")):
+            raise ValueError(f"{pid}@{version}: layouts require an exact licensed closure and no preview media")
+        card.pop("filament_pending", None)
+        return
     if card.get("correction_pending"):
         if card["media"] or not card.get("license_complete"):
             raise ValueError(f"{pid}@{version}: pending correction cards must have licences and no media")
