@@ -2222,6 +2222,10 @@ CORRECTIONS = {
 CORRECTIONS.update({
     (pid, "0.1.0", klass): (old, digest, reason)
     for pid, old, digest, reason in (
+        ("objects/abo/b00x4sccfg",
+         "d5132adf9bbb00108c48436072aac26fd6c4c8fe25ace86e2afccbb56e230a98",
+         "d339e3b06682a99088e953fe82f42bff56bb9ea75c7952ba62be758b0ed0ca5f",
+         "Pre-release ABO renders did not match the first published NC digest (approved 2026-12-09)."),
         ("robots/assembled/fr3__wuji2",
          "d9bd9c967829f768af4f97e317cc65c4f5b2b4d351d761d2c21c05cde14afb35",
          "f2677e0ed05081ee187ff5d703b55d3ac01895f7c3f93d4b23459efe206af664",
