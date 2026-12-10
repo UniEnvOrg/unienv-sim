@@ -117,9 +117,15 @@ def capture(directory, ir, floor, positions, camera_pose, intrinsics, lift, reso
     renderer = Renderer(cfg)
     try:
         renderer.open_usd(str(path))
-        result = renderer.step(render_products={product}, delta_time=.02)[product].frames[-1]
-        with result.render_vars[color].map(device=Device.CPU) as pixels:
-            rgb = np.from_dlpack(pixels)[..., :3].astype(np.float32, copy=True)
+        # The result set owns the native output handles. Keep it alive until
+        # mapping and copying are complete, and release it before the renderer.
+        results = renderer.step(render_products={product}, delta_time=.02)
+        try:
+            frame = results[product].frames[-1]
+            with frame.render_vars[color].map(device=Device.CPU) as pixels:
+                rgb = np.from_dlpack(pixels)[..., :3].astype(np.float32, copy=True)
+        finally:
+            del results
     finally:
         renderer.destroy()
     if rgb.shape != (resolution[1], resolution[0], 3) or not np.isfinite(rgb).all():
