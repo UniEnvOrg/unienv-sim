@@ -70,8 +70,7 @@ def prepare(out, *, fr3=None, marvin_ccs_696=None, tier=None, library=LIBRARY):
             # This helper prepares only the A6 pilot intake, not every
             # later object/fixture that has its own intake workflow.
             robot = spec.id.rsplit("/", 1)[-1]
-            if spec.id != FR3 and not (spec.id.startswith("robots/") and
-                                      (robot.startswith("marvin_ccs_696_") or robot == "tianji_stand")):
+            if spec.id != FR3 and not (spec.id.startswith("robots/") and robot.startswith("marvin_ccs_696_")):
                 continue
             if tier is not None and package_tier(spec.licenses.values()) != tier:
                 continue

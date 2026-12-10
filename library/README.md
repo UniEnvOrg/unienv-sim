@@ -48,7 +48,7 @@ $assets stage --repo public --out "$WORK/public-stage" --intake "$WORK/public-in
 $assets stage --repo nc --out "$WORK/nc-stage" --intake "$WORK/nc-intake" \
   --target "dir://$WORK/empty-nc" --peer-target "dir://$WORK/empty-public" \
   robots/parts/arms/marvin_ccs_696_left robots/parts/arms/marvin_ccs_696_right \
-  robots/parts/mounts/marvin_ccs_696_base robots/parts/mounts/tianji_stand robots/assembled/marvin_ccs_696_dual
+  robots/parts/mounts/marvin_ccs_696_base robots/parts/mounts/marvin_ccs_696_stand robots/assembled/marvin_ccs_696_dual
 
 $assets verify "$WORK/public-stage" --repo public --backends none \
   --target "dir://$WORK/empty-public" --peer-target "dir://$WORK/empty-nc"
@@ -108,7 +108,6 @@ edits. This is interchange evidence, not GPU renderer acceptance.
 | `robots/assembled/fr3__franka_hand` | public | `44abd362bcd0` | deferred |
 | `robots/parts/arms/fr3` | public | `c679a60c233e` | deferred |
 | `robots/parts/eefs/franka_hand` | public | `4f88480f13ad` | deferred |
-| `robots/parts/mounts/tianji_stand` | nc | `6cc9f1581521` | deferred |
 
 The historical pilot receipts above predate the four variant-qualified Tianji Marvin CCS 696 IDs. Use the locks under the new IDs for current package digests.
 

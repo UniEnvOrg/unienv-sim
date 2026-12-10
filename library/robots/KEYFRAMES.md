@@ -22,7 +22,7 @@ joints from their defaults. No other names were found in this baseline.
 | `parts/mounts/allegro_fr3_adapter` | 0.1.0 | None | None |
 | `parts/mounts/aloha_fr3_adapter` | 0.1.0 | None | None |
 | `parts/mounts/marvin_ccs_696_base` | 0.1.0 | None | None |
-| `parts/mounts/tianji_stand` | 0.1.0 | None | None |
+| `parts/mounts/marvin_ccs_696_stand` | 0.1.0 | None | None |
 | `assembled/fr3__allegro` | 0.1.1 | None | `home` inherited |
 | `assembled/fr3__aloha_gripper` | 0.1.1 | None | `home` inherited |
 | `assembled/fr3__dex3` | 0.1.1 | None | `home` inherited |
