@@ -1,0 +1,69 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_produce_corncob_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_produce_cornCob_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "corncob_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.0013041882, -0.000105491454, 0.02288706)
+            float3 physics:diagonalInertia = (0.00004258544, 0.0004230894, 0.00042374365)
+            float physics:mass = 0.19375
+            quatf physics:principalAxes = (0.9302476, -0.36646858, -0.012842823, 0.0132385)
+
+            over "corncob_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/corncob_01_obj_00/VisualMaterials/m_opaque__plant__corncob_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/corncob_01_obj_00/VisualMaterials/m_opaque__plant__corncob_a01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/corncob_01_obj_00/VisualMaterials/m_opaque__plant__corncob_a01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/corncob_01_obj_00/VisualMaterials/m_opaque__plant__corncob_a01>
+                }
+            }
+        }
+    }
+}
+

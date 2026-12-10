@@ -1,0 +1,48 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_produce_cucumber_e01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_produce_cucumber_e01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_produce_cucumber_e01_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.0019352024, 0.0056603034, 0.024764441)
+            float3 physics:diagonalInertia = (0.00006729665, 0.00041266545, 0.00041324215)
+            float physics:mass = 0.24435
+            quatf physics:principalAxes = (0.42659137, 0.5663911, 0.54835576, 0.44331354)
+
+            over "sm_food_produce_cucumber_e01_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__food_produce_cucumber_e01>
+                }
+            }
+        }
+    }
+}
+
