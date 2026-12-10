@@ -10404,7 +10404,7 @@
 </li>
 <li>
 <p><strong>Portable control by default, native control by request</strong></p>
-<p>End-effector control uses bounded portable IK by default (PyRoki or NumPy), for both absolute and delta actions. Genesis and the Isaac family also offer <code>solver="native"</code>; those implementations follow the same action contract.</p>
+<p>End-effector control uses bounded portable IK by default (mink for one environment, PyRoki for batches), for both absolute and delta actions. Genesis and the Isaac family also offer <code>solver="native"</code>; those implementations follow the same action contract.</p>
 </li>
 <li>
 <p><strong>A native escape hatch</strong></p>
@@ -12336,7 +12336,7 @@ can force a documented path for verification.</p>
 <h3 id="phase-1">Phase 1<a class="headerlink" href="#phase-1" title="Permanent link">&para;</a></h3>
 <p><strong>SceneSpec, the World and renderer interfaces and the generic nodes</strong> on MuJoCo CPU, MJWarp and Genesis (both roles, fused), built from the existing <code>unienv-mjwarp</code> and <code>unienv-genesis</code>; <code>CameraNode</code> over each backend's renderer, and <code>Contact</code> as the first component. L0 / L1 state, the drift check between MuJoCo and MJWarp as the first backend pair. <strong>All three are registered as plugins</strong> (Section 16) from the start, so the plugin API is exercised by first-party code.</p>
 <h3 id="phase-2">Phase 2<a class="headerlink" href="#phase-2" title="Permanent link">&para;</a></h3>
-<p><strong>Controller nodes</strong>: the standard controller definition, built-in controllers registered as overrides (Genesis, Isaac), PyRoki as the fallback (MuJoCo, MJX, MJWarp), cuRobo planning service second. Re-express the tianji teleop control path on it.</p>
+<p><strong>Controller nodes</strong>: the standard controller definition, built-in controllers registered as overrides (Genesis, Isaac), portable mink/PyRoki IK (MuJoCo, MJX, MJWarp), cuRobo planning service second. Re-express the tianji teleop control path on it.</p>
 <h3 id="phase-3">Phase 3<a class="headerlink" href="#phase-3" title="Permanent link">&para;</a></h3>
 <p><strong>Visualization</strong>: the viser viewer for every backend (from visual assets and L0 state), the debug drawing API (native first, depth-aware overlay otherwise), the render pipeline with outputs from different renderers; L0 recording and <strong>Blender as the first render-only backend</strong> (remote <code>bpy</code>, using the <code>cip-render</code> experience); split physics / render pairings and per-role asset export.</p>
 <h3 id="phase-4">Phase 4<a class="headerlink" href="#phase-4" title="Permanent link">&para;</a></h3>
@@ -12622,7 +12622,7 @@ can force a documented path for verification.</p>
 <tr>
 <td>Default IK</td>
 <td>Backend built-in, PyRoki (JAX), cuRobo (CUDA)</td>
-<td>Bounded portable IK (PyRoki or NumPy); built-in IK is an opt-in on Genesis and Isaac; cuRobo for planning.</td>
+<td>Bounded portable IK (mink for one environment, PyRoki for batches); built-in IK is an opt-in on Genesis and Isaac; cuRobo for planning.</td>
 </tr>
 <tr>
 <td>Drift tolerance</td>

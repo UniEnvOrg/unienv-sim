@@ -9612,18 +9612,18 @@
 </tr>
 <tr>
 <td><code>"portable"</code></td>
-<td><code>PortableIK</code>: PyRoki if the <code>ik</code> extra is installed, NumPy damped least squares otherwise</td>
+<td><code>PortableIK</code>: mink for one environment, PyRoki for multiple environments (requires the <code>ik</code> extra)</td>
 </tr>
 <tr>
 <td>a <code>Solver</code> instance</td>
-<td>Used as given, e.g. <code>NumpyDampedLeastSquaresIK()</code> or <code>PyRokiIK()</code></td>
+<td>Used as given, e.g. <code>MinkIK()</code> or <code>PyRokiIK()</code></td>
 </tr>
 </tbody>
 </table>
-<p>The portable solvers build their robot model from the same asset IR the simulator uses, so their kinematics can't disagree with it. Use <code>solver="portable"</code> when the same action must produce the same joint targets on every simulator (comparisons, drift checks). Portable IK optimizes scalar joints only, uses current coordinates for passive ancestors (including floating bases), and does not avoid collisions.</p>
-<p>Genesis and the Isaac family offer native IK as an opt-in with <code>solver="native"</code>. To use a custom solver, pass a <code>Solver</code> instance directly.</p>
+<p>The portable solvers build their robot model from the same asset IR the simulator uses, so their kinematics can't disagree with it. Use <code>solver="portable"</code> when the same action must produce the same joint targets on different simulators with the same world batch size (comparisons, drift checks). Portable IK optimizes scalar joints only, uses current coordinates for passive ancestors (including floating bases), and does not avoid collisions.</p>
+<p>Genesis and the Isaac family offer native IK as an opt-in with <code>solver="native"</code>. Hosted Genesis requires <code>solver="portable"</code>. To use a custom solver, pass a <code>Solver</code> instance directly. See <a href="../../guides/eef-control/#solvers">End-Effector Control</a> for the current-first solve and rate-limited home retry.</p>
 <h2 id="warm-start-as-l1-state">Warm start as L1 state<a class="headerlink" href="#warm-start-as-l1-state" title="Permanent link">&para;</a></h2>
-<p>The generic controller keeps the last joint solution as a warm start, exposed as optional L1 state at <code>state[entity]["controller"][node_name]</code> on backends that implement the helper hooks (the reference and MuJoCo backends do). Recording and restoring L1 state therefore resumes control exactly. See <a href="../../guides/writing-a-backend/#controller-state">Writing a Backend Plugin</a> for the hooks.</p>
+<p>The generic controller keeps the last commanded joint solution as a fallback, exposed as optional L1 state at <code>state[entity]["controller"][node_name]</code> on backends that implement the helper hooks (the reference and MuJoCo backends do). Recording and restoring L1 state therefore resumes control exactly. See <a href="../../guides/writing-a-backend/#controller-state">Writing a Backend Plugin</a> for the hooks.</p>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../guides/eef-control/">End-Effector Control</a>: a runnable FR3 example on MuJoCo.</li>

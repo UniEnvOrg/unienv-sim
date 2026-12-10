@@ -10200,14 +10200,17 @@ exercise backend-default dispatch). Check commanded FK, not dynamics, without ad
 
 
 <a href="#unienv_sim.conformance.controllers.benchmark_solver" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">benchmark_solver</span><span class="p">(</span><span class="n">solver</span><span class="p">,</span> <span class="n">target_sequence</span><span class="p">,</span> <span class="n">q_seed</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">batches</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">1024</span><span class="p">,</span> <span class="mi">4096</span><span class="p">))</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">benchmark_solver</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">solver</span><span class="p">,</span> <span class="n">target_sequence</span><span class="p">,</span> <span class="n">q_seed</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">batches</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">1024</span><span class="p">,</span> <span class="mi">4096</span><span class="p">),</span> <span class="n">forward</span><span class="o">=</span><span class="kc">None</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p>Mean synchronized solve ms for previous-step seeds vs fixed reset seed; excludes JIT compile.</p>
 <p><code>solver</code> is set up already, <code>target_sequence</code> is (T, L, 7), and <code>q_seed</code> is (J,).
-Replicate a trajectory across all rows for throughput comparisons independent of the backend.</p>
+Replicate a trajectory across all rows for throughput comparisons independent of the backend.
+<code>forward</code> optionally computes TCP poses for max error, outside the timed section.</p>
 
 
     </div>

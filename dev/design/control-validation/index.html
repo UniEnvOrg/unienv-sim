@@ -2935,24 +2935,30 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#solve-throughput-and-warm-start" class="md-nav__link">
+  <a href="#portable-ik-solve-throughput" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Solve throughput and warm start
+        Portable IK solve throughput
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Portable IK solve throughput">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#wound-up-fr3-wrist-at-its-lower-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wound-up FR3 wrist at its lower limit
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#verification-environment" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Verification environment
-      
-    </span>
-  </a>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -9474,24 +9480,30 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#solve-throughput-and-warm-start" class="md-nav__link">
+  <a href="#portable-ik-solve-throughput" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Solve throughput and warm start
+        Portable IK solve throughput
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Portable IK solve throughput">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#wound-up-fr3-wrist-at-its-lower-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wound-up FR3 wrist at its lower limit
       
     </span>
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#verification-environment" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Verification environment
-      
-    </span>
-  </a>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -9516,11 +9528,10 @@
 
 
 <h1 id="phase-2-control-validation">Phase 2 control validation<a class="headerlink" href="#phase-2-control-validation" title="Permanent link">&para;</a></h1>
-<p><code>EEFPoseController</code> was exercised on a kinematic reference backend. These
-results check the controller and asset kinematics, not tracking in a physical
-simulator at a given control rate. PyRoki uses a geometry-free URDF of the target
-chains, autodiff and batched projected, damped least squares; the optional
-NumPy fallback uses canonical FK and finite differences.</p>
+<p>The tracking results below predate the mink/PyRoki dispatcher and the home retry.
+They validate the controller and asset kinematics separately from the physics
+servo response. The current <a href="#portable-ik-solve-throughput">solve-only benchmark</a>
+is reported separately.</p>
 <h2 id="tracking">Tracking<a class="headerlink" href="#tracking" title="Permanent link">&para;</a></h2>
 <p>Two environments, 36 samples per path, one reference step per sample. PyRoki
 on CPU unless noted. The circle used radius 25 mm, the line moved +25 mm in x
@@ -9774,81 +9785,140 @@ round-trip through MuJoCo) and reproduce the dynamic FR3 report:</p>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nv">JAX_PLATFORMS</span><span class="o">=</span>cpu<span class="w"> </span>python<span class="w"> </span>packages/unienv-sim/benchmarks/controllers.py<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span>--tracking-backend<span class="w"> </span>mujoco<span class="w"> </span>--settle-steps<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="m">25</span>
 </code></pre></div>
-<h2 id="solve-throughput-and-warm-start">Solve throughput and warm start<a class="headerlink" href="#solve-throughput-and-warm-start" title="Permanent link">&para;</a></h2>
-<p>Mean ms per <strong>batch</strong> for 48 FR3 circle targets of radius 65 mm, all rows
-tracking the same path. Cold uses the fixed reset q for every sample; warm
-uses the previous solution as q (the reference integrator reaches this q
-in one step). Timings synchronize results and include the solve API's array
-conversion and GPU transfers but exclude environment steps, model setup,
-and first-call JIT. CPU: Xeon Gold 6154; GPU: RTX PRO 6000 Blackwell Max-Q.
-These are shared-machine measurements, not latency guarantees.</p>
+<h2 id="portable-ik-solve-throughput">Portable IK solve throughput<a class="headerlink" href="#portable-ik-solve-throughput" title="Permanent link">&para;</a></h2>
+<p>FR3 Menagerie <code>attachment_site</code>: 48 poses along a 65 mm circle, the same
+trajectory in each row. Mean milliseconds <strong>per batch</strong> after the first call;
+fixed seed resets to the same FR3 joint configuration for each target, previous
+seed uses the previous target's solution. The tables include host array
+conversions and GPU transfers but exclude model setup, FK for benchmark
+reporting, and physics. CPU: Xeon Gold 6154, one BLAS thread; GPU: RTX 3080.
+MuJoCo 4.1.0, mink 1.4.0 (DAQP), JAX 0.12.1, pinned PyRoki, and jaxls at
+<code>50a58be88c5ef74532f09e3f55268b4f02c490e3</code>. Baseline: NumPy DLS from <code>8cdb2956</code>,
+run on the same FR3 and trajectory.</p>
 <table>
 <thead>
 <tr>
+<th>Solver / device</th>
 <th style="text-align: right;">Envs</th>
-<th style="text-align: right;">PyRoki CPU cold → warm (ms)</th>
-<th style="text-align: right;">PyRoki GPU cold → warm (ms)</th>
-<th style="text-align: right;">NumPy CPU cold → warm (ms)</th>
+<th style="text-align: right;">First call (ms)</th>
+<th style="text-align: right;">Fixed → previous seed (ms)</th>
+<th style="text-align: right;">Max position / angle (µm / µrad)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td>Old NumPy DLS / CPU</td>
 <td style="text-align: right;">1</td>
-<td style="text-align: right;">3.60 → 0.90</td>
-<td style="text-align: right;">3.11 → 1.34</td>
-<td style="text-align: right;">22.90 → 17.95</td>
+<td style="text-align: right;">5.6</td>
+<td style="text-align: right;">14.23 → 11.37</td>
+<td style="text-align: right;">0.34 / 0.41</td>
 </tr>
 <tr>
+<td>mink / CPU</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">634</td>
+<td style="text-align: right;">2.26 → 1.83</td>
+<td style="text-align: right;">0.31 / 0.35</td>
+</tr>
+<tr>
+<td>Old NumPy DLS / CPU</td>
 <td style="text-align: right;">64</td>
-<td style="text-align: right;">15.58 → 9.44</td>
-<td style="text-align: right;">2.98 → 1.70</td>
-<td style="text-align: right;">38.89 → 31.25</td>
+<td style="text-align: right;">9.2</td>
+<td style="text-align: right;">19.77 → 14.32</td>
+<td style="text-align: right;">0.34 / 0.41</td>
 </tr>
 <tr>
+<td>PyRoki / CPU</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">4,937</td>
+<td style="text-align: right;">15.45 → 15.12</td>
+<td style="text-align: right;">0.31 / 0.52</td>
+</tr>
+<tr>
+<td>PyRoki / CUDA</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">7,168</td>
+<td style="text-align: right;">7.09 → 6.95</td>
+<td style="text-align: right;">0.31 / 0.52</td>
+</tr>
+<tr>
+<td>Old NumPy DLS / CPU</td>
 <td style="text-align: right;">1024</td>
-<td style="text-align: right;">115.86 → 77.25</td>
-<td style="text-align: right;">2.63 → 2.12</td>
-<td style="text-align: right;">202.52 → 148.08</td>
+<td style="text-align: right;">20.6</td>
+<td style="text-align: right;">52.85 → 43.30</td>
+<td style="text-align: right;">0.34 / 0.41</td>
 </tr>
 <tr>
-<td style="text-align: right;">4096</td>
-<td style="text-align: right;">383.92 → 296.00</td>
-<td style="text-align: right;">4.39 → 3.95</td>
-<td style="text-align: right;">1160.72 → 846.83</td>
+<td>PyRoki / CPU</td>
+<td style="text-align: right;">1024</td>
+<td style="text-align: right;">3,582</td>
+<td style="text-align: right;">215.27 → 199.19</td>
+<td style="text-align: right;">0.36 / 0.45</td>
+</tr>
+<tr>
+<td>PyRoki / CUDA</td>
+<td style="text-align: right;">1024</td>
+<td style="text-align: right;">4,402</td>
+<td style="text-align: right;">9.38 → 9.37</td>
+<td style="text-align: right;">0.31 / 0.52</td>
 </tr>
 </tbody>
 </table>
-<p>Per-batch-shape first calls ran 3.4–4.8 s on CPU and 18.1–44.7 s on CUDA.
-The portable API currently stages arrays through host memory on GPU worlds.</p>
-<p>Reproduce from the repository root with the <code>mjcf</code> and <code>ik</code> extras and a
-Menagerie checkout at <code>~/.cache/unienv_sim/corpus/mujoco_menagerie</code>:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/packages/unienv-sim/src"</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">JAX_PLATFORMS</span><span class="o">=</span>cpu<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>packages/unienv-sim/tests
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nv">JAX_PLATFORMS</span><span class="o">=</span>cpu<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>packages/unienv-sim/tests<span class="w"> </span>-m<span class="w"> </span>slow
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nv">OPENBLAS_NUM_THREADS</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">JAX_PLATFORMS</span><span class="o">=</span>cpu<span class="w"> </span>python<span class="w"> </span>packages/unienv-sim/benchmarks/controllers.py
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nv">OPENBLAS_NUM_THREADS</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">JAX_PLATFORMS</span><span class="o">=</span>cpu<span class="w"> </span>python<span class="w"> </span>packages/unienv-sim/benchmarks/controllers.py<span class="w"> </span>--solver<span class="w"> </span>numpy
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span><span class="nv">XLA_PYTHON_CLIENT_PREALLOCATE</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="nv">JAX_PLATFORMS</span><span class="o">=</span>cuda<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span>python<span class="w"> </span>packages/unienv-sim/benchmarks/controllers.py
+<p>Max errors cover both seed modes. The first mink call includes cold native QP
+initialization and no JIT. PyRoki's first call compiles for that batch shape;
+new packed mask or retry sizes can incur compilation too. CUDA materially
+improved batched throughput, whereas constrained PyRoki on CPU was slower than
+the old solver at 1024 rows. These are shared-machine measurements, not latency
+guarantees.</p>
+<p>Run the benchmark from the checkout root with <code>unienv-sim[ik]</code>, a Menagerie
+checkout at <code>~/.cache/unienv_sim/corpus/mujoco_menagerie</code>, and JAX CUDA installed
+for the second command. Select only a free CUDA device.</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">OPENBLAS_NUM_THREADS</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">JAX_PLATFORMS</span><span class="o">=</span>cpu<span class="w"> </span>python<span class="w"> </span>packages/unienv-sim/benchmarks/controllers.py
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">OPENBLAS_NUM_THREADS</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">XLA_PYTHON_CLIENT_PREALLOCATE</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="nv">JAX_PLATFORMS</span><span class="o">=</span>cuda<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>python<span class="w"> </span>packages/unienv-sim/benchmarks/controllers.py<span class="w"> </span>--batches<span class="w"> </span><span class="m">64</span><span class="w"> </span><span class="m">1024</span>
 </code></pre></div>
-<h2 id="verification-environment">Verification environment<a class="headerlink" href="#verification-environment" title="Permanent link">&para;</a></h2>
-<p>The commands used the interpreter with the planner dependencies installed.
-The core package was loaded via <code>PYTHONPATH</code> without changing its editable install.
-<code>pip install pyroki</code> found no PyPI distribution, so PyRoki was installed from
-upstream at <code>388e43e1fc0d0ee382968d3dd72970fd62a0450c</code>. Pip's installed set was:</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pyroki 0.0.0 (Git commit above), jaxls 0.0.0 (Git 50a58be88c5ef74532f09e3f55268b4f02c490e3)
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>GitPython 3.2.1, colorlog 6.12.0, docstring-parser 0.18.0, embreex 4.4.0.post1,
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>gitdb 4.0.12, httpcore 1.0.9, httpx 0.29.0, jax_dataclasses 1.6.3,
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>jaxlie 1.5.0, jaxtyping 0.3.11, loguru 0.8.0, lxml 6.2.1, manifold3d 3.5.5,
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>mapbox_earcut 2.1.0, nodeenv 1.12.0, plyfile 1.1.5, pyliblzfse 0.4.1,
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>rich 15.0.0, robot_descriptions 3.4.0, shapely 2.2.0, six 1.17.0,
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>smmap 5.0.3, svg.path 7.1, termcolor 3.4.0, typeguard 4.7.0, tyro 1.0.17,
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>vhacdx 0.1.1, viser 0.2.23, wadler_lindig 0.1.8, yourdfpy 0.0.60
-</code></pre></div>
-<p>Pip replaced <code>rich</code> 14.3.4 and <code>viser</code> 1.1.1 in that shared environment.
-Tests used <code>UNIENV_SIM_DISABLE=genesis</code> because the sibling Genesis worktree's
-editable plugin spec expected a newer <code>RenderCapabilities</code> API. No external
-backend was modified or tested for native IK. The existing JAX 0.12.0.1 and
-MuJoCo 4.0.1 installs were reused.</p>
+<h3 id="wound-up-fr3-wrist-at-its-lower-limit">Wound-up FR3 wrist at its lower limit<a class="headerlink" href="#wound-up-fr3-wrist-at-its-lower-limit" title="Permanent link">&para;</a></h3>
+<p>Start at the Menagerie <code>home</code> configuration with only joint 7 changed to its
+lower bound (−3.0508 rad). Target the FK pose with other joints still at home
+and joint 7 at +2.0 rad. The shortest rotation from the wound-up seed pushes
+against its lower stop. These are <strong>IK solution</strong> residuals before any command
+rate cap, not errors from a timed physics rollout. This isolates the same
+limit mechanism as the archived P3 pregrasp, without replaying the grasp.</p>
+<table>
+<thead>
+<tr>
+<th>Solver</th>
+<th style="text-align: right;">Current seed only (m / rad)</th>
+<th style="text-align: right;">With home retry (m / rad)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Old NumPy DLS</td>
+<td style="text-align: right;">0.0455 / 0.227</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>mink</td>
+<td style="text-align: right;">0.0455 / 0.227</td>
+<td style="text-align: right;">1.65e−7 / 2.18e−7</td>
+</tr>
+<tr>
+<td>PyRoki</td>
+<td style="text-align: right;">0.104 / 1.009</td>
+<td style="text-align: right;">1.00e−7 / 6.96e−8</td>
+</tr>
+<tr>
+<td>Genesis native, CPU</td>
+<td style="text-align: right;">5.54e−5 / 1.232</td>
+<td style="text-align: right;">1.12e−7 / 8.14e−8</td>
+</tr>
+</tbody>
+</table>
+<p>All current-only results stayed at the wrist stop; all three retries reached
+joint 7 ≈ +2.0 rad. The controller slews commands when the home-seeded solution
+wins; the instantaneous feasible IK solution is not sent as a jump to the drive.
+Genesis's default remains portable; the native row was explicitly opted in.</p>
 
 
 
