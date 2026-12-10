@@ -10697,6 +10697,14 @@ was found in those engine/docs trees). The latest docs include features from
 </thead>
 <tbody>
 <tr>
+<td><code>joint.velocity_limit</code></td>
+<td><strong>refused</strong>: Select a physics backend with a native speed limit or a validated substep clamp.</td>
+<td>The upstream URDF parser reads joint position and effort bounds but does not realize the velocity limit in the rigid solver. A bounded velocity target does not limit passive motion. The adapter has no validated substep clamp.</td>
+<td><code>genesis-world 1.5.0</code></td>
+<td>Genesis exposes a verified native passive speed limit or supports a validated substep clamp.</td>
+<td><code>test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit</code></td>
+</tr>
+<tr>
 <td><code>assets.mjcf.pbr</code></td>
 <td><strong>mapped</strong>: Convert the canonical material to URDF + GLB; use raster for the textured PBR channels.</td>
 <td>The native Genesis MJCF importer preserves base colour, not the PBR material layers.</td>

@@ -9820,6 +9820,14 @@ For measured throughput, first-call compilation, render sync and drift, see
 </thead>
 <tbody>
 <tr>
+<td><code>joint.velocity_limit</code></td>
+<td><strong>refused</strong>: Select a physics backend with a native speed limit or a validated substep clamp.</td>
+<td>Both standalone MJX implementations consume MJCF, which has no passive joint speed limit. Neither the JAX nor Warp implementation has a validated adapter substep clamp.</td>
+<td><code>mujoco-mjx 4.1.0</code></td>
+<td>The solver gains a native joint speed limit or the relevant implementation has a validated integration-state clamp.</td>
+<td><code>test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit</code></td>
+</tr>
+<tr>
 <td><code>render.jax</code></td>
 <td><strong>refused</strong>: Pair MJX-JAX physics with a separate renderer such as MJWarp.</td>
 <td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/mjx.html#batch-rendering">MJX 4.1.0 guide</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html#version-3-6-0-march-10-2026">3.6.0 release notes</a> describe batch rendering on Impl.WARP only. Installed <code>mujoco.mjx._src.render</code> dispatches to Warp, with no JAX renderer.</td>

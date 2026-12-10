@@ -10163,6 +10163,14 @@ stay unchanged.</p>
 </thead>
 <tbody>
 <tr>
+<td><code>joint.velocity_limit</code></td>
+<td><strong>refused</strong>: Select a physics backend with a native speed limit or a validated substep clamp.</td>
+<td>Standalone MuJoCo Warp consumes MJCF, which has no passive joint speed limit. The adapter has no validated substep clamp. Command limits do not bound passive motion.</td>
+<td><code>mujoco-warp 4.1.0</code></td>
+<td>The solver gains a native joint speed limit or a device clamp is validated against the integrated state.</td>
+<td><code>test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit</code></td>
+</tr>
+<tr>
 <td><code>collision.per_world_masks</code></td>
 <td><strong>mapped</strong>: Gate parked geoms and explicit pairs with row-local negative margins; keep spatial parking too.</td>
 <td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html">4.1.0 MJWarp docs</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">MuJoCo changelog</a> document batched model fields. Installed 4.1.0 <code>collision_core.contact_margin_gap</code> sums per-world geom margins for dynamic pairs, but reads batched <code>pair_margin</code> for explicit pairs. UniEnv restores its authored value only when both endpoints are active. Bitmasks and topology remain shared.</td>

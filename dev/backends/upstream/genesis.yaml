@@ -1,3 +1,13 @@
+- feature: joint.velocity_limit
+  rung: refused
+  fallback: Select a physics backend with a native speed limit or a validated substep clamp.
+  reason: >-
+    The upstream URDF parser reads joint position and effort bounds but does not
+    realize the velocity limit in the rigid solver. A bounded velocity target does not limit passive motion.
+    The adapter has no validated substep clamp.
+  checked_with: {'genesis-world': '1.5.0'}
+  recheck_when: Genesis exposes a verified native passive speed limit or supports a validated substep clamp.
+  probe: test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit
 - feature: assets.mjcf.pbr
   rung: mapped
   fallback: Convert the canonical material to URDF + GLB; use raster for the textured PBR channels.
