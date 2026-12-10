@@ -26,7 +26,8 @@ def manifest_document(spec, hashes, labels):
     return {"version": 1, "sources": spec.sources, "hashes": dict(hashes), "licenses": labels,
             **({"composition": "composition.json"} if spec.composition is not None else {}),
             **({"interface": spec.interface} if spec.interface is not None else {}),
-            **({"controllers": spec.controllers} if spec.controllers else {})}
+            **({"controllers": spec.controllers} if spec.controllers else {}),
+            **({"urdf_mesh_axes": spec.urdf_mesh_axes} if spec.urdf_mesh_axes else {})}
 
 
 def _plain_input(author, intake, name, source):

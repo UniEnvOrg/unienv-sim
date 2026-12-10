@@ -33,6 +33,46 @@ def test_urdf_tree_mimic_mass_and_package_path():
     assert not validate_ir(ir)
 
 
+def test_urdf_mesh_axes_are_opt_in_and_numeric_vectors_allow_commas(tmp_path):
+    import numpy as np
+    import trimesh
+    from types import SimpleNamespace
+
+    from unienv_sim.assets import Asset
+    from unienv_sim.assets.exporters._mesh import geometry, Y_TO_Z
+
+    mesh = trimesh.creation.box((1., 2., 3.))
+    path = tmp_path / "box.glb"
+    path.write_bytes(mesh.export(file_type="glb"))
+    raw = ('<robot name="test"><link name="base">'
+           '<visual><origin xyz="0.1, 0.2 .3" rpy=".1 .2 .3"/>'
+           '<geometry><mesh filename="box.glb" scale="1, 2, 3"/></geometry></visual>'
+           '<collision><geometry><box size="1 2, 3"/></geometry></collision></link></robot>')
+    urdf = tmp_path / "asset.urdf"
+    urdf.write_text(raw)
+    manifest = tmp_path / "manifest.json"
+    config = {"version": 1, "sources": {"*": "asset.urdf"}}
+    manifest.write_text(json.dumps(config))
+    default = Asset.load(tmp_path)
+    manifest.write_text(json.dumps({**config, "urdf_mesh_axes": "urdf"}))
+    authored = Asset.load(tmp_path)
+    restored = Asset.from_dict(authored.to_dict())
+    expected_mesh, = trimesh.load_scene(path, process=False).dump()
+    for asset, basis in ((default, Y_TO_Z), (authored, np.eye(4)), (restored, np.eye(4))):
+        link, = asset.ir.links
+        visual, = link.visuals
+        assert visual.origin.position == (.1, .2, .3)
+        assert link.collisions[0].geometry.size == (1., 2., 3.)
+        output = SimpleNamespace(ir=asset.ir)
+        decoded, = geometry(output, visual.geometry)
+        np.testing.assert_allclose(decoded.vertices, trimesh.transform_points(expected_mesh.vertices, basis) * (1., 2., 3.))
+    assert authored.handle("genesis", "physics").file("urdf+glb") != urdf
+    assert urdf.read_text() == raw
+    urdf.write_text(raw.replace('scale="1, 2, 3"', 'scale="1,, 2, 3"'))
+    with pytest.raises(AssetError, match="finite number"):
+        Asset.load(tmp_path)
+
+
 def test_mjcf_multiple_joints_actuators_masks_exclude_and_json():
     pytest.importorskip("mujoco")
     result = get_importer(".XML").load(FIXTURES / "multijoint.xml")

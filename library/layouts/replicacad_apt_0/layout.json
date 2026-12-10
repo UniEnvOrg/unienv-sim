@@ -5,7 +5,7 @@
   },
   "fixtures": {
     "fridge": {
-      "ref": "hf://UniEnvOrg/unienv-sim-assets-nc/fixtures/replicacad/fridge@0.1.0",
+      "ref": "hf://UniEnvOrg/unienv-sim-assets-nc/fixtures/replicacad/fridge@0.1.0#sha256:45a03fb48c0096c78cf80ac7cb3e9d29de7166064462a3a2f9245f16146cbce3",
       "pose": {
         "position": [
           -2.1782121658325195,
@@ -23,7 +23,7 @@
       "initial_open": {}
     },
     "cabinet": {
-      "ref": "hf://UniEnvOrg/unienv-sim-assets-nc/fixtures/replicacad/cabinet@0.1.0",
+      "ref": "hf://UniEnvOrg/unienv-sim-assets-nc/fixtures/replicacad/cabinet@0.1.0#sha256:526a363871149b7e2798d2ce91482153873155ab9018bbfacfacd86f1b3f16d6",
       "pose": {
         "position": [
           1.317476749420166,
@@ -41,7 +41,7 @@
       "initial_open": {}
     },
     "door2": {
-      "ref": "hf://UniEnvOrg/unienv-sim-assets-nc/fixtures/replicacad/door2@0.1.0",
+      "ref": "hf://UniEnvOrg/unienv-sim-assets-nc/fixtures/replicacad/door2@0.1.0#sha256:fb552a7d27b2e3814285dcea9e6cb3f080880faed68f7ee375a5569329056423",
       "pose": {
         "position": [
           -0.35,

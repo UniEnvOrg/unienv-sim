@@ -1,19 +1,17 @@
 id = "fixtures/replicacad/cabinet"
 version = "0.1.0"
 kind = "fixture"
+urdf_mesh_axes = "urdf"
 
 [sources]
 "*" = "cabinet.urdf"
 
-[files]
-"cabinet.urdf" = "intake:fixtures/replicacad/cabinet/cabinet.urdf"
-
 [[external]]
-name = "replicacad-meshes"
+name = "replicacad-model"
 url = "hf://datasets/ai-habitat/ReplicaCAD_dataset"
 rev = "3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d"
 path = "urdf/cabinet"
-include = ["cabinet.glb", "door.glb"]
+include = ["cabinet.glb", "cabinet.urdf", "door.glb"]
 
 [[external]]
 name = "replicacad-license"
@@ -32,11 +30,10 @@ reason = "Retain the original URDF link datum and axes; baked room placements ap
 "**" = "CC-BY-NC-4.0"
 
 [attribution]
-text = "ReplicaCAD cabinet, Copyright (c) Facebook, Inc. and its affiliates. CC BY-NC 4.0; see the pinned official LICENSE.txt. GLB meshes are byte-identical. Only URDF numeric separators and visual-local rotations were normalized to retain legacy geometry through the portable glTF Y-up reader. Joint frames, inertias and box colliders are unchanged."
+text = "ReplicaCAD cabinet, Copyright (c) Facebook, Inc. and its affiliates. CC BY-NC 4.0; see the pinned official LICENSE.txt. Original URDF and GLB bytes are fetched from the pinned revision. The importer reads comma-separated vectors and keeps glTF meshes in the URDF link axes. Joint frames, inertias and box colliders are unchanged."
 source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/urdf/cabinet/cabinet.urdf"
 license_source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/LICENSE.txt"
 notices = ["LICENSE.txt"]
-modified = ["cabinet.urdf"]
 upstream_description = "urdf/cabinet/cabinet.urdf"
 upstream_description_sha256 = "bf560d8611d45dfe01a07a04e6553e489d9c16d9838d39302a6328d2d6fe0b22"
 

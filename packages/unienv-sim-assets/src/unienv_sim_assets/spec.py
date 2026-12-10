@@ -95,6 +95,7 @@ class PackageSpec:
     composition: Mapping | None
     frame: Mapping | None = None
     controllers: Mapping | None = None
+    urdf_mesh_axes: str | None = None
 
 
 @dataclass(frozen=True)
@@ -279,6 +280,9 @@ def _parse_spec(data) -> PackageSpec:
     tables = {name: _mapping(data.get(name, {}), name) for name in ("sources", "attribution", "parity", "metadata")}
     optional = {name: _mapping(data[name], name) if name in data else None for name in ("interface", "composition")}
     variants = _variants(data.get("variants", {}), tables["sources"], assembled=kind == "assembled" and optional["composition"] is not None)
+    urdf_mesh_axes = data.get("urdf_mesh_axes")
+    if "urdf_mesh_axes" in data and (urdf_mesh_axes != "urdf" or kind == "layout" or optional["composition"] is not None):
+        raise ValueError('urdf_mesh_axes must be "urdf" on a non-composite physical package')
     controllers = _mapping(data["controllers"], "controllers") if "controllers" in data else None
     if optional["composition"] is not None and controllers is not None:
         raise ValueError("Use [composition.controllers] for an assembly")
@@ -292,7 +296,8 @@ def _parse_spec(data) -> PackageSpec:
             raise ValueError("A layout cannot declare parity, extension metadata or a physical frame")
         check_layout_payload(files, tables["attribution"], external=external)
     return PackageSpec(id, version, kind, variants=variants, external=external, files=files, licenses=licenses,
-                       frame=_frame(data.get("frame")), controllers=controllers, **tables, **optional)
+                       frame=_frame(data.get("frame")), controllers=controllers,
+                       urdf_mesh_axes=urdf_mesh_axes, **tables, **optional)
 
 
 def _json_bytes(data) -> bytes:

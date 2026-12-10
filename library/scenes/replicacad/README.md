@@ -5,7 +5,7 @@
 says CC BY-NC 4.0; it grants redistribution under its terms and explicitly
 states “You may not use the material for commercial purposes.” Use that text,
 not the dataset card's license label. Copyright (c) Facebook, Inc. and its
-affiliates. The original GLBs and license for each physical package are
+affiliates. The original URDFs, GLBs and license for each physical package are
 fetched at the exact official revision and checked against its lock, not
 packed into UniEnv release archives or copied into Git.
 
@@ -66,16 +66,15 @@ v3_sc3_staging_19 v3_sc3_staging_20
 
 ## Faithful input conversion and local CPU checks
 
-All 29 original fixture/shell GLBs are unchanged; official blob hashes and
-sizes agree with the pinned legacy cache. Eight legacy URDFs had
-comma-separated numeric vectors normalized (the ninth, `fridge`, was already
-valid). Stock `prepare_replicacad_intake.py` does that normalization directly
-from the pinned official originals and adjusts only the nine URDFs' GLB visual
-origins. Legacy treated these vertices in the URDF axes; the portable exporter
-rotates glTF +Y to +Z, so a −90° X rotation at each affected visual origin
-cancels that conversion. No joint frames, poses of primitive box colliders,
-limits, material inputs or authored inertias are changed. Sha256 of each
-unmodified input URDF is in its spec; the derivative hash is in its lock.
+All nine official URDFs and 29 fixture/shell GLBs are pinned to their original
+bytes. The fixture importer accepts comma- and whitespace-separated numeric
+vectors without editing the source XML. The fixtures explicitly set
+`urdf_mesh_axes = "urdf"`: the GLBs are authored in their URDF link axes, so
+the importer does not apply the normal glTF Y-up to Z-up basis conversion to
+those meshes. Standalone glTF and other URDFs keep the standard conversion.
+The stored upstream geometry, materials, joint frames, collision origins,
+limits and authored inertias are not modified. Simulators load the IR or a
+locally cached conversion; no derived URDF is shipped.
 
 Seven fixtures keep a +Y root-up axis and two keep +Z. The layout composes
 legacy yaw with the fixture's standing quaternion, without rebasing its root.
@@ -103,9 +102,8 @@ portable route requests `convexify=False` for the mesh; it is not a release
 verification and may apply its own native mesh preprocessing.
 
 ```sh
-python scripts/prepare_replicacad_intake.py "$WORK/replicacad-intake"
 unienv-sim-assets stage --repo nc --out "$WORK/replicacad-stage" \
-  --intake "$WORK/replicacad-intake" --target "dir://$WORK/empty-nc" \
+  --target "dir://$WORK/empty-nc" \
   fixtures/replicacad/{cabinet,chest_of_drawers_01,door1,door2,door3,doubledoor,fridge,kitchen_counter,kitchen_cupboard_01} \
   scenes/replicacad/{frl_apartment_stage,stage_v3_sc0_staging,stage_v3_sc1_staging,stage_v3_sc2_staging,stage_v3_sc3_staging} \
   layouts/replicacad_apt_0

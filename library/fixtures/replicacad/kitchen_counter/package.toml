@@ -1,19 +1,17 @@
 id = "fixtures/replicacad/kitchen_counter"
 version = "0.1.0"
 kind = "fixture"
+urdf_mesh_axes = "urdf"
 
 [sources]
 "*" = "kitchen_counter.urdf"
 
-[files]
-"kitchen_counter.urdf" = "intake:fixtures/replicacad/kitchen_counter/kitchen_counter.urdf"
-
 [[external]]
-name = "replicacad-meshes"
+name = "replicacad-model"
 url = "hf://datasets/ai-habitat/ReplicaCAD_dataset"
 rev = "3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d"
 path = "urdf/kitchen_counter"
-include = ["drawer1.glb", "drawer2.glb", "drawer3.glb", "drawer4.glb", "kitchen_counter.glb"]
+include = ["drawer1.glb", "drawer2.glb", "drawer3.glb", "drawer4.glb", "kitchen_counter.glb", "kitchen_counter.urdf"]
 
 [[external]]
 name = "replicacad-license"
@@ -32,11 +30,10 @@ reason = "Retain the original URDF link datum and axes; baked room placements ap
 "**" = "CC-BY-NC-4.0"
 
 [attribution]
-text = "ReplicaCAD kitchen_counter, Copyright (c) Facebook, Inc. and its affiliates. CC BY-NC 4.0; see the pinned official LICENSE.txt. GLB meshes are byte-identical. Only URDF numeric separators and visual-local rotations were normalized to retain legacy geometry through the portable glTF Y-up reader. Joint frames, inertias and box colliders are unchanged."
+text = "ReplicaCAD kitchen_counter, Copyright (c) Facebook, Inc. and its affiliates. CC BY-NC 4.0; see the pinned official LICENSE.txt. Original URDF and GLB bytes are fetched from the pinned revision. The importer reads comma-separated vectors and keeps glTF meshes in the URDF link axes. Joint frames, inertias and box colliders are unchanged."
 source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/urdf/kitchen_counter/kitchen_counter.urdf"
 license_source = "https://huggingface.co/datasets/ai-habitat/ReplicaCAD_dataset/blob/3e8c7fe5759f64bfcbc3882f9cdf6de97f82a06d/LICENSE.txt"
 notices = ["LICENSE.txt"]
-modified = ["kitchen_counter.urdf"]
 upstream_description = "urdf/kitchen_counter/kitchen_counter.urdf"
 upstream_description_sha256 = "537b556e80b639c675e4945df32c3dee354eff1932082a7b1eb4c8513f09148c"
 
