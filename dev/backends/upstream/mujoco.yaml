@@ -70,16 +70,17 @@
   recheck_when: The solver exposes an independent impact law or changes direct-solref integration or mixing.
   probe: test_direct_restitution.py::test_direct_restitution_batched_impact
 - feature: joint.velocity_limit
-  rung: refused
-  fallback: Select a physics backend with a native speed limit or a validated substep clamp.
+  rung: approximated
+  fallback: Clamp actual CPU-resident scalar qvel at each substep boundary and after the last integration, or refuse unsupported scopes.
   reason: >-
     The [MuJoCo 4.1.0 joint schema](https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#body-joint)
-    has position and actuator force bounds but no passive joint speed limit. Actuator velocity
-    setpoint bounds constrain commands, not motion under external load. The CPU adapter does not
-    implement a substep clamp; a physical cap is a build refusal, not an inspection gap.
+    has no passive joint speed constraint. Actuator setpoint bounds do not limit motion under external load.
+    The CPU adapter clips supported independent scalar coordinates using public state and stepping APIs.
+    This does not constrain transient solver velocity or replace the last solved contact manifold or force samples.
+    Kinematic telemetry is separate from guarded scratch forward stages for native sensors; capped callback/plugin cases outside the supported path are refused.
   checked_with: {mujoco: '4.1.0'}
-  recheck_when: MuJoCo adds a native passive joint speed limit or the CPU adapter implements a verified substep clamp.
-  probe: test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit
+  recheck_when: MuJoCo adds a native passive speed constraint or changes its public batch step, stage, or state API.
+  probe: test_physical_speed.py::test_resident_speed_clips_passive_scalar_loads_at_every_boundary
 - feature: physics.particles
   rung: refused
   fallback: Choose a particle solver; native flex meshes are not a liquid or granular particle solver.

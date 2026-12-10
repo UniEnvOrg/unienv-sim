@@ -3385,6 +3385,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -3436,6 +3440,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/actuators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    actuators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -3751,7 +3783,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_12" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3773,14 +3805,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_10_1_1_11" id="__nav_10_1_1_11_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_10_1_1_12" id="__nav_10_1_1_12_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_10_1_1_11">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_1_1_12">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4028,7 +4060,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_13" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_14" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -4050,14 +4082,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_10_1_1_13" id="__nav_10_1_1_13_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_10_1_1_14" id="__nav_10_1_1_14_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_13_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_10_1_1_13">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_1_1_14">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4426,6 +4458,34 @@
     
   
     overrides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/render_realization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render_realization
   
 
     
@@ -7962,6 +8022,8 @@
       
         
       
+        
+      
     
     
     
@@ -8013,6 +8075,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/actuator_binding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    actuator_binding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -9604,25 +9694,29 @@ actuator commands, or arbitrary writes before the next physics step. It does
 not support coupled or tendon-driven joints, loop closures, deformable scenes,
 or unbound velocity opinions in supplied USD. Kit and OvPhysX retain their
 native scalar DOF caps independently of the fallback order.</p>
-<p>CPU MuJoCo, standalone MJWarp, MJX (both implementations), and Genesis refuse
-an asset with a physical cap on a movable joint. MJCF has no passive joint
-speed limit, and Genesis does not realize the URDF speed field in its rigid
-solver. None of these adapters implements a device or host substep clamp.
-An explicit <code>host_substep_clamp</code> choice does not make one available. The build
+<p>CPU MuJoCo supports <code>device_substep_clamp</code> for supported scalar coordinates:
+its physics state already resides on the CPU. This is not host staging of
+GPU state. It shares the boundary/overshoot contract above; no native MJCF
+constraint is implied. Capped joints with ambiguous or coupled coordinates,
+and scenes with deformables or unsupported native constraints, refuse instead.
+The CPU clamp also refuses native plugins and guarded forward callbacks;
+see the <a href="../../backends/mujoco/#physical-joint-speed-limits">MuJoCo notes</a> for
+telemetry timing and process-global callback limits.
+Standalone MJWarp, MJX (both implementations), and Genesis still refuse
+physical caps. An explicit <code>host_substep_clamp</code> choice does not make a host
+staging path available. On refusal, the build
 report records <code>physics.&lt;backend&gt;.speed.unsupported</code> with the entity, joint,
 and authored limit. Absent or <code>+inf</code> limits, planning-only bounds, actuator
 command bounds, and render-only playback are unchanged. A successful export
 or a clamped velocity target is not proof that the simulator capped actual
 joint speed. Engine-specific USD opinions not represented in the portable IR
 are a separate source-transport question.</p>
-<p>A fresh G7 MuJoCo build now refuses capped assets; this is not a pass or an
-inspection gap. The usual rules still apply: an approved, exact-digest
-MuJoCo <code>unsupported_physics</code> disposition needs a measured admissible OvPhysX
-pass and the exact OVRTX still. Newton remains outside the default measured
-set, as are standalone MJWarp, MJX, and Genesis. Old published reports are
-unchanged. Stock reuse rechecks the affected backend inputs, including their
-upstream ledgers; a receipt from before the refusal does not establish a new
-build. The <a href="../../backends/mujoco/#physical-joint-speed-limits">MuJoCo compatibility notes</a>
+<p>No prior G7 verdict is changed by a new adapter capability. If a capped input
+is refused, an approved, exact-digest MuJoCo <code>unsupported_physics</code> disposition
+still needs a measured admissible OvPhysX pass and the exact OVRTX still.
+Newton remains outside the default measured set, as are standalone MJWarp,
+MJX, and Genesis. Stock reuse rechecks the affected backend inputs, including
+its upstream ledger; a historical receipt does not establish a new build. The <a href="../../backends/mujoco/#physical-joint-speed-limits">MuJoCo compatibility notes</a>
 record the versioned impact inventory.</p>
 
 

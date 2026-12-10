@@ -3525,6 +3525,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -3576,6 +3580,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/actuators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    actuators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -3891,7 +3923,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_12" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3913,14 +3945,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_10_1_1_11" id="__nav_10_1_1_11_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_10_1_1_12" id="__nav_10_1_1_12_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_10_1_1_11">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_1_1_12">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4168,7 +4200,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_13" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_14" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -4190,14 +4222,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_10_1_1_13" id="__nav_10_1_1_13_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_10_1_1_14" id="__nav_10_1_1_14_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_13_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_10_1_1_13">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_1_1_14">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4566,6 +4598,34 @@
     
   
     overrides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/render_realization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render_realization
   
 
     
@@ -8102,6 +8162,8 @@
       
         
       
+        
+      
     
     
     
@@ -8153,6 +8215,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/actuator_binding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    actuator_binding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -9873,23 +9963,41 @@
 <p>Components: <code>Contact</code> (per-body net contact force, NaN until the first step), <code>BodyProperties</code>, and <code>Deformables</code>.</p>
 <p><strong>Deformables.</strong> Native point-DOF flexes use the canonical rod edges, cloth triangles or volume tetrahedra unchanged. They support two-way rigid contact, cloth self-collision, link attachments and masked state writes/resets. Rods use native bending and a separate axial edge equality. By default it keeps segments near their rest lengths. Explicit <code>stretch_stiffness</code> sets axial rigidity <code>EA</code> in newtons (edge spring stiffness is <code>EA / rest_length</code>). One equality applies to the whole rod, so the fit is approximate for nonuniform edges. The pinned-rod test measures the extension under distributed gravity at two mesh resolutions and two stiffnesses. Cloth is an isotropic membrane and shell, not a material with three independently tunable moduli. Volumes use the discrete Neo-Hookean model. Use the discrete integrator and a suitably small timestep; no particle families or one-way coupling are declared. See <a href="../../design/#deform">deformable parity and calibration</a>.</p>
 <h3 id="physical-joint-speed-limits">Physical joint speed limits<a class="headerlink" href="#physical-joint-speed-limits" title="Permanent link">&para;</a></h3>
-<p>CPU MuJoCo refuses a physical <code>JointLimits.velocity</code> on a movable joint. The
-solver has no native passive speed limit, and this adapter has no substep
-clamp. <code>planning_velocity</code> and actuator command limits are separate and
-unchanged. See <a href="../../guides/native-options/#joint-velocity-limit-fallbacks">fallback policy</a>.</p>
-<p>The read-only impact inventory checked exact package versions at public index
+<p>MuJoCo has no native passive speed constraint. The CPU adapter's default
+<code>device_substep_clamp</code> instead clips actual CPU-resident scalar hinge/slide
+<code>qvel</code> just before each solver substep and on the final state returned by
+<code>step()</code>. The build reports an <strong>approximation</strong>. Loads and contacts can exceed
+the cap inside integration and affect displacement and last-solve forces.
+Velocity/kinematic observations describe the clipped state; force/contact
+observations keep the last solver sample. Direct state writes and direct
+native stepping are not covered until the next adapter <code>step()</code>.</p>
+<p>On capped worlds, <code>native_snapshot()</code> retains the last solved contact
+manifold even without a registered Contact reader. Current poses and body
+twists are refreshed separately using kinematics only. Native position and
+velocity sensors may require forward stages on a detached scratch state;
+their refresh does not overwrite the last solved acceleration/force channels.
+Capped world build/step or sensor refresh refuses Python-binding registrations
+of <code>mjcb_passive</code>, <code>mjcb_contactfilter</code>, <code>mjcb_sensor</code>, or <code>mjcb_time</code>, including
+late registration before the affected call. It never clears a callback.
+Process-global callback reconfiguration concurrent with a world operation
+and callbacks installed outside the Python API are outside this supported
+path. A capped model with native plugins is refused after native compilation
+(which may initialize plugins internally), before allocating or forwarding
+runtime simulation rows. Uncapped behavior is unchanged.</p>
+<p>This path does not move GPU state to the host or change actuator command limits
+or <code>planning_velocity</code>. Unsupported or ambiguous coordinates (including
+coupled joints, participating tendons, loop constraints, and deformable
+scenes) are refused. Rank/transport can carry the authored value in IR; an
+exported MJCF alone still cannot enforce the cap. Use <code>['reject']</code> to require
+native support. See <a href="../../guides/native-options/#joint-velocity-limit-fallbacks">fallback policy</a>.</p>
+<p>The pre-clamp impact inventory checked exact package versions at public index
 <code>7fae6dd9457d5a806db7941f825d4c579ba13ab1</code> and gated NC index
 <code>8e7ee3aaae486dd8130a853c55e9535372a7109a</code>. None of the 149 public or 7 NC
 physics versions (58 articulated) authored a finite physical cap in canonical
 IR. The 47 packaged USD files at those pins also had no active authored PhysX
-or Newton max-joint-velocity opinion. This is a digest-verified snapshot, not
-a claim about later indices or locally supplied URDFs.</p>
-<p>All nine then-unpublished ReplicaCAD fixtures at <code>0.1.0</code> have finite physical
-caps (30 DOFs total). <code>layouts/replicacad_apt_0@0.1.0</code> is G7-exempt, but its
-cabinet, door2 and fridge pins contribute five capped DOFs at runtime and
-still cannot build on CPU MuJoCo. The five ReplicaCAD shells are unaffected by
-this particular rule, as are the 24 staged RoboCasa versions in the audit.
-Earlier G7 passes did not measure passive speed enforcement.</p>
+or Newton max-joint-velocity opinion. Nine then-unpublished ReplicaCAD
+fixtures did author caps. These are historical scope observations; the new
+CPU path does not change any earlier release verdicts.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -10125,11 +10233,11 @@ through those attributes.</p>
 </tr>
 <tr>
 <td><code>joint.velocity_limit</code></td>
-<td><strong>refused</strong>: Select a physics backend with a native speed limit or a validated substep clamp.</td>
-<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#body-joint">MuJoCo 4.1.0 joint schema</a> has position and actuator force bounds but no passive joint speed limit. Actuator velocity setpoint bounds constrain commands, not motion under external load. The CPU adapter does not implement a substep clamp; a physical cap is a build refusal, not an inspection gap.</td>
+<td><strong>approximated</strong>: Clamp actual CPU-resident scalar qvel at each substep boundary and after the last integration, or refuse unsupported scopes.</td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#body-joint">MuJoCo 4.1.0 joint schema</a> has no passive joint speed constraint. Actuator setpoint bounds do not limit motion under external load. The CPU adapter clips supported independent scalar coordinates using public state and stepping APIs. This does not constrain transient solver velocity or replace the last solved contact manifold or force samples. Kinematic telemetry is separate from guarded scratch forward stages for native sensors; capped callback/plugin cases outside the supported path are refused.</td>
 <td><code>mujoco 4.1.0</code></td>
-<td>MuJoCo adds a native passive joint speed limit or the CPU adapter implements a verified substep clamp.</td>
-<td><code>test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit</code></td>
+<td>MuJoCo adds a native passive speed constraint or changes its public batch step, stage, or state API.</td>
+<td><code>test_physical_speed.py::test_resident_speed_clips_passive_scalar_loads_at_every_boundary</code></td>
 </tr>
 <tr>
 <td><code>physics.particles</code></td>

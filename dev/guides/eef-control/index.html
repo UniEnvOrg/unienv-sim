@@ -1457,6 +1457,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#command-authored-actuators-by-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command authored actuators by name
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-gripper-without-an-arm" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3418,6 +3429,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -3469,6 +3484,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/actuators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    actuators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -3784,7 +3827,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_12" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3806,14 +3849,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_10_1_1_11" id="__nav_10_1_1_11_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_10_1_1_12" id="__nav_10_1_1_12_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_10_1_1_11">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_1_1_12">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4061,7 +4104,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_13" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_14" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -4083,14 +4126,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_10_1_1_13" id="__nav_10_1_1_13_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_10_1_1_14" id="__nav_10_1_1_14_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_13_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_10_1_1_13">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_1_1_14">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4459,6 +4502,34 @@
     
   
     overrides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/render_realization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render_realization
   
 
     
@@ -7995,6 +8066,8 @@
       
         
       
+        
+      
     
     
     
@@ -8046,6 +8119,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/actuator_binding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    actuator_binding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -9518,6 +9619,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#command-authored-actuators-by-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command authored actuators by name
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-gripper-without-an-arm" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9652,6 +9764,62 @@
 <p>Use <code>solver="native"</code> to opt into local Genesis or Isaac IK. Native Genesis uses the same current-first home retry; its current-seeded attempt can still stall against joint limits. Hosted Genesis rejects native IK with <code>IKUnavailableError</code>; use <code>solver="portable"</code> on the client. <code>unreachable</code> means the commanded result misses 1 mm or 0.01 rad, not that the pose is globally infeasible. This diagnostic can be true during a rate-limited move. Portable IK does not avoid collisions.</p>
 <h2 id="joints-the-controller-drives">Joints the controller drives<a class="headerlink" href="#joints-the-controller-drives" title="Permanent link">&para;</a></h2>
 <p>By default the controller drives the position-actuated movable ancestors of the requested links, minus the gripper joints, and commands their actuators in canonical actuator order. Pass <code>joints=[...]</code> to choose a subset. Every controlled joint must be scalar and have a position actuator.</p>
+<h2 id="command-authored-actuators-by-name">Command authored actuators by name<a class="headerlink" href="#command-authored-actuators-by-name" title="Permanent link">&para;</a></h2>
+<p><code>Asset.actuators(ref_or_loaded_asset)</code> returns a read-only sequence of authored
+command fields and any known importer omissions in <code>.omissions</code>. A discovered
+drive is not necessarily supported on the chosen backend. A bare URDF can
+have movable joints and readable joint state but no authored actions. Joint
+position, velocity, and effort limits do not create a motor. If the URDF has
+unread <code>&lt;transmission&gt;</code> or <code>&lt;ros2_control&gt;</code> declarations, <code>.omissions</code> reports
+those separately; they are not usable drives. To add a simulator drive on
+purpose, configure it on the scene entity (for example,
+<code>RobotSpec(..., overrides=AssetOverrides(actuators={"hinge":
+ActuatorOverride(kind="position", kp=20, kd=1)}))</code>), not by passing a joint name
+to a controller. Neither <code>joints=</code> nor <code>actuators=</code> creates a servo.</p>
+<p>To select an existing drive, use its exact name with <code>ActuatorTargetNode</code> and
+inspect the compiled fields before designing the policy:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Asset</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.nodes</span><span class="w"> </span><span class="kn">import</span> <span class="n">ActuatorTargetNode</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">for</span> <span class="n">drive</span> <span class="ow">in</span> <span class="n">Asset</span><span class="o">.</span><span class="n">actuators</span><span class="p">(</span><span class="n">shadow_hand_asset</span><span class="p">):</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">drive</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">drive</span><span class="o">.</span><span class="n">transmission</span><span class="p">,</span> <span class="n">drive</span><span class="o">.</span><span class="n">units</span><span class="p">,</span> <span class="n">drive</span><span class="o">.</span><span class="n">physical_range</span><span class="p">)</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">node</span> <span class="o">=</span> <span class="n">ActuatorTargetNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"finger_targets"</span><span class="p">,</span> <span class="s2">"hand"</span><span class="p">,</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>                          <span class="n">actuators</span><span class="o">=</span><span class="p">[</span><span class="s2">"rh_A_MFJ0"</span><span class="p">,</span> <span class="s2">"rh_A_FFJ0"</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"position"</span><span class="p">)</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1"># After the environment builds the world and binds nodes:</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">action_fields</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">binding_report</span><span class="p">)</span>
+</code></pre></div>
+<p>This gives two columns in the listed order, one per drive, for each batch row.
+Shadow's fixed tendons are angle sums: <code>rh_A_FFJ0</code> commands
+<code>x = gear × (rh_FFJ2 + rh_FFJ1)</code> in actuator-space radians, within 0–3.1415 rad.
+A target of 1 rad requests a total of 1; it does not prescribe half to each
+joint. A blocked joint can leave the other to take up the difference. These are
+setpoints to the existing native servos, not an extra position loop. The direct
+joint path uses the existing joint-space commands and accounts for signed gear
+when interpreting the authored native range. <code>normalized=True</code> requires finite
+bounds and exposes <code>[-1, 1]</code> separately from each physical range; unbounded
+channels are not assigned finite bounds. Policy actions are clipped to the
+advertised space. An omitted action leaves fixed-sum controls unchanged;
+ordinary typed drives retain legacy hold/zero behavior. Named action groups for
+position, velocity, and effort are separate nodes; different kinds cannot share
+one node's columns.</p>
+<p>Named binding currently supports direct scalar drives and exact fixed-sum
+position servos on local or hosted CPU MuJoCo, for non-slot entities. Binding
+checks that the native actuator has one control input and that its compiled
+signature and drive law match the target kind. For example, pressure is not
+joint effort, and a passive motor has no action column. A sampled actuator
+<code>ctrl_range</code> on a selected joint is refused in both absolute and normalized named
+mode: one action space cannot report the changing native limits. Use a static
+range for named actions, or use the legacy joint target interface and let MuJoCo
+clamp controls to each row's sampled range. Fixed sums require native MJCF and
+no instance scaling. No named delta or joint-speed limit
+is provided in this slice. Existing <code>joints=</code>, default selection, delta, and joint
+rate limiter behavior are unchanged. Do not pass <code>joints=</code> and <code>actuators=</code> to the
+same node. Other named transmissions or backends refuse rather than substituting
+an approximation. Spatial tendon drives and portable export of summed drives
+are not supported here. The portable conversion records the omission; the
+native world may use the exact drive. Fetch compiled fields/report again after a
+world rebuild.</p>
 <h2 id="a-gripper-without-an-arm">A gripper without an arm<a class="headerlink" href="#a-gripper-without-an-arm" title="Permanent link">&para;</a></h2>
 <p>Use the asset-library mount part <code>robots/parts/mounts/floating_6dof</code> as the root of a <code>Composition</code>, and attach the EEF’s <code>mount</code> to its <code>child</code> frame. Place the composed robot with <code>RobotSpec(..., base_pose=..., fixed_base=True)</code>. The stage has no visual or collision geometry. Its six moving links have small positive mass and inertia, so the joint drives, downstream payload, and contact forces are simulated normally.</p>
 <p>Command the position actuators <code>x</code>, <code>y</code>, <code>z</code> (metres in the base frame) and <code>roll</code>, <code>pitch</code>, <code>yaw</code> (radians about successive <strong>local</strong> X, Y, and Z axes), or use <code>EEFPoseController</code> on the mounted EEF’s TCP. The authored travel is ±0.5 m on each linear axis, ±π on roll and yaw, and ±1.45 rad on pitch, inside the Euler singularities. For a different payload or timestep, retune the native defaults with <code>AssetOverrides</code> just as you would for an arm.</p>
