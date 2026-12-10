@@ -95,8 +95,12 @@ Named binding currently supports direct scalar drives and exact fixed-sum
 position servos on local or hosted CPU MuJoCo, for non-slot entities. Binding
 checks that the native actuator has one control input and that its compiled
 signature and drive law match the target kind. For example, pressure is not
-joint effort, and a passive motor has no action column. Fixed sums require native
-MJCF and no instance scaling. No named delta or joint-speed limit
+joint effort, and a passive motor has no action column. A sampled actuator
+`ctrl_range` on a selected joint is refused in both absolute and normalized named
+mode: one action space cannot report the changing native limits. Use a static
+range for named actions, or use the legacy joint target interface and let MuJoCo
+clamp controls to each row's sampled range. Fixed sums require native MJCF and
+no instance scaling. No named delta or joint-speed limit
 is provided in this slice. Existing `joints=`, default selection, delta, and joint
 rate limiter behavior are unchanged. Do not pass `joints=` and `actuators=` to the
 same node. Other named transmissions or backends refuse rather than substituting

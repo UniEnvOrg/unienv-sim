@@ -4,7 +4,7 @@ import sys
 
 import numpy as np
 import pytest
-from unienv_sim import Asset, HostConfig, PhysicsSpec, RobotSpec, SceneSpec, make_world
+from unienv_sim import Asset, HostConfig, PhysicsSpec, RobotSpec, SceneSpec, Uniform, make_world
 from unienv_sim.assets import ActuatorOverride, AssetIR, AssetOverrides, validate_ir
 from unienv_sim.conformance.scenes import initialize
 from unienv_sim.errors import SelectionError, UnsupportedError
@@ -299,6 +299,49 @@ def test_packed_native_control_addresses_do_not_mutate_unselected_drives(tmp_pat
         bad = ActuatorTargetNode(world, 'passive', 'hand', actuators=['passive_motor'], kind='effort')
         with pytest.raises(UnsupportedError, match='no authored'):
             bad.after_reload()
+
+
+@pytest.mark.parametrize('rows,hosted', [(1, False), (2, False), pytest.param(2, True, marks=pytest.mark.hosting)])
+def test_named_refuses_sampled_ctrl_range_without_affecting_legacy_or_static_drive(tmp_path, rows, hosted):
+    path = tmp_path / 'joint-drives.xml'
+    path.write_text(f'''<mujoco>{_BODY.format(obstacle='')}
+      <actuator><position name="sampled_drive" joint="base" kp="10"/>
+      <position name="static_drive" joint="right" kp="10" ctrlrange="-1 1"/></actuator></mujoco>''')
+    asset = Asset(Asset.load(path).ir)  # exercise the generated MJCF path
+    assert next(a for a in asset.ir.actuators if a.name == 'sampled_drive').ctrl_range is None
+    overrides = AssetOverrides(actuators={'base': ActuatorOverride(
+        ctrl_range=Uniform((-.5, .3), (-.3, .6)))})
+    scene = SceneSpec(.002, robots=[RobotSpec('hand', asset, overrides=overrides)],
+                      physics=PhysicsSpec(gravity=(0, 0, 0)))
+    with closing(make_world(scene, physics='mujoco', num_envs=rows, device='cpu', render=False, seed=42,
+                            physics_host=HostConfig(interpreter=sys.executable) if hosted else None)) as world:
+        initialize(world, seed=42)
+        for normalized in (False, True):
+            node = ActuatorTargetNode(world, 'named', 'hand', actuators=['sampled_drive'], normalized=normalized)
+            with pytest.raises(UnsupportedError, match='sampled actuator ctrl_range') as error:
+                node.after_reload()
+            item, = error.value.items
+            assert item.rule_id == 'world.actuator_action.unsupported'
+            assert item.subject_id == 'entity/hand/actuator/sampled_drive'
+            assert node.action_space is None
+
+        static = ActuatorTargetNode(world, 'static', 'hand', actuators=['static_drive'], normalized=True)
+        static.after_reload()
+        assert static.action_fields[0].physical_range == (-1., 1.)
+        assert static.action_fields[0].policy_range == (-1., 1.)
+        legacy = ActuatorTargetNode(world, 'legacy', 'hand', joints=['base'])
+        legacy.after_reload()
+        legacy.set_next_action(np.ones((rows, 1), dtype=np.float32))
+        legacy.pre_environment_step(.002)
+        public_step(world, static, np.ones((rows, 1), dtype=np.float32))
+        joints = world.index['hand'].joint_names
+        state = world.state()['hand']
+        velocity = state[f.JOINT_VEL]
+        upper = world.sampled_scene().values['hand']['overrides']['actuators']['base']['ctrl_range'][:, 1]
+        if rows > 1:
+            assert upper[0] != upper[1]
+        np.testing.assert_allclose(velocity[:, joints.index('base')], (.002 * 10 / 1.002) * upper, rtol=1e-5)
+        np.testing.assert_allclose(velocity[:, joints.index('right')], .002 * 10 / 1.002, rtol=1e-5)
 
 
 @pytest.mark.parametrize('hosted', [False, pytest.param(True, marks=pytest.mark.hosting)])

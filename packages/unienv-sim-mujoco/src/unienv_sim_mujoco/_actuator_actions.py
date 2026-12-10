@@ -67,6 +67,11 @@ def _ordinary(world, part, name, kind, model, i):
         refuse_actuator(world, part.entity, name, f'{name!r} requires its own {drive.command_kind!r} action group')
     if drive.tendon is not None or joint.type not in SCALAR_JOINT_TYPES:
         refuse_actuator(world, part.entity, name, 'named joint actions require a direct scalar joint; use the legacy interface for reduced drives')
+    # The host model carries a template range, not the active per-row sampled
+    # limits. Neither normalized mapping nor absolute bounds can use it truthfully.
+    if any(b.scope == 'actuator' and b.target == drive.joint and b.field == 'ctrl_range'
+           for b in world.physics_plan.override_bindings.get(part.key, ())):
+        refuse_actuator(world, part.entity, name, 'sampled actuator ctrl_range has no static named action bounds; use the legacy joint target interface')
     aid, scale = part.control[i]
     jid = part.index.native_joint_ids[part.index.joint_names.index(drive.joint)]
     try:
@@ -85,12 +90,8 @@ def _ordinary(world, part, name, kind, model, i):
         refuse_actuator(world, part.entity, name, 'native control and joint bounds do not intersect')
     field = joint_actuator_field(drive, joint, source_range=(lo, hi))
     implementation = {'effort': 'native_joint_effort', 'pid': 'native_joint_pid'}.get(drive.kind, 'native_joint_servo')
-    limits = ()
-    if any(b.scope == 'actuator' and b.target == drive.joint and b.field == 'ctrl_range'
-           for b in world.physics_plan.override_bindings.get(part.key, ())):
-        limits = ('row-local sampled clamps can narrow the static policy bounds',)
     report = ActuatorAdmission(replace(field, native_control_range=ctrl, gear=float(model.actuator_gear[aid, 0])),
-                               implementation, limits)
+                               implementation)
     return _Drive(report, adr, scale, i)
 
 
