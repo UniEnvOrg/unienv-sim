@@ -70,7 +70,7 @@
 .md-typeset .av-approx { margin-left: .15rem; font-weight: 700; color: var(--av-qualified); }
 .md-typeset .av-tabs button[aria-selected="true"] { color: var(--ue-blue); background: var(--ue-blue-soft); }
 .md-typeset .av-tabs button:focus-visible, .md-typeset .av-poses button:focus-visible,
-.md-typeset .av-filters button:focus-visible, .md-typeset .av-copy:focus-visible {
+.md-typeset .av-copy:focus-visible {
   outline: 2px solid var(--ue-blue); outline-offset: 1px;
 }
 
@@ -215,11 +215,6 @@
 
 /* Toolbar and legend */
 .md-typeset .av-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1.2rem 0 .6rem; }
-.md-typeset .av-filters { display: inline-flex; padding: .15rem; gap: .1rem; border: 1px solid var(--ue-rule); border-radius: 1.2rem; background: var(--ue-panel); }
-.md-typeset .av-filters button {
-  padding: .22rem .75rem; border-radius: 1rem; cursor: pointer; font: inherit; font-size: .66rem; font-weight: 500; color: var(--ue-muted);
-}
-.md-typeset .av-filters button[aria-pressed="true"] { background: var(--ue-paper); color: var(--ue-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .md-typeset .av-search {
   flex: 1 1 12rem; max-width: 20rem; padding: .32rem .7rem; font: inherit; font-size: .68rem; color: var(--ue-ink);
   background: var(--ue-paper); border: 1px solid var(--ue-rule); border-radius: 1.2rem;
@@ -256,8 +251,17 @@
 }
 .md-typeset .av-poses button[aria-selected="true"] { color: var(--ue-ink); border-color: var(--ue-blue); background: var(--ue-blue-soft); }
 
-/* Live catalogue shells and navigation. A section mounts only its current shard. */
+/* Live catalogue shells and navigation. Only shards for the visible page are loaded. */
 .md-typeset .av-section-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .4rem 1.2rem; }
+.md-typeset .av-section-links a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
+.md-typeset .av-kind-filter, .md-typeset .av-filter-submit {
+  padding: .2rem .55rem; border: 1px solid var(--ue-rule); border-radius: .35rem;
+  color: var(--ue-ink); background: var(--ue-panel); font: inherit;
+}
+.md-typeset .av-filter-submit { cursor: pointer; }
+.md-typeset .av-filter-submit:focus-visible, .md-typeset .av-kind-filter:focus-visible {
+  outline: 2px solid var(--ue-blue); outline-offset: 2px;
+}
 .md-typeset .av-search-results li { display: flex; gap: .65rem; flex-wrap: wrap; }
 .md-typeset .av-pagination { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
 .md-typeset .av-pagination a { border: 1px solid var(--ue-rule); border-radius: .35rem; padding: .2rem .6rem; }
