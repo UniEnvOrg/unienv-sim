@@ -687,9 +687,9 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     visual = {}
     refusal = None
     if still_only and renderer == "isaaclab-newton.ovrtx" and physics in (None, "isaaclab-newton"):
-        from _visual_ovrtx import pid_refusal
+        from _visual_ovrtx import contact_pair_refusal, pid_refusal
 
-        refusal = pid_refusal(asset)
+        refusal = pid_refusal(asset) or contact_pair_refusal(asset, digest)
     if refusal:
         from _visual_ovrtx import capture
         from unienv_sim.state import joint_slices

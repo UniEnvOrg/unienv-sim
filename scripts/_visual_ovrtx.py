@@ -1,4 +1,4 @@
-"""Detached USD/OVRTX stills for the typed Newton PID refusal only.
+"""Detached USD/OVRTX stills for narrowly scoped Newton physics refusals.
 
 The canonical asset is never mutated; the USD export authors only its rendered
 hierarchy at the supplied pose. No simulator, drive, collider or parity run is
@@ -21,6 +21,27 @@ def pid_refusal(asset):
         if not all(item.rule_id == "asset.actuator.unsupported" and item.role == "physics"
                    and item.consumer == "isaaclab-newton:physics" and item.subject_id.startswith("actuator/")
                    for item in exc.items):
+            raise
+        return {"message": str(exc), "items": [item.to_metadata() for item in exc.items]}
+    return None
+
+
+def contact_pair_refusal(asset, digest):
+    """Probe the exact approved LEAP envelope without creating a simulation world."""
+    if digest != "cde1825d12ac81427e17e3fe0c62347f88e3b6df3716209a2accf9c2d4dda5b0":
+        return None
+    from unienv_sim.errors import SelectionError
+
+    # Newton's leaf-asset spawn opens this same physics USD. Its contact
+    # pairs don't change canonical geometry or a static view's joint pose.
+    handle = asset.handle("isaaclab-newton", "physics")
+    try:
+        handle.file("usd")
+    except SelectionError as exc:
+        if not exc.items or not all(
+                item.rule_id == "asset.explicit_contact_pair.dropped" and item.category == "refused"
+                and item.role == "physics" and item.consumer == "isaaclab-newton:physics"
+                and item.subject_id.startswith("mujoco/contact/pair[") for item in exc.items):
             raise
         return {"message": str(exc), "items": [item.to_metadata() for item in exc.items]}
     return None
@@ -117,9 +138,15 @@ def capture(directory, ir, floor, positions, camera_pose, intrinsics, lift, reso
     renderer = Renderer(cfg)
     try:
         renderer.open_usd(str(path))
-        result = renderer.step(render_products={product}, delta_time=.02)[product].frames[-1]
-        with result.render_vars[color].map(device=Device.CPU) as pixels:
-            rgb = np.from_dlpack(pixels)[..., :3].astype(np.float32, copy=True)
+        # The result set owns the native output handles. Keep it alive until
+        # mapping and copying are complete, and release it before the renderer.
+        results = renderer.step(render_products={product}, delta_time=.02)
+        try:
+            frame = results[product].frames[-1]
+            with frame.render_vars[color].map(device=Device.CPU) as pixels:
+                rgb = np.from_dlpack(pixels)[..., :3].astype(np.float32, copy=True)
+        finally:
+            del results
     finally:
         renderer.destroy()
     if rgb.shape != (resolution[1], resolution[0], 3) or not np.isfinite(rgb).all():
