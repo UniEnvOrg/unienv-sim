@@ -174,8 +174,10 @@
       } else {
         const pending = klass.route === 'mujoco.filament' && card.filament_pending;
         const classPending = Array.isArray(card.preview_pending) && card.preview_pending.includes(klass.key);
+        const correction = classPending && Array.isArray(card.preview_corrections) && card.preview_corrections.includes(klass.key);
         const placeholder = el('div', 'av-placeholder');
-        placeholder.append(el('span', '', pending ? 'Filament preview pending' : classPending ? 'Preview pending' : 'Not rendered yet'));
+        placeholder.append(el('span', '', pending ? 'Filament preview pending' :
+          correction ? 'Preview pending correction' : classPending ? 'Preview pending' : 'Not rendered yet'));
         if (pending) placeholder.append(el('code', '', `${pending.reason}; until ${pending.until}`));
         frame.append(placeholder);
       }
@@ -247,7 +249,7 @@
       note.append(el('strong', '', label), document.createTextNode(` — ${data.detail}`));
       body.append(note);
     }
-    if (card.correction_pending) body.append(el('p', 'av-note', 'Preview correction pending. Older previews do not show this published version.'));
+    if (card.correction_pending) body.append(el('p', 'av-note', 'Preview correction pending. No preview is shown for this version.'));
     if (gatedPreview) {
       body.append(el('p', 'av-note', 'No public preview. The available preview evidence is gated.'),
         el('p', 'av-note', `Verification — ${gatedPreview}`));
