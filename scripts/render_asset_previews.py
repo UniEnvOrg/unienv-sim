@@ -2133,7 +2133,7 @@ def _hub_render_key(api, pid, version, digest, cache):
 
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
-                catalogue_seed=None, filament_pending=()) -> dict:
+                catalogue_seed=None, filament_pending=(), refresh_previous_frame=False) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
@@ -2279,6 +2279,36 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         raise SystemExit("export-docs: these package versions are published on the Hub, so their existing render "
                          "folders are frozen, and this export would change them (bump the package version):\n  "
                          + "\n  ".join(conflicts))
+    if live and refresh_previous_frame:
+        previous = catalogue.load_previous(api, repo, head, remote)
+        latest_cards = {c["id"]: c for c in cards}
+        for card in previous:
+            # The previous live catalogue provides the exact prior versions. Refresh only Frame,
+            # including the now-superseded versions, and only when the published recipe still matches.
+            pid, version, kind = (card[k] for k in ("id", "version", "kind"))
+            if (kind != "assembled" or not store or not card.get("media", {}).get("frame")
+                    or pid in held or any(fnmatch(pid, p) for p in exclude)):
+                continue
+            if (not card.get("render_key") or (pid, version) not in frozen
+                    or recipe_key(pid, version) != card["render_key"]):
+                continue
+            path = f"{MEDIA}/{pid}/{version}/frame"
+            target = render_dir(store / card["render_key"], FRAME, kind) / "still.webp"
+            if not _committed(target):
+                continue
+            raw = json.loads(target.with_suffix(".json").read_bytes())
+            if raw.get("content_hash") != card["render_key"] or raw.get("render_epoch") != render_epoch(FRAME, kind):
+                raise SystemExit(f"export-docs: wrong Frame provenance for {pid}@{version}")
+            entry = {"render_key": card["render_key"], "motion": None, "note": _frame_note(target.with_suffix(".json"))}
+            if _epoch_bump(record_at(path), entry, FRAME, card, frozen[(pid, version)]):
+                new[f"{path}/still.webp"] = target.read_bytes()
+                new[f"{path}/{RECORD}"] = _record_bytes(entry, FRAME, kind)
+                if path not in replaced:
+                    replaced.append(path)
+                if pid not in latest_cards or latest_cards[pid]["version"] == version:
+                    card["media"]["frame"] = {**entry, "still": f"{path}/still.webp"}
+    else:
+        previous = None
     for path, text in (("README.md", CARD), ("renders/README", _readme(api, repo, head, cards))):
         if path not in remote or not _same(remote[path], text.encode()):
             new[path] = text.encode()
@@ -2289,7 +2319,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                for route, r in VIEWER.items()]
     if live:
         try:
-            previous = catalogue.load_previous(api, repo, head, remote)
+            if previous is None:
+                previous = catalogue.load_previous(api, repo, head, remote)
             # An ID omitted deliberately for a pending correction remains
             # omitted on delta exports until that card is explicitly supplied.
             ignored = set()
@@ -2402,6 +2433,8 @@ def main(argv=None):
     parser.add_argument("--catalogue-seed", type=Path, help="first migration only: read the previous validated snapshot")
     parser.add_argument("--filament-pending", action="append", default=[], metavar="RENDER_KEY",
                         help="approve a missing Filament still for this exact key until verified GPU1 pinning exists")
+    parser.add_argument("--refresh-previous-frame", action="store_true",
+                        help="also export exact, higher-epoch assembled Frame sheets from the previous catalogue")
     parser.add_argument("--dry-run", action="store_true", help="with --export-docs: list the upload, write nothing")
     parser.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                         help="with --export-docs: leave packages whose id matches out (repeatable)")
@@ -2420,7 +2453,8 @@ def main(argv=None):
         stage_roots = (args.stages or os.environ.get("UNIENV_SIM_ASSETS_STAGES", "")).split(os.pathsep)
         print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold,
                                      stage_roots=stage_roots, live=True, catalogue_seed=args.catalogue_seed,
-                                     filament_pending=args.filament_pending), indent=1), flush=True)
+                                     filament_pending=args.filament_pending,
+                                     refresh_previous_frame=args.refresh_previous_frame), indent=1), flush=True)
         return 0
     if args.renderer is None:
         parser.error("--renderer is required to render or plan")
