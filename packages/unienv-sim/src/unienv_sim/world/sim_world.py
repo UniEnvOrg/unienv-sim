@@ -644,6 +644,20 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """Write a subtree for selected envs (packed rows). A slot choice activates that variant
         before applying the rest of the slot state. Derived body poses may be recomputed."""
 
+    def bind_actuator_actions(self, entity, kind, names):
+        """Admit exact named transmissions on the compiled world; no policy approximation by default."""
+        from .actuator_binding import refuse_actuator
+
+        refuse_actuator(self, entity, names[0] if names else '',
+                        f'{self.backend_name}: no compiled named actuator action implementation')
+
+    def set_fixed_sum_targets(self, entity, names, values, mask=None):
+        """Write validated actuator-coordinate targets for fixed-sum position servos."""
+        from .actuator_binding import refuse_actuator
+
+        refuse_actuator(self, entity, names[0] if names else '',
+                        f'{self.backend_name}: fixed-sum position targets are unsupported')
+
     @abstractmethod
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: Any,
                           actuator_ids: Optional[Sequence[int]] = None, mask: Any = None) -> None:

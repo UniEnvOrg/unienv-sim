@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import partial
+from dataclasses import replace
 from abc import ABCMeta
 from collections.abc import Mapping, Sequence
 from typing import Literal
@@ -19,14 +20,17 @@ from unienv_interface.space.space_utils.metadata_utils import (
 )
 from unienv_interface.world import WorldNode
 
+from ..assets.actuators import joint_actuator_field
 from ..assets.ir import Frame
 from ..state import fields as f
 from ..state.kinematics import compose_pose, relative_pose
 from ..state.layout import joint_slices
+from ..world.actuator_binding import ActuatorAdmission
 from ..world.camera_outputs import camera_output_space
 from ..world.segmentation import SEG_OUTPUTS
 from ..world.sim_world import ActuatorTargetKind, SimWorld
 
+from ._named_actuation import NamedActionBinding, build_named, issue
 from ._target_rate import bind_max_joint_speed
 from .bindings import (ActuatorTargetBinding, JointColumns, JointStateBinding, LinkPoseBinding, NotBoundError,
                        _ActuatorTargetLayout, _map_action, _map_rate_limited_action)
@@ -279,7 +283,13 @@ class RootPoseNode(GenericNode):
 
 
 class ActuatorTargetNode(GenericNode):
-    """Joint-target actions. Deltas are relative to current positions/velocities or commanded effort.
+    """Joint or named actuator targets, bound once the world is compiled.
+
+    ``actuators=`` selects exact names in policy order and uses one absolute
+    action per drive. Fixed-sum drives use the actuator coordinate, not a
+    joint angle; on an absent action they leave the existing command intact.
+    ``joints=`` retains the legacy joint target, delta, and speed semantics.
+    Deltas are relative to current positions/velocities or commanded effort.
 
     Normalized absolute actions linearly map [-1, 1] to finite target limits;
     normalized deltas map symmetrically over ± the physical target span.
@@ -289,24 +299,34 @@ class ActuatorTargetNode(GenericNode):
     """
 
     _override_kind = "ActuatorTarget"
-    interval_fusable = True
     pre_environment_step_priorities = {0}
     reset_priorities = {0}
 
     def __init__(self, world: SimWorld, name: str, entity: str, joints: Sequence[str] | None = None,
                  kind: ActuatorTargetKind = "position", mode: Literal["absolute", "delta"] = "absolute",
-                 normalized: bool = False, *, max_joint_speed: float | Mapping[str, float] | None = None):
+                 normalized: bool = False, *, actuators: Sequence[str] | None = None, max_joint_speed: float | Mapping[str, float] | None = None):
         super().__init__(world, name)
         if kind not in {"position", "velocity", "effort"} or mode not in {"absolute", "delta"}:
             raise ValueError(f"Unknown joint action kind/mode: {kind!r}/{mode!r}")
         if max_joint_speed is not None and kind != "position":
             raise ValueError("max_joint_speed requires kind='position'")
-        self.entity, self.joints = entity, joints
+        if actuators is not None:
+            if joints is not None:
+                raise ValueError('Specify actuators= or joints=, not both')
+            if mode != 'absolute' or max_joint_speed is not None:
+                raise ValueError('Named actuator actions currently require absolute mode and no joint speed limiter')
+            actuators = (actuators,) if isinstance(actuators, str) else tuple(actuators)
+            if (not actuators or any(not isinstance(name,str) or not name for name in actuators)
+                    or len(set(actuators)) != len(actuators)):
+                raise ValueError('Expected unique nonempty exact actuator names')
+        self.entity, self.joints, self.actuators = entity, joints, actuators
         self.kind, self.mode, self.normalized = kind, mode, normalized
         self.max_joint_speed = max_joint_speed
         self.control_timestep = world.scene.control_dt
         self._action = None
         self._target_layout = None
+        self._action_fields = ()
+        self._binding_report = ()
 
     @property
     def action_space(self):
@@ -314,12 +334,34 @@ class ActuatorTargetNode(GenericNode):
         return None if layout is None else layout.space
 
     @property
+    def action_fields(self):
+        """Compiled action-column descriptions in policy order."""
+        self._bound_target()
+        return self._action_fields
+
+    @property
+    def binding_report(self):
+        """Per-column implementation and documented limitations."""
+        self._bound_target()
+        return self._binding_report
+
+    @property
     def reads_state_after_step(self):
-        return self.mode == "delta" or self.max_joint_speed is not None
+        return self.mode == "delta" or self.max_joint_speed is not None or self.actuators is not None
+
+    @property
+    def interval_fusable(self):
+        return self.actuators is None
 
     def after_reload(self, *, priority=0, mask=None):
         entity, kind, mode, normalized = self.entity, self.kind, self.mode, self.normalized
         ir = self.world.asset_ir(entity)
+        if self.actuators is not None:
+            self._target_layout = None
+            self._target_layout = layout = build_named(self, ir, self.actuators)
+            self._action_fields, self._binding_report = layout.fields, layout.admission
+            self._action = None
+            return
         matching = tuple(dict.fromkeys(a.joint for a in ir.actuators if a.command_kind == kind))
         joints = {matching[i] for i in resolve_names(matching, self.joints)}
         ids = tuple(i for i, a in enumerate(ir.actuators)
@@ -358,6 +400,7 @@ class ActuatorTargetNode(GenericNode):
                 raise ValueError(f"Conflicting limits for actuator {actuator.name!r}")
             low.append(lo)
             high.append(hi)
+        physical = tuple(zip(low, high))
         if mode == "delta" and kind != "effort" and not all(scalar):
             raise ValueError("Delta position/velocity targets need a scalar joint transmission")
         reference_ids = self._array(reference_ids, self.backend.default_index_dtype)
@@ -389,6 +432,11 @@ class ActuatorTargetNode(GenericNode):
         if max_change is not None:
             mapper = partial(_map_rate_limited_action, max_change=max_change, **mapper.keywords)
         self._target_layout = _ActuatorTargetLayout(entity, kind, ids, space, mapper)
+        self._action_fields = tuple(replace(joint_actuator_field(ir.actuators[i], by_name[ir.actuators[i].joint],
+                                                source_range=physical[col]),
+                                            policy_range=(-1.,1.) if normalized else (low[col],high[col]))
+                                    for col,i in enumerate(ids))
+        self._binding_report = tuple(ActuatorAdmission(field, 'legacy_joint_targets') for field in self._action_fields)
         self._action = None
 
     def reset(self, *, priority=0, seed=None, mask=None, **kwargs):
@@ -405,6 +453,9 @@ class ActuatorTargetNode(GenericNode):
     def pre_environment_step(self, dt, *, priority=0):
         action, self._action = self._action, None
         layout = self._bound_target()
+        if isinstance(layout, NamedActionBinding):
+            issue(self, layout, action)
+            return
         target = layout.mapper(action, lambda: self.world.state()[layout.entity])
         self.world.set_actuator_targets(layout.entity, layout.kind, target, layout.columns)
 
@@ -414,12 +465,18 @@ class ActuatorTargetNode(GenericNode):
             raise NotBoundError(f"Node {self.name!r} needs after_reload before retrieving a binding")
         return layout
 
-    def binding(self) -> ActuatorTargetBinding:
+    def binding(self) -> ActuatorTargetBinding | NamedActionBinding:
         """Snapshot the last successful layout. Fetch again after a successful reload."""
-        return self._bound_target().snapshot()
+        layout = self._bound_target()
+        return layout if isinstance(layout, NamedActionBinding) else layout.snapshot()
 
     def _physical_target(self, action, read_state):
-        return self._bound_target().mapper(action, read_state)
+        layout = self._bound_target()
+        if isinstance(layout, NamedActionBinding):
+            if action is None:
+                raise ValueError('Named targets need an action for a dense physical-target vector')
+            return layout.target(action, self.backend)
+        return layout.mapper(action, read_state)
 
 
 class CameraNode(GenericNode):

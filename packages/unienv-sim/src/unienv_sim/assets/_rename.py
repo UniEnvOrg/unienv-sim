@@ -20,6 +20,8 @@ def rename_ir(ir, joints, links):
                       joints=tuple(replace(x, name=j(x.name), parent=b(x.parent), child=b(x.child)) for x in ir.joints),
                       frames=tuple(replace(x, link=b(x.link)) for x in ir.frames),
                       actuators=tuple(replace(x, joint=j(x.joint)) for x in ir.actuators),
+                      fixed_sum_drives=tuple(replace(x, terms=tuple((j(name), coef) for name, coef in x.terms))
+                                             for x in ir.fixed_sum_drives),
                       couplings=tuple(replace(x, follower=j(x.follower), leader=j(x.leader)) for x in ir.couplings),
                       loop_closures=tuple(replace(x, link_a=b(x.link_a), link_b=b(x.link_b)) for x in ir.loop_closures),
                       tendons=tuple(replace(x, joints=tuple((j(name), coef) for name, coef in x.joints)) for x in ir.tendons),

@@ -521,6 +521,16 @@ class RemoteSimWorld(_Remote, SimWorld):
             for target, options in self._interval.take_targets():
                 self._call("set_actuator_targets", *target, **options)
 
+    def bind_actuator_actions(self, entity, kind, names):
+        from ..world.actuator_binding import ActuatorAdmission
+
+        return tuple(ActuatorAdmission.from_dict(row) for row in self._call('bind_actuator_actions', entity, kind, names))
+
+    def set_fixed_sum_targets(self, entity, names, values, mask=None):
+        self._flush_interval_targets()
+        self._call('set_fixed_sum_targets', entity, names, values, mask=mask)
+        self._host_caches.drop(sensors=False)
+
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
         interval = self._interval
         if interval is not None and interval.targets is not None:

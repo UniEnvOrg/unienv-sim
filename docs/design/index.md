@@ -696,7 +696,7 @@ Use `solver="portable"` to request the same solver explicitly for a drift check 
 See the [end-effector control guide](../guides/eef-control.md) and
 [Phase 2 control validation](control-validation.md) for the implementation contract and measurements.
 
-### Asset actuators and compiled action spaces (accepted design; implementation queued)
+### Asset actuators and compiled action spaces
 
 **Inspect the asset to design the controller; inspect the compiled controller to build the policy.** `Asset.actuators(asset_ref)` returns named authored drives from the canonical asset IR. Accept an already loaded `Asset` without reloading it. Each drive describes what the caller commands: target kind, transmission, units, signed gear, and physical command bounds. Report known omissions rather than presenting a partial import as complete. Discovery does not promise backend support.
 
@@ -710,7 +710,7 @@ After scene compilation and binding, the controller exposes:
 
 **Examples.** On Shadow, MuJoCo can bind `rh_A_FFJ0` to a sum of two joint angles. A target of 1 radian requests a *total* of 1, not 0.5 at each joint; its range is 0–3.1415 rad. On an Isaac route lacking this drive, strict binding refuses. A future tested torque-based approximation could expose the same action contract with explicit opt-in; it is not an existing capability. Tetheria’s `right_index_A_tendon` instead targets a routed cable: 0.08 means 8 cm (range 0.058520–0.110387 m). These examples both have unit gear; in general actuator coordinates need not equal the bare transmission coordinates. Do not use a fixed joint-angle split as a substitute for cable wrapping.
 
-**Implementation order and acceptance.** First preserve and extract ordinary and fixed-sum drives, add ordered selection, and bind Shadow’s fixed sum natively on CPU MuJoCo. Check backward compatibility, hosted/batched column ordering, bounds and unsupported binding. Replay the pinned vendor commands through the public controller (no native control writes) and compare both finger joints; add a blocked-link contact case to distinguish a real sum drive from split targets. Then add spatial tendon routing and Tetheria coverage. Treat any approximation on another backend as a separate implementation with its own behavioral checks, not a prerequisite for shipping native support.
+**Current slice.** See [named actuator commands](../guides/eef-control.md#command-authored-actuators-by-name) for CPU MuJoCo direct and fixed-sum position drive support. Spatial tendon routing and Tetheria coverage are separate follow-ons. Any approximation on another backend needs separate behavioral validation.
 
 <a id="native"></a>
 

@@ -490,6 +490,27 @@ class Asset:
         """Canonical IR with build-time overrides applied on first access."""
         return self._patched[0]
 
+    @staticmethod
+    def actuators(asset_ref, **load_options):
+        """Inspect canonical authored drive coordinates without binding a simulator.
+
+        Accepts the same reference as :meth:`load`, or an already loaded Asset.
+        The returned sequence exposes available omission/conversion diagnostics.
+        """
+        from .actuators import ActuatorDiscovery, describe_actuators
+
+        asset = asset_ref if isinstance(asset_ref, Asset) else Asset.load(asset_ref, **load_options)
+
+        def omissions(source):
+            covered = {d.source.element_path for d in source.ir.fixed_sum_drives if d.source is not None}
+            diagnostics = tuple(d for d in source.diagnostics if d.code == 'UNSUPPORTED_ELEMENT'
+                                and d.element not in covered and (
+                                'actuator' in (d.element or '').lower() or 'actuator' in d.message.lower()))
+            if source.composition is None:
+                return diagnostics
+            return (*diagnostics, *(d for part in source.composition.parts.values() for d in omissions(part)))
+        return ActuatorDiscovery(describe_actuators(asset.ir), omissions(asset))
+
     @property
     def overrides(self) -> AssetOverrides:
         return self._overrides

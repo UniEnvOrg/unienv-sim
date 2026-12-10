@@ -37,7 +37,7 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
 
     links = names(ir.links, "link")
     joints = names(ir.joints, "joint")
-    for kind, items in (("frame", ir.frames), ("actuator", ir.actuators),
+    for kind, items in (("frame", ir.frames), ("actuator", (*ir.actuators, *ir.fixed_sum_drives)),
                         ("loop", ir.loop_closures), ("tendon", ir.tendons)):
         names(items, kind)
 
@@ -159,6 +159,16 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
     for tendon in ir.tendons:
         for joint, _ in tendon.joints:
             ref(joint, joints, "joint", f"tendon[{tendon.name!r}]", tendon)
+    fixed_tendons = {t.name:t for t in ir.tendons}
+    scalar_joints = {j.name for j in ir.joints if j.type in SCALAR_JOINT_TYPES}
+    for drive in ir.fixed_sum_drives:
+        element = f'actuator[{drive.name!r}]'
+        for name, _ in drive.terms:
+            ref(name, scalar_joints, 'scalar joint', element, drive)
+        if ref(drive.tendon, fixed_tendons, 'fixed tendon', element, drive):
+            if dict(drive.terms) != fixed_tendons[drive.tendon].joint_terms():
+                error('FIXED_SUM_TERMS', 'drive terms must match its fixed tendon', element,
+                      'Author exactly the same named joints and coefficients.', drive)
     filt = ir.collision_filter
     for group, members in filt.groups.items():
         for name in members:

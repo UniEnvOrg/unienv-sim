@@ -277,6 +277,9 @@ class Endpoint(LeasedEndpoint):
     def _native_options(self):
         return effective_native_options(self.obj)
 
+    def _bind_actuator_actions(self, entity, kind, names):
+        return [row.to_dict() for row in self.obj.bind_actuator_actions(entity, kind, names)]
+
     def _describe(self):
         return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
                 self.obj.built_asset_scales)
@@ -393,6 +396,8 @@ _OPS = {
     "build": _Op(Endpoint._build, wrap_refusal=True),
     "native_options": _Op(Endpoint._native_options),
     "describe": _Op(Endpoint._describe, "physics"),
+    "bind_actuator_actions": _Op(Endpoint._bind_actuator_actions, "physics", True),
+    "set_fixed_sum_targets": _Op(partial(_forward, "set_fixed_sum_targets"), "physics", True),
     "compile": _Op(Endpoint._compile, "physics", True),
     "control_interval": _Op(Endpoint._control_interval, "physics"),
     "loaded_parity": _Op(Endpoint._loaded_parity, "physics"),

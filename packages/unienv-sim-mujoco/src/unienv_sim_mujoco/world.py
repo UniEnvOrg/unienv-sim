@@ -732,6 +732,16 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         for row in rows:
             self._parked[row] = tuple(p for p in parts if p.parked[row])
 
+    def bind_actuator_actions(self, entity, kind, names):
+        from ._actuator_actions import bind
+
+        return bind(self, entity, kind, names)[0]
+
+    def set_fixed_sum_targets(self, entity, names, values, mask=None):
+        from ._actuator_actions import write
+
+        write(self, entity, tuple(names), values, mask)
+
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: np.ndarray | None = None) -> None:
         ids = self.env_ids(mask)

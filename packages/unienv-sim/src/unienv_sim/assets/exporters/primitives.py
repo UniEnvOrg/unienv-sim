@@ -28,6 +28,11 @@ class Output:
         self.losses = []
         self._loss_set = set()
         self.diagnostics = []
+        if self.physics:
+            for drive in ir.fixed_sum_drives:
+                self.loss('tendon_actuator', drive.name,
+                          'fixed-sum position drive requires the authored native MJCF; this exporter does not realize it',
+                          collision_exact=True)
         self.memo = {}
         from ._mesh import MeshMemo
 

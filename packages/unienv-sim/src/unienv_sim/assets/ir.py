@@ -302,6 +302,34 @@ class EqualitySolverParameters:
 
 
 @dataclass(frozen=True)
+class FixedSumDrive:
+    """Authored scalar position servo in actuator coordinates, x = gear * sum(c*q).
+
+    Kept separate from joint-indexed Actuator rows: no individual output joint
+    can stand in for this transmission. Discovery does not confer support.
+    """
+
+    name: str
+    tendon: str
+    terms: Tuple[Tuple[str, float], ...]
+    gear: float
+    kp: float
+    kd: float = 0.
+    ctrl_range: Optional[Tuple[float, float]] = None
+    force_range: Optional[Tuple[float, float]] = None
+    source: Optional[SourceLocation] = field(default=None, compare=False)
+
+    def __post_init__(self):
+        terms = dict(self.terms)
+        if (not self.name or not self.tendon or len(terms) != len(self.terms) or len(terms) < 2
+                or any(not name or not isfinite(coef) or coef == 0 for name, coef in self.terms)
+                or not all(map(isfinite,(self.gear,self.kp,self.kd))) or not self.gear or self.kp <= 0 or self.kd < 0
+                or any(len(r) != 2 or not all(map(isfinite,r)) or r[0] >= r[1]
+                       for r in (self.ctrl_range,self.force_range) if r is not None)):
+            raise ValueError('FixedSumDrive requires independent named terms, finite nonzero gear and valid servo gains/ranges')
+
+
+@dataclass(frozen=True)
 class JointCoupling:
     """``follower = multiplier * leader + offset`` (mimic joints, coupled fingers), stated explicitly
     because importers honour URDF ``<mimic>`` inconsistently."""
@@ -414,6 +442,8 @@ class AssetIR:
     scene_base: Optional[str] = None
     #: JSON-compatible defaults indexed by controller name.
     controllers: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    #: Authored drives without a one-to-one joint action column.
+    fixed_sum_drives: Tuple[FixedSumDrive, ...] = ()
 
     @property
     def scene_base_joint(self) -> Optional[Joint]:
@@ -470,7 +500,7 @@ class AssetIR:
                     if (isinstance(value, AssetIR) and f.name == "provenance") or not f.compare:
                         continue
                     item = getattr(value, f.name)
-                    if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe", "controllers") and not item:
+                    if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe", "controllers", "fixed_sum_drives") and not item:
                         continue  # keep hashes unchanged for existing assets with no keyframes
                     if isinstance(value, Link) and f.name in ("gravity_compensation", "fixed_massless") and not item:
                         continue  # preserve hashes of links that use the defaults
@@ -518,6 +548,8 @@ class AssetIR:
         for drive in data['actuators']:
             if drive['pid'] is None:
                 del drive['pid']
+        if not self.fixed_sum_drives:
+            data.pop("fixed_sum_drives")
         if not self.controllers:
             data.pop("controllers")
         if not self.keyframes:

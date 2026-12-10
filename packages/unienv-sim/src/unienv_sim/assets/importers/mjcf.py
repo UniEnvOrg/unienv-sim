@@ -25,6 +25,7 @@ from ..ir import (
     Ellipsoid,
     EqualitySolverParameters,
     Frame,
+    FixedSumDrive,
     Inertial,
     Joint,
     JointCoupling,
@@ -81,7 +82,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "30"  # typed bundled PID and torque sensor metadata
+    version = "31"  # preserve separately bound fixed-sum position servos
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -295,7 +296,7 @@ class _Reader:
                        for i, name in enumerate(self.names["site"]))
         tendons = self.tendons()
         couplings, loops = self.equalities(tendons)
-        actuators = self.actuators(tendons, couplings)
+        actuators, fixed_sum_drives = self.actuators(tendons, couplings)
         filt = self.collision_filter()
         # An isolated free root describes the entity's placement, not an
         # internal joint. Keep the world link for genuine multi-root scenes,
@@ -343,7 +344,8 @@ class _Reader:
                       Provenance(str(self.f.path), "mjcf", "", importer, version))
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
                      tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt, provenance=provenance,
-                     scene_base=scene_base, keyframes=keys, default_keyframe=default_name if default_name in keys else None)
+                     scene_base=scene_base, keyframes=keys, default_keyframe=default_name if default_name in keys else None,
+                     fixed_sum_drives=tuple(fixed_sum_drives))
         if file_backed:
             from ..repair import derive_missing_inertia
 
@@ -753,7 +755,7 @@ class _Reader:
         tendons = {t.name: t for t in tendons}
         scalar_types = (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
         joint_types = dict(zip(self.names["joint"], m.jnt_type))
-        out = []
+        out, fixed_sum = [], []
         for i, name in enumerate(self.names["actuator"]):
             self.current = self.loc("actuator", i)
             source = int(m.actuator_trnid[i, 0])
@@ -794,6 +796,17 @@ class _Reader:
                     slope = terms[joint] + terms[pair.follower] * pair.multiplier
                     offset = terms[pair.follower] * pair.offset
                 else:
+                    if len(terms) > 1 and all(joint_types[j] in scalar_types for j in terms):
+                        from .._fixed_sum_mjcf import read_fixed_sum_servo
+
+                        # Preserve exact native position servo metadata; legacy and
+                        # generic conversion still cannot realize this drive.
+                        try:
+                            gear, kp, kd, ctrl, force = read_fixed_sum_servo(m, i)
+                            fixed_sum.append(FixedSumDrive(name, tendon_name, tuple(terms.items()), gear, kp, kd,
+                                                          ctrl, force, self.f.source(self.current)))
+                        except ValueError:
+                            pass
                     self.unsupported("tendon_actuator", f"actuator {name!r}: tendon {tendon_name!r} does not reduce to one scalar "
                                      "coordinate (requires one joint or two joints with an explicit affine coupling)", self.current, collision_exact=True)
                     continue
@@ -833,7 +846,7 @@ class _Reader:
                                 ctrl_range=vec(m.actuator_ctrlrange[i]) if m.actuator_ctrllimited[i] else None,
                                 gear=gear, effort_gain=gain if kind == "effort" else 1., control_scale=scale, effort_bias=b0 * gear,
                                 source=self.f.source(self.current), tendon=tendon_name))
-        return out
+        return out, fixed_sum
 
     def equalities(self, tendons):
         m, mj = self.model, self.mj

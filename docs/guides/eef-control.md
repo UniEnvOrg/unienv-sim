@@ -46,6 +46,53 @@ Use `solver="native"` to opt into local Genesis or Isaac IK. Native Genesis uses
 
 By default the controller drives the position-actuated movable ancestors of the requested links, minus the gripper joints, and commands their actuators in canonical actuator order. Pass `joints=[...]` to choose a subset. Every controlled joint must be scalar and have a position actuator.
 
+## Command authored actuators by name
+
+`Asset.actuators(ref_or_loaded_asset)` returns a read-only sequence of authored
+command fields and any known importer omissions in `.omissions`. A discovered
+drive is not necessarily supported on the chosen backend. Use its exact name
+with `ActuatorTargetNode` and inspect the compiled fields before designing the
+policy:
+
+```python
+from unienv_sim import Asset
+from unienv_sim.nodes import ActuatorTargetNode
+
+for drive in Asset.actuators(shadow_hand_asset):
+    print(drive.name, drive.transmission, drive.units, drive.physical_range)
+
+node = ActuatorTargetNode(world, "finger_targets", "hand",
+                          actuators=["rh_A_MFJ0", "rh_A_FFJ0"], kind="position")
+# After the environment builds the world and binds nodes:
+print(node.action_space.shape, node.action_fields, node.binding_report)
+```
+
+This gives two columns in the listed order, one per drive, for each batch row.
+Shadow's fixed tendons are angle sums: `rh_A_FFJ0` commands
+`x = gear × (rh_FFJ2 + rh_FFJ1)` in actuator-space radians, within 0–3.1415 rad.
+A target of 1 rad requests a total of 1; it does not prescribe half to each
+joint. A blocked joint can leave the other to take up the difference. These are
+setpoints to the existing native servos, not an extra position loop. The direct
+joint path uses the existing joint-space commands and accounts for signed gear
+when interpreting the authored native range. `normalized=True` requires finite
+bounds and exposes `[-1, 1]` separately from each physical range; unbounded
+channels are not assigned finite bounds. Policy actions are clipped to the
+advertised space. An omitted action leaves fixed-sum controls unchanged;
+ordinary typed drives retain legacy hold/zero behavior. Named action groups for
+position, velocity, and effort are separate nodes; different kinds cannot share
+one node's columns.
+
+Named binding currently supports direct scalar drives and exact fixed-sum
+position servos on local or hosted CPU MuJoCo, for non-slot entities. Fixed sums
+require native MJCF and no instance scaling. No named delta or joint-speed limit
+is provided in this slice. Existing `joints=`, default selection, delta, and joint
+rate limiter behavior are unchanged. Do not pass `joints=` and `actuators=` to the
+same node. Other named transmissions or backends refuse rather than substituting
+an approximation. Spatial tendon drives and portable export of summed drives
+are not supported here. The portable conversion records the omission; the
+native world may use the exact drive. Fetch compiled fields/report again after a
+world rebuild.
+
 ## A gripper without an arm
 
 Use the asset-library mount part `robots/parts/mounts/floating_6dof` as the root of a `Composition`, and attach the EEF’s `mount` to its `child` frame. Place the composed robot with `RobotSpec(..., base_pose=..., fixed_base=True)`. The stage has no visual or collision geometry. Its six moving links have small positive mass and inertia, so the joint drives, downstream payload, and contact forces are simulated normally.
