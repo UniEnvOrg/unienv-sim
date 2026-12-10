@@ -13,6 +13,7 @@ from ..resolver import _download, _gated
 from ..store import parse_json
 from .common import REPOS
 from .pack import record
+from .recovery import SidecarReadback, check_prepared_tree
 
 
 @dataclass(frozen=True)
@@ -138,8 +139,32 @@ class HuggingFace:
             return ()
         return tuple(tag.name for tag in refs.tags)
 
-    def commit(self, parent, changes, release=None, *, create=False):
+    def _info_with_files(self, revision):
+        # Rich metadata identifies LFS files without resolving any payload bodies.
+        info = self.api.repo_info(self.repo, revision=revision, repo_type="dataset", files_metadata=True)
+        if self.tier == "nc" and info.gated != "auto":
+            raise ValueError(f"{self.repo} must be auto-gated before publishing NC content")
+        return info
+
+    @staticmethod
+    def _final_operations(metadata, payload, prepared):
+        """Copy stored LFS objects; send regular files from the verified local snapshot."""
         from huggingface_hub import CommitOperationAdd, CommitOperationCopy
+
+        entries = {row.rfilename: row for row in prepared.siblings or ()}
+        operations = [CommitOperationAdd(path_in_repo=name, path_or_fileobj=value)
+                      for name, value in metadata.items()]
+        for name, source in payload.items():
+            if entries[name].lfs is not None:
+                operations.append(CommitOperationCopy(src_path_in_repo=name, path_in_repo=name,
+                                                      src_revision=prepared.sha))
+            else:
+                # Hub SDK copies of Git files fetch their bodies before inlining them anyway.
+                operations.append(CommitOperationAdd(path_in_repo=name, path_or_fileobj=source))
+        return operations
+
+    def commit(self, parent, changes, release=None, *, create=False):
+        from huggingface_hub import CommitOperationAdd
         from huggingface_hub.errors import HfHubHTTPError
 
         info = self._info()
@@ -178,8 +203,6 @@ class HuggingFace:
                     raise ValueError(f"Published version is immutable: {version}")
         payload = {name: source for name, source in changes.items() if name.startswith("packages/")}
         metadata = {name: source for name, source in changes.items() if name not in payload}
-        operations = [CommitOperationAdd(path_in_repo=name, path_or_fileobj=value)
-                      for name, value in metadata.items()]
         try:
             if card is not None:
                 # Make the licence terms visible before the first payload is prepared.
@@ -195,21 +218,49 @@ class HuggingFace:
                                                   repo_type="dataset", revision=branch, parent_commit=parent,
                                                   commit_message=f"Prepare {release}")
                 self.api.create_tag(self.repo, tag=release, revision=prepared.oid, repo_type="dataset")
-                readable = self.api.repo_info(self.repo, revision=release, repo_type="dataset")
+                readable = self._info_with_files(release)
                 if readable.sha != prepared.oid or not payload.keys() <= {row.rfilename for row in readable.siblings or ()}:
                     raise ValueError(f"Release revision {release} is not yet readable; index was not updated")
-                with TemporaryDirectory(prefix="unienv-release-readback-") as tmp:
-                    for name, source in payload.items():
-                        if name.endswith("/sidecar.json") and record(self.fetch(name, release, Path(tmp))) != record(source):
-                            raise ValueError(f"Release revision {release} has a different sidecar; index was not updated")
-                operations.extend(CommitOperationCopy(src_path_in_repo=name, path_in_repo=name, src_revision=prepared.oid)
-                                  for name in payload)
+                operations = self._final_operations(metadata, payload, readable)
+            else:
+                operations = [CommitOperationAdd(path_in_repo=name, path_or_fileobj=value)
+                              for name, value in metadata.items()]
             self.api.create_commit(self.repo, operations, repo_type="dataset", revision="main",
                                    parent_commit=parent, commit_message=release or "Yank asset version")
         except HfHubHTTPError as exc:
             if exc.response.status_code in (409, 412):
                 raise ValueError("Index race: dataset or release tag changed since the snapshot") from exc
             raise
+
+    def finish_prepared(self, parent, changes, release, recovery, *, dry_run):
+        """Resume only the existing tag's stock readback and final main CAS."""
+        from huggingface_hub.errors import HfHubHTTPError
+
+        if (release != recovery.identity(self.repo, parent) or "index.json" not in changes
+                or any(name != "index.json" and not name.startswith("packages/") for name in changes)):
+            raise ValueError("Unexpected prepared release paths or identity")
+        payload = {name: source for name, source in changes.items() if name != "index.json"}
+        main = self._info_with_files("main")
+        prepared = self._info_with_files(release)
+        if (main.sha, prepared.sha) != (parent, recovery.commit):
+            raise ValueError("Prepared release parent or tag changed; main was not updated")
+        check_prepared_tree(main, prepared, payload)
+        SidecarReadback().run(self.fetch, recovery, payload)
+        visible = self.api.repo_info(self.repo, repo_type="dataset", revision=release)
+        current = self._info()
+        if visible.sha != recovery.commit or current is None or current.sha != parent:
+            raise ValueError("Prepared release parent or tag changed during readback; main was not updated")
+        if dry_run:
+            return
+        operations = self._final_operations({"index.json": changes["index.json"]}, payload, prepared)
+        try:
+            self.api.create_commit(self.repo, operations, repo_type="dataset", revision="main",
+                                   parent_commit=parent, commit_message=release)
+        except HfHubHTTPError as exc:
+            status = exc.response.status_code
+            if status in (409, 412):
+                raise ValueError("Index race: dataset changed; do not replay prepared recovery") from exc
+            raise ValueError(f"Final main commit reported HTTP {status}; inspect remote heads before retrying") from exc
 
 
 def transport(tier, target):

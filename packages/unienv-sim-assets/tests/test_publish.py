@@ -1428,8 +1428,10 @@ class FakeHub:
         self.root, self.head, self.refs, self.gated, self.calls = root, {}, {}, {}, []
         self.branches = {}
         self.fail_step = None
+        self.downloads = []
+        self.copied_to_main = set()
 
-    def repo_info(self, repo, *, repo_type, revision):
+    def repo_info(self, repo, *, repo_type, revision, files_metadata=False):
         from huggingface_hub.errors import RepositoryNotFoundError
 
         assert repo_type == "dataset"
@@ -1437,8 +1439,14 @@ class FakeHub:
             raise RepositoryNotFoundError("fake repo missing", response=SimpleNamespace(headers={}, request=None))
         sha = self.head[repo] if revision == "main" else self.refs[repo, revision]
         root = self.root / repo / sha
-        return SimpleNamespace(sha=sha, gated=self.gated[repo], siblings=[SimpleNamespace(rfilename=p.relative_to(root).as_posix())
-                                                                          for p in root.rglob("*") if p.is_file()])
+        siblings = []
+        for path in root.rglob("*"):
+            if path.is_file():
+                row = SimpleNamespace(rfilename=path.relative_to(root).as_posix())
+                if files_metadata:
+                    row.lfs = SimpleNamespace(**record(path)) if path.suffix == ".zip" else None
+                siblings.append(row)
+        return SimpleNamespace(sha=sha, gated=self.gated[repo], siblings=siblings)
 
     def create_repo(self, repo, *, repo_type, private, exist_ok):
         assert repo_type == "dataset" and not exist_ok and repo not in self.head
@@ -1473,6 +1481,8 @@ class FakeHub:
             dest = root / op.path_in_repo
             dest.parent.mkdir(parents=True, exist_ok=True)
             if hasattr(op, "src_revision"):
+                if main:
+                    self.copied_to_main.add(op.path_in_repo)
                 shutil.copyfile(self.root / repo / op.src_revision / op.src_path_in_repo, dest)
             elif isinstance(op.path_or_fileobj, bytes):
                 dest.write_bytes(op.path_or_fileobj)
@@ -1500,6 +1510,7 @@ class FakeHub:
 
     def download(self, repo, name, *, repo_type, revision, token, local_dir):
         assert repo_type == "dataset"
+        self.downloads.append((name, revision))
         rev = self.head[repo] if revision == "main" else self.refs.get((repo, revision), revision)
         dest = Path(local_dir) / name
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -1529,6 +1540,8 @@ def test_hf_transport_fake_auto_gates_and_resolver_reads_release(project, monkey
     assert hub.calls[3] == ("prepare", repo, "commit-2", set(plan["paths"]) - {"index.json"})
     assert hub.calls[4] == ("tag", repo, plan["release"])
     assert hub.calls[5] == ("commit", repo, "commit-2", set(plan["paths"]))
+    assert not hub.downloads  # Preparation checks metadata, not stored package bodies.
+    assert hub.copied_to_main == {name for name in plan["paths"] if name.endswith(".zip")}
     materialized = resolve(f"hf://{repo}/{ID}@0.1.0", strict=True)
     assert materialized.tier == "nc" and materialized.release == plan["release"]
     assert (materialized.path / "model.xml").read_text() == XML

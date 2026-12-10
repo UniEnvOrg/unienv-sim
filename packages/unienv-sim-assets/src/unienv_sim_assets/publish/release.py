@@ -17,6 +17,8 @@ from . import _g7_reuse, checks, frame, ovrtx, parity
 from .common import (FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR,
                      VERIFY_REPORT_SCHEMA, public_only, staged, write)
 from .pack import record
+from .recovery import PreparedRelease
+from .transport import HuggingFace
 from .verify import GATES, _loaded_evaluator
 
 
@@ -152,7 +154,7 @@ def _verified(envelope, tier, parent):
 
 
 def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
-            human_validated=False, approver=None, host_env=(), supervisor=None):
+            human_validated=False, approver=None, host_env=(), supervisor=None, recovery=None):
     if human_validated and (not isinstance(approver, str) or not approver.strip()):
         raise ValueError("--human-validated requires --approver with a public name or role")
     if approver is not None and not human_validated:
@@ -161,9 +163,16 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     if tier == "nc" and public_only():
         raise LicensePolicyError("public-only policy refuses the NC repo")
     remote = catalog.transports[tier]
+    if recovery is not None and (type(recovery) is not PreparedRelease or not isinstance(remote, HuggingFace) or create_repo):
+        raise ValueError("Prepared recovery is only for an existing Hub dataset; do not pass --create-repo")
     snapshot = catalog.snapshot(tier)
     index = deepcopy(snapshot.index)
-    tag = _release(index, remote.reserved_releases() if snapshot.parent is not None else ())
+    if recovery is None:
+        tag = _release(index, remote.reserved_releases() if snapshot.parent is not None else ())
+    else:
+        tag = recovery.identity(REPOS[tier], snapshot.parent)
+        if any(row["release"] == tag for versions in index["packages"].values() for row in versions.values()):
+            raise ValueError("Prepared release is already indexed")
     changes, verified, attestations = {}, {}, {}
     frame_sheets, g7_cells = [], {}
     checkout = None
@@ -227,9 +236,11 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         description["frame_sheets"] = frame_sheets
     if g7_cells:
         description["g7_cells"] = g7_cells
-    if dry_run:
+    if recovery is not None:
+        recovery.check_plan(description)
+    if dry_run and recovery is None:
         return description
-    if approve is None or not approve(deepcopy(description)):
+    if not dry_run and (approve is None or not approve(deepcopy(description))):
         raise ValueError("Publish not approved; nothing written")
     # Keep the pre-approval report as the authority: refreshing it from disk
     # would let an edit replace both an input and the hash that vouches for it.
@@ -268,7 +279,10 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
             changes[relative] = dest
         write(work / "index.json", index)
         changes["index.json"] = work / "index.json"
-        remote.commit(snapshot.parent, changes, tag, create=create_repo)
+        if recovery is None:
+            remote.commit(snapshot.parent, changes, tag, create=create_repo)
+        else:
+            remote.finish_prepared(snapshot.parent, changes, tag, recovery, dry_run=dry_run)
     return description
 
 

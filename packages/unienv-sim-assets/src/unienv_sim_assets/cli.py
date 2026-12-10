@@ -10,6 +10,7 @@ from . import store
 from .publish import attribution, parity, release, stage, verify
 from .publish.catalog import Catalog
 from .publish.common import REPOS
+from .publish.recovery import PreparedRelease
 
 
 def _parser():
@@ -37,6 +38,8 @@ def _parser():
     p.add_argument("--host-env", action="append", default=[], metavar="BACKEND=ENV")
     p.add_argument("--human-validated", action="store_true", help="explicitly attest to human validation and review of the verified frame sheet")
     p.add_argument("--approver", help="public approver name or role to record with --human-validated")
+    p.add_argument("--resume-prepared", nargs=4, metavar=("PLAN", "SHA256", "COMMIT", "READBACK_DIR"),
+                   help="revalidate an approved stock plan and an existing immutable Hub tag; never stage or retag it")
     y = commands.add_parser("yank", help="Flag an exact version without deleting its files")
     y.add_argument("ref")
     y.add_argument("--reason", required=True)
@@ -113,10 +116,14 @@ def main(argv=None, *, supervisor=None):
                         print(f"{report['id']}@{report['version']} {gate}: {result['detail']}", file=sys.stderr)
             return int(not all(report["ok"] for report in reports))
         elif args.command == "publish":
+            recovery = None
+            if args.resume_prepared:
+                plan_path, digest, commit, readback = args.resume_prepared
+                recovery = PreparedRelease(Path(plan_path), digest, commit, Path(readback))
             plan = release.publish(args.staging, catalog=catalog, dry_run=args.dry_run,
                                    create_repo=args.create_repo, approve=_approve,
                                    human_validated=args.human_validated, approver=args.approver,
-                                   host_env=args.host_env, supervisor=supervisor)
+                                   host_env=args.host_env, supervisor=supervisor, recovery=recovery)
             if args.dry_run:
                 _show(plan)
             else:

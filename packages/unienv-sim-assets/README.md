@@ -209,9 +209,29 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   requires verification again.
   An interrupted `dir://` publish can resume from byte-identical unindexed
   version directories; the atomic index swap is the commit point. On the Hub,
-  the tag is prepared and checked for readability before the compare-and-set
-  commit to `main`. A failed attempt can leave an unindexed preparation, not
-  an indexed version pointing to a missing revision.
+  normal publication checks the new tag's commit and complete payload path list
+  from Hub metadata, without downloading the staged payload again. The final
+  compare-and-set commit to `main` installs the new index and payload together:
+  it copies stored LFS objects and sends regular Git files from the locally
+  verified release snapshot (the SDK would otherwise re-download Git files
+  to send them inline). These changes need no repo migration, new credentials,
+  or changed verify reports. Once published, check the intended rows on latest
+  `main` and optionally smoke-test a representative resolve or load in a clean
+  cache; do not download all assets again just to check Hub storage.
+  A failed attempt can leave an unindexed preparation, not an indexed version
+  pointing to a missing revision. If the prepared tag already exists and
+  `main` still equals the reviewed parent, recover it with
+  `publish STAGING --resume-prepared PLAN SHA256 COMMIT READBACK_DIR`. Use the
+  approved canonical stock plan JSON, its SHA-256, the reviewed full tag
+  commit OID, and a private local readback directory. In recovery, `--dry-run`
+  runs all validation and can retain verified sidecar bodies locally, but
+  makes no remote writes. Recovery rechecks the complete staged plan and tag
+  contents; it paces immutable sidecar downloads and verifies their SHA-256
+  and size, including cached bodies. It cannot create a branch, tag, or repo.
+  After interactive confirmation it can only finalize the original release
+  through the same parent-checked `main` commit, without an SDK re-download
+  of its regular Git files. If the commit response is lost or
+  fails, inspect the remote heads before doing anything; never replay a write.
   Without `--target`, `--repo public|nc` selects the corresponding Hub dataset.
   Use `--create-repo` only for an approved first publish; the NC dataset must
   be auto-gated. With `dir://`, the path is the selected repo's root; pass
