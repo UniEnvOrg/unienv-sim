@@ -19,6 +19,7 @@ FILAMENT_REASON = "Vulkan GPU pinning is unverified"
 FILAMENT_UNTIL = "a verified GPU1 Filament path exists"
 # Measured upstream YCB scan artefacts; version-scoped so a corrected future scan does not inherit a note.
 SCAN_NOTES = {
+    ("objects/ycb/a_colored_wood_blocks", "0.1.0"): "The clear plastic tub did not scan: its walls are missing, and the neck under the lid is dark and distorted.",
     ("objects/ycb/windex_bottle", "0.1.0"): "The trigger head floats about 19.6 mm above the bottle; the translucent neck did not reconstruct.",
     ("objects/ycb/spoon", "0.1.0"): "The reflective spoon bowl was scanned with visible dents and ripples.",
     ("objects/ycb/skillet_lid", "0.1.0"): "A gap of about 46 mm separates the handle and rim; the glass was never reconstructed.",
