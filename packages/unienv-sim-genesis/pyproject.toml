@@ -9,7 +9,7 @@ description = "Genesis physics and rendering for UniEnv Sim"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12"
-dependencies = ["unienv-sim==0.0.1"]
+dependencies = ["unienv-sim[ik]==0.0.1"]
 
 [project.optional-dependencies]
 sim = ["genesis-world==1.5.0", "unienv-sim[mesh]==0.0.1"]

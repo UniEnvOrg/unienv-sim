@@ -12,7 +12,7 @@ Output:
 
 ```text
 (2, 7)
-{'control': 'eef_pose', 'mode': 'absolute', 'frame': 'base', 'rotation': 'quat_wxyz', 'solver': 'numpy_dls'}
+{'control': 'eef_pose', 'mode': 'absolute', 'frame': 'base', 'rotation': 'quat_wxyz', 'solver': 'pyroki'}
 tracking error (mm): [3.7 3. ]
 IK residual (m): 3e-07 unreachable: [False False]
 ```
@@ -34,11 +34,11 @@ The action layout is `(N, L * (3 + R) + G)`: for each of the `L` links, position
 
 ## Solvers
 
-The bundled backends default to bounded portable IK: PyRoki when the `ik` extra is installed, NumPy damped least squares otherwise. The example passes `NumpyDampedLeastSquaresIK()` explicitly to skip JAX compilation in a short script. Use `solver="native"` to opt into Genesis or Isaac's local IK. It can stall near joint limits even when another joint configuration reaches the target. The action space's `metadata["solver"]` identifies the implementation actually used.
+The bundled backends default to `solver="portable"`. A one-environment world uses [mink](https://github.com/kevinzakka/mink), which solves a differential IK QP on a kinematics-only MJCF exported from the robot IR. A world with more than one environment uses [PyRoki](https://github.com/chungmin99/pyroki) with batched, JIT-compiled solves. A mask selecting one row in a larger world still uses PyRoki. Install `unienv-sim[ik]` for a core-only setup; backend packages already pull in the extra. Missing dependencies raise `IKUnavailableError`, not a solver fallback. The action space's `metadata["solver"]` names the implementation actually used.
 
-**Native IK follow-up:** make the native iterations account for active joint bounds and retain the lowest-residual feasible result instead of clipping an unconstrained update. The side-on drawer pregrasp is a regression case. `unreachable` is a residual diagnostic, not proof that the pose is infeasible.
+Both solvers bound the solution by joint limits intersected with the position actuators' control ranges. They try the current joints first, evaluate the clamped result with forward kinematics, then retry just the failed rows from the authored `home` keyframe (or the default joint coordinates). If neither seed converges, the lower-residual result wins, with ties favoring the current-seeded result. The checkpointed previous command remains a fallback if it improves on both failed attempts. A home-seeded solution can be on a different arm configuration: when no `max_joint_speed` is set, commands from that retry are limited from the previous actuator target using the authored arm joint velocity limits (fallback: 1 rad/s for angular joints or 0.1 m/s for slides). Other pose commands and gripper commands are unchanged by this retry cap.
 
-Both portable solvers bound the solution by the joint limits intersected with the actuators' control ranges, start from the controller's warm start and the current joints, and report `unreachable` when the residual stays above 1 mm or 0.01 rad. That flag is local: another IK branch might reach the pose. Portable IK does not avoid collisions.
+Use `solver="native"` to opt into local Genesis or Isaac IK. Native Genesis uses the same current-first home retry; its current-seeded attempt can still stall against joint limits. Hosted Genesis rejects native IK with `IKUnavailableError`; use `solver="portable"` on the client. `unreachable` means the commanded result misses 1 mm or 0.01 rad, not that the pose is globally infeasible. This diagnostic can be true during a rate-limited move. Portable IK does not avoid collisions.
 
 ## Joints the controller drives
 

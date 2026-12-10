@@ -1,10 +1,10 @@
 from .base import EEFPoseController, Solver
-from .ik import NumpyDampedLeastSquaresIK, PortableIK, PyRokiIK
+from .ik import MinkIK, PortableIK, PyRokiIK
 
 __all__ = (
     'EEFPoseController',
     'Solver',
-    'NumpyDampedLeastSquaresIK',
+    'MinkIK',
     'PortableIK',
     'PyRokiIK',
 )

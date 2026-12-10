@@ -41,7 +41,7 @@ from ..state.kinematics import body_poses_from_joints, compose_pose, relative_po
 from ..state.layout import joint_slices, joint_units
 from ..world.sim_world import SimWorld
 from .ik import PortableIK
-from .ik_model import link_paths, position_limits
+from .ik_model import link_paths, pose_errors, position_limits
 
 
 @runtime_checkable
@@ -180,7 +180,11 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             raise ValueError("EEF control requires scalar joints with position actuators")
         limits = position_limits(ir, controlled)
         self._ir = ir
-        self.solver.setup(self.world._eef_solver_ir(ir), self.links, arm)
+        solver_ir = self.world._eef_solver_ir(ir)
+        if isinstance(self.solver, PortableIK):
+            self.solver.setup(solver_ir, self.links, arm, num_envs=self.world.batch_size)
+        else:
+            self.solver.setup(solver_ir, self.links, arm)
         q_space = self.world.state_space[self.entity][f.JOINT_POS]
         self._dtype = dtype = q_space.dtype
         self._body_ids = self._index([self.world.index[self.entity].body_names.index(body) for body in bodies])
@@ -199,7 +203,17 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         self._max_change, speed_metadata = bind_max_joint_speed(
             self.max_joint_speed, command_joints, self.control_timestep, backend=self.backend,
             dtype=self.world.state_space[self.entity][f.ACTUATOR_TARGET_POS].dtype, device=self.device)
-        if self._max_change is not None:
+        self._retry_max_change = None
+        if self._max_change is None and hasattr(self.solver, "home_retry_rows"):
+            speeds = {}
+            for name in arm:
+                speed = limits[name].velocity
+                speeds[name] = speed if speed is not None and isfinite(speed) else (
+                    .1 if by_name[name].type == "prismatic" else 1.)
+            self._retry_max_change, _ = bind_max_joint_speed(
+                speeds, command_joints, self.control_timestep, backend=self.backend,
+                dtype=self.world.state_space[self.entity][f.ACTUATOR_TARGET_POS].dtype, device=self.device)
+        if self._max_change is not None or self._retry_max_change is not None:
             self._command_ids = self._index(self._actuator_ids)
             # A joint may have more than one position drive. Each drive's
             # limit uses its own L1 history; FK and warm starts use the first.
@@ -341,18 +355,24 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
                 solved = xp.where(home_active, home_target, solved)
             values = xp.clip(xp.concat((solved, grip), axis=-1), self._lo, self._hi)
         commands = values[:, self._target_ids]
+        from_home = None if action is None else getattr(self.solver, "home_retry_rows", None)
         if self._max_change is not None:
             previous = entity[f.ACTUATOR_TARGET_POS][:, self._command_ids]
             commands = limit_target(xp, commands, previous, self._max_change)
+            values = commands[:, self._primary_commands]
+        elif from_home is not None and self._retry_max_change is not None:
+            rows = self._array(from_home, xp.default_boolean_dtype)[:, None]
+            if self.home_joint_speed is not None:
+                rows = rows & ~home_active
+            previous = entity[f.ACTUATOR_TARGET_POS][:, self._command_ids]
+            commands = xp.where(rows, limit_target(xp, commands, previous, self._retry_max_change), commands)
             values = commands[:, self._primary_commands]
         if action is not None:
             commanded = xp.concat((q, values), axis=-1)[:, self._replace_ids]
             root = self._array((0., 0., 0., 1., 0., 0., 0.), self._dtype)
             pose = body_poses_from_joints(self._ir, xp.broadcast_to(root, (len(q), 7)), commanded,
                                           backend=xp, device=self.device)[:, self._fk_ids]
-            error = relative_pose(target, compose_pose(pose, self._offsets, xp), xp)
-            pos = xp.sqrt(xp.sum(error[..., :3] ** 2, axis=-1))
-            rot = 2 * xp.arctan2(xp.sqrt(xp.sum(error[..., 4:] ** 2, axis=-1)), xp.abs(error[..., 3]))
+            pos, rot = pose_errors(target, compose_pose(pose, self._offsets, xp), xp)
             if self.home_joint_speed is not None:
                 pos, rot = xp.where(home_active, 0., pos), xp.where(home_active, 0., rot)
             self._info = self._errors(pos, rot)

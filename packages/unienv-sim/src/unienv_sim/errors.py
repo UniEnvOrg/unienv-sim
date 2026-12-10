@@ -11,6 +11,10 @@ class UnienvSimError(Exception):
     """Base for runtime-specific errors; input validation also uses built-in exceptions."""
 
 
+class IKUnavailableError(UnienvSimError, RuntimeError):
+    """The requested IK solver cannot run in this installation or placement."""
+
+
 class AssetIntegrityError(UnienvSimError):
     """An asset resolver could not verify a package's identity or contents."""
 

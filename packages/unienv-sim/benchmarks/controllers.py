@@ -9,13 +9,14 @@ import numpy as np
 from unienv_sim.assets.cache_store import cache_home
 from unienv_sim import Asset, ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
 from unienv_sim.conformance.controllers import benchmark_solver, track_reference_trajectories
-from unienv_sim.controllers import NumpyDampedLeastSquaresIK, PyRokiIK
+from unienv_sim.controllers import MinkIK, PortableIK, PyRokiIK
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--solver", choices=("pyroki", "numpy"), default="pyroki")
+    parser.add_argument("--solver", choices=("portable", "mink", "pyroki"), default="portable")
+    parser.add_argument("--batches", type=int, nargs="+", default=[1, 64, 1024])
     parser.add_argument("--asset", type=Path, default=cache_home() /
                         "corpus/mujoco_menagerie/franka_fr3/fr3.xml")
     parser.add_argument("--tracking-backend", help="track circle/line/orientation in this backend instead of timing IK")
@@ -24,7 +25,7 @@ def main():
     asset = Asset.load(args.asset)
     ir = asset.ir
     q_start = np.array([0., -.25, .1, -1.8, -.15, 1.65, -.78], dtype=np.float32)
-    solver_cls = PyRokiIK if args.solver == "pyroki" else NumpyDampedLeastSquaresIK
+    solver_cls = {"portable": PortableIK, "mink": MinkIK, "pyroki": PyRokiIK}[args.solver]
     if args.tracking_backend is not None:
         track(asset, q_start, args.tracking_backend, args.settle_steps, solver_cls)
         return
@@ -39,7 +40,11 @@ def main():
     sequence[:, 0, 1] += .065 * (1 - np.cos(theta))
     solver = solver_cls()
     solver.setup(ir, [frame.name], [j.name for j in ir.movable_joints])
-    print(json.dumps(benchmark_solver(solver, sequence, q_start), indent=2))
+    def tcp(q):
+        return compose_pose(body_poses_from_joints(ir, np.broadcast_to(root, (len(q), 7)), q)[:, body:body + 1],
+                            np.array((*frame.origin.position, *frame.origin.quat)))
+
+    print(json.dumps(benchmark_solver(solver, sequence, q_start, batches=args.batches, forward=tcp), indent=2))
 
 
 def track(asset, q_start, backend, settle_steps, solver_cls):

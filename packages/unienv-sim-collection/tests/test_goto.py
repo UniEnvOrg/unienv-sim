@@ -8,7 +8,7 @@ import pytest
 from unienv_sim import Asset, RobotSpec, SceneSpec, make_env, make_world
 from unienv_sim.assets import get_exporter
 from unienv_sim.conformance.controllers import contract_arm
-from unienv_sim.controllers import EEFPoseController, NumpyDampedLeastSquaresIK
+from unienv_sim.controllers import EEFPoseController
 from unienv_sim.nodes import LinkPoseNode
 from unienv_sim.plugins import resolve_override
 from unienv_sim.scene import PhysicsSpec
@@ -34,7 +34,7 @@ def test_goto_reaches(collection_backend, pytestconfig, tmp_path, record_propert
     world = make_world(SceneSpec(dt, robots=[robot], physics=physics), physics=collection_backend, num_envs=2)
     with closing(world):
         # Check the native controller when supplied; choose the deterministic portable solver otherwise.
-        solver = "native" if resolve_override(collection_backend, "EEFPoseController") else NumpyDampedLeastSquaresIK()
+        solver = "native" if resolve_override(collection_backend, "EEFPoseController") else "portable"
         ctrl = EEFPoseController(world, "eef", "arm", link, mode="delta", frame="world", rotation="axis_angle",
                                  solver=solver)
         env = make_env(world, [ctrl, LinkPoseNode(world, "tcp", "arm", link)], render_mode=None)

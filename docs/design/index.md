@@ -44,7 +44,7 @@ RoboVerse showed that wrapping a dozen simulators behind one handler is possible
 
 3. **Portable control by default, native control by request**
 
-    End-effector control uses bounded portable IK by default (PyRoki or NumPy), for both absolute and delta actions. Genesis and the Isaac family also offer `solver="native"`; those implementations follow the same action contract.
+    End-effector control uses bounded portable IK by default (mink for one environment, PyRoki for batches), for both absolute and delta actions. Genesis and the Isaac family also offer `solver="native"`; those implementations follow the same action contract.
 
 4. **A native escape hatch**
 
@@ -1026,7 +1026,7 @@ world = make_world(scene, physics="mjwarp", render="blender",
 
 ### Phase 2
 
-**Controller nodes**: the standard controller definition, built-in controllers registered as overrides (Genesis, Isaac), PyRoki as the fallback (MuJoCo, MJX, MJWarp), cuRobo planning service second. Re-express the tianji teleop control path on it.
+**Controller nodes**: the standard controller definition, built-in controllers registered as overrides (Genesis, Isaac), portable mink/PyRoki IK (MuJoCo, MJX, MJWarp), cuRobo planning service second. Re-express the tianji teleop control path on it.
 
 ### Phase 3
 
@@ -1233,7 +1233,7 @@ unienv-sim/
 | Canonical interchange file format | (a) USD + glTF + sidecar, (b) MJCF via mjSpec, (c) URDF + GLB + sidecar, (d) IR JSON + mesh files | Decided: (d). The IR round-trips through JSON, so IR JSON plus its mesh / texture files is a lossless store with no sidecar. USD is the main export format (Isaac, Newton, exchange); MuJoCo gets MJCF generated through `mjSpec`; Genesis, PyRoki and cuRobo get URDF + GLB. Any format works as input. |
 | Where SceneSpec lives | New package, or inside UniEnvPy | Decided: the new `unienv-sim` repository; UniEnvPy stays simulator-free. |
 | Repository layout | One repository per backend, or one repository with a package per backend | Decided: one `unienv-sim` monorepo, with core and a plugin package per backend. `unienv-sim-assets` owns the asset library, licence policy and resolver plugins; `unienv-sim-collection` owns the object catalogue. The portable asset IR and composition live in core. |
-| Default IK | Backend built-in, PyRoki (JAX), cuRobo (CUDA) | Bounded portable IK (PyRoki or NumPy); built-in IK is an opt-in on Genesis and Isaac; cuRobo for planning. |
+| Default IK | Backend built-in, PyRoki (JAX), cuRobo (CUDA) | Bounded portable IK (mink for one environment, PyRoki for batches); built-in IK is an opt-in on Genesis and Isaac; cuRobo for planning. |
 | Drift tolerance | Report only, absolute thresholds, or regression thresholds | Decided: report per backend pair and reference scene; CI fails when a drift metric is at least **10% higher than in the last release**, ignoring values below a small numerical floor so float noise can't trigger it. Contact-rich scenes compared by outcome distributions over many seeds. |
 | MJX path | A normal World, a FuncWorld, or both; JAX or Warp implementation underneath | Decided: MuJoCo Warp and MJX are separate packages with their own implementations; **MuJoCo Warp first**. MJX later, as a FuncWorld on the JAX implementation, used statefully through `FuncWorldBasedWorld`. |
 | Name | `unienv-sim`, `unienv-scene`, ... | Decided: `unienv-sim`. |

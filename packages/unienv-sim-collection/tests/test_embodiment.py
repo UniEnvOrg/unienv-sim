@@ -10,7 +10,7 @@ from unienv_sim.assets import Frame
 from unienv_sim.assets.composition import Composition, Mount
 from unienv_sim.conformance.controllers import contract_arm, errors
 from unienv_sim.conformance.scenes import host, initialize
-from unienv_sim.controllers import EEFPoseController, NumpyDampedLeastSquaresIK
+from unienv_sim.controllers import EEFPoseController, PortableIK
 from unienv_sim.plugins import BackendSpec, registry
 from unienv_sim.scene import PhysicsSpec
 from unienv_sim.state import fields
@@ -27,7 +27,7 @@ def test_nodes_does_not_forward_home_keyword_to_legacy_override(monkeypatch):
         def __init__(self, world, name, entity, links, joints, *, mode, frame, rotation, solver, max_joint_speed):
             assert solver == "native"
             super().__init__(world, name, entity, links, joints, mode=mode, frame=frame, rotation=rotation,
-                             solver=NumpyDampedLeastSquaresIK(), max_joint_speed=max_joint_speed)
+                             solver=PortableIK(), max_joint_speed=max_joint_speed)
 
     reference = registry.get_backend("reference")
     spec = BackendSpec("legacy-eef", reference.contracts,
@@ -131,7 +131,7 @@ def test_fr3_franka_hand(collection_backend, tmp_path, fr3_parts, record_propert
     with closing(world):
         handle = emb.attach(world)
         assert min(handle.footprint().half) > 0
-        env = make_env(world, handle.nodes(solver=NumpyDampedLeastSquaresIK()), render_mode=None, direct_return=False)
+        env = make_env(world, handle.nodes(solver=PortableIK()), render_mode=None, direct_return=False)
         with env:
             _, obs, _ = env.reset()
             xp = env.backend

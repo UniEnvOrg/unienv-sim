@@ -1,10 +1,9 @@
 # Phase 2 control validation
 
-`EEFPoseController` was exercised on a kinematic reference backend. These
-results check the controller and asset kinematics, not tracking in a physical
-simulator at a given control rate. PyRoki uses a geometry-free URDF of the target
-chains, autodiff and batched projected, damped least squares; the optional
-NumPy fallback uses canonical FK and finite differences.
+The tracking results below predate the mink/PyRoki dispatcher and the home retry.
+They validate the controller and asset kinematics separately from the physics
+servo response. The current [solve-only benchmark](#portable-ik-solve-throughput)
+is reported separately.
 
 ## Tracking
 
@@ -114,59 +113,63 @@ JAX_PLATFORMS=cpu python packages/unienv-sim/benchmarks/controllers.py \
   --tracking-backend mujoco --settle-steps 1 10 25
 ```
 
-## Solve throughput and warm start
+## Portable IK solve throughput
 
-Mean ms per **batch** for 48 FR3 circle targets of radius 65 mm, all rows
-tracking the same path. Cold uses the fixed reset q for every sample; warm
-uses the previous solution as q (the reference integrator reaches this q
-in one step). Timings synchronize results and include the solve API's array
-conversion and GPU transfers but exclude environment steps, model setup,
-and first-call JIT. CPU: Xeon Gold 6154; GPU: RTX PRO 6000 Blackwell Max-Q.
-These are shared-machine measurements, not latency guarantees.
+FR3 Menagerie `attachment_site`: 48 poses along a 65 mm circle, the same
+trajectory in each row. Mean milliseconds **per batch** after the first call;
+fixed seed resets to the same FR3 joint configuration for each target, previous
+seed uses the previous target's solution. The tables include host array
+conversions and GPU transfers but exclude model setup, FK for benchmark
+reporting, and physics. CPU: Xeon Gold 6154, one BLAS thread; GPU: RTX 3080.
+MuJoCo 4.1.0, mink 1.4.0 (DAQP), JAX 0.12.1, pinned PyRoki, and jaxls at
+`50a58be88c5ef74532f09e3f55268b4f02c490e3`. Baseline: NumPy DLS from `8cdb2956`,
+run on the same FR3 and trajectory.
 
-| Envs | PyRoki CPU cold → warm (ms) | PyRoki GPU cold → warm (ms) | NumPy CPU cold → warm (ms) |
-| ---: | ---: | ---: | ---: |
-| 1 | 3.60 → 0.90 | 3.11 → 1.34 | 22.90 → 17.95 |
-| 64 | 15.58 → 9.44 | 2.98 → 1.70 | 38.89 → 31.25 |
-| 1024 | 115.86 → 77.25 | 2.63 → 2.12 | 202.52 → 148.08 |
-| 4096 | 383.92 → 296.00 | 4.39 → 3.95 | 1160.72 → 846.83 |
+| Solver / device | Envs | First call (ms) | Fixed → previous seed (ms) | Max position / angle (µm / µrad) |
+| --- | ---: | ---: | ---: | ---: |
+| Old NumPy DLS / CPU | 1 | 5.6 | 14.23 → 11.37 | 0.34 / 0.41 |
+| mink / CPU | 1 | 634 | 2.26 → 1.83 | 0.31 / 0.35 |
+| Old NumPy DLS / CPU | 64 | 9.2 | 19.77 → 14.32 | 0.34 / 0.41 |
+| PyRoki / CPU | 64 | 4,937 | 15.45 → 15.12 | 0.31 / 0.52 |
+| PyRoki / CUDA | 64 | 7,168 | 7.09 → 6.95 | 0.31 / 0.52 |
+| Old NumPy DLS / CPU | 1024 | 20.6 | 52.85 → 43.30 | 0.34 / 0.41 |
+| PyRoki / CPU | 1024 | 3,582 | 215.27 → 199.19 | 0.36 / 0.45 |
+| PyRoki / CUDA | 1024 | 4,402 | 9.38 → 9.37 | 0.31 / 0.52 |
 
-Per-batch-shape first calls ran 3.4–4.8 s on CPU and 18.1–44.7 s on CUDA.
-The portable API currently stages arrays through host memory on GPU worlds.
+Max errors cover both seed modes. The first mink call includes cold native QP
+initialization and no JIT. PyRoki's first call compiles for that batch shape;
+new packed mask or retry sizes can incur compilation too. CUDA materially
+improved batched throughput, whereas constrained PyRoki on CPU was slower than
+the old solver at 1024 rows. These are shared-machine measurements, not latency
+guarantees.
 
-Reproduce from the repository root with the `mjcf` and `ik` extras and a
-Menagerie checkout at `~/.cache/unienv_sim/corpus/mujoco_menagerie`:
+Run the benchmark from the checkout root with `unienv-sim[ik]`, a Menagerie
+checkout at `~/.cache/unienv_sim/corpus/mujoco_menagerie`, and JAX CUDA installed
+for the second command. Select only a free CUDA device.
 
 ```sh
-export PYTHONPATH="$PWD/packages/unienv-sim/src"
-JAX_PLATFORMS=cpu python -m pytest packages/unienv-sim/tests
-JAX_PLATFORMS=cpu python -m pytest packages/unienv-sim/tests -m slow
 OPENBLAS_NUM_THREADS=1 JAX_PLATFORMS=cpu python packages/unienv-sim/benchmarks/controllers.py
-OPENBLAS_NUM_THREADS=1 JAX_PLATFORMS=cpu python packages/unienv-sim/benchmarks/controllers.py --solver numpy
-CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false JAX_PLATFORMS=cuda \
-  python packages/unienv-sim/benchmarks/controllers.py
+OPENBLAS_NUM_THREADS=1 XLA_PYTHON_CLIENT_PREALLOCATE=false JAX_PLATFORMS=cuda \
+  python packages/unienv-sim/benchmarks/controllers.py --batches 64 1024
 ```
 
-## Verification environment
+### Wound-up FR3 wrist at its lower limit
 
-The commands used the interpreter with the planner dependencies installed.
-The core package was loaded via `PYTHONPATH` without changing its editable install.
-`pip install pyroki` found no PyPI distribution, so PyRoki was installed from
-upstream at `388e43e1fc0d0ee382968d3dd72970fd62a0450c`. Pip's installed set was:
+Start at the Menagerie `home` configuration with only joint 7 changed to its
+lower bound (−3.0508 rad). Target the FK pose with other joints still at home
+and joint 7 at +2.0 rad. The shortest rotation from the wound-up seed pushes
+against its lower stop. These are **IK solution** residuals before any command
+rate cap, not errors from a timed physics rollout. This isolates the same
+limit mechanism as the archived P3 pregrasp, without replaying the grasp.
 
-```text
-pyroki 0.0.0 (Git commit above), jaxls 0.0.0 (Git 50a58be88c5ef74532f09e3f55268b4f02c490e3)
-GitPython 3.2.1, colorlog 6.12.0, docstring-parser 0.18.0, embreex 4.4.0.post1,
-gitdb 4.0.12, httpcore 1.0.9, httpx 0.29.0, jax_dataclasses 1.6.3,
-jaxlie 1.5.0, jaxtyping 0.3.11, loguru 0.8.0, lxml 6.2.1, manifold3d 3.5.5,
-mapbox_earcut 2.1.0, nodeenv 1.12.0, plyfile 1.1.5, pyliblzfse 0.4.1,
-rich 15.0.0, robot_descriptions 3.4.0, shapely 2.2.0, six 1.17.0,
-smmap 5.0.3, svg.path 7.1, termcolor 3.4.0, typeguard 4.7.0, tyro 1.0.17,
-vhacdx 0.1.1, viser 0.2.23, wadler_lindig 0.1.8, yourdfpy 0.0.60
-```
+| Solver | Current seed only (m / rad) | With home retry (m / rad) |
+| --- | ---: | ---: |
+| Old NumPy DLS | 0.0455 / 0.227 | — |
+| mink | 0.0455 / 0.227 | 1.65e−7 / 2.18e−7 |
+| PyRoki | 0.104 / 1.009 | 1.00e−7 / 6.96e−8 |
+| Genesis native, CPU | 5.54e−5 / 1.232 | 1.12e−7 / 8.14e−8 |
 
-Pip replaced `rich` 14.3.4 and `viser` 1.1.1 in that shared environment.
-Tests used `UNIENV_SIM_DISABLE=genesis` because the sibling Genesis worktree's
-editable plugin spec expected a newer `RenderCapabilities` API. No external
-backend was modified or tested for native IK. The existing JAX 0.12.0.1 and
-MuJoCo 4.0.1 installs were reused.
+All current-only results stayed at the wrist stop; all three retries reached
+joint 7 ≈ +2.0 rad. The controller slews commands when the home-seeded solution
+wins; the instantaneous feasible IK solution is not sent as a jump to the drive.
+Genesis's default remains portable; the native row was explicitly opted in.

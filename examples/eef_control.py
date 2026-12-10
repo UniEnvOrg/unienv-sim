@@ -3,7 +3,7 @@
 import numpy as np
 
 from unienv_sim import Asset, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.controllers import EEFPoseController, NumpyDampedLeastSquaresIK
+from unienv_sim.controllers import EEFPoseController
 from unienv_sim.nodes import LinkPoseNode
 
 from _paths import MENAGERIE
@@ -14,10 +14,9 @@ scene = SceneSpec(0.02, robots=[RobotSpec("fr3", Asset.load(MENAGERIE / "franka_
 world = make_world(scene, physics="mujoco", num_envs=2, seed=0)
 
 # Absolute poses of the Menagerie attachment site in the robot's base frame, as xyz + wxyz.
-# MuJoCo has no built-in IK, so the portable solver is the default (PyRoki if installed,
-# else NumPy damped least squares). The NumPy solver is passed here to skip JAX compilation.
+# MuJoCo defaults to portable IK: mink for one env, PyRoki for this two-env world.
 eef = EEFPoseController(world, "eef", "fr3", "attachment_site", mode="absolute", frame="base",
-                        rotation="quat_wxyz", solver=NumpyDampedLeastSquaresIK())
+                        rotation="quat_wxyz")
 tcp = LinkPoseNode(world, "tcp", "fr3", "attachment_site", frame="base")
 env = make_env(world, [eef, tcp])          # one action node: env.step takes the EEF array
 

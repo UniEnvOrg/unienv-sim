@@ -235,9 +235,9 @@ def ik(_args):
 
     import numpy as np
     from unienv_sim import Asset
-    from unienv_sim.assets._cache_store import cache_home
+    from unienv_sim.assets.cache_store import cache_home
 
-    from unienv_sim.controllers import NumpyDampedLeastSquaresIK
+    from unienv_sim.controllers import PortableIK
     from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 
     ir = Asset.load(
@@ -254,8 +254,8 @@ def ik(_args):
             body_poses_from_joints(ir, root, actual)[:, link],
             np.array((*frame.origin.position, *frame.origin.quat)),
         )[:, None]
-        solver = NumpyDampedLeastSquaresIK()
-        solver.setup(ir, ["attachment_site"], names)
+        solver = PortableIK()
+        solver.setup(ir, ["attachment_site"], names, num_envs=n)
         measure(
             f"FR3 IK / {n}",
             lambda solver=solver, target=target, init=init: solver.solve(target, init),

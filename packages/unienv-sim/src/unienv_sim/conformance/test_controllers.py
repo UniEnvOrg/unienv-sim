@@ -6,8 +6,7 @@ import pytest
 
 from unienv_sim import Asset, make_env, make_world
 from unienv_sim.assets import get_exporter
-from unienv_sim.controllers import EEFPoseController, NumpyDampedLeastSquaresIK
-from unienv_sim.plugins import resolve_override
+from unienv_sim.controllers import EEFPoseController
 from unienv_sim.scene import PhysicsSpec, RobotSpec, SceneSpec
 from unienv_sim.state import fields as f
 
@@ -20,15 +19,9 @@ def controller_asset(tmp_path):
     return Asset.load(fixture.path)
 
 
-def _solver_factory(backend):
-    # Check a registered override, or explicitly use the portable implementation that does
-    # not require extra dependencies or spend most of the small contract test compiling.
-    return None if resolve_override(backend, "EEFPoseController") else NumpyDampedLeastSquaresIK
-
-
 def test_eef_action_contract(sim_backend, physics, controller_asset, record_property):
     result = check_controller_contract(lambda scene: make_world(scene, physics=sim_backend),
-                                      lambda ir: controller_asset, solver_factory=_solver_factory(sim_backend))
+                                      lambda ir: controller_asset)
     record_property("controller", {"action_contract": [
         dict(mode=mode, frame=frame, rotation=rotation, max_position_m=pos, max_rotation_rad=rot)
         for (mode, frame, rotation), (pos, rot) in result.items()]})
@@ -37,9 +30,8 @@ def test_eef_action_contract(sim_backend, physics, controller_asset, record_prop
 def test_eef_tracks_reference_paths(sim_backend, physics, controller_asset, record_property):
     # Isolate pose tracking from gravity compensation; the opt-in FR3 corpus uses gravity.
     scene = SceneSpec(.02, robots=[RobotSpec("arm", controller_asset)], physics=PhysicsSpec(gravity=(0., 0., 0.)))
-    factory = _solver_factory(sim_backend)
     result = track_reference_trajectories(make_world(scene, physics=sim_backend), "arm", "tcp",
-                                           solver=None if factory is None else factory(), samples=9,
+                                           samples=9,
                                            radius=.01, sweep_rad=.10, settle_steps=20,
                                            position_tol=None, rotation_tol=None)
     record_property("controller", {"tracks_reference_paths": {name: asdict(row) for name, row in result.items()}})
@@ -51,7 +43,7 @@ def test_eef_tracks_reference_paths(sim_backend, physics, controller_asset, reco
 def test_eef_optional_l1_replay(sim_backend, physics, controller_asset):
     scene = SceneSpec(.02, robots=[RobotSpec("arm", controller_asset)])
     world = make_world(scene, physics=sim_backend)
-    node = EEFPoseController(world, "eef", "arm", "tcp", solver=NumpyDampedLeastSquaresIK())
+    node = EEFPoseController(world, "eef", "arm", "tcp", solver="portable")
     env = make_env(world, [node], render_mode=None)
     try:
         env.reset()
