@@ -249,7 +249,7 @@
     }
     if (card.correction_pending) body.append(el('p', 'av-note', 'Preview correction pending. Older previews do not show this published version.'));
     if (gatedPreview) {
-      body.append(el('p', 'av-note', 'No public preview. The licence restricts previews to the gated audience.'),
+      body.append(el('p', 'av-note', 'No public preview. The available preview evidence is gated.'),
         el('p', 'av-note', `Verification — ${gatedPreview}`));
     }
     const tags = el('div', 'av-badges'); tags.append(badge(nc ? 'nc' : 'public', nc ? 'NC · gated package' : 'Public'));
