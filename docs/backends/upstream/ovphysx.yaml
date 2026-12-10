@@ -56,15 +56,16 @@
   recheck_when: The public OvPhysX SDK exposes a batched device-safe path for per-shape friction and restitution reads and writes.
   probe: test_components.py::test_body_restitution_changes_bounce
 - feature: render.ovrtx.rgb_rtx3080
-  rung: refused
-  fallback: Use a verified OVRTX host for RGB; depth and link labels were correct on the affected GPU.
+  rung: mapped
+  fallback: Isolate the target GPU by physical UUID or use a single-GPU host; match OVRTX active_cuda_gpus and USD deviceIds to its visible CUDA ordinal.
   reason: >-
-    The stock grey card returned RGB max 0 at 160×160 and 320×320 on GeForce RTX 3080, driver 595.99.02,
-    with correct depth and link masks (1,296 and 5,184 card pixels). On RTX PRO 6000 Blackwell Max-Q with
-    the same driver and wheels, RGB maxima were 196 and 195 and the Tianji Marvin CCS 696 render acceptance passed.
-    See the OVRTX RGB on RTX 3080 section of isaac-lab.md for the standalone reproduction.
+    The initial dual-GPU probe returned black RGB on an RTX 3080 despite valid depth and link labels.
+    On the same card, driver 595.99.02 and OVRTX wheel, single-device isolation produced RGB max 192
+    both with and without requested depth and segmentation. Both render products used RealTimePathTracing.
+    Native logs confirmed the CUDA-to-Vulkan mapping and physical GPU. CUDA_VISIBLE_DEVICES alone is not a verified isolation mechanism.
+    See the OVRTX RGB on RTX 3080 section of isaac-lab.md for reproduction and matching controls.
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovphysx: '0.6.4.72118723'}
-  recheck_when: Re-run the stock grey card on the RTX 3080 after an OVRTX or driver update.
+  recheck_when: Repeat the stock grey-card probe on any new device-selection or driver configuration before treating it as supported.
   probe: null
 - feature: render.ovrtx.normals
   rung: approximated

@@ -154,22 +154,32 @@ mounts on OvPhysX keep their authored bind pose, including across reset.
 
 ### OVRTX RGB on RTX 3080
 
-With driver **595.99.02** and the pinned wheels above, a GeForce RTX 3080
-returned all-black RGB for the stock conformance `grey_card` at both
-160×160 and 320×320. Metric depth and `seg_link` still located the card
-correctly. An RTX PRO 6000 Blackwell Max-Q on the same driver produced
-nonzero RGB at both sizes and passed the Tianji Marvin CCS 696 OVRTX render check. This is
-an observed GPU/driver combination, not a limitation established for all
-Ampere GPUs. Use a verified RTX host when RGB is required.
+On the dual-GPU test host, the initial run returned black RGB on an RTX 3080
+with driver **595.99.02** and OVRTX **0.5.1.385782**; depth and link labels
+were correct. The same 3080, driver, and wheel produced color when the process
+could access only the 3080. This is not an Ampere RGB limitation. The verified
+workaround is single-device visibility and consistent device selection; the
+original failing condition has not been isolated to one driver or SDK setting.
 
 Reproduce with `unienv_sim.conformance.scenes.grey_card(path)` at the origin,
-a camera at `(0, 0, 2)` with wxyz `(0, 1, 0, 0)`, and `Intrinsics(s, s, s/2, s/2)`
-for `s` in `(160, 320)`. Use a downward distant light at 1,800 lux and a
-solid RGB background `(0.05, 0.1, 0.2)` at 614.4 nits. Route `rgb`, `depth`
-and `seg_link` to `ovphysx.ovrtx`. On the RTX 3080 the uint8 RGB maximum
-was `0` at both sizes; the masks contained 1,296 and 5,184 card pixels
-and center depth was 1.99 m. On Blackwell the RGB maxima were 196 and 195,
-with the same masks and depth.
+a camera at `(0, 0, 2)` with wxyz `(0, 1, 0, 0)`, and `Intrinsics(160, 160, 80, 80)`.
+Use a downward distant light at 1,800 lux and a solid RGB background
+`(0.05, 0.1, 0.2)` at 614.4 nits. With `ovphysx.ovrtx`, the isolated 3080 gave
+RGB max 192 in both the RGB-only camera request and the RGB, depth, and
+`seg_link` request. The latter returned 1,296 card pixels at 1.99 m. Both
+requests authored `RealTimePathTracing`, not Minimal mode. The default color
+route can still request depth internally for its camera processing, even when
+the caller asks for RGB only. A 640×480 RGB-only `isaaclab-newton.ovrtx` card
+preview also matched the published Blackwell frame at the same camera and
+asset digest (mean absolute RGB difference 0.98 on the 0–255 scale).
+
+Use a single-GPU host or isolate the selected GPU by physical UUID, for
+example with NVIDIA CDI. On a multi-GPU host, `CUDA_VISIBLE_DEVICES` alone
+does not constrain Vulkan device visibility. Set OVRTX's `active_cuda_gpus`
+and the USD render product's `deviceIds` to the same visible CUDA ordinal
+(`"0"` and `[0]` when only one GPU is visible). Verify OVRTX's CUDA-to-Vulkan
+mapping and active physical GPU before relying on RGB. An unrestricted host
+with only the environment variable is not a verified substitute.
 
 ## Deformables
 
