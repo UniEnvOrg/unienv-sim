@@ -22,7 +22,7 @@ dependencies = [
 [project.optional-dependencies]
 usd = ["usd-core"]                # USD import / export
 hdr = ["OpenEXR>=3.3"]            # HDR environment/baked textures
-mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "pillow"]   # glTF / GLB visuals, mesh processing
+mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "networkx", "pillow"]   # glTF / GLB visuals, mesh processing
 mjcf = ["mujoco>=4.1.0,<5"]             # native MJCF parser/compiler
 mesh-decomposition = ["unienv-sim[mesh]", "coacd>=1.0.0"]
 viz = ["viser>=1.1,<2", "trimesh>=4.6"]                   # the universal viewer

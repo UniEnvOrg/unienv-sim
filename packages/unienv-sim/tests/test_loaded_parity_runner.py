@@ -67,6 +67,7 @@ def test_ovphysx_loaded_link_poses_flush_and_use_native_link_order():
 
 
 def test_ovphysx_loaded_link_poses_do_not_certify_synthetic_scene_anchors(tmp_path):
+    pytest.importorskip("mujoco")
     from dataclasses import replace
 
     from unienv_sim.assets import Asset

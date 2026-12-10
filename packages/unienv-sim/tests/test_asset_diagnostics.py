@@ -277,6 +277,7 @@ def test_usd_density_is_used_in_portable_ir_not_reauthored_to_native(tmp_path):
 
 
 def test_dynamic_nonvolumetric_collider_refuses_before_solver_build():
+    pytest.importorskip("unienv_sim_mujoco")
     from types import SimpleNamespace as NS
     from unienv_sim import Asset, ObjectSpec, SceneSpec
     from unienv_sim.assets import AssetIR, CollisionGeom, Link, Plane

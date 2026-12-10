@@ -3,6 +3,7 @@
 from collections import defaultdict
 from contextlib import contextmanager, nullcontext
 from dataclasses import replace
+import json
 from math import atan2, isfinite, pi
 import os
 from pathlib import Path
@@ -21,7 +22,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "12"  # explicit scene bases and portable inertia policy
+    version = "13"  # read portable keyframe declarations
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -214,6 +215,37 @@ class _Reader:
             path = path.GetParentPath()
         return path if path else self.world
 
+    def keyframes(self, root, joints):
+        scope = "unienvSimKeyframes"
+        candidates = []
+        if root is not None:
+            # The outer assembly declaration supersedes referenced part keys.
+            while root and not root.IsPseudoRoot():
+                if root.GetCustomDataByKey(scope) is not None:
+                    candidates.append(root)
+                root = root.GetParent()
+            prim = candidates[-1] if candidates else None
+        else:
+            # A standalone asset is normally wrapped in /World/Asset. Do not
+            # pick one asset's keys if the stage has several authored scopes.
+            for node in self.prims:
+                if node.GetCustomDataByKey(scope) is not None and not any(
+                        node.GetPath().HasPrefix(outer.GetPath()) for outer in candidates):
+                    candidates.append(node)
+            prim = candidates[0] if len(candidates) == 1 else None
+        if prim is None:
+            return {}, None
+        declaration = json.loads(prim.GetCustomDataByKey(scope))
+        poses, default = declaration["poses"], declaration["default"]
+        names = {joint.name for joint in joints if joint.type in SCALAR_JOINT_TYPES}
+        if (not isinstance(poses, dict) or (default is not None and
+                (not isinstance(default, str) or default not in poses)) or any(
+                not isinstance(values, dict) or any(
+                    name not in names or type(value) not in (float, int) or not isfinite(value)
+                    for name, value in values.items()) for values in poses.values())):
+            raise ValueError(f"invalid portable keyframe declaration on {prim.GetPath()}")
+        return poses, default
+
     def load(self, version, file_backed, root):
         p, g = self.p, self.g
         named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
@@ -301,10 +333,12 @@ class _Reader:
             if free is not None:
                 body, frames = free
                 pseudo_world, links, ordered = body.name, [body], []
+        keyframes, default_keyframe = self.keyframes(root, ordered)
         ir = AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
                      loop_closures=tuple(loops), collision_filter=filt,
                      provenance=(self.f.provenance("usd", "usd", version) if file_backed else
-                                 Provenance(str(self.f.path), "usd", "", "usd", version)), scene_base=scene_base)
+                                 Provenance(str(self.f.path), "usd", "", "usd", version)), scene_base=scene_base,
+                     keyframes=keyframes, default_keyframe=default_keyframe)
         # Derivation is a portable import policy. An effective stage readback
         # must expose what is actually authored, not repair the realization.
         # The synthetic world and an explicit scene placement's anchor are

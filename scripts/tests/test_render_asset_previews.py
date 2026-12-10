@@ -33,6 +33,7 @@ def test_canonical_ids(pid, version, ok):
 
 
 def test_published_mirror_with_non_canonical_sidecar_id_is_refused(tmp_path):
+    pytest.importorskip("unienv_sim_assets")
     pid, version = "objects/gso/jenga", "0.1.0"
     (tmp_path / "index.json").write_text(json.dumps(
         {"schema": 1, "packages": {pid: {version: {"digest": f"sha256:{DIGEST}", "yanked": None}}}}))
@@ -91,7 +92,7 @@ def test_arm_frame_sheet_marks_the_local_axes_at_authored_mounts(tmp_path, monke
     from unienv_sim import Pose
     from unienv_sim.assets.composition import PartInterface
     from unienv_sim.assets.ir import AssetIR, Frame, Link
-    from unienv_sim_assets.publish import frame as g13
+    g13 = pytest.importorskip("unienv_sim_assets.publish.frame")
 
     root, flange = "base", Pose((.1, .2, .3), (sqrt(.5), 0., 0., sqrt(.5)))
     asset = SimpleNamespace(ir=AssetIR("arm", root, (Link(root),), frames=(Frame("shoulder_mount", root), Frame("probe", root))),
@@ -115,7 +116,7 @@ def test_assembled_frame_draws_mounted_ee_landmarks_at_effective_keyframe(tmp_pa
     from unienv_sim import Asset, Pose
     from unienv_sim.assets.composition import Composition, Mount, PartInterface
     from unienv_sim.assets.ir import AssetIR, Frame, Joint, Link
-    from unienv_sim_assets.publish import frame as g13
+    g13 = pytest.importorskip("unienv_sim_assets.publish.frame")
 
     arm = Asset(AssetIR("arm", "base", (Link("base"), Link("wrist")),
                         (Joint("shoulder", "revolute", "base", "wrist"),)))
@@ -213,6 +214,7 @@ class _Hub:
 
 
 def test_hub_render_key_uses_the_part_digests_the_recipe_pins(tmp_path):
+    pytest.importorskip("unienv_sim_assets")
     pinned, other = "c" * 64, "f" * 64
     part = f"hf://{rap.REPOS['public']}/robots/parts/eefs/hand@0.1.0#sha256:{pinned}"
     files = {"packages/robots/assembled/arm__hand/0.1.0/sidecar.json": {"digest": f"sha256:{DIGEST}", "parts": {"eef": part}},
@@ -250,7 +252,8 @@ def test_off_recipe_flags_published_assemblies_built_from_other_parts():
 
 @pytest.mark.parametrize("case", ["replace", "new", "pinned"])
 def test_export_refuses_writes_for_a_published_assembly_with_draft_parts(tmp_path, monkeypatch, case):
-    import huggingface_hub
+    pytest.importorskip("unienv_sim_assets")
+    huggingface_hub = pytest.importorskip("huggingface_hub")
 
     pid, version, child = "robots/assembled/arm__hand", "0.1.0", "robots/parts/eefs/hand"
     assembly, pinned, draft = "a" * 64, "c" * 64, "f" * 64
@@ -325,6 +328,7 @@ def test_motion_clips_are_byte_reproducible(tmp_path):
 
 @pytest.mark.parametrize("denied", [True, False])
 def test_ref_lookup_screens_the_tree_the_resolver_selects(tmp_path, monkeypatch, denied):
+    pytest.importorskip("unienv_sim_assets")
     # Root 1's <id> is a symlink escaping root 1, so the resolver skips it and selects root 2's copy: that copy,
     # not the symlink's clean target, is what --ref renders and so what must be screened.
     pid, version = "objects/test/cube", "0.1.0"
@@ -488,7 +492,8 @@ def test_keyframe_poses_use_the_effective_recipe_and_keep_the_default_first():
 
 
 def test_keyframe_export_adds_a_class_and_keeps_the_remote_poses_without_the_store(tmp_path, monkeypatch):
-    import huggingface_hub
+    pytest.importorskip("unienv_sim_assets")
+    huggingface_hub = pytest.importorskip("huggingface_hub")
     from types import SimpleNamespace
 
     pid, version = "robots/parts/arms/arm", "0.1.0"
@@ -658,7 +663,7 @@ def test_frame_palette_keeps_legend_and_label_contrast():
 def test_frame_inspection_receives_camera_metadata(monkeypatch, tmp_path):
     from unienv_sim import Asset
     from unienv_sim.assets.ir import AssetIR, Link
-    from unienv_sim_assets.publish import frame as g13
+    g13 = pytest.importorskip("unienv_sim_assets.publish.frame")
 
     camera = {"camera": {"left": {"calibrated": True}}}
     asset = Asset(AssetIR("camera", "base", (Link("base"),)))
@@ -675,7 +680,8 @@ def test_frame_inspection_receives_camera_metadata(monkeypatch, tmp_path):
 
 
 def test_refresh_motion_requires_exact_proof_and_advances_only_its_class(tmp_path, monkeypatch):
-    import huggingface_hub
+    pytest.importorskip("unienv_sim_assets")
+    huggingface_hub = pytest.importorskip("huggingface_hub")
     import _asset_catalogue as catalogue
 
     pid, version, kind, route = 'robots/parts/eefs/demo', '0.1.0', 'eef', 'mujoco.gl'

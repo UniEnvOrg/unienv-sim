@@ -1,6 +1,7 @@
 """USD PreviewSurface and simulator-neutral UsdPhysics export."""
 from __future__ import annotations
 
+import json
 import math
 
 import numpy as np
@@ -16,7 +17,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "13"  # separate anchored scene geometry from a free articulated base
+    version = "14"  # preserve portable keyframe declarations
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
@@ -111,6 +112,15 @@ def transform(prim, pose, scale=None):
         x.AddScaleOp(UsdGeom.XformOp.PrecisionFloat).Set(vector(scale))
 
 
+def author_keyframes(prim, ir):
+    # A single value replaces the full declaration across USD reference layers.
+    # This does not author native joint targets or change the initial pose.
+    prim.SetCustomDataByKey("unienvSimKeyframes", json.dumps(
+        {"poses": {name: {joint: float(value) for joint, value in values.items()}
+                   for name, values in ir.keyframes.items()},
+         "default": ir.default_keyframe}, allow_nan=False))
+
+
 def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=None):
     out.require_supported_drives()
     from pxr import Sdf, UsdGeom, UsdPhysics
@@ -129,6 +139,8 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
     articulated = any(joint is not scene for joint in ir.movable_joints) and out.physics
     joint_paths = base + "/Joints"
     if out.physics:
+        if ir.keyframes or ir.default_keyframe is not None:
+            author_keyframes(xf.GetPrim(), ir)
         UsdGeom.Scope.Define(stage, joint_paths)
         if scene is None and articulated and not fixed:
             UsdPhysics.ArticulationRootAPI.Apply(xf.GetPrim())

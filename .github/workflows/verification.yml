@@ -56,13 +56,14 @@ jobs:
             packages/unienv-sim-mujoco/pyproject.toml
             packages/unienv-sim-collection/pyproject.toml
             packages/unienv-sim-assets/pyproject.toml
+            packages/unienv-sim-isaaclab/pyproject.toml
       - name: Install CPU graphics and hosting dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libosmesa6 libvulkan1 mesa-vulkan-drivers
           python -m pip install 'unienv[lossless]' \
             './packages/unienv-sim[dev,mesh,usd,sensors,recording]' './packages/unienv-sim-mujoco[sim]' \
-            './packages/unienv-sim-collection[grasps]' './packages/unienv-sim-assets'
+            './packages/unienv-sim-collection[grasps]' './packages/unienv-sim-assets' './packages/unienv-sim-isaaclab'
       - name: Run core tests with MuJoCo and HDF5
         run: python -m pytest -q -m 'not slow and not hosting' packages/unienv-sim/tests
       - name: Run real simulator hosting tests
