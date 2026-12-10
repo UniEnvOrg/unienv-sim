@@ -124,8 +124,20 @@ KIND_EPOCHS = {("g13.frame", "eef"): 4, ("g13.frame", "arm"): 3,
                ("g13.frame", "assembled"): 3}  # adaptive contrast supersedes each previous Frame epoch
 
 
-def render_epoch(route: str, kind: str | None = None) -> int:
-    return KIND_EPOCHS.get((route, kind), RENDERERS[route].render_epoch)
+# Only these already-published camera closures need a Frame cache bust. New
+# camera packages get overlays on their first render without an epoch bump.
+OPTICAL_FRAME_KEYS = frozenset({
+    "4dafd4052d65f693ffe1b89bd6d9747d22ea7140a4ad8c520791d534eac1b381",  # D405
+    "e2c2611529cb7ff1eb45d72799f6ff64234d0a83398574383273bd760c7563bd",  # ZED Mini
+    "89d3e79d1debcada6eee0c14c4edf6c6498a67b970cafc3edf6eec88e104832a",  # ZED 2
+    "97f42e1f3df0633cbb6e30561619420f791110828f577b47cfcd94fb65695ca4",  # DROID
+    "6fe4a0a8ea3752015489ff3dbc9d3e006de7581b11c23d9ec5d8014fc71a02ab",  # FR3 × ALOHA D405
+})
+
+
+def render_epoch(route: str, kind: str | None = None, *, render_key: str | None = None) -> int:
+    epoch = KIND_EPOCHS.get((route, kind), RENDERERS[route].render_epoch)
+    return epoch + (route == "g13.frame" and render_key in OPTICAL_FRAME_KEYS)
 
 
 #: The viewer's tabs, in order.
@@ -314,9 +326,10 @@ def store_root(store=None) -> Path | None:
     return Path(value).expanduser() if value else None
 
 
-def render_dir(root: Path, renderer: str, kind: str | None = None, *, epoch=None) -> Path:
+def render_dir(root: Path, renderer: str, kind: str | None = None, *, epoch=None, render_key=None) -> Path:
     """Below ``<store>/<content hash>`` or a published version's ``renders/``."""
-    return root / renderer / f"epoch-{epoch or render_epoch(renderer, kind)}" / f"env-{HDRI['sha256'][:12]}"
+    effective = epoch or render_epoch(renderer, kind, render_key=render_key or root.name)
+    return root / renderer / f"epoch-{effective}" / f"env-{HDRI['sha256'][:12]}"
 
 
 def hdri_path(value=None) -> Path:
@@ -1056,7 +1069,7 @@ def _arm_attachment_names(asset, declaration):
     return names
 
 
-def _frame_marks(asset, package):
+def _frame_marks(asset, package, *, optical_aliases=()):
     """G13 findings for a package and the marks to draw, in root coordinates at the home pose:
     declared (else measured) up/front and the origin, declared arm attachment frames, and EEF mount,
     approach/open and contact landmarks."""
@@ -1118,7 +1131,8 @@ def _frame_marks(asset, package):
         if transforms_ready:
             tips, missing = _assembled_landmarks(asset, declaration, frames, poses)
             for position, color, label in tips:
-                point(position, color, label)
+                if label not in optical_aliases:
+                    point(position, color, label)
             undeclared.extend(missing)
         else:
             undeclared.append("EEF and assembly landmarks (transforms unavailable)")
@@ -1186,7 +1200,8 @@ def _sheet_appearance(views, previous="black"):
             "deadband_background": previous, "policy": "masked-rec709-display-luma-v1"}
 
 
-def _draw_sheet(model_path, home, marks, bounds, legend, target, *, previous_background="black", pose_joints=None):
+def _draw_sheet(model_path, home, marks, bounds, legend, target, *, previous_background="black", pose_joints=None,
+                optics=(), legacy_optical=None):
     """Front, side and top orthographic MuJoCo views of the home pose with the marks drawn over them."""
     import math
     from xml.etree import ElementTree as ET
@@ -1194,6 +1209,8 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target, *, previous_bac
     import mujoco
     import numpy as np
     from PIL import Image, ImageDraw, ImageFont
+
+    from _camera_frame_overlay import inset, inset_view, overview
 
     width, height = SHEET_CELL
     doc = ET.parse(model_path)
@@ -1213,6 +1230,12 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target, *, previous_bac
         position = center + np.array(normal) * span * 3
         ET.SubElement(world, "camera", name=f"_sheet_{i}", pos=" ".join(map(str, position)),
                       xyaxes=" ".join(map(str, (*right, *up))), projection="orthographic", fovy=str(span))
+    optical_view = inset_view(optics[0]) if len(optics) == 1 else None
+    if optical_view is not None:
+        focus, normal, right, up, depth, _ = optical_view
+        position = focus + normal * span * 3
+        ET.SubElement(world, "camera", name="_sheet_optical", pos=" ".join(map(str, position)),
+                      xyaxes=" ".join(map(str, (*right, *up))), projection="orthographic", fovy=str(depth))
     geoms = world.findall(".//geom")
     if geoms and all(g.get("group") == "3" for g in geoms):  # collision-only: show the colliders
         for geom in geoms:
@@ -1248,14 +1271,16 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target, *, previous_bac
     label_offsets = ([0, *(offset for i in range(1, 9) for offset in (14 * i, -14 * i))]
                      if mounting_or_eef else range(0, 112, 14))
     with mujoco.Renderer(model, width=width, height=height) as renderer:
-        views = []
-        for i in range(len(SHEET_VIEWS)):
-            renderer.update_scene(data, camera=f"_sheet_{i}", scene_option=option)
+        def capture(camera):
+            renderer.update_scene(data, camera=camera, scene_option=option)
             rgb = renderer.render()
             renderer.enable_segmentation_rendering()
             seg = renderer.render()
             renderer.disable_segmentation_rendering()
-            views.append((rgb, (seg[..., 0] >= 0) & (seg[..., 1] == int(mujoco.mjtObj.mjOBJ_GEOM))))
+            return rgb, (seg[..., 0] >= 0) & (seg[..., 1] == int(mujoco.mjtObj.mjOBJ_GEOM))
+
+        views = [capture(f"_sheet_{i}") for i in range(len(SHEET_VIEWS))]
+        optical_images = capture("_sheet_optical") if optical_view is not None else None
         appearance = _sheet_appearance(views, previous_background)
         palette, background, legend_bg = SHEET_PALETTES[appearance["background"]]
         sheet = Image.new("RGB", (2 * width, 2 * height), legend_bg)
@@ -1350,6 +1375,8 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target, *, previous_bac
                     a = pixel((0, 0, 0))
                     draw.ellipse((a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6), outline=color, width=2)
                     text((a[0] - 8, a[1] + 8), mark["label"], color, small, anchor="ra")
+            if optics:
+                overview(draw, pixel, normal, optics, label_font, appearance["background"] == "black", span)
             draw.text((10, 8), name, fill=palette["text"], font=label_font, stroke_width=2, stroke_fill=legend_bg)
             draw.text((10, height - 22), f"grid {step:g} m", fill=palette["muted"], font=small)
             panel = Image.alpha_composite(panel, layer)
@@ -1419,6 +1446,28 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target, *, previous_bac
         footer = ("Home pose. Axes: x red, y green, z blue (root frame; the mount frame for an end effector). "
                   "≈ marks a measured axis where none is declared. ⊙ toward the viewer, ⊗ away.")
     line(footer, palette["muted"], font(11), 15)
+    if optical_images is not None:
+        combined = Image.new("RGB", sheet.size, legend_bg)
+        small_w, small_h = sheet.width // 3, sheet.height // 3
+        for i in range(len(SHEET_VIEWS)):
+            left, top = (i % 2) * width, (i // 2) * height
+            view = sheet.crop((left, top, left + width, top + height))
+            combined.paste(view.resize((small_w, small_h), Image.Resampling.LANCZOS), (i * small_w, 0))
+        combined.paste(sheet.crop((width, height, 2 * width, 2 * height)), (width, small_h))
+        row = optics[0]
+        inset(combined, *optical_images, (0, small_h, width, height), row, optical_view,
+              (palette, background, legend_bg), label_font, title_font, appearance["background"] == "black")
+        footer_draw = ImageDraw.Draw(combined)
+        captions = [f"L / R: declared optical centres  ·  Nominal stereo baseline: {1000 * row['baseline_m']:g} mm",
+                    "Arrows: optical +Z viewing direction  ·  +X right, +Y down  ·  M / diamond: mechanical mount"]
+        if len(row["lenses"]["L"]["sensors"]) > 1:
+            captions.append(f"L is shared by {' and '.join(row['lenses']['L']['sensors'])}; no separate optical centre is declared.")
+        captions.append("Nominal model poses, not a measured stereo or hand-eye calibration.")
+        if legacy_optical:
+            captions.append(f"{legacy_optical}: legacy virtual view; not a physical lens and not drawn here.")
+        for i, caption in enumerate(captions):
+            footer_draw.text((14, small_h + height + 12 + i * 20), caption, fill=palette["text"], font=label_font)
+        sheet = combined
     sheet.save(target)
     return appearance
 
@@ -1438,9 +1487,15 @@ def render_frame(ref: str, store: Path) -> dict:
         return {"ref": ref, "renderer": FRAME, "skipped": ["still"]}
     from unienv_sim_assets.publish import frame as g13
 
+    from _camera_frame_overlay import declared_optics
+
     asset, _ = _load(package)
     started = time.time()
-    findings, marks, bounds, legend = _frame_marks(asset, package)
+    optics, legacy_optical = declared_optics(asset, package.metadata)
+    if digest in OPTICAL_FRAME_KEYS and not optics:
+        raise ValueError(f"{ref}: expected declared stereo optical frames for the scoped epoch")
+    findings, marks, bounds, legend = _frame_marks(asset, package,
+        optical_aliases=("wrist_camera", legacy_optical) if optics else ())
     with tempfile.TemporaryDirectory(dir=store) as scratch:
         scratch = Path(scratch)
         # A Frame sheet need not realize PID actuators. A physics export
@@ -1450,7 +1505,8 @@ def render_frame(ref: str, store: Path) -> dict:
         render_only = any(a.kind == "pid" for a in asset.ir.actuators)
         model = asset.export("mjcf", scratch / "model", role="render" if render_only else None).path
         # The prior Frame epoch is fixed-black: retain it in the deadband.
-        appearance = _draw_sheet(model, home, marks, bounds, legend, scratch / "sheet.png",
+        appearance = _draw_sheet(model, home, marks, bounds, legend, scratch / "sheet.png", optics=optics,
+                                 legacy_optical=legacy_optical,
                                  pose_joints=asset.ir.keyframes.get(home, {}) if render_only else None)
         sheet = Image.open(scratch / "sheet.png")
         _refuse_blank([np.asarray(sheet)], {"still"}, FRAME, f"MuJoCo {os.environ.get('MUJOCO_GL', 'default')}")
@@ -1458,12 +1514,19 @@ def render_frame(ref: str, store: Path) -> dict:
         note = "" if (package.metadata.get("frame") or {}) else "no [frame] declared yet: measured axes only"
         if kind in ("arm", "eef", "assembled") and not package.metadata.get("frame"):
             note = "no [frame] declared yet; authored sites shown where available"
-        record = {"ref": ref, "content_hash": digest, "renderer": FRAME, "render_epoch": render_epoch(FRAME, kind),
+        if optics:
+            note = (note + " " if note else "") + "Declared nominal camera optics; not measured calibration."
+        record = {"ref": ref, "content_hash": digest, "renderer": FRAME,
+                  "render_epoch": render_epoch(FRAME, kind, render_key=digest),
                   "frame": package.metadata.get("frame"), "findings": findings, "note": note, **appearance,
                   "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(FRAME)}
         if kind in ("arm", "eef", "assembled"):
             record.update(marks=marks, missing=legend["undeclared"])
+        if optics:
+            record["nominal_optics"] = optics
+            if legacy_optical:
+                record["legacy_virtual_frame_not_drawn"] = legacy_optical
         (scratch / "still.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
         written = ["still"] if _commit(scratch / "still.webp", scratch / "still.json", files["still"]) else []
     return {"ref": ref, "renderer": FRAME, "written": written, "outcome": findings.get("outcome")}
@@ -1967,7 +2030,8 @@ def _card(package, sidecar, packages, store, files, stages=None):
     media = {}
     for key, route in _card_routes(meta.get("kind")).items():
         renderer = RENDERERS[route]
-        found = [(outputs(render_dir(root, route, meta.get("kind")), animated=True), ready) for root, ready in roots]
+        found = [(outputs(render_dir(root, route, meta.get("kind"), render_key=digest), animated=True), ready)
+                 for root, ready in roots]
         simulated = {}
         if route not in (FRAME, PREVIEW):
             for root, ready in roots:
@@ -2140,7 +2204,7 @@ def _readme(api, repo, head, cards) -> str:
 def _identity(render_key, route, kind=None) -> dict:
     """What makes two renders of one class interchangeable: the exact package digest (and, for an
     assembled package, its parts' digests), the renderer epoch, the showcase motion and the studio HDRI."""
-    return {"render_key": render_key, "renderer": route, "render_epoch": render_epoch(route, kind),
+    return {"render_key": render_key, "renderer": route, "render_epoch": render_epoch(route, kind, render_key=render_key),
             **({"motion_version": MOTION_VERSION} if route != KEYFRAME else {}), "env": HDRI["sha256"][:12]}
 
 
@@ -2530,7 +2594,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 continue
             provenance = json.loads(still.with_suffix(".json").read_bytes())
             if (provenance.get("content_hash"), provenance.get("renderer"), provenance.get("render_epoch")) != (
-                    want, route, render_epoch(route, kind)):
+                    want, route, render_epoch(route, kind, render_key=want)):
                 raise SystemExit(f"export-docs: wrong historical correction provenance for {pid}@{version}/{klass}")
             motion = outputs_at["motion"]
             has_motion = _committed(motion)
@@ -2574,7 +2638,9 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             if not _committed(target):
                 continue
             raw = json.loads(target.with_suffix(".json").read_bytes())
-            if raw.get("content_hash") != card["render_key"] or raw.get("render_epoch") != render_epoch(FRAME, kind):
+            digest = card["render_key"]
+            if (raw.get("content_hash"), raw.get("renderer"), raw.get("render_epoch")) != (
+                    digest, FRAME, render_epoch(FRAME, kind, render_key=digest)):
                 raise SystemExit(f"export-docs: wrong Frame provenance for {pid}@{version}")
             entry = {"render_key": card["render_key"], "motion": None, "note": _frame_note(target.with_suffix(".json")),
                      **_frame_appearance(raw)}
