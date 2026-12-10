@@ -21,7 +21,7 @@ from unienv_sim.conformance.controllers import (
 )
 from unienv_sim.controllers import (
     EEFPoseController,
-    NumpyDampedLeastSquaresIK,
+    MinkIK,
     PortableIK,
     PyRokiIK,
 )
@@ -30,8 +30,11 @@ from unienv_sim.state.compat import check_compatible, select
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 
 
-def test_eef_speed_caps_position_commands_not_measured_joints():
+@pytest.mark.parametrize("cap", [.4, None])
+def test_eef_speed_caps_position_commands_not_measured_joints(cap):
     class FixedIK:
+        home_retry_rows = np.array([True, False])
+
         def setup(self, ir, links, joints):
             pass
 
@@ -41,10 +44,10 @@ def test_eef_speed_caps_position_commands_not_measured_joints():
     scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(_branches()))])
     world = make_world(scene, physics="reference", num_envs=2)
     ctrl = EEFPoseController(world, "pick", "arm", ("left_tcp", "right"), gripper_joints=("finger",),
-                             solver=FixedIK(), max_joint_speed=.4)
+                             solver=FixedIK(), max_joint_speed=cap)
     with make_env(world, [ctrl]) as env:
         env.reset()
-        assert ctrl.action_space.metadata["max_joint_speed"] == .4
+        assert ctrl.action_space.metadata.get("max_joint_speed") == cap
         previous = np.array([[.02, -.2, .5], [.07, .45, .87]], dtype=np.float32)
         world.write_state({"arm": {f.ACTUATOR_TARGET_POS: previous}})
         action = np.zeros((2, 13), dtype=np.float32)
@@ -53,8 +56,12 @@ def test_eef_speed_caps_position_commands_not_measured_joints():
         ctrl.pre_environment_step(scene.control_dt)
         target = world.state()["arm"][f.ACTUATOR_TARGET_POS]
         delta = target.astype(np.float64) - previous
-        assert np.all(np.abs(delta) <= .4 * scene.control_dt)
-        np.testing.assert_allclose(delta, [[.008, .008, .008], [-.008, -.008, -.008]], atol=1e-7)
+        if cap is not None:
+            assert np.all(np.abs(delta) <= cap * scene.control_dt)
+            np.testing.assert_allclose(delta, [[.008, .008, .008], [-.008, -.008, -.008]], atol=1e-7)
+        else:
+            # The home retry limits the two arm drives, not the gripper or the other row.
+            np.testing.assert_allclose(delta, [[.03, .002, .02], [-.02, -.05, -.07]], atol=1e-7)
         assert ctrl.get_info()["unreachable"].all()
 
 
@@ -94,8 +101,9 @@ def test_eef_home_lane_rate_and_mixed_rows():
 
 
 def test_controller_contract_on_reference():
+    pytest.importorskip("mink")
     cases = check_controller_contract(lambda scene: make_world(scene, physics="reference", num_envs=2),
-                                      MemoryAsset, solver_factory=NumpyDampedLeastSquaresIK)
+                                      MemoryAsset, solver_factory=MinkIK)
     assert len(cases) == 8
 
 
@@ -111,10 +119,9 @@ def _branches():
     return AssetIR("branches", "root", links, joints, frames, acts)
 
 
-@pytest.mark.parametrize("impl", [NumpyDampedLeastSquaresIK, PyRokiIK])
+@pytest.mark.parametrize("impl", [MinkIK, PyRokiIK])
 def test_batched_ik_matches_ir_for_pivot_reference_frame_and_uncontrolled_ancestor(impl):
-    if impl is PyRokiIK:
-        pytest.importorskip("pyroki")
+    pytest.importorskip(impl.name)
     ir = _branches()
     actual = np.array([[.19, .3, .2, 0], [.16, .5, .1, 0], [.11, .67, -.2, 0]], dtype=np.float32)
     root = np.tile([0., 0., 0., 1., 0., 0., 0.], (len(actual), 1))
@@ -125,6 +132,12 @@ def test_batched_ik_matches_ir_for_pivot_reference_frame_and_uncontrolled_ancest
     init = np.zeros((len(actual), 2), dtype=np.float32)
     result = solver.solve(poses, init, mask=np.array([True, False, True]), joint_pos=actual)
     np.testing.assert_allclose(result, actual[[0, 2]][:, [2, 1]], atol=1e-5)
+    if impl is PyRokiIK:
+        solver = PortableIK()
+        solver.setup(ir, ("left_tcp", "right"), ("right", "left"), num_envs=3)
+        np.testing.assert_allclose(solver.solve(poses, init, [False, True, False], joint_pos=actual),
+                                   actual[1:2, [2, 1]], atol=1e-5)
+        assert solver.name == "pyroki"
     assert solver.solve(poses, init, mask=np.zeros(3, dtype=bool)).shape == (0, 2)
     with pytest.raises(ValueError, match="boolean"):
         solver.solve(poses, init, mask=[1, 0, 1])
@@ -133,14 +146,16 @@ def test_batched_ik_matches_ir_for_pivot_reference_frame_and_uncontrolled_ancest
 
 
 def test_multilink_gripper_and_l1_state_roundtrip_with_mask():
+    pytest.importorskip("pyroki")
     ir = _branches()
     scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(ir), initial_joint_positions={"stage": .27})])
     world = make_world(scene, physics="reference", num_envs=3)
     ctrl = EEFPoseController(world, "pick", "arm", ("left_tcp", "right"), joints=("right", "left"),
-                             rotation="quat_wxyz", solver=NumpyDampedLeastSquaresIK(), gripper_joints=("finger",))
+                             rotation="quat_wxyz", solver="portable", gripper_joints=("finger",))
     env = make_env(world, [ctrl], render_mode=None)
     try:
         env.reset()
+        assert ctrl.action_space.metadata["solver"] == "pyroki"
         arm = world.state()["arm"]
         np.testing.assert_array_equal(arm[f.CONTROLLER]["pick"], arm[f.JOINT_POS][:, [1, 2]])
         assert ctrl.action_space.metadata["joint_names"] == ("left", "right")
@@ -183,7 +198,7 @@ def test_native_override_dispatch_through_registry(monkeypatch):
     class Native(EEFPoseController):
         def __init__(self, *args, solver, **kwargs):
             assert solver == "native"
-            super().__init__(*args, solver=NumpyDampedLeastSquaresIK(), **kwargs)
+            super().__init__(*args, solver=MinkIK(), **kwargs)
 
     original = registry.get_backend("reference")
     spec = BackendSpec("native-test", original.contracts,
@@ -201,33 +216,36 @@ def test_native_override_dispatch_through_registry(monkeypatch):
         EEFPoseController(world, "eef", "arm", "tcp", solver="native")
 
 
-@pytest.mark.parametrize("impl", [NumpyDampedLeastSquaresIK, PyRokiIK])
-def test_projected_ik_unreachable_at_singular_seed_and_warm_choice(impl):
-    if impl is PyRokiIK:
-        pytest.importorskip("pyroki")
+@pytest.mark.parametrize("impl", [MinkIK, PyRokiIK])
+def test_ik_projects_unreachable_position_and_keeps_better_checkpoint(impl, monkeypatch):
+    pytest.importorskip(impl.name)
     ir = contract_arm()
-    solver = impl(max_iterations=6)
+    ir = replace(ir, actuators=tuple(replace(a, gear=-2., ctrl_range=(-.8, .8)) if a.joint == "q0" else a
+                                     for a in ir.actuators))
+    solver = impl()
     solver.setup(ir, ["tcp"], ["q0", "q3", "q4", "q5"])
     target = np.array([[[2., 0., 0., 0., 0., 0., 1.]]], dtype=np.float32)
     solved = solver.solve(target, np.zeros((1, 4), dtype=np.float32))
-    assert np.isfinite(solved).all() and solved[0, 0] == pytest.approx(.5, abs=1e-6)
+    assert np.isfinite(solved).all() and solved[0, 0] == pytest.approx(.4, abs=1e-6)
     assert (np.abs(solved[0, 1:]) <= 2.).all()
     initial = np.zeros((1, 4), dtype=np.float32)
     optimistic = np.array([[.2, 0, 0, 0]], dtype=np.float32)
     target[0, 0] = [.2, 0., 0., 1., 0., 0., 0.]
+    # Isolate the checkpoint fallback from the optimizer: both attempted
+    # seeds stall. The better feasible saved command must win.
+    monkeypatch.setattr(solver, "_solve", lambda target, seed, fixed: seed)
     np.testing.assert_array_equal(solver.solve(target, initial, warm_start=optimistic), optimistic)
     np.testing.assert_array_equal(solver.solve(target, optimistic, warm_start=initial), optimistic)
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("impl", [NumpyDampedLeastSquaresIK, PyRokiIK])
+@pytest.mark.parametrize("impl", [MinkIK, PyRokiIK])
 def test_fr3_tracking_on_reference(impl):
     path = Path.home() / ".cache/unienv_sim/corpus/mujoco_menagerie/franka_fr3/fr3.xml"
     if not path.is_file():
         pytest.skip("Menagerie corpus not cached")
     pytest.importorskip("mujoco")
-    if impl is PyRokiIK:
-        pytest.importorskip("pyroki")
+    pytest.importorskip(impl.name)
     asset = Asset.load(path)
     start = [0., -.25, .1, -1.8, -.15, 1.65, -.78]
     scene = SceneSpec(.02, robots=[RobotSpec("arm", asset, initial_joint_positions=dict(
@@ -236,11 +254,32 @@ def test_fr3_tracking_on_reference(impl):
                                            "attachment_site", solver=impl(), position_tol=.0002, rotation_tol=.001)
     assert len(results) == 3
 
+    # Wind joint 7 onto its lower stop; the local shortest-arc update prefers
+    # moving past it. Only the second row needs the alternate home seed.
+    ir = asset.ir
+    joints = tuple(j.name for j in ir.movable_joints)
+    solver = impl()
+    solver.setup(ir, ("attachment_site",), joints)
+    model = solver.model
+    seed = np.tile(model.home.astype(np.float32), (2, 1))
+    seed[1, -1] = model.lo[-1]
+    reachable = seed.copy()
+    reachable[1] = model.home
+    reachable[1, -1] = 2.
+    root = np.tile([0., 0., 0., 1., 0., 0., 0.], (2, 1)).astype(np.float32)
+    frame = next(frame for frame in ir.frames if frame.name == "attachment_site")
+    body = [link.name for link in ir.links].index(frame.link)
+    target = compose_pose(body_poses_from_joints(ir, root, reachable)[:, body:body + 1], model.offsets)
+    actual = solver.solve(target, seed)
+    np.testing.assert_array_equal(solver.home_retry_rows, [False, True])
+    pos, rot = model.errors(target, actual, seed)
+    assert np.max(pos) < 1e-5 and np.max(rot) < 1e-4
+    assert actual[1, -1] > 1.9
 
-@pytest.mark.parametrize("impl", [NumpyDampedLeastSquaresIK, PyRokiIK])
+
+@pytest.mark.parametrize("impl", [MinkIK, PyRokiIK])
 def test_live_floating_ancestor_and_rank_deficient_jacobian(impl):
-    if impl is PyRokiIK:
-        pytest.importorskip("pyroki")
+    pytest.importorskip(impl.name)
     ir = AssetIR("mobile", "root", tuple(Link(link) for link in ("root", "platform", "one", "tcp")),
                  (Joint("free", "floating", "root", "platform", origin=Pose((.1, 0, .3))),
                   Joint("j1", "revolute", "platform", "one", limits=JointLimits(-.8, .8)),
@@ -258,6 +297,7 @@ def test_live_floating_ancestor_and_rank_deficient_jacobian(impl):
 
 
 def test_gripper_position_servo_on_equality_follower():
+    pytest.importorskip("mink")
     model = contract_arm()
     model = replace(model, links=(*model.links, Link("passive")),
                     joints=(*model.joints, Joint("passive", "prismatic", "tcp", "passive",
@@ -265,7 +305,7 @@ def test_gripper_position_servo_on_equality_follower():
                     couplings=(JointCoupling(follower="q6", leader="passive"),))
     scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(model))])
     world = make_world(scene, physics="reference")
-    ctrl = EEFPoseController(world, "eef", "arm", "tcp", solver=NumpyDampedLeastSquaresIK(), gripper_joints=("q6",))
+    ctrl = EEFPoseController(world, "eef", "arm", "tcp", solver="portable", gripper_joints=("q6",))
     env = make_env(world, [ctrl], render_mode=None)
     try:
         env.reset()
@@ -275,12 +315,14 @@ def test_gripper_position_servo_on_equality_follower():
         env.close()
 
 
-def test_portable_uses_numpy_when_pyroki_is_not_installed(monkeypatch):
-    from unienv_sim.controllers import ik
+@pytest.mark.parametrize("n, dependency", [(1, "mink"), (2, "pyroki")])
+def test_portable_requires_the_solver_for_its_world_size(monkeypatch, n, dependency):
+    import sys
+    from unienv_sim import IKUnavailableError
 
-    monkeypatch.setattr(ik, "find_spec", lambda name: None)
-    solver = PortableIK()
-    assert solver.name == NumpyDampedLeastSquaresIK.name
+    monkeypatch.setitem(sys.modules, dependency, None)
+    with pytest.raises(IKUnavailableError, match=rf"(?i){dependency}.*unienv-sim\[ik\]"):
+        PortableIK().setup(contract_arm(), ["tcp"], ["q0"], num_envs=n)
 
 
 def test_injected_solver_receives_current_q_and_controller_clamps_its_output():
@@ -308,10 +350,11 @@ def test_injected_solver_receives_current_q_and_controller_clamps_its_output():
 
 
 def test_same_named_l1_controller_coordinates_must_match():
+    pytest.importorskip("mink")
     scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(contract_arm()))])
     worlds = [make_world(scene, physics="reference") for _ in range(2)]
     envs = [make_env(world, [EEFPoseController(world, "eef", "arm", "tcp", joints=names,
-                        solver=NumpyDampedLeastSquaresIK())], render_mode=None)
+                        solver=MinkIK())], render_mode=None)
             for world, names in zip(worlds, (["q0", "q1"], ["q0", "q2"]))]
     try:
         for env in envs:
@@ -323,33 +366,16 @@ def test_same_named_l1_controller_coordinates_must_match():
             env.close()
 
 
-def test_analytic_pose_jacobian_matches_central_difference():
-    from unienv_sim.controllers._numpy_ik import residual_jacobian
-    from unienv_sim.controllers.ik import _residual
-
-    solver = NumpyDampedLeastSquaresIK(rotation_weight=.7)
-    solver.setup(_branches(), ("left_tcp", "right"), ("right", "left"))
-    q = np.array([[.19, .3], [.16, .5], [.11, .67]])
-    fixed = np.broadcast_to(solver.model.default, (len(q), len(solver.model.default)))
-    fk = solver._kinematics
-    pose, linear, angular = fk.forward(q, fixed, jacobian=True)
-    target = compose_pose(pose, np.array([.2, 0., -.1, .5, .5, .5, .5]))
-    weight = solver.rotation_weight
-    jac = residual_jacobian(_residual(pose, target, np, weight), linear, angular, weight)
-    for col, h in enumerate(np.eye(q.shape[-1]) * 1e-6):
-        up = _residual(fk.forward(q + h, fixed), target, np, weight)
-        down = _residual(fk.forward(q - h, fixed), target, np, weight)
-        np.testing.assert_allclose(jac[..., col], (up - down) / 2e-6, rtol=1e-7, atol=1e-8)
-
-
 def test_declared_native_solver_receives_clipped_gripper_command():
-    class NativeIK(NumpyDampedLeastSquaresIK):
+    class NativeIK:
         uses_gripper_command = True
         uses_joint_context = False
 
         def __init__(self, world, controller):
-            super().__init__()
             self.arguments = []
+
+        def setup(self, ir, links, joints):
+            pass
 
         def solve(self, target, q_init, mask=None, *, gripper_command=None):
             self.arguments.append(gripper_command.copy())

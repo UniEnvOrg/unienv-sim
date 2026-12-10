@@ -173,11 +173,13 @@ positions to check arrival. This is not a collision-free planner: retreat to
 clearance before invoking it. Existing action layouts are unchanged unless
 the option is enabled.
 
-The default selects a native node if registered. `solver="portable"` forces
-portable IK; `solver="native"` fails if there is no override. A `Solver`
-instance can also be passed. The portable solver uses PyRoki (install the `ik`
-extra; the dependency is pinned to upstream Git because it is not on PyPI) or
-NumPy DLS if PyRoki is absent. The action metadata records the actual solver.
+The bundled backends default to `solver="portable"`: mink for one environment,
+PyRoki for larger worlds. Backend packages include the `ik` extra; install
+`unienv-sim[ik]` explicitly if using the reference backend without them.
+`solver="native"` opts into a registered override, and a `Solver` instance can
+also be passed. Action metadata records the actual solver. Portable IK and
+native Genesis retry missed poses from home and rate-limit home-retry commands
+when `max_joint_speed` is unset.
 The generic node exposes `position_error` (m) and `rotation_error` (rad) at
 commanded q, per link, and `unreachable` per environment (residual above 1 mm
 or 0.01 rad). The flag is a result of the local solve, not a global reachability
@@ -193,13 +195,13 @@ gets the original constructor arguments with `solver="native"` and must keep
 the action/target contract, including the concrete solver name in metadata.
 For example, a native override may subclass `EEFPoseController` and pass a
 backend-specific `Solver` instance to its base constructor. This reuses frame,
-rotation, gripper and limit handling. For other solvers, the entry-point group
-`unienv_sim.solvers` provides `portable`, `pyroki`, and `numpy-dls` factories.
+rotation, gripper and limit handling. `PortableIK`, `MinkIK` and `PyRokiIK`
+are available as solver instances.
 
 The generic controller warm start is `state[entity]["controller"][node_name]`,
 a batched array of the last joint solution in canonical controlled joint order.
 It starts from current joints on reset, and the portable solver considers the
-saved candidate alongside current joints. To expose this optional L1 field,
+saved candidate if both current- and home-seeded attempts miss. To expose this optional L1 field,
 wrap the backend's state space with `overlay_controller_space`, overlay state
 with `overlay_controller_state(native_state, mask)` **outside** the native cache,
 and use `stage_controller_write(fields, mask)` to get the remaining native
@@ -348,7 +350,6 @@ read-only; if the env is stepped by the viewer instead, pass a `RemoteEnv` that
 returns `info["viewer"]` to `Viewer.from_scene` and use `viewer.tick(action)`.
 
 as unverified skips, not passing results. Physics backends also run the EEF
-mode/frame/rotation/gripper contract and a short tracking probe. A native
-override is tested if present; otherwise the kit uses portable NumPy IK
-without requiring the PyRoki extra. Controller measurements are included in
-`controller` entries in the JSON report.
+mode/frame/rotation/gripper contract and a short tracking probe. These use
+the backend's default solver (including portable IK via the `conformance` extra).
+Controller measurements are included in `controller` entries in the JSON report.

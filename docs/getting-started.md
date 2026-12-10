@@ -28,7 +28,7 @@ host. Optional extras of `unienv-sim`:
 | `usd` | `usd-core` | USD import and export |
 | `viz` | `viser`, `trimesh` | The browser viewer |
 | `overlay` | `warp-lang` | The debug overlay on CUDA (CPU uses NumPy) |
-| `ik` | `pyroki` (pinned Git revision) | The PyRoki IK solver; NumPy IK is used without it |
+| `ik` | `mink`, `mujoco`, `pyroki` (pinned Git revision) | Portable end-effector IK. Included by the simulator backend packages; install explicitly for a core-only reference world. |
 | `conformance` | `pytest`, `mujoco` | The conformance kit |
 
 A backend package's `sim` extra installs the simulator itself. Without it, the package still registers its declarations, so `python -m unienv_sim backends` can list it on machines that don't host it.

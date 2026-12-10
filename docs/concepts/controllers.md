@@ -33,16 +33,16 @@ The action space metadata records `control="eef_pose"`, the mode, frame and rota
 | --- | --- |
 | `None` (default) | Bounded portable IK on the bundled backends |
 | `"native"` | The registered native override; an error if there is none |
-| `"portable"` | `PortableIK`: PyRoki if the `ik` extra is installed, NumPy damped least squares otherwise |
-| a `Solver` instance | Used as given, e.g. `NumpyDampedLeastSquaresIK()` or `PyRokiIK()` |
+| `"portable"` | `PortableIK`: mink for one environment, PyRoki for multiple environments (requires the `ik` extra) |
+| a `Solver` instance | Used as given, e.g. `MinkIK()` or `PyRokiIK()` |
 
-The portable solvers build their robot model from the same asset IR the simulator uses, so their kinematics can't disagree with it. Use `solver="portable"` when the same action must produce the same joint targets on every simulator (comparisons, drift checks). Portable IK optimizes scalar joints only, uses current coordinates for passive ancestors (including floating bases), and does not avoid collisions.
+The portable solvers build their robot model from the same asset IR the simulator uses, so their kinematics can't disagree with it. Use `solver="portable"` when the same action must produce the same joint targets on different simulators with the same world batch size (comparisons, drift checks). Portable IK optimizes scalar joints only, uses current coordinates for passive ancestors (including floating bases), and does not avoid collisions.
 
-Genesis and the Isaac family offer native IK as an opt-in with `solver="native"`. To use a custom solver, pass a `Solver` instance directly.
+Genesis and the Isaac family offer native IK as an opt-in with `solver="native"`. Hosted Genesis requires `solver="portable"`. To use a custom solver, pass a `Solver` instance directly. See [End-Effector Control](../guides/eef-control.md#solvers) for the current-first solve and rate-limited home retry.
 
 ## Warm start as L1 state
 
-The generic controller keeps the last joint solution as a warm start, exposed as optional L1 state at `state[entity]["controller"][node_name]` on backends that implement the helper hooks (the reference and MuJoCo backends do). Recording and restoring L1 state therefore resumes control exactly. See [Writing a Backend Plugin](../guides/writing-a-backend.md#controller-state) for the hooks.
+The generic controller keeps the last commanded joint solution as a fallback, exposed as optional L1 state at `state[entity]["controller"][node_name]` on backends that implement the helper hooks (the reference and MuJoCo backends do). Recording and restoring L1 state therefore resumes control exactly. See [Writing a Backend Plugin](../guides/writing-a-backend.md#controller-state) for the hooks.
 
 ## Learn more
 

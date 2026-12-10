@@ -30,6 +30,7 @@ def _part(path, role, frame_name, *, controllers, keyframes):
 
 
 def test_named_recipe_overrides_and_explicit_controller_kwargs(tmp_path):
+    pytest.importorskip("mink")
     arm = _part(tmp_path / "arm", "arm", "flange",
                 controllers={"arm": {"links": "flange", "joints": ["slide"], "mode": "absolute",
                                      "frame": "base", "max_joint_speed": .2, "home_joint_speed": .3}},
@@ -67,6 +68,7 @@ def test_standalone_namespace_and_invalid_override(tmp_path):
     arm._interface = PartInterface("arm", {"flange": Frame("flange", "tip")})
     with pytest.raises(ValueError, match=r"arm\.links"):
         Asset.compose(Composition("body", {"body": arm}, (), controllers={"arm": {"links": "unknown"}}), name="bad")
+    pytest.importorskip("mink")
     world = make_world(SceneSpec(.02, robots=[RobotSpec("robot", arm)]), physics="reference")
     node = EEFPoseController.from_asset(world, "arm", "robot")
     with make_env(world, [node]) as env:

@@ -140,7 +140,7 @@ def check_controller_contract(world_factory, asset_from_ir, *, solver_factory=No
                 world = world_factory(scene)
                 node = EEFPoseController(world, "eef", "arm", "tcp", mode=mode, frame=frame,
                                          rotation=rotation, solver=None if solver_factory is None else solver_factory(),
-                                         gripper_joints=("q6",))
+                                         gripper_joints=("q6",), max_joint_speed=100.)
                 env = make_env(world, [node], render_mode=None)
                 try:
                     env.reset()
@@ -199,11 +199,12 @@ def check_controller_contract(world_factory, asset_from_ir, *, solver_factory=No
     return case_errors
 
 
-def benchmark_solver(solver, target_sequence, q_seed, *, batches=(1, 64, 1024, 4096)):
+def benchmark_solver(solver, target_sequence, q_seed, *, batches=(1, 64, 1024, 4096), forward=None):
     """Mean synchronized solve ms for previous-step seeds vs fixed reset seed; excludes JIT compile.
 
     ``solver`` is set up already, ``target_sequence`` is (T, L, 7), and ``q_seed`` is (J,).
     Replicate a trajectory across all rows for throughput comparisons independent of the backend.
+    ``forward`` optionally computes TCP poses for max error, outside the timed section.
     """
     results = {}
     for n in batches:
@@ -215,14 +216,22 @@ def benchmark_solver(solver, target_sequence, q_seed, *, batches=(1, 64, 1024, 4
         compile_ms = (perf_counter() - clock) * 1e3
         timings = {}
         for warm in (False, True):
-            times = []
+            times, pos, rot = [], [], []
+            group = "warm" if warm else "cold"
             for point in target_sequence:
                 target = np.repeat(point[None], n, axis=0)
                 clock = perf_counter()
                 result = np.asarray(solver.solve(target, seed if warm else reset))
                 times.append((perf_counter() - clock) * 1e3)
                 seed = result
-            timings["warm_ms" if warm else "cold_ms"] = float(np.mean(times))
+                if forward is not None:
+                    p, r = errors(forward(result), target)
+                    pos.append(p.max())
+                    rot.append(r.max())
+            timings[f"{group}_ms"] = float(np.mean(times))
+            if forward is not None:
+                timings[f"{group}_max_position_m"] = float(max(pos))
+                timings[f"{group}_max_rotation_rad"] = float(max(rot))
             seed = reset
         results[n] = dict(first_call_ms=compile_ms, **timings)
     return results

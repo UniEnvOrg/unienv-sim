@@ -1,6 +1,6 @@
 # Collision-aware motion planning
 
-`unienv_sim.planning.CuRoboPlanner` is an optional CUDA service for global trajectories and receding-horizon control. It is independent of the physics backend and does not replace the default end-effector controller or its PyRoki IK fallback. Open one planner for a built world and reuse it. It does not step the simulator or send commands on its own.
+`unienv_sim.planning.CuRoboPlanner` is an optional CUDA service for global trajectories and receding-horizon control. It is independent of the physics backend and does not replace the default end-effector controller or its portable IK. Open one planner for a built world and reuse it. It does not step the simulator or send commands on its own.
 
 ## Install and run
 

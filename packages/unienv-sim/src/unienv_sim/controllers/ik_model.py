@@ -1,11 +1,14 @@
-"""The scalar tree that affects the requested TCPs, shared by the portable solvers."""
+"""Shared IK chain, bounds, forward-kinematic scoring and home retry."""
 
 from dataclasses import replace
 
 import numpy as np
 
+from unienv_interface.backends import NumpyComputeBackend
+
 from ..assets.ir import AssetIR, Frame, JointLimits, Link, SCALAR_JOINT_TYPES
-from ..state.kinematics import normalized_joint_axis
+from ..scene.spec import Pose
+from ..state.kinematics import body_poses_from_joints, compose_pose, joint_motion, normalized_joint_axis, relative_pose
 from ..state.layout import joint_reference_position, joint_slices
 
 IDENTITY = (0., 0., 0., 1., 0., 0., 0.)
@@ -49,8 +52,9 @@ def position_limits(ir, joints):
         lim = physical[name] or JointLimits(-np.inf, np.inf)
         lo, hi = lim.lower, lim.upper
         for a in ir.actuators:
-            if a.joint == name and a.kind == "position" and a.ctrl_range is not None:
-                lo, hi = max(lo, a.ctrl_range[0]), min(hi, a.ctrl_range[1])
+            if a.joint == name and a.command_kind == "position" and a.ctrl_range is not None and a.gear:
+                lower, upper = sorted(value * (a.control_scale / a.gear) for value in a.ctrl_range)
+                lo, hi = max(lo, lower), min(hi, upper)
         if lo > hi:
             raise ValueError(f"Conflicting position limits on joint {name!r}")
         result[name] = replace(lim, lower=lo, upper=hi)
@@ -85,3 +89,92 @@ class IKModel:
         self.default = np.array([v for j in self.ir.movable_joints for v in joint_reference_position(j)])
         self.lo, self.hi = [np.array([getattr(joint_limits[j], bound) for j in joints])
                             for bound in ("lower", "upper")]
+        home = ir.keyframes.get("home", {})
+        self.home = np.clip([home.get(name, self.default[i]) for name, i in zip(joints, self.selected)], self.lo, self.hi)
+        body_ids = {link.name: i for i, link in enumerate(self.ir.links)}
+        self._body_ids = [body_ids[name] for name in bodies]
+        self._replace_ids = list(range(len(self.default)))
+        for i, col in enumerate(self.selected):
+            self._replace_ids[col] = len(self.default) + i
+        self.frozen = tuple(j for j in self.ir.movable_joints if j.name not in joints)
+        frozen_names = {j.name for j in self.frozen}
+        self.solver_ir = replace(self.ir, joints=tuple(replace(j, type="fixed") if j.name in frozen_names else j
+                                                       for j in self.ir.joints))
+        used = {link.name for link in ir.links} | {j.name for j in ir.joints}
+        tcp_names = []
+        for i in range(len(bodies)):
+            name = f"__ik_tcp_{i}"
+            while name in used:
+                name += "_"
+            tcp_names.append(name)
+        self.tcp_frames = tuple(Frame(name, body, Pose(tuple(pose[:3]), tuple(pose[3:])))
+                                for name, body, pose in zip(tcp_names, bodies, self.offsets))
+
+    def frozen_poses(self, fixed):
+        """Live parent-relative transforms for joints removed from the optimization."""
+        poses = []
+        for j in self.frozen:
+            start, width, _, _ = self.slices[j.name]
+            motion = joint_motion(j, fixed[:, start:start + width], NumpyComputeBackend, None)
+            origin = np.asarray((*j.origin.position, *j.origin.quat), dtype=fixed.dtype)
+            poses.append(compose_pose(origin, motion))
+        return np.stack(poses, axis=1) if poses else np.empty((len(fixed), 0, 7), dtype=fixed.dtype)
+
+    def errors(self, target, q, fixed, *, backend=NumpyComputeBackend, device=None):
+        """Position and shortest-arc orientation errors at feasible arm coordinates."""
+        xp = backend
+        full = xp.concat((fixed, q), axis=-1)
+        root = xp.asarray(IDENTITY, dtype=q.dtype, device=device)
+        poses = body_poses_from_joints(self.ir, xp.broadcast_to(root, (len(q), 7)), full[:, self._replace_ids],
+                                       backend=xp, device=device)[:, self._body_ids]
+        offsets = xp.asarray(self.offsets, dtype=q.dtype, device=device)
+        return pose_errors(target, compose_pose(poses, offsets, xp), xp)
+
+
+def pose_errors(target, actual, xp):
+    delta = relative_pose(target, actual, xp)
+    return (xp.sqrt(xp.sum(delta[..., :3] ** 2, axis=-1)),
+            2 * xp.arctan2(xp.sqrt(xp.sum(delta[..., 4:] ** 2, axis=-1)), xp.abs(delta[..., 3])))
+
+
+def retry_ik(solve, errors, current, home, lo, hi, *, backend=NumpyComputeBackend, device=None,
+             position_tol=1e-5, rotation_tol=1e-4, rotation_weight=.25, saved=None):
+    """Solve current-first, then retry only unconverged rows from the home seed.
+
+    ``solve`` and ``errors`` take packed coordinates and corresponding row IDs.
+    Compare candidates after clipping. Keep the current-seeded candidate on a tie,
+    or the checkpointed command if both solves fail and it has lower residual.
+    """
+    xp = backend
+
+    def assess(q, rows):
+        pos, rot = errors(q, rows)
+        ok = xp.all((pos <= position_tol) & (rot <= rotation_tol), axis=-1)
+        score = xp.sum(pos ** 2 + (rotation_weight * rot) ** 2, axis=-1)
+        return ok, xp.where(xp.isfinite(score), score, np.inf)
+
+    def candidate(seed, rows):
+        q = xp.clip(solve(seed, rows), lo, hi)
+        return xp.where(xp.all(xp.isfinite(q), axis=-1)[:, None], q, seed)
+
+    rows = xp.asarray(np.arange(len(current)), device=device)
+    first = candidate(xp.clip(current, lo, hi), rows)
+    ok, score = assess(first, rows)
+    from_home = xp.zeros((len(current),), dtype=xp.default_boolean_dtype, device=device)
+    failed = np.flatnonzero(xp.to_numpy(~ok))
+    if not len(failed):
+        return first, from_home
+    failed = xp.asarray(failed, device=device)
+    retry = candidate(xp.broadcast_to(home, (len(failed), current.shape[-1])), failed)
+    retry_ok, retry_score = assess(retry, failed)
+    use_home = retry_ok | (retry_score < score[failed])
+    best = xp.where(use_home[:, None], retry, first[failed])
+    if saved is not None:
+        saved = xp.clip(saved[failed], lo, hi)
+        _, saved_score = assess(saved, failed)
+        use_saved = ~retry_ok & (saved_score < xp.where(use_home, retry_score, score[failed]))
+        best = xp.where(use_saved[:, None], saved, best)
+        use_home = use_home & ~use_saved
+    first[failed] = best
+    from_home[failed] = use_home
+    return first, from_home
