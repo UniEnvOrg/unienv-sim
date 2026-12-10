@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_produce_avocado_e01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_produce_avocado_e01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_produce_avocado_e01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0021061308, -0.00003739489, 0.035360023)
+            float3 physics:diagonalInertia = (0.00013607153, 0.00019123116, 0.00019353797)
+            float physics:mass = 0.26207
+            quatf physics:principalAxes = (0.78903353, 0.60517347, 0.059749134, -0.08729959)
+
+            over "sm_food_produce_avocado_e01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_food_produce_avocado_e01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__avocado_e01>
+                }
+            }
+        }
+    }
+}
+

@@ -1,5 +1,7 @@
 # SimReady rigid-object packages
 
+[Batch 1](batch-1.md) adds 54 packages using the same pinned-source and shared-collision approach. See the batch report for package-by-package mass provenance, validation results and holds.
+
 The current pilot packages are `objects/simready/{box_cardboard_a01,dishware_bowl_a01,dishware_mug_a01}@0.1.0`. The `_usd` specs below are historical intake used to reproduce the NVIDIA pins. The released `_glb` pilot specs are withdrawn, not alternative sources for the new packages.
 
 ## Shared source and physics
