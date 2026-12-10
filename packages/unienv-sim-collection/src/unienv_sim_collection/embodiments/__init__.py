@@ -23,7 +23,7 @@ from ._gripper import GripperActionNode
 from ._profiles import ARMS, EEFS, ArmControl, EefControl, GripperProfile, HandProfile
 
 __all__ = ["ARMS", "EEFS", "ArmControl", "EefControl", "Embodiment", "EmbodimentHandle",
-           "GripperActionNode", "GripperProfile", "HandProfile", "assemble", "fr3", "marvin"]
+           "GripperActionNode", "GripperProfile", "HandProfile", "assemble", "fr3", "marvin_ccs_696"]
 
 
 def _load(ref):
@@ -363,7 +363,7 @@ def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
     return Embodiment.from_assembled(f"robots/assembled/fr3__{eef}@^0.1", name=name, render=render)
 
 
-def _marvin_eef_pose(side, family):
+def _marvin_ccs_696_eef_pose(side, family):
     """Marvin wrist placements live in the recipe, not the hand part."""
     from math import sqrt
 
@@ -376,19 +376,20 @@ def _marvin_eef_pose(side, family):
     return Pose()
 
 
-def _load_marvin_package(package):
+def _load_marvin_ccs_696_package(package):
     from unienv_sim_assets.errors import PackageNotFound
 
     ref = f"{package}@^0.1"
+    remote = f"hf://UniEnvOrg/unienv-sim-assets-nc/{ref}" if package.startswith("robots/assembled/") else ref
     try:
-        return _load(ref)
+        return _load(remote)
     except PackageNotFound:
-        # Offline bare selectors search cached releases, not the local stage.
+        # Offline selectors search cached releases, not the local stage.
         return _load(f"local://{ref}")
 
 
-def marvin(left: str | None = "wuji2", right: str | None = "wuji2", *, name="robot") -> Embodiment:
-    """Resolve Marvin with a hand family or a bare flange on each side.
+def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, name="robot") -> Embodiment:
+    """Resolve Tianji Marvin CCS 696 with a hand family or a bare flange on each side.
 
     A side-specific part (e.g. ``wuji2_left``) wins over an unsided part
     (e.g. ``franka_hand``). The equal-family recipe wins if available.
@@ -397,23 +398,23 @@ def marvin(left: str | None = "wuji2", right: str | None = "wuji2", *, name="rob
 
     for family in (left, right):
         if family is not None and (family == "wuji" or not family.replace("_", "").isalnum()):
-            raise ValueError("Marvin requires a supported hand family name")
+            raise ValueError("Tianji Marvin CCS 696 requires a supported hand family name")
     if left is not None and left == right:
         try:
-            packed = _load_marvin_package(f"robots/assembled/marvin_dual__{left}")
+            packed = _load_marvin_ccs_696_package(f"robots/assembled/marvin_ccs_696_dual__{left}")
         except PackageNotFound:
             pass
         else:
             return Embodiment.from_assembled(packed, name=name)
-    body = _load_marvin_package("robots/assembled/marvin_dual")
+    body = _load_marvin_ccs_696_package("robots/assembled/marvin_ccs_696_dual")
     selected, placements = {}, {}
     for side, family in (("left", left), ("right", right)):
         if family is None:
             continue
         stem = f"robots/parts/eefs/{family}"
         try:
-            selected[side] = _load_marvin_package(f"{stem}_{side}")
+            selected[side] = _load_marvin_ccs_696_package(f"{stem}_{side}")
         except PackageNotFound:
-            selected[side] = _load_marvin_package(stem)
-        placements[side] = _marvin_eef_pose(side, family)
+            selected[side] = _load_marvin_ccs_696_package(stem)
+        placements[side] = _marvin_ccs_696_eef_pose(side, family)
     return assemble(body, selected, eef_poses=placements, name=name) if selected else Embodiment.from_assembled(body, name=name)

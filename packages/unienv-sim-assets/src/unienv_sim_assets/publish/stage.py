@@ -141,6 +141,7 @@ def stage(ids, *, library, intake, out, catalog):
             licences = checks.labels(spec, our.keys() | upstream.keys() | generated)
             labels = set(licences.values()) | part_labels
             tier = package_tier(labels)
+            checks.package_lane(id, tier)
             if tier == "nc" and public_only():
                 raise LicensePolicyError("public-only policy refuses NC packages")
             (tree / "package.json").write_bytes(package_json(replace(spec, licenses=licences)))

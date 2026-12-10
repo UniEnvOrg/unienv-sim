@@ -15,6 +15,7 @@ import pytest
 
 from unienv_sim_assets import external, store
 from unienv_sim_assets.cli import main
+from unienv_sim_assets.licenses import LicensePolicyError
 from unienv_sim_assets.ref import Version
 from unienv_sim_assets.publish import _g7_reuse, checks, frame_sheet, ovrtx, parity, release, stage, verify
 from unienv_sim_assets.publish.catalog import Catalog
@@ -1349,6 +1350,23 @@ generated = { tool = "fixture", version = "1", params = {} }
     report, = p.verify(backends=("mujoco",))
     g7 = report["gates"]["G7"]
     assert g7["status"] == "failed" and "Generated variant 'mjx' changes visuals, inertials" in g7["detail"]
+
+
+@pytest.mark.parametrize("family, kind", [("arms/marvin_ccs_696_left", "arm"), ("mounts/marvin_ccs_696_base", "mount")])
+def test_marvin_ccs_696_cannot_publish_to_public(project, family, kind):
+    id = f"robots/parts/{family}"
+    project.author(id=id, kind=kind, license="LicenseRef-Tianji-Marvin", attribution='text = "Tianji Marvin CCS 696"')
+    project.stage(id, tier="nc")
+    with pytest.raises(LicensePolicyError, match=f"{id} requires the gated NC lane; refusing tier 'public'"):
+        project.publish(tier="public", dry_run=True)
+    assert not (project.target / "index.json").exists()
+
+
+def test_marvin_ccs_696_cannot_be_relabelled_public(project):
+    id = "robots/parts/arms/marvin_ccs_696_right"
+    project.author(id=id, kind="arm", license="MIT")
+    with pytest.raises(LicensePolicyError, match="requires the gated NC lane"):
+        project.stage(id)
 
 
 def test_licenses_reads_c2_parts_without_simulators(project):

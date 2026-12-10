@@ -174,6 +174,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         supervisor = supervisor._snapshot()
     for envelope in staged(staging):
         unverified = store.read_json(envelope / SIDECAR)
+        checks.package_lane(unverified["id"], tier)
         if unverified["version"] in index["packages"].get(unverified["id"], {}):
             raise ValueError(f"Version is immutable: {unverified['id']}@{unverified['version']}")
         sidecar, report, inventory = _verified(envelope, tier, snapshot.parent)

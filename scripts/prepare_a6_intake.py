@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
+from unienv_sim_assets.licenses import package_tier
 from unienv_sim_assets.spec import read_lock, read_spec
 
 
@@ -53,7 +54,7 @@ def shade(source, materials):
     return ET.tostring(doc, encoding="utf-8") + b"\n"
 
 
-def prepare(out, *, fr3=None, marvin=None, tier=None, library=LIBRARY):
+def prepare(out, *, fr3=None, marvin_ccs_696=None, tier=None, library=LIBRARY):
     """Reproduce a locked intake from an E3 FR3 stage and an E4 NC stage."""
     out = out.resolve()
     if out.exists():
@@ -66,8 +67,13 @@ def prepare(out, *, fr3=None, marvin=None, tier=None, library=LIBRARY):
             spec = read_spec(authored)
             if spec.id == ROBOTIQ_ASSEMBLY:
                 continue  # Separate public intake: prepare_robotiq_intake.py.
-            is_nc = "LicenseRef-Tianji-Marvin" in spec.licenses.values()
-            if tier is not None and is_nc != (tier == "nc"):
+            # This helper prepares only the A6 pilot intake, not every
+            # later object/fixture that has its own intake workflow.
+            robot = spec.id.rsplit("/", 1)[-1]
+            if spec.id != FR3 and not (spec.id.startswith("robots/") and
+                                      (robot.startswith("marvin_ccs_696_") or robot == "tianji_stand")):
+                continue
+            if tier is not None and package_tier(spec.licenses.values()) != tier:
                 continue
             locked = read_lock(authored.with_name("package.lock.json"))
             unshaded = spec.attribution.get("material_input_sha256", {})
@@ -75,9 +81,9 @@ def prepare(out, *, fr3=None, marvin=None, tier=None, library=LIBRARY):
                 scheme, _, relative = source.partition(":")
                 if scheme != "intake":
                     continue
-                source_dir = fr3 if spec.id == FR3 else marvin
+                source_dir = fr3 if spec.id == FR3 else marvin_ccs_696
                 if source_dir is None:
-                    flag = "--fr3-library" if spec.id == FR3 else "--marvin-library"
+                    flag = "--fr3-library" if spec.id == FR3 else "--marvin-ccs-696-library"
                     raise ValueError(f"{spec.id} requires {flag}")
                 incoming = source_dir / relative
                 data = checked(incoming, unshaded.get(name, locked.files[name]))
@@ -96,6 +102,6 @@ if __name__ == "__main__":
     parser.add_argument("out", type=Path)
     parser.add_argument("--repo", choices=("public", "nc"), help="prepare only one tier (default: both)")
     parser.add_argument("--fr3-library", type=Path, help="local E3 stage with the pinned Menagerie FR3")
-    parser.add_argument("--marvin-library", type=Path, help="local E4 stage with the gated Marvin inputs")
+    parser.add_argument("--marvin-ccs-696-library", type=Path, help="local E4 stage with the gated Tianji Marvin CCS 696 inputs")
     args = parser.parse_args()
-    prepare(args.out, fr3=args.fr3_library, marvin=args.marvin_library, tier=args.repo)
+    prepare(args.out, fr3=args.fr3_library, marvin_ccs_696=args.marvin_ccs_696_library, tier=args.repo)

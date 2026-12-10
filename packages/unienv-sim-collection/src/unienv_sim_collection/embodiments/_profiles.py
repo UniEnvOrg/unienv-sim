@@ -56,7 +56,7 @@ ARMS: Mapping[str, ArmControl] = {
     # Panda's published arm controller uses this reference speed. The packaged
     # asset supplies joint limits, force limits and the home keyframe.
     "panda": ArmControl(tuple(f"joint{i}" for i in range(1, 8)), reference_speed=.4),
-    **{f"marvin_{side}": ArmControl(tuple(f"Joint{i}_{side[0].upper()}" for i in range(1, 8)), reference_speed=.2)
+    **{f"marvin_ccs_696_{side}": ArmControl(tuple(f"Joint{i}_{side[0].upper()}" for i in range(1, 8)), reference_speed=.2)
        for side in ("left", "right")},
 }
 _ALLEGRO_FINGERS = ("ff", "mf", "rf", "th")
