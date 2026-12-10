@@ -46,6 +46,12 @@ usual `name`, `url`, `rev`, `path`, `mount` and `include` fields plus a locked
 `files` map of upstream-path-relative SHA-256 hashes. Only those locked GitHub or HF dataset
 files are fetched at the pinned commit. `PackageLock.all_files()` applies the
 mounts and rejects collisions before computing the digest of all package files.
+URDF packages whose glTF meshes are authored in their URDF link axes can set
+`urdf_mesh_axes = "urdf"` in `package.toml`. The generated manifest and package
+digest bind this opt-in. URDF parsing retains those mesh axes instead of the
+usual glTF Y-up to Z-up conversion. Simulators receive a local IR conversion
+rather than the unmodified URDF when that would bypass the import option.
+
 The archive manifest can hold an exact version ref but cannot include its own
 content digest; `lock()` produces digest-pinned Hub refs, and the sidecar may
 include that digest in its manifest metadata. Resolved Hub assets and their

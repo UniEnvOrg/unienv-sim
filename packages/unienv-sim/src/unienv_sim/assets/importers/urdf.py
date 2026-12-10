@@ -27,10 +27,11 @@ class _InvalidElement(ValueError):
 
 class URDFImporter:
     formats = ("urdf",)
-    version = "7"  # preserve signed collision volume
+    version = "8"  # typed numeric separators, optional URDF-axis glTF
 
-    def load(self, path: Path):
+    def load(self, path: Path, *, mesh_axes_in_urdf=False):
         reader = _Reader(path)
+        reader.mesh_axes_in_urdf = mesh_axes_in_urdf
         try:
             return reader.load()
         except AssetError:
@@ -221,7 +222,12 @@ class _Reader(Findings):
         if text is None and default is not None:
             return default
         try:
-            values = tuple(map(float, self.required(e, attr).split()))
+            # Commas can separate numbers in a vector, including mixed comma/
+            # whitespace lists. Empty fields (and commas in scalars) are errors.
+            text = self.required(e, attr)
+            groups = text.split(",") if count > 1 else (text,)
+            values = tuple(float(token) for group in groups for token in group.split()) if all(
+                group.strip() for group in groups) else ()
         except _InvalidElement:
             raise
         except ValueError:
@@ -307,7 +313,12 @@ class _Reader(Findings):
             path = self.reference(shape, mesh=True)
             if Path(path).suffix.lower() not in (".glb", ".obj", ".stl", ".dae", ".gltf", ".ply"):
                 self.invalid(shape, f"unsupported mesh format: {path!r}", code="URDF_MESH_FORMAT_UNSUPPORTED")
-            return Mesh(path, scale)
+            # Core mesh readers apply glTF Y-up -> Z-up before the inverse
+            # reference and scale. Cancel that basis change for GLBs authored
+            # in their attachment's URDF axes, including non-uniform scales.
+            reference = (Pose(quat=(2**-.5, 2**-.5, 0., 0.)) if self.mesh_axes_in_urdf
+                         and Path(path).suffix.lower() in (".glb", ".gltf") else Pose())
+            return Mesh(path, scale, reference)
         if shape.tag == "box":
             size = self.numbers(shape, "size", 3)
             if min(size) < 0:
@@ -455,7 +466,7 @@ class _Reader(Findings):
             try:
                 if isinstance(shape, Mesh):
                     if shape not in self.mesh_mass:
-                        self.mesh_mass[shape] = mesh_properties(self.path.parent / shape.path, shape.scale)
+                        self.mesh_mass[shape] = mesh_properties(self.path.parent / shape.path, shape.scale, shape.reference)
                     mass, com, inertia, hull, changed = self.mesh_mass[shape]
                     approximated |= hull
                     if changed:

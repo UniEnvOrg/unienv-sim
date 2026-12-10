@@ -80,7 +80,7 @@ def _format(path):
     return _FORMATS.get(suffix, suffix)
 
 
-def _read(path, *, cached=False, mesh=None):
+def _read(path, *, cached=False, mesh=None, manifest=None):
     if _format(path) == "usd" and (prepare := _prepare_usd_import.get()) is not None:
         prepare()
     if _format(path) == "ir-json":
@@ -88,6 +88,12 @@ def _read(path, *, cached=False, mesh=None):
 
         return read(path)
     importer = get_importer(path.suffix.lower().lstrip("."))
+    if path.suffix.lower() == ".urdf" and manifest is not None and manifest.urdf_mesh_axes == "urdf":
+        from .importers.urdf import URDFImporter
+
+        if not isinstance(importer, URDFImporter):
+            raise AssetError("The selected URDF importer does not support urdf_mesh_axes")
+        return importer.load(path, mesh_axes_in_urdf=True)
     if cached and _format(path) == "mjcf":
         from .importers.mjcf import MJCFImporter
 
@@ -370,7 +376,7 @@ class Asset:
             if not any(_format(path) in MeshImporter.formats for seed in sources.values()
                        for path in ((o.value for o in seed.options) if isinstance(seed, Alternatives) else (seed,))):
                 raise ValueError("MeshImport requires a loose mesh source")
-        imported = _read(canonical_path, cached=True, mesh=mesh)
+        imported = _read(canonical_path, cached=True, mesh=mesh, manifest=manifest)
         ir = replace_ir(imported.ir, name=name) if name is not None else imported.ir
         ir = _package_ir(ir, manifest)
         canonical_ir, repairs = ir, ()
@@ -408,7 +414,7 @@ class Asset:
             try:
                 result = asset._alternative_imports.get(path)
                 if result is None:
-                    result = asset._alternative_imports[path] = _read(path, cached=True, mesh=mesh)
+                    result = asset._alternative_imports[path] = _read(path, cached=True, mesh=mesh, manifest=manifest)
                 asset._imports[key] = result
                 joint_names, body_names = maps[0].get(key), maps[1].get(key)
                 # Both slots already share the same authoritative parse. Still
@@ -1178,6 +1184,9 @@ class AssetHandle:
         accepted = self._targets()
         convert = self._material_forces_conversion or (
             self._resolve_authored_materials and target not in self._preserve_native_material_formats)
+        manifest = self._asset.manifest
+        if target == 'urdf+glb' and manifest is not None and manifest.urdf_mesh_axes == 'urdf':
+            convert = True  # Native URDF loaders do not see the package's import option.
         source = self._asset._alternative_imports.get(path)
         if self.role != "render" and target in ('urdf+glb', 'mjcf') and source is not None:
             # An underspecified native description would bypass the shared
@@ -1253,7 +1262,8 @@ class AssetHandle:
                 path = value.resolve()
                 source = self._asset._alternative_imports.get(path)
                 if source is None:
-                    source = self._asset._alternative_imports[path] = _read(path, cached=True, mesh=self._asset._mesh)
+                    source = self._asset._alternative_imports[path] = _read(
+                        path, cached=True, mesh=self._asset._mesh, manifest=self._asset.manifest)
                 native = (self._is_native(path, target, proxy) and self._asset._repair is None
                           and not _missing_native_texture(source))
                 report = self._check_source(source, path, native=native)
