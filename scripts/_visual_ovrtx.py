@@ -1,4 +1,4 @@
-"""Detached USD/OVRTX stills for the typed Newton PID refusal only.
+"""Detached USD/OVRTX stills for narrowly scoped Newton physics refusals.
 
 The canonical asset is never mutated; the USD export authors only its rendered
 hierarchy at the supplied pose. No simulator, drive, collider or parity run is
@@ -21,6 +21,27 @@ def pid_refusal(asset):
         if not all(item.rule_id == "asset.actuator.unsupported" and item.role == "physics"
                    and item.consumer == "isaaclab-newton:physics" and item.subject_id.startswith("actuator/")
                    for item in exc.items):
+            raise
+        return {"message": str(exc), "items": [item.to_metadata() for item in exc.items]}
+    return None
+
+
+def contact_pair_refusal(asset, digest):
+    """Probe the exact approved LEAP envelope without creating a simulation world."""
+    if digest != "cde1825d12ac81427e17e3fe0c62347f88e3b6df3716209a2accf9c2d4dda5b0":
+        return None
+    from unienv_sim.errors import SelectionError
+
+    # Newton's leaf-asset spawn opens this same physics USD. Its contact
+    # pairs don't change canonical geometry or a static view's joint pose.
+    handle = asset.handle("isaaclab-newton", "physics")
+    try:
+        handle.file("usd")
+    except SelectionError as exc:
+        if not exc.items or not all(
+                item.rule_id == "asset.explicit_contact_pair.dropped" and item.category == "refused"
+                and item.role == "physics" and item.consumer == "isaaclab-newton:physics"
+                and item.subject_id.startswith("mujoco/contact/pair[") for item in exc.items):
             raise
         return {"message": str(exc), "items": [item.to_metadata() for item in exc.items]}
     return None
