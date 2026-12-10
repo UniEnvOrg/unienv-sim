@@ -2337,7 +2337,8 @@ def _hub_render_key(api, pid, version, digest, cache):
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
                 catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
-                refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=()) -> dict:
+                refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=(),
+                support_only=()) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
@@ -2364,9 +2365,29 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         for pid, version, tier, yanked, digest in inventory:
             if yanked is None:
                 versions.setdefault(pid, []).append({"version": version, "repo": REPOS[tier], "digest": digest})
+    previous = None
+    supporting = set()
+    if support_only:
+        if not live:
+            raise SystemExit("export-docs: --support-only requires a live catalogue")
+        if refresh_previous_frame or refresh_gl_stills or refresh_motion:
+            raise SystemExit("export-docs: use --support-only on a separate export from media refreshes")
+        previous = catalogue.load_previous(api, repo, head, remote)
+        already_live = {(c["id"], c["version"]): c["digest"] for c in previous
+                        if c.get("published") and not c.get("correction_pending")}
+        pinned_parts = {ref for package, sidecar in packages.values() if sidecar
+                        for ref in _part_refs(package, sidecar)}
+        for ref in support_only:
+            key = _key(ref)
+            entry = packages.get(key)
+            if (not entry or not entry[1] or ref != entry[0].ref or ref not in pinned_parts
+                    or not already_live.get(key) or _own_digest(*entry) != already_live[key]
+                    or frozen.get(key) != already_live[key]):
+                raise SystemExit(f"export-docs: not an exact published dependency with a live card: {ref}")
+            supporting.add(key)
     latest = {}
     for (pid, version), entry in packages.items():  # the latest version; published wins a tie
-        if any(fnmatch(pid, pattern) for pattern in exclude):
+        if (pid, version) in supporting or any(fnmatch(pid, pattern) for pattern in exclude):
             continue
         if live and not any(v["version"] == version for v in versions.get(pid, ())):
             continue
@@ -2484,7 +2505,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         # the current render key from the pinned Hub recipe, never a staged ref.
         selected = {(c["id"], c["version"]) for c in cards}
         for (pid, version, klass), (old, digest, reason) in CORRECTIONS.items():
-            if ((pid, version) in selected or frozen.get((pid, version)) != digest
+            if ((pid, version) in selected or (pid, version) in supporting or frozen.get((pid, version)) != digest
                     or pid in held or any(fnmatch(pid, pattern) for pattern in exclude)):
                 continue
             folder = f"{MEDIA}/{pid}/{version}/{klass}"
@@ -2530,7 +2551,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                          "folders are frozen, and this export would change them (bump the package version):\n  "
                          + "\n  ".join(conflicts))
     if live and refresh_previous_frame:
-        previous = catalogue.load_previous(api, repo, head, remote)
+        if previous is None:
+            previous = catalogue.load_previous(api, repo, head, remote)
         latest_cards = {c["id"]: c for c in cards}
         for card in [*previous, *historic_frame_cards]:
             # Only Frame is refreshed here. The previously catalogued or
@@ -2558,8 +2580,6 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     replaced.append(path)
                 if pid not in latest_cards or latest_cards[pid]["version"] == version:
                     card["media"]["frame"] = {**entry, "still": f"{path}/still.webp"}
-    else:
-        previous = None
     if live and store and refresh_gl_stills:
         if previous is None:
             previous = catalogue.load_previous(api, repo, head, remote)
@@ -2794,6 +2814,8 @@ def main(argv=None):
                         help="with --export-docs: leave packages whose id matches out (repeatable)")
     parser.add_argument("--hold", action="append", default=[], metavar="GLOB",
                         help="with --export-docs: list matching packages without media for now (repeatable)")
+    parser.add_argument("--support-only", action="append", default=[], metavar="PINNED_REF",
+                        help="with --export-docs: use an exact already-catalogued dependency for closure only")
     parser.add_argument("--published", help="A4 repos (dir://PATH, os.pathsep-separated; default: $UNIENV_SIM_ASSETS_PUBLISHED)")
     parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
                                          "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")
@@ -2807,7 +2829,7 @@ def main(argv=None):
         stage_roots = (args.stages or os.environ.get("UNIENV_SIM_ASSETS_STAGES", "")).split(os.pathsep)
         print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold,
                                      stage_roots=stage_roots, live=True, catalogue_seed=args.catalogue_seed,
-                                     filament_pending=args.filament_pending,
+                                     filament_pending=args.filament_pending, support_only=args.support_only,
                                      refresh_previous_frame=args.refresh_previous_frame,
                                      historic_frame_cards=(json.loads(args.historic_frame_cards.read_bytes())
                                                            if args.historic_frame_cards else ()),
