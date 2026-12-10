@@ -174,8 +174,10 @@
       } else {
         const pending = klass.route === 'mujoco.filament' && card.filament_pending;
         const classPending = Array.isArray(card.preview_pending) && card.preview_pending.includes(klass.key);
+        const correction = classPending && Array.isArray(card.preview_corrections) && card.preview_corrections.includes(klass.key);
         const placeholder = el('div', 'av-placeholder');
-        placeholder.append(el('span', '', pending ? 'Filament preview pending' : classPending ? 'Preview pending' : 'Not rendered yet'));
+        placeholder.append(el('span', '', pending ? 'Filament preview pending' :
+          correction ? 'Preview pending correction' : classPending ? 'Preview pending' : 'Not rendered yet'));
         if (pending) placeholder.append(el('code', '', `${pending.reason}; until ${pending.until}`));
         frame.append(placeholder);
       }
