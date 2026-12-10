@@ -22,7 +22,14 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "23"  # preserve point-loop and affine equality solver tuning
+    version = "24"  # materialize explicitly requested convex decomposition
+
+    def cache_tags(self, ir, role):
+        if role != "render" and any(g.mesh_approximation == "convex_decomposition" for link in ir.links for g in link.collisions):
+            from ._coacd import cache_inputs
+
+            return cache_inputs()
+        return ()
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -280,12 +287,19 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 params = contact_params(out, geom, spec.option.timestep)
                 source = geom.source or link.source
                 out.memo.setdefault("mj_collision_sources", {})[geom.name] = source
-                shape = geom_fields(spec, out, geom.geometry, collision=True, item=geom.name, mesh_approximation=geom.mesh_approximation)
+                if geom.mesh_approximation == "convex_decomposition":
+                    shapes = _decomposed_fields(spec, out, geom, source)
+                else:
+                    shapes = (geom_fields(spec, out, geom.geometry, collision=True, item=geom.name,
+                                          mesh_approximation=geom.mesh_approximation),)
                 p = compose(offset, geom.origin)
-                name = f"collision_{_next_index(spec, out, 'geoms')}_{geom.name}"
-                body.add_geom(name=name, pos=p.position, quat=p.quat, contype=contype, conaffinity=conaffinity,
-                              group=3, rgba=(0., 0., 0., 0.), **shape, **params)
-                collision_geoms.setdefault(link.name, []).append((contype, conaffinity))
+                for shape in shapes:
+                    # Each piece retains the canonical geom suffix. Runtime
+                    # masks, material changes and solref retiming can find them all.
+                    name = f"collision_{_next_index(spec, out, 'geoms')}_{geom.name}"
+                    body.add_geom(name=name, pos=p.position, quat=p.quat, contype=contype, conaffinity=conaffinity,
+                                  group=3, rgba=(0., 0., 0., 0.), **shape, **params)
+                    collision_geoms.setdefault(link.name, []).append((contype, conaffinity))
         if out.visual:
             for geom in link.visuals:
                 add_visual(spec, body, out, geom, compose(offset, geom.origin))
@@ -532,6 +546,35 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None, item=None, mesh
     return _converted_mesh_fields(spec, out, mesh, mode, key=key, item=item, collision=collision, shape=shape)
 
 
+def _decomposed_fields(spec, out, geom, source):
+    from ..ir import TriangleMesh
+    from ._coacd import cache_inputs, decompose
+
+    item = geom.name
+    try:
+        if not isinstance(geom.geometry, (Mesh, TriangleMesh)):
+            raise TypeError("convex decomposition requires a triangle mesh")
+        pieces = decompose(out, geom.geometry)
+    except (ImportError, OSError) as exc:
+        raise out.fail("MJCF_CONVEX_DECOMPOSITION", "cannot use CoACD; install unienv-sim[mesh-decomposition] and check the cache is readable",
+                       element=item, native=native_exception("CoACD", exc)) from exc
+    except (TypeError, ValueError, RuntimeError, AssetError) as exc:
+        raise out.fail("MJCF_CONVEX_DECOMPOSITION", f"requested CoACD decomposition failed: {exc}; supply explicit convex pieces",
+                       element=item, native=native_exception("CoACD", exc)) from exc
+    _, options, coacd_version, *_ = cache_inputs()
+    settings = ", ".join(f"{k}={v}" for k, v in options)
+    detail = f"MuJoCo generated {len(pieces)} convex collision piece(s) with CoACD {coacd_version} ({settings})"
+    out.loss("mesh_collision", item, detail, "approximated", collision_exact=False)
+    out.diagnostics.append(Diagnostic.at("warning", "MJCF_COLLISION_DECOMPOSED", detail, source, element=item,
+                                         hint="Author explicit convex pieces to share this collision shape across backends."))
+    for piece in pieces:
+        path = out.resource(".msh")
+        _write_msh(path, piece, collision=True)
+        fields = _mesh_fields(spec, out, path, "convex", {}, key=None, item=item, collision=True, shape=geom.geometry)
+        out.memo.setdefault("mj_decomposed_meshes", set()).add(fields["meshname"])
+        yield fields
+
+
 def _mesh_fields(spec, out, path, mode, kwargs, *, key, item, collision, shape, approximation=None):
     import mujoco as mj
 
@@ -589,6 +632,9 @@ def _repair_native_collision(spec, out, exc, repaired):
         return False
     name = match[1]
     shape, items, collision = inputs
+    if name in out.memo.get("mj_decomposed_meshes", ()):
+        raise out.fail("MJCF_CONVEX_DECOMPOSITION", "MuJoCo rejected a generated CoACD piece; supply explicit convex pieces",
+                       element=", ".join(sorted(items)), native=native_exception("MuJoCo", exc)) from exc
     mesh = spec.mesh(name)
     if not collision:
         # Only the verbatim native fast path can fall back to an actual

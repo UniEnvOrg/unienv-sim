@@ -33,6 +33,16 @@ Inertia is integrated over a closed solid, with a reported convex-hull fallback
 if the surface is open. See [loose meshes](../design/index.md#loose-meshes-as-assets)
 for the format and cache details. A splat PLY belongs in `SplatSpec`, not `Asset.load`.
 
+For physics in MuJoCo, a USD `convexDecomposition` request or an imported glTF
+scene that requests decomposition without supplying pieces is realized on CPU
+with `unienv-sim[mesh-decomposition]`. The MuJoCo export preserves the collider's
+pose, contact parameters and masks on each piece, and does not change authored
+mass properties. Identical geometry and tool settings reuse the cached pieces.
+`MJCF_COLLISION_DECOMPOSED` and the build report record the piece count and tool
+settings as an approximation, including on cache hits. If CoACD is unavailable
+or cannot produce usable pieces, the build fails instead of silently using a
+single hull. Pre-authored convex pieces do not use CoACD; prefer these when
+simulators must share exactly the same collision geometry.
 
 How MJCF maps onto the IR: the compiled world body becomes the root link. Geoms with nonzero contact masks are collision geometry; geoms in the default-visible groups 0–2 with nonzero alpha are visuals; a geom can be both. Zero-mass frames and synthetic intermediate links (for bodies with several joints) have no `Inertial`. Elements without a portable equivalent are reported, never silently converted into different constraints or drives.
 
