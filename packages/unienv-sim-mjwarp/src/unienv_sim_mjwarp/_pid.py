@@ -1,8 +1,12 @@
-"""Exact no-slew mapping of the bundled MJCF PID to Warp's built-in PID."""
+"""Exact no-slew PID mapping and simulator-free MJWarp physics preflight."""
 
 from unienv_sim.assets._mujoco_pid import read_pid
 from unienv_sim.assets.loss_policy import ASSET_RULES
 from unienv_sim.errors import UnsupportedError
+from unienv_sim.world._speed_limits import UnsupportedPhysicalSpeed
+
+
+physics_speed = UnsupportedPhysicalSpeed("mjwarp")
 
 
 def _refusal(subject, detail):
@@ -28,6 +32,7 @@ def validate_drives(handle):
 
 
 def validate_scene(scene, assets):
+    physics_speed.validate_scene(scene, assets)
     for handle in assets.values():
         validate_drives(handle)
 

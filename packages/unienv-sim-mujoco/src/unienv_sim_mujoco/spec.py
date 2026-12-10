@@ -68,6 +68,7 @@ BACKEND = BackendSpec(
         graphics_setup="unienv_sim_mujoco._graphics:setup",
     ),
     native_options_schema="unienv_sim_mujoco:native_options_mujoco.json",
+    parity_rule_tables=("unienv_sim_mujoco._validate:physics_speed.rules",),
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
     verified_with={"mujoco": "4.1.0"},
 )

@@ -29,7 +29,7 @@ from unienv_sim.world.sim_world import Role
 from unienv_sim.world.timing import physics_substep
 
 from . import _native_options
-from ._asset_parity import gravity_compensation, mesh_collision_options
+from ._asset_parity import gravity_compensation, mesh_collision_options, physics_speed
 from ._assets import physics_file
 from ._logging import initialize, physics_backend, validate_physics_device
 from ._native.description import add_rigid
@@ -224,6 +224,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
         """Create native entities; compile the batched solver after node preparation."""
+        if "physics" in roles:
+            physics_speed.validate_build(scene, physics_assets)
         self._build_rng = None
         initialize_cuda = self.device.type == "cuda"
         with preserve_rng(initialize_cuda=initialize_cuda):

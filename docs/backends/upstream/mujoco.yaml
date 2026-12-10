@@ -79,7 +79,7 @@
     implement a substep clamp; a physical cap is a build refusal, not an inspection gap.
   checked_with: {mujoco: '4.1.0'}
   recheck_when: MuJoCo adds a native passive joint speed limit or the CPU adapter implements a verified substep clamp.
-  probe: test_asset_parity_policy.py::test_mujoco_refuses_authored_joint_velocity_limit
+  probe: test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit
 - feature: physics.particles
   rung: refused
   fallback: Choose a particle solver; native flex meshes are not a liquid or granular particle solver.

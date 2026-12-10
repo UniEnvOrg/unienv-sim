@@ -1,3 +1,12 @@
+- feature: joint.velocity_limit
+  rung: refused
+  fallback: Select a physics backend with a native speed limit or a validated substep clamp.
+  reason: >-
+    Standalone MuJoCo Warp consumes MJCF, which has no passive joint speed limit.
+    The adapter has no validated substep clamp. Command limits do not bound passive motion.
+  checked_with: {'mujoco-warp': '4.1.0'}
+  recheck_when: The solver gains a native joint speed limit or a device clamp is validated against the integrated state.
+  probe: test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit
 - feature: collision.per_world_masks
   rung: mapped
   fallback: Gate parked geoms and explicit pairs with row-local negative margins; keep spatial parking too.

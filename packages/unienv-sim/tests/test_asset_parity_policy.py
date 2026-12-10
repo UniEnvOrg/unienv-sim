@@ -7,41 +7,44 @@ from unienv_sim.conformance.scenes import initialize
 
 @pytest.mark.parametrize("form", ["single", "map", "ranked", "pinned"])
 @pytest.mark.parametrize("extension", ["transmission", "ros2_control"])
-def test_mujoco_refuses_authored_joint_velocity_limit(form, extension, tmp_path):
-    pytest.importorskip("unienv_sim_mujoco")
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp", "mjx", "genesis"])
+def test_non_native_adapters_refuse_authored_joint_velocity_limit(backend, form, extension, tmp_path):
+    pytest.importorskip(f"unienv_sim_{backend}")
     source = tmp_path / "arm.urdf"
     source.write_text(f'''<robot name="arm"><link name="base"/><link name="tip">
       <inertial><mass value="1"/><inertia ixx="1" iyy="1" izz="1" ixy="0" ixz="0" iyz="0"/></inertial>
       <collision><geometry><box size="0.1 0.1 0.1"/></geometry></collision></link>
       <joint name="hinge" type="revolute"><parent link="base"/><child link="tip"/>
         <limit lower="-1" upper="1" effort="10" velocity="2"/></joint><{extension} name="drive"/></robot>''')
+    consumer = f"{backend}:physics"
     if form == "single":
         value = source
     elif form == "map":
-        value = {"*": source, "mujoco:physics": source}
+        value = {"*": source, consumer: source}
     else:
-        value = {"*": source, "mujoco:physics": Alternatives(Alternative(1, source, "urdf"),
-                    overrides={"mujoco:physics": "urdf"} if form == "pinned" else None)}
+        value = {"*": source, consumer: Alternatives(Alternative(1, source, "urdf"),
+                    overrides={consumer: "urdf"} if form == "pinned" else None)}
     asset = Asset.load(value)
-    handle = asset.handle("mujoco", "physics")
-    # Transport remains inspectable and is not evidence of a usable physics build.
-    if form in {"ranked", "pinned"}:
-        with pytest.raises(SelectionError) as error:
-            handle.file("mjcf")
-        assert any(item.rule_id == "asset.joint_velocity_limit.dropped" and item.subject_id == "hinge"
-                   and item.consumer == "mujoco:physics" and item.refusal.code == "unsupported"
-                   and item.refusal.requested_category == "approximated" for item in error.value.items)
-    else:
-        assert "joint_velocity_limit" in handle.loss("mjcf").features()
-    world = make_world(SceneSpec(.02, objects=[ObjectSpec("arm", asset, fixed=True)]), physics="mujoco")
+    if backend == "mujoco":
+        handle = asset.handle(backend, "physics")
+        # Transport remains inspectable and is not evidence of a usable physics build.
+        if form in {"ranked", "pinned"}:
+            with pytest.raises(SelectionError) as error:
+                handle.file("mjcf")
+            assert any(item.rule_id == "asset.joint_velocity_limit.dropped" and item.subject_id == "hinge"
+                       and item.consumer == consumer and item.refusal.code == "unsupported"
+                       and item.refusal.requested_category == "approximated" for item in error.value.items)
+        else:
+            assert "joint_velocity_limit" in handle.loss("mjcf").features()
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("arm", asset, fixed=True)]), physics=backend, render=False)
     try:
-        with pytest.raises(SelectionError, match="physical joint.velocity_limit") as error:
-            initialize(world)
+        with pytest.raises(SelectionError, match=r"physical joint\.velocity_limit") as error:
+            world.freeze_scene()
         item, = error.value.items
         assert (item.rule_id, item.subject_id, item.category, item.consumer) == (
-            "physics.mujoco.speed.unsupported", "entity/arm/joint/hinge", "refused", "mujoco:physics")
+            f"physics.{backend}.speed.unsupported", "entity/arm/joint/hinge", "refused", consumer)
         report = world.build_report()
-        assert report["status"] == "failed"
+        assert report["status"] == "failed" and report["failure"]["stage"] == "freeze"
         assert any(row["rule_id"] == item.rule_id and row["subject_id"] == item.subject_id
                    for row in report["fallbacks"])
     finally:

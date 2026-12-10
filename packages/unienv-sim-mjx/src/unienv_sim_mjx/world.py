@@ -76,7 +76,7 @@ from .sensors import (
     tactile,
     wrench,
 )
-from .spec import BACKEND, JOINT_SPRING_RULES, RESTITUTION_RULES
+from .spec import BACKEND, JOINT_SPRING_RULES, RESTITUTION_RULES, physics_speed
 
 _CONSTANT_OUTPUTS = {"body_invweight0", "body_subtreemass", "dof_invweight0", "tendon_invweight0"}
 _CHANGED_INERTIA = {"body_mass", "mass_only", "body_inertia", "body_ipos", "body_iquat", "dof_armature"}
@@ -201,6 +201,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
+        physics_speed.validate_build(scene, physics_assets)  # MJX only has a physics role.
         self._host = self._cached = self._space = self._index = self.world_state = None
         self._contact_cache = None
         self._sensor_motion_readers = {}

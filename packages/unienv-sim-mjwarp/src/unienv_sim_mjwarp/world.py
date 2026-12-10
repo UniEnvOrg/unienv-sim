@@ -63,6 +63,7 @@ from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
 from . import kernels
 from ._parts import WarpFlex, WarpPart
+from ._pid import physics_speed
 from ._upstream import mjw
 from .components import (
     BATCHED_CONSTANTS,
@@ -133,6 +134,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
+        if "physics" in roles:
+            physics_speed.validate_build(scene, physics_assets)
         self._dispose()
         self.scene = scene
         self._spec = new_spec()
