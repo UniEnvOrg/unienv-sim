@@ -138,6 +138,10 @@
       tab.title = [klass.renderer, entry?.note].filter(Boolean).join(' · ');
       tab.append(el('span', 'av-tab-class', klass.label));
       if (!pose) tab.append(el('span', 'av-tab-name', klass.renderer));
+      if (klass.key === 'raster-no-pbr' && i !== first && entry?.motion_version === 2 &&
+          media(entry.motion) && !media(card.media[classes[first]?.key]?.motion)) {
+        tab.append(el('span', 'av-tab-name', 'Simulated motion'));
+      }
       const frame = el('div', 'av-frame'); frame.id = `${id}-panel${i}`;
       tab.setAttribute('aria-controls', frame.id); frame.setAttribute('aria-labelledby', tab.id);
       frame.setAttribute('role', 'tabpanel'); frame.hidden = i !== first;

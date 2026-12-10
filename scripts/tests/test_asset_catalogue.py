@@ -76,6 +76,22 @@ def test_only_bound_filament_deferral_relaxes_media_validation():
         cat.prepare([c], [], versions(c), repo=REPO, available=actual, deferrals=d)
 
 
+def test_simulated_motion_unlinks_only_superseded_interpolated_media():
+    c = card('robots/parts/arms/demo', kind='arm')
+    for klass in ('raster-no-pbr', 'raster-pbr', 'ray-traced-pbr'):
+        entry = c['media'][klass]
+        entry['motion'] = entry['still'].replace('still.webp', 'motion.webm')
+    actual = paths(c) | {e['motion'] for e in c['media'].values() if e['motion']}
+    legacy, = cat.prepare([c], [], versions(c), repo=REPO, available=actual)
+    assert legacy['media']['raster-pbr']['motion']
+    for klass in ('raster-no-pbr', 'ray-traced-pbr'):
+        c['media'][klass].update(motion_version=2, showcase={'engine': 'MuJoCo'})
+    result, = cat.prepare([c], [], versions(c), repo=REPO, available=actual)
+    assert result['media']['raster-pbr'] == {**c['media']['raster-pbr'], 'motion': None}
+    assert result['media']['raster-no-pbr']['motion'] and result['media']['ray-traced-pbr']['motion']
+    assert c['media']['raster-pbr']['motion']  # neither source data nor bytes change
+
+
 def test_compatibility_is_from_authored_catalog_metadata():
     assert cat.compatibility({'version':'1.2.3'}) == {}
     assert cat.compatibility({'metadata':{'catalog':{'asset_spec':2,'min_unienv_sim':'0.2.1'}}}) == {

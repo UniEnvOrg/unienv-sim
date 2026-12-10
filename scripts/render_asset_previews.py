@@ -1918,20 +1918,11 @@ def _card(package, sidecar, packages, store, files, stages=None):
         found = [(outputs(render_dir(root, route, meta.get("kind")), animated=True), ready) for root, ready in roots]
         simulated = {}
         if route not in (FRAME, PREVIEW):
-            epoch = _simulated_epoch(route, meta.get("kind"))
             for root, ready in roots:
-                files_v2 = outputs(render_dir(root, route, meta.get("kind"), epoch=epoch), animated=True,
-                                   motion_version=SIMULATED_MOTION_VERSION)
-                if not (ready(files_v2["motion"]) and ready(files_v2["still"])):
-                    continue
-                record = json.loads(files_v2["motion"].with_suffix(".json").read_bytes())
-                if (record.get("content_hash"), record.get("renderer"), record.get("render_epoch"), record.get("motion_version")) != (
-                        digest, route, epoch, SIMULATED_MOTION_VERSION) or not isinstance(record.get("showcase"), dict):
-                    raise ValueError(f"Incorrect simulated motion provenance for {pid}")
-                simulated = {"render_epoch": epoch, "motion_version": SIMULATED_MOTION_VERSION,
-                             "showcase": record["showcase"]}
-                found.insert(0, (files_v2, ready))
-                break
+                if hit_v2 := _simulated_media(root, route, meta.get("kind"), digest, ready):
+                    files_v2, simulated = hit_v2
+                    found.insert(0, (files_v2, ready))
+                    break
         hit, ready = next(((f, ready) for f, ready in found if ready(f["still"])), (None, None))
         if hit is None:
             continue
@@ -2103,13 +2094,25 @@ def _identity(render_key, route, kind=None) -> dict:
 def _remote_identity(record, render_key, route, kind, entry):
     """A settled simulated clip wins over a still-only/legacy store view."""
     result = _identity(render_key, route, kind)
-    if route not in (FRAME, PREVIEW, KEYFRAME) and record.get("motion_version") == SIMULATED_MOTION_VERSION:
-        result.update(motion_version=SIMULATED_MOTION_VERSION,
-                      render_epoch=_simulated_epoch(route, kind))
-    elif entry and entry.get("motion_version") == SIMULATED_MOTION_VERSION:
-        # Do not reuse an old remote class in place of a newly simulated clip.
-        result["motion_version"] = SIMULATED_MOTION_VERSION
+    if route not in (FRAME, PREVIEW, KEYFRAME) and (record.get("motion_version") == SIMULATED_MOTION_VERSION
+            or (entry and entry.get("motion_version") == SIMULATED_MOTION_VERSION)):
+        result.update(motion_version=SIMULATED_MOTION_VERSION, render_epoch=_simulated_epoch(route, kind))
     return result
+
+
+def _simulated_media(root, route, kind, digest, ready):
+    epoch = _simulated_epoch(route, kind)
+    local = outputs(render_dir(root, route, kind, epoch=epoch), animated=True,
+                    motion_version=SIMULATED_MOTION_VERSION)
+    if not all(ready(path) for path in local.values()):
+        return None
+    still, clip = [json.loads(local[name].with_suffix(".json").read_bytes()) for name in ("still", "motion")]
+    identity = ("content_hash", "renderer", "render_epoch", "motion_version", "showcase")
+    if (tuple(clip.get(k) for k in identity[:-1]) != (digest, route, epoch, SIMULATED_MOTION_VERSION)
+            or not isinstance(clip.get("showcase"), dict)
+            or any(still.get(k) != clip[k] for k in identity)):
+        raise ValueError(f"Incorrect simulated motion provenance for {digest}/{route}")
+    return local, {k: clip[k] for k in identity[2:]}
 
 
 def _record(entry, route, kind=None) -> dict:
@@ -2280,7 +2283,8 @@ def _hub_render_key(api, pid, version, digest, cache):
 
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
-                catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=()) -> dict:
+                catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
+                refresh_motion=(), historic_motion_cards=()) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
@@ -2503,6 +2507,55 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     card["media"]["frame"] = {**entry, "still": f"{path}/still.webp"}
     else:
         previous = None
+    if live and store and refresh_motion:
+        if previous is None:
+            previous = catalogue.load_previous(api, repo, head, remote)
+        latest_cards = {c["id"]: c for c in [*previous, *cards]}
+        for card in [*latest_cards.values(), *historic_motion_cards]:
+            pid, version, kind = (card[k] for k in ("id", "version", "kind"))
+            if any(fnmatch(pid, p) for p in (*hold, *exclude)) or card.get("correction_pending"):
+                continue
+            for route in refresh_motion:
+                klass = class_key(RENDERERS[route])
+                if _card_routes(kind).get(klass) != route:
+                    continue
+                folder = f"{MEDIA}/{pid}/{version}/{klass}"
+                digest = card["render_key"]
+                if not digest:
+                    continue
+                motion = _simulated_media(store / digest, route, kind, digest, _committed)
+                if motion is None:
+                    continue
+                local, proof = motion
+                published = frozen.get((pid, version))
+                if published is None or card["digest"] != published or recipe_key(pid, version) != digest:
+                    raise SystemExit(f"export-docs: wrong simulated motion recipe for {pid}@{version}")
+                entry = {"render_key": digest, "still": f"{folder}/still.webp", "motion": f"{folder}/motion.webm",
+                         "note": RENDERERS[route].note or _lighting_note(local["still"].with_suffix(".json")), **proof}
+                old = record_at(folder)
+                if f"{folder}/{RECORD}" not in new:
+                    settled = (old and old.get("motion") and isinstance(old.get("showcase"), dict)
+                               and all(entry[k] in remote for k in local)
+                               and old == {**old, **_remote_identity(old, digest, route, kind, entry)})
+                    if settled:
+                        # Repair a stale catalogue after an interrupted export,
+                        # without changing either class bytes or exact pins already in use.
+                        existing = card.get("media", {}).get(klass, {})
+                        if existing.get("motion_version") == SIMULATED_MOTION_VERSION and existing.get("motion"):
+                            continue
+                        entry.update({k: old[k] for k in ("render_epoch", "motion_version", "showcase", "note")})
+                    else:
+                        if folder in folders and not _epoch_bump(old, entry, route, card, published):
+                            raise SystemExit(f"export-docs: frozen simulated motion folder: {folder}")
+                        for role, source in local.items():
+                            path, data = entry[role], source.read_bytes()
+                            if path not in remote or not _same(remote[path], data):
+                                new[path] = data
+                        new[f"{folder}/{RECORD}"] = _record_bytes(entry, route, kind)
+                        if folder in folders and folder not in replaced:
+                            replaced.append(folder)
+                if latest_cards.get(pid) is card:
+                    card["media"][klass] = entry
     for path, text in (("README.md", CARD), ("renders/README", _readme(api, repo, head, cards))):
         if path not in remote or not _same(remote[path], text.encode()):
             new[path] = text.encode()
@@ -2633,6 +2686,10 @@ def main(argv=None):
                         help="export exact higher-epoch Frame sheets for versions in the live catalogue")
     parser.add_argument("--historic-frame-cards", type=Path,
                         help="with --refresh-previous-frame: additional historic cards to verify against released closures")
+    parser.add_argument("--refresh-motion", action="append", default=[], choices=("mujoco.gl", "isaaclab-newton.ovrtx"),
+                        help="export higher-epoch simulated motion for exact released renders of this route")
+    parser.add_argument("--historic-motion-cards", type=Path,
+                        help="with --refresh-motion: additional exact historical versions to check")
     parser.add_argument("--dry-run", action="store_true", help="with --export-docs: list the upload, write nothing")
     parser.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                         help="with --export-docs: leave packages whose id matches out (repeatable)")
@@ -2654,7 +2711,10 @@ def main(argv=None):
                                      filament_pending=args.filament_pending,
                                      refresh_previous_frame=args.refresh_previous_frame,
                                      historic_frame_cards=(json.loads(args.historic_frame_cards.read_bytes())
-                                                           if args.historic_frame_cards else ())), indent=1), flush=True)
+                                                           if args.historic_frame_cards else ()),
+                                     refresh_motion=args.refresh_motion,
+                                     historic_motion_cards=(json.loads(args.historic_motion_cards.read_bytes())
+                                                            if args.historic_motion_cards else ())), indent=1), flush=True)
         return 0
     if args.renderer is None:
         parser.error("--renderer is required to render or plan")
