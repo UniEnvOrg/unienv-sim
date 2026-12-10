@@ -10,7 +10,7 @@ from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import DictSpace
 
 from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
-from unienv_sim.scene import RobotSpec
+from unienv_sim.scene import ObjectSpec, RobotSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.arrays import host_array
 from unienv_sim.state.layout import slot_asset_key, slot_entity
@@ -91,6 +91,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths, self._splats, self._splat_poses = {}, {}, {}
         self._scales = {}
         self._scaled_handles = []
+        self._native_visual_plans = {}
+        self._native_visual_proofs = {}
         self._composed_usd = {}
         self._pid_layers = {}
         self._restitution = {}
@@ -159,6 +161,8 @@ class IsaacWorld(SimWorld, Renderer):
         return mask.nonzero().flatten()
 
     def _drop(self):
+        self._native_visual_plans = {}
+        self._native_visual_proofs = {}
         self._built_visual_assets = {}
         self._composed_usd = {}
         self._speed_clamp = None
@@ -420,7 +424,20 @@ class IsaacWorld(SimWorld, Renderer):
                         child = UsdGeom.Xform.Define(self._sim.stage, prim.GetPath().AppendChild(f"WeldedVisual{j}"))
                         set_pose(child.GetPrim(), (*local.position, *local.quat))
                         destinations[link] = child.GetPrim()
-            attach_visuals(self._sim.stage, visual, destinations, label=partial(self._cameras.label_visual, name))
+            label = partial(self._cameras.label_visual, name)
+            plan = None
+            if (self.uses_newton and fixed and not handle.native and not articulated and base is None and len(destinations) == 1
+                    and set(self._cameras.passes) == {"ovrtx"} and not self._cameras.passes["ovrtx"].levels
+                    and isinstance(spec, ObjectSpec)
+                    and spec.name == name):  # slot/runtime representations are not changed on this route
+                from unienv_sim.assets._native_visual import attach_native_visual, native_visual
+
+                plan = native_visual(visual)
+            if plan is None:
+                attach_visuals(self._sim.stage, visual, destinations, label=label)
+            else:
+                proof = attach_native_visual(self._sim.stage, plan, destinations[ir.root])
+                self._native_visual_plans[name] = plan, proof['rigid_prim']
         defaults = {}
         for j in ir.movable_joints:
             if j.type not in SCALAR_JOINT_TYPES or j.limits is None:
@@ -621,6 +638,12 @@ class IsaacWorld(SimWorld, Renderer):
 
             capture = self._cameras.passes["ovrtx"]
             capture.ovrtx_renderer = tune_products(self._sim, capture.configs, self.backend_name)
+            if self._native_visual_plans:
+                from unienv_sim.assets._native_visual import read_attachment
+
+                self._native_visual_proofs = {name: read_attachment(self._sim.stage, plan, path)
+                                              for name, (plan, path) in self._native_visual_plans.items()}
+                self._native_visual_plans.clear()
             publish(self, "render", {"ovrtx": {"async_rendering": self._cameras.ovrtx_async}})
         self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:
@@ -990,6 +1013,8 @@ class IsaacWorld(SimWorld, Renderer):
         if renderer == "ovrtx":
             data["render_device"] = "nvidia:rtx"
             data["latency_frames"] = int(self._cameras.ovrtx_async)
+            if proofs := getattr(self, "_native_visual_proofs", None):
+                data["render_asset_realizations"] = dict(proofs)
         if output == "normals":
             data.update(frame="camera", invalid="nan")
         return data

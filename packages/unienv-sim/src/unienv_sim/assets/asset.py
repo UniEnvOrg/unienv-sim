@@ -1168,6 +1168,26 @@ class AssetHandle:
             return self._choice.resolved_path
         return source
 
+    def canonical_rebased_usd(self):
+        """Exact read-only source of this render choice, if portability was required by a free-base rebase.
+
+        This is not a native physics alternative. A renderer must verify and compose just the
+        visual payload in the canonical link frame; ``file("usd")`` is unchanged.
+        """
+        if (self.role != "render" or self.composition is not None or self.ranked
+                or self.overrides != AssetOverrides() or self._material_forces_conversion):
+            return None
+        manifest = self._asset.manifest
+        path = self.source_path
+        if (manifest is None or not manifest.hashes or path is None or path != self._asset._canonical_path
+                or path.suffix.lower() not in (".usd", ".usda", ".usdc")
+                or len(manifest.sources) != 1 or len(self.ir.links) != 1 or self.ir.joints):
+            return None
+        prior = self._asset._alternative_imports.get(path)
+        if prior is None or not any(item.code == "USD_FREE_BASE_REBASED" for item in prior.diagnostics):
+            return None
+        return path, manifest, prior.ir
+
     @property
     def joint_map(self) -> Mapping[str, str]:
         return MappingProxyType(self._asset._joint_map.get(self._key, {}) if self._used_native is not False else {})

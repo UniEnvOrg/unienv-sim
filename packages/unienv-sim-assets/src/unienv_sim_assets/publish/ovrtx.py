@@ -5,11 +5,13 @@ from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 
+from unienv_sim.assets import render_realization
+
 from .. import store
+from ._render_corrections import NATIVE_VISUAL_CORRECTIONS
 from .pack import record
 
-ROUTE = 'isaaclab-newton.ovrtx'
-PHYSICS = 'isaaclab-newton'
+ROUTE, PHYSICS = render_realization.ROUTE, render_realization.PHYSICS
 OVPHYSX_ROUTE = 'ovphysx.ovrtx'
 # Epoch 1 was the pilot; epoch 2 draws the declared standing pose where present.
 OVPHYSX_EPOCH = 2
@@ -38,7 +40,7 @@ def render_key(sidecar, catalog, work):
     return visit(sidecar, frozenset())
 
 
-def _check_still(image, metadata, key, *, expected_route=None):
+def _check_still(image, metadata, key, *, expected_route=None, expected_visual=None, hashes=None, source_required=False):
     from PIL import Image
 
     if not store._regular(image) or not store._regular(metadata):
@@ -53,6 +55,11 @@ def _check_still(image, metadata, key, *, expected_route=None):
                                   or info.get('render_mode') != 'loaded' or info.get('render_api') != 'ovrtx'
                                   or 'loaded_route_refusal' in info or info.get('render_epoch') != OVPHYSX_EPOCH):
         raise ValueError('OvPhysX OVRTX evidence must be one current-epoch frame drawn with loaded OvPhysX physics')
+    aligned = 'render_realization' in info or info.get('render_epoch') == render_realization.STILL_EPOCH
+    if aligned or (route == ROUTE and expected_visual is not None) or key in NATIVE_VISUAL_CORRECTIONS:
+        if source_required and expected_visual is None:
+            raise ValueError('Neither the exact package nor the staged source proves native visual alignment')
+        render_realization.validate(info, key, source=expected_visual, hashes=hashes)
     with Image.open(image) as frame:
         if frame.format != 'WEBP' or frame.n_frames != 1 or list(frame.size) != info.get('resolution'):
             raise ValueError('Expected a single A8 WebP frame at the recorded resolution')
@@ -60,11 +67,15 @@ def _check_still(image, metadata, key, *, expected_route=None):
             raise ValueError('OVRTX rendered a blank frame')
 
 
-def bind(render_store, envelope, sidecar, catalog, work):
+def bind(render_store, envelope, sidecar, catalog, work, *, asset=None):
     key = render_key(sidecar, catalog, work)
-    for route in ROUTES:
+    expected = render_realization.expected(asset)
+    aligned = expected is not None or key in NATIVE_VISUAL_CORRECTIONS
+    if aligned and expected is None:
+        raise ValueError('Historical OVRTX still is held; the staged source does not prove native alignment')
+    for route in (ROUTE,) if key in NATIVE_VISUAL_CORRECTIONS else ROUTES:
         folder = Path(render_store) / key / route
-        epoch = OVPHYSX_EPOCH if route == OVPHYSX_ROUTE else '*'
+        epoch = (OVPHYSX_EPOCH if route == OVPHYSX_ROUTE else render_realization.STILL_EPOCH if aligned else '*')
         for image in sorted(folder.glob(f'epoch-{epoch}/env-*/still.webp'), reverse=True):
             meta = image.with_suffix('.json')
             if not meta.is_file():
@@ -76,7 +87,8 @@ def bind(render_store, envelope, sidecar, catalog, work):
                     if not store._regular(source):
                         raise ValueError('Missing regular OVRTX still or renderer metadata')
                     shutil.copyfile(source, target / Path(name).name)
-                _check_still(target / Path(STILL).name, target / Path(METADATA).name, key, expected_route=route)
+                _check_still(target / Path(STILL).name, target / Path(METADATA).name, key, expected_route=route,
+                             expected_visual=expected, source_required=True)
                 for name in INPUTS:
                     shutil.copyfile(target / Path(name).name, envelope / name)
             return {name: record(envelope / name) for name in INPUTS}
@@ -91,8 +103,25 @@ def check_inputs(envelope, inputs):
             raise ValueError(f'Missing or changed bound OVRTX evidence: {name}')
 
 
+def _staged_asset(envelope, sidecar):
+    # Release already verifies the plain tree against the bound inventory. Most
+    # packages are not candidates; do not import their asset just to read a still.
+    manifest = sidecar.get('manifest') or {}
+    specs = tuple(manifest.get('sources', {}).values())
+    path = specs[0] if len(specs) == 1 else None
+    if isinstance(path, dict):
+        path = path.get('file')
+    if (sidecar.get('parts') or manifest.get('composition') or not isinstance(path, str)
+            or Path(path).suffix.lower() not in ('.usd', '.usda', '.usdc')):
+        return None
+    from unienv_sim.assets import Asset
+
+    return Asset.load(envelope / 'tree')
+
+
 def check(envelope, sidecar, inputs, catalog):
     check_inputs(envelope, inputs)
     with TemporaryDirectory(prefix='unienv-publish-render-') as tmp:
         key = render_key(sidecar, catalog, Path(tmp))
-    _check_still(envelope / STILL, envelope / METADATA, key)
+    expected = render_realization.expected(_staged_asset(envelope, sidecar))
+    _check_still(envelope / STILL, envelope / METADATA, key, expected_visual=expected, source_required=True)

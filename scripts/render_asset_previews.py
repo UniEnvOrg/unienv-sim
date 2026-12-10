@@ -90,7 +90,9 @@ from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from unienv_sim.assets import render_realization
 from unienv_sim.assets.manifest import license_labels, package_tier
+from unienv_sim_assets.publish._render_corrections import NATIVE_VISUAL_CORRECTIONS
 
 
 @dataclass(frozen=True)
@@ -143,6 +145,8 @@ OPTICAL_FRAME_KEYS = frozenset({
 
 
 def render_epoch(route: str, kind: str | None = None, *, render_key: str | None = None) -> int:
+    if route == render_realization.ROUTE and render_key in NATIVE_VISUAL_CORRECTIONS:
+        return render_realization.STILL_EPOCH
     epoch = KIND_EPOCHS.get((route, kind), RENDERERS[route].render_epoch)
     return epoch + (route == "g13.frame" and render_key in OPTICAL_FRAME_KEYS)
 
@@ -360,6 +364,22 @@ def outputs(folder: Path, animated: bool, *, motion_version=MOTION_VERSION) -> d
 def _committed(media: Path) -> bool:
     """A store output exists once its provenance record (``<output>.json``) does: ``_commit`` writes it last."""
     return media.is_file() and media.with_suffix(".json").is_file()
+
+
+def _aligned_still(still, digest, *, expected=None, hashes=None):
+    # Metadata is the final commit; a portable/legacy record does not count at this path.
+    metadata = json.loads(still.with_suffix(".json").read_bytes())
+    return render_realization.validate(metadata, digest, source=expected, hashes=hashes)
+
+
+def _native_still_source(asset, digest, route, animated, physics):
+    if route != render_realization.ROUTE:
+        return None
+    proof = (render_realization.expected(asset)
+             if not animated and physics == render_realization.PHYSICS else None)
+    if proof is None and digest in NATIVE_VISUAL_CORRECTIONS:
+        raise ValueError(f"{digest}: historical still is held; exact native alignment on loaded Newton is required")
+    return proof
 
 
 @contextlib.contextmanager
@@ -730,15 +750,19 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     digest = content_hash(ref)
     asset, embodiment = _load(package)
     home, keys = _motion_keys(asset.ir, package, embodiment)
-    # Still-only jobs keep their existing route identity (including stock
-    # OVRTX proofs). Affected animated routes get a new epoch and clip name.
+    # Still, motion and aligned visual evidence have disjoint cache identities.
     animated = bool(keys) and not still_only
-    epoch = _simulated_epoch(renderer, package.metadata.get("kind")) if animated else None
+    physics = physics or RENDERERS[renderer].physics
+    expected = _native_still_source(asset, digest, renderer, animated, physics)
+    epoch = (_simulated_epoch(renderer, package.metadata.get("kind")) if animated else
+             render_realization.STILL_EPOCH if expected is not None else None)
     animation_version = SIMULATED_MOTION_VERSION if animated else MOTION_VERSION
     folder = render_dir(store / digest, renderer, package.metadata.get("kind"), epoch=epoch)
     files = outputs(folder, animated=animated, motion_version=animation_version)
     todo = {k: v for k, v in files.items() if not _committed(v)}
     if not todo:
+        if expected is not None:
+            _aligned_still(files["still"], digest, expected=expected)
         return {"ref": ref, "renderer": renderer, "skipped": sorted(files)}
     started = time.time()
     trajectory, showcase = motion(asset, package, embodiment) if animated else (home[None], {})
@@ -754,13 +778,14 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     floor_offset = np.array((0., 0., lift))
     gl_bounds = (points.min(0) + floor_offset, points.max(0) + floor_offset) if renderer == "mujoco.gl" else None
     lighting, studio_values = studio(hdri_path(hdri), gl_bounds=gl_bounds)
-    physics = physics or RENDERERS[renderer].physics
     visual = {}
     refusal = None
     if still_only and renderer == "isaaclab-newton.ovrtx" and physics == "isaaclab-newton":
         from _visual_ovrtx import contact_pair_refusal, pid_refusal
 
         refusal = pid_refusal(asset) or contact_pair_refusal(asset, digest)
+    if refusal and expected is not None:
+        raise RuntimeError("A detached fallback cannot provide native aligned evidence")
     if refusal:
         from _visual_ovrtx import capture
         from unienv_sim.state import joint_slices
@@ -789,6 +814,15 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                 data = world.render_pipeline.render(["preview"])["preview"]
                 frames.append(np.ascontiguousarray(host(data["rgb"])[0][..., :3]).astype(np.uint8))
             metadata = world.render_pipeline.output_metadata("preview", "rgb")
+            actual = metadata.get("render_asset_realizations", {}).get(entity)
+            if expected is not None or actual is not None:
+                if expected is None or actual is None or world.backend_name != render_realization.PHYSICS or metadata.get("renderer") != renderer:
+                    raise RuntimeError("Native aligned still requires the expected loaded Newton OVRTX realization")
+                visual = {"render_mode": "loaded", "physics_realized": True, "render_api": metadata["render_api"],
+                          "render_realization": actual}
+                render_realization.validate({"content_hash": digest, "physics": physics, "renderer": renderer,
+                                             "frames": len(frames), "motion_version": animation_version,
+                                             "render_epoch": epoch, **visual}, digest, source=expected)
             if renderer == OVPHYSX_STILL:
                 if world.backend_name != "ovphysx" or metadata.get("renderer") != renderer or metadata.get("render_api") != "ovrtx":
                     raise RuntimeError("OvPhysX still requires a loaded OvPhysX world and the native OVRTX renderer")
@@ -843,7 +877,7 @@ def _versions(renderer):
     return found  # recorded for provenance only; a version bump alone never re-renders
 
 
-def plan(renderer: str, store: Path, *, still_only=False):
+def plan(renderer: str, store: Path, *, still_only=False, physics=None):
     """(ref, missing outputs) for every staged package and this renderer."""
     rows = []
     for package in discover():
@@ -856,16 +890,20 @@ def plan(renderer: str, store: Path, *, still_only=False):
             if names:
                 rows.append((package.ref, [n for n in names if not _committed(_keyframe_still(folder, n))]))
             continue
-        animated = False
-        if not still_only and renderer not in (FRAME, PREVIEW):
+        animated, expected = False, None
+        digest = content_hash(package.ref)
+        if (not still_only and renderer not in (FRAME, PREVIEW)) or renderer == render_realization.ROUTE:
             asset, embodiment = _load(package)
-            _, keys = _motion_keys(asset.ir, package, embodiment)
-            animated = bool(keys)
+            if not still_only:
+                _, keys = _motion_keys(asset.ir, package, embodiment)
+                animated = bool(keys)
+            expected = _native_still_source(asset, digest, renderer, animated, physics or RENDERERS[renderer].physics)
         kind = package.metadata.get("kind")
-        epoch = _simulated_epoch(renderer, kind) if animated else None
+        epoch = (_simulated_epoch(renderer, kind) if animated else render_realization.STILL_EPOCH if expected is not None else None)
         version = SIMULATED_MOTION_VERSION if animated else MOTION_VERSION
-        files = outputs(render_dir(store / content_hash(package.ref), renderer, kind, epoch=epoch), animated,
-                        motion_version=version)
+        files = outputs(render_dir(store / digest, renderer, kind, epoch=epoch), animated, motion_version=version)
+        if expected is not None and _committed(files["still"]):
+            _aligned_still(files["still"], digest, expected=expected)
         rows.append((package.ref, sorted(k for k, v in files.items() if not _committed(v))))
     return rows
 
@@ -2111,11 +2149,29 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
         renderer = RENDERERS[route]
         found = [(outputs(render_dir(root, route, meta.get("kind"), render_key=digest), animated=True), ready)
                  for root, ready in roots]
-        simulated = {}
-        if route not in (FRAME, PREVIEW):
+        realized = {}
+        if route == render_realization.ROUTE:
+            aligned = []
+            for root, ready in roots:
+                local = outputs(render_dir(root, route, meta.get("kind"), epoch=render_realization.STILL_EPOCH), animated=False)
+                if not ready(local["still"]):
+                    continue
+                try:
+                    hashes = ((sidecar or {}).get("manifest") or {}).get("hashes")
+                    _aligned_still(local["still"], digest, hashes=hashes)
+                except (OSError, ValueError, TypeError, OverflowError):
+                    continue
+                aligned.append((local, ready))
+                break
+            if aligned or digest in NATIVE_VISUAL_CORRECTIONS:
+                found = aligned  # Do not mistake a legacy/portable still or clip for the correction.
+                if found:
+                    realized = {"render_epoch": render_realization.STILL_EPOCH, "render_realization": render_realization.IDENTITY}
+        if (not realized and not (route == render_realization.ROUTE and digest in NATIVE_VISUAL_CORRECTIONS)
+                and route not in (FRAME, PREVIEW)):
             for root, ready in roots:
                 if hit_v2 := _simulated_media(root, route, meta.get("kind"), digest, ready):
-                    files_v2, simulated = hit_v2
+                    files_v2, realized = hit_v2
                     found.insert(0, (files_v2, ready))
                     break
         hit, ready = next(((f, ready) for f, ready in found if ready(f["still"])), (None, None))
@@ -2124,12 +2180,12 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
         folder = Path(MEDIA, *pid.split("/"), meta["version"], key)
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
                  "note": renderer.note or (_frame_note(hit["still"].with_suffix(".json")) if route in (FRAME, PREVIEW)
-                                           else _lighting_note(hit["still"].with_suffix(".json"))), **simulated}
+                                           else _lighting_note(hit["still"].with_suffix(".json"))), **realized}
         if route == FRAME and hit["still"].with_suffix(".json").is_file():
             raw = json.loads(hit["still"].with_suffix(".json").read_bytes())
             entry.update(_frame_appearance(raw))
         files[entry["still"]] = hit["still"]
-        if ready(hit["motion"]):
+        if "motion" in hit and ready(hit["motion"]):
             entry["motion"] = (folder / "motion.webm").as_posix()
             files[entry["motion"]] = hit["motion"]
         media[key] = entry
@@ -2284,6 +2340,12 @@ def _identity(render_key, route, kind=None) -> dict:
 def _remote_identity(record, render_key, route, kind, entry):
     """A settled simulated clip wins over a still-only/legacy store view."""
     result = _identity(render_key, route, kind)
+    if route == render_realization.ROUTE and (render_key in NATIVE_VISUAL_CORRECTIONS
+            or (entry and entry.get("render_realization") == render_realization.IDENTITY)
+            or (record.get("render_epoch") == render_realization.STILL_EPOCH
+                and record.get("render_realization") == render_realization.IDENTITY)):
+        result.update(render_epoch=render_realization.STILL_EPOCH, render_realization=render_realization.IDENTITY, motion=False)
+        return result
     if route not in (FRAME, PREVIEW, KEYFRAME) and (record.get("motion_version") == SIMULATED_MOTION_VERSION
             or (entry and entry.get("motion_version") == SIMULATED_MOTION_VERSION)):
         result.update(motion_version=SIMULATED_MOTION_VERSION, render_epoch=_simulated_epoch(route, kind))
@@ -2307,6 +2369,8 @@ def _simulated_media(root, route, kind, digest, ready):
 
 def _record(entry, route, kind=None) -> dict:
     identity = _identity(entry["render_key"], route, kind)
+    if route == render_realization.ROUTE and entry.get("render_realization") == render_realization.IDENTITY:
+        identity.update(render_epoch=render_realization.STILL_EPOCH, render_realization=render_realization.IDENTITY)
     if entry.get("motion_version") == SIMULATED_MOTION_VERSION and route not in (FRAME, PREVIEW, KEYFRAME):
         identity.update(render_epoch=entry["render_epoch"], motion_version=SIMULATED_MOTION_VERSION)
     return {**identity, "motion": entry["motion"] is not None, "note": entry["note"],
@@ -2643,8 +2707,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     receipt = source.with_suffix(".json")
                     _check_still(source, receipt, card["render_key"], expected_route=route)
                     proof = json.loads(receipt.read_bytes())
-                    if (proof.get("render_epoch") != render_epoch(route, kind, render_key=card["render_key"])
-                            or proof.get("frames") != 1 or (entry or {}).get("motion")):
+                    current = _record(entry, route, kind)["render_epoch"]
+                    if (proof.get("render_epoch") != current or proof.get("frames") != 1 or entry.get("motion")):
                         raise ValueError("expected current-epoch single-frame OVRTX evidence")
                 except (OSError, ValueError, TypeError) as exc:
                     raise SystemExit(f"export-docs: invalid preview pending OVRTX for {card['id']}: {exc}") from exc
@@ -2665,6 +2729,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                                       "motion": f"{folder}/motion.webm" if route != KEYFRAME and record.get("motion") else None,
                                       **{k: record.get(k) for k in ("render_key", "note")},
                                       **(_frame_appearance(record) if route == FRAME else {}),
+                                      **({k: record[k] for k in ("render_epoch", "render_realization")}
+                                         if route == render_realization.ROUTE and record.get("render_realization") == render_realization.IDENTITY else {}),
                                       **({k: record[k] for k in ("motion_version", "render_epoch", "showcase") if k in record}
                                          if record.get("motion_version") == SIMULATED_MOTION_VERSION else {}),
                                       **(_keyframe_fields(record, key) if route == KEYFRAME else {})}
@@ -3058,7 +3124,7 @@ def main(argv=None):
         parser.error(f"set --store or ${STORE_ENV}")
     store.mkdir(parents=True, exist_ok=True)
     if args.plan:
-        for ref, missing in plan(args.renderer, store, still_only=args.still_only):
+        for ref, missing in plan(args.renderer, store, still_only=args.still_only, physics=args.physics):
             print(f"{ref:60s} {', '.join(missing) or 'complete'}")
         return 0
     if args.ref:
@@ -3078,11 +3144,11 @@ def main(argv=None):
         print(f"{' '.join(refs)} {args.renderer} exit={rc}", flush=True)
         return rc
 
-    todo = [ref for ref, missing in plan(args.renderer, store, still_only=args.still_only) if missing]
+    todo = [ref for ref, missing in plan(args.renderer, store, still_only=args.still_only, physics=args.physics) if missing]
     if todo and not args.one_process_per_card and run(todo) == 0:
         return 0
     status = 0
-    for ref in [ref for ref, missing in plan(args.renderer, store, still_only=args.still_only) if missing and ref in todo]:
+    for ref in [ref for ref, missing in plan(args.renderer, store, still_only=args.still_only, physics=args.physics) if missing and ref in todo]:
         status = run([ref]) or status
     return status
 

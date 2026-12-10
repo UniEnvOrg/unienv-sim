@@ -1,5 +1,4 @@
 """Composition of role-specific USD assets into the Isaac Lab stage."""
-import hashlib
 from itertools import combinations
 import math
 
@@ -10,6 +9,7 @@ from unienv_sim import Pose
 from unienv_sim.assets.handles import AdapterAssetHandle
 from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd_identifier
 from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
+from unienv_sim.assets._native_visual import copy_material_binding
 from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
 from unienv_sim.errors import unsupported
 
@@ -847,35 +847,6 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     return links, joints, mapped, groups, empty_frames, collider_paths, sdf_paths
 
 
-def _copy_material_binding(stage, file, source, target):
-    # References to a Gprim don't include ancestor bindings or binding targets
-    # outside that Gprim. Resolve on the *source* stage, then reference the
-    # material under a stage-local library and rebind the composed visual.
-    source_binding = UsdShade.MaterialBindingAPI(source)
-    for purpose in (UsdShade.Tokens.allPurpose, UsdShade.Tokens.full, UsdShade.Tokens.preview):
-        material, relation = source_binding.ComputeBoundMaterial(materialPurpose=purpose)
-        if not material or not relation:
-            continue
-        # Don't promote a fallback all-purpose binding to full or preview.
-        rel = relation.GetName().split(":")
-        declared = (rel[3] if len(rel) == 5 else "") if "collection" in rel else (rel[2] if len(rel) == 3 else "")
-        if declared != purpose:
-            continue
-        if material.GetPath().HasPrefix(source.GetPath()):
-            path = target.GetPath().AppendPath(material.GetPath().MakeRelativePath(source.GetPath()))
-            native = UsdShade.Material.Get(stage, path)
-        else:
-            name = hashlib.sha256(f"{file}\0{material.GetPath()}".encode()).hexdigest()[:24]
-            path = Sdf.Path(f"/World/UniEnvRenderMaterials/M_{name}")
-            native = UsdShade.Material.Get(stage, path)
-            if not native:
-                UsdGeom.Scope.Define(stage, path.GetParentPath())
-                native = UsdShade.Material.Define(stage, path)
-                native.GetPrim().GetReferences().AddReference(file, material.GetPath())
-        if native:
-            UsdShade.MaterialBindingAPI.Apply(target).Bind(native, materialPurpose=purpose)
-
-
 def attach_visuals(stage, handle, destinations, *, label=None):
     file, asset = open_asset(handle)
     source = find_links(asset, asset.GetDefaultPrim(), handle)
@@ -888,10 +859,10 @@ def attach_visuals(stage, handle, destinations, *, label=None):
                 continue
             target = stage.DefinePrim(f"{parent.GetPath()}/Visual_{i}")
             target.GetReferences().AddReference(file, child.GetPath())
-            _copy_material_binding(stage, file, child, target)
+            copy_material_binding(stage, file, child, target)
             for subset in UsdShade.MaterialBindingAPI(child).GetMaterialBindSubsets():
                 subset_target = target.GetChild(subset.GetPrim().GetName())
                 if subset_target:
-                    _copy_material_binding(stage, file, subset.GetPrim(), subset_target)
+                    copy_material_binding(stage, file, subset.GetPrim(), subset_target)
             if label is not None:
                 label(target, key, child.GetDisplayName() or child.GetName())

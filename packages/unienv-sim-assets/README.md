@@ -126,7 +126,16 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   renderer and physics backend; a detached still cannot stand in for the
   OvPhysX route. When the exact package declares a legacy standing quaternion,
   the OvPhysX still uses it for the preview pose and camera framing only.
-  Without a matching frame, the physics run stays deferred,
+  For an eligible rebased USD asset, the Newton OVRTX still records the native
+  mesh alignment as a versioned render realization (currently epoch 5).
+  Verify checks the single loaded still against the exact staged source,
+  its source-to-link transform, bound materials/subsets, and pinned dependency
+  hashes; publish rechecks the bound receipt. The old portable still cannot
+  substitute on that Newton route. Ordinary native stills, unaffected portable
+  stills and motion keep their existing identities; the named historical
+  corrections require aligned evidence even in sidecar-only catalogue views.
+  A matching receipt does not waive visual review, license rules, or real G7
+  physics observations. Without a matching frame, the physics run stays deferred,
   even if one physics backend is `gave_up`. The still is a visual check,
   not an additional physics verdict. The publisher reopens the bound frame.
   HDRI, texture and layout keep the existing G7 exemption. Core's raw

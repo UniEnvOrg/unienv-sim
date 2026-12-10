@@ -56,6 +56,18 @@ above instead of `[newton]`; Isaac Lab also pins `ovphysx==0.6.4.72118723`.
 The same NVIDIA licences and index apply. OVRTX is the fused renderer for
 OvPhysX; the Warp ray tracer belongs to the Newton backend.
 
+The fused Newton OVRTX path can keep a render-only native USD mesh when a
+single body's nonidentity source pose caused its normal transport to be
+rebased. It references the mesh and tested shading graphs under the existing
+canonical rigid actor, without re-posing the actor or changing the colliders.
+The initial scope is a fixed, unscaled, unarticulated object with one visible
+mesh, static metre/Z-up transforms, direct material/subset bindings and a
+complete hash-pinned local dependency closure. Segmentation, alternate
+representations, unsupported shaders, and nonmatching source ownership do not
+use this path. The loaded stage must prove the same transform and bindings;
+otherwise it cannot produce a native-aligned still receipt. No source file is
+rewritten.
+
 Validated package versions: Python 3.12.16, Isaac Lab 3.0.0, Isaac Sim
 6.2.0.0 (Kit environment only), Newton 1.6.1, Torch 2.11.0+cu130,
 Torchvision 0.26.0+cu130, Warp 1.17.0, MuJoCo/MuJoCo Warp 3.12.0. The
