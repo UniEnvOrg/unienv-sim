@@ -600,9 +600,16 @@ def studio(hdri: Path):
     return Alternatives(Alternative(100, hdri_rig, "studio"), Alternative(50, uniform, "uniform-sky")), values
 
 
+def _studio_floor():
+    from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
+
+    albedo = (*(FLOOR_ALBEDO * c / max(BACKGROUND) for c in BACKGROUND), 1.)
+    return AssetIR("floor", "base", (Link("base", visuals=(VisualGeom(
+        "floor", Box((40., 40., .02)), material=PBRMaterial(base_color=albedo, roughness=1., metallic=0.)),)),))
+
+
 def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting):
     from unienv_sim import Asset, CameraSpec, ObjectSpec, Pose, RobotSpec, SceneSpec
-    from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
     from unienv_sim.scene.spec import PhysicsSpec
 
     base = Pose((0., 0., lift))
@@ -614,11 +621,7 @@ def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting)
     else:
         robots, objects = [], [ObjectSpec("asset", asset, pose=base, fixed=True)]
     # A matte floor in the background's grey, visual only, to catch the contact shadow.
-    floor = Box((40., 40., .02))
-    albedo = (*(FLOOR_ALBEDO * c / max(BACKGROUND) for c in BACKGROUND), 1.)
-    floor_ir = AssetIR("floor", "base", (Link("base", visuals=(
-        VisualGeom("floor", floor, material=PBRMaterial(base_color=albedo, roughness=1., metallic=0.)),)),))
-    objects.append(ObjectSpec("floor", Asset(floor_ir), pose=Pose((0., 0., -.01)), fixed=True))
+    objects.append(ObjectSpec("floor", Asset(_studio_floor()), pose=Pose((0., 0., -.01)), fixed=True))
     camera = CameraSpec("preview", resolution=RESOLUTION, intrinsics=intrinsics, pose=camera_pose,
                         outputs={"rgb": renderer}, near=.01, far=100.)
     return SceneSpec(.02, robots=robots, objects=objects, cameras=[camera], lighting=lighting,
@@ -681,26 +684,45 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     trajectory, showcase = motion(asset, package, embodiment) if animated else (home[None], {})
     lighting, studio_values = studio(hdri_path(hdri))
     pose, intrinsics, lift, distance = framing(_points(asset.ir, trajectory), _points(asset.ir, trajectory[:1]))
-    world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting),
-                       physics=physics or RENDERERS[renderer].physics, seed=0)
-    try:
-        initialize(world)
-        entity = "asset"
-        frames = []
-        wanted = range(len(trajectory)) if "motion" in todo else range(1)
-        for i in wanted:
-            if trajectory.shape[1]:
-                q = world.backend.asarray(trajectory[i:i + 1], device=world.device)
-                world.write_state({entity: {"joint_pos": q}})
-            data = world.render_pipeline.render(["preview"])["preview"]
-            frames.append(np.ascontiguousarray(host(data["rgb"])[0][..., :3]).astype(np.uint8))
-        metadata = world.render_pipeline.output_metadata("preview", "rgb")
-        # The core's own records: the selected rig and every lighting fallback it applied.
-        meta_lighting = {"selection": metadata.get("lighting"),
-                         "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
-        device = world.device
-    finally:
-        world.close()
+    visual = {}
+    refusal = None
+    if still_only and renderer == "isaaclab-newton.ovrtx" and physics in (None, "isaaclab-newton"):
+        from _visual_ovrtx import pid_refusal
+
+        refusal = pid_refusal(asset)
+    if refusal:
+        from _visual_ovrtx import capture
+        from unienv_sim.state import joint_slices
+
+        keyframe = "home" if "home" in asset.ir.keyframes else asset.ir.default_keyframe
+        positions = {name: tuple(home[start:start+width]) for name, (start, width, _, _) in joint_slices(asset.ir).items()}
+        with tempfile.TemporaryDirectory(dir=store) as usd_dir:
+            frame, meta_lighting = capture(usd_dir, asset.ir, _studio_floor(), positions, pose,
+                                           intrinsics, lift, RESOLUTION, lighting, renderer)
+        frames, device = [frame], "OVRTX SDK"
+        visual = {"render_mode": "visual-only", "physics_realized": False, "drive_realization": "none",
+                  "keyframe": keyframe, "loaded_route_refusal": refusal}
+    else:
+        world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting),
+                           physics=physics or RENDERERS[renderer].physics, seed=0)
+        try:
+            initialize(world)
+            entity = "asset"
+            frames = []
+            wanted = range(len(trajectory)) if "motion" in todo else range(1)
+            for i in wanted:
+                if trajectory.shape[1]:
+                    q = world.backend.asarray(trajectory[i:i + 1], device=world.device)
+                    world.write_state({entity: {"joint_pos": q}})
+                data = world.render_pipeline.render(["preview"])["preview"]
+                frames.append(np.ascontiguousarray(host(data["rgb"])[0][..., :3]).astype(np.uint8))
+            metadata = world.render_pipeline.output_metadata("preview", "rgb")
+            # The core's own records: the selected rig and every lighting fallback it applied.
+            meta_lighting = {"selection": metadata.get("lighting"),
+                             "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
+            device = world.device
+        finally:
+            world.close()
     _refuse_blank(frames, todo, renderer, device)
     with tempfile.TemporaryDirectory(dir=store) as scratch:  # every output complete here before any is committed
         scratch = Path(scratch)
@@ -712,7 +734,9 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         record = {"ref": ref, "content_hash": digest, "renderer": renderer,
                   "render_epoch": epoch or render_epoch(renderer, package.metadata.get("kind")),
                   "motion_version": animation_version, **({"showcase": showcase} if showcase else {}),
-                  "physics": physics or RENDERERS[renderer].physics, "frames": len(frames), "fps": FPS,
+                  # `physics` is the legacy route identifier read by the G11 still binder;
+                  # physics_realized=false is explicit when no simulator was launched.
+                  "physics": physics or RENDERERS[renderer].physics, **visual, "frames": len(frames), "fps": FPS,
                   "resolution": RESOLUTION, "camera": {"pose": [*pose.position, *pose.quat], "distance": distance},
                   "studio": studio_values, "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(renderer)}
@@ -1621,14 +1645,17 @@ def _lighting_note(record: Path) -> str:
     """Approximations the core reported for this renderer's lighting, in neutral words."""
     if not record.is_file():
         return ""
-    lighting = json.loads(record.read_text(encoding="utf-8")).get("lighting") or {}
+    data = json.loads(record.read_text(encoding="utf-8"))
+    lighting = data.get("lighting") or {}
+    visual = "Visual-only still: no physics or PID drive realized." if data.get("render_mode") == "visual-only" else ""
     parts = []
     if (lighting.get("selection") or {}).get("option") not in (None, "studio"):
         parts.append("uniform sky in place of the HDRI environment")
     for item in lighting.get("fallbacks") or []:
         if item.get("category") in APPROXIMATE and item.get("rule_id") not in EXACT_BAKES:
             parts.append(PLAIN.get(item.get("feature"), "other lighting features approximated"))
-    return "approx. lighting: " + "; ".join(dict.fromkeys(parts)) if parts else ""
+    approximation = "approx. lighting: " + "; ".join(dict.fromkeys(parts)) if parts else ""
+    return " ".join(filter(None, (visual, approximation)))
 
 
 def _published(roots):
