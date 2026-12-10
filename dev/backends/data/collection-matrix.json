@@ -5573,7 +5573,7 @@
       "rung": "exact",
       "variant": "mujoco.filament",
       "evidence": {
-        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "test": "packages/unienv-sim-collection/tests/test_marvin_ccs_696.py::test_marvin_ccs_696_dual",
         "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
         "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
         "seed": 0,
@@ -5630,15 +5630,15 @@
         ],
         "render_foreground_pixels": 9013,
         "g7_seed_0": {
-          "marvin_left": {
+          "marvin_ccs_696_left": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_right": {
+          "marvin_ccs_696_right": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_base": {
+          "marvin_ccs_696_base": {
             "status": "passed",
             "variant": "*"
           },
@@ -5646,12 +5646,12 @@
             "status": "passed",
             "variant": "*"
           },
-          "marvin_dual": {
+          "marvin_ccs_696_dual": {
             "status": "incomplete",
             "variant": "*"
           }
         },
-        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence.",
+        "g7_detail": "See marvin_ccs_696-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence.",
         "native_arm_gains": {
           "left": [
             [
@@ -5722,7 +5722,7 @@
       "rung": "exact",
       "variant": "mjwarp.raytrace",
       "evidence": {
-        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "test": "packages/unienv-sim-collection/tests/test_marvin_ccs_696.py::test_marvin_ccs_696_dual",
         "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
         "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
         "seed": 0,
@@ -5779,15 +5779,15 @@
         ],
         "render_foreground_pixels": 9013,
         "g7_seed_0": {
-          "marvin_left": {
+          "marvin_ccs_696_left": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_right": {
+          "marvin_ccs_696_right": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_base": {
+          "marvin_ccs_696_base": {
             "status": "passed",
             "variant": "*"
           },
@@ -5795,7 +5795,7 @@
             "status": "passed",
             "variant": "*"
           },
-          "marvin_dual": {
+          "marvin_ccs_696_dual": {
             "status": "pending",
             "variant": "*"
           }
@@ -5808,7 +5808,7 @@
       "rung": "exact",
       "variant": "mujoco.filament",
       "evidence": {
-        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "test": "packages/unienv-sim-collection/tests/test_marvin_ccs_696.py::test_marvin_ccs_696_dual",
         "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
         "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
         "seed": 0,
@@ -5865,15 +5865,15 @@
         ],
         "render_foreground_pixels": 9013,
         "g7_seed_0": {
-          "marvin_left": {
+          "marvin_ccs_696_left": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_right": {
+          "marvin_ccs_696_right": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_base": {
+          "marvin_ccs_696_base": {
             "status": "passed",
             "variant": "*"
           },
@@ -5881,7 +5881,7 @@
             "status": "passed",
             "variant": "*"
           },
-          "marvin_dual": {
+          "marvin_ccs_696_dual": {
             "status": "pending",
             "variant": "*"
           }
@@ -5895,7 +5895,7 @@
       "rung": "mapped",
       "variant": "genesis.raster",
       "evidence": {
-        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "test": "packages/unienv-sim-collection/tests/test_marvin_ccs_696.py::test_marvin_ccs_696_dual",
         "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
         "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
         "seed": 0,
@@ -5951,15 +5951,15 @@
         ],
         "render_foreground_pixels": 9022,
         "g7_seed_0": {
-          "marvin_left": {
+          "marvin_ccs_696_left": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_right": {
+          "marvin_ccs_696_right": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_base": {
+          "marvin_ccs_696_base": {
             "status": "passed",
             "variant": "genesis"
           },
@@ -5967,7 +5967,7 @@
             "status": "passed",
             "variant": "*"
           },
-          "marvin_dual": {
+          "marvin_ccs_696_dual": {
             "status": "pending",
             "variant": "*"
           }
@@ -5981,7 +5981,7 @@
       "rung": "mapped",
       "variant": "isaaclab.rtx",
       "evidence": {
-        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "test": "packages/unienv-sim-collection/tests/test_marvin_ccs_696.py::test_marvin_ccs_696_dual",
         "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
         "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
         "seed": 0,
@@ -6038,15 +6038,15 @@
         ],
         "render_foreground_pixels": 9047,
         "g7_seed_0": {
-          "marvin_left": {
+          "marvin_ccs_696_left": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_right": {
+          "marvin_ccs_696_right": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_base": {
+          "marvin_ccs_696_base": {
             "status": "incomplete",
             "variant": "*"
           },
@@ -6054,7 +6054,7 @@
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_dual": {
+          "marvin_ccs_696_dual": {
             "status": "pending",
             "variant": "*"
           }
@@ -6067,7 +6067,7 @@
       "rung": "mapped",
       "variant": "isaaclab-newton.warp",
       "evidence": {
-        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "test": "packages/unienv-sim-collection/tests/test_marvin_ccs_696.py::test_marvin_ccs_696_dual",
         "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
         "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
         "seed": 0,
@@ -6123,15 +6123,15 @@
         ],
         "render_foreground_pixels": 9022,
         "g7_seed_0": {
-          "marvin_left": {
+          "marvin_ccs_696_left": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_right": {
+          "marvin_ccs_696_right": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_base": {
+          "marvin_ccs_696_base": {
             "status": "incomplete",
             "variant": "*"
           },
@@ -6139,7 +6139,7 @@
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_dual": {
+          "marvin_ccs_696_dual": {
             "status": "pending",
             "variant": "*"
           }
@@ -6152,7 +6152,7 @@
       "rung": "mapped",
       "variant": "ovphysx.ovrtx",
       "evidence": {
-        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "test": "packages/unienv-sim-collection/tests/test_marvin_ccs_696.py::test_marvin_ccs_696_dual",
         "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
         "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
         "seed": 0,
@@ -6208,15 +6208,15 @@
         ],
         "render_foreground_pixels": 9022,
         "g7_seed_0": {
-          "marvin_left": {
+          "marvin_ccs_696_left": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_right": {
+          "marvin_ccs_696_right": {
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_base": {
+          "marvin_ccs_696_base": {
             "status": "incomplete",
             "variant": "*"
           },
@@ -6224,7 +6224,7 @@
             "status": "incomplete",
             "variant": "*"
           },
-          "marvin_dual": {
+          "marvin_ccs_696_dual": {
             "status": "pending",
             "variant": "*"
           }
