@@ -12,7 +12,10 @@ from unienv_sim.errors import unsupported
 from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.scene.dist import Choice, Dist, Fixed, Normal, Uniform
 from unienv_sim.scene.parity import ParityRule, ParityRules
+from unienv_sim.world._speed_limits import UnsupportedPhysicalSpeed
 
+
+physics_speed = UnsupportedPhysicalSpeed("genesis")
 
 PHYSICS_ADAPTER_RULES = ParityRules("physics", (
     ParityRule("physics.genesis.gravity_compensation.unsupported", "body.gravity_compensation", "refused",
@@ -125,7 +128,8 @@ def _validate_drive_bounds(name, handle):
 
 
 def validate_scene(scene, assets):
-    """Reject unsupported couplings before either the simulator or its host starts."""
+    """Reject unsupported speed caps and couplings before starting the engine."""
+    physics_speed.validate_scene(scene, assets)
     for name, handle in assets.items():
         _validate_drive_bounds(name, handle)
         scalar = _scalar_joint_names(handle.ir)

@@ -1,3 +1,12 @@
+- feature: joint.velocity_limit
+  rung: refused
+  fallback: Select a physics backend with a native speed limit or a validated substep clamp.
+  reason: >-
+    Both standalone MJX implementations consume MJCF, which has no passive joint speed limit.
+    Neither the JAX nor Warp implementation has a validated adapter substep clamp.
+  checked_with: {'mujoco-mjx': '4.1.0'}
+  recheck_when: The solver gains a native joint speed limit or the relevant implementation has a validated integration-state clamp.
+  probe: test_asset_parity_policy.py::test_non_native_adapters_refuse_authored_joint_velocity_limit
 - feature: render.jax
   rung: refused
   fallback: Pair MJX-JAX physics with a separate renderer such as MJWarp.
