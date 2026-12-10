@@ -262,4 +262,4 @@
 .md-typeset .av-pagination { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
 .md-typeset .av-pagination a { border: 1px solid var(--ue-rule); border-radius: .35rem; padding: .2rem .6rem; }
 .md-typeset .av-pagination a[aria-current="page"] { font-weight: 700; border-color: var(--ue-blue); }
-.md-typeset .av-copy { min-width: 2rem; }
+.md-typeset .av-copy { width: auto; min-width: 2rem; white-space: nowrap; font-size: .6rem; line-height: 1; }
