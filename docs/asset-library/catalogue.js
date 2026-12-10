@@ -208,6 +208,7 @@
   }
   function cardNode(card, entry, classes, root, base, context) {
     const compact = ['hdri', 'texture'].includes(card.kind);
+    const layout = card.kind === 'layout';
     const nc = card.nc || card.tier === 'nc';
     const article = el('article', `av-card${compact ? ' av-card--media' : ''}`);
     article.id = slug(card.id); article.dataset.avCard = ''; article.dataset.kind = card.kind;
@@ -217,11 +218,12 @@
       const thumb = el('div', `av-thumb av-thumb--${card.kind}`);
       if (media(card.media.preview?.still)) thumb.append(img(card.media.preview.still, card.title, 640, card.kind === 'hdri' ? 320 : 640));
       article.append(thumb);
-    } else if (!card.correction_pending) article.append(mediaPanel(card, classes));
+    } else if (!layout && !card.correction_pending) article.append(mediaPanel(card, classes));
     const body = el('div', 'av-body'), header = el('header', 'av-head');
     header.append(el('h3', 'av-title', card.title), el('span', 'av-version', `v${card.version}`));
     body.append(header, el('code', 'av-id', card.id));
     if (card.subtitle) body.append(el('p', 'av-sub', card.subtitle));
+    if (layout) body.append(el('p', 'av-note', 'Scene layout recipe. It pins the assets and placements; it has no standalone preview.'));
     for (const [data, label] of [[card.scan_artifact, 'Upstream scan artifact'],
       [card.collision_limitation, 'Collision limitation']]) {
       if (data?.label !== label || typeof data.detail !== 'string') continue;
@@ -239,7 +241,7 @@
     }
     body.append(tags);
     if (nc) {
-      const note = el('p', 'av-note', 'Previews are public. To load the NC package, ');
+      const note = el('p', 'av-note', layout ? 'To load the NC layout, ' : 'Previews are public. To load the NC package, ');
       note.append(link('https://huggingface.co/datasets/UniEnvOrg/unienv-sim-assets-nc', 'request access on Hugging Face'),
         document.createTextNode(' and authenticate your local client.')); body.append(note);
     }
@@ -264,19 +266,30 @@
     }
     const showcase = showcaseNotes(card);
     if (showcase) body.append(showcase);
-    if (!nc && !compact) {
+    if (!nc && !compact && !layout) {
       body.append(parity(card.parity || {}, 'Loaded parity (G7)', base, context));
       const mr = card.id.startsWith('robots/assembled/') && matrixRows[card.id.split('/').at(-1)];
       if (mr && context.matrix?.[mr]) body.append(parity(context.matrix[mr], `Collection checks · ${mr.replaceAll('_', ' ')}`, base, context));
+    }
+    if (layout && card.layout_parts?.length) {
+      const parts = details('Pinned scene assets', 'av-details'); const list = el('ul');
+      for (const ref of card.layout_parts) {
+        if (typeof ref !== 'string') continue;
+        const item = el('li'); item.append(el('code', '', ref)); list.append(item);
+      }
+      parts.append(list); body.append(parts);
     }
     const source = !nc && web(card.source?.url);
     if (source) { const p = el('p', 'av-sub', 'Source '); p.append(link(source, source.hostname)); if (card.source.rev) p.append(el('code', '', ` @ ${card.source.rev}`)); body.append(p); }
     if (fullRef(row)) {
       const assembly = card.kind === 'assembled';
       const snippet = el('div', 'av-snippet highlight'); const pre = el('pre');
-      const lines = [assembly ? 'from unienv_sim_collection.embodiments import Embodiment' : 'from unienv_sim import Asset', '',
-        `${assembly ? 'robot = Embodiment.from_assembled' : 'asset = Asset.load'}(`,
-        `    "hf://${row.repo}/"`, `    "${card.id}@${row.version}"`, `    "#${row.digest}")`];
+      const lines = layout ? ['from unienv_sim_assets import resolve', 'from unienv_sim_assets.layout import read_layout', '',
+        'package = resolve(', `    "hf://${row.repo}/"`, `    "${card.id}@${row.version}"`, `    "#${row.digest}")`,
+        'layout = read_layout(package.path / "layout.json", pinned=True)'] :
+        [assembly ? 'from unienv_sim_collection.embodiments import Embodiment' : 'from unienv_sim import Asset', '',
+          `${assembly ? 'robot = Embodiment.from_assembled' : 'asset = Asset.load'}(`,
+          `    "hf://${row.repo}/"`, `    "${card.id}@${row.version}"`, `    "#${row.digest}")`];
       pre.append(el('code', '', lines.join('\n')));
       const button = el('button', 'av-copy', 'Copy'); button.type = 'button'; button.dataset.avCopy = '';
       button.setAttribute('aria-label', 'Copy exact load snippet'); snippet.append(pre, button); body.append(snippet);

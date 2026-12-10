@@ -144,3 +144,18 @@ def test_ycb_card_copy_overrides_existing_live_card_without_touching_media(asset
     new = card(old['id'], '0.2.0')
     latest, = cat.prepare([new], [latest], versions(old, new), repo=REPO, available=paths(new))
     assert latest['title'] == new['title']
+
+
+def test_layout_is_a_licensed_scenes_card_without_preview():
+    recipe = card('layouts/drawer_room', '0.1.0', kind='layout')
+    recipe.update(media={}, layout_parts=[f'hf://UniEnvOrg/unienv-sim-assets/scenes/room_shell@0.1.0#sha256:{KEY}'])
+    current, = cat.prepare([recipe], [], versions(recipe), repo=REPO, available=set())
+    output = cat.documents([current], versions(recipe), [], REPO, PIN)
+    row, = json.loads(output[cat.INDEX])['assets']
+    assert row['section'] == 'scenes' and row['still'] is None and row['kind'] == 'layout'
+    layout, = json.loads(output['catalog/scenes.json'])['cards']
+    assert layout['layout_parts'] == recipe['layout_parts'] and layout['media'] == {}
+    assert 'filament_pending' not in layout
+    for changes in ({'layout_parts': []}, {'license_complete': False}, {'media': {'frame': {}}}):
+        with pytest.raises(ValueError, match='layouts require an exact licensed closure and no preview media'):
+            cat.prepare([{**recipe, **changes}], [], versions(recipe), repo=REPO, available=set())
