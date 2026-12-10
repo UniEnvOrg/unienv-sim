@@ -3,6 +3,7 @@
   'use strict';
   const repo = 'UniEnvOrg/unienv-sim-asset-renders';
   const hub = `https://huggingface.co/datasets/${repo}/resolve/`;
+  const preferredMedia = ['ray-traced-pbr', 'raster-pbr', 'raster-no-pbr', 'frame'];
   const sections = { robots: 'Robots', ycb: 'Objects · YCB', gso: 'Objects · GSO', objects: 'Objects · Other',
     fixtures: 'Fixtures and props', scenes: 'Scenes', hdri: 'HDRI', textures: 'Textures', tests: 'Test assets' };
   const backends = { mujoco: 'MuJoCo', mjwarp: 'MJWarp', mjx: 'MJX', genesis: 'Genesis',
@@ -123,6 +124,8 @@
   }
   function mediaPanel(card, classes) {
     const id = slug(card.id);
+    classes = preferredMedia.map(key => classes.find(c => c.key === key)).filter(Boolean);
+    const first = Math.max(0, classes.findIndex(k => media(card.media[k.key]?.still)));
     const box = el('div', 'av-media'); box.dataset.avMedia = '';
     const stage = el('div', 'av-stage');
     const tabs = el('div', 'av-tabs'); tabs.setAttribute('role', 'presentation');
@@ -131,13 +134,13 @@
     const poses = el('div', 'av-poses'); poses.append(el('span', 'av-label', 'Pose'));
     const add = (parent, klass, entry, i, pose = false) => {
       const tab = el('button'); tab.type = 'button'; tab.id = `${id}-tab${i}`; tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-selected', String(i === 0)); tab.tabIndex = i === 0 ? 0 : -1;
+      tab.setAttribute('aria-selected', String(i === first)); tab.tabIndex = i === first ? 0 : -1;
       tab.title = [klass.renderer, entry?.note].filter(Boolean).join(' · ');
       tab.append(el('span', 'av-tab-class', klass.label));
       if (!pose) tab.append(el('span', 'av-tab-name', klass.renderer));
       const frame = el('div', 'av-frame'); frame.id = `${id}-panel${i}`;
       tab.setAttribute('aria-controls', frame.id); frame.setAttribute('aria-labelledby', tab.id);
-      frame.setAttribute('role', 'tabpanel'); frame.hidden = i !== 0;
+      frame.setAttribute('role', 'tabpanel'); frame.hidden = i !== first;
       if (media(entry?.still)) {
         frame.append(img(entry.still, `${card.title} — ${klass.label}`));
         if (media(entry.motion)) {

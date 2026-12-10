@@ -13,7 +13,8 @@ INDEX = "catalog/index.json"
 SCHEMA = 1
 PAGE_SIZE = 200
 SECTIONS = ("robots", "ycb", "gso", "objects", "fixtures", "scenes", "hdri", "textures", "tests")
-GEOMETRY = frozenset({"raster-no-pbr", "raster-pbr", "ray-traced-pbr", "frame"})
+PREFERRED_MEDIA = ("ray-traced-pbr", "raster-pbr", "raster-no-pbr", "frame")
+GEOMETRY = frozenset(PREFERRED_MEDIA)
 FILAMENT_REASON = "Vulkan GPU pinning is unverified"
 FILAMENT_UNTIL = "a verified GPU1 Filament path exists"
 DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -182,7 +183,7 @@ def documents(cards, versions, classes, repo, media_commit, *, excluded=()):
             pages.append({"number": page, "path": path, "count": len(rows)})
             for card in rows:
                 media = card["media"]
-                poster = next((media[k]["still"] for k in ("preview", "raster-no-pbr", "ray-traced-pbr") if k in media), None)
+                poster = next((media[k]["still"] for k in ("preview", *PREFERRED_MEDIA) if k in media), None)
                 assets.append({"id": card["id"], "title": card["title"], "kind": card["kind"], "section": label,
                                "version": card["version"], "versions": _version_rows(versions, card), "page": page,
                                "still": poster, "search": card.get("annotations", [])})
