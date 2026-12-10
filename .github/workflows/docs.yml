@@ -1,12 +1,28 @@
 name: Docs
 
-# Build strictly on main pushes and pull requests. On main, publish the dev version to this
+# Build on docs changes, not on every source or asset update. On main, publish the dev version to this
 # repository's gh-pages branch and deploy the versioned branch to GitHub Pages.
 
 on:
   push:
     branches: [main]
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+      - "CHANGELOG.md"
+      - "examples/*.py"
+      - ".github/actions/docs-*/**"
+      - ".github/workflows/docs.yml"
   pull_request:
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+      - "CHANGELOG.md"
+      - "examples/*.py"
+      - ".github/actions/docs-*/**"
+      - ".github/workflows/docs.yml"
+  # Refresh generated API/reference pages on demand after code-only changes.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +41,7 @@ jobs:
 
   deploy-dev:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
       pages: write
