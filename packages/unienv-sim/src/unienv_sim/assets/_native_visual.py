@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from pxr import Sdf, Tf, Usd, UsdGeom, UsdPhysics, UsdShade, UsdUtils
 
-from .ir import file_hash
+from .ir import TriangleMesh, file_hash
 from .render_realization import IMPLEMENTATION, METHOD
 
 # Host-provided MDL standard libraries are implicit in the renderer version;
@@ -217,6 +217,47 @@ class NativeVisual:
     proof: dict
 
 
+def _source_mesh(source, link, ir):
+    """Find the one pinned render mesh, not a replacement for the portable IR."""
+    visuals = link.visuals
+    require(visuals and all(v.source and v.source.element_path for v in visuals),
+            'not an isolated single-mesh body')
+    prims = tuple(source.GetPrimAtPath(v.source.element_path) for v in visuals)
+    if len(prims) == 1 and prims[0] and prims[0].IsA(UsdGeom.Mesh):
+        return prims[0]  # the original unsplit native path
+
+    provenance = ir.provenance
+    require(provenance and provenance.importer == 'usd' and provenance.importer_version == '14'
+            and all(p and p.IsA(UsdGeom.Subset) for p in prims)
+            and len(set(prims)) == len(visuals)
+            and all(isinstance(v.geometry, TriangleMesh) and v.origin == visuals[0].origin for v in visuals),
+            'not a portable single-mesh subset group')
+    mesh = prims[0].GetParent()
+    require(mesh.IsA(UsdGeom.Mesh) and all(p.GetParent() == mesh for p in prims),
+            'portable subsets do not all belong to one mesh')
+    api = UsdShade.MaterialBindingAPI(mesh)
+    require(api.GetMaterialBindSubsetsFamilyType() in (UsdGeom.Tokens.partition, UsdGeom.Tokens.nonOverlapping)
+            and set(prims) == {s.GetPrim() for s in api.GetMaterialBindSubsets()},
+            'portable parts do not match the complete material subset family')
+    geom = UsdGeom.Mesh(mesh)
+    counts = geom.GetFaceVertexCountsAttr().Get()
+    require(geom.GetSubdivisionSchemeAttr().Get() == UsdGeom.Tokens.none
+            and not geom.GetHoleIndicesAttr().Get() and counts and all(n >= 3 for n in counts),
+            'native subset grouping requires a polygon mesh without holes')
+    used = set()
+    for part, prim in zip(visuals, prims):
+        subset = UsdGeom.Subset(prim)
+        attr = subset.GetIndicesAttr()
+        ids = attr.Get()
+        require(subset.GetElementTypeAttr().Get() == UsdGeom.Tokens.face and not attr.GetTimeSamples()
+                and ids and all(0 <= i < len(counts) for i in ids) and len(set(ids)) == len(ids)
+                and not used.intersection(ids) and len(part.geometry.faces) == sum(counts[i] - 2 for i in ids),
+                'portable subset group has invalid, overlapping or incomplete face membership')
+        used.update(ids)
+    require(len(used) == len(counts), 'portable subsets do not exhaust the source mesh faces')
+    return mesh
+
+
 def _inspect(candidate):
     path, manifest, ir = candidate
     deps = {}
@@ -236,9 +277,9 @@ def _inspect(candidate):
         require(not prim.IsA(UsdPhysics.Joint) and not prim.HasAPI(UsdPhysics.ArticulationRootAPI), 'articulated source')
         if prim.HasAPI(UsdPhysics.RigidBodyAPI):
             bodies.append(prim)
-    require(len(bodies) == 1 and len(link.visuals) == 1 and link.source and link.visuals[0].source, 'not an isolated single-mesh body')
+    require(len(bodies) == 1 and link.source, 'not an isolated single-mesh body')
     body, = bodies
-    mesh = source.GetPrimAtPath(link.visuals[0].source.element_path)
+    mesh = _source_mesh(source, link, ir)
     require(body.GetPath() == Sdf.Path(link.source.element_path) and body.GetPath().HasPrefix(source.GetDefaultPrim().GetPath())
             and mesh and mesh.GetParent() == body and mesh.IsA(UsdGeom.Mesh)
             and not (body.IsInstanceProxy() or mesh.IsInstance() or mesh.IsInstanceProxy()), 'visual ownership differs from the canonical link')
