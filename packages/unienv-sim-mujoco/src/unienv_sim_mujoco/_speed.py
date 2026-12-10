@@ -7,9 +7,39 @@ from .model import mj
 from ._validate import decision, refuse
 
 
+# These process-global callbacks can be reached by added POS/VEL evaluation.
+# Use public Python getters only; never temporarily replace a user's callback.
+_FORWARD_CALLBACKS = {
+    'mjcb_passive': mj.get_mjcb_passive,
+    'mjcb_contactfilter': mj.get_mjcb_contactfilter,
+    'mjcb_sensor': mj.get_mjcb_sensor,
+    'mjcb_time': mj.get_mjcb_time,
+}
+
+
+def require_callback_free(request, action):
+    if request is None:
+        return
+    if active := [name for name, getter in _FORWARD_CALLBACKS.items() if getter() is not None]:
+        refuse(*request, f'{action} requires callback-free forward stages; registered {", ".join(active)}')
+
+
+def first_request(requested):
+    if requested:
+        entity, caps = next(iter(requested.items()))
+        joint, limit = next(iter(caps.items()))
+        return entity, joint, limit
+    return None
+
+
 def bind_velocity_clamp(world, model, requested):
     if not requested:
         return None
+    request = first_request(requested)
+    # The public Python API cannot classify arbitrary engine-plugin code as
+    # passive/sensor-safe. Do not invoke it in an extra forward or on scratch.
+    if model.nplugin:
+        refuse(*request, 'capped models with native plugins are outside the verified callback-free scope')
     joint_eq = model.eq_type == mj.mjtEq.mjEQ_JOINT
     constrained = set(model.eq_obj1id[joint_eq]) | set(model.eq_obj2id[joint_eq])
     joint_wrap = model.wrap_type == mj.mjtWrap.mjWRAP_JOINT
@@ -47,12 +77,13 @@ def bind_velocity_clamp(world, model, requested):
             columns.append(dof)
             limits.append(float(rounded))
             decisions.append(decision(part.key, name, limit))
-    return VelocityClamp(columns, limits, decisions) if columns else None
+    return VelocityClamp(columns, limits, decisions, request) if columns else None
 
 
 class VelocityClamp:
-    def __init__(self, columns, limits, decisions):
+    def __init__(self, columns, limits, decisions, request):
         self.decisions = tuple(decisions)
+        self.request = request
         self.columns = np.asarray(columns, np.intp)
         self.upper = np.asarray(limits, dtype=np.float64)
         self.lower = -self.upper

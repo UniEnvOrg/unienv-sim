@@ -76,7 +76,8 @@
     The [MuJoCo 4.1.0 joint schema](https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#body-joint)
     has no passive joint speed constraint. Actuator setpoint bounds do not limit motion under external load.
     The CPU adapter clips supported independent scalar coordinates using public state and stepping APIs.
-    This does not constrain transient solver velocity or replace last-solve force and contact observations.
+    This does not constrain transient solver velocity or replace the last solved contact manifold or force samples.
+    Kinematic telemetry is separate from guarded scratch forward stages for native sensors; capped callback/plugin cases outside the supported path are refused.
   checked_with: {mujoco: '4.1.0'}
   recheck_when: MuJoCo adds a native passive speed constraint or changes its public batch step, stage, or state API.
   probe: test_physical_speed.py::test_resident_speed_clips_passive_scalar_loads_at_every_boundary

@@ -38,6 +38,18 @@ Velocity/kinematic observations describe the clipped state; force/contact
 observations keep the last solver sample. Direct state writes and direct
 native stepping are not covered until the next adapter `step()`.
 
+On capped worlds, `native_snapshot()` retains the last solved contact
+manifold even without a registered Contact reader. Current poses and body
+twists are refreshed separately using kinematics only. Native position and
+velocity sensors may require forward stages on a detached scratch state;
+their refresh does not overwrite the last solved acceleration/force channels.
+Capped world build/step or sensor refresh refuses Python-binding registrations
+of `mjcb_passive`, `mjcb_contactfilter`, `mjcb_sensor`, or `mjcb_time`, including
+late registration before the affected call. It never clears a callback.
+Process-global callback reconfiguration concurrent with a world operation,
+callbacks installed outside the Python API, and capped models with native
+plugins are outside this supported path. Uncapped behavior is unchanged.
+
 This path does not move GPU state to the host or change actuator command limits
 or `planning_velocity`. Unsupported or ambiguous coordinates (including
 coupled joints, participating tendons, loop constraints, and deformable

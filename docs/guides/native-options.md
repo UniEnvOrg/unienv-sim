@@ -131,6 +131,9 @@ its physics state already resides on the CPU. This is not host staging of
 GPU state. It shares the boundary/overshoot contract above; no native MJCF
 constraint is implied. Capped joints with ambiguous or coupled coordinates,
 and scenes with deformables or unsupported native constraints, refuse instead.
+The CPU clamp also refuses native plugins and guarded forward callbacks;
+see the [MuJoCo notes](../backends/mujoco.md#physical-joint-speed-limits) for
+telemetry timing and process-global callback limits.
 Standalone MJWarp, MJX (both implementations), and Genesis still refuse
 physical caps. An explicit `host_substep_clamp` choice does not make a host
 staging path available. On refusal, the build

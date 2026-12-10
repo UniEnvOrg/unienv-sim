@@ -29,7 +29,7 @@ from ._batched import simulation_rows, worker_count
 from ._render import ClassicGL, rotation
 from ._tactile import prepare as prepare_tactile
 from ._tactile import tactile
-from ._speed import bind_velocity_clamp
+from ._speed import bind_velocity_clamp, first_request, require_callback_free
 from ._validate import validate_build
 from .assembly import attach_entities, iter_sampled_properties
 from .bindings import (
@@ -103,6 +103,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
         self._requested_speed = validate_build(scene, physics_assets) if "physics" in roles else {}
+        require_callback_free(first_request(self._requested_speed), 'build capped world')
         self._close_gl(keep_egl=True)
         if self._sim is not None:
             self._sim.close()
@@ -138,6 +139,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def compile(self) -> None:
 
         if not self._render_only:
+            require_callback_free(first_request(self._requested_speed), 'compile capped world')
             prepare_native_drives(self)
             prepare_tactile(self)
         self._host = m = self._spec.compile()
@@ -756,10 +758,13 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def sensor_field(self, key: str) -> np.ndarray:
         if (self._speed_clamp is not None and not self._sim.poses_current
                 and key in {"sensordata", "xpos", "xquat", "cvel", "subtree_com"}):
-            # Hold the live last-solve contact/wrench snapshot untouched.
-            # Position/velocity sensors are refreshed on CPU scratch; other
-            # channels in sensordata retain their solver-sampled values.
-            native = np.stack([getattr(self._sim.kinematic_snapshot(row), key).copy()
+            # Kinematic fields need no collision/force/sensor callbacks.
+            # General native sensor refresh needs guarded POS/VEL stages on
+            # scratch; acceleration channels still carry the last solve.
+            sensors = key == "sensordata"
+            if sensors:
+                require_callback_free(self._speed_clamp.request, 'refresh capped sensor telemetry')
+            native = np.stack([getattr(self._sim.kinematic_snapshot(row, sensors=sensors), key).copy()
                                for row in range(self.batch_size)])
         else:
             native = self._sim.sensor_field(key)
@@ -772,8 +777,10 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     bind_tactile_reader = tactile
 
     def step(self):
-        self._native_sensor_rows.fill(False)
         clamp = self._speed_clamp
+        if clamp is not None:
+            require_callback_free(clamp.request, 'step capped world')
+        self._native_sensor_rows.fill(False)
         if any(self._parked):
             # Parked parts are independent collision-free subtrees. Put them
             # back into their frozen state after each solver substep.
@@ -789,8 +796,6 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             self._sim.step_clamped(self._substeps, clamp)
         else:
             self._sim.step(self._substeps, contacts=self._body_contacts)
-        if clamp is not None and not self._body_contacts:
-            self._sim.refresh_clamped()
         if self._body_contacts:
             self._contact_valid.fill(True)
             self._contact_dirty.fill(True)

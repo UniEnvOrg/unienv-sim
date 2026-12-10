@@ -165,7 +165,6 @@ def test_uncapped_keeps_single_multistep_dispatch(tmp_path,rows,monkeypatch):
         def forbidden(*_a,**_k):
             pytest.fail('uncapped world used the clamped path')
         monkeypatch.setattr(world._sim,'step_clamped',forbidden)
-        monkeypatch.setattr(world._sim,'refresh_clamped',forbidden)
         step=world._sim.step
         calls=[]
         def observed(substeps,**kw):
@@ -226,3 +225,137 @@ def test_hosted_cpu_receives_authoritative_speed_ir(tmp_path):
         assert np.all(np.abs(velocity) <= [.05,.09])
         assert np.all(np.abs(velocity) > 0)
         assert any(r['rule_id']=='physics.mujoco.speed.device_substep_clamp' for r in world.build_report()['fallbacks'])
+
+
+@pytest.mark.parametrize('callback', ['passive', 'contactfilter', 'sensor', 'time'])
+@pytest.mark.parametrize('rows', [1, 2])
+def test_capped_world_refuses_forward_callbacks_at_build_and_after_late_registration(tmp_path, rows, callback):
+    from unienv_sim.errors import UnsupportedError
+
+    setter = getattr(mj, f'set_mjcb_{callback}')
+    getter = getattr(mj, f'get_mjcb_{callback}')
+    old = getter()
+    calls = []
+
+    def installed(*args):
+        calls.append(args[-1] if len(args) == 1 else None)
+        return 0. if callback == 'time' else 0 if callback == 'contactfilter' else None
+
+    try:
+        with closing(_world(tmp_path, rows)) as world:
+            world.freeze_scene()  # isolated asset import/selection is not the built world
+            setter(installed)
+            with pytest.raises(UnsupportedError, match=f'mjcb_{callback}') as raised:
+                world.reload()
+            assert raised.value.items[0].rule_id == 'physics.mujoco.speed.unsupported'
+        # No added MuJoCo forward operation ran or changed the callback.
+        assert not calls and getter() is installed
+        setter(None)
+        with closing(initialize(_world(tmp_path, rows))) as world:
+            world.step()
+            initial = np.stack([world.native_snapshot(row)[1].qvel for row in range(rows)])
+            time_before = np.array([world.native_snapshot(row)[1].time for row in range(rows)])
+            pre = world.sensor_field('sensordata').copy()
+            setter(installed)
+            for _ in range(3):
+                with pytest.raises(UnsupportedError, match=f'mjcb_{callback}'):
+                    world.sensor_field('sensordata')
+                # Pure queries remain useful; no callbacks or hidden stepping.
+                world.sensor_field('cvel')
+                world.sensor_field('xpos')
+                world.state()
+            with pytest.raises(UnsupportedError, match=f'mjcb_{callback}'):
+                world.step()
+            assert not calls and getter() is installed
+            np.testing.assert_array_equal([world.native_snapshot(row)[1].qvel for row in range(rows)], initial)
+            np.testing.assert_array_equal([world.native_snapshot(row)[1].time for row in range(rows)], time_before)
+            setter(None)
+            for _ in range(3):
+                np.testing.assert_array_equal(world.sensor_field('sensordata'), pre)
+            world.step()
+    finally:
+        setter(old)
+
+
+@pytest.mark.parametrize('rows', [1, 2])
+@pytest.mark.parametrize('declare_reader', [False, True])
+def test_capped_native_snapshot_keeps_previous_manifold_at_contact_onset(tmp_path, rows, declare_reader):
+    with closing(initialize(_world(tmp_path, rows, caps={'z':.25}, contacts=True))) as world:
+        if declare_reader:
+            Contact = resolve_component('mujoco', 'Contact')
+            reader = Contact(world, 'passive_contact', 'passive')
+            reader.after_reload()
+        # Last pre-integration pose clears the floor; final pose penetrates.
+        world.write_state({'passive': {f.JOINT_POS: np.tile([.052,0.], (rows,1)),
+                                      f.JOINT_VEL: np.tile([-.249,0.], (rows,1))}})
+        refs = [_reference(world, row) for row in range(rows)]
+        world.step()
+        for row, (model, ref) in enumerate(refs):
+            dof = model.jnt_dofadr[model.joint('__entity0:z').id]
+            _step_reference(model, ref, np.array([dof]), np.array([.25]), 4)
+            assert ref.qpos[model.jnt_qposadr[model.joint('__entity0:z').id]] < .05
+            assert ref.ncon == 0
+            for _ in range(3):
+                np.testing.assert_allclose(world.sensor_field('sensordata')[row,0], ref.qvel[dof], atol=1e-9)
+                _, actual = world.native_snapshot(row)
+                assert actual.ncon == 0 and actual.nefc == ref.nefc
+                np.testing.assert_allclose(actual.qpos, ref.qpos, rtol=0, atol=1e-12)
+                np.testing.assert_array_equal(actual.efc_force, ref.efc_force)
+
+
+def test_uncapped_classic_passive_callback_schedule_is_unchanged(tmp_path):
+    calls = []
+    prior = mj.get_mjcb_passive()
+    with closing(initialize(_world(tmp_path, 1, caps={}))) as world:
+        try:
+            mj.set_mjcb_passive(lambda _, data: calls.append(data.time))
+            world.step()
+            world.sensor_field('sensordata')
+            world.sensor_field('cvel')
+            world.sensor_field('sensordata')
+            np.testing.assert_allclose(calls, [0., .002, .004, .006], rtol=0, atol=1e-12)
+        finally:
+            mj.set_mjcb_passive(prior)
+
+
+def test_capped_world_detects_native_callback_registered_through_public_python_binding(tmp_path):
+    import ctypes
+
+    from unienv_sim.errors import UnsupportedError
+
+    calls = []
+    native = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p)(lambda *_: calls.append(1))
+    prior = mj.get_mjcb_passive()
+    with closing(initialize(_world(tmp_path, 2))) as world:
+        try:
+            mj.set_mjcb_passive(native)
+            with pytest.raises(UnsupportedError, match='mjcb_passive'):
+                world.step()
+            assert mj.get_mjcb_passive() is native
+            assert not calls
+        finally:
+            mj.set_mjcb_passive(prior)
+
+
+def test_capped_batched_first_substep_after_velocity_stage_matches_scalar_reference(tmp_path):
+    with closing(initialize(_world(tmp_path, 2))) as world:
+        world.step()
+        np.testing.assert_allclose(world.sensor_field('sensordata')[:,0], world.state()['passive'][f.JOINT_VEL][:,0],
+                                   atol=1e-7, rtol=0)
+        batch = world.native_batch
+        qvel = batch.bind('qvel')
+        qvel[:] = [[.8,-.9],[-.8,.9]]
+        batch.forward(stage=mj.mjtStage.mjSTAGE_VEL)
+        # High opposite-sign input has now been cached in a public Batch VEL
+        # stage. Correct clamping refreshes it before integrating the next step.
+        refs = [_reference(world,row) for row in range(2)]
+        world.step()
+        for row, (model,data) in enumerate(refs):
+            indices = np.array([model.jnt_dofadr[i] for i in world.index['passive'].native_joint_ids])
+            authored = np.array([_CAPS[j] for j in world.index['passive'].joint_names])
+            rounded = authored.astype(np.float32)
+            bounds = np.where(rounded > authored, np.nextafter(rounded,np.float32(0)),rounded)
+            _step_reference(model,data,indices,bounds,4)
+            actual = world.native_snapshot(row)[1]
+            np.testing.assert_allclose(actual.qpos,data.qpos,rtol=0,atol=1e-12)
+            np.testing.assert_allclose(actual.qvel,data.qvel,rtol=0,atol=1e-12)

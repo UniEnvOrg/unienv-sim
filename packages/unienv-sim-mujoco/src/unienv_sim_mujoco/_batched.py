@@ -37,8 +37,8 @@ def _refresh_native_pose(model, data):
 
 
 def _refresh_velocity(model, data):
-    # mj_step1 would invoke the control callback. Never solve acceleration
-    # or contacts here: this is only for present-time kinematic telemetry.
+    # These stages can detect contacts and invoke callbacks. Call only on
+    # scratch, after checking eligibility; never run an acceleration solve.
     mj.mj_fwdPosition(model, data)
     mj.mj_sensorPos(model, data)
     mj.mj_fwdVelocity(model, data)
@@ -52,12 +52,16 @@ class _Rows:
         # Forward refreshes derived kinematics/dynamics but may update warm starts.
         self._put_integration_state(rows, state)
 
-    def kinematic_snapshot(self, row):
+    def kinematic_snapshot(self, row, *, sensors=False):
         model = self.model_at(row, scratch=True)
         data = self.snapshot(row)
         if self.batch is None:
             data = copy(data)
-        _refresh_velocity(model, data)
+        if sensors:
+            _refresh_velocity(model, data)
+        else:
+            _refresh_native_pose(model, data)
+            mj.mj_comVel(model, data)
         return data
 
     def native_snapshot(self, row):
@@ -152,10 +156,6 @@ class _NativeBatchRows(_Rows):
             self.batch.step(nstep=1, stage=mj.mjtStage.mjSTAGE_NONE)
             clamp.apply(qvel)
         self.poses_current = False
-
-    def refresh_clamped(self):
-        self.batch.forward(stage=mj.mjtStage.mjSTAGE_VEL)
-        self.poses_current = True
 
     def snapshot(self, row, *, render=False):
         if self._scratch is None:
@@ -307,11 +307,6 @@ class _LiveRows(_Rows):
 
     def step_clamped(self, substeps, clamp):
         self._advance(substeps, clamp)
-
-    def refresh_clamped(self):
-        for model, data in zip(self.models, self.data):
-            _refresh_velocity(model, data)
-        self.poses_current = True
 
     def _advance(self, substeps, clamp):
         # Chunk work rather than submit N futures; mj_step releases the GIL.
