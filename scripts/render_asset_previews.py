@@ -1737,6 +1737,14 @@ def _frame_note(record: Path) -> str:
         return ""
 
 
+def _frame_appearance(record):
+    keys = ("background", "mean_subject_luminance", "subject_pixels", "threshold", "deadband",
+            "deadband_background", "policy")
+    if record.get("background") not in ("black", "white") or record.get("policy") != "masked-rec709-display-luma-v1":
+        return {}
+    return {k: record[k] for k in keys if k in record}
+
+
 def _parity_rows(parity) -> dict:
     """The backend rows of a parity mapping: rows with at least one shown field (not, e.g., an empty triage)."""
     return {backend: row for backend, row in (parity if isinstance(parity, dict) else {}).items()
@@ -1905,6 +1913,9 @@ def _card(package, sidecar, packages, store, files, stages=None):
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
                  "note": renderer.note or (_frame_note(hit["still"].with_suffix(".json")) if route in (FRAME, PREVIEW)
                                            else _lighting_note(hit["still"].with_suffix(".json")))}
+        if route == FRAME and hit["still"].with_suffix(".json").is_file():
+            raw = json.loads(hit["still"].with_suffix(".json").read_bytes())
+            entry.update(_frame_appearance(raw))
         files[entry["still"]] = hit["still"]
         if ready(hit["motion"]):
             entry["motion"] = (folder / "motion.webm").as_posix()
@@ -2065,6 +2076,7 @@ def _identity(render_key, route, kind=None) -> dict:
 
 def _record(entry, route, kind=None) -> dict:
     return {**_identity(entry["render_key"], route, kind), "motion": entry["motion"] is not None, "note": entry["note"],
+            **(_frame_appearance(entry) if route == FRAME else {}),
             **({k: entry[k] for k in ("keyframe", "keyframe_index")} if route == KEYFRAME else {})}
 
 
@@ -2108,6 +2120,29 @@ CORRECTIONS = {
     )
     for key in ("frame", "raster-no-pbr", "raster-pbr", "ray-traced-pbr")
 }
+# These approvals exclude Filament. Its historic bytes stay frozen and unlinked.
+CORRECTIONS.update({
+    (pid, "0.1.0", klass): (old, digest, reason)
+    for pid, old, digest, reason in (
+        ("robots/assembled/fr3__wuji2",
+         "d9bd9c967829f768af4f97e317cc65c4f5b2b4d351d761d2c21c05cde14afb35",
+         "f2677e0ed05081ee187ff5d703b55d3ac01895f7c3f93d4b23459efe206af664",
+         "Pre-publish FR3 0.1.0 pairing did not match the exact released recipe (approved 2026-12-09)."),
+        ("robots/assembled/marvin_dual",
+         "731b45b7694a055246c0cdcdb5e3169c7454acd74f2ae7cc9418541f4584cfd5",
+         "d482b20a6921a0001936e76d26a260c76276a163542718bc5b4ca9b0cf7b5a64",
+         "Pre-release Marvin recipe did not match the first published NC recipe (approved 2026-12-09)."),
+        ("robots/parts/arms/marvin_left",
+         "d27fc4eb09ecede6e6f5f76c2121a59965ab9023ba251c9475ddd894b2235e37",
+         "ae6f4ccd373952455b2bd3d3a1cb9988b41055578d9293bf02466109f3f5c8f0",
+         "Pre-release Marvin render did not match the first published NC digest (approved 2026-12-09)."),
+        ("robots/parts/arms/marvin_right",
+         "e69e1e263bf17b6c51b11c2123ce66815e07a70a88498353879165204a19e002",
+         "74a6ad85c438242715aa5fe03f566c5f507dd49eb67893820b5509eff8c37084",
+         "Pre-release Marvin render did not match the first published NC digest (approved 2026-12-09)."),
+    )
+    for klass in ("frame", "raster-no-pbr", "ray-traced-pbr")
+})
 
 
 def _corrected(record, entry, card, key, published) -> bool:
@@ -2203,7 +2238,7 @@ def _hub_render_key(api, pid, version, digest, cache):
 
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
-                catalogue_seed=None, filament_pending=(), refresh_previous_frame=False) -> dict:
+                catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=()) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
@@ -2325,6 +2360,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 card["media"][key] = {"still": f"{folder}/still.webp",
                                       "motion": f"{folder}/motion.webm" if route != KEYFRAME and record.get("motion") else None,
                                       **{k: record.get(k) for k in ("render_key", "note")},
+                                      **(_frame_appearance(record) if route == FRAME else {}),
                                       **(_keyframe_fields(record, key) if route == KEYFRAME else {})}
                 kept.append(folder)
             elif entry:
@@ -2341,6 +2377,49 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     conflicts.append(folder)  # an existing folder of a published version: nothing, render.json included, changes
                     continue
             new.update(writes)
+    if live and store:
+        # An explicitly approved historical correction still needs to land
+        # even when a newer published version is the catalogue card. Derive
+        # the current render key from the pinned Hub recipe, never a staged ref.
+        selected = {(c["id"], c["version"]) for c in cards}
+        for (pid, version, klass), (old, digest, reason) in CORRECTIONS.items():
+            if ((pid, version) in selected or frozen.get((pid, version)) != digest
+                    or pid in held or any(fnmatch(pid, pattern) for pattern in exclude)):
+                continue
+            folder = f"{MEDIA}/{pid}/{version}/{klass}"
+            record = record_at(folder)
+            if not record or record.get("render_key") != old:
+                continue
+            want = recipe_key(pid, version)
+            if not want:
+                continue
+            kind = "assembled" if pid.startswith("robots/assembled/") else "eef" if "/eefs/" in pid else "object"
+            route = _card_routes(kind).get(klass)
+            if route is None:
+                continue
+            outputs_at = outputs(render_dir(store / want, route, kind), animated=True)
+            still = outputs_at["still"]
+            if not _committed(still):
+                continue
+            provenance = json.loads(still.with_suffix(".json").read_bytes())
+            if (provenance.get("content_hash"), provenance.get("renderer"), provenance.get("render_epoch")) != (
+                    want, route, render_epoch(route, kind)):
+                raise SystemExit(f"export-docs: wrong historical correction provenance for {pid}@{version}/{klass}")
+            motion = outputs_at["motion"]
+            has_motion = _committed(motion)
+            note = (RENDERERS[route].note or (_frame_note(still.with_suffix(".json")) if route == FRAME else
+                                             _lighting_note(still.with_suffix(".json"))))
+            entry = {"render_key": want, "motion": f"{folder}/motion.webm" if has_motion else None, "note": note,
+                     **(_frame_appearance(provenance) if route == FRAME else {})}
+            new[f"{folder}/still.webp"] = still.read_bytes()
+            if has_motion:
+                proof = json.loads(motion.with_suffix(".json").read_bytes())
+                if proof.get("content_hash") != want:
+                    raise SystemExit(f"export-docs: wrong historical motion digest for {pid}@{version}/{klass}")
+                new[entry["motion"]] = motion.read_bytes()
+            new[f"{folder}/{RECORD}"] = _record_bytes(entry, route, kind)
+            replaced.append(folder)
+            corrected.append({"folder": folder, "from": old, "to": want, "reason": reason})
     mismatched = _published_mismatch(frozen, cards, folders, new, record_at, recipe_key)
     if mismatched:
         _say("published versions with render folders of another digest (each needs an approved CORRECTIONS entry):\n  "
@@ -2352,11 +2431,11 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     if live and refresh_previous_frame:
         previous = catalogue.load_previous(api, repo, head, remote)
         latest_cards = {c["id"]: c for c in cards}
-        for card in previous:
-            # The previous live catalogue provides the exact prior versions. Refresh only Frame,
-            # including the now-superseded versions, and only when the published recipe still matches.
+        for card in [*previous, *historic_frame_cards]:
+            # Only Frame is refreshed here. The previously catalogued or
+            # explicitly inventoried version must still match its pinned recipe.
             pid, version, kind = (card[k] for k in ("id", "version", "kind"))
-            if (kind != "assembled" or not store or not card.get("media", {}).get("frame")
+            if (not store or not card.get("media", {}).get("frame") or card.get("correction_pending")
                     or pid in held or any(fnmatch(pid, p) for p in exclude)):
                 continue
             if (not card.get("render_key") or (pid, version) not in frozen
@@ -2369,7 +2448,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             raw = json.loads(target.with_suffix(".json").read_bytes())
             if raw.get("content_hash") != card["render_key"] or raw.get("render_epoch") != render_epoch(FRAME, kind):
                 raise SystemExit(f"export-docs: wrong Frame provenance for {pid}@{version}")
-            entry = {"render_key": card["render_key"], "motion": None, "note": _frame_note(target.with_suffix(".json"))}
+            entry = {"render_key": card["render_key"], "motion": None, "note": _frame_note(target.with_suffix(".json")),
+                     **_frame_appearance(raw)}
             if _epoch_bump(record_at(path), entry, FRAME, card, frozen[(pid, version)]):
                 new[f"{path}/still.webp"] = target.read_bytes()
                 new[f"{path}/{RECORD}"] = _record_bytes(entry, FRAME, kind)
@@ -2506,7 +2586,9 @@ def main(argv=None):
     parser.add_argument("--filament-pending", action="append", default=[], metavar="RENDER_KEY",
                         help="approve a missing Filament still for this exact key until verified GPU1 pinning exists")
     parser.add_argument("--refresh-previous-frame", action="store_true",
-                        help="also export exact, higher-epoch assembled Frame sheets from the previous catalogue")
+                        help="export exact higher-epoch Frame sheets for versions in the live catalogue")
+    parser.add_argument("--historic-frame-cards", type=Path,
+                        help="with --refresh-previous-frame: additional historic cards to verify against released closures")
     parser.add_argument("--dry-run", action="store_true", help="with --export-docs: list the upload, write nothing")
     parser.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                         help="with --export-docs: leave packages whose id matches out (repeatable)")
@@ -2526,7 +2608,9 @@ def main(argv=None):
         print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold,
                                      stage_roots=stage_roots, live=True, catalogue_seed=args.catalogue_seed,
                                      filament_pending=args.filament_pending,
-                                     refresh_previous_frame=args.refresh_previous_frame), indent=1), flush=True)
+                                     refresh_previous_frame=args.refresh_previous_frame,
+                                     historic_frame_cards=(json.loads(args.historic_frame_cards.read_bytes())
+                                                           if args.historic_frame_cards else ())), indent=1), flush=True)
         return 0
     if args.renderer is None:
         parser.error("--renderer is required to render or plan")
