@@ -98,9 +98,9 @@ def project(tmp_path, monkeypatch):
     # Acceptance uses a synthetic card artifact, not a simulator startup.
     stock_bind = ovrtx.bind
 
-    def fake_render(render_store, envelope, sidecar, catalog, work):
+    def fake_render(render_store, envelope, sidecar, catalog, work, *, asset=None):
         _write_ovrtx(render_store, ovrtx.render_key(sidecar, catalog, work))
-        return stock_bind(render_store, envelope, sidecar, catalog, work)
+        return stock_bind(render_store, envelope, sidecar, catalog, work, asset=asset)
 
     monkeypatch.setattr(ovrtx, 'bind', fake_render)
     return prj

@@ -504,7 +504,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 gates["G7"] = {"status": "deferred", "detail": "Physics complete; rerun with --ovrtx-store to bind the OVRTX still"}
                                 pending_ovrtx = True
                             else:
-                                render_records = gate("G7", lambda: ovrtx.bind(ovrtx_store, envelope, sidecar, catalog, work))
+                                render_records = gate("G7", lambda: ovrtx.bind(ovrtx_store, envelope, sidecar, catalog, work, asset=asset))
     if gates["G7"]["status"] in {"blocked", "skipped"} or not backends:
         _g7_reuse.clear_outputs(envelope)
     sidecar["parity"] = rows
