@@ -29,7 +29,8 @@ re-rendered and its folder replaced; a version published on the Hub is add-only:
 a class folder it does not have yet may be added (showing the published digest),
 but a change to any existing file stops the export (except a re-render at a higher renderer epoch of
 the published digest, or a one-time correction listed in ``CORRECTIONS``; any existing folder of a published
-version that shows another render key is reported as ``published_mismatch``), as does a Hub index that
+version examined by the export that shows another render key is reported as ``published_mismatch``;
+use ``--audit-all-render-records`` to scan every published version), as does a Hub index that
 cannot be read or is not a valid schema 1 index. Published packages come
 from A4 repos (``--published dir://PATH`` or ``UNIENV_SIM_ASSETS_PUBLISHED``),
 staged ones from ``UNIENV_SIM_ASSETS_LOCAL`` (with parity rows from their release stage sidecars,
@@ -2402,18 +2403,22 @@ def _off_recipe(cards, frozen, held, recipe_key) -> list:
     return off
 
 
-def _published_mismatch(frozen, cards, folders, new, record_at, hub_key) -> list:
+def _published_mismatch(frozen, cards, folders, new, record_at, hub_key, *, keys=None) -> list:
     """Every existing class folder of every published version (held, unlisted and older versions too) whose
     render.json is missing, not an object, or shows a render key other than the published recipe's, unless this
     export rewrites it. A leaf card showing the published digest needs no recipe (its key is that digest); any
     other version's key comes from ``hub_key(id, version)``, the published recipe with its pinned part digests
-    (None when it cannot be worked out, which is reported too)."""
+    (None when it cannot be worked out, which is reported too). Optional keys restrict the audit to a delta."""
     leaves = {(card["id"], card["version"]) for card in cards
               if card["digest"] and card["render_key"] == card["digest"] == frozen.get((card["id"], card["version"]))}
     found = []
-    for (pid, version) in sorted(frozen):
+    by_base = {}
+    for folder in folders:
+        if f"{folder}/{RECORD}" not in new:
+            by_base.setdefault(posixpath.dirname(folder), []).append(folder)
+    for pid, version in sorted(frozen.keys() if keys is None else frozen.keys() & set(keys)):
         base = posixpath.normpath(f"{MEDIA}/{pid}/{version}")
-        for folder in sorted(f for f in folders if posixpath.dirname(f) == base and f"{f}/{RECORD}" not in new):
+        for folder in sorted(by_base.get(base, ())):
             want = frozen[(pid, version)] if (pid, version) in leaves else hub_key(pid, version)
             record = record_at(folder)
             shows = record.get("render_key") if isinstance(record, dict) else None
@@ -2461,7 +2466,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
                 catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
                 refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=(),
-                support_only=(), preview_pending=None) -> dict:
+                support_only=(), preview_pending=None, audit_all_render_records=False) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
@@ -2695,10 +2700,6 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             new[f"{folder}/{RECORD}"] = _record_bytes(entry, route, kind)
             replaced.append(folder)
             corrected.append({"folder": folder, "from": old, "to": want, "reason": reason})
-    mismatched = _published_mismatch(frozen, cards, folders, new, record_at, recipe_key)
-    if mismatched:
-        _say("published versions with render folders of another digest (each needs an approved CORRECTIONS entry):\n  "
-             + "\n  ".join(f"{m['folder']}: {m['shows']}" for m in mismatched))
     if conflicts:
         raise SystemExit("export-docs: these package versions are published on the Hub, so their existing render "
                          "folders are frozen, and this export would change them (bump the package version):\n  "
@@ -2823,6 +2824,17 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                             replaced.append(folder)
                 if latest_cards.get(pid) is card:
                     card["media"][klass] = entry
+    # Carry-forward uses the pinned catalogue, not a re-audit of unrelated render
+    # records. Include historical or refresh paths only when this export changes
+    # them. Source-version checks, availability and frozen-folder guards still run.
+    scoped = live and not audit_all_render_records
+    bases = {posixpath.dirname(path.rsplit("/", 1)[0]) for path in new if path.startswith(f"{MEDIA}/")}
+    audit_keys = ({(c["id"], c["version"]) for c in cards}
+                  | {key for key in frozen if posixpath.normpath(f"{MEDIA}/{key[0]}/{key[1]}") in bases}) if scoped else None
+    mismatched = _published_mismatch(frozen, cards, folders, new, record_at, recipe_key, keys=audit_keys)
+    if mismatched:
+        _say("published versions with render folders of another digest (each needs an approved CORRECTIONS entry):\n  "
+             + "\n  ".join(f"{m['folder']}: {m['shows']}" for m in mismatched))
     if live:
         # Fail closed even if a historical refresh or correction supplied a store for a gated preview.
         private_prefixes = tuple(f"{MEDIA}/{pid}/{version}/" for pid, version, digest in catalogue.GATED_PREVIEW_NOTES
@@ -2835,6 +2847,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     summary = {"repo": repo, "parent": head, "packages": len(cards), "media": len(files), "reused": reused,
                "kept": kept, "replaced": replaced, "corrected": corrected,
                "published_mismatch": mismatched, "upload": sorted(new), "upload_mb": round(sum(map(len, new.values())) / 2**20, 2)}
+    if live:
+        summary["render_record_audit"] = "changed" if scoped else "all"
     classes = [{"key": class_key(r), "label": r.tab, "renderer": r.label, "route": route, "render_epoch": r.render_epoch}
                for route, r in VIEWER.items()]
     if live:
@@ -2975,6 +2989,8 @@ def main(argv=None):
     parser.add_argument("--historic-motion-cards", type=Path,
                         help="with --refresh-motion: additional exact historical versions to check")
     parser.add_argument("--dry-run", action="store_true", help="with --export-docs: list the upload, write nothing")
+    parser.add_argument("--audit-all-render-records", action="store_true",
+                        help="with --export-docs: audit every published render record, not only the current delta")
     parser.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                         help="with --export-docs: leave packages whose id matches out (repeatable)")
     parser.add_argument("--hold", action="append", default=[], metavar="GLOB",
@@ -2997,6 +3013,7 @@ def main(argv=None):
         print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold,
                                      stage_roots=stage_roots, live=True, catalogue_seed=args.catalogue_seed,
                                      filament_pending=args.filament_pending, support_only=args.support_only,
+                                     **({"audit_all_render_records": True} if args.audit_all_render_records else {}),
                                      **({"preview_pending": json.loads(args.preview_pending.read_bytes())}
                                         if args.preview_pending else {}),
                                      refresh_previous_frame=args.refresh_previous_frame,
