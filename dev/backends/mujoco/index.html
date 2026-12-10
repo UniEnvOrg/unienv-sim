@@ -1811,6 +1811,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Physics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#physical-joint-speed-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Physical joint speed limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9622,6 +9639,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Physics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#physical-joint-speed-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Physical joint speed limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9838,6 +9872,24 @@
 </ul>
 <p>Components: <code>Contact</code> (per-body net contact force, NaN until the first step), <code>BodyProperties</code>, and <code>Deformables</code>.</p>
 <p><strong>Deformables.</strong> Native point-DOF flexes use the canonical rod edges, cloth triangles or volume tetrahedra unchanged. They support two-way rigid contact, cloth self-collision, link attachments and masked state writes/resets. Rods use native bending and a separate axial edge equality. By default it keeps segments near their rest lengths. Explicit <code>stretch_stiffness</code> sets axial rigidity <code>EA</code> in newtons (edge spring stiffness is <code>EA / rest_length</code>). One equality applies to the whole rod, so the fit is approximate for nonuniform edges. The pinned-rod test measures the extension under distributed gravity at two mesh resolutions and two stiffnesses. Cloth is an isotropic membrane and shell, not a material with three independently tunable moduli. Volumes use the discrete Neo-Hookean model. Use the discrete integrator and a suitably small timestep; no particle families or one-way coupling are declared. See <a href="../../design/#deform">deformable parity and calibration</a>.</p>
+<h3 id="physical-joint-speed-limits">Physical joint speed limits<a class="headerlink" href="#physical-joint-speed-limits" title="Permanent link">&para;</a></h3>
+<p>CPU MuJoCo refuses a physical <code>JointLimits.velocity</code> on a movable joint. The
+solver has no native passive speed limit, and this adapter has no substep
+clamp. <code>planning_velocity</code> and actuator command limits are separate and
+unchanged. See <a href="../../guides/native-options/#joint-velocity-limit-fallbacks">fallback policy</a>.</p>
+<p>The read-only impact inventory checked exact package versions at public index
+<code>7fae6dd9457d5a806db7941f825d4c579ba13ab1</code> and gated NC index
+<code>8e7ee3aaae486dd8130a853c55e9535372a7109a</code>. None of the 149 public or 7 NC
+physics versions (58 articulated) authored a finite physical cap in canonical
+IR. The 47 packaged USD files at those pins also had no active authored PhysX
+or Newton max-joint-velocity opinion. This is a digest-verified snapshot, not
+a claim about later indices or locally supplied URDFs.</p>
+<p>All nine then-unpublished ReplicaCAD fixtures at <code>0.1.0</code> have finite physical
+caps (30 DOFs total). <code>layouts/replicacad_apt_0@0.1.0</code> is G7-exempt, but its
+cabinet, door2 and fridge pins contribute five capped DOFs at runtime and
+still cannot build on CPU MuJoCo. The five ReplicaCAD shells are unaffected by
+this particular rule, as are the 24 staged RoboCasa versions in the audit.
+Earlier G7 passes did not measure passive speed enforcement.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -10070,6 +10122,14 @@ through those attributes.</p>
 <td><code>mujoco 4.1.0</code></td>
 <td>The solver exposes an independent impact law or changes direct-solref integration or mixing.</td>
 <td><code>test_direct_restitution.py::test_direct_restitution_batched_impact</code></td>
+</tr>
+<tr>
+<td><code>joint.velocity_limit</code></td>
+<td><strong>refused</strong>: Select a physics backend with a native speed limit or a validated substep clamp.</td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#body-joint">MuJoCo 4.1.0 joint schema</a> has position and actuator force bounds but no passive joint speed limit. Actuator velocity setpoint bounds constrain commands, not motion under external load. The CPU adapter does not implement a substep clamp; a physical cap is a build refusal, not an inspection gap.</td>
+<td><code>mujoco 4.1.0</code></td>
+<td>MuJoCo adds a native passive joint speed limit or the CPU adapter implements a verified substep clamp.</td>
+<td><code>test_asset_parity_policy.py::test_mujoco_refuses_authored_joint_velocity_limit</code></td>
 </tr>
 <tr>
 <td><code>physics.particles</code></td>
