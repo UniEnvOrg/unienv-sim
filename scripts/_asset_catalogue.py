@@ -17,6 +17,12 @@ PREFERRED_MEDIA = ("ray-traced-pbr", "raster-pbr", "raster-no-pbr", "frame")
 GEOMETRY = frozenset(PREFERRED_MEDIA)
 FILAMENT_REASON = "Vulkan GPU pinning is unverified"
 FILAMENT_UNTIL = "a verified GPU1 Filament path exists"
+# Measured upstream YCB scan artefacts; version-scoped so a corrected future scan does not inherit a note.
+SCAN_NOTES = {
+    ("objects/ycb/windex_bottle", "0.1.0"): "The trigger head floats about 19.6 mm above the bottle; the translucent neck did not reconstruct.",
+    ("objects/ycb/spoon", "0.1.0"): "The reflective spoon bowl was scanned with visible dents and ripples.",
+    ("objects/ycb/skillet_lid", "0.1.0"): "A gap of about 46 mm separates the handle and rim; the glass was never reconstructed.",
+}
 DIGEST = re.compile(r"[0-9a-f]{64}")
 SHA = re.compile(r"[0-9a-f]{40}")
 
@@ -151,6 +157,10 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
     filament = _deferral_keys(deferrals)
     # Cards must show the highest non-yanked source version, not merely the latest render input.
     for pid, card in checked.items():
+        if note := SCAN_NOTES.get((pid, card["version"])):
+            card["scan_artifact"] = {"label": "Upstream scan artifact", "detail": note}
+        else:
+            card.pop("scan_artifact", None)
         newer = _version_rows(versions, card)
         if not newer:
             raise ValueError(f"{pid}: cannot preserve a card with no live source release")

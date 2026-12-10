@@ -2319,7 +2319,9 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         changed = {path: data for path, data in planned.items() if path not in remote or not _same(remote[path], data)}
         summary.update(catalogue_cards=len(catalogue_cards), catalogue_upload=sorted(changed),
                        catalogue_bytes=sum(map(len, changed.values())),
-                       filament_pending=sum(bool(c.get("filament_pending")) for c in catalogue_cards))
+                       filament_pending=sum(bool(c.get("filament_pending")) for c in catalogue_cards),
+                       scan_artifacts={f"{c['id']}@{c['version']}": c["scan_artifact"]["detail"]
+                                       for c in catalogue_cards if c.get("scan_artifact")})
     if dry_run:
         return summary
     if head is None:
