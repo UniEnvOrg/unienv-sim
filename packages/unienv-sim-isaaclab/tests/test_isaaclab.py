@@ -391,7 +391,8 @@ def test_newton_rejects_physical_speed_limit_at_freeze():
     from unienv_sim import ObjectSpec, SceneSpec, make_world
 
     a = _scalar_joint_asset("limited", "prismatic", speed=.1)
-    world = make_world(SceneSpec(.02, objects=[ObjectSpec("limited", a, fixed=True)]), physics="isaaclab-newton")
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("limited", a, fixed=True)]), physics="isaaclab-newton",
+                       fallback_policy={"*": {"joint.velocity_limit": ["reject"]}})
     with pytest.raises(ValueError, match="isaaclab-newton.*physical joint.velocity_limit.*limited/joint"):
         world.freeze_scene()
 

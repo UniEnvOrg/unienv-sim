@@ -6,11 +6,11 @@ from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from unienv_sim.scene.dist import Dist, Fixed
 
 from ._drives import physical_speed_cap
-from ._refusals import NEWTON_SPEED_CAP, refuse
+from ._refusals import refuse
 from .spec import KIT, NEWTON
 
 
-def _validate_joints(assets, backend):
+def _validate_joints(scene, assets, backend):
     for name, asset in assets.items():
         driven = {a.joint for a in asset.ir.actuators}
         for joint in asset.ir.movable_joints:
@@ -25,7 +25,10 @@ def _validate_joints(assets, backend):
             if (joint.armature or joint.friction or joint.damping or speed is not None) and joint.type not in SCALAR_JOINT_TYPES:
                 refuse(backend, "physics.isaac.joint_dynamics.unsupported", f"entity/{label}", f"{backend}: {label} joint dynamics mapping requires a scalar joint")
             if speed is not None and backend == "isaaclab-newton":
-                refuse(backend, "physics.isaac.speed.unsupported", f"entity/{label}", f"{NEWTON_SPEED_CAP}: {label}; actuator target clamps are independent")
+                from ._speed import reject, selection
+
+                if selection(scene, asset.ir) is None:
+                    reject(name, joint.name, "no allowed fallback for this asset; actuator target clamps are independent")
 
 
 def _validate_tendons(assets, backend):
@@ -122,7 +125,7 @@ def _validate_deformables(scene, assets, backend):
 
 def kit_scene(scene, assets):
     _validate_deformables(scene, assets, "isaaclab")
-    _validate_joints(assets, "isaaclab")
+    _validate_joints(scene, assets, "isaaclab")
     _validate_tendons(assets, "isaaclab")
     _validate_draw_targets(scene, assets, "isaaclab")
 
@@ -133,7 +136,7 @@ def newton_scene(scene, assets):
     for handle in assets.values():
         validate_pid(handle, handle.ir)
     _validate_deformables(scene, assets, "isaaclab-newton")
-    _validate_joints(assets, "isaaclab-newton")
+    _validate_joints(scene, assets, "isaaclab-newton")
     _validate_tendons(assets, "isaaclab-newton")
     _validate_draw_targets(scene, assets, "isaaclab-newton")
     for asset in assets.values():
@@ -155,6 +158,6 @@ def newton_scene(scene, assets):
 
 def ovphysx_scene(scene, assets):
     _validate_deformables(scene, assets, "ovphysx")
-    _validate_joints(assets, "ovphysx")
+    _validate_joints(scene, assets, "ovphysx")
     _validate_tendons(assets, "ovphysx")
     _validate_draw_targets(scene, assets, "ovphysx")

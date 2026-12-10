@@ -143,7 +143,10 @@ def physics_decisions(world):
                 yield item("floating.ball_chain", subject, "quaternion ball avoids the Euler singularity; three noncolliding 1e-6 kg translation links add inertia")
             speed = physical_speed_cap(joint)
             if not world.uses_newton and speed is not None and math.isfinite(speed):
-                yield item("speed", subject)
+                yield item("speed", subject, f"native PhysX DOF cap, {speed:g} SI/s")
+            elif world.uses_newton and world._speed_clamp is not None and joint.name in world._speed_clamp.caps.get(name, {}):
+                yield item("speed.device_substep_clamp", subject,
+                           f"symmetric {speed:g} SI/s at substep boundaries; not a solver constraint")
         if world.uses_newton:
             for _, drive, _ in bind._tendon_commands:
                 yield item("tendon.drive", f"{entity}/actuator/{drive.name}",

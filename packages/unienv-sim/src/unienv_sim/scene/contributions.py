@@ -73,7 +73,7 @@ class SceneContributions:
         return self._frozen
 
     def __getattr__(self, name):
-        if name in {*_GROUPS, "lighting", "physics", "render", "control_dt", "metadata"}:
+        if name in {*_GROUPS, "lighting", "physics", "render", "control_dt", "metadata", "fallback_policy"}:
             return _detach(getattr(self._spec, name))
         raise AttributeError(name)
 
@@ -157,6 +157,13 @@ class SceneContributions:
         owner = self._check("_lighting", owner)
         self._spec.lighting = _detach(lighting)
         self._owners["_lighting"] = owner
+
+    def _set_fallback_policy(self, policy):
+        from .fallbacks import normalize_fallback_policy
+
+        if self.frozen:
+            raise SceneOpenError("fallback_policy must be set before the world freezes")
+        self._spec.fallback_policy = normalize_fallback_policy(policy)
 
     def set_physics(self, physics: PhysicsSpec, *, owner="base"):
         owner = self._check("_physics", owner)

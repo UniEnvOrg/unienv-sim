@@ -88,6 +88,9 @@ class _ComposedWorld:
         else:
             callback(self._composed_world)
 
+    def _set_fallback_policy(self, policy):
+        self._composed_scene._set_fallback_policy(policy)
+
     def freeze_scene(self):
         if self._composed_world is None:
             ledger = self._composed_report

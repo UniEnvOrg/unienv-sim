@@ -79,6 +79,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._attachment_mounts = {}
         self._native_assets = {}
         self._sim = self._cameras = None
+        self._speed_clamp = None
         self._mirror = VisualMirror(self)
         self._cache = None
         self._all_rows = None
@@ -160,6 +161,7 @@ class IsaacWorld(SimWorld, Renderer):
     def _drop(self):
         self._built_visual_assets = {}
         self._composed_usd = {}
+        self._speed_clamp = None
         if self._sim is None:
             self._clear_pid_layers()
             return
@@ -586,6 +588,15 @@ class IsaacWorld(SimWorld, Renderer):
                         self._attachment_mounts[attachment.entity] = spec
         if self._cameras:
             self._cameras.author_lights()
+        if self.uses_newton and "physics" in self.roles:
+            from ._speed import DeviceClamp, capped, reject, selection
+
+            caps = {name: limits for name, entry in self._entries.items() if (limits := capped(entry.ir))}
+            for name, limits in caps.items():
+                if selection(self.scene, self._entries[name].ir) is None:
+                    reject(name, next(iter(limits)), "no allowed fallback for this asset")
+            if caps:
+                self._speed_clamp = DeviceClamp(self, caps)
         try:
             self._sim.reset()
         except RuntimeError as exc:
@@ -670,6 +681,8 @@ class IsaacWorld(SimWorld, Renderer):
                         joint_ids=self._ids_tensor(indices))
             if name not in self._slot_sources:
                 self._index[name], spaces[name] = bind.index, schema(ir)
+        if self._speed_clamp is not None:
+            self._speed_clamp.bind(self, self._rigids)
         for slot in self.scene.slots:
             split = slot.name in self.split_slots
             space = spaces[slot.name] = schema(None if split else self.asset_ir(slot.name))
