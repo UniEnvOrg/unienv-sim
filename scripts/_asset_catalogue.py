@@ -15,6 +15,7 @@ PAGE_SIZE = 200
 SECTIONS = ("robots", "ycb", "gso", "objects", "fixtures", "scenes", "hdri", "textures", "tests")
 PREFERRED_MEDIA = ("ray-traced-pbr", "raster-pbr", "raster-no-pbr", "frame")
 GEOMETRY = frozenset(PREFERRED_MEDIA)
+OPTIONAL_PREVIEW_CLASSES = GEOMETRY - {"ray-traced-pbr"}
 FILAMENT_REASON = "Vulkan GPU pinning is unverified"
 FILAMENT_UNTIL = "a verified GPU1 Filament path exists"
 # Measured upstream YCB scan artefacts; version-scoped so a corrected future scan does not inherit a note.
@@ -184,7 +185,7 @@ def _check_card(card, repo, available, filament):
             raise ValueError(f"{pid}@{version}: pending correction cards must have licences and no media")
         return
     want = {"preview"} if card["kind"] in {"hdri", "texture"} else GEOMETRY
-    missing = want - card["media"].keys()
+    missing = want - card["media"].keys() - set(card.get("preview_pending", ()))
     if "raster-pbr" in missing and card.get("render_key") in filament:
         missing -= {"raster-pbr"}
         card["filament_pending"] = {"reason": FILAMENT_REASON, "until": FILAMENT_UNTIL}
@@ -203,12 +204,62 @@ def _check_card(card, repo, available, filament):
                     raise ValueError(f"{pid}@{version}: missing render file {path}")
 
 
+def preview_approval(rows):
+    """Exact new public release tuples and the classes approved to be absent."""
+    if not isinstance(rows, list):
+        raise ValueError("preview pending approval must be a JSON list")
+    result = {}
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {"ref", "classes"} or not isinstance(row["ref"], str):
+            raise ValueError("preview pending requires an exact ref and missing classes")
+        ref = parse_ref(row["ref"])
+        classes = row["classes"]
+        if (not isinstance(classes, list) or not classes or not all(isinstance(c, str) for c in classes)
+                or len(set(classes)) != len(classes) or not set(classes) <= OPTIONAL_PREVIEW_CLASSES
+                or ref.repo != "UniEnvOrg/unienv-sim-assets" or not ref.digest or not ref.spec
+                or not re.fullmatch(r"sha256:[0-9a-f]{64}", ref.digest)
+                or str(Version.parse(ref.spec)) != ref.spec):
+            raise ValueError("invalid preview pending approval: require a public release pin and optional classes")
+        key = (ref.id, ref.spec, ref.digest.removeprefix("sha256:"))
+        if key in result:
+            raise ValueError("duplicate preview pending approval")
+        result[key] = set(classes)
+    return result
+
+
+def _preview_pending(card, previous, approvals):
+    key = tuple(card[k] for k in ("id", "version", "digest"))
+    approved = approvals.pop(key, None)
+    same_release = previous and all(previous.get(k) == card[k] for k in ("digest", "version", "render_key"))
+    carried = previous.get("preview_pending") if same_release else None
+    card.pop("preview_pending", None)
+    if approved is None and carried is None:
+        return
+    if (card.get("tier") != "public" or card.get("nc") or card["kind"] in {"layout", "hdri", "texture"}
+            or card.get("correction_pending") or "no_public_preview" in card or card["digest"] != card["render_key"]):
+        raise ValueError(f"{key[0]}: preview pending requires an exact public geometry leaf")
+    entry = card["media"].get("ray-traced-pbr", {})
+    if not entry.get("still") or entry.get("render_key") != card["render_key"]:
+        raise ValueError(f"{key[0]}: preview pending needs an exact OVRTX still")
+    missing = GEOMETRY - card["media"].keys()
+    if approved is not None:
+        if previous is not None or missing != approved:
+            raise ValueError(f"{key[0]}: preview pending approval must match the actual missing classes of a new card")
+    elif (not isinstance(carried, list) or not all(isinstance(c, str) for c in carried)
+          or not set(carried) <= OPTIONAL_PREVIEW_CLASSES or not missing <= set(carried)
+          or set(previous["media"]) - card["media"].keys()):
+        raise ValueError(f"{key[0]}: a preview-pending card cannot lose any previously available preview")
+    if missing:
+        card["preview_pending"] = sorted(missing)
+
+
 def _version_rows(versions, card):
     by_version = {r["version"]: r for r in versions.get(card["id"], [])}
     return [by_version[v] for v in sorted(by_version, key=lambda v: (Version.parse(v).precedence, v), reverse=True)]
 
 
-def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, repo, available, excluded=()):
+def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, repo, available, excluded=(),
+            preview_pending=None):
     """Merge a release delta against the live catalogue; do not downgrade or lose untouched cards."""
     restricted = set(restricted_ids) | {c["id"] for c in (*previous, *cards) if c.get("nc") or c.get("tier") == "nc"}
     excluded = set(excluded)
@@ -226,6 +277,8 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
     if missing := wanted - checked.keys():
         raise ValueError(f"Published assets missing catalogue input: {', '.join(sorted(missing))}")
     filament = _deferral_keys(deferrals)
+    approvals = preview_approval(preview_pending if preview_pending is not None else [])
+    old_by_id = {c["id"]: c for c in previous}
     # Cards must show the highest non-yanked source version, not merely the latest render input.
     for pid, card in checked.items():
         key = (pid, card["version"])
@@ -242,6 +295,7 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
             raise ValueError(f"{pid}: cannot preserve a card with no live source release")
         if newer[0]["version"] != card["version"] or newer[0]["digest"] != f"sha256:{card['digest']}":
             raise ValueError(f"{pid}: materialize newest exact published version {newer[0]['version']} before export")
+        _preview_pending(card, old_by_id.get(pid), approvals)
         _check_card(card, repo, available, filament)
         if any(entry.get("motion_version") == 2 and entry.get("showcase") and entry.get("motion")
                for entry in card["media"].values()):
@@ -250,6 +304,8 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
             for entry in card["media"].values():
                 if entry.get("motion_version") != 2:
                     entry["motion"] = None
+    if approvals:
+        raise ValueError("Unused preview pending approvals must not be carried to a different release")
     return list(checked.values())
 
 

@@ -2452,7 +2452,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
                 catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
                 refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=(),
-                support_only=()) -> dict:
+                support_only=(), preview_pending=None) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
@@ -2480,6 +2480,14 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             if yanked is None:
                 versions.setdefault(pid, []).append({"version": version, "repo": REPOS[tier], "digest": digest})
     previous = None
+    preview_keys = set()
+    if preview_pending is not None:
+        if not live or refresh_previous_frame or refresh_gl_stills or refresh_motion:
+            raise SystemExit("export-docs: preview pending requires a separate live catalogue export")
+        try:
+            preview_keys = set(catalogue.preview_approval(preview_pending))
+        except (ValueError, TypeError) as exc:
+            raise SystemExit(f"export-docs: invalid preview pending approval: {exc}") from exc
     supporting = set()
     if support_only:
         if not live:
@@ -2585,6 +2593,21 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         for key, route in routes.items():
             folder = f"{base}/{key}"
             entry = card["media"].get(key)
+            if key == "ray-traced-pbr" and (card["id"], card["version"], card["digest"]) in preview_keys:
+                from unienv_sim_assets.publish.ovrtx import _check_still
+
+                source = files.get((entry or {}).get("still"))
+                try:
+                    if not source or not _committed(source) or route != "isaaclab-newton.ovrtx":
+                        raise ValueError("current stock OVRTX still required")
+                    receipt = source.with_suffix(".json")
+                    _check_still(source, receipt, card["render_key"], expected_route=route)
+                    proof = json.loads(receipt.read_bytes())
+                    if (proof.get("render_epoch") != render_epoch(route, kind, render_key=card["render_key"])
+                            or proof.get("frames") != 1 or (entry or {}).get("motion")):
+                        raise ValueError("expected current-epoch single-frame OVRTX evidence")
+                except (OSError, ValueError, TypeError) as exc:
+                    raise SystemExit(f"export-docs: invalid preview pending OVRTX for {card['id']}: {exc}") from exc
             ours = {path: files[path].read_bytes() for media in ("still", "motion")
                     if (path := (entry or {}).get(media)) in files}
             state = {path: "new" if path not in remote else "same" if _same(remote[path], data) else "differs"
@@ -2830,7 +2853,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                                       "render_keys": sorted(pending)}}
             excluded_ids = ignored | {pid for pid in versions if any(fnmatch(pid, p) for p in exclude)}
             catalogue_cards = catalogue.prepare(cards, previous, versions, restricted_ids=restricted,
-                deferrals=deferrals, repo=repo, available=remote.keys() | new.keys(), excluded=excluded_ids)
+                deferrals=deferrals, repo=repo, available=remote.keys() | new.keys(), excluded=excluded_ids,
+                **({"preview_pending": preview_pending} if preview_pending is not None else {}))
             plan_commit = "0" * 40 if new or head is None else head
             planned = catalogue.documents(catalogue_cards, versions, classes, repo, plan_commit, excluded=excluded_ids)
         except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -2925,6 +2949,8 @@ def main(argv=None):
     what.add_argument("--export-docs", action="store_true",
                       help=f"upload card media and the live catalogue to {RENDERS_REPO}")
     parser.add_argument("--catalogue-seed", type=Path, help="first migration only: read the previous validated snapshot")
+    parser.add_argument("--preview-pending", type=Path,
+                        help="reviewed exact new public refs and missing preview classes; requires stock OVRTX stills")
     parser.add_argument("--filament-pending", action="append", default=[], metavar="RENDER_KEY",
                         help="approve a missing Filament still for this exact key until verified GPU1 pinning exists")
     parser.add_argument("--refresh-previous-frame", action="store_true",
@@ -2962,6 +2988,8 @@ def main(argv=None):
         print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold,
                                      stage_roots=stage_roots, live=True, catalogue_seed=args.catalogue_seed,
                                      filament_pending=args.filament_pending, support_only=args.support_only,
+                                     **({"preview_pending": json.loads(args.preview_pending.read_bytes())}
+                                        if args.preview_pending else {}),
                                      refresh_previous_frame=args.refresh_previous_frame,
                                      historic_frame_cards=(json.loads(args.historic_frame_cards.read_bytes())
                                                            if args.historic_frame_cards else ()),
