@@ -5,6 +5,8 @@ repo_url: https://github.com/UniEnvOrg/unienv-sim
 repo_name: UniEnvOrg/unienv-sim
 
 exclude_docs: |
+  **/__pycache__/**
+  **/*.py[cod]
   gen_ref_pages.py
   sharp_bits.py
   gen_support_matrix.py
