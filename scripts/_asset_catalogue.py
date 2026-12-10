@@ -54,6 +54,21 @@ CARD_COPY = {
 }
 DIGEST = re.compile(r"[0-9a-f]{64}")
 SHA = re.compile(r"[0-9a-f]{40}")
+# Explicit public-metadata approval for an exact gated release. No match on a newer
+# version, a staged candidate, or an asset whose previews are allowed publicly.
+GATED_PREVIEW_NOTES = {
+    ("robots/parts/eefs/leap_v2_adv", "0.1.0", "cde1825d12ac81427e17e3fe0c62347f88e3b6df3716209a2accf9c2d4dda5b0"):
+        "MuJoCo passed verification with all 59 authored contact-pair overrides. OvPhysX does not support those "
+        "overrides and did not substitute other contacts. Other backends were not verified. The gated OVRTX "
+        "preview shows the home pose only; it does not exercise Newton physics. The mount frame is an authored "
+        "alignment, not a verified mechanical mounting datum.",
+}
+
+
+def gated_preview_note(card):
+    if card.get("published") and card.get("tier") == "nc":
+        return GATED_PREVIEW_NOTES.get(tuple(card.get(k) for k in ("id", "version", "digest")))
+    return None
 
 
 def section(card):
@@ -130,9 +145,11 @@ def _deferral_keys(deferrals):
 def _public_nc_card(card):
     # Only public-facing card metadata and exact renders, never gated evidence
     # or an archive location. The client links to the gated repo's access page.
-    return {**{k: deepcopy(card[k]) for k in ("id", "kind", "title", "version", "licenses", "license_rows",
-                "license_complete", "group", "min_unienv_sim", "asset_spec", "render_key", "digest", "media",
-                "keyframes", "correction_pending", "layout_parts") if k in card}, "tier": "nc", "nc": True, "published": True}
+    fields = ("id", "kind", "title", "version", "licenses", "license_complete", "group", "min_unienv_sim",
+              "asset_spec", "render_key", "digest", "media", "correction_pending", "layout_parts", "no_public_preview")
+    if "no_public_preview" not in card:
+        fields += ("license_rows", "keyframes")
+    return {**{k: deepcopy(card[k]) for k in fields if k in card}, "tier": "nc", "nc": True, "published": True}
 
 
 def _exact_layout_parts(parts):
@@ -148,6 +165,13 @@ def _exact_layout_parts(parts):
 
 def _check_card(card, repo, available, filament):
     pid, version = card["id"], card["version"]
+    if "no_public_preview" in card:
+        note = gated_preview_note(card)
+        if (not note or card["no_public_preview"] != note or card["media"] or not card.get("license_complete")
+                or not DIGEST.fullmatch(card.get("render_key") or "") or card.get("correction_pending")):
+            raise ValueError(f"{pid}@{version}: no-public-preview requires an exact licensed gated card without media")
+        card.pop("filament_pending", None)
+        return
     if card["kind"] == "layout":
         parts = card.get("layout_parts")
         if (card["media"] or not card.get("license_complete") or not _exact_layout_parts(parts)

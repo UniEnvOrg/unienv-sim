@@ -33,8 +33,8 @@ def main():
                      for css, text in LEGEND)
     with mkdocs_gen_files.open("asset-library/index.md", "w") as out:
         out.write("# Asset Library\n\nBrowse the latest published assets, with exact render and package versions. "
-                  "Test assets are counted separately. Restricted packages require Hugging Face access; their preview "
-                  "renders are public.\n\n" + _shell() + "\n")
+                  "Test assets are counted separately. Restricted packages require Hugging Face access. "
+                  "Previews appear only where they can be shared publicly.\n\n" + _shell() + "\n")
     for section, title in SECTIONS.items():
         with mkdocs_gen_files.open(f"asset-library/{section}/index.md", "w") as out:
             out.write(f"# {title}\n\n[← Asset Library](../index.md)\n\n"
