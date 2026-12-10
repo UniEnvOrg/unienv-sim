@@ -26,9 +26,8 @@ origin = "base"
 "tags" = ["monitor_arms_stands", "shelf"]
 
 [licenses]
+# Keep the complete legacy derivative, including the fitted wrapper, in the NC lane.
 "**" = "CC-BY-NC-4.0"
-"model.xml" = "MIT"
-"DERIVATION.md" = "MIT"
 
 [attribution]
 "base_color_source" = "Retained base colour, map_Kd and UVs from the legacy ABO scan (material.mtl, CC-BY-NC-4.0)."
