@@ -255,3 +255,11 @@
   font-size: .6rem; line-height: 1.5; color: var(--ue-muted); background: none; overflow-wrap: anywhere;
 }
 .md-typeset .av-poses button[aria-selected="true"] { color: var(--ue-ink); border-color: var(--ue-blue); background: var(--ue-blue-soft); }
+
+/* Live catalogue shells and navigation. A section mounts only its current shard. */
+.md-typeset .av-section-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .4rem 1.2rem; }
+.md-typeset .av-search-results li { display: flex; gap: .65rem; flex-wrap: wrap; }
+.md-typeset .av-pagination { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
+.md-typeset .av-pagination a { border: 1px solid var(--ue-rule); border-radius: .35rem; padding: .2rem .6rem; }
+.md-typeset .av-pagination a[aria-current="page"] { font-weight: 700; border-color: var(--ue-blue); }
+.md-typeset .av-copy { min-width: 2rem; }
