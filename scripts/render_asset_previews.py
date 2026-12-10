@@ -1740,6 +1740,38 @@ def _source_url(url):
     return None
 
 
+def _original_source_url(attribution):
+    """Safe external HTTPS fallback from the authored original provenance field."""
+    url = attribution.get("original")
+    if not isinstance(url, str) or not url.startswith("https://") or re.search(r"[\s\x00-\x1f\x7f\\?#]", url):
+        return None
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname or ""
+        if (parts.username is None and parts.password is None and parts.port in (None, 443)
+                and re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}", host)
+                and host.rsplit(".", 1)[-1] not in {"localhost", "local", "internal", "lan", "test", "example", "invalid"}
+                and _source_url(url) == url):
+            return url
+    except ValueError:
+        pass
+    return None
+
+
+def _card_source(attribution, kind, pid, *, public_original=False):
+    link = attribution.get("url") or (attribution.get("source") if kind in MEDIA_KINDS else None)
+    if link:
+        url = _source_url(link)
+        if url is None:
+            _say(f"source URL of {pid} is not a plain http(s) URL; left out")
+    else:
+        url = _original_source_url(attribution) if public_original else None
+    if url is None:
+        return None
+    rev = str(attribution.get("rev") or "")
+    return {"url": url, "rev": rev[:8] if re.fullmatch(r"[0-9a-fA-F]{7,64}", rev) else ""}
+
+
 def _title(metadata):
     """An explicit name or description; for an opaque catalogue code, its annotations' shared phrase."""
     extra = metadata.get("metadata") or {}
@@ -2105,14 +2137,8 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
     annotations = _annotations(meta)
     title = _title(meta)
     short = [a for a in annotations if len(a) <= 48 and a.lower() != title.lower()]
-    attribution, source = meta.get("attribution") or {}, None
-    link = attribution.get("url") or (attribution.get("source") if meta.get("kind") in MEDIA_KINDS else None)
-    if link:
-        if (url := _source_url(link)) is None:
-            _say(f"source URL of {pid} is not a plain http(s) URL; left out")
-        else:
-            rev = str(attribution.get("rev") or "")
-            source = {"url": url, "rev": rev[:8] if re.fullmatch(r"[0-9a-fA-F]{7,64}", rev) else ""}
+    source = _card_source(meta.get("attribution") or {}, meta.get("kind"), pid,
+                          public_original=published and tier == "public" and not nc)
     parity = {backend: {**{f: str(row[f]) for f in PARITY_FIELDS
                            if row.get(f) not in (None, "") and _public(str(row[f]), f"parity {f}", pid)},
                         **_parity_inspection(row, backend, pid),

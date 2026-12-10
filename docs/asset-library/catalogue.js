@@ -247,7 +247,7 @@
       note.append(el('strong', '', label), document.createTextNode(` — ${data.detail}`));
       body.append(note);
     }
-    if (card.correction_pending) body.append(el('p', 'av-note', 'Preview correction pending. Older previews do not show this published version.'));
+    if (card.correction_pending) body.append(el('p', 'av-note', 'Preview correction pending. No preview is shown for this version.'));
     if (gatedPreview) {
       body.append(el('p', 'av-note', 'No public preview. The available preview evidence is gated.'),
         el('p', 'av-note', `Verification — ${gatedPreview}`));
