@@ -1,7 +1,7 @@
 """Build UniEnv node spaces and sequence simulator lifecycle hooks."""
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 
@@ -131,7 +131,8 @@ class _SimWorldEnv(WorldEnv):
 
 
 def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | None = "auto",
-             direct_return: bool = True, remote_batching: bool = True) -> WorldEnv:
+             direct_return: bool = True, remote_batching: bool = True,
+             fallback_policy: Mapping[str, Mapping[str, object]] | None = None) -> WorldEnv:
     """Build the world and node spaces at the scene control rate without reading observations.
 
     Following UniEnvPy, a single observation/action node's space and values are
@@ -141,10 +142,16 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     Eligible UniEnv remote proxies batch adjacent calls by default. Set
     ``remote_batching=False`` to disable that optimization; simulator hosts
     still use their fused control-interval RPC.
+    ``fallback_policy`` replaces the world policy before freeze; omit it to
+    keep the policy supplied to :func:`make_world`.
     """
     from ..nodes.native import compose_nodes
     from ..nodes.task import TaskNode
 
+    if fallback_policy is not None:
+        if not isinstance(world, _ComposedWorld):
+            raise ValueError("fallback_policy requires an open world from make_world")
+        world._set_fallback_policy(fallback_policy)
     if isinstance(world, _ComposedWorld):
         matching = world._composed_backends()
     else:

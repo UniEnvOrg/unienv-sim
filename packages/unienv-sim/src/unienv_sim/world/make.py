@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import numpy as np
@@ -57,6 +57,7 @@ def make_world(
     render_mask: Any = None,
     options: Mapping[str, Any] | None = None,
     render_options: Mapping[str, Mapping[str, Any]] | None = None,
+    fallback_policy: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> SimWorld:
     """Open a scene for contributions without importing a simulator implementation.
 
@@ -68,6 +69,8 @@ def make_world(
     ``render_options`` is keyed by backend; its ``graphics`` and ``device`` select drawing
     paths independently of the array ``device``. Use ``physics_host`` / ``render_host`` or
     ``[hosting.<backend>]`` in ``unienv_sim.toml`` to host a role remotely.
+    ``fallback_policy`` maps ``"*"``, a backend ID, or ``"<backend>:physics"`` to
+    ordered non-native choices per capability. Native support is always preferred.
     """
     from ..plugins.registry import backends, get_backend
 
@@ -78,6 +81,8 @@ def make_world(
     if not spec.physics:
         raise ValueError(f"Backend {physics!r} has no physics role")
     options = dict(options or {})
+    if fallback_policy is not None or scene.fallback_policy:
+        scene = replace(scene, fallback_policy=scene.fallback_policy if fallback_policy is None else fallback_policy)
 
     # Snapshot placement before nodes pick their providers. New camera routes at
     # freeze resolve against the same configuration, even after cwd/file changes.

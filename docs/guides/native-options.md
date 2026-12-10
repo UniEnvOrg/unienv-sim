@@ -86,3 +86,56 @@ under that backend's interpreter with checkout sources on `PYTHONPATH` (for
 MJWarp and MJX, include the shared MuJoCo plugin source). Review
 changes in field availability, types, defaults and native versions before
 committing the generated JSON.
+
+## Joint velocity-limit fallbacks
+
+For a backend that implements this policy, a native physical joint speed limit
+always wins. `fallback_policy` only orders **non-native** implementations. For
+example, allow the default device approximation on the wildcard route but require
+native support on Newton:
+
+```python
+world = make_world(scene, physics="isaaclab-newton", fallback_policy={
+    "*": {"joint.velocity_limit": ["device_substep_clamp", "reject"]},
+    "isaaclab-newton": {"joint.velocity_limit": ["reject"]},
+})
+```
+
+Use the exact registry ID (`isaaclab-newton`) or its `:physics` alias
+(`isaaclab-newton:physics`), but not both in one policy. Unknown or malformed
+selectors are errors, never wildcard fallbacks. Stock optional IDs are recognized
+without installing their simulator; third-party IDs must be installed as entry
+point metadata or registered where the scene is read. A backend rule replaces the
+wildcard rule for that capability. The default non-native list is `device_substep_clamp`, then `reject`. `make_env` accepts the
+same table before freeze and replaces an explicitly supplied world policy. The
+scene records the policy for hosted builds and replay. There is no implicit host
+fallback; `host_substep_clamp` is a reserved explicit choice, not an implemented
+adapter. Exhausting the list without an available implementation refuses the
+feature. Native cannot be listed or disabled.
+
+The first adapter using this policy is rigid Isaac Lab Newton with its validated
+CUDA MJWarp runtime (Isaac Lab 3.0.0, Newton 1.6.1, MuJoCo Warp 3.12.0, Warp 1.17.0).
+For finite scalar limits from the canonical IR, it clips signed
+physical DOF velocities before every solver substep and after the final one,
+with link twists refreshed for the published state. This is an `approximated`
+`device_substep_clamp` build decision, not a constraint in the solver: a strong
+load or contact can exceed the cap *during* integration, affecting that
+substep's displacement, forces and contacts. It does not clamp acceleration,
+actuator commands, or arbitrary writes before the next physics step. It does
+not support coupled or tendon-driven joints, loop closures, deformable scenes,
+or unbound velocity opinions in supplied USD. Kit and OvPhysX retain their
+native scalar DOF caps independently of the fallback order.
+
+Other adapters' eligibility is unchanged in this release. For example, the CPU
+MuJoCo exporter explicitly reports a dropped physical cap (`joint_velocity_limit`);
+its output cannot enforce it. A legacy CPU MuJoCo build can still run with that
+transport loss, but it is **not** policy-compliant for physical caps and is not
+evidence that the cap worked. A future adapter change must separately assess
+which builds would newly reject or need an explicit host fallback.
+
+This change does not alter G7 admission or make Newton a default measured
+backend. A new opt-in full verify may attempt supported Newton builds that used
+to refuse; an approximate simulator build still needs the existing stock G7
+checks and publisher re-evaluation. Old published reports stay immutable. Any
+receipt reuse remains subject to the stock input-fingerprint check; a reused
+row describes its source run, not a fresh build under a new fallback policy.

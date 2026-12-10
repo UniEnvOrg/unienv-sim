@@ -26,6 +26,10 @@ _CONTRACTS = dict.fromkeys(("World", "Renderer", "Contact", "IMU", "BodyProperti
                             "Deformables", "Particles", "VisualMaterials"), "1.0")
 _CONTRACTS["Contact"] = "1.1"
 _RUNTIME: dict[str, BackendSpec] = {}
+# Scene documents can name official optional physics providers even when
+# loaded in a minimal client. Keep these IDs in sync with the package entry points.
+_STOCK_PHYSICS_IDS = frozenset({"mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "isaaclab-newton", "ovphysx", "reference"})
+_STOCK_RENDER_ONLY_IDS = frozenset({"blender", "reference-camera"})
 
 
 @dataclass(frozen=True)
@@ -77,6 +81,17 @@ def _status(spec, dist):
             return BackendStatus(spec, dist, False, f"{kind} contract: core {_CONTRACTS[kind]}, "
                                  f"plugin declares {spec.contracts.get(kind, '<missing>')}")
     return BackendStatus(spec, dist, True)
+
+
+def known_physics_backend_ids() -> frozenset[str]:
+    """Names for portable physics policy, without loading even entry point modules.
+
+    Besides stock IDs, accept registered physics providers and installed entry
+    point names. A third-party entry point's actual role is verified on backend
+    selection, not by importing it while decoding a scene.
+    """
+    discovered = {ep.name for ep in installed_entries(BACKENDS_GROUP, source=metadata.entry_points)}
+    return _STOCK_PHYSICS_IDS | (discovered - _STOCK_RENDER_ONLY_IDS) | {name for name, spec in _RUNTIME.items() if spec.physics}
 
 
 def backends() -> Mapping[str, BackendStatus]:

@@ -15,6 +15,7 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.damping", "joint.damping", "mapped", "set native passive viscous damping"),
     ParityRule("physics.isaac.drive_damping", "joint.damping", "exact", "sum with uncapped zero-velocity position drive damping"),
     ParityRule("physics.isaac.speed", "joint.velocity_limit", "mapped", "set native physical velocity cap"),
+    ParityRule("physics.isaac.speed.device_substep_clamp", "joint.velocity_limit", "approximated", "device_substep_clamp"),
     ParityRule("physics.isaac.kp", "actuator.kp", "mapped", "apply per-row explicit portable servo"),
     ParityRule("physics.isaac.kd", "actuator.kd", "mapped", "apply per-row explicit portable servo"),
     ParityRule("physics.isaac.clone_replication.unsupported", "collision.clone_isolation", "refused", "require native environment IDs or a single clone"),

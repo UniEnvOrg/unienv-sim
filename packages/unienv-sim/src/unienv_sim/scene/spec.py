@@ -490,6 +490,13 @@ class SceneSpec:
     owners: Mapping[str, str] = field(default_factory=dict)
     backdrop: Optional[Alternatives[Optional[Backdrop]]] = None
     render: RenderSpec = field(default_factory=RenderSpec)
+    # Serialized with the scene so a remote simulator uses the same policy.
+    fallback_policy: Mapping[str, Mapping[str, Tuple[str, ...]]] = field(default_factory=dict)
+
+    def __post_init__(self):
+        from .fallbacks import normalize_fallback_policy
+
+        self.fallback_policy = normalize_fallback_policy(self.fallback_policy)
 
     def entity_names(self) -> Tuple[str, ...]:
         """Robots, objects, slots and deformables, in that order; names are unique across all of them."""
@@ -502,7 +509,10 @@ class SceneSpec:
         # Authors may have replaced the editable backend table since construction.
         sections = _group_physics_options(self.physics.backends)
         scene = self if sections is self.physics.backends else replace(self, physics=replace(self.physics, backends=sections))
-        return {"schema_version": _SCENE_VERSION, **encode(scene)}
+        body = encode(scene)
+        if not scene.fallback_policy:
+            del body["fallback_policy"]
+        return {"schema_version": _SCENE_VERSION, **body}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "SceneSpec":
