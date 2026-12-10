@@ -809,6 +809,7 @@ def test_refresh_gl_stills_only_advances_verified_static_class(tmp_path, monkeyp
 
 
 def test_legacy_marvin_render_retains_side_specific_arm_control_after_rename():
+    pytest.importorskip("unienv_sim_collection")
     from unienv_sim_collection.embodiments._profiles import ARMS
 
     for side, suffix in [('left', 'L'), ('right', 'R')]:
