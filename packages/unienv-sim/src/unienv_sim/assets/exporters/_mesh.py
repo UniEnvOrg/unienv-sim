@@ -246,18 +246,9 @@ def visuals(out, geom):
 
     meshes = geometry(out, geom.geometry)
     if out.proxy:
-        mesh = t.util.concatenate(meshes)
-        try:
-            hull = mesh.convex_hull
-            if len(hull.faces) > 48:
-                hull = t.creation.box(bounds=mesh.bounds)
-        except (ValueError, RuntimeError):
-            # Degenerate/coplanar meshes have no 3-D hull. Keep a cheap thin proxy.
-            lower, upper = mesh.bounds
-            hull = t.creation.box(extents=np.maximum(upper - lower, .0001))
-            hull.apply_translation((upper + lower) * .5)
-        hull.visual = t.visual.ColorVisuals()
-        return [hull]
+        for mesh in meshes:
+            mesh.visual = t.visual.ColorVisuals()
+        return meshes
     if (pbr := geom.material) is not None:
         from PIL import Image, ImageChops
 

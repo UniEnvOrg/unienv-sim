@@ -50,7 +50,7 @@ def loss_fallbacks(report, role, *, proxy=False, native_features=(), restored=No
         if item.refusal is not None and item.refusal.code == "no_rule":
             item = replace(item, feature=base)
         elif item.counted and (loss.category == "refused" or (
-                ranked and role is not None and feature not in APPEARANCE | AUTHORING)):
+                ranked and role is not None and feature not in APPEARANCE | AUTHORING | {"collision_mesh_quality"})):
             item = replace(item, category="refused", refusal=ParityRefusal("unsupported", item.category))
         yield item
 

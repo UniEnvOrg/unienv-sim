@@ -7,6 +7,7 @@ import math
 import numpy as np
 
 from ...scene.spec import Pose
+from .._export_quality import quality_export
 from ...state.kinematics import joint_motion_pose, link_pose_map
 from .._kinematics import compose, inverse, quaternion, tensor
 from ..convert import AssetError, Diagnostic
@@ -19,9 +20,11 @@ class USDExporter:
     target = "usd"
     version = "16"  # retain only referenced inline collision mesh indices
 
+    @quality_export
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
 
+    @quality_export
     def export_cached(self, ir, out_dir, *, role=None, proxy_visuals=False):
         # Cache consumers need a USD stage, not human-readable source. Keep
         # direct asset/scene export in text form for reproducible inspection.

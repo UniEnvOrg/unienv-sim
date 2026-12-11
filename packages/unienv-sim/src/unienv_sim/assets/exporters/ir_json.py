@@ -1,4 +1,4 @@
-"""Lossless IR JSON bundles. Original references are preserved verbatim."""
+"""Portable IR JSON bundles. Lossless exports preserve original references verbatim."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 
+from .._export_quality import quality_export
 from .._resources import bind, references, resolve, resource_files
 from ..convert import AssetError, Diagnostic, ExportResult, ImportResult, native_exception
 from ..ir import AssetIR
@@ -18,6 +19,7 @@ class IRJSONExporter:
     target = "ir-json"
     version = "1"
 
+    @quality_export
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._write(ir, out_dir, role=role, proxy_visuals=proxy_visuals)
 

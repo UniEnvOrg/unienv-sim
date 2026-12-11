@@ -43,7 +43,7 @@ class Output:
 
         self.meshes = MeshMemo()
         if proxy:
-            self.loss("visual_proxy", ir.name, "untextured convex approximations", "approximated")
+            self.loss("visual_proxy", ir.name, "untextured visuals (low quality cap)", "approximated")
         if ir.deformable_rest:
             self.loss("deformable_rest", ir.name, "rigid asset exporter")
 

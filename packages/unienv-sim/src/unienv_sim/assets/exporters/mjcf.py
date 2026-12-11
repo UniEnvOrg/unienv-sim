@@ -11,6 +11,7 @@ from xml.etree import ElementTree as ET
 import numpy as np
 
 from ...scene.spec import Pose
+from .._export_quality import quality_export
 from ...state.kinematics import planar_axes
 from .._kinematics import compose, quaternion, tensor
 from .._resources import resolve
@@ -31,6 +32,7 @@ class MJCFExporter:
             return cache_inputs()
         return ()
 
+    @quality_export
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
         try:
@@ -554,7 +556,9 @@ def _decomposed_fields(spec, out, geom, source):
     try:
         if not isinstance(geom.geometry, (Mesh, TriangleMesh)):
             raise TypeError("convex decomposition requires a triangle mesh")
-        pieces = decompose(out, geom.geometry)
+        pieces = getattr(out.ir, '_quality_decomposition', {}).get(id(geom))
+        if pieces is None:
+            pieces = decompose(out, geom.geometry)
     except (ImportError, OSError) as exc:
         raise out.fail("MJCF_CONVEX_DECOMPOSITION", "cannot use CoACD; install unienv-sim[mesh-decomposition] and check the cache is readable",
                        element=item, native=native_exception("CoACD", exc)) from exc
@@ -768,7 +772,7 @@ def add_visual(spec, body, out, geom, pose):
         body.add_geom(name=f"visual_{_next_index(spec, out, 'geoms')}_{geom.name}", pos=pose.position, quat=pose.quat,
                       contype=0, conaffinity=0, mass=0., material=add_material(spec, out, geom, None), **fields)
         return
-    data = visuals(out, geom) if isinstance(shape, Mesh) or type(shape).__name__ == "TriangleMesh" or out.proxy else [None]
+    data = visuals(out, geom) if isinstance(shape, Mesh) or type(shape).__name__ == "TriangleMesh" else [None]
     for mesh in data:
         if not out.proxy:
             pbr = material(mesh) if mesh is not None and geom.material is None else None

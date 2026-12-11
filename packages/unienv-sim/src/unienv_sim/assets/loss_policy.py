@@ -7,14 +7,14 @@ LOSS_POLICY_VERSION = 5
 APPEARANCE = frozenset({
     "alpha_mode", "emissive_exposure", "material", "mdl_material", "mesh_colors", "texture", "texture_alpha_unused",
     "texture_emissive_layer", "texture_coordinates", "texture_orm_packing", "texture_resolution", "texture_transform",
-    "usd_display_color", "usd_material_subsets", "usd_mesh_attributes", "usd_shader", "usd_texture", "visual_proxy",
+    "visual_mesh_quality", "texture_quality", "usd_display_color", "usd_material_subsets", "usd_mesh_attributes", "usd_shader", "usd_texture", "visual_proxy",
     "background", "camera", "camera_intrinsics", "camera_clipping", "dome", "dome.layout", "dome.visibility",
     "light", "lighting_alternatives", "skin", "splat", "gltf_scenes",
 })
 PHYSICS_ONLY = frozenset({
     "actuator", "actuator_control_scale", "actuator_dynamics", "actuator_force_range", "actuator_gains", "actuator_gravity_compensation",
     "actuator_limits", "actuator_transmission", "actuator_velocity_limit", "angular_drive_gain", "collision", "collision_filter",
-    "collision_geometry", "collision_welded_island", "contact_parameter", "contact_parameters", "derived_collision", "derived_inertia",
+    "collision_mesh_quality", "collision_geometry", "collision_welded_island", "contact_parameter", "contact_parameters", "derived_collision", "derived_inertia",
     "equality", "equality_solver_parameters", "explicit_contact_pair", "gravity_compensation", "inactive_equality", "inertia", "inertia_inferred", "joint_armature", "joint_damping",
     "joint_dynamics", "joint_effort_limit", "joint_equality", "joint_friction", "joint_passive_force", "joint_spring",
     "joint_velocity_limit", "keyframe", "loop_closure", "mesh_collision", "mocap", "object_mass", "physics_option",
@@ -39,7 +39,7 @@ BAKED = frozenset({"texture_emissive_layer"})
 # Substitutes that preserve the kinematic tree, constraint set and drives.
 # Source omissions allowed for direct use must be enumerated independently.
 PHYSICAL_APPROXIMATIONS = frozenset({
-    "actuator_force_range", "actuator_limits", "articulation_membership", "collision_geometry", "collision_welded_island", "inertia",
+    "actuator_force_range", "actuator_limits", "articulation_membership", "collision_mesh_quality", "collision_geometry", "collision_welded_island", "inertia",
     "infinite_plane", "planar_dynamics_decomposition", "joint_effort_limit", "joint_limits", "joint_velocity_limit", "mesh_collision",
     "object_mass", "tendon_actuator", "usd_collision_approximation", "usd_joint_limits",
     "usd_primitive_transform", "usd_subdivision", "unbounded_drive_transport",

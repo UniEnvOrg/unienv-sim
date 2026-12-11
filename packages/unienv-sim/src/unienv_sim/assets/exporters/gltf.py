@@ -1,5 +1,6 @@
 """Static visual GLB, placed at the asset's default joint configuration."""
 from ...state.kinematics import link_pose_map
+from .._export_quality import quality_export
 from .._kinematics import compose, matrix
 from ..convert import AssetError
 from .primitives import Output
@@ -10,6 +11,7 @@ class GLTFExporter:
     target = "gltf"
     version = "4"  # report loss of equality solver tuning
 
+    @quality_export
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
         out.report_equality_tuning_loss()

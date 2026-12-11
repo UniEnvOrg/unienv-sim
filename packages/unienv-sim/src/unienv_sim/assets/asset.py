@@ -24,6 +24,7 @@ from ..scene.spec import AssetSourceValue
 from . import export_cache
 from ._consistency import compare_cached, compare_features
 from .loss_policy import ASSET_RULES, attaches_converted_parts, transport_rules, verbatim_asset, verbatim_composition
+from .._quality import Quality, quality_kwargs, simplifier
 from .source_selection import (AssetSelection, collision_variant, comparison_source, consumer_keys,
                                diagnostic_fallbacks, dynamics_differences, installed_keys, loss_fallbacks,
                                native_differences)
@@ -526,9 +527,16 @@ class Asset:
     def diagnostics(self) -> Tuple[Diagnostic, ...]:
         return (*self._diagnostics, *self._patched[1])
 
-    def export(self, target: str, out_dir: Union[str, Path], *, role: Optional[Role] = None) -> ExportResult:
+    def export(self, target: str, out_dir: Union[str, Path], *, role: Optional[Role] = None,
+               visual_quality: Quality = "lossless", collision_quality: Quality = "lossless",
+               proxy_visuals: bool = False, static: bool = False) -> ExportResult:
         """Export the canonical IR with build-time overrides (never a hand-tuned source)."""
-        result = get_exporter(target).export(self.ir, Path(out_dir), role=role)
+        options = quality_kwargs(visual_quality, collision_quality, static=static)
+        if options or proxy_visuals:
+            simplifier(visual_quality, collision_quality, proxy_visuals)
+        if proxy_visuals:
+            options["proxy_visuals"] = True
+        result = get_exporter(target).export(self.ir, Path(out_dir), role=role, **options)
         canonical = self._imports.get(self._canonical)
         loss = result.loss
         if canonical is not None:
@@ -823,20 +831,27 @@ class Asset:
                                                                   tuple(dict.fromkeys(differences)))
         return self._alternative_checks[checked]
 
-    def handle(self, backend: str, role: Optional[Role], *, variant: Optional[str] = None) -> "AssetHandle":
+    def handle(self, backend: str, role: Optional[Role], *, variant: Optional[str] = None,
+               visual_quality: Quality = "lossless", collision_quality: Quality = "lossless",
+               static: bool = False) -> "AssetHandle":
         """Resolve backend/variant, role, family and wildcard keys before ranking options."""
         if role not in (None, "physics", "render") or (variant is not None and role != "render"):
             raise ValueError(f"invalid asset consumer role/variant: {role!r}/{variant!r}")
         keys = consumer_keys(backend, role, (f for f, members in self._families.items() if backend in members), variant)
         selected = next((k for k in keys if k in self._sources and
                          not (role == "render" and self._permits_collision_variant(k, "physics"))), None) if self._supplied else None
-        return AssetHandle(self, backend, role, selected, keys, variant=variant)
+        return AssetHandle(self, backend, role, selected, keys, variant=variant,
+                           **quality_kwargs(visual_quality, collision_quality, static=static))
 
 
 class AssetHandle:
     """Backend/role-specific lookup; ranked options are evaluated only for a requested consumer."""
 
-    def __init__(self, asset, backend, role, key, keys=(), *, variant=None):
+    def __init__(self, asset, backend, role, key, keys=(), *, variant=None,
+                 visual_quality="lossless", collision_quality="lossless", static=False):
+        simplifier(visual_quality, collision_quality)
+        self.export_quality = quality_kwargs(visual_quality, collision_quality, static=static)
+        self._quality_probes = {}
         self._asset, self._backend, self._role, self._key = asset, backend, role, key
         self._keys = keys
         self._variant = variant
@@ -1129,6 +1144,9 @@ class AssetHandle:
                                                "all parts can be attached from their selected native sources")
         raw = replace_ir(ir, name=self._asset.name)
         ir, _ = apply_overrides(raw, self.overrides)
+        if realization == "verbatim" and self.export_quality and any(
+                self._needs_quality_export(ir, target) for target in self._targets()):
+            realization, reason = "generated", "export quality reduces the portable composition"
         composition = CompositionHandle(MappingProxyType(parts), MappingProxyType(names), ir, realization,
                                         self._asset._strict_sources.get(self._key, recipe.strict), self._asset._replaying_composition,
                                         raw, reason)
@@ -1238,6 +1256,16 @@ class AssetHandle:
     def _verbatim(self, native, target):
         return native and verbatim_asset(self._backend, self.role, target)
 
+    def _needs_quality_export(self, ir, target):
+        if not self.export_quality:
+            return False
+        from ._export_quality import QualityPlan
+
+        key = (id(ir), target)
+        if key not in self._quality_probes:
+            self._quality_probes[key] = QualityPlan(ir, self.role, target, **self.export_quality).changed
+        return self._quality_probes[key]
+
     def _is_native(self, path, target, proxy):
         accepted = self._targets()
         convert = self._material_forces_conversion or (
@@ -1323,7 +1351,8 @@ class AssetHandle:
                     source = self._asset._alternative_imports[path] = _read(
                         path, cached=True, mesh=self._asset._mesh, manifest=self._asset.manifest)
                 native = (self._is_native(path, target, proxy) and self._asset._repair is None
-                          and not _missing_native_texture(source))
+                          and not _missing_native_texture(source)
+                          and not self._needs_quality_export(source.ir, target))
                 report = self._check_source(source, path, native=native)
                 if report is not None and not report.ok and self.composition is None:
                     return tuple(self._refusal("canonical_mismatch", detail, path) for detail in report.problems)
@@ -1342,7 +1371,7 @@ class AssetHandle:
                     exporter = get_exporter(target)
                     ir, diagnostics = self._converted_ir(source, path, collision_variant=self._asset._permits_collision_variant(self._key, self.role))
                     result = export_cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend,
-                                                  target_versions=self._target_versions)
+                                                  target_versions=self._target_versions, **self.export_quality)
                     result = replace(result, diagnostics=(*diagnostics, *result.diagnostics))
                 items = (*self._decisions(source, result, native, target, proxy=proxy), *self._variant_decisions(report))
                 if resolver is not None:
@@ -1467,7 +1496,8 @@ class AssetHandle:
         implicit_native = verbatim and (self._asset.ir is self._asset._canonical_ir or self._composition_part)
         use_native = ((supplied is not None or implicit_native) and path is not None
                       and self._is_native(path, native, proxy) and self._asset._repair is None)
-        if use_native and not (source and _missing_native_texture(source)):
+        if (use_native and not (source and _missing_native_texture(source))
+                and not self._needs_quality_export(source.ir if source else self._asset.ir, native)):
             result = ExportResult(path, (path,))
             self._record_explicit(native, path, result, source, True)
             self._used_native = True
@@ -1481,7 +1511,7 @@ class AssetHandle:
             ir, diagnostics = self._converted_ir(source, path, collision_variant=variant is not None)
             try:
                 result = export_cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend,
-                                              target_versions=self._target_versions)
+                                              target_versions=self._target_versions, **self.export_quality)
             except (AssetError, OSError) as exc:
                 if self.role is None:
                     raise

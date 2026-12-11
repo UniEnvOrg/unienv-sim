@@ -24,6 +24,8 @@ def bind(ir, paths):
 
 def replace_ir(ir, **changes):
     result = replace(ir, **changes)
+    if hasattr(ir, '_quality_decomposition'):
+        object.__setattr__(result, '_quality_decomposition', ir._quality_decomposition)
     return bind(result, ir._bundle_paths) if hasattr(ir, "_bundle_paths") else result
 
 

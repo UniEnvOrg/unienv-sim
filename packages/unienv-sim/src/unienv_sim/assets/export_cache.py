@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from ..plugins._metadata import installed_version
 from .cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
 from .loss_policy import LOSS_POLICY_VERSION
+from .._quality import quality_kwargs, simplifier
 from ._resources import fingerprint
 from .convert import Diagnostic, ExportResult, LossEntry, LossReport
 
@@ -49,9 +50,12 @@ def _read(directory):
                         tuple(Diagnostic(**d) for d in data["diagnostics"]))
 
 
-def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, target_versions=None):
+def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, target_versions=None,
+                  visual_quality="lossless", collision_quality="lossless", static=False):
     if role not in (None, "physics", "render"):
         raise ValueError(f"invalid export role: {role!r}")
+    options = quality_kwargs(visual_quality, collision_quality, static=static)
+    opt = simplifier(visual_quality, collision_quality, proxy)
     if cache_dir is None:
         start_expiry(cache_home())
     base = (Path(cache_dir) if cache_dir is not None else root()).absolute()
@@ -67,6 +71,12 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
     export_binary = getattr(exporter, "export_cached", None) if exporter.target == "usd" else None
     if export_binary is not None:
         key += "-binary"
+    if options or proxy:
+        # Keep the historical default namespace; version quality transforms
+        # separately (including proxy-only results produced without the extra).
+        opt_version = installed_version("meshoptimizer") if opt is not None else "absent"
+        tags = (1, visual_quality, collision_quality, bool(options.get("static")), opt_version)
+        key += "-" + hashlib.sha256(repr(tags).encode()).hexdigest()[:16]
     if proxy:
         key += "-proxy"
     final = directory / key
@@ -88,7 +98,7 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
         with TemporaryDirectory(prefix=f".{key}-", dir=directory) as temp:
             staging = Path(temp) / "output"
             staging.mkdir()
-            result = (export_binary or exporter.export)(ir, staging, role=role, proxy_visuals=proxy)
+            result = (export_binary or exporter.export)(ir, staging, role=role, proxy_visuals=proxy, **options)
             files = tuple(dict.fromkeys((result.path, *result.files)))
             names = [Path(p).resolve().relative_to(staging.resolve()).as_posix() for p in files]
             if not all((staging / p).is_file() for p in names):

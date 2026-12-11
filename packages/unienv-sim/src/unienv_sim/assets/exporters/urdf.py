@@ -6,6 +6,7 @@ from xml.etree import ElementTree as ET
 
 
 from ...scene.spec import Pose
+from .._export_quality import quality_export
 from ...state.kinematics import joint_motion_pose
 from .._kinematics import compose, rotation
 from ..convert import AssetError
@@ -18,6 +19,7 @@ class URDFExporter:
     target = "urdf+glb"
     version = "12"  # retain only referenced inline collision mesh indices
 
+    @quality_export
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
         out.require_supported_drives()

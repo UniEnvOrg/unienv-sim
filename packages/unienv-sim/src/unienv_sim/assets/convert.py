@@ -14,6 +14,7 @@ from typing import Literal, Mapping, Optional, Protocol, Tuple, runtime_checkabl
 
 from ..plugins._metadata import installed_entries
 from ..scene.parity import ParityCategory
+from .._quality import Quality
 from .ir import AssetIR, SourceLocation
 
 Role = Literal["physics", "render"]
@@ -182,12 +183,16 @@ class Exporter(Protocol):
     version: str
 
     def export(self, ir: AssetIR, out_dir: Path, *, role: Optional[Role] = None,
-               proxy_visuals: bool = False) -> ExportResult:
+               proxy_visuals: bool = False, visual_quality: Quality = "lossless",
+               collision_quality: Quality = "lossless", static: bool = False) -> ExportResult:
         """Write ``ir`` into ``out_dir`` for ``role``:
         - ``"physics"``: kinematics, inertia, collision, actuators, frames; no visuals
           (unless ``proxy_visuals``: decimated, untextured visual meshes for a backend's own viewer);
         - ``"render"``: kinematic tree and visuals with materials; no collision, inertia or actuators;
         - ``None``: both (a backend playing both roles).
+
+        Non-lossless quality caps require ``unienv-sim[export-quality]``.
+        ``static`` identifies a fixed root for triangle-mesh collision reduction.
         """
         ...
 
