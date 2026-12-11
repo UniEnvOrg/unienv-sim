@@ -747,5 +747,74 @@ def test_usd_material_subset_preserves_visible_triangle_of_collapsed_quad(tmp_pa
     by_color = {g.material.base_color: g.geometry for link in result.ir.links for g in link.visuals}
     assert by_color[(1., 0., 0., 1.)].texcoords == (tuple(uv[i] for i in expected),)
     assert by_color[(0., 0., 1., 1.)].texcoords == (tuple(uv[4:]),)
-    assert result.ir.provenance.importer_version == get_importer("usd").version
+    assert result.ir.provenance.importer_version == "21"
     assert not any(loss.feature == "usd_mesh_face" for loss in result.loss.entries)
+
+
+@pytest.mark.parametrize("textured,constant", [("metallic", 0.), ("roughness", 0.), ("metallic", .4)])
+def test_usd_material_subset_allows_one_packed_scalar_with_exact_zero_factor(tmp_path, textured, constant):
+    pytest.importorskip("pxr")
+    from PIL import Image
+
+    Image.new("RGB", (4, 4), (29, 177, 235)).save(tmp_path / "orm.png")
+    other = "roughness" if textured == "metallic" else "metallic"
+    channel = "b" if textured == "metallic" else "g"
+    stage = tmp_path / "material.usda"
+    stage.write_text('''#usda 1.0
+(defaultPrim = "Mesh"
+ upAxis = "Z"
+ metersPerUnit = 1)
+def Mesh "Mesh" (prepend apiSchemas = ["MaterialBindingAPI"])
+{
+    int[] faceVertexCounts = [3]
+    int[] faceVertexIndices = [0, 1, 2]
+    point3f[] points = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+    uniform token subdivisionScheme = "none"
+    texCoord2f[] primvars:st = [(0, 0), (1, 0), (0, 1)] (interpolation = "faceVarying")
+    uniform token subsetFamily:materialBind:familyType = "partition"
+    def GeomSubset "Coating" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        uniform token elementType = "face"
+        uniform token familyName = "materialBind"
+        int[] indices = [0]
+        rel material:binding = </Coating>
+    }
+}
+def Material "Coating"
+{
+    token outputs:surface.connect = </Coating/Preview.outputs:surface>
+    def Shader "Preview"
+    {
+        uniform token info:id = "UsdPreviewSurface"
+        float inputs:ACTIVE.connect = </Coating/ORM.outputs:CHANNEL>
+        float inputs:OTHER = CONSTANT
+        token outputs:surface
+    }
+    def Shader "UV"
+    {
+        uniform token info:id = "UsdPrimvarReader_float2"
+        token inputs:varname = "st"
+        float2 outputs:result
+    }
+    def Shader "ORM"
+    {
+        uniform token info:id = "UsdUVTexture"
+        asset inputs:file = @orm.png@
+        token inputs:wrapS = "repeat"
+        token inputs:wrapT = "repeat"
+        token inputs:sourceColorSpace = "raw"
+        float2 inputs:st.connect = </Coating/UV.outputs:result>
+        float outputs:CHANNEL
+    }
+}
+'''.replace("ACTIVE", textured).replace("OTHER", other).replace("CONSTANT", str(constant)).replace("CHANNEL", channel))
+    if constant:
+        with pytest.raises(AssetError, match="must share one packed texture"):
+            get_importer("usd").load(stage)
+        return
+    result = get_importer("usd").load(stage)
+    visual, = [g for link in result.ir.links for g in link.visuals]
+    pbr = visual.material
+    assert pbr.metallic_roughness_texture == "orm.png"
+    assert not pbr.metallic_texture and not pbr.roughness_texture
+    assert getattr(pbr, textured) == 1. and getattr(pbr, other) == 0.

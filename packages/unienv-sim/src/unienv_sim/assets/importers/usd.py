@@ -22,7 +22,8 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "21"  # preserve the visible half of collapsed polygonal quads
+    version = "22"  # preserve face materials with one packed scalar and one constant zero
+    _without_zero_packed_scalar = "21"
     _without_collapsed_quads = "20"
     _without_material_subsets = "19"
 
@@ -252,6 +253,7 @@ class _Reader:
         self.portable = file_backed
         self.has_face_materials = False
         self.has_collapsed_quads = False
+        self.has_zero_packed_scalar = False
         p, g = self.p, self.g
         named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
         scene_roots = [prim for prim in self.prims if prim.GetCustomDataByKey('unienvSimSceneRoot') is True]
@@ -350,9 +352,10 @@ class _Reader:
                         and any(j.type in SCALAR_JOINT_TYPES for j in ordered)):
                     scene_base = base[0].name
         keyframes, default_keyframe = self.keyframes(root, ordered)
-        if not self.has_collapsed_quads:
-            version = (USDImporter._without_collapsed_quads if self.has_face_materials
-                       else USDImporter._without_material_subsets)
+        if not self.has_zero_packed_scalar:
+            version = (USDImporter._without_zero_packed_scalar if self.has_collapsed_quads else
+                       USDImporter._without_collapsed_quads if self.has_face_materials else
+                       USDImporter._without_material_subsets)
         ir = AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
                      loop_closures=tuple(loops), collision_filter=filt,
                      provenance=(self.f.provenance("usd", "usd", version) if file_backed else
@@ -759,8 +762,8 @@ class _Reader:
                 shader = effective.ComputeSurfaceSource()[0]
                 if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
                     self.subset_error(source, "effective material has no universal UsdPreviewSurface")
-                uv_scale = self.subset_uv_scale(shader, shape, source)
-                material = self.material(prim, bound=effective)
+                uv_scale, zero_packed_scalar = self.subset_texture_usage(shader, shape, source)
+                material = self.material(prim, bound=effective, zero_packed_scalar=zero_packed_scalar)
             # Compact positions without welding. Copy the already interpolated
             # per-corner attributes in the same order as each oriented face.
             vertex_map, new_vertices = {}, []
@@ -780,7 +783,7 @@ class _Reader:
             parts.append((label, TriangleMesh(tuple(new_vertices), faces, normals, texcoords), material, source))
         return parts
 
-    def subset_uv_scale(self, shader, shape, source):
+    def subset_texture_usage(self, shader, shape, source):
         # The PBR IR has one UV set and no sampler/UV transform. A positive
         # uniform scale shared by all channels can be baked into corner UVs
         # without rotating/mirroring the tangent basis or dropping a mapping.
@@ -850,11 +853,21 @@ class _Reader:
                 self.subset_error(source, f"{name} must use the mesh st primvar")
         if len(uv_scales) > 1:
             self.subset_error(source, "texture channels need different UV transforms")
-        if packed_channels and (len(packed_channels) != 2 or len(set(packed_channels.values())) != 1):
+        zero_packed_scalar = False
+        if len(packed_channels) == 1:
+            unused = "roughness" if "metallic" in packed_channels else "metallic"
+            # The packed IR multiplies the sampled channels by scalar factors.
+            # A zero factor exactly represents an unconnected constant zero,
+            # regardless of the unused G or B sample in the source image.
+            zero_packed_scalar = (not connection(shader, unused)
+                                  and input_value(shader, unused, .5 if unused == "roughness" else 0.) == 0.)
+        if packed_channels and not zero_packed_scalar and (
+                len(packed_channels) != 2 or len(set(packed_channels.values())) != 1):
             self.subset_error(source, "G/B roughness/metallic inputs must share one packed texture")
-        return next(iter(uv_scales), 1.)
+        self.has_zero_packed_scalar |= zero_packed_scalar
+        return next(iter(uv_scales), 1.), zero_packed_scalar
 
-    def material(self, prim, *, bound=None):
+    def material(self, prim, *, bound=None, zero_packed_scalar=False):
         g, s = self.g, self.s
         colors = g.PrimvarsAPI(prim).FindPrimvarWithInheritance("displayColor")
         display = colors.ComputeFlattened() if colors else None
@@ -922,6 +935,8 @@ class _Reader:
         alpha = float(opacity_scale[3]) if opacity_path and opacity_scale is not None else float(value("opacity", 1.))
         rgba = (*vec(rgb_scale[:3] if rgb_scale is not None else value("diffuseColor", (1.,)*3)), alpha)
         packed = metal if metal and metal == rough and (rough_out, metal_out) == ("g", "b") else None
+        if zero_packed_scalar:
+            packed = metal or rough
         return PBRMaterial(name=_name(mat.GetPrim()), base_color=rgba, base_color_texture=base,
                            metallic=float(metal_scale[2] if metal_scale is not None and metal_out == "b" else value("metallic", 1. if metal else 0.)),
                            roughness=float(rough_scale[1] if rough_scale is not None and rough_out == "g" else value("roughness", 1.)),
