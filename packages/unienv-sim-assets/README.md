@@ -139,7 +139,9 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   even if one physics backend is `gave_up`. The still is a visual check,
   not an additional physics verdict. The publisher reopens the bound frame.
   HDRI, texture and layout keep the existing G7 exemption. The raw loaded
-  matrix is hash-bound under the envelope's `reports/`. All
+  matrix under the envelope's `reports/` is hash-bound when publish must
+  recheck a disposition or inspection note. Ordinary verdicts are bound by
+  the sidecar hash. All
   content checks and parity probes read a private snapshot reconstructed from
   the hash-checked ZIPs and external files. Compositions use the snapshots of
   their same-release parts too; rewriting scratch recipe paths does not change

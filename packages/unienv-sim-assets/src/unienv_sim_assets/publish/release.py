@@ -56,12 +56,12 @@ def _read_bound_json(path, expected, error):
 
 
 def _check_raw_parity(envelope, sidecar, report, inventory, catalog):
-    inputs, selected = report['inputs'], report['backends']
-    admitted = {backend for backend, row in sidecar["parity"].items() if row.get("status") == "gave_up"}
-    if sidecar["kind"] in NO_PHYSICS:
+    if not parity.needs_raw_evidence(sidecar["parity"]):
         return
+    inputs, selected = report['inputs'], report['backends']
+    admitted = {backend for backend, row in sidecar["parity"].items() if row["status"] == "gave_up"}
     if LOADED_REPORT not in inputs:
-        raise ValueError("Missing bound raw loaded evidence; rerun verify")
+        raise ValueError("Missing bound raw gave_up or inspection evidence; rerun verify")
     payload = _read_bound_json(envelope / LOADED_REPORT, inputs[LOADED_REPORT], "Raw loaded report changed")
     explicit = parity.has_explicit_disposition(payload)
     if admitted.intersection(parity.RELEASE_BACKENDS) and not explicit:
@@ -69,8 +69,6 @@ def _check_raw_parity(envelope, sidecar, report, inventory, catalog):
     raw = parity.validate_disposition_matrix(payload, selected) if explicit else None
     if {row["backend"] for row in payload["reports"] if row.get("status") == "gave_up"} != admitted:
         raise ValueError("Raw and normalized gave_up backends disagree")
-    if not admitted and not any(row.get("inspection_notes") for row in sidecar["parity"].values()):
-        return  # Ordinary measurements were already evaluated by verify and are now hash-bound.
     spec = read_spec(envelope / "package.toml")
     tree = envelope / "tree"
     if (tree / "package.json").read_bytes() != package_json(replace(spec, licenses=checks.labels(spec, inventory.hashes))):

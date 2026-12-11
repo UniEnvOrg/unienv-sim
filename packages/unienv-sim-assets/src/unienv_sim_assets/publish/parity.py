@@ -272,6 +272,11 @@ def validate_disposition(row, package):
     return give_up
 
 
+def needs_raw_evidence(rows):
+    """Publish independently checks exceptions, not routine normalized verdicts."""
+    return any(row['status'] == 'gave_up' or 'inspection_notes' in row for row in rows.values())
+
+
 def has_explicit_disposition(payload):
     return any(row.get("status") == "gave_up" and row.get("give_up") for row in payload["reports"])
 

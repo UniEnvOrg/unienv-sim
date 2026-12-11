@@ -249,5 +249,6 @@ Default release rows on Genesis, Kit, Newton, MJX and MJWarp say
 
 Release verification takes fresh measurements for every selected backend that
 is not covered by an explicit disposition. The raw loaded matrix is bound to
-its verification report. See the [asset publisher guide](https://github.com/UniEnvOrg/unienv-sim/tree/main/packages/unienv-sim-assets#readme)
+its verification report for dispositions and inspection notes; the sidecar
+hash binds ordinary verdicts. See the [asset publisher guide](https://github.com/UniEnvOrg/unienv-sim/tree/main/packages/unienv-sim-assets#readme)
 for the verification and publication commands.

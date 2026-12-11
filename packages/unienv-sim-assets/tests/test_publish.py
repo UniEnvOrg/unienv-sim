@@ -1260,17 +1260,16 @@ def test_digest_binding(project):
         p.publish()
 
 
-def test_publish_binds_the_regular_loaded_report(project):
+def test_publish_does_not_require_raw_report_for_ordinary_passes(project):
     p = project
     p.author()
     envelope, = p.stage()
     report, = p.verify()
     assert report["ok"] and report["reports"]["loaded"] == "reports/loaded.json"
     loaded = envelope / report["reports"]["loaded"]
-    with loaded.open("ab") as stream:
-        stream.write(b" ")
-    with pytest.raises(ValueError, match="loaded.json changed since verification"):
-        p.publish()
+    assert report["reports"]["loaded"] not in report["inputs"]
+    loaded.unlink()
+    assert p.publish()["packages"][0]["id"] == ID
 
 
 def test_pack_deterministic(toolchain_paths):

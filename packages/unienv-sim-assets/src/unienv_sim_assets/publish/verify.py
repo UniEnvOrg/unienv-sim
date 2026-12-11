@@ -434,7 +434,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             if any(row['status'] == 'gave_up' for row in rows.values()) and parity.has_explicit_disposition(payload):
                                 raw = parity.validate_disposition_matrix(payload, backends)
                                 parity.require_measured_pass(raw, rows)
-                            loaded_record = {'sha256': sha256(data).hexdigest(), 'size': len(data)}
+                            if parity.needs_raw_evidence(rows):
+                                loaded_record = {'sha256': sha256(data).hexdigest(), 'size': len(data)}
 
                         gate("G7", loaded_gate)
                         if gates["G7"]["status"] == "passed":
