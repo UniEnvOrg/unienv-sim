@@ -98,7 +98,7 @@ For individual parts lacking a matching official YCB mass, the original mass is 
 | `phillips_screwdriver` | Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Segmented collision follows the thin shaft and bulbous grip. |
 | `hammer` | Separated the entire forged head including both claws from the original wood handle. Used a satin neutral steel finish instead of dark baked reflection; retained the scanned silhouette. |
 | `large_marker` | No visual or collision changes needed after inspection. |
-| `power_drill` | Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Also removed 4 degenerate or duplicate scan triangles. The trigger, chuck and battery are not articulated. |
+| `power_drill` | Removed four collapsed or duplicate triangles. Kept the original finish; the trigger, chuck and battery are not articulated. |
 | `master_chef_can` | Refit 1 collision piece to the outline. Retained original scanned lid and label to preserve the lid stamps and colour. |
 
 ## Play and shape objects
