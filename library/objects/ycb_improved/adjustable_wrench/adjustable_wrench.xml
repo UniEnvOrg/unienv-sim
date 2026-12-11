@@ -1,26 +1,61 @@
 <mujoco model="adjustable_wrench">
   <compiler angle="radian" />
   <asset>
-    <mesh name="adjustable_wrench_visual_mesh" file="adjustable_wrench/textured.obj" />
-    <mesh name="adjustable_wrench_collision_mesh_0" file="adjustable_wrench/textured_coacd_0.stl" />
-    <mesh name="adjustable_wrench_collision_mesh_1" file="adjustable_wrench/textured_coacd_1.stl" />
-    <mesh name="adjustable_wrench_collision_mesh_2" file="adjustable_wrench/textured_coacd_2.stl" />
-    <mesh name="adjustable_wrench_collision_mesh_3" file="adjustable_wrench/textured_coacd_3.stl" />
-    <mesh name="adjustable_wrench_collision_mesh_4" file="adjustable_wrench/textured_coacd_4.stl" />
-    <texture name="adjustable_wrench_texture" type="2d" file="adjustable_wrench/texture_map.png" />
-    <material name="adjustable_wrench_material" texture="adjustable_wrench_texture" metallic="1" roughness="0.38" specular=".65" />
+    <mesh name="adjustable_wrench_forged_body_mesh" file="visual/forged_body.obj" />
+    <mesh name="adjustable_wrench_adjuster_mesh" file="visual/adjuster.obj" />
+    <mesh name="adjustable_wrench_body_00_0_mesh" file="collision/body_00_0.obj" />
+    <mesh name="adjustable_wrench_body_01_0_mesh" file="collision/body_01_0.obj" />
+    <mesh name="adjustable_wrench_body_01_1_mesh" file="collision/body_01_1.obj" />
+    <mesh name="adjustable_wrench_body_02_0_mesh" file="collision/body_02_0.obj" />
+    <mesh name="adjustable_wrench_body_02_1_mesh" file="collision/body_02_1.obj" />
+    <mesh name="adjustable_wrench_body_03_0_mesh" file="collision/body_03_0.obj" />
+    <mesh name="adjustable_wrench_body_04_0_mesh" file="collision/body_04_0.obj" />
+    <mesh name="adjustable_wrench_body_05_0_mesh" file="collision/body_05_0.obj" />
+    <mesh name="adjustable_wrench_body_06_0_mesh" file="collision/body_06_0.obj" />
+    <mesh name="adjustable_wrench_body_07_0_mesh" file="collision/body_07_0.obj" />
+    <mesh name="adjustable_wrench_body_08_0_mesh" file="collision/body_08_0.obj" />
+    <mesh name="adjustable_wrench_ring_00_mesh" file="collision/ring_00.obj" />
+    <mesh name="adjustable_wrench_ring_01_mesh" file="collision/ring_01.obj" />
+    <mesh name="adjustable_wrench_ring_02_mesh" file="collision/ring_02.obj" />
+    <mesh name="adjustable_wrench_ring_03_mesh" file="collision/ring_03.obj" />
+    <mesh name="adjustable_wrench_ring_04_mesh" file="collision/ring_04.obj" />
+    <mesh name="adjustable_wrench_ring_05_mesh" file="collision/ring_05.obj" />
+    <mesh name="adjustable_wrench_ring_06_mesh" file="collision/ring_06.obj" />
+    <mesh name="adjustable_wrench_ring_07_mesh" file="collision/ring_07.obj" />
+    <mesh name="adjustable_wrench_ring_08_mesh" file="collision/ring_08.obj" />
+    <mesh name="adjustable_wrench_ring_09_mesh" file="collision/ring_09.obj" />
+    <mesh name="adjustable_wrench_wheel_hull_mesh" file="collision/wheel_hull.obj" />
+    <material name="adjustable_wrench_steel" metallic="1" roughness="0.46" rgba=".545 .555 .57 1" specular=".86" shininess=".79" reflectance=".12" />
+    <material name="adjustable_wrench_wheel" metallic="1" roughness="0.43" rgba=".49 .5 .52 1" specular=".86" shininess=".79" reflectance=".12" />
   </asset>
   <worldbody>
     <body name="adjustable_wrench" pos="0 0 0" euler="0 0 0">
       <freejoint name="adjustable_wrench_joint" />
-      <!-- Use the original YCB package frame, in metres. -->
-      <geom name="adjustable_wrench_visual_geom" type="mesh" mesh="adjustable_wrench_visual_mesh" material="adjustable_wrench_material" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" euler="0 0 0" contype="0" conaffinity="0" group="0" />
-      <geom name="adjustable_wrench_collision_geom_0" type="mesh" mesh="adjustable_wrench_collision_mesh_0" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="adjustable_wrench_collision_geom_1" type="mesh" mesh="adjustable_wrench_collision_mesh_1" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="adjustable_wrench_collision_geom_2" type="mesh" mesh="adjustable_wrench_collision_mesh_2" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="adjustable_wrench_collision_geom_3" type="mesh" mesh="adjustable_wrench_collision_mesh_3" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="adjustable_wrench_collision_geom_4" type="mesh" mesh="adjustable_wrench_collision_mesh_4" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <inertial pos="-0.00407806608159 -0.0447202883065 0.0072971344481" euler="0 0 0" mass="0.252" diaginertia="0.001 0.001 0.001" />
+      <geom name="adjustable_wrench_forged_body" type="mesh" mesh="adjustable_wrench_forged_body_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="0" conaffinity="0" group="0" material="adjustable_wrench_steel" />
+      <geom name="adjustable_wrench_adjuster" type="mesh" mesh="adjustable_wrench_adjuster_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="0" conaffinity="0" group="0" material="adjustable_wrench_wheel" />
+      <geom name="adjustable_wrench_body_00_0" type="mesh" mesh="adjustable_wrench_body_00_0_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_body_01_0" type="mesh" mesh="adjustable_wrench_body_01_0_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_body_01_1" type="mesh" mesh="adjustable_wrench_body_01_1_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_body_02_0" type="mesh" mesh="adjustable_wrench_body_02_0_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_body_02_1" type="mesh" mesh="adjustable_wrench_body_02_1_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_body_03_0" type="mesh" mesh="adjustable_wrench_body_03_0_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_body_04_0" type="mesh" mesh="adjustable_wrench_body_04_0_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_body_05_0" type="mesh" mesh="adjustable_wrench_body_05_0_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_body_06_0" type="mesh" mesh="adjustable_wrench_body_06_0_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_body_07_0" type="mesh" mesh="adjustable_wrench_body_07_0_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_body_08_0" type="mesh" mesh="adjustable_wrench_body_08_0_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_ring_00" type="mesh" mesh="adjustable_wrench_ring_00_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_ring_01" type="mesh" mesh="adjustable_wrench_ring_01_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_ring_02" type="mesh" mesh="adjustable_wrench_ring_02_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_ring_03" type="mesh" mesh="adjustable_wrench_ring_03_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_ring_04" type="mesh" mesh="adjustable_wrench_ring_04_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_ring_05" type="mesh" mesh="adjustable_wrench_ring_05_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_ring_06" type="mesh" mesh="adjustable_wrench_ring_06_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_ring_07" type="mesh" mesh="adjustable_wrench_ring_07_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_ring_08" type="mesh" mesh="adjustable_wrench_ring_08_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_ring_09" type="mesh" mesh="adjustable_wrench_ring_09_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <geom name="adjustable_wrench_wheel_hull" type="mesh" mesh="adjustable_wrench_wheel_hull_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.00484049533 -0.0355086947 0.00767692939" mass="0.252" diaginertia="4.7677934e-05 0.000701008398 0.000746220321" quat="0.734722241 -0.00559629049 -0.0148702638 -0.678181971" />
     </body>
   </worldbody>
 </mujoco>

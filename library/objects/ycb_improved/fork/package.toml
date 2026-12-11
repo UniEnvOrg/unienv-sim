@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/fork"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -17,7 +17,7 @@ url = "github:elpis-lab/YCB_Dataset"
 rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
 path = "ycb"
 mount = "."
-include = ["fork/texture_map.png", "fork/textured_coacd_0.stl", "fork/textured_coacd_1.stl"]
+include = ["fork/texture_map.png"]
 
 [[external]]
 name = "license"
@@ -29,27 +29,47 @@ include = ["LICENSE"]
 
 [files]
 "fork.xml" = "repo:fork.xml"
+"collision/handle_hull.obj" = "repo:collision/handle_hull.obj"
+"collision/neck_head_0.obj" = "repo:collision/neck_head_0.obj"
+"collision/neck_head_1.obj" = "repo:collision/neck_head_1.obj"
+"collision/neck_head_2.obj" = "repo:collision/neck_head_2.obj"
+"collision/neck_head_3.obj" = "repo:collision/neck_head_3.obj"
+"collision/tine_0_0.obj" = "repo:collision/tine_0_0.obj"
+"collision/tine_0_1.obj" = "repo:collision/tine_0_1.obj"
+"collision/tine_0_2.obj" = "repo:collision/tine_0_2.obj"
+"collision/tine_1_0.obj" = "repo:collision/tine_1_0.obj"
+"collision/tine_1_1.obj" = "repo:collision/tine_1_1.obj"
+"collision/tine_1_2.obj" = "repo:collision/tine_1_2.obj"
+"collision/tine_2_0.obj" = "repo:collision/tine_2_0.obj"
+"collision/tine_2_1.obj" = "repo:collision/tine_2_1.obj"
+"collision/tine_2_2.obj" = "repo:collision/tine_2_2.obj"
+"collision/tine_3_0.obj" = "repo:collision/tine_3_0.obj"
+"collision/tine_3_1.obj" = "repo:collision/tine_3_1.obj"
+"collision/tine_3_2.obj" = "repo:collision/tine_3_2.obj"
+"visual/ferrule.obj" = "repo:visual/ferrule.obj"
 "visual/handle.obj" = "repo:visual/handle.obj"
 "visual/steel.obj" = "repo:visual/steel.obj"
 
 [licenses]
+"collision/**" = "CC-BY-4.0"
 "visual/**" = "CC-BY-4.0"
 "fork/**" = "CC-BY-4.0"
 "**" = "MIT"
 
 [attribution]
-text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Neutral steel base colour replaces the dark baked reflections. Scan ridges and other shape defects are intentionally retained. The package retains the original body frame and mass. Its geometry, collision, centre of mass and inertia are unchanged."""
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Rebuilt the neck, shoulder and four tapered steel tines from measured sections; separate tine collision keeps the gaps open. Retained the original red handle scan and rebuilt its crumpled steel ferrule. Steel uses neutral mid-grey PBR. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
 notices = ["LICENSE"]
-modified = ["fork.xml", "manifest.json", "package.json", "visual/handle.obj", "visual/steel.obj"]
+modified = ["collision/handle_hull.obj", "collision/neck_head_0.obj", "collision/neck_head_1.obj", "collision/neck_head_2.obj", "collision/neck_head_3.obj", "collision/tine_0_0.obj", "collision/tine_0_1.obj", "collision/tine_0_2.obj", "collision/tine_1_0.obj", "collision/tine_1_1.obj", "collision/tine_1_2.obj", "collision/tine_2_0.obj", "collision/tine_2_1.obj", "collision/tine_2_2.obj", "collision/tine_3_0.obj", "collision/tine_3_1.obj", "collision/tine_3_2.obj", "fork.xml", "visual/ferrule.obj", "visual/handle.obj", "visual/steel.obj"]
 source_mjcf_sha256 = "5243682de5e05809c98805a2c1622ce02fcc66a9e0031cd837a87fa173cc3e4e"
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
-base_color_source = "Neutral steel colour authored by UniEnv; original YCB scan colour is retained on the red handles."
+base_color_source = "Original YCB scan colour on the red handle; neutral mid-grey steel authored by UniEnv."
 
 [attribution.materials]
 fork_material = { metallic = 0, roughness = 0.43, rationale = "Original red base map on moulded plastic handle." }
 
-fork_steel = { metallic = 1, roughness = 0.27, rationale = "Neutral steel base colour replaces the dark baked reflections." }
+fork_steel = { metallic = 1, roughness = 0.38, rationale = "Neutral mid-grey stainless steel with soft highlights in classic and PBR renderers." }
+fork_ferrule = { metallic = 1, roughness = 0.38, rationale = "Smooth fitted ferrule at the heel of the rebuilt stainless steel part." }
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

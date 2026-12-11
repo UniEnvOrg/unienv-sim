@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/padlock"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -53,7 +53,7 @@ include = ["LICENSE"]
 "**" = "MIT"
 
 [attribution]
-text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Removed the collapsed tab and fitted a round 8 mm steel U-shackle to the two scanned sockets. The opening is clear in collision; the lock is a single rigid body with a fixed shackle. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Removed the collapsed tab and fitted a round 8 mm steel U-shackle to the two scanned sockets. The steel uses a mid-grey base colour so it does not render near-white in classic MuJoCo. The steel uses a mid-grey base colour so it does not render near-white in classic MuJoCo. The opening is clear in collision; the lock is a single rigid body with a fixed shackle. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
 notices = ["LICENSE"]
 modified = ["collision/shackle_00.obj", "collision/shackle_01.obj", "collision/shackle_02.obj", "collision/shackle_03.obj", "collision/shackle_04.obj", "collision/shackle_05.obj", "collision/shackle_06.obj", "collision/shackle_07.obj", "collision/shackle_08.obj", "collision/shackle_09.obj", "collision/shackle_10.obj", "collision/shackle_11.obj", "collision/shackle_12.obj", "collision/shackle_13.obj", "manifest.json", "package.json", "padlock.xml", "padlock/textured.obj", "visual/shackle.obj"]
 source_mjcf_sha256 = "c21ae72f625bc43de27787bf1729c259f3e56f1aba4c0d270452485702fb64da"
@@ -64,7 +64,7 @@ base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
 [attribution.materials]
 padlock_material = { metallic = 0, roughness = 0.55, rationale = "A satin approximation for a shared scan of metal and other finishes; no unverified metal mask." }
 
-padlock_shackle = { metallic = 1, roughness = 0.23, rationale = "Polished round steel shackle." }
+padlock_shackle = { metallic = 1, roughness = 0.32, rationale = "Mid-grey round steel with moderated gloss for classic and PBR renderers." }
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

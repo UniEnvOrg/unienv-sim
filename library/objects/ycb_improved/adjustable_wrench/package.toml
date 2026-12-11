@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/adjustable_wrench"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -12,14 +12,6 @@ origin = "base"
 "*" = "adjustable_wrench.xml"
 
 [[external]]
-name = "scan-and-mjcf"
-url = "github:elpis-lab/YCB_Dataset"
-rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
-path = "ycb"
-mount = "."
-include = ["adjustable_wrench/textured.mtl", "adjustable_wrench/textured.obj", "adjustable_wrench/textured_coacd_0.stl", "adjustable_wrench/textured_coacd_1.stl", "adjustable_wrench/textured_coacd_2.stl", "adjustable_wrench/textured_coacd_3.stl", "adjustable_wrench/textured_coacd_4.stl"]
-
-[[external]]
 name = "license"
 url = "github:elpis-lab/YCB_Dataset"
 rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
@@ -29,24 +21,50 @@ include = ["LICENSE"]
 
 [files]
 "adjustable_wrench.xml" = "repo:adjustable_wrench.xml"
-"adjustable_wrench/texture_map.png" = "repo:adjustable_wrench/texture_map.png"
+"collision/body_00_0.obj" = "repo:collision/body_00_0.obj"
+"collision/body_01_0.obj" = "repo:collision/body_01_0.obj"
+"collision/body_01_1.obj" = "repo:collision/body_01_1.obj"
+"collision/body_02_0.obj" = "repo:collision/body_02_0.obj"
+"collision/body_02_1.obj" = "repo:collision/body_02_1.obj"
+"collision/body_03_0.obj" = "repo:collision/body_03_0.obj"
+"collision/body_04_0.obj" = "repo:collision/body_04_0.obj"
+"collision/body_05_0.obj" = "repo:collision/body_05_0.obj"
+"collision/body_06_0.obj" = "repo:collision/body_06_0.obj"
+"collision/body_07_0.obj" = "repo:collision/body_07_0.obj"
+"collision/body_08_0.obj" = "repo:collision/body_08_0.obj"
+"collision/ring_00.obj" = "repo:collision/ring_00.obj"
+"collision/ring_01.obj" = "repo:collision/ring_01.obj"
+"collision/ring_02.obj" = "repo:collision/ring_02.obj"
+"collision/ring_03.obj" = "repo:collision/ring_03.obj"
+"collision/ring_04.obj" = "repo:collision/ring_04.obj"
+"collision/ring_05.obj" = "repo:collision/ring_05.obj"
+"collision/ring_06.obj" = "repo:collision/ring_06.obj"
+"collision/ring_07.obj" = "repo:collision/ring_07.obj"
+"collision/ring_08.obj" = "repo:collision/ring_08.obj"
+"collision/ring_09.obj" = "repo:collision/ring_09.obj"
+"collision/wheel_hull.obj" = "repo:collision/wheel_hull.obj"
+"visual/adjuster.obj" = "repo:visual/adjuster.obj"
+"visual/forged_body.obj" = "repo:visual/forged_body.obj"
 
 [licenses]
+"collision/**" = "CC-BY-4.0"
+"visual/**" = "CC-BY-4.0"
 "adjustable_wrench/**" = "CC-BY-4.0"
 "**" = "MIT"
 
 [attribution]
-text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Neutral steel base colour replacing the dark baked reflection, with a little scan detail retained. Scan ridges and other shape defects are intentionally retained. The package retains the original body frame and mass. Its geometry, collision, centre of mass and inertia are unchanged."""
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Rebuilt the rough scan as a clean beveled steel wrench fitted to the original outline. Retained the fixed jaw opening, the lanyard hole and a modelled knurled thumbwheel. Steel uses a neutral mid-grey satin finish. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
 notices = ["LICENSE"]
-modified = ["adjustable_wrench.xml", "adjustable_wrench/texture_map.png", "manifest.json", "package.json"]
+modified = ["adjustable_wrench.xml", "collision/body_00_0.obj", "collision/body_01_0.obj", "collision/body_01_1.obj", "collision/body_02_0.obj", "collision/body_02_1.obj", "collision/body_03_0.obj", "collision/body_04_0.obj", "collision/body_05_0.obj", "collision/body_06_0.obj", "collision/body_07_0.obj", "collision/body_08_0.obj", "collision/ring_00.obj", "collision/ring_01.obj", "collision/ring_02.obj", "collision/ring_03.obj", "collision/ring_04.obj", "collision/ring_05.obj", "collision/ring_06.obj", "collision/ring_07.obj", "collision/ring_08.obj", "collision/ring_09.obj", "collision/wheel_hull.obj", "visual/adjuster.obj", "visual/forged_body.obj"]
 source_mjcf_sha256 = "16c0b8aab96fa42aeb6c896f17397e35ad2d73602d603eb22fac8717d0cea100"
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
-base_color_source = "UniEnv cleaned base colour using the pinned YCB texture; metallic surfaces are neutral steel estimates."
+base_color_source = "Mid-grey steel authored by UniEnv; dark baked reflections removed."
 
 [attribution.materials]
-adjustable_wrench_material = { metallic = 1, roughness = 0.38, rationale = "Neutral steel base colour replacing the dark baked reflection, with a little scan detail retained." }
 
+adjustable_wrench_steel = { metallic = 1, roughness = 0.46, rationale = "Mid-grey satin forged steel, without baked under-lighting on the jaws and shaft." }
+adjustable_wrench_wheel = { metallic = 1, roughness = 0.43, rationale = "Slightly darker knurled steel adjuster." }
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

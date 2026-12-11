@@ -1,23 +1,55 @@
 <mujoco model="fork">
   <compiler angle="radian" />
   <asset>
-    <mesh name="fork_collision_mesh_0" file="fork/textured_coacd_0.stl" />
-    <mesh name="fork_collision_mesh_1" file="fork/textured_coacd_1.stl" />
+    <mesh name="fork_ferrule_mesh" file="visual/ferrule.obj" />
     <mesh name="fork_handle_mesh" file="visual/handle.obj" />
     <mesh name="fork_steel_mesh" file="visual/steel.obj" />
+    <mesh name="fork_handle_hull_mesh" file="collision/handle_hull.obj" />
+    <mesh name="fork_neck_head_0_mesh" file="collision/neck_head_0.obj" />
+    <mesh name="fork_neck_head_1_mesh" file="collision/neck_head_1.obj" />
+    <mesh name="fork_neck_head_2_mesh" file="collision/neck_head_2.obj" />
+    <mesh name="fork_neck_head_3_mesh" file="collision/neck_head_3.obj" />
+    <mesh name="fork_tine_0_0_mesh" file="collision/tine_0_0.obj" />
+    <mesh name="fork_tine_0_1_mesh" file="collision/tine_0_1.obj" />
+    <mesh name="fork_tine_0_2_mesh" file="collision/tine_0_2.obj" />
+    <mesh name="fork_tine_1_0_mesh" file="collision/tine_1_0.obj" />
+    <mesh name="fork_tine_1_1_mesh" file="collision/tine_1_1.obj" />
+    <mesh name="fork_tine_1_2_mesh" file="collision/tine_1_2.obj" />
+    <mesh name="fork_tine_2_0_mesh" file="collision/tine_2_0.obj" />
+    <mesh name="fork_tine_2_1_mesh" file="collision/tine_2_1.obj" />
+    <mesh name="fork_tine_2_2_mesh" file="collision/tine_2_2.obj" />
+    <mesh name="fork_tine_3_0_mesh" file="collision/tine_3_0.obj" />
+    <mesh name="fork_tine_3_1_mesh" file="collision/tine_3_1.obj" />
+    <mesh name="fork_tine_3_2_mesh" file="collision/tine_3_2.obj" />
     <texture name="fork_texture" type="2d" file="fork/texture_map.png" />
-    <material name="fork_material" texture="fork_texture" metallic="0" roughness=".43" specular=".45" />
-    <material name="fork_steel" metallic="1" roughness="0.27" rgba="0.68 0.69 0.71 1" />
+    <material name="fork_material" texture="fork_texture" metallic="0" roughness=".43" />
+    <material name="fork_steel" metallic="1" roughness="0.38" rgba=".545 .555 .57 1" specular=".86" shininess=".79" reflectance=".12" />
+    <material name="fork_ferrule" metallic="1" roughness="0.38" rgba=".545 .555 .57 1" specular=".86" shininess=".79" reflectance=".12" />
   </asset>
   <worldbody>
     <body name="fork" pos="0 0 0" euler="0 0 0">
       <freejoint name="fork_joint" />
-      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="fork_ferrule" type="mesh" mesh="fork_ferrule_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="0" conaffinity="0" group="0" material="fork_ferrule" />
       <geom name="fork_handle" type="mesh" mesh="fork_handle_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="0" conaffinity="0" group="0" material="fork_material" />
       <geom name="fork_steel" type="mesh" mesh="fork_steel_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="0" conaffinity="0" group="0" material="fork_steel" />
-      <geom name="fork_collision_geom_0" type="mesh" mesh="fork_collision_mesh_0" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="fork_collision_geom_1" type="mesh" mesh="fork_collision_mesh_1" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <inertial pos="-0.000927092381249 -0.0339121786389 0.00898412261223" euler="0 0 0" mass="0.034" diaginertia="0.001 0.001 0.001" />
+      <geom name="fork_handle_hull" type="mesh" mesh="fork_handle_hull_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_neck_head_0" type="mesh" mesh="fork_neck_head_0_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_neck_head_1" type="mesh" mesh="fork_neck_head_1_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_neck_head_2" type="mesh" mesh="fork_neck_head_2_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_neck_head_3" type="mesh" mesh="fork_neck_head_3_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_0_0" type="mesh" mesh="fork_tine_0_0_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_0_1" type="mesh" mesh="fork_tine_0_1_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_0_2" type="mesh" mesh="fork_tine_0_2_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_1_0" type="mesh" mesh="fork_tine_1_0_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_1_1" type="mesh" mesh="fork_tine_1_1_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_1_2" type="mesh" mesh="fork_tine_1_2_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_2_0" type="mesh" mesh="fork_tine_2_0_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_2_1" type="mesh" mesh="fork_tine_2_1_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_2_2" type="mesh" mesh="fork_tine_2_2_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_3_0" type="mesh" mesh="fork_tine_3_0_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_3_1" type="mesh" mesh="fork_tine_3_1_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_tine_3_2" type="mesh" mesh="fork_tine_3_2_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.000940467566 0.00549795156 0.00931757451" mass="0.034" diaginertia="1.24165665e-06 0.000106473681 0.000107288109" quat="-0.698885152 0.094199982 -0.0967401211 0.702372591" />
     </body>
   </worldbody>
 </mujoco>

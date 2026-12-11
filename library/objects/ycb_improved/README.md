@@ -2,7 +2,7 @@
 
 `objects/ycb_improved/<id>` contains UniEnv's repaired variants of objects in
 [`objects/ycb`](../ycb/README.md). These are separate packages; the original
-YCB assets are unchanged. All variants listed here are `0.1.0`.
+YCB assets are unchanged. Variants are `0.1.0` unless noted otherwise.
 
 ## Scan and finish repairs
 
@@ -22,20 +22,28 @@ YCB assets are unchanged. All variants listed here are `0.1.0`.
 - **`a_colored_wood_blocks`:** thin clear walls and a floor follow the
   rounded-square body and taper into the round lid. The lid and blocks are
   still one rigid scan, and some distorted geometry is visible inside the shell.
-- **`fork`, `knife`, `spoon`:** cleaned steel base colour, fully metallic steel,
-  and separate roughness for the steel and original red plastic handles.
-  The original triangles, positions, normals and UVs are retained and grouped
-  by material. Rough tines, the warped blade tip and bowl ripples remain.
-- **`adjustable_wrench`:** the jaws and shaft use a clean, lightly textured
-  steel base colour and a satin metallic finish. The original fixed jaw pose
-  and rough scan geometry are unchanged.
+- **`fork` (`0.2.0`):** rebuilt the neck and four clean tapered tines to the
+  scan's outline, with individual collision pieces keeping the tine gaps open.
+- **`knife` (`0.2.0`):** replaced the distorted blade with a smooth tapered
+  blade with a bevel and rounded tip fitted to the scan.
+- **`spoon` (`0.2.0`):** a thin dished bowl and smoothly joined neck replace
+  the rippled and distorted steel scan. Collision follows the dished surface.
+- **`adjustable_wrench` (`0.2.0`):** rebuilt the rough shaft and jaws as a
+  beveled steel body with a static knurled adjustment wheel. The jaw and
+  lanyard openings are clear; the jaw is still fixed. Slight waviness remains at the jaw-tip bevels.
 
-These repairs keep the original scale, body frame and published mass. Only the
-bottle, lid, padlock and tub get new COM and inertia estimates, based on the
-repaired volumes and approximate relative densities, scaled to the original
-mass. These are not measured mass properties. Metal-only repairs keep the
-original mass properties and collision. The lid and the two clear plastic
-repairs use portable alpha blending, so how they look varies by renderer.
+The three utensils keep their textured red handle scans and have smooth fitted
+ferrules. These four repairs
+and the `0.1.1` padlock use a darker neutral steel base colour with moderated
+roughness. Classic MuJoCo still shows a flatter finish when the rig has no
+specular lights. The padlock's shackle, collision and inertials are unchanged
+from `0.1.0`.
+
+These repairs keep the original scale, body frame and published mass. COM and
+inertia estimates for the geometry repairs use the repaired volumes and
+approximate relative densities, scaled to the original mass. They are not
+measured mass properties. The lid and the two clear plastic repairs use
+portable alpha blending, so how they look varies by renderer.
 Visual references: [YCB Object Set][photos], especially the kitchen, tool and
 task-object photos. The task photo shows a different wood-block container;
 this variant's shell fits the surviving scan, not that container.

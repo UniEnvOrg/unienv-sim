@@ -1,27 +1,81 @@
 <mujoco model="spoon">
   <compiler angle="radian" />
   <asset>
-    <mesh name="spoon_collision_mesh_0" file="spoon/textured_coacd_0.stl" />
-    <mesh name="spoon_collision_mesh_1" file="spoon/textured_coacd_1.stl" />
-    <mesh name="spoon_collision_mesh_2" file="spoon/textured_coacd_2.stl" />
-    <mesh name="spoon_collision_mesh_3" file="spoon/textured_coacd_3.stl" />
+    <mesh name="spoon_ferrule_mesh" file="visual/ferrule.obj" />
     <mesh name="spoon_handle_mesh" file="visual/handle.obj" />
     <mesh name="spoon_steel_mesh" file="visual/steel.obj" />
+    <mesh name="spoon_handle_hull_mesh" file="collision/handle_hull.obj" />
+    <mesh name="spoon_steel_00_mesh" file="collision/steel_00.obj" />
+    <mesh name="spoon_steel_01_mesh" file="collision/steel_01.obj" />
+    <mesh name="spoon_steel_02_0_mesh" file="collision/steel_02_0.obj" />
+    <mesh name="spoon_steel_02_1_mesh" file="collision/steel_02_1.obj" />
+    <mesh name="spoon_steel_02_2_mesh" file="collision/steel_02_2.obj" />
+    <mesh name="spoon_steel_03_0_mesh" file="collision/steel_03_0.obj" />
+    <mesh name="spoon_steel_03_1_mesh" file="collision/steel_03_1.obj" />
+    <mesh name="spoon_steel_03_2_mesh" file="collision/steel_03_2.obj" />
+    <mesh name="spoon_steel_04_0_mesh" file="collision/steel_04_0.obj" />
+    <mesh name="spoon_steel_04_1_mesh" file="collision/steel_04_1.obj" />
+    <mesh name="spoon_steel_04_2_mesh" file="collision/steel_04_2.obj" />
+    <mesh name="spoon_steel_05_0_mesh" file="collision/steel_05_0.obj" />
+    <mesh name="spoon_steel_05_1_mesh" file="collision/steel_05_1.obj" />
+    <mesh name="spoon_steel_05_2_mesh" file="collision/steel_05_2.obj" />
+    <mesh name="spoon_steel_06_0_mesh" file="collision/steel_06_0.obj" />
+    <mesh name="spoon_steel_06_1_mesh" file="collision/steel_06_1.obj" />
+    <mesh name="spoon_steel_06_2_mesh" file="collision/steel_06_2.obj" />
+    <mesh name="spoon_steel_07_0_mesh" file="collision/steel_07_0.obj" />
+    <mesh name="spoon_steel_07_1_mesh" file="collision/steel_07_1.obj" />
+    <mesh name="spoon_steel_07_2_mesh" file="collision/steel_07_2.obj" />
+    <mesh name="spoon_steel_08_0_mesh" file="collision/steel_08_0.obj" />
+    <mesh name="spoon_steel_08_1_mesh" file="collision/steel_08_1.obj" />
+    <mesh name="spoon_steel_08_2_mesh" file="collision/steel_08_2.obj" />
+    <mesh name="spoon_steel_09_0_mesh" file="collision/steel_09_0.obj" />
+    <mesh name="spoon_steel_09_1_mesh" file="collision/steel_09_1.obj" />
+    <mesh name="spoon_steel_09_2_mesh" file="collision/steel_09_2.obj" />
+    <mesh name="spoon_steel_10_0_mesh" file="collision/steel_10_0.obj" />
+    <mesh name="spoon_steel_10_1_mesh" file="collision/steel_10_1.obj" />
+    <mesh name="spoon_steel_10_2_mesh" file="collision/steel_10_2.obj" />
     <texture name="spoon_texture" type="2d" file="spoon/texture_map.png" />
-    <material name="spoon_material" texture="spoon_texture" metallic="0" roughness=".43" specular=".45" />
-    <material name="spoon_steel" metallic="1" roughness="0.25" rgba="0.68 0.69 0.71 1" />
+    <material name="spoon_material" texture="spoon_texture" metallic="0" roughness=".43" />
+    <material name="spoon_steel" metallic="1" roughness="0.36" rgba=".545 .555 .57 1" specular=".86" shininess=".79" reflectance=".12" />
+    <material name="spoon_ferrule" metallic="1" roughness="0.38" rgba=".545 .555 .57 1" specular=".86" shininess=".79" reflectance=".12" />
   </asset>
   <worldbody>
     <body name="spoon" pos="0 0 0" euler="0 0 0">
       <freejoint name="spoon_joint" />
-      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="spoon_ferrule" type="mesh" mesh="spoon_ferrule_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="0" conaffinity="0" group="0" material="spoon_ferrule" />
       <geom name="spoon_handle" type="mesh" mesh="spoon_handle_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="0" conaffinity="0" group="0" material="spoon_material" />
       <geom name="spoon_steel" type="mesh" mesh="spoon_steel_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="0" conaffinity="0" group="0" material="spoon_steel" />
-      <geom name="spoon_collision_geom_0" type="mesh" mesh="spoon_collision_mesh_0" pos="0.00228296241318 -0.00921698560047 0.0110036564309" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="spoon_collision_geom_1" type="mesh" mesh="spoon_collision_mesh_1" pos="0.00228296241318 -0.00921698560047 0.0110036564309" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="spoon_collision_geom_2" type="mesh" mesh="spoon_collision_mesh_2" pos="0.00228296241318 -0.00921698560047 0.0110036564309" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="spoon_collision_geom_3" type="mesh" mesh="spoon_collision_mesh_3" pos="0.00228296241318 -0.00921698560047 0.0110036564309" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <inertial pos="0.00228296241318 -0.00921698560047 0.0110036564309" euler="0 0 0" mass="0.03" diaginertia="0.001 0.001 0.001" />
+      <geom name="spoon_handle_hull" type="mesh" mesh="spoon_handle_hull_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_00" type="mesh" mesh="spoon_steel_00_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_01" type="mesh" mesh="spoon_steel_01_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_02_0" type="mesh" mesh="spoon_steel_02_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_02_1" type="mesh" mesh="spoon_steel_02_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_02_2" type="mesh" mesh="spoon_steel_02_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_03_0" type="mesh" mesh="spoon_steel_03_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_03_1" type="mesh" mesh="spoon_steel_03_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_03_2" type="mesh" mesh="spoon_steel_03_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_04_0" type="mesh" mesh="spoon_steel_04_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_04_1" type="mesh" mesh="spoon_steel_04_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_04_2" type="mesh" mesh="spoon_steel_04_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_05_0" type="mesh" mesh="spoon_steel_05_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_05_1" type="mesh" mesh="spoon_steel_05_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_05_2" type="mesh" mesh="spoon_steel_05_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_06_0" type="mesh" mesh="spoon_steel_06_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_06_1" type="mesh" mesh="spoon_steel_06_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_06_2" type="mesh" mesh="spoon_steel_06_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_07_0" type="mesh" mesh="spoon_steel_07_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_07_1" type="mesh" mesh="spoon_steel_07_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_07_2" type="mesh" mesh="spoon_steel_07_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_08_0" type="mesh" mesh="spoon_steel_08_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_08_1" type="mesh" mesh="spoon_steel_08_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_08_2" type="mesh" mesh="spoon_steel_08_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_09_0" type="mesh" mesh="spoon_steel_09_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_09_1" type="mesh" mesh="spoon_steel_09_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_09_2" type="mesh" mesh="spoon_steel_09_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_10_0" type="mesh" mesh="spoon_steel_10_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_10_1" type="mesh" mesh="spoon_steel_10_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <geom name="spoon_steel_10_2" type="mesh" mesh="spoon_steel_10_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
+      <inertial pos="0.00145753679 0.0155362839 0.0119419606" mass="0.03" diaginertia="2.12105535e-06 0.000105611631 0.000107034496" quat="0.716905277 0.00162007164 0.0133730092 -0.69704043" />
     </body>
   </worldbody>
 </mujoco>

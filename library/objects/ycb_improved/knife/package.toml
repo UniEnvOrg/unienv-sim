@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/knife"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -17,7 +17,7 @@ url = "github:elpis-lab/YCB_Dataset"
 rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
 path = "ycb"
 mount = "."
-include = ["knife/texture_map.png", "knife/textured_coacd_0.stl", "knife/textured_coacd_1.stl"]
+include = ["knife/texture_map.png"]
 
 [[external]]
 name = "license"
@@ -29,27 +29,36 @@ include = ["LICENSE"]
 
 [files]
 "knife.xml" = "repo:knife.xml"
+"collision/handle_hull.obj" = "repo:collision/handle_hull.obj"
+"collision/steel_00.obj" = "repo:collision/steel_00.obj"
+"collision/steel_01.obj" = "repo:collision/steel_01.obj"
+"collision/steel_02.obj" = "repo:collision/steel_02.obj"
+"collision/steel_03.obj" = "repo:collision/steel_03.obj"
+"collision/steel_04.obj" = "repo:collision/steel_04.obj"
+"visual/ferrule.obj" = "repo:visual/ferrule.obj"
 "visual/handle.obj" = "repo:visual/handle.obj"
 "visual/steel.obj" = "repo:visual/steel.obj"
 
 [licenses]
+"collision/**" = "CC-BY-4.0"
 "visual/**" = "CC-BY-4.0"
 "knife/**" = "CC-BY-4.0"
 "**" = "MIT"
 
 [attribution]
-text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Neutral steel base colour replaces the dark baked reflections. Scan ridges and other shape defects are intentionally retained. The package retains the original body frame and mass. Its geometry, collision, centre of mass and inertia are unchanged."""
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Rebuilt a flat, gently tapered steel blade with a clean bevel and rounded tip, fitted to the scan outline. Retained the original red handle scan and rebuilt its crumpled steel ferrule. Steel uses neutral mid-grey PBR. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
 notices = ["LICENSE"]
-modified = ["knife.xml", "manifest.json", "package.json", "visual/handle.obj", "visual/steel.obj"]
+modified = ["collision/handle_hull.obj", "collision/steel_00.obj", "collision/steel_01.obj", "collision/steel_02.obj", "collision/steel_03.obj", "collision/steel_04.obj", "knife.xml", "visual/ferrule.obj", "visual/handle.obj", "visual/steel.obj"]
 source_mjcf_sha256 = "49e92061c4a5f2a38b54cd58ee4e0d39cc8b1f4a23362587798869422ac55068"
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
-base_color_source = "Neutral steel colour authored by UniEnv; original YCB scan colour is retained on the red handles."
+base_color_source = "Original YCB scan colour on the red handle; neutral mid-grey steel authored by UniEnv."
 
 [attribution.materials]
 knife_material = { metallic = 0, roughness = 0.43, rationale = "Original red base map on moulded plastic handle." }
 
-knife_steel = { metallic = 1, roughness = 0.32, rationale = "Neutral steel base colour replaces the dark baked reflections." }
+knife_steel = { metallic = 1, roughness = 0.36, rationale = "Neutral mid-grey stainless steel with soft highlights in classic and PBR renderers." }
+knife_ferrule = { metallic = 1, roughness = 0.38, rationale = "Smooth fitted ferrule at the heel of the rebuilt stainless steel part." }
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
