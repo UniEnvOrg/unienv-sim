@@ -4,6 +4,8 @@ import json
 from dataclasses import MISSING, fields
 from hashlib import sha256
 from itertools import product
+from math import isfinite
+from numbers import Real
 from os.path import relpath
 
 import numpy as np
@@ -71,10 +73,57 @@ def _verify_leaf(asset, path):
     return files
 
 
+def _gain_patches(asset):
+    """Only exact, static gain edits of existing native position drives are modeled."""
+    overrides = asset.overrides
+    if overrides == AssetOverrides():
+        return {}
+    if asset.composition is None or overrides != AssetOverrides(actuators=overrides.actuators):
+        raise ProbeUnavailable('soft equality reference only supports composed native position gain overrides')
+    patches = {}
+    for joint, override in overrides.actuators.items():
+        values = {f.name: value for f in fields(override) if (value := getattr(override, f.name)) is not None}
+        if (not isinstance(joint, str) or values.pop('kind', 'position') != 'position'
+                or values.keys() - {'kp', 'kd'}
+                or any(isinstance(v, bool) or not isinstance(v, Real) or not isfinite(v)
+                       or (v <= 0. if k == 'kp' else v < 0.) for k, v in values.items())):
+            raise ProbeUnavailable(f'unsupported native position gain override on {joint!r}')
+        patches[joint] = {k: float(v) for k, v in values.items()}
+    return patches
+
+
+def _apply_gain_patches(mj, spec, patches):
+    """Apply authored SI gains directly to the independent native graft.
+
+    Preserve native transmission, control/force limits and equality parameters.
+    Do not use the loaded adapter's actuator patcher as the oracle.
+    """
+    for joint, gains in patches.items():
+        drives = [a for a in spec.actuators if a.target == joint and a.trntype == mj.mjtTrn.mjTRN_JOINT]
+        if len(drives) != 1:
+            raise ProbeUnavailable(f'native position gain override needs one existing joint drive on {joint!r}')
+        drive = drives[0]
+        gear, kp = float(drive.gear[0]), float(drive.gainprm[0])
+        if (drive.dyntype != mj.mjtDyn.mjDYN_NONE or drive.gaintype != mj.mjtGain.mjGAIN_FIXED
+                or drive.biastype != mj.mjtBias.mjBIAS_AFFINE or drive.delay != 0.
+                or not isfinite(gear) or gear == 0. or not isfinite(kp) or kp <= 0.
+                or drive.biasprm[0] != 0. or drive.biasprm[1] != -kp
+                or ('kp' in gains and 'kd' not in gains and drive.biasprm[2] > 0.)):
+            raise ProbeUnavailable(f'unsupported stateless joint position drive for gain override on {joint!r}')
+        if 'kp' in gains:
+            drive.gainprm[0] = gains['kp'] / gear**2
+            drive.biasprm[1] = -drive.gainprm[0]
+        if 'kd' in gains:
+            drive.biasprm[2] = -gains['kd'] / gear**2
+
+
 def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None, signature_only=False):
     """Bind the original recipe and all native leaf files, not a selected derivative."""
-    if asset.overrides != AssetOverrides():
-        raise ProbeUnavailable('soft equality reference does not apply asset overrides')
+    gains = _gain_patches(asset)
+    if gains:
+        if newton or signature_only:
+            raise ProbeUnavailable('referenced USD equality probe does not apply actuator overrides')
+        inputs.append({'part': list(prefix), 'actuator_gain_overrides': gains})
     manifest = asset.manifest
     if signature_only and (realized is not None or manifest is None or not manifest.hashes or
                            (asset.composition is not None and manifest.composition is None)):
@@ -166,8 +215,8 @@ def _native_spec(mj, asset):
         return spec
 
     # Compile the original leaf files, grafting only the recipe's fixed SE(3)
-    # transforms. No adapters, selected IR export, runtime merge, or controller
-    # binding participates. Limit this path to world-rooted fixed parts; a
+    # transforms and supported native gain edits. No adapters, selected IR
+    # export, runtime merge, or controller binding participates. Limit this path to world-rooted fixed parts; a
     # free or rebased native root needs a separate reference construction.
     spec = mj.MjSpec()
     spec.copy_during_attach = True
@@ -202,6 +251,7 @@ def _native_spec(mj, asset):
                 raise ProbeUnavailable('native reference cannot move a world-body exclusion into a mount')
             spec.attach(child, prefix=prefix, frame=body.add_frame())
             attached.add(name)
+    _apply_gain_patches(mj, spec, _gain_patches(asset))
     return spec
 
 

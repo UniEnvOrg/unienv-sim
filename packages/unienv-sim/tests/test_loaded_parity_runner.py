@@ -1134,3 +1134,68 @@ def test_static_inertia_tolerance_scales_to_small_objects(factor, expected):
     _static(audit, model)
     checks = audit.result()['checks']
     assert checks['inertia.mass'] == checks['inertia.tensor'] == {expected: 1}
+
+
+def test_soft_equality_reference_applies_nested_position_gain_overrides(tmp_path):
+    mj = pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    from unienv_sim import Asset
+    from unienv_sim.assets.composition import Composition, Mount
+    from unienv_sim.assets.loaded_parity import run_loaded
+    from unienv_sim.assets.overrides import AssetOverrides
+    from unienv_sim.assets._soft_equality_probe import _native_spec
+
+    def part(name, xml, role, frames):
+        folder = tmp_path / name
+        folder.mkdir()
+        (folder / 'model.xml').write_text(xml)
+        (folder / 'manifest.json').write_text(json.dumps({'sources': {'*': 'model.xml'},
+                                                         'interface': {'role': role, 'frames': frames}}))
+        return Asset.load(folder)
+
+    arm = part('arm', '''<mujoco><worldbody><body name="carrier">
+        <inertial mass="1" pos="0 0 0" diaginertia=".1 .1 .1"/>
+        <joint name="axis" type="slide" axis="0 0 1" range="-.1 .1"/>
+        </body></worldbody><actuator>
+        <position name="carrier_drive" joint="axis" kp="20" kv="2" ctrlrange="-.1 .1"/>
+        </actuator></mujoco>''', 'arm', {'flange': {'link': 'carrier'}})
+    hand = part('hand', '''<mujoco><worldbody><body name="hand">
+        <body name="a"><joint name="drive" type="slide" axis="1 0 0" range="-.2 .2"/>
+          <inertial mass=".15" pos="0 0 0" diaginertia=".001 .001 .001"/></body>
+        <body name="b"><joint name="follow" type="slide" axis="1 0 0" range="-.2 .2"/>
+          <inertial mass=".1" pos="0 0 0" diaginertia=".001 .001 .001"/></body>
+        </body></worldbody><actuator>
+        <position name="servo" joint="drive" gear="2" kp="7" kv=".5" ctrlrange="-.4 .4" forcerange="-5 5"/>
+        </actuator><equality><joint name="follow_eq" joint1="follow" joint2="drive"
+          solref=".005 1" polycoef="0 1 0 0 0"/></equality></mujoco>''', 'eef',
+                {'mount': {'link': 'hand'}, 'tcp': {'link': 'hand'}})
+
+    def gains(actuators):
+        return AssetOverrides.from_dict({'actuators': actuators})
+
+    body = Asset.compose(Composition('arm', {'arm': arm}, (), interface=arm.interface), name='body',
+                         overrides=gains({'axis': {'kind': 'position', 'kp': 750., 'kd': 3.}}))
+    recipe = Composition('body', {'body': body, 'hand': hand}, (Mount('hand', 'body', 'flange', prefix='h_'),))
+    asset = Asset.compose(recipe, name='position_override_oracle', overrides=gains({
+        'axis': {'kd': 4.}, 'h_drive': {'kind': 'position', 'kp': 480., 'kd': 3.},
+    }))
+    model = _native_spec(mj, asset).compile()
+    carrier, servo = model.actuator('carrier_drive'), model.actuator('h_servo')
+    assert carrier.gainprm[0] == 750. and carrier.biasprm[:3].tolist() == [0., -750., -4.]
+    assert servo.gainprm[0] == 120. and servo.biasprm[:3].tolist() == [0., -120., -.75]
+    assert servo.ctrlrange.tolist() == [-.4, .4] and servo.forcerange.tolist() == [-5., 5.]
+    np.testing.assert_allclose(model.eq_solref, [[.005, 1.]])
+    report = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
+    assert report['status'] == 'passed', json.dumps(report['items'])
+    oracle = report['evidence']['transient_oracle']
+    assert oracle['mode'] == 'canonical_mjcf_soft_equality', oracle
+    assert {'part': ['body'], 'actuator_gain_overrides': {'axis': {'kp': 750., 'kd': 3.}}} in oracle['canonical_sources']
+    assert report['checks']['equality_parameters'] == {'passed': 1}
+    assert report['checks']['actuator_response'] == {'passed': 2}
+
+    from unienv_sim.assets._probe_configurations import ProbeUnavailable
+
+    for invalid in ({'h_follow': {'kp': 2.}}, {'h_drive': {'kind': 'effort'}}, {'h_drive': {'effort_limit': 3.}}):
+        unsupported = Asset.compose(recipe, name='unsupported', overrides=gains(invalid))
+        with pytest.raises(ProbeUnavailable, match='position gain override'):
+            _native_spec(mj, unsupported)
