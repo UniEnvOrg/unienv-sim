@@ -9660,18 +9660,20 @@ package, its geometry, the solver, or parity tolerances.</p>
 </tr>
 </tbody>
 </table>
-<p>The <a href="../wuji2-mjx-audit-trial-logs.json">earlier audit-trial logs</a> are separate
-from the final merged run. The merged audit uses independent blocks of at
+<p>The earlier diagnostic trials are separate from the final merged run.
+The merged audit uses independent blocks of at
 most eight mesh pairs. It completed without pruning contacts or changing
 dynamics. In the final run,
 <code>_advance</code> tracing took 156.322 s and peaked at 11.884 GB; MLIR lowering took
 29.233 s and peaked at 12.715 GB. XLA compile rose from about 13.0 GB to
 23.614 GB. The stop was a sampled crossing of the <strong>23.5 GB guard</strong>, not an
-observed crossing of the <strong>24 GB user cap</strong> or the 3600 s deadline. See the
-<a href="../wuji2-mjx-advance-log.json">compile-log excerpt, sampled RSS timeline, and full-log hashes</a>.</p>
-<p>Supply the <a href="../wuji2-mjx-give-up-row.json">raw administrative row</a> to stock verify:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>unienv-sim-assets<span class="w"> </span>verify<span class="w"> </span><span class="s2">"</span><span class="nv">$STAGING</span><span class="s2">"</span><span class="w"> </span>--backends<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--disposition-row<span class="w"> </span>docs/backends/upstream/repros/wuji2-mjx-give-up-row.json
+observed crossing of the <strong>24 GB user cap</strong> or the 3600 s deadline.</p>
+<p>Download the <a href="https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/docs/backends/upstream/repros/wuji2-mjx-give-up-row.json">archived administrative row</a>
+and supply it to stock verify when reproducing this exact diagnostic:</p>
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>curl<span class="w"> </span>-fL<span class="w"> </span><span class="s2">"https://raw.githubusercontent.com/UniEnvOrg/unienv-sim/8ca4f7c42ac37c904797b12c022144cb11a0fe56/docs/backends/upstream/repros/wuji2-mjx-give-up-row.json"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>-o<span class="w"> </span><span class="s2">"</span><span class="nv">$WORK</span><span class="s2">/wuji2-mjx-give-up-row.json"</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>unienv-sim-assets<span class="w"> </span>verify<span class="w"> </span><span class="s2">"</span><span class="nv">$STAGING</span><span class="s2">"</span><span class="w"> </span>--backends<span class="w"> </span>all<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>--disposition-row<span class="w"> </span><span class="s2">"</span><span class="nv">$WORK</span><span class="s2">/wuji2-mjx-give-up-row.json"</span>
 </code></pre></div>
 <p>The row itself carries the reason and attempts. Verify skips MJX for the
 exact package and runs the other six backends normally. Publish checks the
@@ -9745,27 +9747,15 @@ would require separate geometry validation before it could be accepted.
 No G7 rule, collision filtering, or simulator adapter was changed for these
 experiments.</p>
 <h2 id="reproduce-the-profiles">Reproduce the profiles<a class="headerlink" href="#reproduce-the-profiles" title="Permanent link">&para;</a></h2>
-<p>In a staged hand tree with the exact locked meshes, generate the experimental
-MJCF and evidence JSON in a scratch directory:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">side</span><span class="o">=</span>right<span class="w">  </span><span class="c1"># or left</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python<span class="w"> </span>scripts/fit_wuji2_mjx.py<span class="w"> </span><span class="s2">"</span><span class="nv">$TREE</span><span class="s2">/wuji2_</span><span class="si">${</span><span class="nv">side</span><span class="si">}</span><span class="s2">.xml"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="s2">"wuji2_</span><span class="si">${</span><span class="nv">side</span><span class="si">}</span><span class="s2">_mjx.xml"</span><span class="w"> </span>mjx-fit.json<span class="w"> </span>--preset<span class="w"> </span>aliased
-</code></pre></div>
-<p><code>--preset primitive</code> emits all fits even when they exceed the cutoff; <code>mixed</code>
-keeps the hull on those links, and <code>aliased</code> additionally shares exact mesh
-references on retained hulls. The emitted JSON records sizes, positions,
-quaternions, per-link max/mean errors, rejected fit errors, and SHA-256 values
-for both mesh references in any alias. Use the repo’s staging tools to add the
-output as an authored <code>mjx:physics</code> source (<code>strict = false</code>, generated
-variant provenance) only in a throwaway copy. Pin the scratch assembly to the
-resulting staged right hand; keep the FR3 part and mount recipe unchanged.
-The measured aliased scratch digests are <code>4f5999b35886</code> (left), <code>48c375314faf</code>
-(right) and <code>206d3613da1d</code> (pair), not the active library locks.</p>
+<p>The historical fit tool emitted <code>primitive</code>, <code>mixed</code> and <code>aliased</code> variants
+using the locked meshes. The measured aliased scratch digests were
+<code>4f5999b35886</code> (left), <code>48c375314faf</code> (right), and <code>206d3613da1d</code> (pair), not
+the active library locks. The tool and diagnostic logs are archived in Git.</p>
 <p>Use an external RSS supervisor, then run for each staged manifest:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="s1">''</span><span class="w"> </span><span class="nv">JAX_PLATFORMS</span><span class="o">=</span>cpu<span class="w"> </span><span class="nv">JAX_ENABLE_COMPILATION_CACHE</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="nv">XLA_PYTHON_CLIENT_PREALLOCATE</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span>taskset<span class="w"> </span>-c<span class="w"> </span><span class="m">0</span>-7<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span>assets<span class="w"> </span>parity<span class="w"> </span><span class="s2">"</span><span class="nv">$MANIFEST</span><span class="s2">"</span><span class="w"> </span>--backends<span class="w"> </span>mjx<span class="w"> </span>--workers<span class="w"> </span><span class="m">1</span><span class="w"> </span>--device<span class="w"> </span>cpu<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span>--seed<span class="w"> </span><span class="m">0</span><span class="w"> </span>--samples<span class="w"> </span><span class="m">4</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">850</span><span class="w"> </span>--out<span class="w"> </span>mjx.json
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="s1">''</span><span class="w"> </span><span class="nv">JAX_PLATFORMS</span><span class="o">=</span>cpu<span class="w"> </span><span class="nv">JAX_ENABLE_COMPILATION_CACHE</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="nv">XLA_PYTHON_CLIENT_PREALLOCATE</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span>taskset<span class="w"> </span>-c<span class="w"> </span><span class="m">0</span>-7<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span>assets<span class="w"> </span>parity<span class="w"> </span><span class="s2">"</span><span class="nv">$MANIFEST</span><span class="s2">"</span><span class="w"> </span>--backends<span class="w"> </span>mjx<span class="w"> </span>--workers<span class="w"> </span><span class="m">1</span><span class="w"> </span>--device<span class="w"> </span>cpu<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span>--seed<span class="w"> </span><span class="m">0</span><span class="w"> </span>--samples<span class="w"> </span><span class="m">4</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">850</span><span class="w"> </span>--out<span class="w"> </span>mjx.json
 </code></pre></div>
 <h2 id="mixed-fit-readback">Mixed fit readback<a class="headerlink" href="#mixed-fit-readback" title="Permanent link">&para;</a></h2>
 <p>Each side kept 11 vendor colliders and used primitives for 16. The signed

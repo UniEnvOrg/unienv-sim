@@ -1,5 +1,5 @@
 # Historical CPU collision-shape trials only. For the current release digest and
-# December 9 disposition, see wuji2-mjx-give-up-row.json and wuji2-mjx-advance-log.json.
+# December 9 disposition, see wuji2-mjx-collision-attempts.md.
 asset: robots/assembled/fr3__wuji2@0.1.0
 digest: sha256:fd1a6f6557456a6c9c4601ad762f1f343521c3b8c39f22aa27704b6244b5a7be
 backend: mjx
