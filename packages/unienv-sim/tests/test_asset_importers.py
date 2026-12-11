@@ -696,7 +696,7 @@ def test_usd_mixed_polygon_faces_preserve_order_winding_and_corners(tmp_path, or
     assert shape.vertices == tuple(points)
     assert np.asarray(shape.vertices).dtype == np.float64
     assert np.asarray(shape.faces).dtype == np.asarray([0]).dtype
-    assert any(loss.feature == "usd_mesh_face" for loss in imported.loss.entries)
+    assert not any(loss.feature == "usd_mesh_face" for loss in imported.loss.entries)
 
 
 @pytest.mark.parametrize("duplicate,expected", [
@@ -818,3 +818,29 @@ def Material "Coating"
     assert pbr.metallic_roughness_texture == "orm.png"
     assert not pbr.metallic_texture and not pbr.roughness_texture
     assert getattr(pbr, textured) == 1. and getattr(pbr, other) == 0.
+
+
+@pytest.mark.parametrize('collider', [False, True])
+def test_usd_exactly_collapsed_render_quad_has_no_geometry_loss(tmp_path, collider):
+    pytest.importorskip('pxr')
+    from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+
+    path = tmp_path / 'collapsed_render.usda'
+    stage = Usd.Stage.CreateNew(str(path))
+    UsdGeom.SetStageUpAxis(stage, 'Z')
+    UsdGeom.SetStageMetersPerUnit(stage, 1.)
+    mesh = UsdGeom.Mesh.Define(stage, '/Mesh')
+    mesh.CreateSubdivisionSchemeAttr('none')
+    mesh.CreatePointsAttr([(0,0,0), (0,0,0), (1,0,0), (1,0,0), (0,1,0)])
+    mesh.CreateFaceVertexCountsAttr([4, 3])
+    mesh.CreateFaceVertexIndicesAttr([0, 1, 2, 3, 0, 2, 4])
+    st = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, 'faceVarying')
+    st.Set([(7,7)]*4+[(0,0),(1,0),(0,1)])
+    if collider:
+        UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
+    stage.GetRootLayer().Save()
+
+    result = get_importer('usd').load(path)
+    visual, = [g for link in result.ir.links for g in link.visuals]
+    assert visual.geometry.texcoords == (((0.,0.), (1.,0.), (0.,1.)),)
+    assert any(loss.feature == 'usd_mesh_face' for loss in result.loss.entries) == collider

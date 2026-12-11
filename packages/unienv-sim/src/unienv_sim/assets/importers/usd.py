@@ -22,7 +22,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "23"  # reject inverted limits on a typed scalar joint
+    version = "24"  # omit provably invisible collapsed render-only quads
     _with_zero_packed_scalar = "22"
     _without_zero_packed_scalar = "21"
     _without_collapsed_quads = "20"
@@ -255,6 +255,7 @@ class _Reader:
         self.has_face_materials = False
         self.has_collapsed_quads = False
         self.has_zero_packed_scalar = False
+        self.has_zero_area_render_quads = False
         p, g = self.p, self.g
         named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
         scene_roots = [prim for prim in self.prims if prim.GetCustomDataByKey('unienvSimSceneRoot') is True]
@@ -355,10 +356,11 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        version = (USDImporter._with_zero_packed_scalar if self.has_zero_packed_scalar else
-                   USDImporter._without_zero_packed_scalar if self.has_collapsed_quads else
-                   USDImporter._without_collapsed_quads if self.has_face_materials else
-                   USDImporter._without_material_subsets)
+        if not self.has_zero_area_render_quads:
+            version = (USDImporter._with_zero_packed_scalar if self.has_zero_packed_scalar else
+                       USDImporter._without_zero_packed_scalar if self.has_collapsed_quads else
+                       USDImporter._without_collapsed_quads if self.has_face_materials else
+                       USDImporter._without_material_subsets)
         ir = AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
                      loop_closures=tuple(loops), collision_filter=filt,
                      provenance=(self.f.provenance("usd", "usd", version) if file_backed else
@@ -699,7 +701,14 @@ class _Reader:
             triangles = _triangles(points)
             if triangles is None and polygonal and len(points) == 4:
                 triangle = _collapsed_quad(points)
-                if triangle is not None:
+                if triangle == () and collision_exact is None:
+                    # Every OpenUSD fan triangle has zero area. There is no
+                    # visible surface to approximate, and a separate pass
+                    # still audits collision topology if this prim has it.
+                    valid[out] = False
+                    self.has_zero_area_render_quads = True
+                    continue
+                if triangle:
                     corners[out.start] = start + np.asarray(triangle)
                     valid[out.start + 1] = False
                     self.has_collapsed_quads = True
@@ -1335,7 +1344,11 @@ def _collapsed_quad(points):
     face-varying normals or UVs. Do not repair near-coincidences or bow ties.
     """
     same = np.all(points == np.roll(points, -1, axis=0), axis=1)
-    if same.sum() != 1 or not np.isfinite(points).all():
+    if not np.isfinite(points).all():
+        return None
+    if same.sum() >= 2:
+        return ()  # two or fewer distinct positions; both fan triangles vanish
+    if same.sum() != 1:
         return None
     triangle = (0, 2, 3) if same[0] or same[1] else (0, 1, 2)
     a, b, c = points[list(triangle)]
