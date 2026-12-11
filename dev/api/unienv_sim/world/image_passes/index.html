@@ -8305,6 +8305,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.world.image_passes.position_from_depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;position_from_depth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.world.image_passes.normals_from_depth" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9541,6 +9552,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.world.image_passes.position_from_depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;position_from_depth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.world.image_passes.normals_from_depth" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9601,6 +9623,14 @@
       </thead>
       <tbody>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            position_from_depth (unienv_sim.world.image_passes.position_from_depth)" href="#unienv_sim.world.image_passes.position_from_depth">position_from_depth</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Unproject (B,H,W) optical-axis depth to (B,H,W,3) world metres.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            normals_from_depth (unienv_sim.world.image_passes.normals_from_depth)" href="#unienv_sim.world.image_passes.normals_from_depth">normals_from_depth</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -9625,6 +9655,28 @@
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.world.image_passes.position_from_depth" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">position_from_depth</span>
+
+
+<a href="#unienv_sim.world.image_passes.position_from_depth" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">position_from_depth</span><span class="p">(</span><span class="n">depth</span><span class="p">,</span> <span class="n">camera</span><span class="p">,</span> <span class="n">camera_to_world</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Unproject (B,H,W) optical-axis depth to (B,H,W,3) world metres.</p>
+<p><code>camera_to_world</code> is the per-row OpenCV camera pose in xyz/wxyz order.
+Background, non-finite values and samples outside [near, far) are NaN.</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 

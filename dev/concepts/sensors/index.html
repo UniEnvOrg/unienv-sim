@@ -9648,6 +9648,11 @@
 <td>Total applied actuator effort at the selected scalar joints, in canonical joint order and sign (torque in N·m for hinges, force in N for slides). It excludes separate passive joint damping, armature inertia and external constraints. It reports the load on an actuator holding position, not the torque gravity would induce on an unactuated joint.</td>
 </tr>
 <tr>
+<td><code>JointForceNode</code></td>
+<td><code>force (N,J)</code></td>
+<td>Solver generalized force, separate from <code>effort</code>. Uses the same scalar joint selectors, canonical order, units and axis sign as <code>JointTorqueNode</code>. Choose <code>quantity="smooth"</code> (default), <code>"constraint"</code> or <code>"projected"</code> as supported below.</td>
+</tr>
+<tr>
 <td><code>RangeNode</code></td>
 <td><code>range (N,R)</code></td>
 <td>Distance in metres along each sensor-local ray in caller order, from the sensor origin against collision geometry (not the visual asset and not the mounting link). Directions are normalized. <code>+inf</code> denotes a miss or a distance above <code>max_range</code>.</td>
@@ -9701,7 +9706,7 @@
 <tr>
 <td>Genesis</td>
 <td>Native / derived</td>
-<td>—</td>
+<td>Derived estimate</td>
 <td>Derived</td>
 <td>Native (restricted) / derived</td>
 <td>Derived</td>
@@ -9717,6 +9722,34 @@
 </tbody>
 </table>
 <p>MuJoCo-family native rangefinders use ray visibility, not collision masks. They require visible colliders and invisible non-colliders apart from the excluded mounting link. Use a compatible backend-supplied MJCF or force <code>impl="generic"</code> with converted or separate visual assets. MJX’s JAX solver additionally requires at least one movable degree of freedom in the scene. Genesis requires a collision-free mounting link and no materials opted into visual ray casting for the native version. Range nodes currently reject scenes with slots or deformable/particle entities. The derived Warp raycaster uses the asset's rigid collision geometry; curved primitives are tessellated, planes intersected analytically, and convex decompositions are rejected rather than approximated as one shape. Install <code>unienv-sim[sensors]</code> when using it outside a simulator environment with Warp and mesh support.</p>
+<p><code>JointForceNode(world, "load", entity="arm", joints=["elbow"], quantity="smooth")</code> ports legacy Genesis <code>joint_torque</code>. It reads unconstrained generalized force: actuator and passive terms minus the dynamics bias (including gravity). Genesis's public API excludes externally applied forces as well as contacts and constraints; the MuJoCo <code>qfrc_smooth</code> term can also include externally applied forces. Legacy <code>joint_motor_torque</code> corresponds to <code>JointTorqueNode</code>'s separate <code>effort</code> output.</p>
+<table>
+<thead>
+<tr>
+<th>Backend</th>
+<th><code>JointForceNode</code> quantities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MuJoCo, MJWarp, MJX</td>
+<td><code>smooth</code> (<code>qfrc_smooth</code>), <code>constraint</code> (<code>qfrc_constraint</code>, including contacts and joint limits)</td>
+</tr>
+<tr>
+<td>Genesis</td>
+<td><code>smooth</code> (<code>get_dofs_force</code>)</td>
+</tr>
+<tr>
+<td>Isaac Lab on PhysX, including OvPhysX</td>
+<td><code>projected</code> (native DOF-projected joint force; OvPhysX requires GPU feedback)</td>
+</tr>
+<tr>
+<td>Isaac Lab on Newton</td>
+<td>None. <code>JointTorqueNode</code> reads applied actuator effort for single native servos, and <code>ForceTorqueNode</code> reads incoming articulated-link wrenches.</td>
+</tr>
+</tbody>
+</table>
+<p>Unavailable quantities raise <code>UnsupportedError</code>; a valid zero is not used to stand in for missing feedback. A <code>projected</code> reading is the component of incoming joint force along the motion axis, not a substitute for <code>smooth</code>, <code>constraint</code>, or isolated actuator effort. Use <code>ForceTorqueNode</code> for a six-axis wrist-style measurement at an uncollapsed articulation cut on Isaac.</p>
 <p>Genesis's native <code>ContactForce</code> is not a joint-cut wrench. Its native <code>JointTorque</code> includes passive effort and armature terms outside this node's contract; the raw <code>joint_torque</code> native element exposes shaft effort as a separate measurement, not as a <code>JointTorqueNode</code> provider. MuJoCo <code>touch</code> and Genesis's model-driven tactile sensors do not implement the projected, disjoint contact bins above; raw native sensors can still be added explicitly for backend-specific nodes. The portable tactile node uses rigid–rigid solver contact positions and forces. It does not model deformation or interpolate force between taxels.</p>
 <p>With hosted physics, supported native and derived sensors run on the physics host. The host uses the same selected provider, scene contributions and lifecycle as a local world. At the end of the environment step, all sensor readings travel in the same response as the batched state; reading individual nodes makes no additional calls. The client never receives live handles. Install the selected providers and their dependencies on the physics host.</p>
 <p>For recording, save the frozen scene and the build report. <code>sensor_from_config(world, name, report["sensors"][name])</code> recreates the node configuration before the new world freezes, resolving the implementation on the new backend. Replaying states alone does not recreate dynamic signals that depend on a solver step or a history window.</p>
