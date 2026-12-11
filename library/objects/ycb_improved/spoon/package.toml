@@ -1,0 +1,55 @@
+id = "objects/ycb_improved/spoon"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "spoon.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["spoon/texture_map.png", "spoon/textured_coacd_0.stl", "spoon/textured_coacd_1.stl", "spoon/textured_coacd_2.stl", "spoon/textured_coacd_3.stl"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"spoon.xml" = "repo:spoon.xml"
+"visual/handle.obj" = "repo:visual/handle.obj"
+"visual/steel.obj" = "repo:visual/steel.obj"
+
+[licenses]
+"visual/**" = "CC-BY-4.0"
+"spoon/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Neutral steel base colour replaces the dark baked reflections. Scan ridges and other shape defects are intentionally retained. The package retains the original body frame and mass. Its geometry, collision, centre of mass and inertia are unchanged."""
+notices = ["LICENSE"]
+modified = ["manifest.json", "package.json", "spoon.xml", "visual/handle.obj", "visual/steel.obj"]
+source_mjcf_sha256 = "15c26e1ef845714a4cf3c4c0011ecdb54224a5183e2cae5f807967cb3c29b11f"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Neutral steel colour authored by UniEnv; original YCB scan colour is retained on the red handles."
+
+[attribution.materials]
+spoon_material = { metallic = 0, roughness = 0.43, rationale = "Original red base map on moulded plastic handle." }
+
+spoon_steel = { metallic = 1, roughness = 0.25, rationale = "Neutral steel base colour replaces the dark baked reflections." }
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

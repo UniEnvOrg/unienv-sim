@@ -1,0 +1,23 @@
+<mujoco model="fork">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="fork_collision_mesh_0" file="fork/textured_coacd_0.stl" />
+    <mesh name="fork_collision_mesh_1" file="fork/textured_coacd_1.stl" />
+    <mesh name="fork_handle_mesh" file="visual/handle.obj" />
+    <mesh name="fork_steel_mesh" file="visual/steel.obj" />
+    <texture name="fork_texture" type="2d" file="fork/texture_map.png" />
+    <material name="fork_material" texture="fork_texture" metallic="0" roughness=".43" specular=".45" />
+    <material name="fork_steel" metallic="1" roughness="0.27" rgba="0.68 0.69 0.71 1" />
+  </asset>
+  <worldbody>
+    <body name="fork" pos="0 0 0" euler="0 0 0">
+      <freejoint name="fork_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="fork_handle" type="mesh" mesh="fork_handle_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="0" conaffinity="0" group="0" material="fork_material" />
+      <geom name="fork_steel" type="mesh" mesh="fork_steel_mesh" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" contype="0" conaffinity="0" group="0" material="fork_steel" />
+      <geom name="fork_collision_geom_0" type="mesh" mesh="fork_collision_mesh_0" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="fork_collision_geom_1" type="mesh" mesh="fork_collision_mesh_1" pos="-0.000927092381249 -0.0339121786389 0.00898412261223" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.000927092381249 -0.0339121786389 0.00898412261223" euler="0 0 0" mass="0.034" diaginertia="0.001 0.001 0.001" />
+    </body>
+  </worldbody>
+</mujoco>

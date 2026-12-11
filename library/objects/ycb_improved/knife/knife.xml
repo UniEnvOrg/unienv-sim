@@ -1,0 +1,23 @@
+<mujoco model="knife">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="knife_collision_mesh_0" file="knife/textured_coacd_0.stl" />
+    <mesh name="knife_collision_mesh_1" file="knife/textured_coacd_1.stl" />
+    <mesh name="knife_handle_mesh" file="visual/handle.obj" />
+    <mesh name="knife_steel_mesh" file="visual/steel.obj" />
+    <texture name="knife_texture" type="2d" file="knife/texture_map.png" />
+    <material name="knife_material" texture="knife_texture" metallic="0" roughness=".43" specular=".45" />
+    <material name="knife_steel" metallic="1" roughness="0.32" rgba="0.68 0.69 0.71 1" />
+  </asset>
+  <worldbody>
+    <body name="knife" pos="0 0 0" euler="0 0 0">
+      <freejoint name="knife_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="knife_handle" type="mesh" mesh="knife_handle_mesh" pos="-0.000918888662915 -0.0291928709745 0.00890241110424" contype="0" conaffinity="0" group="0" material="knife_material" />
+      <geom name="knife_steel" type="mesh" mesh="knife_steel_mesh" pos="-0.000918888662915 -0.0291928709745 0.00890241110424" contype="0" conaffinity="0" group="0" material="knife_steel" />
+      <geom name="knife_collision_geom_0" type="mesh" mesh="knife_collision_mesh_0" pos="-0.000918888662915 -0.0291928709745 0.00890241110424" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="knife_collision_geom_1" type="mesh" mesh="knife_collision_mesh_1" pos="-0.000918888662915 -0.0291928709745 0.00890241110424" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.000918888662915 -0.0291928709745 0.00890241110424" euler="0 0 0" mass="0.031" diaginertia="0.001 0.001 0.001" />
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,55 @@
+<mujoco model="padlock">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="padlock_visual_mesh" file="padlock/textured.obj" />
+    <mesh name="padlock_collision_mesh_1" file="padlock/textured_coacd_1.stl" />
+    <mesh name="padlock_collision_mesh_2" file="padlock/textured_coacd_2.stl" />
+    <mesh name="padlock_collision_mesh_3" file="padlock/textured_coacd_3.stl" />
+    <mesh name="padlock_collision_mesh_4" file="padlock/textured_coacd_4.stl" />
+    <mesh name="padlock_shackle_mesh" file="visual/shackle.obj" />
+    <mesh name="padlock_shackle_00_mesh" file="collision/shackle_00.obj" />
+    <mesh name="padlock_shackle_01_mesh" file="collision/shackle_01.obj" />
+    <mesh name="padlock_shackle_02_mesh" file="collision/shackle_02.obj" />
+    <mesh name="padlock_shackle_03_mesh" file="collision/shackle_03.obj" />
+    <mesh name="padlock_shackle_04_mesh" file="collision/shackle_04.obj" />
+    <mesh name="padlock_shackle_05_mesh" file="collision/shackle_05.obj" />
+    <mesh name="padlock_shackle_06_mesh" file="collision/shackle_06.obj" />
+    <mesh name="padlock_shackle_07_mesh" file="collision/shackle_07.obj" />
+    <mesh name="padlock_shackle_08_mesh" file="collision/shackle_08.obj" />
+    <mesh name="padlock_shackle_09_mesh" file="collision/shackle_09.obj" />
+    <mesh name="padlock_shackle_10_mesh" file="collision/shackle_10.obj" />
+    <mesh name="padlock_shackle_11_mesh" file="collision/shackle_11.obj" />
+    <mesh name="padlock_shackle_12_mesh" file="collision/shackle_12.obj" />
+    <mesh name="padlock_shackle_13_mesh" file="collision/shackle_13.obj" />
+    <texture name="padlock_texture" type="2d" file="padlock/texture_map.png" />
+    <material name="padlock_material" texture="padlock_texture" metallic="0" roughness="0.55" />
+    <material name="padlock_shackle" metallic="1" roughness="0.23" rgba="0.74 0.75 0.77 1" />
+  </asset>
+  <worldbody>
+    <body name="padlock" pos="0 0 0" euler="0 0 0">
+      <freejoint name="padlock_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="padlock_visual_geom" type="mesh" mesh="padlock_visual_mesh" material="padlock_material" pos="-0.00105794325391 0.0144126257857 0.0143307779388" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="padlock_shackle" type="mesh" mesh="padlock_shackle_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="0" conaffinity="0" group="0" material="padlock_shackle" />
+      <geom name="padlock_collision_geom_1" type="mesh" mesh="padlock_collision_mesh_1" pos="-0.00105794325391 0.0144126257857 0.0143307779388" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_collision_geom_2" type="mesh" mesh="padlock_collision_mesh_2" pos="-0.00105794325391 0.0144126257857 0.0143307779388" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_collision_geom_3" type="mesh" mesh="padlock_collision_mesh_3" pos="-0.00105794325391 0.0144126257857 0.0143307779388" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_collision_geom_4" type="mesh" mesh="padlock_collision_mesh_4" pos="-0.00105794325391 0.0144126257857 0.0143307779388" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_00" type="mesh" mesh="padlock_shackle_00_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_01" type="mesh" mesh="padlock_shackle_01_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_02" type="mesh" mesh="padlock_shackle_02_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_03" type="mesh" mesh="padlock_shackle_03_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_04" type="mesh" mesh="padlock_shackle_04_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_05" type="mesh" mesh="padlock_shackle_05_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_06" type="mesh" mesh="padlock_shackle_06_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_07" type="mesh" mesh="padlock_shackle_07_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_08" type="mesh" mesh="padlock_shackle_08_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_09" type="mesh" mesh="padlock_shackle_09_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_10" type="mesh" mesh="padlock_shackle_10_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_11" type="mesh" mesh="padlock_shackle_11_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_12" type="mesh" mesh="padlock_shackle_12_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <geom name="padlock_shackle_13" type="mesh" mesh="padlock_shackle_13_mesh" pos="-0.00105794325391 0.0144126257857 0.0143307779388" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.000637815754 0.0123313022 0.0142553425" mass="0.208" diaginertia="5.23790982e-05 5.43034655e-05 8.65958807e-05" quat="0.00126791897 0.767268481 0.6410709 -0.0180436242" />
+    </body>
+  </worldbody>
+</mujoco>

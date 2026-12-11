@@ -20,20 +20,28 @@ FILAMENT_REASON = "Vulkan GPU pinning is unverified"
 FILAMENT_UNTIL = "a verified GPU1 Filament path exists"
 # Measured upstream YCB scan artefacts; version-scoped so a corrected future scan does not inherit a note.
 SCAN_NOTES = {
-    ("objects/ycb/a_colored_wood_blocks", "0.1.0"): "The clear plastic tub did not scan: its walls are missing, and the neck under the lid is dark and distorted.",
-    ("objects/ycb/windex_bottle", "0.1.0"): "The trigger head floats about 19.6 mm above the bottle; the translucent neck did not reconstruct.",
-    ("objects/ycb/spoon", "0.1.0"): "The reflective spoon bowl was scanned with visible dents and ripples.",
-    ("objects/ycb/skillet_lid", "0.1.0"): "A gap of about 46 mm separates the handle and rim; the glass was never reconstructed.",
+    ("objects/ycb/a_colored_wood_blocks", "0.1.0"): "The clear plastic tub did not scan: its walls are missing, and the neck under the lid is dark and distorted. See objects/ycb_improved/a_colored_wood_blocks for the repaired variant.",
+    ("objects/ycb_improved/a_colored_wood_blocks", "0.1.0"): "A thin clear shell follows the rounded-square tub and tapers to the round lid. Distorted scan geometry remains visible inside.",
+    ("objects/ycb/windex_bottle", "0.1.0"): "The trigger head floats about 19.6 mm above the bottle; the translucent neck did not reconstruct. See objects/ycb_improved/windex_bottle for the repaired variant.",
+    ("objects/ycb_improved/windex_bottle", "0.1.0"): "The trigger sits 15 mm lower and a short translucent neck closes the gap. The original bottle and trigger scan textures are unchanged.",
+    ("objects/ycb/spoon", "0.1.0"): "The reflective spoon bowl was scanned with visible dents and ripples. See objects/ycb_improved/spoon for the repaired variant.",
+    ("objects/ycb_improved/spoon", "0.1.0"): "The bowl has a cleaned steel base colour and the handle stays red plastic. Some dents and ripples remain in the scan.",
+    ("objects/ycb/skillet_lid", "0.1.0"): "A gap of about 46 mm separates the handle and rim; the glass was never reconstructed. See objects/ycb_improved/skillet_lid for the repaired variant.",
+    ("objects/ycb_improved/skillet_lid", "0.1.0"): "A shallow glass-like dome and two mounts connect the scanned rim and bridge handle. The glass uses alpha blending, not refraction.",
     ("objects/ycb/a_marbles", "0.1.0"): "The marble cluster reconstructed as a fused, distorted mass rather than separate spheres.",
-    ("objects/ycb/adjustable_wrench", "0.1.0"): "The reflective jaws and shaft are dark and roughly reconstructed.",
+    ("objects/ycb/adjustable_wrench", "0.1.0"): "The reflective jaws and shaft are dark and roughly reconstructed. See objects/ycb_improved/adjustable_wrench for the repaired variant.",
+    ("objects/ycb_improved/adjustable_wrench", "0.1.0"): "The wrench has a cleaned satin-steel finish. The jaw and shaft geometry retain scan roughness.",
     ("objects/ycb/b_marbles", "0.1.0"): "This card shows one marble; its uneven shape and fixed bright reflections come from the upstream scan.",
     ("objects/ycb/bowl", "0.1.0"): "Bright studio reflections are baked into the enamel scan and remain under different lighting.",
     ("objects/ycb/chain", "0.1.0"): "The scan has fused links and is packaged as one rigid object, not an articulated chain.",
-    ("objects/ycb/fork", "0.1.0"): "The reflective metal and tine edges appear dark and rough.",
-    ("objects/ycb/knife", "0.1.0"): "The reflective blade is dark and warped, especially near its tip.",
+    ("objects/ycb/fork", "0.1.0"): "The reflective metal and tine edges appear dark and rough. See objects/ycb_improved/fork for the repaired variant.",
+    ("objects/ycb_improved/fork", "0.1.0"): "The metal has a cleaned steel base colour and the handle stays red plastic. The tine edges retain scan roughness.",
+    ("objects/ycb/knife", "0.1.0"): "The reflective blade is dark and warped, especially near its tip. See objects/ycb_improved/knife for the repaired variant.",
+    ("objects/ycb_improved/knife", "0.1.0"): "The blade has a cleaned steel base colour and the handle stays red plastic. The tip retains the scan warp.",
     ("objects/ycb/mini_soccer_ball", "0.1.0"): "The ball is slightly uneven and parts of the printed pattern are smeared or doubled.",
     ("objects/ycb/mug", "0.1.0"): "Bright studio reflections are baked into the enamel scan and remain under different lighting.",
-    ("objects/ycb/padlock", "0.1.0"): "The reflective U-shaped shackle collapsed into a flattened tab.",
+    ("objects/ycb/padlock", "0.1.0"): "The reflective U-shaped shackle collapsed into a flattened tab. See objects/ycb_improved/padlock for the repaired variant.",
+    ("objects/ycb_improved/padlock", "0.1.0"): "A round steel U-shackle replaces the flattened tab. Its opening is clear in collision; the shackle is fixed.",
 }
 # These are catalogue display metadata, not package metadata or an asset-version change.
 COLLISION_NOTES = {

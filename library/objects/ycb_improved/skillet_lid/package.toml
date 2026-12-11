@@ -1,0 +1,88 @@
+id = "objects/ycb_improved/skillet_lid"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "skillet_lid.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["skillet_lid/texture_map.png", "skillet_lid/textured.mtl", "skillet_lid/textured.obj"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"skillet_lid.xml" = "repo:skillet_lid.xml"
+"collision/foot_0_hull.obj" = "repo:collision/foot_0_hull.obj"
+"collision/foot_1_hull.obj" = "repo:collision/foot_1_hull.obj"
+"collision/glass_00.obj" = "repo:collision/glass_00.obj"
+"collision/glass_01.obj" = "repo:collision/glass_01.obj"
+"collision/glass_02.obj" = "repo:collision/glass_02.obj"
+"collision/glass_03.obj" = "repo:collision/glass_03.obj"
+"collision/glass_04.obj" = "repo:collision/glass_04.obj"
+"collision/glass_05.obj" = "repo:collision/glass_05.obj"
+"collision/glass_06.obj" = "repo:collision/glass_06.obj"
+"collision/glass_07.obj" = "repo:collision/glass_07.obj"
+"collision/glass_08.obj" = "repo:collision/glass_08.obj"
+"collision/glass_09.obj" = "repo:collision/glass_09.obj"
+"collision/glass_10.obj" = "repo:collision/glass_10.obj"
+"collision/glass_11.obj" = "repo:collision/glass_11.obj"
+"collision/glass_center.obj" = "repo:collision/glass_center.obj"
+"collision/handle_0.obj" = "repo:collision/handle_0.obj"
+"collision/handle_1.obj" = "repo:collision/handle_1.obj"
+"collision/handle_2.obj" = "repo:collision/handle_2.obj"
+"collision/rim_00.obj" = "repo:collision/rim_00.obj"
+"collision/rim_01.obj" = "repo:collision/rim_01.obj"
+"collision/rim_02.obj" = "repo:collision/rim_02.obj"
+"collision/rim_03.obj" = "repo:collision/rim_03.obj"
+"collision/rim_04.obj" = "repo:collision/rim_04.obj"
+"collision/rim_05.obj" = "repo:collision/rim_05.obj"
+"collision/rim_06.obj" = "repo:collision/rim_06.obj"
+"collision/rim_07.obj" = "repo:collision/rim_07.obj"
+"collision/rim_08.obj" = "repo:collision/rim_08.obj"
+"collision/rim_09.obj" = "repo:collision/rim_09.obj"
+"collision/rim_10.obj" = "repo:collision/rim_10.obj"
+"collision/rim_11.obj" = "repo:collision/rim_11.obj"
+"visual/dome.obj" = "repo:visual/dome.obj"
+"visual/foot_0.obj" = "repo:visual/foot_0.obj"
+"visual/foot_1.obj" = "repo:visual/foot_1.obj"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"visual/**" = "CC-BY-4.0"
+"skillet_lid/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Added a shallow 3.2 mm glass-like dome and two short handle mounts, matching the bridge handle in the YCB photo. Segmented rim, dome and handle colliders preserve the underside and the handhold. Glass is alpha blended; the unscanned vent and refraction are not modelled. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+notices = ["LICENSE"]
+modified = ["collision/foot_0_hull.obj", "collision/foot_1_hull.obj", "collision/glass_00.obj", "collision/glass_01.obj", "collision/glass_02.obj", "collision/glass_03.obj", "collision/glass_04.obj", "collision/glass_05.obj", "collision/glass_06.obj", "collision/glass_07.obj", "collision/glass_08.obj", "collision/glass_09.obj", "collision/glass_10.obj", "collision/glass_11.obj", "collision/glass_center.obj", "collision/handle_0.obj", "collision/handle_1.obj", "collision/handle_2.obj", "collision/rim_00.obj", "collision/rim_01.obj", "collision/rim_02.obj", "collision/rim_03.obj", "collision/rim_04.obj", "collision/rim_05.obj", "collision/rim_06.obj", "collision/rim_07.obj", "collision/rim_08.obj", "collision/rim_09.obj", "collision/rim_10.obj", "collision/rim_11.obj", "manifest.json", "package.json", "skillet_lid.xml", "visual/dome.obj", "visual/foot_0.obj", "visual/foot_1.obj"]
+source_mjcf_sha256 = "38dcc050a3b14c3cfff026405e52d6bf4a87a853fb0ff35e4ba17684d9f7ac55"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+skillet_lid_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin dielectric estimate for the shared scan; there is no verified finish mask." }
+
+skillet_lid_glass = { metallic = 0, roughness = 0.1, rationale = "Clear glass approximated by alpha-blended PBR (not refractive)." }
+skillet_lid_fastener = { metallic = 1, roughness = 0.29, rationale = "Small stainless-steel pads seated under the two scanned handle feet." }
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
