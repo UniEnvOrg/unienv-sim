@@ -1,5 +1,5 @@
 id = "robots/parts/arms/marvin_ccs_696_right"
-version = "0.1.0"
+version = "0.1.1"
 kind = "arm"
 
 [metadata]
@@ -35,23 +35,28 @@ max_joint_speed = 0.2
 "meshes/Link5_R.STL" = "intake:robots/parts/arms/marvin_ccs_696_right/meshes/Link5_R.STL"
 "meshes/Link6_R.STL" = "intake:robots/parts/arms/marvin_ccs_696_right/meshes/Link6_R.STL"
 "meshes/Link7_R.STL" = "intake:robots/parts/arms/marvin_ccs_696_right/meshes/Link7_R.STL"
+"visual/Link7_R_body.STL" = "intake:robots/parts/arms/marvin_ccs_696_right/visual/Link7_R_body.STL"
+"visual/Link7_R_flange.STL" = "intake:robots/parts/arms/marvin_ccs_696_right/visual/Link7_R_flange.STL"
 "model.xml" = "intake:robots/parts/arms/marvin_ccs_696_right/model.xml"
 
 [licenses]
 "**" = "LicenseRef-Tianji-Marvin"
 
 [attribution]
-"text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. The home keyframe uses the legacy Genesis runtime controller joint values."
+"text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. The home keyframe uses the legacy Genesis runtime controller joint values. UniEnv split the Link7 visual facets at the wrist CAD seam; the original collider is unchanged."
 "notices" = ["LICENSE"]
-modified = ["model.xml"]
+modified = ["model.xml", "visual/Link7_R_body.STL", "visual/Link7_R_flange.STL"]
 material_input_sha256 = { "model.xml" = "a17372f9bbb422a543a80c55d5f37ccf32d66c04bb1f3420061453debdf1c21c" }
+
+visual_flange_split = { mesh = "Link7_R", seam_y = -0.069868, seam_radius = [0.0404, 0.0406] }
 
 material_factors_author = "UniEnv UCMA figure session: scene_render.py, PBR shoulder chrome and glossy white arm links."
 base_color_source = "Constant linear albedos from the UCMA figure materials; opaque MJCF grey/white uses the same values."
 
 [attribution.materials]
 shoulder_chrome = { rgba = [0.80, 0.80, 0.82, 1.0], metallic = 1.0, roughness = 0.22, meshes = ["Base_R"], rationale = "Chrome stationary shoulder actuator shell." }
-arm_white = { rgba = [0.86, 0.86, 0.85, 1.0], metallic = 0, roughness = 0.20, meshes = ["Link1_R", "Link2_R", "Link3_R", "Link4_R", "Link5_R", "Link6_R", "Link7_R"], rationale = "Glossy white moving arm links." }
+arm_white = { rgba = [0.86, 0.86, 0.85, 1.0], metallic = 0, roughness = 0.20, meshes = ["Link1_R", "Link2_R", "Link3_R", "Link4_R", "Link5_R", "Link6_R", "Link7_R_body"], rationale = "Glossy white moving arm links." }
+base_aluminium = { rgba = [0.72, 0.72, 0.74, 1.0], metallic = 1.0, roughness = 0.32, meshes = ["Link7_R_flange"], rationale = "Tool flange brushed aluminium matching the centre block." }
 
 [attribution.contact]
 right_shoulder = "Preserve the vendor base/Link1_R exclusion as right_arm_mount/Link1_R. The fixed right shoulder shell shares that mount, not the first moving link."

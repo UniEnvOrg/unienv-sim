@@ -1,5 +1,7 @@
 """Material intake rewrites shading fields, not physical MJCF properties."""
+from collections import Counter
 from pathlib import Path
+from struct import pack, unpack_from
 import sys
 from xml.etree import ElementTree as ET
 
@@ -8,7 +10,7 @@ import pytest
 pytest.importorskip('unienv_sim_assets')
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from prepare_a6_intake import shade
+from prepare_a6_intake import shade, split_wrist_stl, split_wrist_visuals
 
 
 def test_mesh_scoped_materials_override_inline_rgba_without_touching_physics():
@@ -34,3 +36,53 @@ def test_mesh_scoped_materials_override_inline_rgba_without_touching_physics():
     assert ET.tostring(source) == ET.tostring(result)
     with pytest.raises(ValueError, match="Missing MJCF meshes"):
         shade(xml, {"arm_white": {**rows["arm_white"], "meshes": ["misspelt"]}})
+
+
+def test_wrist_stl_split_reuses_original_facets_at_closed_edge_loop():
+    def ring(y):
+        return [(x, y, z) for x, z in ((1, 0), (0, 1), (-1, 0), (0, -1))]
+
+    def facet(a, b, c):
+        return pack("<12fH", 0, 0, 0, *a, *b, *c, 0)
+
+    seam = ring(-2.)
+    sides = []
+    for y in (-3., -1.):
+        close = ring(y)
+        faces = []
+        for i in range(4):
+            j = (i + 1) % 4
+            faces.extend((facet(seam[i], seam[j], close[j]), facet(seam[i], close[j], close[i])))
+        sides.append(faces)
+    tip, shell = sides
+    hardware = facet((0., -2.5, 0.), (.1, -2.5, 0.), (0., -2.5, .1))
+    original = bytes(80) + pack("<I", len(tip) + len(shell) + 1) + b"".join(tip + shell + [hardware])
+    body, flange = split_wrist_stl(original, -2., (.99, 1.01))
+    assert unpack_from("<I", body, 80) == (len(shell),)
+    assert unpack_from("<I", flange, 80) == (len(tip) + 1,)
+    assert body[84:] == b"".join(shell)
+    assert flange[84:] == b"".join(tip + [hardware])
+    faces = lambda data: Counter(data[i:i+50] for i in range(84, len(data), 50))
+    assert faces(original) == faces(body) + faces(flange)
+    with pytest.raises(ValueError, match="seam"):
+        split_wrist_stl(original, -2., (.98, .99))
+
+
+def test_wrist_mjcf_split_preserves_inertia_and_collider():
+    xml = b'''<mujoco><asset><mesh name="Link7_L" file="meshes/Link7_L.STL"/></asset>
+      <worldbody><body name="Link7_L"><inertial pos="0 0 0" mass="2" diaginertia="1 1 1"/>
+      <geom type="mesh" mesh="Link7_L" contype="3" conaffinity="1" friction="1 .01 .001" material="arm_white"/>
+      </body></worldbody></mujoco>'''
+    result = ET.fromstring(split_wrist_visuals(xml, "Link7_L"))
+    before = ET.fromstring(xml)
+    assert result.find(".//inertial").attrib == before.find(".//inertial").attrib
+    assert result.find(".//mesh[@name='Link7_L']").attrib == before.find(".//mesh[@name='Link7_L']").attrib
+    collider = result.find(".//geom[@mesh='Link7_L']")
+    assert collider.get("group") == "3"
+    source = before.find(".//geom")
+    assert all(collider.get(key) == value for key, value in source.attrib.items() if key != "material")
+    for part in ("body", "flange"):
+        name = f"Link7_L_{part}"
+        visual = result.find(f".//geom[@mesh='{name}']")
+        assert [visual.get(k) for k in ("group", "mass", "contype", "conaffinity")] == ["2", "0", "0", "0"]
+        assert result.find(f".//mesh[@name='{name}']").get("file") == f"visual/{name}.STL"

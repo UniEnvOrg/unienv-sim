@@ -1,7 +1,10 @@
 """Prepare only the declared local inputs for the A6 pilot packages (no publish)."""
 from argparse import ArgumentParser
+from collections import Counter, defaultdict
 from hashlib import sha256
+from math import hypot
 from pathlib import Path
+from struct import Struct, pack, unpack_from
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
@@ -54,6 +57,103 @@ def shade(source, materials):
     return ET.tostring(doc, encoding="utf-8") + b"\n"
 
 
+_STL_FACET = Struct("<12fH")
+
+
+def split_wrist_stl(data, seam_y, seam_radius):
+    """Partition original facets across the CAD edge loop, without recutting the surface."""
+    count, = unpack_from("<I", data, 80)
+    if len(data) != 84 + count * _STL_FACET.size:
+        raise ValueError("Invalid binary wrist STL length")
+
+    # Weld exactly coincident endpoints for connectivity only. Preserve the
+    # original float32 vertices, normals and triangle order in the outputs.
+    parents = list(range(count))
+
+    def root(face):
+        while face != parents[face]:
+            parents[face] = parents[parents[face]]
+            face = parents[face]
+        return face
+
+    def on_seam(v):
+        x, y, z = v
+        return abs(y - seam_y) < 1e-6 and seam_radius[0] < hypot(x, z) < seam_radius[1]
+
+    seen, seam, distal = {}, defaultdict(list), []
+    for face, facet in enumerate(_STL_FACET.iter_unpack(data[84:])):
+        a, b, c = facet[3:6], facet[6:9], facet[9:12]
+        distal.append(max(a[1], b[1], c[1]) <= seam_y + 1e-6)
+        for u, v in ((a, b), (b, c), (c, a)):
+            edge = tuple(sorted((u, v)))
+            if on_seam(u) and on_seam(v):
+                seam[edge].append(face)
+            else:
+                parents[root(face)] = root(seen.setdefault(edge, face))
+
+    # The radial step is a complete edge loop. Its two incident faces must
+    # land on different materials; the distal hardware follows the flange.
+    proximal = {root(i) for i, is_distal in enumerate(distal) if not is_distal}
+    is_flange = [root(i) not in proximal for i in range(count)]
+    if (not seam or any(n != 2 for n in Counter(v for edge in seam for v in edge).values())
+            or any(len(faces) != 2 or is_flange[faces[0]] == is_flange[faces[1]]
+                   for faces in seam.values())):
+        raise ValueError("Wrist material seam does not separate the CAD faces")
+
+    def stl(selection, label):
+        facets = [data[i:i + _STL_FACET.size]
+                  for i, metal in zip(range(84, len(data), _STL_FACET.size), is_flange) if metal == selection]
+        return label.ljust(80, b"\0") + pack("<I", len(facets)) + b"".join(facets)
+
+    return stl(False, b"UniEnv wrist body"), stl(True, b"UniEnv tool flange")
+
+
+def wrist_addons(source_dir, spec, locked):
+    """Generate the two NC add-on meshes from the checked, unchanged collider."""
+    row = spec.attribution.get("visual_flange_split")
+    if not row:
+        return {}
+    name = f"meshes/{row['mesh']}.STL"
+    data = checked(source_dir / spec.files[name].removeprefix("intake:"), locked.files[name])
+    body, flange = split_wrist_stl(data, row["seam_y"], row["seam_radius"])
+    return {f"visual/{row['mesh']}_{part}.STL": data for part, data in (("body", body), ("flange", flange))}
+
+
+def split_wrist_visuals(source, mesh):
+    doc = ET.fromstring(source)
+    assets = doc.find("asset")
+    body = doc.find(f"./worldbody//body[@name='{mesh}']")
+    collider = body.find(f"geom[@mesh='{mesh}']")
+    # Group 3 is collision-only. Do not change its mesh, pose or contact
+    # attributes. The Link7 inertial element remains completely untouched.
+    collider.set("group", "3")
+    collider.attrib.pop("material", None)
+    for part in ("body", "flange"):
+        name = f"{mesh}_{part}"
+        ET.SubElement(assets, "mesh", name=name, content_type="model/stl", file=f"visual/{name}.STL", inertia="shell")
+        ET.SubElement(body, "geom", name=name, type="mesh", mesh=name, group="2", contype="0", conaffinity="0", mass="0")
+    return ET.tostring(doc, encoding="utf-8")
+
+
+def intake_files(source_dir, spec, locked):
+    """Yield declared intake files after validating legacy inputs against their pins."""
+    unshaded = spec.attribution.get("material_input_sha256", {})
+    addons = wrist_addons(source_dir, spec, locked)
+    for name, source in spec.files.items():
+        scheme, _, relative = source.partition(":")
+        if scheme != "intake":
+            continue
+        if name in addons:
+            data = addons[name]
+        else:
+            data = checked(source_dir / relative, unshaded.get(name, locked.files[name]))
+        if name in unshaded:
+            if name == "model.xml" and addons:
+                data = split_wrist_visuals(data, spec.attribution["visual_flange_split"]["mesh"])
+            data = shade(data, spec.attribution["materials"])
+        yield name, relative, data
+
+
 def prepare(out, *, fr3=None, marvin_ccs_696=None, tier=None, library=LIBRARY):
     """Reproduce a locked intake from an E3 FR3 stage and an E4 NC stage."""
     out = out.resolve()
@@ -75,19 +175,11 @@ def prepare(out, *, fr3=None, marvin_ccs_696=None, tier=None, library=LIBRARY):
             if tier is not None and package_tier(spec.licenses.values()) != tier:
                 continue
             locked = read_lock(authored.with_name("package.lock.json"))
-            unshaded = spec.attribution.get("material_input_sha256", {})
-            for name, source in spec.files.items():
-                scheme, _, relative = source.partition(":")
-                if scheme != "intake":
-                    continue
-                source_dir = fr3 if spec.id == FR3 else marvin_ccs_696
-                if source_dir is None:
-                    flag = "--fr3-library" if spec.id == FR3 else "--marvin-ccs-696-library"
-                    raise ValueError(f"{spec.id} requires {flag}")
-                incoming = source_dir / relative
-                data = checked(incoming, unshaded.get(name, locked.files[name]))
-                if name in unshaded:
-                    data = shade(data, spec.attribution["materials"])
+            source_dir = fr3 if spec.id == FR3 else marvin_ccs_696
+            if source_dir is None:
+                flag = "--fr3-library" if spec.id == FR3 else "--marvin-ccs-696-library"
+                raise ValueError(f"{spec.id} requires {flag}")
+            for name, relative, data in intake_files(source_dir, spec, locked):
                 if sha256(data).hexdigest() != locked.files[name]:
                     raise ValueError(f"Generated intake differs from package lock: {relative}")
                 dest = root / relative

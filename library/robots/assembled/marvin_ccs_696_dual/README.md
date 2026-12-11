@@ -8,14 +8,21 @@ appearance from its pinned parts; `marvin_ccs_696_stand` is still a separate mou
 |---|---|---|---:|---:|
 | `BASE_696` | `marvin_ccs_696_base` | 0.72, 0.72, 0.74 | 1 | 0.32 |
 | `Base_L`, `Base_R` | respective arm | 0.80, 0.80, 0.82 | 1 | 0.22 |
-| `Link1`–`Link7`, each side (`arm_white`) | respective arm | 0.86, 0.86, 0.85 | 0 | 0.20 |
+| `Link1`–`Link6` and `Link7_*_body` (`arm_white`) | respective arm | 0.86, 0.86, 0.85 | 0 | 0.20 |
+| `Link7_*_flange` (`base_aluminium`) | respective arm | 0.72, 0.72, 0.74 | 1 | 0.32 |
 
-These constant finishes are from the UCMA paper's figure-session source
-`paper/figures_src/scene_render.py` (`PBR` and `pbr_materials()`). Setting the
-MJCF material's colour also gives a grey base and shoulders and white moving
-links on renderers without PBR. The intake tool does not change collision or
-dynamics attributes when applying the finishes. Readback verified these
-values in the canonical IR and USD PreviewSurface materials for all 17 meshes.
+The finishes are based on the UCMA paper's figure-session source
+`paper/figures_src/scene_render.py` (`PBR` and `pbr_materials()`). On renderers
+without PBR the flange appears silver-grey rather than reflective.
+
+The tool ring and mounting face use the same aluminium as the central block.
+The intake tool partitions each Link7 visual surface at the original CAD edge
+loop: local Y = −69.868 mm, where the wrist's outer shoulder steps down to
+the tool ring. The two NC `visual/` add-ons reuse the original facets, so the
+flange face and bolt holes keep their shape. The upstream STL remains pinned
+and is used only for collision. The wrist's mass and inertia are unchanged.
+The tool regenerates the two visual add-ons from the checked STL at intake;
+no vendor-derived mesh is stored in this Git repository.
 
 ## Shoulder ownership and physics
 

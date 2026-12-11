@@ -1,5 +1,5 @@
 id = "robots/assembled/marvin_ccs_696_dual"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [metadata]
@@ -17,8 +17,8 @@ reason = "The datum is the metal base mount joining both arms; the stand is a se
 
 [composition.parts]
 "base" = "robots/parts/mounts/marvin_ccs_696_base@0.1.0"
-"left" = "robots/parts/arms/marvin_ccs_696_left@0.1.0"
-"right" = "robots/parts/arms/marvin_ccs_696_right@0.1.0"
+"left" = "robots/parts/arms/marvin_ccs_696_left@0.1.1"
+"right" = "robots/parts/arms/marvin_ccs_696_right@0.1.1"
 
 [[composition.mounts]]
 at = "child_left"
