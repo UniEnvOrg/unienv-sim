@@ -1866,6 +1866,11 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     if ovphysx_smoke and (backend != 'ovphysx' or visual):
         raise ValueError('The OvPhysX smoke is a physics-only OvPhysX profile')
     a = Audit(backend, asset.ir, tolerances or ParityTolerances())
+    from ._usd_joint_audit import compare_source_joint_owners
+
+    compare_source_joint_owners(a, asset)
+    if any(i['status'] == 'failed' for i in a.items):
+        return a.result()  # Do not bless or simulate a model with a different rigid topology.
     spec = get_backend(backend)
     cams = []
     if visual and spec.render is not None:

@@ -22,8 +22,8 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "14"  # preserve portable visual face material subsets
-    _without_material_subsets = "13"  # keep unchanged USD imports cache-compatible
+    version = "16"  # resolve nested joint targets to their rigid bodies
+    _without_material_subsets = "15"
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -275,9 +275,11 @@ class _Reader:
         for prim in self.prims:
             if prim.IsA(p.Joint):
                 j = p.Joint(prim)
-                for path in (*j.GetBody0Rel().GetTargets(), *j.GetBody1Rel().GetTargets()):
+                if not j.GetJointEnabledAttr().Get():
+                    continue
+                for path in (*j.GetBody0Rel().GetForwardedTargets(), *j.GetBody1Rel().GetForwardedTargets()):
                     target = self.stage.GetPrimAtPath(path)
-                    if target and target.IsA(g.Xformable) and path not in self.link_names:
+                    if target and target.IsA(g.Xformable) and path not in self.link_names and not self.rigid_owner(target):
                         self.add_link(target, names)
         for prim in self.prims:
             if prim.IsA(g.Gprim):
@@ -965,20 +967,36 @@ class _Reader:
                            alpha_mode="blend" if alpha < 1. or transparent else "opaque", opacity_texture=transparent,
                            source=self.f.source(loc))
 
-    def endpoint(self, prim, rel):
-        paths = rel.GetTargets()
-        if not paths:
-            return self.world
-        if len(paths) != 1 or paths[0] not in self.link_names:
-            self.f.add("error", "UNKNOWN_REFERENCE", f"invalid body target(s) {list(map(str, paths))}", _loc(prim),
-                       "Point the joint relationship to one existing rigid-link prim.")
-            return None
-        return paths[0]
+    def rigid_owner(self, target):
+        while target and not target.IsPseudoRoot():
+            if target.HasAPI(self.p.RigidBodyAPI):
+                return target.GetPath()
+            target = target.GetParent()
+        return None
 
-    def anchor(self, api, endpoint, index):
+    def endpoint(self, prim, rel):
+        paths = rel.GetForwardedTargets()
+        if not paths and not rel.GetTargets():
+            return self.world, self.world
+        if len(paths) == 1:
+            target, = paths
+            owner = self.rigid_owner(self.stage.GetPrimAtPath(target)) or target
+            if owner in self.link_names:
+                return owner, target
+        self.f.add("error", "UNKNOWN_REFERENCE", f"invalid body target(s) {list(map(str, paths))}", _loc(prim),
+                   "Point the joint relationship to one existing rigid-link prim or one of its descendants.")
+        return None, None
+
+    def anchor(self, api, endpoint, target, index):
         pos = (api.GetLocalPos0Attr() if index == 0 else api.GetLocalPos1Attr()).Get()
         quat = (api.GetLocalRot0Attr() if index == 0 else api.GetLocalRot1Attr()).Get()
         q = _unit(_gfquat(quat))
+        if endpoint != target:
+            # The input anchor is expressed in the relationship target's
+            # frame, not the ancestor body. Convert translation/scale and
+            # orientation into the portable rigid (metre) frame of the owner.
+            affine = np.linalg.solve(self.frames[endpoint], self.affine(self.stage.GetPrimAtPath(target)))
+            return self.pose(affine @ _matrix(Pose(vec(pos), q)))
         if endpoint == self.world:
             q = self.pose(self.to_si @ _matrix(Pose(quat=q))).quat
         return Pose(vec(self.local_linear(endpoint) @ pos), q)
@@ -996,15 +1014,15 @@ class _Reader:
             if not api.GetJointEnabledAttr().Get():
                 self.loss(prim, "usd_disabled_joint", "disabled joint omitted")
                 continue
-            a = self.endpoint(prim, api.GetBody0Rel())
-            b = self.endpoint(prim, api.GetBody1Rel())
+            a, target_a = self.endpoint(prim, api.GetBody0Rel())
+            b, target_b = self.endpoint(prim, api.GetBody1Rel())
             if a is None or b is None:
                 continue
             if a == b:
                 self.f.add("error", "TREE_ROOT_INVALID", "joint has the same body on both ends", _loc(prim),
                            "Use distinct body relationships or remove the redundant joint.")
                 continue
-            pa, pb = self.anchor(api, a, 0), self.anchor(api, b, 1)
+            pa, pb = self.anchor(api, a, target_a, 0), self.anchor(api, b, target_b, 1)
             reversed_ = b == self.world and not api.GetExcludeFromArticulationAttr().Get()
             if reversed_:
                 a, b, pa, pb = b, a, pb, pa
