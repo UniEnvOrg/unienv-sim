@@ -583,7 +583,8 @@ def test_usd_restores_passive_damping_not_an_extra_actuator_and_bias(tmp_path):
 
 
 @pytest.mark.parametrize("target", ["usd", "mjcf", "urdf"])
-def test_usd_corner_attributes_do_not_split_exported_collision_vertices(tmp_path, target):
+@pytest.mark.parametrize("case", ["corner_attrs", "hole_with_attrs", "hole_without_attrs"])
+def test_usd_corner_attributes_do_not_split_exported_collision_vertices(tmp_path, target, case):
     pytest.importorskip("trimesh")
     pytest.importorskip("pxr")
     from pxr import Sdf, Usd, UsdGeom, UsdPhysics
@@ -605,22 +606,37 @@ def test_usd_corner_attributes_do_not_split_exported_collision_vertices(tmp_path
     mesh = UsdGeom.Mesh.Define(source, "/Asset/Tetra")
     offset = (.25, -.5, .75)
     mesh.AddTranslateOp().Set(offset)
-    mesh.CreatePointsAttr(points)
-    mesh.CreateFaceVertexIndicesAttr(np.asarray(faces).ravel().tolist())
-    mesh.CreateFaceVertexCountsAttr([3] * len(faces))
     mesh.CreateSubdivisionSchemeAttr("none")
-    mesh.CreateNormalsAttr([n for n in normals for _ in range(3)])
-    mesh.SetNormalsInterpolation("faceVarying")
-    UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, "faceVarying").Set(uv)
+    if case != "corner_attrs":
+        # Keep the omitted face's IDs interleaved with the live IDs, so the
+        # export must actually remap indices in source order, not just trim.
+        live = np.array([0, 2, 3, 5])
+        authored_points = np.empty((7, 3))
+        authored_points[live] = points
+        authored_points[[1, 4, 6]] = [(4., .25, .25), (4., .50, .25), (4., .25, .50)]
+        authored_faces = [*live[np.asarray(faces)].tolist(), [1, 4, 6]]
+        mesh.CreateHoleIndicesAttr([4])
+    else:
+        authored_points, authored_faces = points, faces
+        live = np.arange(4)
+    mesh.CreatePointsAttr(authored_points.tolist() if isinstance(authored_points, np.ndarray) else authored_points)
+    mesh.CreateFaceVertexIndicesAttr(np.asarray(authored_faces).ravel().tolist())
+    mesh.CreateFaceVertexCountsAttr([3] * len(authored_faces))
+    if case != "hole_without_attrs":
+        authored_normals = normals if case == "corner_attrs" else [*normals, (-1., 0., 0.)]
+        mesh.CreateNormalsAttr([n for n in authored_normals for _ in range(3)])
+        mesh.SetNormalsInterpolation("faceVarying")
+        uv_attr = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, "faceVarying")
+        uv_attr.Set(uv if case == "corner_attrs" else uv + uv[:3])
     UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
     UsdPhysics.MeshCollisionAPI.Apply(mesh.GetPrim()).CreateApproximationAttr("convexHull")
     source.GetRootLayer().Save()
     ir = get_importer("usd").load(path).ir
     geom, = (g for link in ir.links for g in link.collisions)
-    np.testing.assert_array_equal(geom.geometry.vertices, points)
-    np.testing.assert_array_equal(geom.geometry.faces, faces)
+    np.testing.assert_array_equal(geom.geometry.vertices, authored_points)
+    np.testing.assert_array_equal(geom.geometry.faces, live[np.asarray(faces)])
     assert geom.origin.position == offset
-    assert len(geom.geometry.normals) == len(geom.geometry.texcoords) == len(faces)
+    assert len(geom.geometry.normals) == len(geom.geometry.texcoords) == (0 if case == "hole_without_attrs" else len(faces))
 
     result = get_exporter(target).export(ir, tmp_path / target, role=None if target == "usd" else "physics")
     if target == "usd":
@@ -636,11 +652,14 @@ def test_usd_corner_attributes_do_not_split_exported_collision_vertices(tmp_path
         # Render export still splits corners to preserve the seams and normals.
         vf = np.asarray(visual.GetFaceVertexIndicesAttr().Get()).reshape(-1, 3)
         np.testing.assert_array_equal(np.asarray(visual.GetPointsAttr().Get())[vf], np.asarray(points)[faces, :])
-        assert len(visual.GetPointsAttr().Get()) == 3 * len(faces)
-        unit = np.asarray(normals) / np.linalg.norm(normals, axis=1)[:, None]
-        np.testing.assert_allclose(np.asarray(visual.GetNormalsAttr().Get())[vf], np.repeat(unit[:, None], 3, axis=1))
-        st = UsdGeom.PrimvarsAPI(visual).GetPrimvar("st")
-        np.testing.assert_array_equal(np.asarray(st.Get())[vf].reshape(-1, 2), uv)
+        if case != "hole_without_attrs":
+            assert len(visual.GetPointsAttr().Get()) == 3 * len(faces)
+            unit = np.asarray(normals) / np.linalg.norm(normals, axis=1)[:, None]
+            np.testing.assert_allclose(np.asarray(visual.GetNormalsAttr().Get())[vf], np.repeat(unit[:, None], 3, axis=1))
+            st = UsdGeom.PrimvarsAPI(visual).GetPrimvar("st")
+            np.testing.assert_array_equal(np.asarray(st.Get())[vf].reshape(-1, 2), uv)
+        else:
+            np.testing.assert_array_equal(visual.GetPointsAttr().Get(), authored_points)
     elif target == "mjcf":
         mj = pytest.importorskip("mujoco")
         model = mj.MjModel.from_xml_path(str(result.path))
@@ -649,10 +668,30 @@ def test_usd_corner_attributes_do_not_split_exported_collision_vertices(tmp_path
         data = mj.MjData(model)
         mj.mj_step(model, data)
         assert data.time > 0
+        if case != "corner_attrs":
+            # Confirm the omission survives native convex cooking. A sphere
+            # in the former tetrahedron-to-hole hull must not contact the tetrahedron.
+            spec = mj.MjSpec.from_file(str(result.path))
+            body = spec.worldbody.bodies[0]
+            if not body.joints:
+                body.add_freejoint()
+            probe = spec.worldbody.add_body(name="probe_body", mocap=True)
+            probe.add_geom(name="probe", type=mj.mjtGeom.mjGEOM_SPHERE, size=(.12, 0., 0.))
+            model = spec.compile()
+            data = mj.MjData(model)
+            g = model.geom("probe").id
+            target_geom = next(i for i in range(model.ngeom) if g != i)
+            for xyz, expected in [((2.05, -.275, 1.05), False), ((.45, -.30, .95), True)]:
+                data.mocap_pos[0] = xyz
+                mj.mj_forward(model, data)
+                dist = mj.mj_geomDistance(model, data, target_geom, g, 3., None)
+                assert (dist < 0) == expected
+                assert any(g in c.geom for c in data.contact) == expected
     else:
         obj, = (path for path in result.files if path.suffix == ".obj")
         lines = obj.read_text().splitlines()
-        assert len([line for line in lines if line.startswith("v ")]) == len(points)
+        exported_points = [tuple(map(float, line.split()[1:])) for line in lines if line.startswith("v ")]
+        np.testing.assert_array_equal(exported_points, points)
         assert [tuple(int(i) - 1 for i in line.split()[1:]) for line in lines if line.startswith("f ")] == faces
 
 
@@ -667,7 +706,7 @@ def test_inline_collision_export_keeps_distinct_indices_at_coincident_points(tmp
     points = ((0., 0., 0.), (1., 0., 0.), (0., 1., 0.), (0., 0., 0.), (-1., 0., 0.), (0., -1., 0.))
     faces = ((0, 1, 2), (3, 4, 5))
     uv = (((0., 0.), (1., 0.), (0., 1.)),) * len(faces)
-    shape = TriangleMesh(points, faces, texcoords=uv)
+    shape = TriangleMesh(((-90., 0., 0.), *points), tuple(tuple(i + 1 for i in f) for f in faces), texcoords=uv)
     ir = AssetIR("surface", "surface", (Link("surface", collisions=(CollisionGeom(
         "mesh", shape, mesh_approximation="mesh"),)),))
     result = get_exporter("usd").export(ir, tmp_path, role="physics")
@@ -676,6 +715,23 @@ def test_inline_collision_export_keeps_distinct_indices_at_coincident_points(tmp
     assert mesh.GetPrim().GetAttribute("physics:approximation").Get() == "none"
     np.testing.assert_array_equal(mesh.GetPointsAttr().Get(), points)
     np.testing.assert_array_equal(mesh.GetFaceVertexIndicesAttr().Get(), np.asarray(faces).ravel())
+
+
+@pytest.mark.parametrize("target", ["usd", "mjcf", "urdf"])
+@pytest.mark.parametrize("faces", [(), ((-1, 0, 1),), ((1, 0, 4),), ((0, 1),), ((0., 1., 2.5),), ((0, 1, 2**100),)])
+def test_invalid_inline_collision_topology_is_refused(tmp_path, target, faces):
+    pytest.importorskip("trimesh")
+    if target == "usd":
+        pytest.importorskip("pxr")
+    elif target == "mjcf":
+        pytest.importorskip("mujoco")
+    from unienv_sim.assets.ir import TriangleMesh
+
+    points = ((0., 0., 0.), (1., 0., 0.), (0., 1., 0.), (0., 0., 1.))
+    ir = AssetIR("bad", "root", (Link("root", collisions=(CollisionGeom("bad", TriangleMesh(points, faces)),)),))
+    with pytest.raises(AssetError) as exc:
+        get_exporter(target).export(ir, tmp_path, role="physics")
+    assert exc.value.diagnostics[-1].code == "COLLISION_MESH_TOPOLOGY"
 
 
 def test_usd_uses_separate_collision_and_visual_name_namespaces(tmp_path):

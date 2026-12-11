@@ -169,11 +169,23 @@ def collision_mesh(out, shape):
     import trimesh
 
     if isinstance(shape, TriangleMesh):
-        # Per-corner normals/UVs require a separate render vertex at a seam.
-        # Collision has no such attributes: keep the IR's original topology,
-        # including coincident but distinct vertices, without welding.
-        return trimesh.Trimesh(vertices=np.asarray(shape.vertices), faces=np.asarray(shape.faces, dtype=int),
-                               process=False)
+        try:
+            vertices = np.asarray(shape.vertices, dtype=float)
+            faces = np.asarray(shape.faces)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise out.fail("COLLISION_MESH_TOPOLOGY", "expected indexed collision triangles") from exc
+        if (vertices.ndim != 2 or vertices.shape[1] != 3 or not len(vertices)
+                or faces.ndim != 2 or faces.shape[1] != 3 or not len(faces)
+                or faces.dtype.kind not in "iu" or faces.min() < 0 or faces.max() >= len(vertices)):
+            raise out.fail("COLLISION_MESH_TOPOLOGY", "expected nonempty collision triangles with valid vertex indices")
+        # Ignore render-only corner attributes. Remove points not used by any
+        # remaining face (e.g. USD holes) so hull cooks cannot reintroduce them.
+        # Boolean indexing keeps source order and never welds by coordinates.
+        used = np.zeros(len(vertices), dtype=bool)
+        used[faces] = True
+        if not used.all():
+            vertices, faces = vertices[used], (np.cumsum(used, dtype=np.intp) - 1)[faces]
+        return trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
     meshes = geometry(out, shape)
     for mesh in meshes:
         mesh.visual = trimesh.visual.ColorVisuals()
