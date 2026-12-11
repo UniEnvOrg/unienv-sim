@@ -96,6 +96,7 @@ def test_physx_checks_welded_observations_instead_of_skipping_inertia(backend, f
     world._sensor_paths = {'peg': {'world': root}}
     world.numbered_path = lambda value, row: value
     world.uses_newton = False
+    world.backend_name = backend
     world.uses_kit = backend == 'isaaclab'
     if world.uses_kit:
         view = NS(count=1, prim_paths=[path], get_transforms=lambda: transform, get_masses=lambda: masses,
