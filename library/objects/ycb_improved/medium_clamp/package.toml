@@ -1,0 +1,82 @@
+id = "objects/ycb_improved/medium_clamp"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "medium_clamp.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["medium_clamp/texture_map.png", "medium_clamp/textured.mtl", "medium_clamp/textured.obj"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"medium_clamp.xml" = "repo:medium_clamp.xml"
+"collision/segment_00.obj" = "repo:collision/segment_00.obj"
+"collision/segment_01.obj" = "repo:collision/segment_01.obj"
+"collision/segment_02.obj" = "repo:collision/segment_02.obj"
+"collision/segment_03.obj" = "repo:collision/segment_03.obj"
+"collision/segment_04.obj" = "repo:collision/segment_04.obj"
+"collision/segment_05.obj" = "repo:collision/segment_05.obj"
+"collision/segment_06.obj" = "repo:collision/segment_06.obj"
+"collision/segment_07.obj" = "repo:collision/segment_07.obj"
+"collision/segment_08.obj" = "repo:collision/segment_08.obj"
+"collision/segment_09.obj" = "repo:collision/segment_09.obj"
+"collision/segment_10.obj" = "repo:collision/segment_10.obj"
+"collision/segment_11.obj" = "repo:collision/segment_11.obj"
+"collision/segment_12.obj" = "repo:collision/segment_12.obj"
+"collision/segment_13.obj" = "repo:collision/segment_13.obj"
+"collision/segment_14.obj" = "repo:collision/segment_14.obj"
+"collision/segment_15.obj" = "repo:collision/segment_15.obj"
+"collision/segment_16.obj" = "repo:collision/segment_16.obj"
+"collision/segment_17.obj" = "repo:collision/segment_17.obj"
+"collision/segment_18.obj" = "repo:collision/segment_18.obj"
+"collision/segment_19.obj" = "repo:collision/segment_19.obj"
+"collision/segment_20.obj" = "repo:collision/segment_20.obj"
+"collision/segment_21.obj" = "repo:collision/segment_21.obj"
+"collision/segment_22.obj" = "repo:collision/segment_22.obj"
+"collision/segment_23.obj" = "repo:collision/segment_23.obj"
+"collision/segment_24.obj" = "repo:collision/segment_24.obj"
+"collision/segment_25.obj" = "repo:collision/segment_25.obj"
+"collision/segment_26.obj" = "repo:collision/segment_26.obj"
+"collision/segment_27.obj" = "repo:collision/segment_27.obj"
+"collision/segment_28.obj" = "repo:collision/segment_28.obj"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"medium_clamp/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the wrapper to author PBR scalar factors and translate the root datum. The external visual mesh, scan texture, mass, COM position, body frame and contact parameters are unchanged.
+UniEnv derived the collision pieces from the CC BY 4.0 visual scan.
+The clamp has a fixed jaw pose and is one rigid body. Collision leaves the opening between the jaws free. The infeasibly large 0.1.0 placeholder inertia is replaced by a uniform-density estimate from the visual scan scaled to the published mass."""
+notices = ["LICENSE"]
+modified = ["medium_clamp.xml", "collision/segment_00.obj", "collision/segment_01.obj", "collision/segment_02.obj", "collision/segment_03.obj", "collision/segment_04.obj", "collision/segment_05.obj", "collision/segment_06.obj", "collision/segment_07.obj", "collision/segment_08.obj", "collision/segment_09.obj", "collision/segment_10.obj", "collision/segment_11.obj", "collision/segment_12.obj", "collision/segment_13.obj", "collision/segment_14.obj", "collision/segment_15.obj", "collision/segment_16.obj", "collision/segment_17.obj", "collision/segment_18.obj", "collision/segment_19.obj", "collision/segment_20.obj", "collision/segment_21.obj", "collision/segment_22.obj", "collision/segment_23.obj", "collision/segment_24.obj", "collision/segment_25.obj", "collision/segment_26.obj", "collision/segment_27.obj", "collision/segment_28.obj"]
+source_mjcf_sha256 = "30d26af176dc50cb34b4c46adf4fc3af57c8ac64fa47fb7d35139b42436daac0"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+medium_clamp_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin dielectric estimate for the shared scan; there is no verified finish mask." }
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the published body frame and visual placement are unchanged."

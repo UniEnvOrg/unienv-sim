@@ -1,0 +1,84 @@
+id = "objects/ycb_improved/nine_hole_peg_test"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "nine_hole_peg_test.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["nine_hole_peg_test/texture_map.png", "nine_hole_peg_test/textured.mtl", "nine_hole_peg_test/textured.obj"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"nine_hole_peg_test.xml" = "repo:nine_hole_peg_test.xml"
+"collision/web_00.obj" = "repo:collision/web_00.obj"
+"collision/web_01.obj" = "repo:collision/web_01.obj"
+"collision/web_02.obj" = "repo:collision/web_02.obj"
+"collision/web_03.obj" = "repo:collision/web_03.obj"
+"collision/web_04.obj" = "repo:collision/web_04.obj"
+"collision/well_bottom_00.obj" = "repo:collision/well_bottom_00.obj"
+"collision/web_05.obj" = "repo:collision/web_05.obj"
+"collision/well_bottom_01.obj" = "repo:collision/well_bottom_01.obj"
+"collision/web_06.obj" = "repo:collision/web_06.obj"
+"collision/well_bottom_02.obj" = "repo:collision/well_bottom_02.obj"
+"collision/web_07.obj" = "repo:collision/web_07.obj"
+"collision/well_bottom_03.obj" = "repo:collision/well_bottom_03.obj"
+"collision/well_corner_00.obj" = "repo:collision/well_corner_00.obj"
+"collision/well_corner_01.obj" = "repo:collision/well_corner_01.obj"
+"collision/well_corner_02.obj" = "repo:collision/well_corner_02.obj"
+"collision/well_corner_03.obj" = "repo:collision/well_corner_03.obj"
+"collision/well_corner_04.obj" = "repo:collision/well_corner_04.obj"
+"collision/well_corner_05.obj" = "repo:collision/well_corner_05.obj"
+"collision/well_corner_06.obj" = "repo:collision/well_corner_06.obj"
+"collision/well_corner_07.obj" = "repo:collision/well_corner_07.obj"
+"collision/well_corner_08.obj" = "repo:collision/well_corner_08.obj"
+"collision/well_corner_09.obj" = "repo:collision/well_corner_09.obj"
+"collision/well_corner_10.obj" = "repo:collision/well_corner_10.obj"
+"collision/well_corner_11.obj" = "repo:collision/well_corner_11.obj"
+"collision/well_corner_12.obj" = "repo:collision/well_corner_12.obj"
+"collision/well_corner_13.obj" = "repo:collision/well_corner_13.obj"
+"collision/well_corner_14.obj" = "repo:collision/well_corner_14.obj"
+"collision/well_corner_15.obj" = "repo:collision/well_corner_15.obj"
+"collision/board_base_00.obj" = "repo:collision/board_base_00.obj"
+"collision/side_tab_00.obj" = "repo:collision/side_tab_00.obj"
+"collision/knob_00.obj" = "repo:collision/knob_00.obj"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"nine_hole_peg_test/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the wrapper to author PBR scalar factors and translate the root datum. The external visual mesh, scan texture, mass, COM position, body frame and friction are unchanged.
+UniEnv derived the collision pieces from the CC BY 4.0 visual scan.
+Nine blind wells follow the scan. This is one rigid object; the separate pegs and movable drawer are not modelled."""
+notices = ["LICENSE"]
+modified = ["nine_hole_peg_test.xml", "collision/board_base_00.obj", "collision/knob_00.obj", "collision/side_tab_00.obj", "collision/web_00.obj", "collision/web_01.obj", "collision/web_02.obj", "collision/web_03.obj", "collision/web_04.obj", "collision/web_05.obj", "collision/web_06.obj", "collision/web_07.obj", "collision/well_bottom_00.obj", "collision/well_bottom_01.obj", "collision/well_bottom_02.obj", "collision/well_bottom_03.obj", "collision/well_corner_00.obj", "collision/well_corner_01.obj", "collision/well_corner_02.obj", "collision/well_corner_03.obj", "collision/well_corner_04.obj", "collision/well_corner_05.obj", "collision/well_corner_06.obj", "collision/well_corner_07.obj", "collision/well_corner_08.obj", "collision/well_corner_09.obj", "collision/well_corner_10.obj", "collision/well_corner_11.obj", "collision/well_corner_12.obj", "collision/well_corner_13.obj", "collision/well_corner_14.obj", "collision/well_corner_15.obj"]
+source_mjcf_sha256 = "64c020ceae79dbe6ddc14a1aa2baaf382bfd0cb24b4128738ccaaafa3f625973"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+nine_hole_peg_test_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin dielectric estimate for the shared scan; there is no verified finish mask." }
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the published body frame and visual placement are unchanged."

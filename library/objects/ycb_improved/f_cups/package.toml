@@ -1,0 +1,83 @@
+id = "objects/ycb_improved/f_cups"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "f_cups.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["f_cups/texture_map.png", "f_cups/textured.mtl", "f_cups/textured.obj"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"f_cups.xml" = "repo:f_cups.xml"
+"collision/wall_00.obj" = "repo:collision/wall_00.obj"
+"collision/wall_01.obj" = "repo:collision/wall_01.obj"
+"collision/wall_02.obj" = "repo:collision/wall_02.obj"
+"collision/wall_03.obj" = "repo:collision/wall_03.obj"
+"collision/wall_04.obj" = "repo:collision/wall_04.obj"
+"collision/wall_05.obj" = "repo:collision/wall_05.obj"
+"collision/wall_06.obj" = "repo:collision/wall_06.obj"
+"collision/wall_07.obj" = "repo:collision/wall_07.obj"
+"collision/wall_08.obj" = "repo:collision/wall_08.obj"
+"collision/wall_09.obj" = "repo:collision/wall_09.obj"
+"collision/wall_10.obj" = "repo:collision/wall_10.obj"
+"collision/wall_11.obj" = "repo:collision/wall_11.obj"
+"collision/wall_12.obj" = "repo:collision/wall_12.obj"
+"collision/wall_13.obj" = "repo:collision/wall_13.obj"
+"collision/wall_14.obj" = "repo:collision/wall_14.obj"
+"collision/rim_00.obj" = "repo:collision/rim_00.obj"
+"collision/rim_01.obj" = "repo:collision/rim_01.obj"
+"collision/rim_02.obj" = "repo:collision/rim_02.obj"
+"collision/rim_03.obj" = "repo:collision/rim_03.obj"
+"collision/rim_04.obj" = "repo:collision/rim_04.obj"
+"collision/rim_05.obj" = "repo:collision/rim_05.obj"
+"collision/rim_06.obj" = "repo:collision/rim_06.obj"
+"collision/rim_07.obj" = "repo:collision/rim_07.obj"
+"collision/rim_08.obj" = "repo:collision/rim_08.obj"
+"collision/rim_09.obj" = "repo:collision/rim_09.obj"
+"collision/rim_10.obj" = "repo:collision/rim_10.obj"
+"collision/rim_11.obj" = "repo:collision/rim_11.obj"
+"collision/rim_12.obj" = "repo:collision/rim_12.obj"
+"collision/rim_13.obj" = "repo:collision/rim_13.obj"
+"collision/rim_14.obj" = "repo:collision/rim_14.obj"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"f_cups/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the wrapper to author PBR scalar factors and translate the root datum. The external visual mesh, scan texture, mass, COM position, body frame and friction are unchanged.
+UniEnv derived the collision pieces from the CC BY 4.0 visual scan.
+The fitted cup wall and rolled rim leave the top and interior open. The two drain holes are closed in collision, and the underside foot is approximated as solid. The floor uses a stiffer MuJoCo contact response to avoid tunnelling through the thin base. The infeasibly large 0.1.0 placeholder inertia is replaced by a uniform-density estimate from the visual scan scaled to the published mass."""
+notices = ["LICENSE"]
+modified = ["f_cups.xml", "collision/rim_00.obj", "collision/rim_01.obj", "collision/rim_02.obj", "collision/rim_03.obj", "collision/rim_04.obj", "collision/rim_05.obj", "collision/rim_06.obj", "collision/rim_07.obj", "collision/rim_08.obj", "collision/rim_09.obj", "collision/rim_10.obj", "collision/rim_11.obj", "collision/rim_12.obj", "collision/rim_13.obj", "collision/rim_14.obj", "collision/wall_00.obj", "collision/wall_01.obj", "collision/wall_02.obj", "collision/wall_03.obj", "collision/wall_04.obj", "collision/wall_05.obj", "collision/wall_06.obj", "collision/wall_07.obj", "collision/wall_08.obj", "collision/wall_09.obj", "collision/wall_10.obj", "collision/wall_11.obj", "collision/wall_12.obj", "collision/wall_13.obj", "collision/wall_14.obj"]
+source_mjcf_sha256 = "96bab3239d1231a855cbe721757d9e626ac49b3c15fe60ec5af5d9bb46e52125"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+f_cups_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin dielectric estimate for the shared scan; there is no verified finish mask." }
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the published body frame and visual placement are unchanged."

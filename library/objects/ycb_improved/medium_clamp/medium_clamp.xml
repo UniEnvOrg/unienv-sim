@@ -1,0 +1,74 @@
+<mujoco model="medium_clamp">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="medium_clamp_visual_mesh" file="medium_clamp/textured.obj" />
+    <mesh name="medium_clamp_segment_00_mesh" file="collision/segment_00.obj" />
+    <mesh name="medium_clamp_segment_01_mesh" file="collision/segment_01.obj" />
+    <mesh name="medium_clamp_segment_02_mesh" file="collision/segment_02.obj" />
+    <mesh name="medium_clamp_segment_03_mesh" file="collision/segment_03.obj" />
+    <mesh name="medium_clamp_segment_04_mesh" file="collision/segment_04.obj" />
+    <mesh name="medium_clamp_segment_05_mesh" file="collision/segment_05.obj" />
+    <mesh name="medium_clamp_segment_06_mesh" file="collision/segment_06.obj" />
+    <mesh name="medium_clamp_segment_07_mesh" file="collision/segment_07.obj" />
+    <mesh name="medium_clamp_segment_08_mesh" file="collision/segment_08.obj" />
+    <mesh name="medium_clamp_segment_09_mesh" file="collision/segment_09.obj" />
+    <mesh name="medium_clamp_segment_10_mesh" file="collision/segment_10.obj" />
+    <mesh name="medium_clamp_segment_11_mesh" file="collision/segment_11.obj" />
+    <mesh name="medium_clamp_segment_12_mesh" file="collision/segment_12.obj" />
+    <mesh name="medium_clamp_segment_13_mesh" file="collision/segment_13.obj" />
+    <mesh name="medium_clamp_segment_14_mesh" file="collision/segment_14.obj" />
+    <mesh name="medium_clamp_segment_15_mesh" file="collision/segment_15.obj" />
+    <mesh name="medium_clamp_segment_16_mesh" file="collision/segment_16.obj" />
+    <mesh name="medium_clamp_segment_17_mesh" file="collision/segment_17.obj" />
+    <mesh name="medium_clamp_segment_18_mesh" file="collision/segment_18.obj" />
+    <mesh name="medium_clamp_segment_19_mesh" file="collision/segment_19.obj" />
+    <mesh name="medium_clamp_segment_20_mesh" file="collision/segment_20.obj" />
+    <mesh name="medium_clamp_segment_21_mesh" file="collision/segment_21.obj" />
+    <mesh name="medium_clamp_segment_22_mesh" file="collision/segment_22.obj" />
+    <mesh name="medium_clamp_segment_23_mesh" file="collision/segment_23.obj" />
+    <mesh name="medium_clamp_segment_24_mesh" file="collision/segment_24.obj" />
+    <mesh name="medium_clamp_segment_25_mesh" file="collision/segment_25.obj" />
+    <mesh name="medium_clamp_segment_26_mesh" file="collision/segment_26.obj" />
+    <mesh name="medium_clamp_segment_27_mesh" file="collision/segment_27.obj" />
+    <mesh name="medium_clamp_segment_28_mesh" file="collision/segment_28.obj" />
+    <texture name="medium_clamp_texture" type="2d" file="medium_clamp/texture_map.png" />
+    <material name="medium_clamp_material" texture="medium_clamp_texture" metallic="0" roughness="0.62" />
+  </asset>
+  <worldbody>
+    <body name="medium_clamp" pos="0 0 0" euler="0 0 0">
+      <freejoint name="medium_clamp_joint" />
+      <!-- Retain the published datum, including the visual and COM offsets. -->
+      <geom name="medium_clamp_visual_geom" type="mesh" mesh="medium_clamp_visual_mesh" material="medium_clamp_material" pos="7.650986422e-05 0.00270446017806 0.0129477995023" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="medium_clamp_segment_00" type="mesh" mesh="medium_clamp_segment_00_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_01" type="mesh" mesh="medium_clamp_segment_01_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_02" type="mesh" mesh="medium_clamp_segment_02_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_03" type="mesh" mesh="medium_clamp_segment_03_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_04" type="mesh" mesh="medium_clamp_segment_04_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_05" type="mesh" mesh="medium_clamp_segment_05_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_06" type="mesh" mesh="medium_clamp_segment_06_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_07" type="mesh" mesh="medium_clamp_segment_07_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_08" type="mesh" mesh="medium_clamp_segment_08_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_09" type="mesh" mesh="medium_clamp_segment_09_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_10" type="mesh" mesh="medium_clamp_segment_10_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_11" type="mesh" mesh="medium_clamp_segment_11_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_12" type="mesh" mesh="medium_clamp_segment_12_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_13" type="mesh" mesh="medium_clamp_segment_13_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_14" type="mesh" mesh="medium_clamp_segment_14_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_15" type="mesh" mesh="medium_clamp_segment_15_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_16" type="mesh" mesh="medium_clamp_segment_16_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_17" type="mesh" mesh="medium_clamp_segment_17_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_18" type="mesh" mesh="medium_clamp_segment_18_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_19" type="mesh" mesh="medium_clamp_segment_19_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_20" type="mesh" mesh="medium_clamp_segment_20_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_21" type="mesh" mesh="medium_clamp_segment_21_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_22" type="mesh" mesh="medium_clamp_segment_22_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_23" type="mesh" mesh="medium_clamp_segment_23_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_24" type="mesh" mesh="medium_clamp_segment_24_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_25" type="mesh" mesh="medium_clamp_segment_25_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_26" type="mesh" mesh="medium_clamp_segment_26_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_27" type="mesh" mesh="medium_clamp_segment_27_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <geom name="medium_clamp_segment_28" type="mesh" mesh="medium_clamp_segment_28_mesh" pos="7.650986422e-05 0.00270446017806 0.0129477995023" contype="1" conaffinity="1" group="3" />
+      <inertial pos="7.650986422e-05 0.00270446017806 0.0129477995023" mass="0.059" diaginertia="1.529256358e-05 2.284979831e-05 3.475386005e-05" quat="0.003055278083 0.7092280981 -0.7049445611 -0.006271834604" />
+    </body>
+  </worldbody>
+</mujoco>

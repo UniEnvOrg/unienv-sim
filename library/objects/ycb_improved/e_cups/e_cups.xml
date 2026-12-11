@@ -1,0 +1,78 @@
+<mujoco model="e_cups">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="e_cups_visual_mesh" file="e_cups/textured.obj" />
+    <mesh name="e_cups_wall_00_mesh" file="collision/wall_00.obj" />
+    <mesh name="e_cups_wall_01_mesh" file="collision/wall_01.obj" />
+    <mesh name="e_cups_wall_02_mesh" file="collision/wall_02.obj" />
+    <mesh name="e_cups_wall_03_mesh" file="collision/wall_03.obj" />
+    <mesh name="e_cups_wall_04_mesh" file="collision/wall_04.obj" />
+    <mesh name="e_cups_wall_05_mesh" file="collision/wall_05.obj" />
+    <mesh name="e_cups_wall_06_mesh" file="collision/wall_06.obj" />
+    <mesh name="e_cups_wall_07_mesh" file="collision/wall_07.obj" />
+    <mesh name="e_cups_wall_08_mesh" file="collision/wall_08.obj" />
+    <mesh name="e_cups_wall_09_mesh" file="collision/wall_09.obj" />
+    <mesh name="e_cups_wall_10_mesh" file="collision/wall_10.obj" />
+    <mesh name="e_cups_wall_11_mesh" file="collision/wall_11.obj" />
+    <mesh name="e_cups_wall_12_mesh" file="collision/wall_12.obj" />
+    <mesh name="e_cups_wall_13_mesh" file="collision/wall_13.obj" />
+    <mesh name="e_cups_wall_14_mesh" file="collision/wall_14.obj" />
+    <mesh name="e_cups_rim_00_mesh" file="collision/rim_00.obj" />
+    <mesh name="e_cups_rim_01_mesh" file="collision/rim_01.obj" />
+    <mesh name="e_cups_rim_02_mesh" file="collision/rim_02.obj" />
+    <mesh name="e_cups_rim_03_mesh" file="collision/rim_03.obj" />
+    <mesh name="e_cups_rim_04_mesh" file="collision/rim_04.obj" />
+    <mesh name="e_cups_rim_05_mesh" file="collision/rim_05.obj" />
+    <mesh name="e_cups_rim_06_mesh" file="collision/rim_06.obj" />
+    <mesh name="e_cups_rim_07_mesh" file="collision/rim_07.obj" />
+    <mesh name="e_cups_rim_08_mesh" file="collision/rim_08.obj" />
+    <mesh name="e_cups_rim_09_mesh" file="collision/rim_09.obj" />
+    <mesh name="e_cups_rim_10_mesh" file="collision/rim_10.obj" />
+    <mesh name="e_cups_rim_11_mesh" file="collision/rim_11.obj" />
+    <mesh name="e_cups_rim_12_mesh" file="collision/rim_12.obj" />
+    <mesh name="e_cups_rim_13_mesh" file="collision/rim_13.obj" />
+    <mesh name="e_cups_rim_14_mesh" file="collision/rim_14.obj" />
+    <texture name="e_cups_texture" type="2d" file="e_cups/texture_map.png" />
+    <material name="e_cups_material" texture="e_cups_texture" metallic="0" roughness="0.62" />
+  </asset>
+  <worldbody>
+    <body name="e_cups" pos="0 0 0" euler="0 0 0">
+      <freejoint name="e_cups_joint" />
+      <!-- Retain the published datum, including the visual and COM offsets. -->
+      <geom name="e_cups_visual_geom" type="mesh" mesh="e_cups_visual_mesh" material="e_cups_material" pos="-0.0033283083522 0.00389577427667 0.0311376544118" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="e_cups_wall_00" type="mesh" mesh="e_cups_wall_00_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_01" type="mesh" mesh="e_cups_wall_01_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_02" type="mesh" mesh="e_cups_wall_02_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_03" type="mesh" mesh="e_cups_wall_03_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_04" type="mesh" mesh="e_cups_wall_04_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_05" type="mesh" mesh="e_cups_wall_05_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_06" type="mesh" mesh="e_cups_wall_06_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_07" type="mesh" mesh="e_cups_wall_07_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_08" type="mesh" mesh="e_cups_wall_08_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_09" type="mesh" mesh="e_cups_wall_09_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_10" type="mesh" mesh="e_cups_wall_10_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_11" type="mesh" mesh="e_cups_wall_11_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_12" type="mesh" mesh="e_cups_wall_12_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_13" type="mesh" mesh="e_cups_wall_13_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_wall_14" type="mesh" mesh="e_cups_wall_14_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_00" type="mesh" mesh="e_cups_rim_00_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_01" type="mesh" mesh="e_cups_rim_01_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_02" type="mesh" mesh="e_cups_rim_02_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_03" type="mesh" mesh="e_cups_rim_03_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_04" type="mesh" mesh="e_cups_rim_04_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_05" type="mesh" mesh="e_cups_rim_05_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_06" type="mesh" mesh="e_cups_rim_06_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_07" type="mesh" mesh="e_cups_rim_07_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_08" type="mesh" mesh="e_cups_rim_08_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_09" type="mesh" mesh="e_cups_rim_09_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_10" type="mesh" mesh="e_cups_rim_10_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_11" type="mesh" mesh="e_cups_rim_11_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_12" type="mesh" mesh="e_cups_rim_12_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_13" type="mesh" mesh="e_cups_rim_13_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_rim_14" type="mesh" mesh="e_cups_rim_14_mesh" pos="-0.0033283083522 0.00389577427667 0.0311376544118" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_floor_00" type="cylinder" size="0.0316694514 0.000975" pos="-4.44713192e-05 0.0003396030607 0.007022344412" solref="-110000 -500" contype="1" conaffinity="1" group="3" />
+      <geom name="e_cups_foot_00" type="cylinder" size="0.02874858475 0.003205649" pos="-4.44713192e-05 0.0003396030607 0.003291695412" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.0033283083522 0.00389577427667 0.0311376544118" mass="0.021" diaginertia="1.723574485e-05 1.77901523e-05 1.927413032e-05" quat="0.3014589549 -0.2996097434 0.1953530881 0.8838516115" />
+    </body>
+  </worldbody>
+</mujoco>

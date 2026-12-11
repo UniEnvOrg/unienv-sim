@@ -1,0 +1,78 @@
+<mujoco model="nine_hole_peg_test">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="nine_hole_peg_test_visual_mesh" file="nine_hole_peg_test/textured.obj" />
+    <mesh name="nine_hole_peg_test_web_00_mesh" file="collision/web_00.obj" />
+    <mesh name="nine_hole_peg_test_web_01_mesh" file="collision/web_01.obj" />
+    <mesh name="nine_hole_peg_test_web_02_mesh" file="collision/web_02.obj" />
+    <mesh name="nine_hole_peg_test_web_03_mesh" file="collision/web_03.obj" />
+    <mesh name="nine_hole_peg_test_web_04_mesh" file="collision/web_04.obj" />
+    <mesh name="nine_hole_peg_test_well_bottom_00_mesh" file="collision/well_bottom_00.obj" />
+    <mesh name="nine_hole_peg_test_web_05_mesh" file="collision/web_05.obj" />
+    <mesh name="nine_hole_peg_test_well_bottom_01_mesh" file="collision/well_bottom_01.obj" />
+    <mesh name="nine_hole_peg_test_web_06_mesh" file="collision/web_06.obj" />
+    <mesh name="nine_hole_peg_test_well_bottom_02_mesh" file="collision/well_bottom_02.obj" />
+    <mesh name="nine_hole_peg_test_web_07_mesh" file="collision/web_07.obj" />
+    <mesh name="nine_hole_peg_test_well_bottom_03_mesh" file="collision/well_bottom_03.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_00_mesh" file="collision/well_corner_00.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_01_mesh" file="collision/well_corner_01.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_02_mesh" file="collision/well_corner_02.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_03_mesh" file="collision/well_corner_03.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_04_mesh" file="collision/well_corner_04.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_05_mesh" file="collision/well_corner_05.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_06_mesh" file="collision/well_corner_06.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_07_mesh" file="collision/well_corner_07.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_08_mesh" file="collision/well_corner_08.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_09_mesh" file="collision/well_corner_09.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_10_mesh" file="collision/well_corner_10.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_11_mesh" file="collision/well_corner_11.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_12_mesh" file="collision/well_corner_12.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_13_mesh" file="collision/well_corner_13.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_14_mesh" file="collision/well_corner_14.obj" />
+    <mesh name="nine_hole_peg_test_well_corner_15_mesh" file="collision/well_corner_15.obj" />
+    <mesh name="nine_hole_peg_test_board_base_00_mesh" file="collision/board_base_00.obj" />
+    <mesh name="nine_hole_peg_test_side_tab_00_mesh" file="collision/side_tab_00.obj" />
+    <mesh name="nine_hole_peg_test_knob_00_mesh" file="collision/knob_00.obj" />
+    <texture name="nine_hole_peg_test_texture" type="2d" file="nine_hole_peg_test/texture_map.png" />
+    <material name="nine_hole_peg_test_material" texture="nine_hole_peg_test_texture" metallic="0" roughness="0.62" />
+  </asset>
+  <worldbody>
+    <body name="nine_hole_peg_test" pos="0 0 0" euler="0 0 0">
+      <freejoint name="nine_hole_peg_test_joint" />
+      <!-- Retain the published datum, including the visual and COM offsets. -->
+      <geom name="nine_hole_peg_test_visual_geom" type="mesh" mesh="nine_hole_peg_test_visual_mesh" material="nine_hole_peg_test_material" pos="0.00267116276423 0.011638042204 0.0215617772288" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="nine_hole_peg_test_web_00" type="mesh" mesh="nine_hole_peg_test_web_00_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_web_01" type="mesh" mesh="nine_hole_peg_test_web_01_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_web_02" type="mesh" mesh="nine_hole_peg_test_web_02_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_web_03" type="mesh" mesh="nine_hole_peg_test_web_03_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_web_04" type="mesh" mesh="nine_hole_peg_test_web_04_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_bottom_00" type="mesh" mesh="nine_hole_peg_test_well_bottom_00_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_web_05" type="mesh" mesh="nine_hole_peg_test_web_05_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_bottom_01" type="mesh" mesh="nine_hole_peg_test_well_bottom_01_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_web_06" type="mesh" mesh="nine_hole_peg_test_web_06_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_bottom_02" type="mesh" mesh="nine_hole_peg_test_well_bottom_02_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_web_07" type="mesh" mesh="nine_hole_peg_test_web_07_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_bottom_03" type="mesh" mesh="nine_hole_peg_test_well_bottom_03_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_00" type="mesh" mesh="nine_hole_peg_test_well_corner_00_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_01" type="mesh" mesh="nine_hole_peg_test_well_corner_01_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_02" type="mesh" mesh="nine_hole_peg_test_well_corner_02_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_03" type="mesh" mesh="nine_hole_peg_test_well_corner_03_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_04" type="mesh" mesh="nine_hole_peg_test_well_corner_04_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_05" type="mesh" mesh="nine_hole_peg_test_well_corner_05_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_06" type="mesh" mesh="nine_hole_peg_test_well_corner_06_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_07" type="mesh" mesh="nine_hole_peg_test_well_corner_07_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_08" type="mesh" mesh="nine_hole_peg_test_well_corner_08_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_09" type="mesh" mesh="nine_hole_peg_test_well_corner_09_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_10" type="mesh" mesh="nine_hole_peg_test_well_corner_10_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_11" type="mesh" mesh="nine_hole_peg_test_well_corner_11_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_12" type="mesh" mesh="nine_hole_peg_test_well_corner_12_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_13" type="mesh" mesh="nine_hole_peg_test_well_corner_13_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_14" type="mesh" mesh="nine_hole_peg_test_well_corner_14_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_well_corner_15" type="mesh" mesh="nine_hole_peg_test_well_corner_15_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_board_base_00" type="mesh" mesh="nine_hole_peg_test_board_base_00_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_side_tab_00" type="mesh" mesh="nine_hole_peg_test_side_tab_00_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <geom name="nine_hole_peg_test_knob_00" type="mesh" mesh="nine_hole_peg_test_knob_00_mesh" pos="0.00267116276423 0.011638042204 0.0215617772288" contype="1" conaffinity="1" group="3" />
+      <inertial pos="0.00267116276423 0.011638042204 0.0215617772288" euler="0 0 0" mass="1.435" diaginertia="0.001 0.001 0.001" />
+    </body>
+  </worldbody>
+</mujoco>
