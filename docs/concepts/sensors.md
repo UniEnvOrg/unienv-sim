@@ -23,6 +23,7 @@ All arrays start with the batch dimension. Mounts name an ordinary rigid `(entit
 | `IMUNode` | `specific_force (N,3)`, `angular_velocity (N,3)`, `orientation (N,4)` | Proper acceleration `a − g` in m/s², right-handed angular velocity in rad/s (both in sensor coordinates), and sensor-to-world orientation in **wxyz**. Stationary upright reads +9.81 m/s² on +Z in Earth's gravity. Derived acceleration differences the mounted point's world velocity across the control interval; native values are the simulator's sampled readings. |
 | `ForceTorqueNode` | `wrench (N,6)` | Parent-on-child transmitted wrench across a non-root link's cut. Force `(Fx,Fy,Fz)` in N then moment `(Tx,Ty,Tz)` in N·m, about the sensor origin and expressed in its frame. A supported stationary hanging mass reads upward force. This is not a net contact-force sensor. |
 | `JointTorqueNode` | `effort (N,J)` | Total applied actuator effort at the selected scalar joints, in canonical joint order and sign (torque in N·m for hinges, force in N for slides). It excludes separate passive joint damping, armature inertia and external constraints. It reports the load on an actuator holding position, not the torque gravity would induce on an unactuated joint. |
+| `JointForceNode` | `force (N,J)` | Solver generalized force, separate from `effort`. Uses the same scalar joint selectors, canonical order, units and axis sign as `JointTorqueNode`. Choose `quantity="smooth"` (default), `"constraint"` or `"projected"` as supported below. |
 | `RangeNode` | `range (N,R)` | Distance in metres along each sensor-local ray in caller order, from the sensor origin against collision geometry (not the visual asset and not the mounting link). Directions are normalized. `+inf` denotes a miss or a distance above `max_range`. |
 | `TactileNode` | `pressure (N,ny,nx)` | Positive compressive pressure in Pa, defined by the planar taxel grid below. |
 
@@ -37,10 +38,21 @@ A pad is a surface region of **one link**, not new collision geometry. Its XY pl
 | MuJoCo | Native / derived | Native / derived | Native / derived | Native (restricted) / derived | Derived |
 | MJWarp | Native / derived | Native / derived | Native / derived | Native (restricted) / derived | Derived |
 | MJX | Native / derived | Native / derived | Native / derived | Native (restricted) / derived | Derived |
-| Genesis | Native / derived | — | Derived | Native (restricted) / derived | Derived |
+| Genesis | Native / derived | Derived estimate | Derived | Native (restricted) / derived | Derived |
 | Reference (testing) | — | — | — | Derived | — |
 
 MuJoCo-family native rangefinders use ray visibility, not collision masks. They require visible colliders and invisible non-colliders apart from the excluded mounting link. Use a compatible backend-supplied MJCF or force `impl="generic"` with converted or separate visual assets. MJX’s JAX solver additionally requires at least one movable degree of freedom in the scene. Genesis requires a collision-free mounting link and no materials opted into visual ray casting for the native version. Range nodes currently reject scenes with slots or deformable/particle entities. The derived Warp raycaster uses the asset's rigid collision geometry; curved primitives are tessellated, planes intersected analytically, and convex decompositions are rejected rather than approximated as one shape. Install `unienv-sim[sensors]` when using it outside a simulator environment with Warp and mesh support.
+
+`JointForceNode(world, "load", entity="arm", joints=["elbow"], quantity="smooth")` ports legacy Genesis `joint_torque`. It reads unconstrained generalized force: actuator and passive terms minus the dynamics bias (including gravity). Genesis's public API excludes externally applied forces as well as contacts and constraints; the MuJoCo `qfrc_smooth` term can also include externally applied forces. Legacy `joint_motor_torque` corresponds to `JointTorqueNode`'s separate `effort` output.
+
+| Backend | `JointForceNode` quantities |
+| --- | --- |
+| MuJoCo, MJWarp, MJX | `smooth` (`qfrc_smooth`), `constraint` (`qfrc_constraint`, including contacts and joint limits) |
+| Genesis | `smooth` (`get_dofs_force`) |
+| Isaac Lab on PhysX, including OvPhysX | `projected` (native DOF-projected joint force; OvPhysX requires GPU feedback) |
+| Isaac Lab on Newton | None. `JointTorqueNode` reads applied actuator effort for single native servos, and `ForceTorqueNode` reads incoming articulated-link wrenches. |
+
+Unavailable quantities raise `UnsupportedError`; a valid zero is not used to stand in for missing feedback. A `projected` reading is the component of incoming joint force along the motion axis, not a substitute for `smooth`, `constraint`, or isolated actuator effort. Use `ForceTorqueNode` for a six-axis wrist-style measurement at an uncollapsed articulation cut on Isaac.
 
 Genesis's native `ContactForce` is not a joint-cut wrench. Its native `JointTorque` includes passive effort and armature terms outside this node's contract; the raw `joint_torque` native element exposes shaft effort as a separate measurement, not as a `JointTorqueNode` provider. MuJoCo `touch` and Genesis's model-driven tactile sensors do not implement the projected, disjoint contact bins above; raw native sensors can still be added explicitly for backend-specific nodes. The portable tactile node uses rigid–rigid solver contact positions and forces. It does not model deformation or interpolate force between taxels.
 

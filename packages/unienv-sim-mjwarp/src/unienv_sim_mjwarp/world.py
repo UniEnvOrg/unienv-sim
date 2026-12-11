@@ -691,6 +691,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             fields += ("cvel", "subtree_com")
         if "ForceTorque" in derived:
             fields += ("cfrc_int",) + (() if "IMU" in derived else ("subtree_com",))
+        fields += self._joint_force_fields()
         result = {k: self._data_view(k) for k in fields}
         if self._sensor_frame_ids:
             result["frames"] = self._sensor_frames

@@ -929,6 +929,11 @@ class IsaacWorld(SimWorld, Renderer):
         self._valid_contacts[rows] = False
         self._cache = None
 
+    def bind_joint_force_reader(self, entity, names, quantity):
+        from .sensors import projected_joint_force
+
+        return projected_joint_force(self, entity, names)
+
     def step(self):
         if self.uses_newton:
             for binding in self._deformables.values():

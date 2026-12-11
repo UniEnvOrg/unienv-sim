@@ -211,6 +211,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             observed.update(("xpos", "xquat", "cvel", "subtree_com"))
         if "JointTorque" in derived:
             observed.add("qfrc_actuator")
+        observed.update(self._joint_force_fields())
         self._native_sensor_data = {k: np.empty_like(self._sim.sensor_field(k)) for k in sorted(observed)}
         self._checkpoint = Checkpoint(self)
         self._build_state_spaces()

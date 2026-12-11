@@ -147,3 +147,42 @@ def test_native_sensor_scene_recording(sensor_world, physics, sim_backend):
         np.testing.assert_allclose(host(recreated.get_observation()["specific_force"]), original, atol=.0001)
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("quantity", ["smooth", "constraint", "projected"])
+def test_joint_force_gravity(sim_backend, physics, sensor_world, quantity):
+    """Distinguish smooth gravity load, a limit reaction, and projected drive load."""
+    from dataclasses import replace
+
+    from unienv_sim import Asset
+    from unienv_sim.assets.ir import JointLimits
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.nodes import JointForceNode
+
+    scene, params = sensor_case("JointTorque", sim_backend)
+    robot, = scene.robots
+    ir = robot.asset.ir
+    joint, = ir.joints
+    if quantity == "smooth":
+        ir = replace(ir, actuators=())  # Gravity alone acts on the positive hinge axis.
+    elif quantity == "constraint":
+        ir = replace(ir, joints=(replace(joint, limits=JointLimits(-1., 0.)),), actuators=())
+    scene = replace(scene, robots=(replace(robot, asset=Asset(ir)),))
+    world = sensor_world(scene, num_envs=2)
+    if quantity not in world.capabilities.joint_force_quantities:
+        with pytest.raises(UnsupportedError, match=f"does not expose '{quantity}'"):
+            JointForceNode(world, "load", quantity=quantity, **params)
+        return
+    node = JointForceNode(world, "load", quantity=quantity, **params)
+    env = make_env(world, [node])
+    try:
+        env.reset()
+        for _ in range(1 if quantity == "smooth" else 100):
+            obs = env.step(None)[0]
+        expected = MASS * G * ARM * (1 if quantity == "smooth" else -1)
+        np.testing.assert_allclose(host(obs["force"]), np.full((2, 1), expected), atol=.06, rtol=0)
+        meta = node.observation_space["force"].metadata
+        assert meta["quantity"] == quantity
+        assert list(meta["units"]) == ["N*m"] and list(meta["names"]) == ["pivot"]
+    finally:
+        env.close()

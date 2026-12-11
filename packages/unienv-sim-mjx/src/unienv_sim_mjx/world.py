@@ -357,6 +357,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         if "ForceTorque" in derived:
             # Input to rne_postconstraint, not the already integrated pose.
             sensor_fields.update(("qacc", "xpos", "xquat", "xmat", "xipos", "subtree_com", "cvel", "cdof", "cdof_dot"))
+        sensor_fields.update(self._joint_force_fields())
         self._checkpoint_sensor_fields = tuple(sorted(sensor_fields))
         self._checkpoint_wrench = "ForceTorque" in derived
         self._checkpoint_contact_pos = self._checkpoint_wrench or "Tactile" in derived

@@ -5,9 +5,11 @@ import torch
 
 from genesis.utils.geom import quat_to_R
 from unienv_sim import Asset
+from unienv_sim.errors import unsupported
 from unienv_sim.nodes import IMUNode, RangeNode
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import compose_pose
+from unienv_sim.world.build_report import SENSOR_RULES
 
 from ._checkpoint import SolvedReading
 from ._rigid import rotate
@@ -88,25 +90,46 @@ def motion(world, entity, link):
 
 
 def effort(world, entity, names):
+    return _joint_sample(world, entity, names, "get_dofs_control_force", 0.)
+
+
+def _unavailable(world, entity, message):
+    return unsupported(SENSOR_RULES, "sensor.unsupported", f"entity/{entity}", message,
+                       subject=entity, consumer=f"{world.backend_name}:physics", role="physics")
+
+
+def joint_force(world, entity, names):
+    key = f"joint_force:{entity}:{names!r}"
+    if key not in world._checkpoint_readings:
+        read = _joint_sample(world, entity, names, "get_dofs_force", float("nan"))
+        SolvedReading(world, key, (world.batch_size, len(names)), read, dtype=world._zeros((0,)).dtype)
+    return world._checkpoint_readings[key]
+
+
+def _joint_sample(world, entity, names, getter, missing):
     rigid = world._rigids[entity]
     ids = tuple(rigid.joint_dofs[name][0] for name in names)
-    zeros = world._zeros((world.batch_size, len(ids)))
+    empty = world._zeros((world.batch_size, len(ids))) + missing
+
+    read = getattr(rigid.native, getter, None)
+    if read is None:
+        raise _unavailable(world, entity, f"Genesis does not provide {getter}")
 
     def measure():
-        return rigid.native.get_dofs_control_force(ids)
+        return read(dofs_idx_local=ids)
 
     # 1.5 invalidates the last solve when a masked write or parking pass
-    # writes qpos. Keep the unaffected rows' last solved values lazily.
-    key = entity, ids
+    # writes qpos. Preserve the unaffected rows' last solved values.
+    key = entity, ids, getter
     if key not in world._captures.efforts:
-        world._captures.efforts[key] = StepEffort(world, measure, zeros)
+        world._captures.efforts[key] = StepEffort(world, measure, empty)
     return world._captures.efforts[key].read
 
 
 class StepEffort:
-    def __init__(self, world, measure, zeros):
-        self.world, self.measure, self.zeros = world, measure, zeros
-        self.value = zeros
+    def __init__(self, world, measure, empty):
+        self.world, self.measure, self.empty = world, measure, empty
+        self.value = empty
 
     def capture(self):
         if (value := self.measure()) is not None:
@@ -114,7 +137,8 @@ class StepEffort:
 
     def read(self):
         live = self.measure() if not self.world._has_park else None
-        return torch.where(self.world._valid_contacts[:, None], self.value if live is None else live, self.zeros)
+        return torch.where(self.world._valid_contacts[:, None], self.value if live is None else live, self.empty)
+
 
 def tactile(world, entity, link, pose, size, shape, depth):
     rigid = world._rigids[entity].native
@@ -171,7 +195,7 @@ class WrenchCut:
         bind = world._rigids[entity]
         rigid, ir = bind.native, bind.ir
         if ir.loop_closures or ir.couplings or ir.tendons:
-            raise ValueError(f"Genesis ForceTorque on {entity}/{link}: cross-cut constraint wrench is unavailable")
+            raise _unavailable(world, entity, f"Genesis ForceTorque at {entity}/{link}: cross-cut constraint wrench is unavailable")
         mount_link = rigid.get_link(link)
         native_indices = {mount_link.idx}
         for native_link in rigid.links:

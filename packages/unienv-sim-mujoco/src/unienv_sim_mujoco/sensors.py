@@ -123,11 +123,22 @@ def motion(world, entity, link):
     return pose, vel[:, 3:] + cross(omega, pose[:, :3] - com, world.backend), omega
 
 
-def joint_effort(world, entity, names):
+JOINT_FORCE_FIELDS = {"smooth": "qfrc_smooth", "constraint": "qfrc_constraint"}
+
+
+def _joint_field(world, entity, names, field):
     model = world.host_model
     part = world._ordinary[entity]
     indices = tuple(int(model.jnt_dofadr[part.index.native_joint_ids[part.index.joint_names.index(j)]]) for j in names)
-    return lambda: world.sensor_field("qfrc_actuator")[:, indices]
+    return lambda: world.sensor_field(field)[:, indices]
+
+
+def joint_effort(world, entity, names):
+    return _joint_field(world, entity, names, "qfrc_actuator")
+
+
+def joint_force(world, entity, names, quantity):
+    return _joint_field(world, entity, names, JOINT_FORCE_FIELDS[quantity])
 
 
 def wrench(world, entity, link):

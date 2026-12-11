@@ -4,8 +4,10 @@ import torch
 from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNode
 
 from unienv_sim.assets.runtime_overrides import bind_overrides
+from unienv_sim.errors import unsupported
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import quaternion_product, rotate, compose_pose
+from unienv_sim.world.build_report import SENSOR_RULES
 
 from ._binding import wxyz
 from ._drives import drive_plan
@@ -91,6 +93,12 @@ class NewtonRange(RangeNode):
         return {"range": self.cast_sensor_reading("range", self._rays.data.ray_distances.torch)}
 
 
+def _unavailable(world, entity, message):
+    return unsupported(SENSOR_RULES, "sensor.unsupported", f"entity/{entity}",
+                       f"{world.backend_name}: {message}", subject=entity,
+                       consumer=f"{world.backend_name}:physics", role="physics")
+
+
 class ForceTorque(ForceTorqueNode):
     """Incoming articulation wrench shifted from the native joint anchor to the sensor."""
 
@@ -103,8 +111,8 @@ class ForceTorque(ForceTorqueNode):
     def validate_sensor_scene(self, scene, assets):
         super().validate_sensor_scene(scene, assets)
         if not assets[self.mount[0]].ir.movable_joints:
-            raise ValueError(f"{self.world.backend_name}: force/torque needs an uncollapsed articulation cut "
-                             f"at {self.mount[0]}/{self.mount[1]}")
+            raise _unavailable(self.world, self.mount[0],
+                               f"force/torque needs an uncollapsed articulation cut at {'/'.join(self.mount)}")
 
     def after_reload(self, **kwargs):
         from pxr import Usd, UsdPhysics
@@ -117,7 +125,7 @@ class ForceTorque(ForceTorqueNode):
         self._body_dof = bind.index.native_body_ids[self._mount_index]
         native_name = bind.native.body_names[self._body_dof]
         if native_name not in self._wrench.body_names:
-            raise ValueError(f"{w.backend_name}: no independent joint wrench for {entity}/{link}")
+            raise _unavailable(w, entity, f"no independent joint wrench for {entity}/{link}")
         self._column = self._wrench.body_names.index(native_name)
         source = w.native.stage.GetPrimAtPath(w.numbered_path(w.native_entry(entity).cfg.prim_path, 0))
         child_path = w.numbered_path(w.sensor_paths(entity)[link], 0)
@@ -125,7 +133,7 @@ class ForceTorque(ForceTorqueNode):
                     and (paths := joint.GetBody1Rel().GetTargets()) and str(paths[0]) == child_path
                     and not joint.GetExcludeFromArticulationAttr().Get()), None)
         if cut is None:
-            raise ValueError(f"{w.backend_name}: cannot locate the native joint frame for {entity}/{link}")
+            raise _unavailable(w, entity, f"cannot locate the native joint frame for {entity}/{link}")
         pos, quat = cut.GetLocalPos1Attr().Get(), cut.GetLocalRot1Attr().Get()
         self._anchor = w._array((*pos, quat.GetReal(), *quat.GetImaginary())).expand(w.batch_size, -1)
 
@@ -139,6 +147,43 @@ class ForceTorque(ForceTorqueNode):
         torque = rotate(joint[:, 3:], data.torque.torch[:, self._column], self.backend)
         wrench = self._local_wrench(pose, joint[:, :3], force, torque)["wrench"]
         return {"wrench": torch.where(w._valid_contacts[:, None], wrench, torch.nan)}
+
+
+def projected_joint_force(world, entity, names):
+    import warp as wp
+
+    bind = world._rigids[entity]
+    columns = world._ids_tensor([bind.joints[name][0] for name in names])
+    view = bind.native.root_view
+
+    def refuse(cause):
+        return _unavailable(world, entity, f"projected joint force is unavailable on {world.device}: {cause}")
+
+    if world.uses_ovphysx and torch.device(world.device).type != "cuda":
+        raise refuse("OvPhysX only exposes joint force feedback on the GPU")
+
+    try:
+        if world.uses_ovphysx:
+            from isaaclab_ov.tensor_types import DOF_PROJECTED_JOINT_FORCE
+
+            def measure():
+                return view.get_attribute(DOF_PROJECTED_JOINT_FORCE)
+        else:
+            measure = view.get_dof_projected_joint_forces
+        # Reject unavailable bindings (e.g. a CPU pipeline) at build, before observations.
+        if measure() is None:
+            raise RuntimeError("native tensor view did not return a force sample")
+    except (AttributeError, KeyError, RuntimeError, ValueError) as exc:
+        raise refuse(exc) from exc
+
+    def read():
+        try:
+            sample = wp.to_torch(measure()).reshape(world.batch_size, -1)
+        except (AttributeError, RuntimeError, TypeError, ValueError) as exc:
+            raise refuse(exc) from exc
+        return torch.where(world._valid_contacts[:, None], sample[:, columns], torch.nan)
+
+    return read
 
 
 class NewtonJointTorque(JointTorqueNode):
@@ -157,8 +202,8 @@ class NewtonJointTorque(JointTorqueNode):
         drives = drive_plan(ir, bind_overrides(ir, asset.overrides, self.entity))
         for joint in self._names:
             if joint not in drives:
-                raise ValueError(f"isaaclab-newton: joint effort on {self.entity}/{joint} requires a single native "
-                                 "servo; explicit forces are not qfrc_actuator")
+                raise _unavailable(self.world, self.entity, f"joint effort on {self.entity}/{joint} requires a "
+                                   "single native servo; explicit forces are not qfrc_actuator")
 
     def after_reload(self, **kwargs):
         import warp as wp

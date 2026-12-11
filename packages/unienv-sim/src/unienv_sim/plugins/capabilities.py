@@ -79,6 +79,8 @@ class PhysicsCapabilities:
 
     #: Sensor node kinds supported by core derived implementations. Native kinds are role overrides.
     derived_sensors: FrozenSet[str] = frozenset()
+    #: Generalized force channels supported by JointForceNode, distinct from actuator effort.
+    joint_force_quantities: FrozenSet[Literal["smooth", "constraint", "projected"]] = frozenset()
     #: Native overrides whose measurement physics is only an approximation of the contract.
     native_sensor_approximations: FrozenSet[str] = frozenset()
     #: Detailed fixed-tendon features where a provider declares them.

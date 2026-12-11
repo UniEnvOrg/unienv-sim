@@ -14,7 +14,8 @@ from ._asset_parity import physics_transport
 register_transport_rules("genesis", "physics", "urdf+glb", physics_transport)
 
 _WORLD = "unienv_sim_genesis.world:GenesisWorld"
-PHYSICS = PhysicsCapabilities(contact_partner_filter=True, derived_sensors=frozenset({"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}),
+PHYSICS = PhysicsCapabilities(contact_partner_filter=True, derived_sensors=frozenset({"IMU", "ForceTorque", "JointTorque", "JointForce", "Range", "Tactile"}),
+                              joint_force_quantities=frozenset({"smooth"}),
                               slot_modes=frozenset({"park", "reload"}), devices=("cuda", "cpu"), seeding="global", deterministic="per_process", body_pose_in_state=True,
                               native_batch_checkpoint=True,
                               deformables=frozenset({"cloth", "volume", "rod"}),

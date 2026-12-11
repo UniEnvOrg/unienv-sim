@@ -11,6 +11,7 @@ from .recording import RecordingNode
 from .sensors import (
     ForceTorqueNode,
     IMUNode,
+    JointForceNode,
     JointTorqueNode,
     RangeNode,
     TactileNode,
@@ -33,6 +34,7 @@ __all__ = (
     'RecordingNode',
     'ForceTorqueNode',
     'IMUNode',
+    'JointForceNode',
     'JointTorqueNode',
     'RangeNode',
     'TactileNode',

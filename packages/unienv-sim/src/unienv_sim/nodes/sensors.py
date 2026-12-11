@@ -218,16 +218,13 @@ class ForceTorqueNode(_Mounted):
                                                                inverse_rotate(sensor[:, 3:], torque, xp)), axis=-1))}
 
 
-class JointTorqueNode(_Sensor):
-    """Net actuator effort at scalar joints, along each canonical positive joint axis."""
-
-    _sensor_kind = _override_kind = "JointTorque"
-
-    def __init__(self, world, name, *, entity, joints=None):
+class _ScalarJoints(_Sensor):
+    def __init__(self, world, name, *, entity, joints=None, **config):
         super().__init__(world, name)
         self.entity = entity
         self.joints = joints if isinstance(joints, str) or joints is None else tuple(joints)
-        self._register(entity=entity, joints=None if joints is None else [joints] if isinstance(joints, str) else list(self.joints))
+        self._register(entity=entity, joints=None if joints is None else [joints] if isinstance(joints, str) else list(self.joints),
+                       **config)
 
     def validate_sensor_scene(self, scene, assets):
         if not any(spec.name == self.entity for spec in (*scene.objects, *scene.robots)):
@@ -235,9 +232,18 @@ class JointTorqueNode(_Sensor):
         joints = assets[self.entity].ir.movable_joints
         selected = [joints[i] for i in resolve_names(tuple(j.name for j in joints), self.joints)]
         if any(j.type not in {"revolute", "continuous", "prismatic"} for j in selected):
-            raise ValueError(f"Sensor {self.name!r}: joint effort is supported only for hinge and slide joints")
+            raise ValueError(f"Sensor {self.name!r}: joint force readings are supported only for hinge and slide joints")
         self._names = tuple(j.name for j in selected)
         self._units = ["N" if j.type == "prismatic" else "N*m" for j in selected]
+
+
+class JointTorqueNode(_ScalarJoints):
+    """Net actuator effort at scalar joints, along each canonical positive joint axis."""
+
+    _sensor_kind = _override_kind = "JointTorque"
+
+    def __init__(self, world, name, *, entity, joints=None):
+        super().__init__(world, name, entity=entity, joints=joints)
 
     def after_reload(self, *, priority=0, mask=None):
         self.observation_space = self._dict({"effort": self._scalar_space((len(self._names),), signal="joint_effort",
@@ -247,6 +253,38 @@ class JointTorqueNode(_Sensor):
 
     def get_observation(self):
         return {"effort": self.cast_sensor_reading("effort", self._read_effort())}
+
+
+class JointForceNode(_ScalarJoints):
+    """Read generalized force in the canonical positive direction of each selected scalar joint.
+
+    ``smooth`` is the unconstrained dynamics force (legacy Genesis ``joint_torque``),
+    not actuator effort. ``constraint`` is the solver's generalized constraint force.
+    ``projected`` is PhysX's native joint force feedback projected onto the DOF; it
+    is not interchangeable with either dynamics term. See backend capabilities.
+    """
+
+    _sensor_kind = "JointForce"
+
+    def __init__(self, world, name, *, entity, joints=None, quantity="smooth"):
+        if quantity not in ("smooth", "constraint", "projected"):
+            raise ValueError(f"Unknown joint force quantity {quantity!r}")
+        choices = world.capabilities.joint_force_quantities
+        if quantity not in choices:
+            raise unsupported(SENSOR_RULES, "sensor.unsupported", f"sensor/{name}",
+                              f"{world.backend_name!r} does not expose {quantity!r} joint force; "
+                              f"available quantities: {', '.join(sorted(choices)) or 'none'}",
+                              subject=name, consumer=f"{world.backend_name}:physics", role="physics")
+        self.quantity = quantity
+        super().__init__(world, name, entity=entity, joints=joints, quantity=quantity)
+
+    def after_reload(self, *, priority=0, mask=None):
+        self._read_force = self.world.bind_joint_force_reader(self.entity, self._names, self.quantity)
+        self.observation_space = self._dict({"force": self._scalar_space((len(self._names),), signal="joint_force",
+                         names=list(self._names), units=self._units, sign="positive_joint_axis", quantity=self.quantity)})
+
+    def get_observation(self):
+        return {"force": self.cast_sensor_reading("force", self._read_force())}
 
 
 class RangeNode(_Mounted):
@@ -329,7 +367,7 @@ def native_sensor_prefix(name):
 
 
 def _sensor_factory(record):
-    factories = {cls._sensor_kind: cls for cls in (IMUNode, ForceTorqueNode, JointTorqueNode, RangeNode, TactileNode)}
+    factories = {cls._sensor_kind: cls for cls in (IMUNode, ForceTorqueNode, JointTorqueNode, JointForceNode, RangeNode, TactileNode)}
     config = dict(record["config"])
     if "pose" in config:
         config["pose"] = Pose(**config["pose"])

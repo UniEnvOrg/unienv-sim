@@ -45,7 +45,7 @@ from ._soft import SoftScene
 from ._state import StatePacking
 from ._upstream import is_initialized
 from .components import BodyProperties, apply_sampled_overrides, apply_sampled_properties
-from .sensors import StepCaptures, effort, motion, tactile, wrench
+from .sensors import StepCaptures, effort, joint_force, motion, tactile, wrench
 from .spec import BACKEND, PHYSICS
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
@@ -478,6 +478,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
 
     def bind_joint_effort_reader(self, entity, names):
         return effort(self, entity, names)
+
+    def bind_joint_force_reader(self, entity, names, quantity):
+        return joint_force(self, entity, names)
 
     def bind_tactile_reader(self, entity, link, pose, size, shape, depth):
         return tactile(self, entity, link, pose, size, shape, depth)

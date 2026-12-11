@@ -13,6 +13,11 @@ class FamilyWorldMixin:
 
     read_mount_motion = sensors.motion
     bind_joint_effort_reader = sensors.joint_effort
+    bind_joint_force_reader = sensors.joint_force
+
+    def _joint_force_fields(self):
+        return tuple(sorted({sensors.JOINT_FORCE_FIELDS[row["config"]["quantity"]]
+                             for row in self.sensor_selections.values() if row["kind"] == "JointForce"}))
 
     @property
     def host_model(self) -> mj.MjModel:
