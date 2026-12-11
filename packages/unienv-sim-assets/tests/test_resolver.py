@@ -263,3 +263,18 @@ def test_pre1_caret_stays_in_the_selected_minor(fake):
         assert lock([ref]) == {ref: patch}
     assert not parse_ref(f"{ID}@^0.3.1").matches(Version.parse("0.3.0"))
     assert resolve(zero).version == Version.parse("0.3.0")
+
+
+def test_prerelease_and_yanked_stay_exact_opt_in_for_default_and_range_lookup(fake):
+    _, stable = fake.version('0.1.0')
+    _, pre = fake.version('0.1.1-lod.1')
+    _, yanked = fake.version('0.1.2', yanked='withdrawn')
+    _, only = fake.version('0.1.1-rc.1', id='objects/test/prerelease_only')
+    for candidate in (ID, f'{ID}@0.1', f'{ID}@^0.1.0'):
+        assert lock([candidate]) == {candidate: stable}
+    assert resolve(pre).ref == pre
+    assert resolve(yanked).ref == yanked
+    assert resolve(only).ref == only
+    from unienv_sim_assets import PackageNotFound
+    with pytest.raises(PackageNotFound):
+        resolve(f'hf://{PUBLIC}/objects/test/prerelease_only')

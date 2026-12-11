@@ -159,3 +159,50 @@ def test_layout_is_a_licensed_scenes_card_without_preview():
     for changes in ({'layout_parts': []}, {'license_complete': False}, {'media': {'frame': {}}}):
         with pytest.raises(ValueError, match='layouts require an exact licensed closure and no preview media'):
             cat.prepare([{**recipe, **changes}], [], versions(recipe), repo=REPO, available=set())
+
+
+def test_prerelease_is_discoverable_without_replacing_stable_card_or_media():
+    stable = card(version='0.1.0')
+    future = card(version='0.1.1-lod.1')
+    future['digest'] = 'b' * 64
+    base = versions(stable)
+    both = versions(stable, future)
+    ready = cat.prepare([future], [stable], both, repo=REPO, available=paths(stable))
+    assert ready == [stable]
+    prior = cat.documents([stable], base, [], REPO, PIN)
+    after = cat.documents(ready, both, [], REPO, PIN)
+    assert {k for k in prior if prior[k] != after[k]} == {cat.INDEX}
+    row, = json.loads(after[cat.INDEX])['assets']
+    assert row['version'] == stable['version']
+    assert row['versions'] == [both[stable['id']][1], both[stable['id']][0]]  # exact prerelease ref is retained
+
+
+@pytest.mark.parametrize('with_fallback', [False, True])
+def test_prerelease_only_and_yanked_cards_do_not_become_default(with_fallback):
+    old = card(version='0.1.0')
+    yanked = card(version='0.1.1')
+    pre = card(version='0.2.0-rc.1')
+    # Exporter supplies only non-yanked versions to the live version inventory.
+    candidates = versions(pre, old) if with_fallback else versions(pre)
+    ready = cat.prepare([pre] + ([old] if with_fallback else []), [yanked], candidates,
+                        repo=REPO, available=paths(old) if with_fallback else set())
+    assert ready == ([old] if with_fallback else [])
+    index = json.loads(cat.documents(ready, candidates, [], REPO, PIN)[cat.INDEX])
+    assert [r['version'] for r in index['assets']] == (['0.1.0'] if with_fallback else [])
+    assert not any(v['version'] == '0.1.1' for r in index['assets'] for v in r['versions'])
+
+
+def test_cross_tier_index_rows_and_misidentified_cards_never_reach_public_documents():
+    public = card()
+    nc = {**card(public['id'], '0.2.0-rc.1'), 'tier': 'nc', 'source': {'private': 'not-public'},
+          'media': {'frame': {'still': 'https://private.example/secret.webp'}}}
+    mix = versions(public, nc)
+    with pytest.raises(ValueError, match='cross-tier source ID overlap'):
+        cat.prepare([nc], [public], mix, repo=REPO, available=paths(public), excluded={public['id']})
+    with pytest.raises(ValueError, match='cross-tier source ID overlap'):
+        cat.documents([public], mix, [], REPO, PIN)
+    wrong_scope = {**nc, 'version': public['version'], 'nc': True}
+    with pytest.raises(ValueError, match='card tier disagrees'):
+        cat.prepare([wrong_scope], [public], versions(public), repo=REPO, available=paths(public))
+    with pytest.raises(ValueError, match='card tier disagrees'):
+        cat.documents([wrong_scope], versions(public), [], REPO, PIN)

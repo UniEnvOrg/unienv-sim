@@ -36,7 +36,7 @@ def test_published_mirror_with_non_canonical_sidecar_id_is_refused(tmp_path):
     pytest.importorskip("unienv_sim_assets")
     pid, version = "objects/gso/jenga", "0.1.0"
     (tmp_path / "index.json").write_text(json.dumps(
-        {"schema": 1, "packages": {pid: {version: {"digest": f"sha256:{DIGEST}", "yanked": None}}}}))
+        {"schema": 1, "tier": "public", "packages": {pid: {version: {"digest": f"sha256:{DIGEST}", "yanked": None}}}}))
     folder = tmp_path / "packages" / pid / version
     folder.mkdir(parents=True)
     (folder / "sidecar.json").write_text(json.dumps(
@@ -287,10 +287,10 @@ def test_export_refuses_writes_for_a_published_assembly_with_draft_parts(tmp_pat
 
     package = rap.Package(f"local://{pid}@{version}", tmp_path, {"id": pid, "version": version})
     monkeypatch.setattr(huggingface_hub, "HfApi", lambda: Api(tmp_path / "hub", files))
-    monkeypatch.setattr(rap, "_published", lambda roots: {})
+    monkeypatch.setattr(rap, "_published", lambda roots, **kwargs: {})
     monkeypatch.setattr(rap, "discover", lambda: [package])
     monkeypatch.setattr(rap, "_card", card_of)
-    monkeypatch.setattr(rap, "_hub_published", lambda api: {(pid, version): assembly, (child, version): pinned})
+    monkeypatch.setattr(rap, "_hub_published", lambda api, **kwargs: {(pid, version): assembly, (child, version): pinned})
     monkeypatch.setattr(rap, "_remote", lambda api, repo: ("head", remote))
     monkeypatch.setattr(rap, "_readme", lambda api, repo, head, cards: "readme")
     if case == "pinned":
@@ -531,10 +531,10 @@ def test_keyframe_export_adds_a_class_and_keeps_the_remote_poses_without_the_sto
             return cached
 
     monkeypatch.setattr(huggingface_hub, "HfApi", Api)
-    monkeypatch.setattr(rap, "_published", lambda roots: {})
+    monkeypatch.setattr(rap, "_published", lambda roots, **kwargs: {})
     monkeypatch.setattr(rap, "discover", lambda: [package])
     monkeypatch.setattr(rap, "_card", card_of)
-    monkeypatch.setattr(rap, "_hub_published", lambda api: {(pid, version): DIGEST})
+    monkeypatch.setattr(rap, "_hub_published", lambda api, **kwargs: {(pid, version): DIGEST})
     monkeypatch.setattr(rap, "_remote", lambda api, repo: ("preview", remote))
     monkeypatch.setattr(rap, "_readme", lambda *a: "readme")
     first = rap.export_docs(store, docs=docs)
@@ -698,7 +698,7 @@ def test_new_card_exports_media_paths_not_showcase_metadata(tmp_path, monkeypatc
     monkeypatch.setattr(rap, 'discover', lambda: [package])
     monkeypatch.setattr(rap, '_card', card_of)
     monkeypatch.setattr(rap, '_remote', lambda *a: ('a' * 40, {}))
-    monkeypatch.setattr(rap, '_hub_published', lambda *a: {(pid, version): DIGEST})
+    monkeypatch.setattr(rap, '_hub_published', lambda *a, **kw: {(pid, version): DIGEST})
     monkeypatch.setattr(rap, '_readme', lambda *a: '')
     result = rap.export_docs(None, dry_run=True)
     assert {f'{folder}/{name}' for name in ('still.webp', 'motion.webm', 'render.json')} <= set(result['upload'])
@@ -869,7 +869,7 @@ def test_catalogue_support_only_keeps_exact_live_dependency_and_closure(tmp_path
     monkeypatch.setattr(rap, '_remote', lambda *a: (parent, {}))
     monkeypatch.setattr(rap, '_hub_published', hub)
     monkeypatch.setattr(rap, '_hub_render_key', lambda *a: key)
-    monkeypatch.setattr(rap, '_published', lambda *a: packages)
+    monkeypatch.setattr(rap, '_published', lambda *a, **kw: packages)
     monkeypatch.setattr(rap, 'discover', lambda: [])
     monkeypatch.setattr(rap, '_readme', lambda *a: '')
     monkeypatch.setattr(rap, '_card', card)
@@ -893,3 +893,163 @@ def test_legacy_marvin_render_retains_side_specific_arm_control_after_rename():
         legacy = ARMS[f'marvin_{side}']
         assert legacy == ARMS[f'marvin_ccs_696_{side}']
         assert legacy.joints == tuple(f'Joint{i}_{suffix}' for i in range(1, 8))
+
+
+def test_published_mirror_defaults_to_stable_but_keeps_pinned_prerelease_dependency(tmp_path):
+    pytest.importorskip('unienv_sim_assets')
+    public = 'UniEnvOrg/unienv-sim-assets'
+    obj, robot, only, withdrawn = ('objects/gso/jenga', 'robots/assembled/robot', 'objects/gso/pre_only',
+                                    'objects/gso/withdrawn')
+    stable, future = '0.1.0', '0.2.0-rc.1'
+    dig0, dig1 = f'sha256:{DIGEST}', f'sha256:{"b" * 64}'
+    data = {}
+
+    def add(pid, ver, digest, *, yanked=None, parts=None):
+        data.setdefault(pid, {})[ver] = {'digest': digest, 'yanked': yanked}
+        folder = tmp_path / 'packages' / pid / ver
+        folder.mkdir(parents=True)
+        (folder / 'sidecar.json').write_text(json.dumps(dict(id=pid, version=ver, digest=digest, tier='public',
+            attribution={}, parity={}, kind='assembled' if parts else 'object', file_licenses={}, parts=parts or {})))
+
+    add(obj, stable, dig0)
+    add(obj, '0.1.1', dig1, yanked={'reason': 'withdrawn'})
+    add(obj, future, dig1)
+    add(only, future, dig1)
+    add(robot, stable, dig0, parts={'body': f'hf://{public}/{only}@{future}#{dig1}'})
+    add(withdrawn, stable, dig0, yanked={'reason': 'withdrawn'})
+    (tmp_path / 'index.json').write_text(json.dumps({'schema': 1, 'tier': 'public', 'packages': data}))
+    packages = rap._published([str(tmp_path)])
+    assert set(packages) == {(obj, stable), (robot, stable), (only, future)}
+    assert packages[only, future][0].ref == f'hf://{public}/{only}@{future}#{dig1}'
+
+
+def test_live_export_does_not_stage_prerelease_default_media(tmp_path, monkeypatch):
+    huggingface_hub = pytest.importorskip('huggingface_hub')
+    import _asset_catalogue as catalogue
+
+    pid, only = 'objects/gso/jenga', 'objects/gso/pre_only'
+    stable, future = '0.1.0', '0.1.1-lod.1'
+    parent = 'd' * 40
+    stable_card = {'id': pid, 'version': stable, 'kind': 'object', 'title': 'Jenga', 'digest': DIGEST,
+                   'render_key': DIGEST, 'published': True, 'license_complete': True,
+                   'snippet': {'local': None}, 'media': {}}
+    stable_card['correction_pending'] = True  # keep this fixture independent of renderer outputs
+    row = lambda ident, ver, dig: rap.Package(f'local://{ident}@{ver}', tmp_path, {'id': ident, 'version': ver})
+    selected = []
+    current = {}
+
+    def frozen(*args, inventory=None):
+        if inventory is not None:
+            inventory.extend([(pid, stable, 'public', None, f'sha256:{DIGEST}'),
+                              (pid, future, 'public', None, f'sha256:{"b"*64}'),
+                              (only, future, 'public', None, f'sha256:{"c"*64}')])
+        return {(pid, stable): DIGEST, (pid, future): 'b'*64, (only, future): 'c'*64}
+
+    def make_card(package, *args, **kwargs):
+        selected.append(package.ref)
+        assert package.ref == f'local://{pid}@{stable}'
+        return {**stable_card, 'media': {}}
+
+    original = catalogue.documents
+    def documents(*args, **kwargs):
+        current.update(original(*args, **kwargs))
+        return current
+
+    monkeypatch.setattr(huggingface_hub, 'HfApi', lambda: object())
+    monkeypatch.setattr(rap, '_remote', lambda *a: (parent, {}))
+    monkeypatch.setattr(rap, '_hub_published', frozen)
+    monkeypatch.setattr(rap, 'discover', lambda: [row(pid, stable, DIGEST), row(pid, future, 'b'*64), row(only, future, 'c'*64)])
+    monkeypatch.setattr(rap, '_card', make_card)
+    monkeypatch.setattr(rap, '_hub_render_key', lambda *a: DIGEST)
+    monkeypatch.setattr(catalogue, 'load_previous', lambda *a: [])
+    monkeypatch.setattr(catalogue, 'documents', documents)
+    plan = rap.export_docs(None, live=True, dry_run=True, hold=(pid,))
+    assert selected == [f'local://{pid}@{stable}'] and plan['catalogue_cards'] == 1
+    entry, = json.loads(current[catalogue.INDEX])['assets']
+    assert entry['version'] == stable and [v['version'] for v in entry['versions']] == [future, stable]
+    assert not any(path.startswith('renders/objects/') for path in plan['upload'])
+
+
+@pytest.mark.parametrize(('nc_ver', 'nc_digest', 'yanked'), [
+    ('0.1.0', DIGEST, None),               # identical version/digest still has ambiguous ownership
+    ('0.1.0', 'b' * 64, None),            # cannot overwrite the frozen digest from another repo
+    ('0.1.1', 'b' * 64, None),            # bare card ID collides despite distinct versions
+    ('0.2.0-rc.1', 'b' * 64, None),       # don't advertise gated prerelease on public card
+    ('0.1.0', 'b' * 64, {'reason': 'removed'}),  # hidden from defaults, but historically frozen
+])
+@pytest.mark.parametrize('live', [False, True])
+def test_cross_tier_index_overlap_aborts_entire_export(tmp_path, monkeypatch, nc_ver, nc_digest, yanked, live):
+    huggingface_hub = pytest.importorskip('huggingface_hub')
+    pid = 'objects/gso/jenga'
+    hashes = {'public': ('0.1.0', DIGEST, None), 'nc': (nc_ver, nc_digest, yanked)}
+    snapshots = {}
+    for tier, (version, digest, withdrawn) in hashes.items():
+        index = tmp_path / f'{tier}.json'
+        index.write_text(json.dumps({'schema': 1, 'tier': tier, 'packages': {
+            pid: {version: {'digest': f'sha256:{digest}', 'yanked': withdrawn}}}}))
+        snapshots[rap.REPOS[tier]] = index
+    calls = []
+
+    class Api:
+        def hf_hub_download(self, repo, path, **kwargs):
+            assert path == 'index.json'  # no gated archive, sidecar, or render opens
+            calls.append(repo)
+            return snapshots[repo]
+
+    def forbidden(*args, **kwargs):
+        pytest.fail('overlap must stop before materializing or assembling an upload')
+
+    monkeypatch.setattr(huggingface_hub, 'HfApi', Api)
+    monkeypatch.setattr(rap, '_remote', lambda *a: ('d' * 40, {}))
+    for method in ('_published', 'discover', '_card', '_readme'):
+        monkeypatch.setattr(rap, method, forbidden)
+    inventory = []
+    with pytest.raises(SystemExit, match='cross-tier source ID overlap') as exc:
+        rap._hub_published(Api(), inventory=inventory)
+    assert inventory == [] and nc_digest not in str(exc.value)
+    assert calls == list(rap.REPOS.values())
+    calls.clear()
+    # `dry_run=False` on a completely local fake: commit methods are not provided.
+    # `exclude` must not override the preflight, because historic media still share paths.
+    with pytest.raises(SystemExit, match='cross-tier source ID overlap'):
+        rap.export_docs(None, docs=tmp_path, live=live, exclude=(pid,))
+    assert calls == list(rap.REPOS.values())
+    assert {p.name for p in tmp_path.iterdir()} == {'public.json', 'nc.json'}
+
+
+def test_published_mirrors_reject_cross_tier_and_immutable_conflicts_before_sidecar(tmp_path, monkeypatch):
+    pid = 'objects/gso/jenga'
+
+    def mirror(subdir, tier, version, digest, *, sidecar_tier=None):
+        root = tmp_path / subdir
+        root.mkdir()
+        (root / 'index.json').write_text(json.dumps({'schema': 1, 'tier': tier, 'packages': {
+            pid: {version: {'digest': f'sha256:{digest}'}}}}))
+        if sidecar_tier:
+            folder = root / 'packages' / pid / version
+            folder.mkdir(parents=True)
+            (folder / 'sidecar.json').write_text(json.dumps({'id': pid, 'version': version, 'tier': sidecar_tier,
+                'digest': f'sha256:{digest}', 'kind': 'object', 'file_licenses': {}, 'attribution': {}, 'parity': {}}))
+        return str(root)
+
+    public = mirror('public', 'public', '0.1.0', DIGEST, sidecar_tier='public')
+    same = mirror('same', 'public', '0.1.0', DIGEST, sidecar_tier='public')
+    later = mirror('later', 'public', '0.2.0', 'c' * 64, sidecar_tier='public')
+    nc = mirror('nc', 'nc', '0.2.0-rc.1', 'b' * 64)
+    immutable_conflict = mirror('other', 'public', '0.1.0', 'b' * 64)
+    mislabeled = mirror('mislabeled', 'public', '0.2.0', DIGEST, sidecar_tier='nc')
+
+    assert set(rap._published([public, same, later])) == {(pid, '0.1.0'), (pid, '0.2.0')}
+
+    def no_archive(*args):
+        pytest.fail('invalid tier/ownership must not open archives')
+    monkeypatch.setattr(rap, '_archived_metadata', no_archive)
+    for order in ([public, nc], [nc, public]):
+        with pytest.raises(SystemExit, match='cross-tier source ID overlap'):
+            rap._published(order)
+    with pytest.raises(SystemExit, match='cross-tier source ID overlap'):
+        rap._published([nc], owners={pid: rap.REPOS['public']})
+    with pytest.raises(SystemExit, match='conflicting digest across same-tier mirrors'):
+        rap._published([public, immutable_conflict])
+    with pytest.raises(SystemExit, match='sidecar tier disagrees'):
+        rap._published([mislabeled])

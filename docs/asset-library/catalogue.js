@@ -271,13 +271,15 @@
     const row = entry.versions.find(v => v.version === card.version);
     const fullRef = (r) => r && /^UniEnvOrg\/unienv-sim-assets(?:-nc)?$/.test(r.repo) && semver(r.version) &&
       /^sha256:[a-f0-9]{64}$/.test(r.digest) ? `hf://${r.repo}/${card.id}@${r.version}#${r.digest}` : null;
-    if (entry.versions.length > 1) {
-      const old = details('Older published versions', 'av-details'); const names = el('ul');
-      for (const v of entry.versions.filter(v => v.version !== card.version)) {
-        if (!fullRef(v)) continue;
+    const alternatives = entry.versions.filter(v => v.version !== card.version && fullRef(v));
+    for (const [label, pre] of [['Older published versions', false], ['Prereleases (exact opt-in)', true]]) {
+      const refs = alternatives.filter(v => Boolean(semver(v.version)[4]) === pre);
+      if (!refs.length) continue;
+      const other = details(label, 'av-details'); const names = el('ul');
+      for (const v of refs) {
         const li = el('li'); li.append(el('code', '', fullRef(v))); names.append(li);
       }
-      old.append(names); body.append(old);
+      other.append(names); body.append(other);
     }
     body.append(el('p', 'av-licence-line', `Licences: ${(card.licenses || []).join(', ')}`));
     if (card.license_rows?.length) {

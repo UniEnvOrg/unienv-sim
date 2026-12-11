@@ -284,6 +284,33 @@ def _preview_pending(card, previous, approvals, filament):
         card["preview_corrections"] = sorted(pending_corrections)
 
 
+def source_repos(pairs):
+    """The catalogue's bare IDs and media paths cannot represent two source repos."""
+    owners = {}
+    for pid, repo in pairs:
+        if owners.setdefault(pid, repo) != repo:
+            # No private version, digest, sidecar, or contents in the diagnostic.
+            raise ValueError(f"{pid}: cross-tier source ID overlap; catalogue export has no tier precedence")
+    return owners
+
+
+def check_card_source(card, repo):
+    """Check a card against authoritative source ownership, not version/digest alone."""
+    tier = "nc" if repo == "UniEnvOrg/unienv-sim-assets-nc" else "public"
+    if card.get("tier", "public") != tier or (card.get("nc") and tier == "public"):
+        raise ValueError(f"{card['id']}: card tier disagrees with its source index")
+
+
+def _version_owners(versions):
+    return source_repos((pid, row["repo"]) for pid, rows in versions.items() for row in rows)
+
+
+def default_version(versions):
+    """Newest stable version among the caller's non-yanked versions."""
+    stable = [(v.precedence, name) for name in versions if not (v := Version.parse(name)).prerelease]
+    return max(stable, default=(None, None))[1]
+
+
 def _version_rows(versions, card):
     by_version = {r["version"]: r for r in versions.get(card["id"], [])}
     return [by_version[v] for v in sorted(by_version, key=lambda v: (Version.parse(v).precedence, v), reverse=True)]
@@ -292,25 +319,34 @@ def _version_rows(versions, card):
 def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, repo, available, excluded=(),
             preview_pending=None):
     """Merge a release delta against the live catalogue; do not downgrade or lose untouched cards."""
-    restricted = set(restricted_ids) | {c["id"] for c in (*previous, *cards) if c.get("nc") or c.get("tier") == "nc"}
+    owners = _version_owners(versions)
+    restricted = set(restricted_ids)
+    if any(owners.get(pid) == "UniEnvOrg/unienv-sim-assets" for pid in restricted):
+        raise ValueError("Public source ID also marked non-commercial; refusing catalogue export")
+    restricted.update(pid for pid, repo in owners.items() if repo == "UniEnvOrg/unienv-sim-assets-nc")
+    for card in (*previous, *cards):
+        if card["id"] in owners and card["published"]:
+            check_card_source(card, owners[card["id"]])
     excluded = set(excluded)
+    live = {pid: {r["version"]: r for r in rows} for pid, rows in versions.items() if pid not in excluded}
+    defaults = {pid: v for pid, rows in live.items() if (v := default_version(rows)) is not None}
     checked = {}
     for card in (*previous, *cards):
         pid = card["id"]
-        if pid in excluded or not card["published"]:
+        version = card["version"]
+        if (pid not in defaults or not card["published"] or version not in live[pid]
+                or Version.parse(version).prerelease):
             continue
         old = checked.get(pid)
         if old is not None and Version.parse(old["version"]).precedence > Version.parse(card["version"]).precedence:
             continue
         checked[pid] = _public_nc_card(card) if pid in restricted else deepcopy(card)
-    wanted = {pid for pid, v in versions.items() if v and pid not in excluded}
-    checked = {pid: card for pid, card in checked.items() if pid in wanted}
-    if missing := wanted - checked.keys():
+    if missing := defaults.keys() - checked.keys():
         raise ValueError(f"Published assets missing catalogue input: {', '.join(sorted(missing))}")
     filament = _deferral_keys(deferrals)
     approvals = preview_approval(preview_pending if preview_pending is not None else [])
     old_by_id = {c["id"]: c for c in previous}
-    # Cards must show the highest non-yanked source version, not merely the latest render input.
+    # Match unqualified resolver selection; prereleases are exact opt-ins, not default cards.
     for pid, card in checked.items():
         key = (pid, card["version"])
         for field, label, notes in (("scan_artifact", "Upstream scan artifact", SCAN_NOTES),
@@ -321,11 +357,10 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
                 card.pop(field, None)
         if key in CARD_COPY:
             card["title"], card["subtitle"] = CARD_COPY[key]
-        newer = _version_rows(versions, card)
-        if not newer:
-            raise ValueError(f"{pid}: cannot preserve a card with no live source release")
-        if newer[0]["version"] != card["version"] or newer[0]["digest"] != f"sha256:{card['digest']}":
-            raise ValueError(f"{pid}: materialize newest exact published version {newer[0]['version']} before export")
+        default = defaults[pid]
+        expected = live[pid][default]
+        if default != card["version"] or expected["digest"] != f"sha256:{card['digest']}":
+            raise ValueError(f"{pid}: materialize newest exact published stable version {default} before export")
         _preview_pending(card, old_by_id.get(pid), approvals, filament)
         _check_card(card, repo, available, filament)
         if any(entry.get("motion_version") == 2 and entry.get("showcase") and entry.get("motion")
@@ -344,8 +379,10 @@ def documents(cards, versions, classes, repo, media_commit, *, excluded=()):
     """Small search index plus paged full-data shards; no third-party HTML in JSON."""
     if not SHA.fullmatch(media_commit):
         raise ValueError("Expected exact media commit")
+    owners = _version_owners(versions)
     grouped = {s: [] for s in SECTIONS}
     for card in sorted(cards, key=lambda c: c["id"]):
+        check_card_source(card, owners[card["id"]])
         card = deepcopy(card)
         for entry in card["media"].values():
             for field in ("still", "motion"):
