@@ -1,0 +1,24 @@
+<mujoco model="bleach_cleanser">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="bleach_cleanser_visual_mesh" file="bleach_cleanser/textured.obj" />
+    <mesh name="bleach_cleanser_fitted_00_mesh" file="collision/fitted_00.obj" />
+    <mesh name="bleach_cleanser_fitted_01_mesh" file="collision/fitted_01.obj" />
+    <mesh name="bleach_cleanser_fitted_02_mesh" file="collision/fitted_02.obj" />
+    <mesh name="bleach_cleanser_fitted_03_mesh" file="collision/fitted_03.obj" />
+    <texture name="bleach_cleanser_texture" type="2d" file="bleach_cleanser/texture_map.png" />
+    <material name="bleach_cleanser_material" texture="bleach_cleanser_texture" metallic="0" roughness="0.62" />
+  </asset>
+  <worldbody>
+    <body name="bleach_cleanser" pos="0 0 0" euler="0 0 0">
+      <freejoint name="bleach_cleanser_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="bleach_cleanser_visual_geom" type="mesh" mesh="bleach_cleanser_visual_mesh" material="bleach_cleanser_material" pos="0.00100891957773 -0.000260231682592 0.104035771905" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="bleach_cleanser_fitted_00" type="mesh" mesh="bleach_cleanser_fitted_00_mesh" pos="0.00100891957773 -0.000260231682592 0.104035771905" contype="1" conaffinity="1" group="3" />
+      <geom name="bleach_cleanser_fitted_01" type="mesh" mesh="bleach_cleanser_fitted_01_mesh" pos="0.00100891957773 -0.000260231682592 0.104035771905" contype="1" conaffinity="1" group="3" />
+      <geom name="bleach_cleanser_fitted_02" type="mesh" mesh="bleach_cleanser_fitted_02_mesh" pos="0.00100891957773 -0.000260231682592 0.104035771905" contype="1" conaffinity="1" group="3" />
+      <geom name="bleach_cleanser_fitted_03" type="mesh" mesh="bleach_cleanser_fitted_03_mesh" pos="0.00100891957773 -0.000260231682592 0.104035771905" contype="1" conaffinity="1" group="3" />
+      <inertial pos="0.00100891958 -0.000260231682 0.104035772" mass="1.131" diaginertia="0.000890165007 0.00494520112 0.00531118183" quat="0.703017846 -0.000796240899 0.71116744 0.00247929452" />
+    </body>
+  </worldbody>
+</mujoco>

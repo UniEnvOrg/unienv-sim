@@ -1,0 +1,54 @@
+id = "objects/ycb_improved/plum"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "plum.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["plum/textured.mtl", "plum/textured.obj"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"plum.xml" = "repo:plum.xml"
+"collision/fitted_00.obj" = "repo:collision/fitted_00.obj"
+"plum/texture_map.png" = "repo:plum/texture_map.png"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"plum/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Reduced pale baked reflection patches while preserving the purple base hue. Downsampled the plastic fruit texture to 512². Refit 1 collision piece to the outline. The official YCB object list gives 25 g, matching the original mass. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+notices = ["LICENSE"]
+modified = ["collision/fitted_00.obj", "plum.xml", "plum/texture_map.png"]
+source_mjcf_sha256 = "5f4b75f88fada0c105c017b562381ed5e2e67bf343a612e815baa6396a7f4534"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+plum_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse dielectric approximation for the textured skin or covering." }
+
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

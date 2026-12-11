@@ -47,6 +47,9 @@ SCAN_NOTES = {
     ("objects/ycb/padlock", "0.1.0"): "The reflective U-shaped shackle collapsed into a flattened tab. See objects/ycb_improved/padlock for the repaired variant.",
     ("objects/ycb_improved/padlock", "0.1.0"): "A round steel U-shackle replaces the flattened tab. Its opening is clear in collision; the shackle is fixed.",
     ("objects/ycb_improved/padlock", "0.1.1"): "The round shackle keeps the same fitted geometry and open collision gap, with a darker neutral steel finish.",
+    ("objects/ycb_improved/gelatin_box", "0.1.0"): "The repaired scan uses 8,200 triangles with the original print retained.",
+    ("objects/ycb_improved/plum", "0.1.0"): "Reduced the strongest baked glare; some reflected studio patches remain.",
+    ("objects/ycb_improved/potted_meat_can", "0.1.0"): "The muted metal ends are separate from the printed label, with the scanned pull-tab shape retained.",
 }
 # These are catalogue display metadata, not package metadata or an asset-version change.
 COLLISION_NOTES = {

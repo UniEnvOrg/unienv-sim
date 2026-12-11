@@ -48,6 +48,31 @@ Visual references: [YCB Object Set][photos], especially the kitchen, tool and
 task-object photos. The task photo shows a different wood-block container;
 this variant's shell fits the surviving scan, not that container.
 
+## Pantry and plastic fruit
+
+These 14 variants keep the frame and scale. Their masses already match the
+[official YCB object list][mass]; each gets a new COM and inertia estimate
+scaled to that mass from the measured geometry, assuming uniform density.
+Printed package textures stay at the original resolution. Fruit texture maps
+are reduced to 512² following close-up comparison in both renderers.
+
+| Object | What changed besides mass-property estimates |
+| --- | --- |
+| `apple` | Smaller texture; refit the undersized collider. |
+| `banana` | Smaller texture; five new hulls follow the curved outline. |
+| `bleach_cleanser` | Four new hulls follow the taper and cap without changing the scan or label. |
+| `cracker_box` | No visual or collision changes needed. |
+| `gelatin_box` | UV-aware reduction to 8,200 triangles retains the print and carton edges; removes collapsed scan fragments. |
+| `lemon` | Smaller texture; refit the undersized collider. |
+| `mustard_bottle` | Removed disconnected degenerate triangles; five pieces cover the taper and nozzle more closely. |
+| `orange` | Smaller texture; refit the undersized collider. |
+| `peach` | Smaller texture; refit the collider without altering the surface. |
+| `pear` | Removed tiny degenerate fragments, reduced the texture size and refit the undersized collider. |
+| `plum` | Reduced baked reflection streaks and texture size; refit the undersized collider. |
+| `potted_meat_can` | Separate muted-gold metal ends and printed sides; refit the collider. |
+| `pudding_box` | No visual or collision changes needed. |
+| `strawberry` | Smaller texture, with seed and leaf detail retained; refit the collider. |
+
 ## Collision-only repairs
 
 The initial 13 packages update collision without changing the visual mesh or
@@ -88,6 +113,7 @@ locks. Elpis Lab (Copyright 2025) supplies the upstream definitions and its
 [MIT notice][notice], separate from the scan licence. OBJ vertices are in
 scan coordinates; the wrapper applies the original package translation.
 
+[mass]: https://www.ycbbenchmarks.com/wp-content/uploads/2015/09/object-list-Sheet1.pdf
 [photos]: https://www.ycbbenchmarks.com/object-set/
 [pin]: https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106
 [scans]: https://registry.opendata.aws/ycb-benchmarks/

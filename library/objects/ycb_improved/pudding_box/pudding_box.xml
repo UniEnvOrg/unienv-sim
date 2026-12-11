@@ -1,0 +1,20 @@
+<mujoco model="pudding_box">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="pudding_box_visual_mesh" file="pudding_box/textured.obj" />
+    <mesh name="pudding_box_collision_mesh_0" file="pudding_box/textured_coacd_0.stl" />
+    <mesh name="pudding_box_collision_mesh_1" file="pudding_box/textured_coacd_1.stl" />
+    <texture name="pudding_box_texture" type="2d" file="pudding_box/texture_map.png" />
+    <material name="pudding_box_material" texture="pudding_box_texture" metallic="0" roughness="0.83" />
+  </asset>
+  <worldbody>
+    <body name="pudding_box" pos="0 0 0" euler="0 0 0">
+      <freejoint name="pudding_box_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="pudding_box_visual_geom" type="mesh" mesh="pudding_box_visual_mesh" material="pudding_box_material" pos="0.000523404102676 0.000864389467907 0.0198575660977" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="pudding_box_collision_geom_0" type="mesh" mesh="pudding_box_collision_mesh_0" pos="0.000523404102676 0.000864389467907 0.0198575660977" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="pudding_box_collision_geom_1" type="mesh" mesh="pudding_box_collision_mesh_1" pos="0.000523404102676 0.000864389467907 0.0198575660977" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <inertial pos="0.000523404106 0.000864389475 0.0198575661" mass="0.187" diaginertia="0.00013714055 0.000203655612 0.000301724975" quat="0.70537514 -0.00488920246 -0.000850968047 0.70881682" />
+    </body>
+  </worldbody>
+</mujoco>

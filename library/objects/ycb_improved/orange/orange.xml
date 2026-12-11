@@ -1,0 +1,18 @@
+<mujoco model="orange">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="orange_visual_mesh" file="orange/textured.obj" />
+    <mesh name="orange_fitted_00_mesh" file="collision/fitted_00.obj" />
+    <texture name="orange_texture" type="2d" file="orange/texture_map.png" />
+    <material name="orange_material" texture="orange_texture" metallic="0" roughness="0.70" />
+  </asset>
+  <worldbody>
+    <body name="orange" pos="0 0 0" euler="0 0 0">
+      <freejoint name="orange_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="orange_visual_geom" type="mesh" mesh="orange_visual_mesh" material="orange_material" pos="4.10440540469e-05 -0.00037879521445 0.0337794623862" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="orange_fitted_00" type="mesh" mesh="orange_fitted_00_mesh" pos="4.10440540469e-05 -0.00037879521445 0.0337794623862" contype="1" conaffinity="1" group="3" />
+      <inertial pos="4.10440545e-05 -0.000378795222 0.0337794624" mass="0.047" diaginertia="2.47087589e-05 2.48974715e-05 2.5428352e-05" quat="0.572043076 0.675853474 0.43609694 0.160649492" />
+    </body>
+  </worldbody>
+</mujoco>

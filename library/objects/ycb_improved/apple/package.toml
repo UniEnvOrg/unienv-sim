@@ -1,0 +1,54 @@
+id = "objects/ycb_improved/apple"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "apple.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["apple/textured.mtl", "apple/textured.obj"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"apple.xml" = "repo:apple.xml"
+"apple/texture_map.png" = "repo:apple/texture_map.png"
+"collision/fitted_00.obj" = "repo:collision/fitted_00.obj"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"apple/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Downsampled the plastic fruit texture to 512². Refit 1 collision piece to the outline. The official YCB object list gives 68 g, matching the original mass. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+notices = ["LICENSE"]
+modified = ["apple.xml", "apple/texture_map.png", "collision/fitted_00.obj"]
+source_mjcf_sha256 = "40c1c2ef9289a987530506080f85368e16ebb33ffe59198d170710c553571529"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+apple_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse dielectric approximation for the textured skin or covering." }
+
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

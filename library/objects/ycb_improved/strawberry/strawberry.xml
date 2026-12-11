@@ -1,0 +1,18 @@
+<mujoco model="strawberry">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="strawberry_visual_mesh" file="strawberry/textured.obj" />
+    <mesh name="strawberry_fitted_00_mesh" file="collision/fitted_00.obj" />
+    <texture name="strawberry_texture" type="2d" file="strawberry/texture_map.png" />
+    <material name="strawberry_material" texture="strawberry_texture" metallic="0" roughness="0.70" />
+  </asset>
+  <worldbody>
+    <body name="strawberry" pos="0 0 0" euler="0 0 0">
+      <freejoint name="strawberry_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="strawberry_visual_geom" type="mesh" mesh="strawberry_visual_mesh" material="strawberry_material" pos="0.00139925079624 -0.000803049376137 0.0211713498189" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="strawberry_fitted_00" type="mesh" mesh="strawberry_fitted_00_mesh" pos="0.00139925079624 -0.000803049376137 0.0211713498189" contype="1" conaffinity="1" group="3" />
+      <inertial pos="0.00139925079 -0.000803049378 0.0211713498" mass="0.018" diaginertia="3.38474501e-06 3.76442437e-06 4.15061382e-06" quat="0.252759822 0.381471492 0.550061512 0.698587364" />
+    </body>
+  </worldbody>
+</mujoco>

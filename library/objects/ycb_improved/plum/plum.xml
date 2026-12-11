@@ -1,0 +1,18 @@
+<mujoco model="plum">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="plum_visual_mesh" file="plum/textured.obj" />
+    <mesh name="plum_fitted_00_mesh" file="collision/fitted_00.obj" />
+    <texture name="plum_texture" type="2d" file="plum/texture_map.png" />
+    <material name="plum_material" texture="plum_texture" metallic="0" roughness="0.70" />
+  </asset>
+  <worldbody>
+    <body name="plum" pos="0 0 0" euler="0 0 0">
+      <freejoint name="plum_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="plum_visual_geom" type="mesh" mesh="plum_visual_mesh" material="plum_material" pos="-0.000694577484105 -0.000256143442377 0.0236975085471" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="plum_fitted_00" type="mesh" mesh="plum_fitted_00_mesh" pos="-0.000694577484105 -0.000256143442377 0.0236975085471" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.000694577499 -0.000256143432 0.0236975086" mass="0.025" diaginertia="7.27139439e-06 7.60372879e-06 7.88431332e-06" quat="-0.254063721 0.74413294 0.565489947 -0.248875295" />
+    </body>
+  </worldbody>
+</mujoco>
