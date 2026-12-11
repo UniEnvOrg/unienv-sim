@@ -13,8 +13,8 @@ are non-physics packages. They reference checksum-locked Poly Haven originals
 rather than packing upstream images. The [migration audit](legacy-media-migration.md)
 names the legacy textures that were replaced instead of redistributed. The
 asset-card studio renderer keeps its existing 2K HDRI URL.
-See [the SimReady pilots](objects/simready/README.md) for the A9 USD and GLB
-pairs and their local verification.
+See [the SimReady guide](objects/simready/README.md) for source, collider and
+staging conventions.
 See [the S5 room pilot](layouts/README.md) for pinned shell and fixture recipes.
 See [the FR3 mechanical mount audit](robots/assembled/FR3-mount-audit.md) for
 the corrected hand interfaces, adapter parts and clearance evidence. The
@@ -86,30 +86,11 @@ materials, fixed shoulder ownership and collision evidence.
 
 ## Local preflight evidence
 
-On main base `c991dd18`, the schema-2 `verify --backends none` reports passed
-G1–G6 and G8–G12 on all 13 exact `0.1.0` packages. Hash prefixes below refer to
-the committed locks, including the frame declarations. The simple drawer now has
-its own package ID; its `drawer.xml` is unchanged. The preflight below is not a
-loaded-parity or publication result. The asset publish/ref tests passed (80),
-including the
-refusal of a G7-deferred report. Existing material/import/export conformance
-passed (15 selected). The YCB and GSO scan textures and numeric PBR factors
-were read back from the actual staged MJCF IR, USD PreviewSurface, and GLB;
-collision, contact, inertial and joint data were unchanged by the material
-edits. This is interchange evidence, not GPU renderer acceptance.
-
-| Package | Route | SHA-256 prefix | G7 |
-|---|---|---|---|
-| `fixtures/ours/simple_drawer_1@0.1.0` | public | `cee2a6ac0914` | deferred |
-| `objects/gso/geometric_peg_board` | public | `09e487950838` | deferred |
-| `objects/ycb/cracker_box` | public | `3e6fc46d034d` | deferred |
-| `objects/ycb/hammer` | public | `3b7ca39c77ac` | deferred |
-| `objects/ycb/power_drill` | public | `600e44d6848b` | deferred |
-| `robots/assembled/fr3__franka_hand` | public | `44abd362bcd0` | deferred |
-| `robots/parts/arms/fr3` | public | `c679a60c233e` | deferred |
-| `robots/parts/eefs/franka_hand` | public | `4f88480f13ad` | deferred |
-
-The historical pilot receipts above predate the four variant-qualified Tianji Marvin CCS 696 IDs. Use the locks under the new IDs for current package digests.
+Use each package's `package.lock.json` for exact digests. Local preflight with
+`--backends none` checks structure, licenses and content but leaves G7 deferred.
+The pilot readback checked scan textures and numeric PBR factors in staged YCB
+and GSO imports without changing collision, contact, inertia or joints. This
+is interchange evidence, not GPU renderer acceptance.
 
 **Alternate visual sources checked.** Franka's `franka_description` at
 `7aeeddc449edf8d62b594f9e36a81da53e7796f9` offers permissive vendor DAE

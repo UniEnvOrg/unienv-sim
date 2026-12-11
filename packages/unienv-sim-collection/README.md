@@ -324,7 +324,7 @@ uses an explicit one-row mask: its rigid replicator refuses multiple copies of
 the supplied USD's nested collision groups. The other backends reset one of
 two rows and verify that the unselected row is unchanged.
 
-The [seed-0 G7 evidence](src/unienv_sim_collection/robotiq-parity.json) uses
+The [seed-0 G7 evidence](https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json) uses
 native 2 ms steps (the effective MJCF step) and a 10 ms control interval on
 all seven backends. It separates the strict one-step full-DOF probe from the
 100 ms sustained spring, command travel and closure checks. CPU MuJoCo used

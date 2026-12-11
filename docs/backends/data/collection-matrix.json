@@ -1353,7 +1353,7 @@
           "assembly": {
             "status": "passed",
             "items": 0,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/assembled/fr3__robotiq_2f85",
               "version": "0.1.0",
@@ -1396,7 +1396,7 @@
           "hand": {
             "status": "passed",
             "items": 0,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/parts/eefs/robotiq_2f85",
               "version": "0.1.0",
@@ -1539,7 +1539,7 @@
           "assembly": {
             "status": "passed",
             "items": 0,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/assembled/fr3__robotiq_2f85",
               "version": "0.1.0",
@@ -1582,7 +1582,7 @@
           "hand": {
             "status": "passed",
             "items": 0,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/parts/eefs/robotiq_2f85",
               "version": "0.1.0",
@@ -1704,7 +1704,7 @@
           "assembly": {
             "status": "passed",
             "items": 0,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/assembled/fr3__robotiq_2f85",
               "version": "0.1.0",
@@ -1748,7 +1748,7 @@
               "causes": [
                 "unverified_closed_chain_transient"
               ],
-              "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+              "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
               "actuator_response": {
                 "passed": 7,
                 "unavailable": 1
@@ -1790,7 +1790,7 @@
           "hand": {
             "status": "passed",
             "items": 0,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/parts/eefs/robotiq_2f85",
               "version": "0.1.0",
@@ -1822,7 +1822,7 @@
               "causes": [
                 "unverified_closed_chain_transient"
               ],
-              "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+              "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
               "actuator_response": {
                 "unavailable": 1
               },
@@ -2100,7 +2100,7 @@
           "assembly": {
             "status": "failed",
             "items": 2,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/assembled/fr3__robotiq_2f85",
               "version": "0.1.0",
@@ -2146,7 +2146,7 @@
           "hand": {
             "status": "failed",
             "items": 3,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/parts/eefs/robotiq_2f85",
               "version": "0.1.0",
@@ -2354,7 +2354,7 @@
           "assembly": {
             "status": "incomplete",
             "items": 2,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/assembled/fr3__robotiq_2f85",
               "version": "0.1.0",
@@ -2404,7 +2404,7 @@
           "hand": {
             "status": "incomplete",
             "items": 2,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/parts/eefs/robotiq_2f85",
               "version": "0.1.0",
@@ -2562,7 +2562,7 @@
           "assembly": {
             "status": "passed",
             "items": 0,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/assembled/fr3__robotiq_2f85",
               "version": "0.1.0",
@@ -2607,7 +2607,7 @@
           "hand": {
             "status": "passed",
             "items": 0,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/parts/eefs/robotiq_2f85",
               "version": "0.1.0",
@@ -2845,7 +2845,7 @@
           "assembly": {
             "status": "incomplete",
             "items": 3,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/assembled/fr3__robotiq_2f85",
               "version": "0.1.0",
@@ -2896,7 +2896,7 @@
           "hand": {
             "status": "incomplete",
             "items": 3,
-            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "report": "https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "package": {
               "id": "robots/parts/eefs/robotiq_2f85",
               "version": "0.1.0",

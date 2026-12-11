@@ -17,21 +17,23 @@ package, its geometry, the solver, or parity tolerances.
 | Bounded rest-state audit (`5c67005e`) | 18.069 GB | 1700.260 s | Audit finished; time box in XLA `jit(_advance)` |
 | Merged bounded audit, stock 3600 s deadline (`b7191daa`) | 23.614 GB | 1829.817 s | RSS guard in XLA `jit(_advance)`, before the first native step |
 
-The [earlier audit-trial logs](wuji2-mjx-audit-trial-logs.json) are separate
-from the final merged run. The merged audit uses independent blocks of at
+The earlier diagnostic trials are separate from the final merged run.
+The merged audit uses independent blocks of at
 most eight mesh pairs. It completed without pruning contacts or changing
 dynamics. In the final run,
 `_advance` tracing took 156.322 s and peaked at 11.884 GB; MLIR lowering took
 29.233 s and peaked at 12.715 GB. XLA compile rose from about 13.0 GB to
 23.614 GB. The stop was a sampled crossing of the **23.5 GB guard**, not an
-observed crossing of the **24 GB user cap** or the 3600 s deadline. See the
-[compile-log excerpt, sampled RSS timeline, and full-log hashes](wuji2-mjx-advance-log.json).
+observed crossing of the **24 GB user cap** or the 3600 s deadline.
 
-Supply the [raw administrative row](wuji2-mjx-give-up-row.json) to stock verify:
+Download the [archived administrative row](https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/docs/backends/upstream/repros/wuji2-mjx-give-up-row.json)
+and supply it to stock verify when reproducing this exact diagnostic:
 
 ```sh
+curl -fL "https://raw.githubusercontent.com/UniEnvOrg/unienv-sim/8ca4f7c42ac37c904797b12c022144cb11a0fe56/docs/backends/upstream/repros/wuji2-mjx-give-up-row.json" \
+  -o "$WORK/wuji2-mjx-give-up-row.json"
 unienv-sim-assets verify "$STAGING" --backends all \
-  --disposition-row docs/backends/upstream/repros/wuji2-mjx-give-up-row.json
+  --disposition-row "$WORK/wuji2-mjx-give-up-row.json"
 ```
 
 The row itself carries the reason and attempts. Verify skips MJX for the
@@ -79,25 +81,10 @@ experiments.
 
 ## Reproduce the profiles
 
-In a staged hand tree with the exact locked meshes, generate the experimental
-MJCF and evidence JSON in a scratch directory:
-
-```sh
-side=right  # or left
-python scripts/fit_wuji2_mjx.py "$TREE/wuji2_${side}.xml" \
-    "wuji2_${side}_mjx.xml" mjx-fit.json --preset aliased
-```
-
-`--preset primitive` emits all fits even when they exceed the cutoff; `mixed`
-keeps the hull on those links, and `aliased` additionally shares exact mesh
-references on retained hulls. The emitted JSON records sizes, positions,
-quaternions, per-link max/mean errors, rejected fit errors, and SHA-256 values
-for both mesh references in any alias. Use the repo’s staging tools to add the
-output as an authored `mjx:physics` source (`strict = false`, generated
-variant provenance) only in a throwaway copy. Pin the scratch assembly to the
-resulting staged right hand; keep the FR3 part and mount recipe unchanged.
-The measured aliased scratch digests are `4f5999b35886` (left), `48c375314faf`
-(right) and `206d3613da1d` (pair), not the active library locks.
+The historical fit tool emitted `primitive`, `mixed` and `aliased` variants
+using the locked meshes. The measured aliased scratch digests were
+`4f5999b35886` (left), `48c375314faf` (right), and `206d3613da1d` (pair), not
+the active library locks. The tool and diagnostic logs are archived in Git.
 
 Use an external RSS supervisor, then run for each staged manifest:
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect P5 results serially using separate current and legacy interpreters (Linux/NVIDIA)."""
+"""Collect P5 results serially using an interpreter per backend (Linux/NVIDIA)."""
 from __future__ import annotations
 
 import argparse
@@ -24,8 +24,6 @@ from _measure import (
     BACKENDS,
     DT,
     MIB,
-    MODES,
-    NO_OPEN_JOINT,
     POLICIES,
     gpu_clients,
     positive,
@@ -33,33 +31,8 @@ from _measure import (
     write_json,
 )
 
-LEGACY = Path('~/micromamba/envs/unienv-sim-legacy-baseline/bin/python').expanduser()
-
-
 def git(*args):
     return subprocess.check_output(['git', '-C', str(ROOT), *args], text=True).strip()
-
-
-def compare(rows):
-    legacy = {(r['device'], r['envs'], r['policy']): r for r in rows if r['stack'] == 'legacy'}
-    for row in rows:
-        if row['stack'] != 'current' or row['status'] != 'measured':
-            continue
-        baseline = legacy.get((row['device'], row['envs'], row['policy']))
-        if row['policy'] == 'open_joint':
-            row['vs_legacy'] = {'status': 'not_comparable', 'reason': NO_OPEN_JOINT}
-        elif row.get('asset') != ASSET:
-            row['vs_legacy'] = {'status': 'not_comparable', 'reason': 'The asset is not the pinned default legacy comparison fixture.'}
-        elif not baseline or baseline['status'] != 'measured':
-            row['vs_legacy'] = {'status': 'unavailable', 'reason': 'No measured legacy row on the same device and batch size.'}
-        else:
-            comparison = {'status': 'matched_fixture', 'basis': 'fixed_horizon_tick_cost', 'speedup': {
-                mode: baseline['modes'][mode]['median_us_per_step'] / row['modes'][mode]['median_us_per_step']
-                for mode in MODES}}
-            if row['policy'] == 'pickplace':
-                comparison.update(task_work='unequal', current_task='ObjectRelocateTask contact and dwell',
-                                  legacy_task='bare fixture without task contact or dwell')
-            row['vs_legacy'] = comparison
 
 
 def memory_findings(rows):
@@ -128,7 +101,6 @@ def bench(args, card, specifications):
     env.pop('PYTHONPATH', None)
     env.pop('JAX_PLATFORMS', None)
     env.pop('UNIENV_SIM_KIT_AUDIT_ROOT', None)
-    env.pop('PYTHONNOUSERSITE', None)  # the retained legacy interpreter uses its ordinary user-site dependencies
     driver = (subprocess.check_output(['nvidia-smi', '--query-gpu=driver_version', '--format=csv,noheader',
                                        '-i', card.uuid], text=True, timeout=5).strip() if card else None)
     report = {'schema_version': 1, 'status': 'running', 'profile': 'cpu_smoke' if args.cpu else 'benchmark',
@@ -142,28 +114,18 @@ def bench(args, card, specifications):
                            'timeout_s': args.timeout, 'max_rss_mib': args.max_rss_mib, 'max_vram_mib': args.max_vram_mib},
               'rows': []}
     rows = report['rows']
-    for stack, backend, device, py in specifications:
+    for backend, device, py in specifications:
         for policy in args.policy:
             for count in args.envs:
-                row = {'stack': stack, 'backend': backend, 'device': device, 'policy': policy, 'envs': count}
-                if stack == 'legacy' and policy == 'open_joint':
-                    rows.append({**row, 'status': 'not_comparable', 'reason': NO_OPEN_JOINT})
-                    continue
-                label = f'{stack}-{backend}-{device.split(":")[0]}-{policy}-{count}'
+                row = {'stack': 'current', 'backend': backend, 'device': device, 'policy': policy, 'envs': count}
+                label = f'current-{backend}-{device.split(":")[0]}-{policy}-{count}'
                 receipt, log = logs / f'{label}.json', logs / f'{label}.log'
-                script = 'policies.py' if stack == 'current' else 'legacy_refpolicy.py'
-                command = [py, BENCH / script, '--device', device, '--policy', policy, '--envs', str(count),
+                command = [py, BENCH / 'policies.py', '--device', device, '--policy', policy, '--envs', str(count),
                            '--steps', str(args.steps), '--runs', str(args.runs), '--warmup', str(args.warmup),
-                           '--seed', str(args.seed), '--out', receipt]
-                child_env = dict(env)
-                if stack == 'current':
-                    child_env.update(PYTHONPATH=os.pathsep.join(map(str, current_paths)), PYTHONNOUSERSITE='1')
-                    command.extend(('--backend', backend, '--asset', args.asset))
-                    if backend == 'isaaclab':
-                        child_env['UNIENV_SIM_KIT_AUDIT_ROOT'] = str(logs / f'{label}-kit')
-                else:
-                    # Both the retained interpreter prefix and its editable checkout are read-only.
-                    child_env['PYTHONDONTWRITEBYTECODE'] = '1'
+                           '--seed', str(args.seed), '--out', receipt, '--backend', backend, '--asset', args.asset]
+                child_env = dict(env, PYTHONPATH=os.pathsep.join(map(str, current_paths)), PYTHONNOUSERSITE='1')
+                if backend == 'isaaclab':
+                    child_env['UNIENV_SIM_KIT_AUDIT_ROOT'] = str(logs / f'{label}-kit')
                 cell_gpu = card if device.startswith('cuda') else None
                 if cell_gpu:
                     child_env.update(cell_gpu.environment())
@@ -174,11 +136,10 @@ def bench(args, card, specifications):
                     reason = watched(command, child_env, workdir, log, cell_gpu, args)
                     if reason:
                         raise ValueError(reason)
-                    rows.append(load_cell(receipt, {**row, 'asset': args.asset} if stack == 'current' else row))
+                    rows.append(load_cell(receipt, {**row, 'asset': args.asset}))
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
                     rows.append({**row, 'status': 'unmeasured', 'reason': str(exc), 'log': str(log)})
                     print(f'  unmeasured: {exc}', flush=True)
-                compare(rows)
                 write_json(args.out, report)
     report['status'] = 'incomplete' if any(row['status'] == 'unmeasured' for row in rows) else 'complete'
     report['memory_findings'] = memory_findings(rows)
@@ -206,7 +167,6 @@ def main():
     parser.add_argument('--max-vram-mib', type=positive, default=19531)
     parser.add_argument('--config', type=Path, default=config_path())
     parser.add_argument('--uni-env-source')
-    parser.add_argument('--legacy-python', default=str(LEGACY))
     parser.add_argument('--asset', default=ASSET)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--logs', type=Path, required=True, help='new scratch folder; retains per-cell logs and receipts')
@@ -224,10 +184,8 @@ def main():
     try:
         runtime, src = read_config(args.config)
         args.uni_env_source = args.uni_env_source or src
-        specs = [('current', name, 'cpu' if args.cpu or name == 'mujoco' else 'cuda:0', python_path(runtime[name]))
+        specs = [(name, 'cpu' if args.cpu or name == 'mujoco' else 'cuda:0', python_path(runtime[name]))
                  for name in args.backend]
-        legacy = python_path(args.legacy_python) if set(args.policy) - {'open_joint'} else None
-        specs[:0] = [('legacy', 'genesis', device, legacy) for device in dict.fromkeys(row[2] for row in specs)]
         card = None if args.cpu else probe()[args.gpu]
         if card and (card.utilization or any(gpu == card.uuid for gpu, _, _ in gpu_clients())):
             parser.error(f'GPU {card.index} is not idle')

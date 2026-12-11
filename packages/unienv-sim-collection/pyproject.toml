@@ -21,7 +21,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 unienv_sim_collection = ["allegro-parity.json", "dex3-parity.json", "aloha-parity.json", "leap-v1-parity.json", "wuji2-parity.json",
-                         "marvin_ccs_696-sources.json", "marvin_ccs_696-parity.json", "robotiq-parity.json"]
+                         "marvin_ccs_696-sources.json", "marvin_ccs_696-parity.json"]
 
 [tool.pytest.ini_options]
 markers = ["b7: policy tracking on a selected simulator backend"]

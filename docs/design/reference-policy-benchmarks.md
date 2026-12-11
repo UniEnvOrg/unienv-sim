@@ -1,6 +1,6 @@
 # Reference policy throughput (P5)
 
-[Benchmark data](../backends/data/refpolicy-bench.json) records **66 of 75
+The [archived benchmark data](https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/docs/backends/data/refpolicy-bench.json) records **66 of 75
 measurable cells** at 1, 64 and 1,024 environments, plus six legacy OpenJoint
 rows marked not comparable. Each non-MJX backend completed all nine current
 cells. These are throughput measurements, not acceptance thresholds or
@@ -53,19 +53,16 @@ out shorter overlaps.
 ## Run the matrix
 
 Run on Linux from a clean checkout, with the seven current interpreters in
-`~/.config/unienv-sim/nightly.toml` (`[python]`) and the original retained
-`unienv-sim-legacy-baseline` environment. Reserve the physical GPU for this run;
-do not share it with renders, tests, or training. By default all seven backends
-run at **1, 64, 1024 environments**, **500 control ticks**, **five repeats** per
-policy and timing mode. The same matrix is run on legacy Genesis where there is
-a real legacy policy. MuJoCo physics runs on CPU, so it is paired with a separate
-**CPU** legacy baseline, never with GPU legacy numbers. Asset acquisition,
-backend startup, compilation warm-up and environment/policy resets are outside
-of the timed interval.
+`~/.config/unienv-sim/nightly.toml` (`[python]`). Reserve the physical GPU for
+this run; do not share it with renders, tests, or training. By default all
+seven backends run at **1, 64, 1024 environments**, **500 control ticks** and
+**five repeats** per policy and timing mode. MuJoCo physics runs on CPU.
+Asset acquisition, backend startup, compilation warm-up and environment/policy
+resets are outside of the timed interval. The historical legacy comparison
+above is retained as evidence; the current runner no longer runs that stack.
 
 ```bash
 python scripts/benchmark_refpolicy.py --gpu 0 \
-  --legacy-python "$HOME/micromamba/envs/unienv-sim-legacy-baseline/bin/python" \
   --out build/p5/refpolicy-bench.json --logs build/p5/cells
 ```
 

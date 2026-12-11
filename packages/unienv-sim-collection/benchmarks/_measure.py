@@ -1,4 +1,4 @@
-"""Shared P5 measurement loop (no dependency on either simulator stack)."""
+"""Shared P5 measurement loop (no simulator dependencies)."""
 from __future__ import annotations
 
 import argparse
@@ -27,8 +27,6 @@ TABLE_POS = (.55, 0., -.025)
 TRAVEL = .035
 ASSET = ('hf://UniEnvOrg/unienv-sim-assets/robots/assembled/fr3__robotiq_2f85@0.1.0'
          '#sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e')
-NO_OPEN_JOINT = ('Legacy drawer example stops at the open-gripper pregrasp; '
-                 'there is no legacy grasp-and-pull policy to time.')
 MIB = 1024**2
 
 
