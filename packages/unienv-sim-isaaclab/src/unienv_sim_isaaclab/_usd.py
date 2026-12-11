@@ -10,6 +10,7 @@ from unienv_sim.assets.handles import AdapterAssetHandle
 from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd_identifier
 from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
 from unienv_sim.assets._native_visual import copy_material_binding
+from unienv_sim.assets._usd_joint_dynamics import physx_armature
 from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
 from unienv_sim.errors import unsupported
 
@@ -175,8 +176,11 @@ def declared_joint_differences(prim, joint, *, newton):
     armature, friction, speed = joint.armature, joint.friction, physical_speed_cap(joint)
     fields = (("newton:armature", armature), ("newton:friction", friction),
               ("newton:velocityLimit", speed)) if newton else (
-                  ("physxJoint:armature", armature), ("physxJoint:viscousFrictionCoefficient", joint.damping),
+                  ("physxJoint:viscousFrictionCoefficient", joint.damping),
                   ("physxJoint:maxJointVelocity", math.degrees(speed) if speed is not None and joint.type != "prismatic" else speed))
+    if (not newton and joint.type in SCALAR_JOINT_TYPES and (authored := physx_armature(prim, joint.type)) is not None
+            and not math.isclose(authored, armature, rel_tol=1e-5, abs_tol=1e-7)):
+        yield f"{joint.name!r} PhysX armature: expected {armature}, authored {authored}"
     for name, expected in fields:
         attr = prim.GetAttribute(name)
         if attr and attr.HasAuthoredValueOpinion() and (value := attr.Get()) is not None:

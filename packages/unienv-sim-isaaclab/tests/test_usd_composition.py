@@ -195,3 +195,20 @@ def test_ovphysx_refuses_native_scalar_excluded_from_articulation(tmp_path, monk
     with pytest.raises(SelectionError, match='is excluded from the articulation'):
         spawn_physics(stage, '/Tool', handle, (0., 0., 0., 1., 0., 0., 0.), True, consumer='ovphysx')
     assert handle.native and 'excludeFromArticulation = true' in supplied.read_text()
+
+
+def test_physx_armature_validation_checks_the_effective_axis_opinion():
+    pytest.importorskip('pxr.Usd')
+    from pxr import Sdf, Usd, UsdPhysics as P
+    from unienv_sim.assets.ir import Joint
+    from unienv_sim_isaaclab._usd import declared_joint_differences
+
+    stage = Usd.Stage.CreateInMemory()
+    prim = P.RevoluteJoint.Define(stage, '/Hinge').GetPrim()
+    prim.AddAppliedSchema('PhysxJointAPI')
+    prim.CreateAttribute('physxJoint:armature', Sdf.ValueTypeNames.Float).Set(3.)
+    prim.AddAppliedSchema('PhysxJointAxisAPI:angular')
+    prim.CreateAttribute('physxJointAxis:angular:armature', Sdf.ValueTypeNames.Float).Set(7.)
+    assert not list(declared_joint_differences(prim, Joint('Hinge', 'revolute', 'a', 'b', armature=7.), newton=False))
+    mismatches = list(declared_joint_differences(prim, Joint('Hinge', 'revolute', 'a', 'b', armature=3.), newton=False))
+    assert len(mismatches) == 1 and 'authored 7.0' in mismatches[0]

@@ -206,7 +206,7 @@ class Joint:
     limits: Optional[JointLimits] = None
     damping: float = 0.0
     friction: float = 0.0  # Coulomb effort magnitude: N (slide), N*m (hinge).
-    armature: float = 0.0
+    armature: float = 0.0  # Added joint-space inertia: kg (slide), kg*m^2 (hinge).
     default_position: float = 0.0
     #: Pivot in the child frame; motion is about this point, relative to default_position.
     pivot: Vec3 = (0.0, 0.0, 0.0)

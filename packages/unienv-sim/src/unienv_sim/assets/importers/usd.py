@@ -12,6 +12,7 @@ import re
 import numpy as np
 
 from ...scene.spec import Pose
+from .._usd_joint_dynamics import physx_armature
 from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure, Provenance,
@@ -22,7 +23,8 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "26"  # preserve valid native fans on warped render quads
+    version = "27"  # preserve authored scalar PhysX armature
+    _with_warped_fan_quad = "26"
     _with_repeated_fan_corner = "25"
     _with_zero_area_render_quads = "24"
     _with_zero_packed_scalar = "22"
@@ -260,6 +262,7 @@ class _Reader:
         self.has_zero_area_render_quads = False
         self.has_repeated_fan_corner = False
         self.has_warped_fan_quad = False
+        self.has_armature = False
         p, g = self.p, self.g
         named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
         scene_roots = [prim for prim in self.prims if prim.GetCustomDataByKey('unienvSimSceneRoot') is True]
@@ -360,8 +363,9 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if not self.has_warped_fan_quad:
-            version = (USDImporter._with_repeated_fan_corner if self.has_repeated_fan_corner else
+        if not self.has_armature:
+            version = (USDImporter._with_warped_fan_quad if self.has_warped_fan_quad else
+                       USDImporter._with_repeated_fan_corner if self.has_repeated_fan_corner else
                        USDImporter._with_zero_area_render_quads if self.has_zero_area_render_quads else
                        USDImporter._with_zero_packed_scalar if self.has_zero_packed_scalar else
                        USDImporter._without_zero_packed_scalar if self.has_collapsed_quads else
@@ -1185,8 +1189,15 @@ class _Reader:
                 signed = (lo, hi) if lo != -hi else None
                 limits = replace(limits or JointLimits(-float("inf"), float("inf")), effort=max(abs(lo), abs(hi)), effort_range=signed)
             friction = self.friction(prim, kind)
+            armature = 0.
+            if kind in SCALAR_JOINT_TYPES and (raw := physx_armature(prim, kind)):
+                self.has_armature = True
+                if not isfinite(raw) or raw < 0.:
+                    self.loss(prim, 'joint_armature', 'PhysX armature must be finite and nonnegative')
+                else:
+                    armature = raw * self.kg * (1. if kind == 'prismatic' else self.m**2)
             joints.append(Joint(name, kind, parent, child, origin, axis, limits, damping=damping, friction=friction,
-                                default_position=ref, pivot=pb.position,
+                                armature=armature, default_position=ref, pivot=pb.position,
                                 source=self.f.source(_loc(prim)), actuator_gravity_compensation=routed,
                                 stiffness=stiffness, springref=springref))
             incoming.add(child)

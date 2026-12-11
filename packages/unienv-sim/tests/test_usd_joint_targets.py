@@ -155,3 +155,25 @@ def test_typed_usd_joint_refuses_inverted_limits_instead_of_opening_travel(mesh_
     stage.GetRootLayer().Save()
     j, = (j for j in get_importer('usd').load(mesh_target).ir.movable_joints if j.name == prim.GetName())
     assert (j.type, j.limits) == (default, None)
+
+
+@pytest.mark.parametrize(('kind', 'axis', 'factor'), [('Revolute', 'angular', 2e-4), ('Prismatic', 'linear', 2.)])
+@pytest.mark.parametrize(('axis_opinion', 'raw'), [(None, 3.), (0., 3.), (7., 7.)])
+def test_scalar_physx_armature_round_trips_in_si(mesh_target, tmp_path, kind, axis, factor, axis_opinion, raw):
+    from pxr import Sdf, Usd, UsdPhysics as P
+
+    stage = Usd.Stage.Open(str(mesh_target))
+    P.SetStageKilogramsPerUnit(stage, 2.)
+    prim = stage.GetPrimAtPath('/Tool/Hinge')
+    prim.SetTypeName(f'Physics{kind}Joint')
+    prim.AddAppliedSchema('PhysxJointAPI')
+    prim.CreateAttribute('physxJoint:armature', Sdf.ValueTypeNames.Float, custom=False).Set(3.)
+    if axis_opinion is not None:
+        prim.AddAppliedSchema(f'PhysxJointAxisAPI:{axis}')
+        prim.CreateAttribute(f'physxJointAxis:{axis}:armature', Sdf.ValueTypeNames.Float, custom=False).Set(axis_opinion)
+    stage.GetRootLayer().Save()
+    asset = Asset.load(mesh_target)
+    armature = next(j.armature for j in asset.ir.joints if j.name == 'Hinge')
+    assert armature == pytest.approx(raw * factor)
+    exported = Asset.load(asset.export('usd', tmp_path / 'usd').path)
+    assert next(j.armature for j in exported.ir.joints if j.name == 'Hinge') == pytest.approx(armature)

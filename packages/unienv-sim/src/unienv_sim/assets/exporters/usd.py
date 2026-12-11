@@ -18,7 +18,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "16"  # retain only referenced inline collision mesh indices
+    version = "17"  # author scalar joint armature via the PhysX schema
 
     @quality_export
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
@@ -310,8 +310,12 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
             out.loss("joint_velocity_limit", j.name, "no standard velocity clamp")
         if j.limits.effort is not None and not j.actuator_gravity_compensation:
             out.loss("joint_effort_limit", j.name, "no joint-level effort limit; a drive may have a force limit")
-    if j.armature:
-        out.loss("joint_armature", j.name, "no standard UsdPhysics armature")
+    if j.armature and scalar:
+        prim = joint.GetPrim()
+        prim.AddAppliedSchema("PhysxJointAPI")
+        prim.CreateAttribute("physxJoint:armature", Sdf.ValueTypeNames.Float, custom=False).Set(j.armature)
+    elif j.armature:
+        out.loss("joint_armature", j.name, "armature export requires a scalar joint")
     if j.friction and scalar:
         # The per-axis absolute efforts (N or N*m in this metre/kg layer)
         # are distinct from the older dimensionless physxJoint coefficient.
