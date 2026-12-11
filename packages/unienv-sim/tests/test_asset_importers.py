@@ -115,7 +115,8 @@ def test_mjcf_legacy_solmix_on_included_default_suggests_migration(tmp_path):
 
 
 def test_mjcf_contact_mix_is_scene_option_not_asset_property(tmp_path):
-    pytest.importorskip("mujoco")
+    # These scene-wide contact-mixing options were introduced in MuJoCo 4.1.
+    pytest.importorskip("mujoco", minversion="4.1.0")
     model = tmp_path / "model.xml"
     model.write_text('<mujoco><option fricmix="min" solmix="series"/>'
                      '<worldbody><geom size=".1"/></worldbody></mujoco>')

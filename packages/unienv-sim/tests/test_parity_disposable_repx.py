@@ -78,7 +78,7 @@ def test_local_kit_audit_uses_an_empty_profile_for_each_phase(tmp_path, monkeypa
 
 
 @pytest.mark.parametrize('capture_fails', [False, True])
-def test_terminal_repx_consumes_the_host_across_client_reconnection(tmp_path, monkeypatch, capture_fails):
+def test_terminal_repx_consumes_the_host_across_client_reconnection(monkeypatch, capture_fails):
     import sys
     from concurrent.futures import ThreadPoolExecutor
     from functools import partial
@@ -110,7 +110,9 @@ def test_terminal_repx_consumes_the_host_across_client_reconnection(tmp_path, mo
     audit = DisposableAssetAudit()
     server = RemoteServer()
     server.register_factory(spec.name, partial(audit.endpoint, Endpoint, spec, executor), release_after=0)
-    address = server.listen(f'unix://{tmp_path}/sim')
+    # The terminal lease invariant is transport-independent. An ephemeral TCP
+    # port also works when pytest's temporary directory exceeds sockaddr_un.
+    address = server.listen('tcp://127.0.0.1:0')
 
     def call(proxy, op, *args):
         return proxy.transform(None, (op, args, {}))
