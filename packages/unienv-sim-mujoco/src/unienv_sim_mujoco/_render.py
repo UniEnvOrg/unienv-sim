@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import ExitStack, nullcontext
 
 import numpy as np
+from unienv_sim.assets._mujoco_material import classic_metal
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import PointLight, SpotLight
 from unienv_sim.state import fields as f
@@ -30,6 +31,37 @@ from .visual_materials import explicit_rgba
 
 _SRGB8 = np.rint(linear_to_srgb(np.arange(256) / 255.) * 255.).astype(np.uint8)
 _GL_AXES = np.diag([1., -1., -1.])  # OpenCV right/down/forward -> GL right/up/back
+
+
+def _gl_metal_parameters(model):
+    # Native MJCF can bypass portable material resolution. For that path,
+    # reduce ORM / separate maps to scalar averages just like the resolver.
+    role = mj.mjtTextureRole
+    map_roles = list(map(int, (role.mjTEXROLE_ORM, role.mjTEXROLE_METALLIC, role.mjTEXROLE_ROUGHNESS)))
+    channels = {}
+
+    def mean(tex, channel):
+        if tex < 0 or (start := model.tex_adr[tex]) < 0:
+            return 1.
+        key = (tex, channel)
+        if key not in channels:
+            n = model.tex_nchannel[tex]
+            end = start + n * model.tex_width[tex] * model.tex_height[tex]
+            channels[key] = float(model.tex_data[start + min(channel, n - 1):end:n].mean() / 255.)
+        return channels[key]
+
+    metals = {}
+    for i, (metal, rough) in enumerate(zip(model.mat_metallic, model.mat_roughness)):
+        if metal == 0.:
+            continue
+        orm, metal_map, rough_map = model.mat_texid[i, map_roles]
+        if metal < 0. and metal_map < 0 and orm < 0:
+            continue
+        metal = (1. if metal < 0. else float(metal)) * (mean(metal_map, 0) if metal_map >= 0 else mean(orm, 2))
+        if metal > 0.:
+            rough = (1. if rough < 0. else float(rough)) * (mean(rough_map, 0) if rough_map >= 0 else mean(orm, 1))
+            metals[i] = classic_metal(metal, rough)[:3]
+    return metals
 
 
 def rotation(quat):
@@ -118,6 +150,7 @@ class ClassicGL:
                            for variant, bank in self._light_names.items()}
         if "gl" in self._rigs:
             self._ambient_id = native_id(m, "light", "__unienv_ambient")
+            self._gl_metals = _gl_metal_parameters(m)
             self._skybox_id = native_id(m, "texture", "__unienv_skybox")
             # The classic renderer uses the first skybox in the model.
             m.tex_type[(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX) & (np.arange(m.ntex) != self._skybox_id)] = (
@@ -384,6 +417,8 @@ class ClassicGL:
                 m.geom_rgba[gl_color_ids] = original_rgba
         self._patch_gl_lights(renderer, rig)
         if classic & {"rgb", "rgb_debug"}:
+            if self._gl_metals:
+                self._shade_gl_metals(renderer)
             self._set_gl_skybox(renderer, rig)
         if "rgb" in classic:
             renderer.render(out=frames["rgb"][i])
@@ -400,9 +435,28 @@ class ClassicGL:
             for key in classic & ({"depth", "normals"} | SEG_OUTPUTS):
                 frames[key][i] = self._geometry_output(key, seg, results, c, classic)
         if "rgb_debug" in classic:
+            start = renderer.scene.ngeom
             self._append_debug(renderer.scene, row, renderer.geoms)
+            if self._gl_metals:
+                for geom in renderer.geoms[start:renderer.scene.ngeom]:
+                    geom.specular = 0.
             renderer.render(out=frames["rgb_debug"][i])
             frames["rgb_debug"][i] = _SRGB8[frames["rgb_debug"][i]]
+
+    def _shade_gl_metals(self, renderer):
+        # Work on the GL draw scene, not MjModel: Filament still needs the
+        # original PBR factors, alpha and base color. mjv_updateScene has
+        # already resolved material inheritance and per-row geom color edits.
+        for geom in renderer.geoms[:renderer.scene.ngeom]:
+            metal = self._gl_metals.get(geom.matid)
+            if metal is None:
+                # Don't add gloss to anything that previously drew diffuse-only
+                # (notably scans with highlights already baked into albedo).
+                geom.specular = 0.
+            else:
+                diffuse, geom.specular, geom.shininess = metal
+                rgba = geom.rgba
+                rgba[:3] *= diffuse
 
     def _patch_gl_lights(self, renderer, rig):
         m = self._host
@@ -414,6 +468,10 @@ class ClassicGL:
                 native.attenuation[:] = m.light_attenuation[native.id]
                 native.exponent = m.light_exponent[native.id]
                 light = lights.get(native.id)
+                if light is not None and self._gl_metals:
+                    # Match the lamp's color and sampled exposure. The dome
+                    # approximation stays ambient-only, with no fake glint.
+                    native.specular[:] = .85 * native.diffuse
                 if type(light) is PointLight:
                     native.cutoff = 180.
                 elif isinstance(light, SpotLight):

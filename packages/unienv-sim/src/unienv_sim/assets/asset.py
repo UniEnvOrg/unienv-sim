@@ -881,7 +881,7 @@ class AssetHandle:
                 if caps.material_channels or self._material_forces_conversion:
                     self._material_resolver = MaterialResolver(keys[0], keys, caps.material_channels,
                         classic=caps.classic_material, classic_reflectance=caps.classic_reflectance,
-                        base_color_emission=caps.base_color_emission, linear_baked_base_color=caps.linear_baked_base_color,
+                        classic_pbr_factors=caps.classic_pbr_factors, base_color_emission=caps.base_color_emission, linear_baked_base_color=caps.linear_baked_base_color,
                         alpha_test=caps.material_alpha_test,
                         authored=True)
                     self._resolve_authored_materials = caps.resolve_authored_materials

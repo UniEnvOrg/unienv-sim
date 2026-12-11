@@ -68,10 +68,11 @@ def needs_resolution(material):
 
 
 class MaterialResolver:
-    def __init__(self, consumer, keys, channels, *, classic=False, classic_reflectance=True,
+    def __init__(self, consumer, keys, channels, *, classic=False, classic_reflectance=True, classic_pbr_factors=False,
                  base_color_emission=False, linear_baked_base_color=False, alpha_test=False, texture_path=None, authored=False):
         self.consumer, self.keys, self.channels = consumer, keys, frozenset(channels)
         self.classic, self.alpha_test, self.authored = classic, alpha_test, authored
+        self.classic_pbr_factors = classic_pbr_factors
         self.classic_reflectance, self.base_color_emission = classic_reflectance, base_color_emission
         self.linear_baked_base_color = linear_baked_base_color
         self.texture_path = texture_path or (lambda ref: Path(ref).resolve())
@@ -130,7 +131,9 @@ class MaterialResolver:
                                     else (getattr(material, packed), component))
                     reduce_scalar[key] = (ref, channel)
                 if self.classic and (key in absent or refs):
-                    if self.classic_reflectance:
+                    if self.classic_pbr_factors:
+                        report(key, 'classic', 'approximate metallic and roughness with reduced diffuse and a classic highlight')
+                    elif self.classic_reflectance:
                         report(key, 'classic', 'roughness → shininess; metallic → specular and reflectance')
                     else:
                         report(key, 'phong', 'roughness → shininess; metallic → specular, not reflectance')
@@ -198,8 +201,8 @@ class MaterialResolver:
         # Phong-only consumers also need explicit portable defaults: otherwise
         # MJCF supplies specular=.5 and shininess=.5 for a plain base color.
         default_phong = not self.classic_reflectance and material.classic is None
-        if self.classic and (default_phong or factors or material.metallic != _DEFAULT.metallic
-                             or material.roughness != _DEFAULT.roughness):
+        if self.classic and not self.classic_pbr_factors and (
+                default_phong or factors or material.metallic != _DEFAULT.metallic or material.roughness != _DEFAULT.roughness):
             metal = factors.get('metallic', material.metallic)
             rough = factors.get('roughness', material.roughness)
             changes['classic'] = (float(np.clip(.04 * (1 - metal) + metal, 0, 1)),

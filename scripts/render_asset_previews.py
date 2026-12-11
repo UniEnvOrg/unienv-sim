@@ -110,8 +110,9 @@ OVPHYSX_STILL_EPOCH = 2  # coordinated with publish.ovrtx; the epoch-1 pilot is 
 
 
 RENDERERS = {
-    "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 2,
-                          "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials"),
+    # Epoch 3 already holds animated GL stills from the previous lighting rig.
+    "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 4,
+                          "classic lighting: MuJoCo's legacy shading with approximate metal highlights, without the studio HDRI"),
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
     "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 3),
     # Still-only fallback for the Newton tab, not a separate rendering class.

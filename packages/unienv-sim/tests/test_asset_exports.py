@@ -98,6 +98,31 @@ def test_mjcf_roundtrip(arm, tmp_path):
     assert "restitution" in result.loss.features()
 
 
+def test_mjcf_metallic_material_classic_fallback(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    from unienv_sim.assets._mujoco_material import classic_metal
+
+    base_color = (.35, .45, .55, .8)
+    metal = PBRMaterial(base_color=base_color, metallic=.8, roughness=.28, alpha_mode="blend")
+    override = (.12, .24, .05)
+    materials = (metal, replace(metal, roughness=.7), replace(metal, classic=override), replace(metal, metallic=0.))
+    visuals = tuple(VisualGeom(f"panel{i}", Box((.1, .1, .1)), material=mat) for i, mat in enumerate(materials))
+    ir = AssetIR("panel", "panel", (Link("panel", visuals=visuals),))
+    result = Asset(ir).export("mjcf", tmp_path)
+    xml = ET.parse(result.path).findall("./asset/material")
+    model = mj.MjModel.from_xml_path(str(result.path))
+    for el, mat in zip(xml, materials, strict=True):
+        i = model.material(el.get("name")).id
+        assert model.mat_rgba[i] == pytest.approx(base_color)
+        assert model.mat_metallic[i] == pytest.approx(mat.metallic)
+        assert model.mat_roughness[i] == pytest.approx(mat.roughness)
+        if mat.metallic > 0.:
+            expected = mat.classic or classic_metal(mat.metallic, mat.roughness)[1:]
+            assert (model.mat_specular[i], model.mat_shininess[i], model.mat_reflectance[i]) == pytest.approx(expected, abs=1e-6)
+        else:
+            assert not el.attrib.keys() & {"specular", "shininess", "reflectance"}
+
+
 def test_mjcf_shell_mesh_and_massless_intermediate_native_load(tmp_path):
     mj = pytest.importorskip("mujoco")
     from unienv_sim.assets._corpus_load import run_load
@@ -308,8 +333,12 @@ def test_textured_glb(target, textured_box, tmp_path):
     result = None
     if target == "mjcf":
         mj = pytest.importorskip("mujoco")
+        from unienv_sim.assets._mujoco_material import classic_metal
+
         result = Asset(textured_box).export(target, tmp_path / target)
         data = mj.MjModel.from_xml_path(str(result.path))
+        expected = classic_metal(.8 * 64 / 255, .6 * 127 / 255)[1:]
+        assert (data.mat_specular[0], data.mat_shininess[0], data.mat_reflectance[0]) == pytest.approx(expected, abs=1e-6)
         roles = mj.mjtTextureRole
         for role in (roles.mjTEXROLE_RGB, roles.mjTEXROLE_ORM, roles.mjTEXROLE_NORMAL, roles.mjTEXROLE_EMISSIVE):
             assert data.mat_texid[0, int(role)] >= 0

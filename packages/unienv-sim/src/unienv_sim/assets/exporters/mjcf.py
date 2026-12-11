@@ -14,6 +14,7 @@ from ...scene.spec import Pose
 from .._export_quality import quality_export
 from ...state.kinematics import planar_axes
 from .._kinematics import compose, quaternion, tensor
+from .._mujoco_material import classic_metal
 from .._resources import resolve
 from ..convert import AssetError, Diagnostic, native_exception
 from ..ir import Box, Capsule, Cylinder, MINIMAL_LINK_INERTIAL, Mesh, Plane, Sphere
@@ -23,7 +24,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "26"  # retain only referenced inline collision mesh indices
+    version = "27"  # classic properties for metallic PBR materials
 
     def cache_tags(self, ir, role):
         if role != "render" and any(g.mesh_approximation == "convex_decomposition" for link in ir.links for g in link.collisions):
@@ -790,7 +791,7 @@ def add_visual(spec, body, out, geom, pose):
 
 def add_material(spec, out, geom, embedded):
     import mujoco as mj
-    from PIL import Image
+    from PIL import Image, ImageStat
 
     pbr = geom.material
     key = ("mj_material", pbr) if pbr else None
@@ -834,6 +835,7 @@ def add_material(spec, out, geom, embedded):
     ao = tex("occlusion_texture", "occlusionTexture")
     rough = tex("roughness_texture", "_missing")
     metal = tex("metallic_texture", "_missing")
+    orm = None
     if packed or ao or rough or metal:
         if pbr and (ao or rough or metal or packed):
             # glTF only defines G/B for metallic-roughness. In MuJoCo the
@@ -854,7 +856,8 @@ def add_material(spec, out, geom, embedded):
                 out.loss("texture_resolution", geom.name, "resampled channel to common ORM dimensions", "approximated")
             return img.convert("RGB").getchannel("R").resize(size, Image.Resampling.BILINEAR)
 
-        layer("ORM", Image.merge("RGB", (channel(ao, white), channel(rough, green), channel(metal, blue))))
+        orm = Image.merge("RGB", (channel(ao, white), channel(rough, green), channel(metal, blue)))
+        layer("ORM", orm)
     layer("NORMAL", tex("normal_texture", "normalTexture"))
     layer("OPACITY", tex("opacity_texture", "_missing"))
     emissive = tex("emissive_texture", "emissiveTexture")
@@ -873,9 +876,18 @@ def add_material(spec, out, geom, embedded):
     name = f"material_{_next_index(spec, out, 'materials')}"
     metallic = pbr.metallic if pbr else embedded.metallicFactor
     roughness = pbr.roughness if pbr else embedded.roughnessFactor
-    legacy = {}
-    if pbr is not None and pbr.classic is not None:
-        legacy = dict(zip(("specular", "shininess", "reflectance"), pbr.classic))
+    classic = pbr.classic if pbr is not None else None
+    if classic is None and metallic is not None and metallic > 0.:
+        metal_factor, rough_factor = metallic, roughness if roughness is not None else 1.
+        if orm is not None:
+            _, green_mean, blue_mean = ImageStat.Stat(orm).mean
+            metal_factor *= blue_mean / 255.
+            rough_factor *= green_mean / 255.
+        if metal_factor > 0.:
+            classic = classic_metal(metal_factor, rough_factor)[1:]
+    # Only the legacy lobe changes: rgba is also Filament's base color. Keep
+    # native classic defaults (and XML bytes) for unannotated/nonmetal assets.
+    legacy = dict(zip(("specular", "shininess", "reflectance"), classic)) if classic is not None else {}
     spec.add_material(name=name, rgba=rgba, textures=texture_names, **legacy,
                       metallic=metallic if metallic is not None else 1.,
                       roughness=roughness if roughness is not None else 1.,

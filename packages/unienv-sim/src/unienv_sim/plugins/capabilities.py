@@ -211,6 +211,8 @@ class RenderCapabilities:
     classic_material: bool = False
     #: Legacy reflectance and base-color-scaled scalar emission are distinct.
     classic_reflectance: bool = True
+    #: Keep reduced metallic/roughness factors for a draw-time classic approximation.
+    classic_pbr_factors: bool = False
     base_color_emission: bool = False
     #: Native texture samples are already treated as linear (no sRGB decode).
     linear_baked_base_color: bool = False
