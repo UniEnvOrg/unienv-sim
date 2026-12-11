@@ -22,7 +22,8 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "25"  # preserve a valid polygon fan with a repeated corner
+    version = "26"  # preserve valid native fans on warped render quads
+    _with_repeated_fan_corner = "25"
     _with_zero_area_render_quads = "24"
     _with_zero_packed_scalar = "22"
     _without_zero_packed_scalar = "21"
@@ -258,6 +259,7 @@ class _Reader:
         self.has_zero_packed_scalar = False
         self.has_zero_area_render_quads = False
         self.has_repeated_fan_corner = False
+        self.has_warped_fan_quad = False
         p, g = self.p, self.g
         named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
         scene_roots = [prim for prim in self.prims if prim.GetCustomDataByKey('unienvSimSceneRoot') is True]
@@ -358,8 +360,9 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if not self.has_repeated_fan_corner:
-            version = (USDImporter._with_zero_area_render_quads if self.has_zero_area_render_quads else
+        if not self.has_warped_fan_quad:
+            version = (USDImporter._with_repeated_fan_corner if self.has_repeated_fan_corner else
+                       USDImporter._with_zero_area_render_quads if self.has_zero_area_render_quads else
                        USDImporter._with_zero_packed_scalar if self.has_zero_packed_scalar else
                        USDImporter._without_zero_packed_scalar if self.has_collapsed_quads else
                        USDImporter._without_collapsed_quads if self.has_face_materials else
@@ -716,6 +719,10 @@ class _Reader:
                     valid[out.start + 1] = False
                     self.has_collapsed_quads = True
                     continue
+            if (triangles is None and polygonal and collision_exact is None and len(points) == 4
+                    and _strictly_convex_fan_quad(points)):
+                triangles = [(0, 1, 2), (0, 2, 3)]
+                self.has_warped_fan_quad = True
             if triangles is None and polygonal and collision_exact is None and len(points) > 4:
                 fan = _fan_with_repeated_corner(points)
                 if fan is not None:
@@ -1364,6 +1371,17 @@ def _collapsed_quad(points):
     triangle = (0, 2, 3) if same[0] or same[1] else (0, 1, 2)
     a, b, c = points[list(triangle)]
     return triangle if np.any(np.cross(b - a, c - a) != 0.) else None
+
+
+def _strictly_convex_fan_quad(points):
+    """Check corner winding in the plane normal to the area vector, without flattening the mesh."""
+    edges = np.roll(points, -1, axis=0) - points
+    corners = np.cross(edges, np.roll(edges, -1, axis=0))
+    normal = corners.sum(axis=0)
+    eps = np.max(np.einsum("ij,ij->i", edges, edges)) * 1e-14 * np.linalg.norm(normal)
+    # This proves a convex projection of the native fan even when the
+    # largest-axis coordinate projection collapses one of its edges.
+    return np.isfinite(points).all() and np.all(corners @ normal > eps)
 
 
 def _fan_with_repeated_corner(points):

@@ -871,3 +871,25 @@ def test_usd_repeated_ngon_corner_keeps_original_fan_uvs_only_for_convex_surface
     assert visual.geometry.faces == expected
     assert visual.geometry.texcoords == tuple(tuple(uv[i] for i in face) for face in expected_uv)
     assert any(loss.feature == 'usd_mesh_face' for loss in result.loss.entries) == concave
+
+
+def test_usd_warped_render_quad_keeps_native_fan_when_axis_projection_collapses(tmp_path):
+    pytest.importorskip('pxr')
+    from pxr import Sdf, Usd, UsdGeom
+
+    path = tmp_path / 'warped_quad.usda'
+    stage = Usd.Stage.CreateNew(str(path))
+    UsdGeom.SetStageUpAxis(stage, 'Z')
+    mesh = UsdGeom.Mesh.Define(stage, '/Mesh')
+    mesh.CreateSubdivisionSchemeAttr('none')
+    mesh.CreatePointsAttr([(1,0,0),(0,3,28),(0,3,16),(0,0,0)])
+    mesh.CreateFaceVertexCountsAttr([4])
+    mesh.CreateFaceVertexIndicesAttr([0,1,2,3])
+    uv = [(0.,0.),(1.,0.),(0.,1.),(.5,.5)]
+    UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, 'faceVarying').Set(uv)
+    stage.GetRootLayer().Save()
+    imported = get_importer('usd').load(path)
+    visual, = imported.ir.links[0].visuals
+    assert visual.geometry.faces == ((0,1,2),(0,2,3))
+    assert visual.geometry.texcoords == ((uv[0],uv[1],uv[2]),(uv[0],uv[2],uv[3]))
+    assert not any(loss.feature == 'usd_mesh_face' for loss in imported.loss.entries)
