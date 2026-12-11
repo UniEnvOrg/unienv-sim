@@ -375,20 +375,32 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
     return list(checked.values())
 
 
-def documents(cards, versions, classes, repo, media_commit, *, excluded=()):
-    """Small search index plus paged full-data shards; no third-party HTML in JSON."""
+def documents(cards, versions, classes, repo, media_commit, *, excluded=(), previous=(), changed_media=()):
+    """Small search index plus paged full-data shards; keep the existing pins for unchanged media."""
     if not SHA.fullmatch(media_commit):
         raise ValueError("Expected exact media commit")
     owners = _version_owners(versions)
+    release_fields = ("id", "version", "digest", "render_key")
+    prior_media = {tuple(c[k] for k in release_fields): c["media"] for c in previous}
     grouped = {s: [] for s in SECTIONS}
     for card in sorted(cards, key=lambda c: c["id"]):
         check_card_source(card, owners[card["id"]])
         card = deepcopy(card)
-        for entry in card["media"].values():
-            for field in ("still", "motion"):
+        old_media = prior_media.get(tuple(card[k] for k in release_fields), {})
+        for klass, entry in card["media"].items():
+            prior = old_media.get(klass, {})
+            paths = ("still", "motion")
+            unchanged = ({k: v for k, v in entry.items() if k not in paths}
+                         == {k: v for k, v in prior.items() if k not in paths})
+            for field in paths:
                 value = entry.get(field)
                 if value and not value.startswith("https://"):
-                    entry[field] = _hub_url(repo, media_commit, value)
+                    pinned = prior.get(field)
+                    if (unchanged and value not in changed_media and pinned and pinned.startswith("https://")
+                            and _validate_path(pinned, card["id"], card["version"], repo) == value):
+                        entry[field] = pinned
+                    else:
+                        entry[field] = _hub_url(repo, media_commit, value)
         grouped[section(card)].append(card)
     assets, sections, out = [], {}, {}
     for label, entries in grouped.items():

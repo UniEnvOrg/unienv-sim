@@ -657,6 +657,77 @@ def test_keyframe_export_adds_a_class_and_keeps_the_remote_poses_without_the_sto
     assert (docs / rap.SNAPSHOT).read_bytes() == snapshot
 
 
+def test_ovphysx_fallback_is_verified_and_kept_in_the_newton_tab(tmp_path, monkeypatch):
+    huggingface_hub = pytest.importorskip("huggingface_hub")
+    from PIL import Image
+    from types import SimpleNamespace
+
+    pid, version, kind = "objects/gso/demo", "0.1.0", "object"
+    package = rap.Package(f"{pid}@{version}", tmp_path, {"id": pid, "version": version, "kind": kind})
+    sidecar = {"tier": "public", "digest": f"sha256:{DIGEST}", "parts": {}}
+    packages = {(pid, version): (package, sidecar)}
+    store, docs = tmp_path / "store", tmp_path / "docs"
+    docs.mkdir()
+    route, klass = rap.OVPHYSX_STILL, "ray-traced-pbr"
+    still = rap.render_dir(store / DIGEST, route, kind) / "still.webp"
+    still.parent.mkdir(parents=True)
+    image = Image.new("RGB", (2, 2))
+    image.putpixel((0, 0), (255, 255, 255))
+    image.save(still, lossless=True)
+    receipt = still.with_suffix(".json")
+    proof = {"content_hash": DIGEST, "renderer": route, "render_epoch": rap.render_epoch(route, kind),
+             "physics": "ovphysx", "physics_realized": True, "render_mode": "loaded", "render_api": "ovrtx",
+             "frames": 1, "resolution": [2, 2]}
+    for invalid in ({"content_hash": "b" * 64}, {"render_epoch": 1}, {"physics_realized": False}):
+        receipt.write_text(json.dumps({**proof, **invalid}))
+        assert not rap._card(package, sidecar, packages, store, {})["media"]
+    receipt.write_text(json.dumps(proof))
+
+    folder = f"renders/{pid}/{version}/{klass}"
+    remote = {}
+
+    class Api:
+        def create_commit(self, repo, operations, **kwargs):
+            for op in operations:
+                data = op.path_or_fileobj
+                self.hf_hub_download(repo, op.path_in_repo).write_bytes(data)
+                remote[op.path_in_repo] = (None, rap._blob_sha(data))
+            return SimpleNamespace(oid="preview")
+
+        def hf_hub_download(self, repo, path, **kwargs):
+            target = tmp_path / "remote" / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            return target
+
+    monkeypatch.setattr(huggingface_hub, "HfApi", Api)
+    monkeypatch.setattr(rap, "_published", lambda *a, **kw: packages)
+    monkeypatch.setattr(rap, "discover", lambda: [])
+    monkeypatch.setattr(rap, "_hub_published", lambda *a, **kw: {(pid, version): DIGEST})
+    monkeypatch.setattr(rap, "_remote", lambda *a: ("preview", remote))
+    monkeypatch.setattr(rap, "_readme", lambda *a: "readme")
+
+    first = rap.export_docs(store, docs=docs)
+    assert {p for p in first["upload"] if p.startswith(folder)} == {f"{folder}/still.webp", f"{folder}/render.json"}
+    record = json.loads(Api().hf_hub_download(None, f"{folder}/render.json").read_bytes())
+    assert (record["renderer"], record["render_epoch"], record["motion"]) == (route, proof["render_epoch"], False)
+    snapshot = (docs / rap.SNAPSHOT).read_bytes()
+    card, = json.loads(snapshot)["packages"]
+    assert list(card["media"]) == [klass]
+    assert card["media"][klass]["renderer"] == route and card["media"][klass]["motion"] is None
+
+    newton = rap.render_dir(store / DIGEST, OVRTX, kind) / "still.webp"
+    newton.parent.mkdir(parents=True)
+    newton.write_bytes(still.read_bytes())  # Even identical pixels must not relabel an uploaded render.
+    newton.with_suffix(".json").write_text("{}")
+    files = {}
+    preferred = rap._card(package, sidecar, packages, store, files)["media"][klass]
+    assert "renderer" not in preferred and files[preferred["still"]] == newton
+    for source in (None, store):
+        again = rap.export_docs(source, docs=docs)
+        assert again["kept"] == [folder] and not again["upload"]
+        assert (docs / rap.SNAPSHOT).read_bytes() == snapshot
+
+
 def test_export_inspection_notes_for_current_and_exact_legacy_readback():
     ledger_key = "asset_parity.cooked_collision_readback"
     detail = "PhysX tensor view does not expose cooked hulls"

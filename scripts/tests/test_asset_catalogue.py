@@ -50,6 +50,24 @@ def test_pagination_and_exact_links_for_latest_versions():
     assert list(json.loads(output['catalog/gso-3.json'])['cards'][0]['media']) == sorted(cat.GEOMETRY)
 
 
+def test_adding_a_card_keeps_existing_media_pins():
+    existing, new = card(), card('objects/gso/other')
+    v = versions(existing, new)
+    before = cat.documents([existing], v, [], REPO, PIN)
+    previous = json.loads(before['catalog/gso.json'])['cards']
+    next_pin = 'e' * 40
+    after = cat.documents([existing, new], v, [], REPO, next_pin, previous=previous)
+    kept, added = json.loads(after['catalog/gso.json'])['cards']
+    assert cat._dump(kept) == cat._dump(previous[0])
+    assert f'/resolve/{next_pin}/' in added['media']['ray-traced-pbr']['still']
+
+    replaced = existing['media']['ray-traced-pbr']['still']
+    after = cat.documents([existing], v, [], REPO, next_pin, previous=previous, changed_media={replaced})
+    revised, = json.loads(after['catalog/gso.json'])['cards']
+    assert f'/resolve/{next_pin}/' in revised['media']['ray-traced-pbr']['still']
+    assert revised['media']['frame'] == previous[0]['media']['frame']
+
+
 def test_nc_has_public_renders_but_no_private_evidence_or_source_fields():
     c = card('robots/parts/arms/demo', kind='arm')
     c.update(tier='nc', parity={'private': 'report'}, source={'url':'https://example.org/private'},

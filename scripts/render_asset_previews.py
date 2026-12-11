@@ -114,7 +114,7 @@ RENDERERS = {
                           "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials"),
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
     "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 3),
-    # Release evidence only; do not add a second ray-traced card class.
+    # Still-only fallback for the Newton tab, not a separate rendering class.
     OVPHYSX_STILL: Renderer("OVRTX (OvPhysX)", None, "ovphysx", OVPHYSX_STILL_EPOCH),
     # Not a renderer comparison: the package's G13 frame declarations drawn on its home pose.
     "g13.frame": Renderer("G13 frame sheet", "Frame", "mujoco", 2),
@@ -2246,6 +2246,21 @@ def _catalog_group(metadata):
     return "test" if isinstance(catalog, dict) and catalog.get("group") == "test" else None
 
 
+def _ovphysx_still(roots, kind, digest):
+    from unienv_sim_assets.publish.ovrtx import _check_still
+
+    if digest and digest not in NATIVE_VISUAL_CORRECTIONS:
+        for root, ready in roots:
+            still = render_dir(root, OVPHYSX_STILL, kind, render_key=digest) / "still.webp"
+            if ready(still):
+                try:
+                    _check_still(still, still.with_suffix(".json"), digest, expected_route=OVPHYSX_STILL)
+                except (OSError, ValueError, TypeError, AttributeError):
+                    continue
+                return still
+    return None
+
+
 def _card(package, sidecar, packages, store, files, stages=None, *, public_preview=True):
     """One package's snapshot entry; adds the media it shows to ``files`` (docs path -> source)."""
     meta, pid = package.metadata, package.metadata["id"]
@@ -2303,6 +2318,11 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
         epoch = realized.get("render_epoch", render_epoch(route, meta.get("kind"), render_key=digest))
         hit, ready = next(((f, ready) for f, ready in found if _ready_render(f["still"], ready, digest, route, epoch)),
                           (None, None))
+        if hit is None and route == render_realization.ROUTE:
+            if still := _ovphysx_still(roots, meta.get("kind"), digest):
+                hit = {"still": still}
+                route, renderer = OVPHYSX_STILL, RENDERERS[OVPHYSX_STILL]
+                realized = {"renderer": route}
         if hit is None:
             continue
         folder = Path(MEDIA, *pid.split("/"), meta["version"], key)
@@ -2463,7 +2483,8 @@ def _identity(render_key, route, kind=None) -> dict:
     assembled package, its parts' digests), the renderer epoch, the showcase motion and the studio HDRI."""
     return {"render_key": render_key, "renderer": route, "render_epoch": render_epoch(route, kind, render_key=render_key),
             **_subset_proof(render_key, route),
-            **({"motion_version": MOTION_VERSION} if route != KEYFRAME else {}), "env": HDRI["sha256"][:12]}
+            **({"motion_version": MOTION_VERSION} if route != KEYFRAME else {}), "env": HDRI["sha256"][:12],
+            **({"motion": False} if route == OVPHYSX_STILL else {})}
 
 
 def _remote_identity(record, render_key, route, kind, entry):
@@ -2475,7 +2496,7 @@ def _remote_identity(record, render_key, route, kind, entry):
                 and record.get("render_realization") == render_realization.IDENTITY)):
         result.update(render_epoch=render_realization.STILL_EPOCH, render_realization=render_realization.IDENTITY, motion=False)
         return result
-    if route not in (FRAME, PREVIEW, KEYFRAME) and (record.get("motion_version") == SIMULATED_MOTION_VERSION
+    if route not in (FRAME, PREVIEW, KEYFRAME, OVPHYSX_STILL) and (record.get("motion_version") == SIMULATED_MOTION_VERSION
             or (entry and entry.get("motion_version") == SIMULATED_MOTION_VERSION)):
         result.update(motion_version=SIMULATED_MOTION_VERSION,
                       render_epoch=_simulated_epoch(route, kind, render_key=render_key))
@@ -2501,7 +2522,7 @@ def _record(entry, route, kind=None) -> dict:
     identity = _identity(entry["render_key"], route, kind)
     if route == render_realization.ROUTE and entry.get("render_realization") == render_realization.IDENTITY:
         identity.update(render_epoch=render_realization.STILL_EPOCH, render_realization=render_realization.IDENTITY)
-    if entry.get("motion_version") == SIMULATED_MOTION_VERSION and route not in (FRAME, PREVIEW, KEYFRAME):
+    if entry.get("motion_version") == SIMULATED_MOTION_VERSION and route not in (FRAME, PREVIEW, KEYFRAME, OVPHYSX_STILL):
         identity.update(render_epoch=entry["render_epoch"], motion_version=SIMULATED_MOTION_VERSION)
     return {**identity, "motion": entry["motion"] is not None, "note": entry["note"],
             **({"showcase": entry["showcase"]} if "showcase" in entry else {}),
@@ -2851,12 +2872,13 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         for key, route in routes.items():
             folder = f"{base}/{key}"
             entry = card["media"].get(key)
+            route = (entry or {}).get("renderer", route)
             if key == "ray-traced-pbr" and (card["id"], card["version"], card["digest"]) in preview_keys:
                 from unienv_sim_assets.publish.ovrtx import _check_still
 
                 source = files.get((entry or {}).get("still"))
                 try:
-                    if not source or not _committed(source) or route != "isaaclab-newton.ovrtx":
+                    if not source or not _committed(source):
                         raise ValueError("current stock OVRTX still required")
                     receipt = source.with_suffix(".json")
                     _check_still(source, receipt, card["render_key"], expected_route=route)
@@ -2871,17 +2893,26 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             state = {path: "new" if path not in remote else "same" if _same(remote[path], data) else "differs"
                      for path, data in ours.items()}
             record = record_at(folder)
+            remote_route = route
+            if key == "ray-traced-pbr" and record and record.get("renderer") in (render_realization.ROUTE, OVPHYSX_STILL):
+                remote_route = record["renderer"]
+            matches = (record and card["render_key"]
+                       and (remote_route != OVPHYSX_STILL or f"{folder}/still.webp" in remote)
+                       and record == {**record, **_remote_identity(record, card["render_key"], remote_route, kind,
+                                                                   entry if route == remote_route else None)}
+                       and (route != KEYFRAME or _keyframe_fields(record, key)))
             writes = {}
-            if entry and all(value == "same" for value in state.values()):  # these very bytes are uploaded
+            if entry and all(value == "same" for value in state.values()) and not (matches and route != remote_route):
                 reused += len(state)
-                if record != _record(entry, route, card.get("kind")):
-                    writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route, card.get("kind"))
-            elif (record and card["render_key"] and record == {**record, **_remote_identity(record, card["render_key"], route, kind, entry)}
-                  and (route != KEYFRAME or _keyframe_fields(record, key))):
-                # the uploaded media show this exact digest: keep them (a re-render may differ in bytes)
+                if record != _record(entry, route, kind):
+                    writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route, kind)
+            elif matches:
+                # The uploaded media show this exact digest. Keep them even if drawn by the other OVRTX route.
+                route = remote_route
                 card["media"][key] = {"still": f"{folder}/still.webp",
                                       "motion": f"{folder}/motion.webm" if route != KEYFRAME and record.get("motion") else None,
                                       **{k: record.get(k) for k in ("render_key", "note")},
+                                      **({"renderer": route} if route == OVPHYSX_STILL else {}),
                                       **(_frame_appearance(record) if route == FRAME else {}),
                                       **({k: record[k] for k in ("render_epoch", "render_realization")}
                                          if route == render_realization.ROUTE and record.get("render_realization") == render_realization.IDENTITY else {}),
@@ -3129,7 +3160,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 deferrals=deferrals, repo=repo, available=remote.keys() | new.keys(), excluded=excluded_ids,
                 **({"preview_pending": preview_pending} if preview_pending is not None else {}))
             plan_commit = "0" * 40 if new or head is None else head
-            planned = catalogue.documents(catalogue_cards, versions, classes, repo, plan_commit, excluded=excluded_ids)
+            document_options = {"excluded": excluded_ids, "previous": previous, "changed_media": new}
+            planned = catalogue.documents(catalogue_cards, versions, classes, repo, plan_commit, **document_options)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise SystemExit(f"export-docs: refusing live catalogue: {exc}") from exc
         changed = {path: data for path, data in planned.items() if path not in remote or not _same(remote[path], data)}
@@ -3161,7 +3193,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     raise SystemExit(f"export-docs: byte readback failed for {path} at {revision}")
 
         check_bytes(sha, new)
-        planned = catalogue.documents(catalogue_cards, versions, classes, repo, sha, excluded=excluded_ids)
+        planned = catalogue.documents(catalogue_cards, versions, classes, repo, sha, **document_options)
         changed = {path: data for path, data in planned.items() if path not in remote or not _same(remote[path], data)}
         catalogue_sha = sha
         if changed:
