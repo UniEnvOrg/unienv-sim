@@ -151,9 +151,10 @@
     const add = (parent, klass, entry, i, pose = false) => {
       const tab = el('button'); tab.type = 'button'; tab.id = `${id}-tab${i}`; tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', String(i === first)); tab.tabIndex = i === first ? 0 : -1;
-      tab.title = [klass.renderer, entry?.note].filter(Boolean).join(' · ');
+      const renderer = entry?.renderer === 'ovphysx.ovrtx' ? 'OVRTX (OvPhysX)' : klass.renderer;
+      tab.title = [renderer, entry?.note].filter(Boolean).join(' · ');
       tab.append(el('span', 'av-tab-class', klass.label));
-      if (!pose) tab.append(el('span', 'av-tab-name', klass.renderer));
+      if (!pose) tab.append(el('span', 'av-tab-name', renderer));
       if (klass.key === 'raster-no-pbr' && i !== first && entry?.motion_version === 2 &&
           media(entry.motion) && !media(card.media[classes[first]?.key]?.motion)) {
         tab.append(el('span', 'av-tab-name', 'Simulated motion'));
