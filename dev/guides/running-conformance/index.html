@@ -9878,8 +9878,17 @@ reference to that backend's upstream ledger. Nightly verifies all of those
 references before accepting <code>passed_with_documented_gaps</code>, and does not count it
 as a measured pass. Nightly runs each
 loaded-parity job in the configured backend interpreter. Use <code>--asset-package</code> and <code>--corpus-source</code>
-to include other local assets.
-The explicit pairing list exercises in-use split combinations by projecting a
+to include other local assets.</p>
+<p>For a direct loaded <code>python -m unienv_sim assets parity</code> run on POSIX, pass
+<code>--progress-dir</code> with an existing owner-only local directory (for example,
+<code>mktemp -d</code>). Each invocation uses a fresh <code>parity-progress-*/latest.json</code> in
+that directory. It is a best-effort snapshot of the worker's last recorded
+stage, pair number and phase, without asset paths. It may lag, show the previous
+pair or phase, or be absent if a worker exits, is killed, or cannot write.
+It is not a verdict and does not track discovery or host startup before the
+worker launches. No progress is written to stderr; the controller never reads
+or waits on the snapshot. Remove the caller-owned scratch directory when done.</p>
+<p>The explicit pairing list exercises in-use split combinations by projecting a
 moving rigid link into the renderer after physics steps. Same-backend fused
 rendering is checked by conformance. Where both roles advertise cloth surfaces, the
 pairing also projects stepped and masked cloth vertices. Unsupported cloth
