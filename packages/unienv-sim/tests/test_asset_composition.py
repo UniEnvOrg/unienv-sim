@@ -537,3 +537,28 @@ def test_camera_mount_graft_uses_declared_mechanical_frame(tmp_path):
     camera._interface = PartInterface("camera", {"optical": camera.interface.frames["optical"]})
     with pytest.raises(AssetError, match="no mechanical 'mount' frame"):
         graft(recipe, irs)
+
+
+def test_structural_consistency_cache_skips_mesh_payload_but_detects_changed_joint(tmp_path, monkeypatch):
+    from dataclasses import replace
+    from unienv_sim.assets import AssetIR, CollisionGeom, Joint, Link, TriangleMesh, VisualGeom
+    from unienv_sim.assets._consistency import compare_cached
+    from unienv_sim.assets import _stat_cache
+    from unienv_sim.scene.spec import Pose
+
+    class VertexPayload(tuple):
+        def __iter__(self):
+            pytest.fail('structural consistency walked the mesh payload')
+
+    monkeypatch.setattr(_stat_cache, 'cache_dir', lambda name: tmp_path / name)
+    mesh = TriangleMesh(VertexPayload(((0.,0.,0.), (1.,0.,0.), (0.,1.,0.))), ((0,1,2),))
+    base = Link('base', visuals=(VisualGeom('render', geometry=mesh),), collisions=(CollisionGeom('hull', geometry=mesh),))
+    joint = Joint('hinge', 'revolute', 'base', 'child')
+    expected = AssetIR('asset', 'base', (base, Link('child')), (joint,))
+    same = replace(expected, links=(Link('base'), Link('child')))
+    changed = replace(same, joints=(replace(joint, origin=Pose((.1,0.,0.))),))
+    assert not compare_cached(expected, same)
+    assert 'forward kinematics position' in compare_cached(expected, changed)[0]
+    reasons = compare_cached(expected, changed)
+    assert len(tuple((tmp_path / 'consistency').glob('*/*.json'))) == 2
+    assert compare_cached(expected, changed) == reasons

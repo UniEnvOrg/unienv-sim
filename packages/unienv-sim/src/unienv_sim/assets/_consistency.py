@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -56,7 +56,8 @@ def compare_cached(expected, actual, joint_map=None, body_map=None, *, physics=T
     ``compare_structure`` depends on IR values, not resource file contents; the
     caller still imports each source with all its dependency checks. Include
     source format (it changes tolerances), all authored locations and aliases.
-    Feature checks that read geometry or textures do not use this cache.
+    Like the structural check itself, the key excludes geometry payloads;
+    geometry/texture feature checks do not use this cache.
     """
     import json
 
@@ -67,7 +68,13 @@ def compare_cached(expected, actual, joint_map=None, body_map=None, *, physics=T
 
     try:
         # Bump the schema when comparison rules or FK semantics change.
-        key = json.dumps((3, expected.to_dict(), actual.to_dict(), joint_map, body_map, physics),
+        def structure(ir):
+            # compare_structure only reads link identity/provenance, gravity
+            # and inertia, joint data and FK. Copy the links without their
+            # potentially huge triangle streams before encoding that input.
+            return replace(ir, links=tuple(replace(link, visuals=(), collisions=()) for link in ir.links)).to_dict()
+
+        key = json.dumps((4, structure(expected), structure(actual), joint_map, body_map, physics),
                          sort_keys=True, separators=(",", ":"), allow_nan=False)
         file = cache.entry(cache.cache_dir("consistency"), key)
         data = cache.read(file)
