@@ -161,6 +161,15 @@ could access only the 3080. This is not an Ampere RGB limitation. The verified
 workaround is single-device visibility and consistent device selection; the
 original failing condition has not been isolated to one driver or SDK setting.
 
+Both `ovphysx.ovrtx` and `isaaclab-newton.ovrtx` refuse RGB with a typed
+`UnsupportedError` on the measured Linux configuration (OVRTX 0.5.1.385782,
+driver 595.99.02, RTX 3080 selected with an RTX PRO 6000 Blackwell Max-Q still
+visible to graphics). Geometry-only outputs are not refused. A standalone
+OVRTX SDK probe with no physics or Lab also returned black LDR and near-zero
+HDR from `RealTimePathTracing`, with correct depth and albedo. The same scene
+rendered correctly on Blackwell, and in standalone `PathTracing` on the 3080.
+The adapter does not silently switch render modes.
+
 Reproduce with `unienv_sim.conformance.scenes.grey_card(path)` at the origin,
 a camera at `(0, 0, 2)` with wxyz `(0, 1, 0, 0)`, and `Intrinsics(160, 160, 80, 80)`.
 Use a downward distant light at 1,800 lux and a solid RGB background

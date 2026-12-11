@@ -317,6 +317,13 @@
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
   recheck_when: A native geometric camera-space normal AOV passes the rotated rigid fixture and a two-sided deformable fixture without a depth stencil.
   probe: test_render.py::test_geometric_normals
+- feature: render.ovrtx.rgb_rtx3080
+  rung: refused
+  fallback: Select Blackwell, isolate the RTX 3080 by physical UUID, or explicitly select Warp if its output capabilities suffice.
+  reason: The shared OVRTX SDK path returns black RGB on driver 595.99.02 with the RTX 3080 selected and an RTX PRO 6000 Blackwell Max-Q also accessible. The OvPhysX ledger records the standalone SDK and isolated GPU controls. Depth and labels are not refused.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
+  recheck_when: Repeat the stock grey-card probe when the OVRTX wheel, driver or graphics device selection changes.
+  probe: test_isaaclab.py::test_ovrtx_deformable_native_shading
 - feature: render.ovrtx.deformable_shading
   rung: mapped
   fallback: OVRTX uses native Catmull–Clark smooth shading at zero refinement; set deformable_shading="flat" to display the facets.

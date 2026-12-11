@@ -1385,6 +1385,7 @@ def test_ovrtx_deformable_native_shading(isaac_backend, isaac_world, kind):
     from unienv_sim import (CameraSpec, ClothGrid, DeformableSpec, DomeLight, Intrinsics,
                             Lighting, PhysicsSpec, Pose, SceneSpec, VolumeGrid)
     from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim.errors import UnsupportedError
 
     camera = CameraSpec("cam", (112, 100), Intrinsics(116, 116, 55.5, 49.5),
                         pose=Pose((0, 0, -.24)), outputs=dict.fromkeys(("rgb", "depth", "seg_visual")))
@@ -1395,7 +1396,13 @@ def test_ovrtx_deformable_native_shading(isaac_backend, isaac_world, kind):
     frames = []
     for mode in (None, "flat"):
         options = {isaac_backend: {"deformable_shading": mode}} if mode else {}
-        world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2, render_options=options))
+        try:
+            world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2, render_options=options))
+        except UnsupportedError as exc:
+            if not mode and [item.rule_id for item in exc.items] == ["output.isaac.ovrtx_rgb_device"]:
+                assert exc.items[0].consumer == f"{isaac_backend}.ovrtx"
+                pytest.skip(str(exc))
+            raise
         try:
             mask = [False, True]
             pos = host(world.state(mask=mask)["soft"]["vertex_pos"]).copy()

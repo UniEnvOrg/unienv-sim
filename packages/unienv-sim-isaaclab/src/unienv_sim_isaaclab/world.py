@@ -266,8 +266,13 @@ class IsaacWorld(SimWorld, Renderer):
         self._drop()
         self._built_visual_assets = visual_assets
         routes = self.render_plan.routes if "render" in roles else {}
+        ovrtx_outputs = {key for outputs in routes.values() for key, variant in outputs if variant == "ovrtx"}
+        if "rgb" in ovrtx_outputs:
+            from ._ovrtx import require_rgb
+
+            require_rgb(self.device, self.backend_name)
         physics = launch(uses_kit=self.uses_kit, device=self.device, ovphysx=self.uses_ovphysx,
-                         ovrtx=any(variant == "ovrtx" for outputs in routes.values() for _, variant in outputs),
+                         ovrtx=bool(ovrtx_outputs),
                          options=self.options if "physics" in roles else None,
                          physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies,
                          kit_pair_hint=kit_pair_hint)

@@ -1,9 +1,12 @@
 """OVRTX availability, Kit exclusion and public Isaac Lab renderer configuration."""
 import os
+import subprocess
+import sys
 from functools import lru_cache
+from importlib.metadata import version
 from importlib.util import find_spec
 
-from unienv_sim.errors import UnsupportedError
+from unienv_sim.errors import UnsupportedError, unsupported
 from unienv_sim.plugins.torch_cuda import cuda_unavailable
 from unienv_sim.world.build_report import OUTPUT_RULES
 
@@ -26,6 +29,39 @@ def check_available(backend="isaaclab-newton"):
         raise unavailable("missing " + ", ".join(missing), backend)
     if reason := cuda_unavailable():
         raise unavailable(reason, backend)
+
+
+@lru_cache(maxsize=1)
+def _rtpt_conflicting_gpu():
+    # CUDA enumeration alone cannot tell whether the other graphics device is
+    # still accessible. NVML (via nvidia-smi) is independent of CUDA remapping
+    # and reports only the RTX 3080 in the tested CDI-isolated container.
+    try:
+        output = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
+            text=True, stderr=subprocess.DEVNULL, timeout=3,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition, 595.99.02" in output.splitlines()
+
+
+def require_rgb(device, backend):
+    """Refuse the measured multi-GPU RTPT RGB failure, not Ampere RGB in general."""
+    import torch
+
+    from ._parity import RENDER_RULES
+
+    if (sys.platform != "linux" or torch.cuda.get_device_name(device) != "NVIDIA GeForce RTX 3080"
+            or version("ovrtx") != "0.5.1.385782" or not _rtpt_conflicting_gpu()):
+        return
+    route = f"{backend}.ovrtx"
+    message = (f"{route}: OVRTX 0.5.1.385782 real-time path tracing returns black RGB on the RTX 3080 "
+               "with driver 595.99.02 and the RTX PRO 6000 Blackwell still visible to graphics. "
+               "Select the Blackwell GPU or isolate the RTX 3080 by physical UUID (e.g. NVIDIA CDI); "
+               "CUDA_VISIBLE_DEVICES alone is not sufficient.")
+    raise unsupported(RENDER_RULES, "output.isaac.ovrtx_rgb_device", f"renderer/{route}/rgb", message,
+                      consumer=route, role="render")
 
 
 @lru_cache(maxsize=1)
