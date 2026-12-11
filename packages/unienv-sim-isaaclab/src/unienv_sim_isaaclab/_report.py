@@ -139,7 +139,7 @@ def physics_decisions(world):
                         yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
                     else:
                         yield item(field, subject)
-            if world.uses_newton and joint.type == "floating":
+            if world.uses_newton and joint.type == "floating" and joint.name != bind.ir.scene_base:
                 yield item("floating.ball_chain", subject, "quaternion ball avoids the Euler singularity; three noncolliding 1e-6 kg translation links add inertia")
             speed = physical_speed_cap(joint)
             if not world.uses_newton and speed is not None and math.isfinite(speed):

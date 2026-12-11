@@ -1915,14 +1915,34 @@ def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
     assert report["isaac_restitution_reference"]["coefficient_requested"] == .9
 
 
-@pytest.mark.gpu
-@pytest.mark.newton
-def test_newton_internal_floating_ball_chain(isaac_backend, isaac_world):
-    from unienv_sim import ObjectSpec, Pose, SceneSpec
-    from unienv_sim.conformance.scenes import asset, host, initialize
-    from unienv_sim.state.kinematics import body_poses_from_joints
+@pytest.fixture(params=["internal", "scene-base"])
+def newton_floating_asset(request):
+    from dataclasses import replace
+
+    from unienv_sim import Asset
+    from unienv_sim.assets import Inertial
+    from unienv_sim.conformance.scenes import asset
 
     obj = asset("free_joint.xml")
+    assert obj.ir.scene_base == "free"
+    if request.param == "scene-base":
+        return obj
+    # Make the synthetic world a rigid articulation root. The same free
+    # coordinate is now a true internal joint, not a native floating base.
+    root, *links = obj.ir.links
+    assert root.name == obj.ir.root
+    root = replace(root, inertial=Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.)))
+    return Asset(replace(obj.ir, links=(root, *links), scene_base=None))
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_newton_floating_state(isaac_backend, isaac_world, newton_floating_asset):
+    from unienv_sim import ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim.state.kinematics import body_poses_from_joints
+
+    obj = newton_floating_asset
     world = initialize(isaac_world(SceneSpec(.005, objects=[ObjectSpec("free", obj, Pose((2, 1, 3)), fixed=True)]),
                                    physics=isaac_backend, num_envs=2))
     # A compound rotation (q = qx * qy * qz) from an independent numerical reference.
@@ -1942,7 +1962,8 @@ def test_newton_internal_floating_ball_chain(isaac_backend, isaac_world):
     expected = q[0] + .5 * world.world_timestep * np.concatenate((
         [-np.dot(q[0, 1:], v[0, 3:])], q[0, 0] * v[0, 3:] + np.cross(q[0, 1:], v[0, 3:])))
     np.testing.assert_allclose(after[3:], expected, atol=2e-4)
-    assert any(item["rule_id"] == "physics.isaac.floating.ball_chain" for item in world.build_report()["isaac_parity"])
+    ball_chain = any(item["rule_id"] == "physics.isaac.floating.ball_chain" for item in world.build_report()["isaac_parity"])
+    assert ball_chain == (obj.ir.scene_base is None)
     second = Rotation.from_euler("XYZ", [[-.25, .3, -.5]]).as_quat(scalar_first=True)
     state[:, 3:] = second
     current = host(world.state(mask=[False, True])["free"]["joint_vel"]).copy()
@@ -1992,11 +2013,11 @@ def test_ovphysx_missing_ovrtx_reports_its_own_route(monkeypatch):
 
 @pytest.mark.gpu
 @pytest.mark.newton
-def test_newton_internal_floating_torque_free_energy(isaac_backend, isaac_world):
+def test_newton_floating_torque_free_energy(isaac_backend, isaac_world, newton_floating_asset):
     from unienv_sim import ObjectSpec, PhysicsSpec, SceneSpec
-    from unienv_sim.conformance.scenes import asset, host, initialize
+    from unienv_sim.conformance.scenes import host, initialize
 
-    obj = asset("free_joint.xml")
+    obj = newton_floating_asset
     world = initialize(isaac_world(SceneSpec(.001, physics=PhysicsSpec(gravity=(0., 0., 0.)),
                                               objects=[ObjectSpec("part", obj, fixed=True)]),
                                    physics=isaac_backend, num_envs=2))
@@ -2007,7 +2028,8 @@ def test_newton_internal_floating_torque_free_energy(isaac_backend, isaac_world)
     v = np.tile([0., 0., 0., 2., 4., -3.], (2, 1))
     world.write_state({"part": {"joint_pos": q, "joint_vel": v}})
     assert (host(world.state()["part"]["joint_pos"])[:, 3] >= 0.).all()
-    np.testing.assert_allclose(host(world.state()["part"]["joint_vel"]), v, atol=1e-6)
+    # Scene-base twists make a round trip through world space in float32.
+    np.testing.assert_allclose(host(world.state()["part"]["joint_vel"]), v, atol=1e-6, rtol=5e-7)
     i = next(link.inertial.inertia for link in obj.ir.links if link.name == "carriage")
     tensor = np.array([[i[0], i[3], i[4]], [i[3], i[1], i[5]], [i[4], i[5], i[2]]])
 

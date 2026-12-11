@@ -18,7 +18,7 @@
   reason: The Newton 1.6.1 joint reference and installed SolverMuJoCo restrict FREE to a root. Spherical USD joints import as native ball joints; the installed Isaac Lab 3.0.0 Articulation preserves native quaternions via its rotation-vector tensor interface. The chain adds inertial links but passes the 90-degree state probe without a chart singularity. Torque-free energy drift over 2 s was 0.34 percent near the old chart lock.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
   recheck_when: SolverMuJoCo supports an internal quaternion-based free joint without intermediary inertial links.
-  probe: test_isaaclab.py::test_newton_internal_floating_torque_free_energy
+  probe: test_isaaclab.py::test_newton_floating_torque_free_energy
 - feature: joint.velocity_limit
   rung: approximated
   fallback: For supported rigid scalar IR joints, clip physical DOF velocity on CUDA at each solver-substep boundary and refresh final link twists. Native-only policy still refuses.

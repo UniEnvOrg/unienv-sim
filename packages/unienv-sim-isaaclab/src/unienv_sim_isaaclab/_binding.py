@@ -216,7 +216,9 @@ class Binding:
         return compose_pose(self.pose[selected], self.scene_origin, self.world.backend)
 
     def _base_position(self, selected):
-        return relative_pose(self._base_reference(selected), self._root_pose(selected), self.world.backend)
+        pose = relative_pose(self._base_reference(selected), self._root_pose(selected), self.world.backend)
+        q = pose[:, 3:]
+        return torch.cat((pose[:, :3], torch.where(q[:, :1] < 0., -q, q)), dim=1)
 
     def _base_velocity(self, selected):
         twist = self.native.data.root_link_vel_w.torch[selected]
@@ -331,21 +333,27 @@ class Binding:
         if entity is not None and not torch.allclose(entity, self.pose[rows], atol=1e-7, rtol=0.):
             raise ValueError("Cannot teleport the anchored scenery of a loaded Isaac scene wrapper")
         qi, nq, vi, nv = self.slices[self.ir.scene_base]
-        if f.JOINT_POS in patch:
-            q = patch.pop(f.JOINT_POS)
-            pose = compose_pose(self._base_reference(rows), q[:, qi:qi+nq], self.world.backend)
+        q = patch.pop(f.JOINT_POS, None)
+        v = patch.pop(f.JOINT_VEL, None)
+        if q is None and v is None:
+            return patch
+        ref = self._base_reference(rows)
+        # A position-only edit preserves the portable (child-local) angular
+        # velocity, not the native world-space twist at the old orientation.
+        base_velocity = self._base_velocity(rows) if v is None else v[:, vi:vi+nv]
+        if q is not None:
+            pose = compose_pose(ref, q[:, qi:qi+nq], self.world.backend)
             native = torch.cat((pose[:, :3] + self.world._origins[rows], xyzw(pose[:, 3:])), dim=1)
             self.native.write_root_link_pose_to_sim_index(root_pose=native.contiguous(), env_ids=rows)
             if self.joints:
                 patch[f.JOINT_POS] = torch.cat((q[:, :qi], q[:, qi+nq:]), dim=1)
-        if f.JOINT_VEL in patch:
-            v = patch.pop(f.JOINT_VEL)
-            root, body = self._base_reference(rows)[:, 3:], self._root_pose(rows)[:, 3:]
-            twist = torch.cat((rotate(root, v[:, vi:vi+3], self.world.backend),
-                               rotate(body, v[:, vi+3:vi+nv], self.world.backend)), dim=-1)
-            self.native.write_root_link_velocity_to_sim_index(root_velocity=twist.contiguous(), env_ids=rows)
-            if self.joints:
-                patch[f.JOINT_VEL] = torch.cat((v[:, :vi], v[:, vi+nv:]), dim=1)
+        else:
+            pose = self._root_pose(rows)
+        twist = torch.cat((rotate(ref[:, 3:], base_velocity[:, :3], self.world.backend),
+                           rotate(pose[:, 3:], base_velocity[:, 3:], self.world.backend)), dim=-1)
+        self.native.write_root_link_velocity_to_sim_index(root_velocity=twist.contiguous(), env_ids=rows)
+        if v is not None and self.joints:
+            patch[f.JOINT_VEL] = torch.cat((v[:, :vi], v[:, vi+nv:]), dim=1)
         return patch
 
     def set_actuator_draw(self, name, field, rows, values):
