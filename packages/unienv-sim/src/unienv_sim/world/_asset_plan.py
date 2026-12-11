@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from .._quality import quality_kwargs, scene_quality, simplifier
+from .._quality import quality_kwargs, scene_quality
 from ..assets.loss_policy import ASSET_RULES, attaches_converted_parts
 from ..assets.source_selection import consumer_keys
 from ..assets.asset import Asset, Assets, _prepare_usd_import
@@ -80,7 +80,7 @@ def _sources(scene, *, physics=None, simulate=True):
 
 
 def _quality_options(scene):
-    simplifier(*scene_quality(scene))
+    scene_quality(scene)
     options = {}
     refs = [(ent.name, ent) for ent in (*scene.robots, *scene.objects)]
     refs.extend((f"{slot.name}/{obj.name}", obj) for slot in scene.slots for obj in slot.choices)

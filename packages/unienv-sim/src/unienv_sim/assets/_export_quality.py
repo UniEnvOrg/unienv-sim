@@ -14,12 +14,10 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from ..state.kinematics import link_pose_map
-from ._kinematics import compose, matrix
 from ._resources import bind, references, replace_ir, resolve
 from .convert import Diagnostic, LossEntry, LossReport
-from .ir import CollisionGeom, Inertial, Mesh, Plane, TriangleMesh
-from .._quality import PRESETS, simplifier
+from .ir import Inertial, Mesh, Plane, TriangleMesh
+from .._quality import PRESETS, quality_details, quality_floor, simplifier, validate_quality
 
 _MESH = (Mesh, TriangleMesh)
 _TEXTURES = ('baseColorTexture', 'metallicRoughnessTexture', 'normalTexture', 'occlusionTexture',
@@ -41,27 +39,26 @@ def triangle_budgets(meshes, preset):
     return np.maximum(1, caps)
 
 
-def simplify_triangles(mesh, cap, size, fraction, opt, *, visual, crease_degrees=PRESETS['medium'].crease_degrees):
+def simplify_triangles(mesh, cap, opt, *, visual, crease_degrees=PRESETS['medium'].crease_degrees):
     """Try one triangle target, carrying source attributes through each collapse."""
     import trimesh as t
 
-    if len(mesh.faces) <= cap or size <= 0 or (visual and mesh.visual.kind == 'face'):
-        return mesh, 0.
+    if len(mesh.faces) <= cap or (visual and mesh.visual.kind == 'face'):
+        return mesh
     v = np.asarray(mesh.vertices)
     uv = getattr(mesh.visual, 'uv', None) if visual else None
     normals = mesh._cache.cache.get('vertex_normals') if visual else None
     colors = mesh.visual.vertex_colors if visual and mesh.visual.kind == 'vertex' else None
     attributes = [a for a in (uv, normals, colors) if a is not None]
-    if not np.isfinite(v).all() or any(not np.isfinite(a).all() for a in attributes):
-        return mesh, 0.
     # Inline USD has one index per face corner. Weld only identical points and
     # attributes, preserving UV seams and hard edges for meshoptimizer.
     _, first, ids = np.unique(np.column_stack([v, *attributes]), axis=0, return_index=True, return_inverse=True)
     faces = np.ascontiguousarray(ids.reshape(-1)[mesh.faces].ravel(), dtype=np.uint32)
     points = np.ascontiguousarray(v[first] - v[first[0]], dtype=np.float32)
     dst = np.empty_like(faces)
-    error = np.zeros(1, np.float32)
-    options = dict(target_error=size * fraction, options=(1 << 0) | (1 << 2), result_error=error)  # LockBorder | ErrorAbsolute
+    # Meshoptimizer requires a numerical limit. Infinity leaves only the
+    # triangle target and its built-in topology/feature constraints.
+    options = dict(target_error=float('inf'), options=1)  # LockBorder
     locks = _feature_locks(mesh, v, ids.reshape(-1), len(first), crease_degrees) if visual else None
     if attributes:
         data = np.ascontiguousarray(np.column_stack([a[first] for a in attributes]), dtype=np.float32)
@@ -75,29 +72,16 @@ def simplify_triangles(mesh, cap, size, fraction, opt, *, visual, crease_degrees
                                          target_index_count=int(cap)*3, **options)
     else:
         n = opt.simplify(dst, faces, points, target_index_count=int(cap)*3, **options)
-    # Meshoptimizer can stop above the target to preserve features. Check the
-    # candidate, not whether the requested triangle count was reached.
-    tolerance = size * fraction
-    if not 0 < n < len(faces) or n % 3 or not np.isfinite(error[0]) or error[0] > tolerance:
-        return mesh, 0.
-    new = _clean_faces(v[first], dst[:n].reshape(-1, 3))
-    if not len(new):
-        return mesh, 0.
-    used, indices = np.unique(new, return_inverse=True)
+    if n == 0 or n == len(faces):
+        return mesh
+    used, indices = np.unique(dst[:n], return_inverse=True)
     idx = first[used]
     result = t.Trimesh(vertices=v[idx], faces=indices.reshape(-1, 3), process=False,
                        vertex_normals=None if normals is None else normals[idx],
                        vertex_colors=None if colors is None else colors[idx])
-    source_keys = _face_keys(faces.reshape(-1, 3))
-    changed = ~np.isin(_face_keys(new), source_keys)
-    if np.isin(_face_keys(new[changed, ::-1]), source_keys).any():
-        return mesh, 0.  # An exact reversal does not need a proximity check.
-    measured = _sampled_surface_error(mesh, result, changed, tolerance)
-    if measured is None or measured > tolerance:
-        return mesh, 0.
     if uv is not None:
         result.visual = t.visual.TextureVisuals(uv=uv[idx], material=mesh.visual.material)
-    return result, measured
+    return result
 
 
 def _feature_locks(mesh, vertices, ids, count, crease_degrees):
@@ -128,21 +112,6 @@ def _feature_locks(mesh, vertices, ids, count, crease_degrees):
     return locked if len(keep) else None
 
 
-def _face_keys(faces):
-    # Match a cyclic rotation, but never match reversed winding.
-    order = (faces.argmin(axis=1)[:, None] + np.arange(3)) % 3
-    return np.ascontiguousarray(np.take_along_axis(faces, order, axis=1)).view('V12').ravel()
-
-
-def _clean_faces(vertices, faces):
-    """Cull collapsed faces and same-winding duplicates, not opposite sides."""
-    points = vertices[faces]
-    cross = np.cross(points[:, 1] - points[:, 0], points[:, 2] - points[:, 0])
-    faces = faces[np.any(cross != 0., axis=1)]
-    _, keep = np.unique(_face_keys(faces), return_index=True)
-    return faces[np.sort(keep)]
-
-
 def _face_directions(mesh):
     # Trimesh zeros small cross products even for nonzero-area faces. Winding
     # depends on direction, not absolute area or the units of the mesh.
@@ -150,72 +119,22 @@ def _face_directions(mesh):
     return cross / np.maximum(np.linalg.norm(cross, axis=1, keepdims=True), np.finfo(float).tiny)
 
 
-def _sampled_surface_error(left, right, changed, tolerance):
-    """Two-way surface distance, with a local orientation check on edits."""
-    import trimesh as t
-
-    distance = 0.
-    if changed.any():
-        triangles = right.triangles[changed]
-        centers = triangles.mean(axis=1)
-        radii = np.linalg.norm(triangles - centers[:, None], axis=2).max(axis=1)
-        normals = _face_directions(right)[changed]
-        source_normals = _face_directions(left)
-        for start in range(0, len(centers), 256):
-            batch = slice(start, start + 256)
-            _, d, hits = t.proximity.closest_point(left, centers[batch])
-            if not np.isfinite(d).all() or d.max() > tolerance:
-                return None
-            wrong_side = np.einsum('ij,ij->i', normals[batch], source_normals[hits]) <= 0.
-            for i in start + np.flatnonzero(wrong_side):
-                # At folds or thin walls the nearest triangle can lie on a
-                # different side. Look for a compatible surface no farther
-                # than this face's footprint and the existing error budget.
-                point = centers[i]
-                radius = min(tolerance, max(radii[i], d[i - start]))
-                nearby = np.asarray(list(left.triangles_tree.intersection(
-                    np.r_[point - radius, point + radius])), dtype=int)
-                nearby = nearby[source_normals[nearby] @ normals[i] > 0.]
-                if not len(nearby):
-                    return None
-                surface = t.triangles.closest_point(left.triangles[nearby], np.broadcast_to(point, (len(nearby), 3)))
-                if np.linalg.norm(surface - point, axis=1).min() > radius:
-                    return None
-            distance = max(distance, float(d.max()))
-
-    def directed(source, target):
-        vertices, faces = source.vertices, source.faces
-        v = vertices[np.linspace(0, len(vertices) - 1, min(2048, len(vertices)), dtype=int)]
-        f = source.triangles_center[np.linspace(0, len(faces) - 1, min(2048, len(faces)), dtype=int)]
-        extreme = np.r_[np.argmin(vertices, axis=0), np.argmax(vertices, axis=0)]
-        sample = np.vstack((v, vertices[extreme], f))
-        return max(float(t.proximity.closest_point(target, batch)[1].max())
-                   for batch in np.array_split(sample, (len(sample) + 255) // 256))
-
-    error = max(distance, directed(left, right), directed(right, left))
-    return error if np.isfinite(error) else None
-
-
-def simplify_convex(mesh, cap, tolerance):
-    """Inscribed hull; use the maximum outer-vertex to inner-hull distance.
-
-    That is the (solid) Hausdorff distance here: the candidate is a subset
-    and distance to a convex set is convex, so an extreme point attains it.
-    """
+def simplify_convex(mesh, cap):
+    """Build one inscribed hull, selecting at most cap source corners."""
     import trimesh as t
     from scipy.spatial import ConvexHull, QhullError
 
     v = np.unique(mesh.vertices, axis=0)
-    if len(v) <= cap or tolerance <= 0:
-        return mesh, len(v), 0.
+    if len(v) <= cap:
+        return mesh, len(v)
     try:
         hull = ConvexHull(v)
     except QhullError:
-        return mesh, len(v), 0.
+        return mesh, len(v)  # There is no solid hull to reduce.
     points = v[hull.vertices]
     before = len(points)
     if before <= cap:
-        return mesh, before, 0.
+        return mesh, before
     # Seed with a nondegenerate tetrahedron, then add the corner furthest
     # from the current solid. Old extreme points remain extreme in subsets.
     p0 = 0
@@ -237,21 +156,14 @@ def simplify_convex(mesh, cap, tolerance):
             remaining[keep[-1]] = False
         small = ConvexHull(points[keep])
     except QhullError:
-        return mesh, before, 0.
-    missing = points[remaining]
+        return mesh, before
     candidate = t.Trimesh(vertices=points[keep], faces=small.simplices, process=False)
-    # Bound the brute force working set independently of source size.
-    error = max(t.proximity.closest_point_naive(candidate, batch)[1].max()
-                for batch in np.array_split(missing, min(len(missing), 1 + len(missing)*len(candidate.faces)//32768)))
-    if not np.isfinite(error) or error > tolerance:
-        return mesh, before, 0.
-    # Orient each triangle by the matching outward Qhull plane.
-    flip = np.einsum('ij,ij->i', candidate.face_normals, small.equations[:, :3]) < 0
-    if np.any(flip):
-        faces = small.simplices.copy()
-        faces[flip] = faces[flip, ::-1]
-        candidate.faces = faces
-    return (candidate, before, float(error)) if candidate.is_volume else (mesh, before, 0.)
+    # Qhull gives outward planes but unordered simplices. Orient on creation.
+    flip = np.einsum('ij,ij->i', _face_directions(candidate), small.equations[:, :3]) < 0
+    faces = small.simplices.copy()
+    faces[flip] = faces[flip, ::-1]
+    candidate.faces = faces
+    return candidate, before
 
 
 def texture_size(size, area, preset):
@@ -265,7 +177,7 @@ def texture_size(size, area, preset):
 
 
 def resize_texture(image, size, *, normal):
-    from PIL import Image, ImageChops
+    from PIL import Image
 
     mode = 'RGBA' if 'A' in image.getbands() or 'transparency' in image.info else 'RGB'
     original = image.convert(mode)
@@ -276,9 +188,7 @@ def resize_texture(image, size, *, normal):
         xyz /= np.maximum(np.linalg.norm(xyz, axis=-1, keepdims=True), 1e-8)
         pixels[..., :3] = np.rint((xyz + 1.) * 127.5).clip(0, 255).astype(np.uint8)
         result = Image.fromarray(pixels)
-    hist = np.array(ImageChops.difference(original, result.resize(original.size, Image.Resampling.BILINEAR)).histogram())
-    rms = sqrt(hist @ np.tile(np.arange(256, dtype=np.float64)**2, len(mode)) / hist.sum()) / 255
-    return result, rms
+    return result
 
 
 def _copy_material(material):
@@ -327,90 +237,61 @@ def _loss(feature, item, detail):
     return LossEntry(feature, item, 'approximated', detail)
 
 
-def _tiers(requested):
-    names = tuple(PRESETS)
-    return names[names.index(requested):0:-1]
-
-
-def _triangle_caps(meshes, requested):
-    tiers = _tiers(requested)
-    budgets = [triangle_budgets(meshes, PRESETS[tier]) for tier in tiers]
-    return (tuple(zip(tiers, caps)) for caps in zip(*budgets))
-
-
-def _triangle_at_quality(mesh, caps, size, opt, *, visual):
-    for tier, cap in caps:
-        if len(mesh.faces) <= cap:
-            return mesh, 0., tier
-        preset = PRESETS[tier]
-        fraction = preset.visual_error if visual else preset.collision_error
-        candidate, error = simplify_triangles(mesh, cap, size, fraction, opt, visual=visual,
-                                              crease_degrees=preset.crease_degrees)
-        if candidate is not mesh:
-            return candidate, error, tier
-    return mesh, 0., 'lossless'
-
-
-def _convex_at_quality(mesh, requested, size):
-    for tier in _tiers(requested):
-        preset = PRESETS[tier]
-        candidate, before, error = simplify_convex(mesh, preset.corners, size * preset.collision_error)
-        if candidate is not mesh or before <= preset.corners:
-            return candidate, before, error, tier
-    return mesh, before, 0., 'lossless'
-
-
 class QualityPlan:
     """Compute actual reductions once on lossless geometry; stage only changes."""
 
-    def __init__(self, ir, role, target, visual_quality, collision_quality, *, proxy=False, static=False):
+    def __init__(self, ir, role, target, visual_quality, collision_quality, *, proxy=False, static=False,
+                 entity_floors=(None, None)):
         from .exporters import _mesh
         from .exporters.primitives import Output
 
-        opt = simplifier(visual_quality, collision_quality, proxy)
-        visual_quality = 'low' if proxy and opt is not None else visual_quality
-        visual = PRESETS[visual_quality]
-        collision = PRESETS[collision_quality]
-        self.ir, self.meshes, self.colliders, self.materials, self.textures, self.losses = ir, {}, {}, {}, {}, []
-        self.decomposed, self.diagnostics = {}, []
-        self.proxy = proxy
-        self.target = target
-        if proxy and opt is None:
-            self.losses.append(_loss('visual_proxy', ir.name, 'mesh reduction skipped: install unienv-sim[export-quality]'))
-        if (visual is None or role == 'physics' and not proxy) and (collision is None or role == 'render' or target == 'gltf'):
-            return
-        out = Output(ir, Path.cwd(), role, False, target)
-        poses = link_pose_map(ir)
-        entries, colliders, bounds = [], [], []
+        self.ir = ir
+        self.meshes, self.colliders, self.materials, self.textures, self.decomposed = {}, {}, {}, {}, {}
+        self.losses, self.diagnostics = [], []
+        self.proxy, self.target = proxy, target
+        requested = ('low' if proxy else visual_quality, collision_quality)
+        # Floors can turn every requested reduction off; only require the
+        # optional extra when some part can actually use the preset.
+        validate_quality(visual_quality, collision_quality)
+        if proxy:
+            opt = simplifier(visual_quality, collision_quality, proxy)
+            if opt is None:
+                self.losses.append(_loss('visual_proxy', ir.name, 'mesh reduction skipped: install unienv-sim[export-quality]'))
+                requested = (visual_quality, collision_quality)
+        else:
+            opt = None
         static_links = {ir.root} if static or ir.root == 'world' else set()
         for joint in ir.joints:
             if joint.parent in static_links and joint.type == 'fixed':
                 static_links.add(joint.child)
-        for link in ir.links:
-            for geom in (*link.visuals, *link.collisions):
-                coll = isinstance(geom, CollisionGeom)
-                if isinstance(geom.geometry, Plane) and not all(geom.geometry.size):
-                    continue  # An infinite floor is not an object length scale.
-                if coll and isinstance(geom.geometry, _MESH):
-                    meshes = [_mesh.collision_mesh(out, geom.geometry)]
-                    if collision and role != 'render' and target != 'gltf':
-                        colliders.append((link, geom, meshes[0]))
-                else:
-                    meshes = _mesh.geometry(out, geom.geometry)
-                tf = matrix(compose(poses[link.name], geom.origin))
-                for mesh in meshes:
-                    vertices = mesh.vertices @ tf[:3, :3].T + tf[:3, 3]
-                    bounds.extend((vertices.min(axis=0), vertices.max(axis=0)))
-                if not coll and visual and (role != 'physics' or proxy):
-                    entries.append((f'{link.name}/{geom.name}', geom, meshes))
-        size = float(np.linalg.norm(np.ptp(bounds, axis=0))) if bounds else 0.
-        if entries:
-            eligible = [m for _, g, meshes in entries if isinstance(g.geometry, _MESH) for m in meshes]
-            self._visuals(entries, _triangle_caps(eligible, visual_quality), size, visual_quality, opt)
-        if colliders:
-            self._collisions(out, colliders, static_links, collision_quality, size, opt)
 
-    def _visuals(self, entries, caps, size, requested, opt):
+        part_scopes = getattr(ir, '_quality_parts', {})
+        scopes = defaultdict(list)
+        for link in ir.links:
+            scopes[part_scopes.get(link.name, (None, None, None))].append(link)
+        out = Output(ir, Path.cwd(), role, False, target)
+        for (part, vfloor, cfloor), links in scopes.items():
+            floors = tuple(quality_floor(outer, inner) if outer is not None else inner
+                           for outer, inner in zip(entity_floors, (vfloor, cfloor)))
+            effective = tuple(quality_floor(tier, floor) for tier, floor in zip(requested, floors))
+            if part is not None:
+                self.diagnostics.append(Diagnostic('info', 'EXPORT_QUALITY', quality_details(requested, floors, effective),
+                                                   element=part, stage='export', target=target))
+            visual, collision = (PRESETS[tier] for tier in effective)
+            if opt is None and (visual or collision):
+                opt = simplifier(*effective)
+            if visual and (role != 'physics' or proxy):
+                entries = [(f'{link.name}/{g.name}', g, _mesh.geometry(out, g.geometry))
+                           for link in links for g in link.visuals
+                           if not isinstance(g.geometry, Plane) or all(g.geometry.size)]
+                eligible = [m for _, g, meshes in entries if isinstance(g.geometry, _MESH) for m in meshes]
+                self._visuals(entries, iter(triangle_budgets(eligible, visual)), visual, opt)
+            if collision and role != 'render' and target != 'gltf':
+                colliders = [(link, g, _mesh.collision_mesh(out, g.geometry)) for link in links
+                             for g in link.collisions if isinstance(g.geometry, _MESH)]
+                self._collisions(out, colliders, static_links, collision, opt)
+
+    def _visuals(self, entries, caps, preset, opt):
         from .exporters._mesh import image
         from .exporters.primitives import Output
 
@@ -423,11 +304,10 @@ class QualityPlan:
             for i, mesh in enumerate(meshes):
                 old = mesh
                 if isinstance(geom.geometry, _MESH):
-                    mesh, error, tier = _triangle_at_quality(mesh, next(caps), size, opt, visual=True)
+                    mesh = simplify_triangles(mesh, next(caps), opt, visual=True, crease_degrees=preset.crease_degrees)
                     if mesh is not old:
                         self.meshes.setdefault(id(geom), list(meshes))[i] = mesh
-                    self._record_mesh_quality('visual', f'{label}[{i}]', len(old.faces), len(mesh.faces),
-                                              'triangles', error, size, requested, tier)
+                        self._record_mesh_quality('visual', f'{label}[{i}]', len(old.faces), len(mesh.faces), 'triangles')
                 if self.proxy:
                     continue
                 area = _mapped_area(old)
@@ -435,7 +315,7 @@ class QualityPlan:
                     for field in _texture_fields(geom.material):
                         ref = getattr(geom.material, field)
                         key = (resolve(self.ir, ref), field == 'normal_texture')
-                        identity = (label, id(geom), field, ref)
+                        identity = (f'{label}[{i}]', id(geom), field, ref)
                         if identity not in include[key]:
                             include[key].append(identity)
                         # Count each triangle once per texture, even when a shader reuses a map.
@@ -458,10 +338,10 @@ class QualityPlan:
         by_id = {id(g): (g, meshes) for _, g, meshes in entries}
         for key, uses in include.items():
             img = images[key]
-            target = texture_size(img.size, coverage[key], PRESETS[requested])
+            target = texture_size(img.size, coverage[key], preset)
             if img.size == target:
                 continue
-            reduced, rms = resize_texture(img, target, normal=key[1])
+            reduced = resize_texture(img, target, normal=key[1])
             for label, ident, field, source in uses:
                 geom, meshes = by_id[ident]
                 if geom.material:
@@ -477,18 +357,17 @@ class QualityPlan:
                     setattr(mat, field, reduced)
                     current[source].visual.material = mat
                 self.losses.append(_loss('texture_quality', f'{label}/{field}' + (f' ({source})' if geom.material else ''),
-                                         f'{requested}; {img.width}×{img.height} → {target[0]}×{target[1]} px; '
-                                         f'pixel RMS error {rms:.3%} (bilinear readback)'))
+                                         f'{img.width}×{img.height} → {target[0]}×{target[1]} px'))
 
-    def _collisions(self, out, colliders, static_links, requested, size, opt):
+    def _collisions(self, out, colliders, static_links, preset, opt):
         static = [m for link, g, m in colliders if g.mesh_approximation == 'mesh' and link.name in static_links]
-        caps = _triangle_caps(static, requested)
+        caps = iter(triangle_budgets(static, preset))
         for link, geom, mesh in colliders:
             label = f'{link.name}/{geom.name}'
             if geom.mesh_approximation == 'mesh':
                 if link.name not in static_links:
                     continue  # Don't simplify dynamic triangle-mesh colliders.
-                result, error, tier = _triangle_at_quality(mesh, next(caps), size, opt, visual=False)
+                result = simplify_triangles(mesh, next(caps), opt, visual=False)
                 before, after, unit = len(mesh.faces), len(result.faces), 'triangles'
             elif geom.mesh_approximation == 'convex_decomposition':
                 if out.target != 'mjcf':
@@ -497,32 +376,25 @@ class QualityPlan:
                 pieces = decompose(out, geom.geometry)
                 reduced = []
                 for i, piece in enumerate(pieces):
-                    candidate, before, error, tier = _convex_at_quality(piece, requested, size)
+                    candidate, before = simplify_convex(piece, preset.corners)
                     reduced.append(candidate)
                     after = before if candidate is piece else len(candidate.vertices)
-                    self._record_mesh_quality('collision', f'{label}[{i}]', before, after, 'corners',
-                                              error, size, requested, tier)
+                    self._record_mesh_quality('collision', f'{label}[{i}]', before, after, 'corners')
                 if any(a is not b for a, b in zip(pieces, reduced)):
                     self.decomposed[id(geom)] = tuple(reduced)
                 continue
             else:
-                result, before, error, tier = _convex_at_quality(mesh, requested, size)
+                result, before = simplify_convex(mesh, preset.corners)
                 after, unit = before if result is mesh else len(result.vertices), 'corners'
             if result is not mesh:
                 self.colliders[id(geom)] = result
-            self._record_mesh_quality('collision', label, before, after, unit, error, size, requested, tier)
+            self._record_mesh_quality('collision', label, before, after, unit)
 
-    def _record_mesh_quality(self, kind, label, before, after, unit, error, size, requested, tier):
-        detail = (f'requested {requested}; used {tier}; {before} → {after} {unit}; '
-                  f'measured error {error:.6g} m ({(error/size if size else 0.):.3%} of object size)')
+    def _record_mesh_quality(self, kind, label, before, after, unit):
         if before != after:
-            self.losses.append(LossEntry(f'{kind}_mesh_quality', label, 'approximated', detail,
+            self.losses.append(LossEntry(f'{kind}_mesh_quality', label, 'approximated',
+                                        f'{before} → {after} {unit}',
                                         collision_exact=False if kind == 'collision' else None))
-        elif tier != requested:
-            # Keeping the source isn't a loss. It also doesn't force a native
-            # asset through the IR exporter merely to publish this decision.
-            self.diagnostics.append(Diagnostic('info', 'EXPORT_QUALITY_FALLBACK', f'{kind}: {detail}',
-                                               element=label, stage='export', target=self.target))
 
     @property
     def changed(self):
@@ -623,11 +495,15 @@ def _freeze_inertia(ir, target, affected, directory):
 
 
 @contextmanager
-def prepared_quality(ir, role, target, visual_quality, collision_quality, *, proxy=False, static=False):
-    if visual_quality == collision_quality == 'lossless' and not proxy:
+def prepared_quality(ir, role, target, visual_quality, collision_quality, *, proxy=False, static=False,
+                     entity_floors=(None, None)):
+    part_scopes = getattr(ir, '_quality_parts', {})
+    if visual_quality == collision_quality == 'lossless' and not proxy and not any(
+            v is not None or c is not None for _, v, c in part_scopes.values()):
         yield ir, (), ()
         return
-    plan = QualityPlan(ir, role, target, visual_quality, collision_quality, proxy=proxy, static=static)
+    plan = QualityPlan(ir, role, target, visual_quality, collision_quality, proxy=proxy, static=static,
+                       entity_floors=entity_floors)
     if not plan.changed:
         yield ir, tuple(plan.losses), tuple(plan.diagnostics)
         return
@@ -644,6 +520,10 @@ def quality_export(export):
         with prepared_quality(ir, effective_role, self.target, visual_quality, collision_quality,
                               proxy=proxy_visuals and self.target != 'ir-json', static=static) as (reduced, losses, diagnostics):
             result = export(self, reduced, out_dir, role=role, proxy_visuals=proxy_visuals)
+        if not getattr(ir, '_quality_parts', None) and (visual_quality, collision_quality) != ('lossless', 'lossless'):
+            requested = ('low' if proxy_visuals and self.target != 'ir-json' else visual_quality, collision_quality)
+            diagnostics = (Diagnostic('info', 'EXPORT_QUALITY', quality_details(requested, (None, None), requested),
+                                      element=ir.name, stage='export', target=self.target), *diagnostics)
         if not losses and not diagnostics:
             return result
         return replace(result, loss=LossReport((*losses, *result.loss.entries)),

@@ -11,6 +11,7 @@ import json
 import re
 from typing import Literal, TYPE_CHECKING
 
+from .._quality import Quality, quality_floor, validate_floor
 from ..scene.spec import Pose
 from ..state.kinematics import joint_motion_pose
 from ._resources import bind, resolve
@@ -60,6 +61,17 @@ class Composition:
     sources: Mapping[str, AssetSourceValue] = field(default_factory=dict)
     strict: bool = True
     controllers: Mapping[str, Mapping] = field(default_factory=dict)
+
+    #: Optional floors keyed by part name. An omitted part has no floor.
+    min_visual_quality: Mapping[str, Quality] = field(default_factory=dict)
+    min_collision_quality: Mapping[str, Quality] = field(default_factory=dict)
+
+    def __post_init__(self):
+        for key in ('min_visual_quality', 'min_collision_quality'):
+            for part, tier in getattr(self, key).items():
+                if part not in self.parts:
+                    raise ValueError(f'{key} names unknown composition part {part!r}')
+                validate_floor(f'{key}[{part!r}]', tier)
 
 
 @dataclass(frozen=True)
@@ -351,7 +363,7 @@ def graft(c: Composition, irs: Mapping[str, AssetIR]) -> tuple[AssetIR, NameMap]
     ordered = {part: irs[part] for part in (c.root, *attachments)}
     filt, groups = _collision_filter(ordered, prefixes, pairs)
     links, joints, frames, actuators, couplings, closures, tendons, fixed_sum, spatial = ([] for _ in range(9))
-    names, namespaces, resources = {}, {}, {}
+    names, namespaces, resources, quality_parts = {}, {}, {}, {}
     for index, (part, ir) in enumerate(ordered.items()):
         prefix = prefixes[part]
         local_resources = {}
@@ -381,8 +393,17 @@ def graft(c: Composition, irs: Mapping[str, AssetIR]) -> tuple[AssetIR, NameMap]
             attach = attachments[part]
             rename("joint", "mount")
             joints.append(attach)
+        floor = (c.min_visual_quality.get(part), c.min_collision_quality.get(part))
+        inner_scopes = getattr(ir, '_quality_parts', {})
         for link in ir.links:
             name = rename("link", link.name)
+            # Keep part ownership separate from the source geometry.
+            if (row := inner_scopes.get(link.name)) is not None:
+                inner, *inner_floor = row
+                quality_parts[name] = (f'{part}/{inner}', *(quality_floor(a, b) if a is not None else b
+                                                          for a, b in zip(floor, inner_floor)))
+            else:
+                quality_parts[name] = (part, *floor)
             # Geometry names are link-local in the portable IR.
             visuals = tuple(_geometry(g, reference, p(g.name)) for g in link.visuals)
             colliders = tuple(replace(_geometry(g, reference, p(g.name)), groups=groups[part, link.name, i])
@@ -445,6 +466,7 @@ def graft(c: Composition, irs: Mapping[str, AssetIR]) -> tuple[AssetIR, NameMap]
     ir = at_default_keyframe(ir)
     if c.interface is not None:
         _validate_interface(c.root, c.interface, ir)
+    object.__setattr__(ir, '_quality_parts', quality_parts)
     return bind(ir, resources) if resources else ir, names
 
 
@@ -730,6 +752,7 @@ def _document(c):
 
     return {"root": c.root, "parts": {name: part.to_dict() for name, part in c.parts.items()},
             **({"controllers": c.controllers} if c.controllers else {}),
+            **{key: dict(getattr(c, key)) for key in ("min_visual_quality", "min_collision_quality") if getattr(c, key)},
             "mounts": encode(c.mounts, tuple[Mount, ...]), "frames": encode(c.frames, tuple[Frame, ...]),
             "keyframes": c.keyframes, "default_keyframe": c.default_keyframe,
             "interface": encode(c.interface, PartInterface | None),
@@ -750,7 +773,9 @@ def _from_document(data, *, replaying=True):
                        data.get("keyframes", {}), data.get("default_keyframe", "home"),
                        decode_interface(interface) if interface is not None else None,
                        decode(data.get("sources", {}), Mapping[str, AssetSourceValue]), data.get("strict", True),
-                       controllers=data.get("controllers", {}))
+                       controllers=data.get("controllers", {}),
+                       min_visual_quality=data.get("min_visual_quality", {}),
+                       min_collision_quality=data.get("min_collision_quality", {}))
 
 
 def _state_layout(ir):

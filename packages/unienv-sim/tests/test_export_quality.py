@@ -10,7 +10,7 @@ from unienv_sim import ObjectSpec, RobotSpec, SceneSpec
 from unienv_sim._quality import PRESETS, simplifier
 from unienv_sim.assets import Asset
 from unienv_sim.assets._export_quality import (
-    QualityPlan, _clean_faces, _convex_at_quality, _feature_locks, _sampled_surface_error,
+    QualityPlan, _feature_locks,
     simplify_convex, simplify_triangles,
     texture_size, triangle_budgets,
 )
@@ -30,7 +30,6 @@ def mesh():
 @pytest.fixture
 def opt():
     pytest.importorskip('meshoptimizer')
-    pytest.importorskip('rtree')
     return simplifier('low', 'lossless')
 
 
@@ -47,65 +46,19 @@ def test_density_minimum_and_shared_budget(mesh):
     assert triangle_budgets([mesh], PRESETS['ultra']) == [len(mesh.faces)]
 
 
-def test_mesh_cap_and_surface_error(mesh, opt):
-    size = np.linalg.norm(mesh.extents)
-    assert simplify_triangles(mesh, len(mesh.faces), size, .04, opt, visual=True)[0] is mesh
-    reduced, error = simplify_triangles(mesh, 500, size, .04, opt, visual=True)
-    assert len(reduced.faces) <= 500 and 0 < error <= .04 * size
-    # A perfectly round surface cannot be reduced to a tetrahedron at this tolerance.
-    retained, error = simplify_triangles(mesh, 4, size, .0001, opt, visual=True)
-    assert len(retained.faces) > 4 and 0 <= error <= .0001 * size
-    assert np.all(np.einsum('ij,ij->i', reduced.face_normals, reduced.triangles_center) > 0)
+def test_triangle_target_does_not_touch_under_budget_mesh(mesh, opt):
+    assert simplify_triangles(mesh, len(mesh.faces), opt, visual=True) is mesh
+    reduced = simplify_triangles(mesh, 500, opt, visual=True)
+    assert 0 < len(reduced.faces) <= 500
 
 
-def test_convex_corner_error_wins():
+def test_convex_piece_corner_caps():
     t = pytest.importorskip('trimesh')
     mesh = t.creation.icosphere(subdivisions=1, radius=1)
-    same, _, _ = simplify_convex(mesh, 48, .01)
-    assert same is mesh
-    free, before, error = simplify_convex(mesh, 12, .5)
-    assert before == 42 and len(free.vertices) == 12 and free.is_volume and 0 < error <= .5
-    constrained, before, error = simplify_convex(mesh, 12, .15)
-    assert constrained is mesh and before == 42 and error == 0.
-    dense = t.creation.icosphere(subdivisions=2, radius=1)
-    fallback, before, error, tier = _convex_at_quality(dense, 'low', 5.)
-    assert before == 162 and tier == 'medium' and len(fallback.vertices) == PRESETS[tier].corners
-    assert fallback.is_volume and 0 < error <= PRESETS[tier].collision_error * 5.
-    # At the sphere's own size there is no candidate that meets both caps.
-    exact, _, error, tier = _convex_at_quality(dense, 'low', np.linalg.norm(dense.extents))
-    assert exact is dense and error == 0. and tier == 'lossless'
-
-
-def test_collision_error_caps():
-    tiers = [PRESETS[q] for q in ('ultra', 'high', 'medium', 'low')]
-    assert [p.collision_error for p in tiers] == [.01, .02, .04, .08]
-    assert [p.visual_error for p in tiers] == [.005, .01, .02, .04]
-    assert [p.corners for p in tiers] == [64, 48, 24, 12]
-
-
-def test_cull_collapsed_faces_and_keep_distinct_sides():
-    vertices = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [.5, 0., 0.]])
-    faces = np.array([[0, 1, 2], [0, 1, 3], [1, 2, 0], [0, 2, 1]], dtype=np.uint32)
-    np.testing.assert_array_equal(_clean_faces(vertices, faces), faces[[0, 3]])
-
-
-def test_flip_check_matches_compatible_side_of_thin_wall(opt):
-    import trimesh as t
-
-    vertices = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
-    gap = .001
-    top = t.Trimesh(vertices, [[0, 1, 2]], process=False)
-    bottom = t.Trimesh(vertices - (0., 0., gap), [[0, 2, 1]], process=False)
-    shell = t.util.concatenate((top, bottom))
-    # A slightly inset triangle on the top side is closer to the opposite
-    # wall; there is still a nearby correctly oriented source face.
-    candidate = t.Trimesh(vertices - (0., 0., gap*.75), [[0, 1, 2]], process=False)
-    _, _, hit = t.proximity.closest_point(shell, candidate.triangles_center)
-    assert hit.tolist() == [1]
-    assert _sampled_surface_error(shell, candidate, np.array([True]), gap) == pytest.approx(gap*.75)
-    assert _sampled_surface_error(shell, candidate, np.array([True]), gap*.5) is None
-    flipped = t.Trimesh(vertices, [[0, 2, 1]], process=False)
-    assert _sampled_surface_error(top, flipped, np.array([True]), gap) is None
+    assert simplify_convex(mesh, 48) == (mesh, 42)
+    reduced, before = simplify_convex(mesh, 12)
+    assert before == 42 and len(reduced.vertices) == 12 and reduced.is_volume
+    assert [p.corners for p in PRESETS.values() if p] == [64, 48, 24, 12]
 
 
 def test_crease_locks_match_split_edge_but_not_flat_interior():
@@ -123,7 +76,7 @@ def test_crease_locks_match_split_edge_but_not_flat_interior():
     assert _feature_locks(mesh, vertices, np.arange(7), 7, 20) is None
 
 
-def test_triangle_target_can_stop_early_and_keep_valid_reduction(opt):
+def test_triangle_target_uses_one_simplifier_call(opt):
     import trimesh as t
 
     # A planar square fan. A stand-in simplifier reduces it to two triangles,
@@ -136,44 +89,12 @@ def test_triangle_target_can_stop_early_and_keep_valid_reduction(opt):
         def simplify(dst, faces, points, **kwargs):
             by_xy = {tuple(point[:2]): i for i, point in enumerate(points)}
             a, b, c, d = (by_xy[xy] for xy in ((0., 0.), (1., 0.), (1., 1.), (0., 1.)))
-            dst[:9] = [a, b, c, a, c, d, a, a, b]  # plus one harmless collapsed face
-            assert kwargs['target_index_count'] == 3
-            return 9
+            dst[:6] = [a, b, c, a, c, d]
+            assert kwargs['target_index_count'] == 3 and np.isinf(kwargs['target_error'])
+            return 6
 
-    reduced, error = simplify_triangles(mesh, 1, 1., .01, Simplifier(), visual=True)
-    assert len(reduced.faces) == 2 and error < 1e-10
-
-
-def test_mesh_fallback_respects_each_tier_and_reports_it(tmp_path, opt, mesh, monkeypatch):
-    import unienv_sim.assets._export_quality as quality
-
-    original = quality.simplify_triangles
-    attempts = []
-
-    def reject_low(source, cap, size, fraction, opt, *, visual, crease_degrees):
-        attempts.append((cap, fraction))
-        if cap == 500:
-            return source, 0.
-        return original(source, cap, size, fraction, opt, visual=visual, crease_degrees=crease_degrees)
-
-    monkeypatch.setattr(quality, 'simplify_triangles', reject_low)
-    asset = Asset(AssetIR('mesh', 'root', (Link('root', visuals=(VisualGeom('shell', inline(mesh)),)),)))
-    result = asset.export('gltf', tmp_path/'fallback', visual_quality='low')
-    mesh_loss, = [x for x in result.loss.entries if x.feature == 'visual_mesh_quality']
-    assert 'requested low; used medium; 5120 → 2000 triangles' in mesh_loss.detail
-    assert attempts == [(500, .04), (2000, .02)]
-
-    attempts.clear()
-    monkeypatch.setattr(quality, 'simplify_triangles', lambda source, *args, **kwargs: (source, 0.))
-    result = asset.export('gltf', tmp_path/'unchanged', visual_quality='low')
-    baseline = asset.export('gltf', tmp_path/'lossless')
-    assert result.path.read_bytes() == baseline.path.read_bytes()
-    assert 'visual_mesh_quality' not in result.loss.features()
-    assert [(d.code, d.element) for d in result.diagnostics if d.code == 'EXPORT_QUALITY_FALLBACK'] == [
-        ('EXPORT_QUALITY_FALLBACK', 'root/shell[0]'),
-    ]
-    assert 'used ultra' in result.diagnostics[0].message  # the original is already below ultra's cap
-
+    reduced = simplify_triangles(mesh, 1, Simplifier(), visual=True)
+    assert len(reduced.faces) == 2
 
 
 def test_texture_caps():
@@ -205,7 +126,7 @@ def test_export_normal_map_and_identity(tmp_path, mesh, opt):
     assert geom.visual.uv is not None and normal.stat().st_size > 0
     losses = {entry.feature: entry for entry in result.loss.entries if '_quality' in entry.feature}
     assert losses['visual_mesh_quality'].item == 'root/outer[0]'
-    assert '5120 →' in losses['visual_mesh_quality'].detail and 'error' in losses['visual_mesh_quality'].detail
+    assert losses['visual_mesh_quality'].detail == '5120 → 500 triangles'
     assert 'normal_texture' in losses['texture_quality'].item and '896×448 → 256×128' in losses['texture_quality'].detail
     assert all(x.action == x.category == 'approximated' for x in losses.values())
 
@@ -333,8 +254,108 @@ def test_authored_uv_seam_and_normals_survive(opt):
                 i = offset + x*(n+1) + y
                 f.extend(((i, i+n+1, i+1), (i+1, i+n+1, i+n+2)))
     mesh = t.Trimesh(v, f, vertex_normals=normals, visual=t.visual.TextureVisuals(uv=uv), process=False)
-    reduced, _ = simplify_triangles(mesh, 120, np.linalg.norm(mesh.extents), .01, opt, visual=True)
+    reduced = simplify_triangles(mesh, 120, opt, visual=True)
     assert len(reduced.faces) < len(mesh.faces)
     seam = reduced.vertices[:, 0] == 1.
     assert set(np.round(reduced.visual.uv[seam, 0], 4)) == {.4, .6}
     assert set(np.round(reduced.vertex_normals[seam, 0], 4)) == {0., .28}
+
+
+@pytest.mark.parametrize('cls', [ObjectSpec, RobotSpec])
+def test_entity_quality_floor_names(cls):
+    with pytest.raises(ValueError, match='min_visual_quality'):
+        cls('part', 'unused', min_visual_quality='draft')
+    with pytest.raises(ValueError, match='min_collision_quality'):
+        cls('part', 'unused', min_collision_quality='draft')
+
+
+def test_scene_quality_floors_round_trip_apply_and_report(tmp_path, mesh, opt):
+    shape = inline(mesh)
+    asset = Asset(AssetIR('scan', 'root', (Link('root', visuals=(VisualGeom('shell', shape),),
+                                                collisions=(CollisionGeom('hull', shape, mesh_approximation='convex_hull'),)),)))
+    scene = SceneSpec(.01, visual_quality='low', collision_quality='low',
+                      objects=(ObjectSpec('screw', asset, min_visual_quality='high', min_collision_quality='lossless'),
+                               ObjectSpec('box', asset)),
+                      robots=(RobotSpec('robot', asset, visual_quality='ultra', min_visual_quality='high',
+                                        min_collision_quality='ultra'),))
+    scene = SceneSpec.from_dict(scene.to_dict())
+    assert scene.objects[0].min_visual_quality == 'high' and scene.objects[1].min_visual_quality is None
+    assert _quality_options(scene)['screw'] == dict(visual_quality='high', collision_quality='lossless')
+    assert _quality_options(scene)['robot'] == dict(visual_quality='ultra', collision_quality='ultra', static=True)
+    result = export_scene(scene, 'ir-json', tmp_path)
+    losses = {x.item: x.detail for x in result.loss.entries if x.feature == 'visual_mesh_quality'}
+    assert losses == {'screw/root/shell[0]': '5120 → 5000 triangles', 'box/root/shell[0]': '5120 → 500 triangles'}
+    decisions = {d.element: d.message for d in result.diagnostics if d.code == 'EXPORT_QUALITY'}
+    assert 'visual: requested low, floor high, effective high' in decisions['screw']
+    assert 'collision: requested low, floor lossless, effective lossless' in decisions['screw']
+    assert 'visual: requested ultra, floor high, effective ultra' in decisions['robot']
+    assert 'collision: requested low, floor ultra, effective ultra' in decisions['robot']
+    assert 'floor none, effective low' in decisions['box']
+    collision = {x.item for x in result.loss.entries if x.feature == 'collision_mesh_quality'}
+    assert collision == {'robot/root/hull', 'box/root/hull'}
+
+
+def test_composition_floors_round_trip_and_cache(tmp_path, mesh, opt):
+    import json
+    from unienv_sim.assets.composition import Composition, Mount
+
+    shape = inline(mesh)
+    model = Asset(AssetIR('part', 'root', (Link('root', visuals=(VisualGeom('shell', shape),),
+                                                 collisions=(CollisionGeom('hull', shape, mesh_approximation='convex_hull'),)),)))
+
+    def packaged(name, frames):
+        root = tmp_path/name
+        model.export('ir-json', root)
+        (root/'manifest.json').write_text(json.dumps(dict(sources={'*': 'asset.ir.json'}, interface={
+            'role': name, 'frames': {key: {'link': 'root'} for key in frames},
+        })))
+        return Asset.load(root)
+
+    arm = packaged('arm', ('flange',))
+    part = packaged('mount', ('parent', 'child'))
+    recipe = Composition('arm', {'arm': arm, 'screw': part}, (Mount('screw', 'arm', 'flange', prefix='s_'),))
+    with pytest.raises(ValueError, match='unknown composition part'):
+        replace(recipe, min_visual_quality={'missing': 'high'})
+    with pytest.raises(ValueError, match='min_collision_quality'):
+        replace(recipe, min_collision_quality={'screw': 'draft'})
+    plain = Asset.compose(recipe, name='assembly')
+    protected = Asset.compose(replace(recipe, min_visual_quality={'screw': 'high'},
+                                      min_collision_quality={'screw': 'lossless'}), name='assembly')
+    protected = Asset.from_dict(protected.to_dict())
+    assert protected.composition.min_visual_quality == {'screw': 'high'}
+    exporter = get_exporter('ir-json')
+    opts = dict(visual_quality='low', collision_quality='low')
+    a, b = [export_cached(obj.ir, exporter, None, False, tmp_path/'cache', **opts) for obj in (plain, protected)]
+    assert a.path != b.path and plain.ir.content_hash() == protected.ir.content_hash()
+    triangles = {x.item: x.detail for x in b.loss.entries if x.feature == 'visual_mesh_quality'}
+    assert triangles == {'root/shell[0]': '5120 → 500 triangles', 's_root/s_shell[0]': '5120 → 5000 triangles'}
+    collision = [x.item for x in b.loss.entries if x.feature == 'collision_mesh_quality']
+    assert collision == ['root/hull']
+    assert any(d.element == 'screw' and 'requested low, floor high, effective high' in d.message
+               for d in b.diagnostics if d.code == 'EXPORT_QUALITY')
+    bundle = protected.export('ir-json', tmp_path/'bundle')
+    restored = Asset.load(bundle.path)
+    result = restored.export('ir-json', tmp_path/'restored', **opts)
+    assert result.loss == b.loss  # portable IR retains the part floors
+    scene = SceneSpec(.01, robots=(RobotSpec('robot', protected, min_visual_quality='medium'),),
+                      visual_quality='low', collision_quality='low')
+    export = export_scene(scene, 'ir-json', tmp_path/'scene')
+    prefs = {d.element: d.message for d in export.diagnostics if d.code == 'EXPORT_QUALITY'}
+    assert 'requested low, floor medium, effective medium' in prefs['robot/arm']
+    assert 'requested low, floor high, effective high' in prefs['robot/screw']
+
+
+def test_scene_lossless_floors_do_not_require_extra(tmp_path, monkeypatch):
+    import unienv_sim._quality as quality
+
+    def missing():
+        raise ImportError('meshoptimizer not installed')
+
+    monkeypatch.setattr(quality, '_load_simplifier', missing)
+    a = Asset(AssetIR('asset', 'root', (Link('root'),)))
+    scene = SceneSpec(.01, visual_quality='low', collision_quality='low', objects=(
+        ObjectSpec('opt_out', a, min_visual_quality='lossless', min_collision_quality='lossless'),
+    ))
+    report = export_scene(scene, 'ir-json', tmp_path)
+    assert not report.loss
+    assert [d.element for d in report.diagnostics if d.code == 'EXPORT_QUALITY'] == ['opt_out']

@@ -14,22 +14,19 @@ Quality = Literal['lossless', 'ultra', 'high', 'medium', 'low']
 class Preset:
     triangles_cm2: int
     min_triangles: int
-    visual_error: float
     pixels_m: int
     min_pixels: int
     corners: int
-    collision_error: float
     crease_degrees: int
 
 
-# Triangle densities are per square centimetre; error limits are fractions of
-# the object's rest-pose bounding-box diagonal. Lossless bypasses processing.
+# Triangle densities are per square centimetre. Lossless bypasses processing.
 PRESETS = {
     'lossless': None,
-    'ultra': Preset(200, 20_000, .005, 16384, 512, 64, .01, 10),
-    'high': Preset(50, 5_000, .01, 8192, 256, 48, .02, 10),
-    'medium': Preset(10, 2_000, .02, 4096, 256, 24, .04, 20),
-    'low': Preset(2, 500, .04, 2048, 256, 12, .08, 20),
+    'ultra': Preset(200, 20_000, 16384, 512, 64, 10),
+    'high': Preset(50, 5_000, 8192, 256, 48, 10),
+    'medium': Preset(10, 2_000, 4096, 256, 24, 20),
+    'low': Preset(2, 500, 2048, 256, 12, 20),
 }
 
 
@@ -75,7 +72,6 @@ def _load_simplifier():
     # signature for simplifyWithAttributes. Declare it as in bundled 0.22.
     import ctypes as c
     import meshoptimizer
-    import rtree  # noqa: F401  (surface-error validation)
     from meshoptimizer._loader import lib
 
     uint_p, float_p = c.POINTER(c.c_uint), c.POINTER(c.c_float)
@@ -87,10 +83,39 @@ def _load_simplifier():
     return meshoptimizer
 
 
-def scene_quality(scene, entity=None):
+def validate_floor(name, value):
+    if value is not None and (not isinstance(value, str) or value not in PRESETS):
+        raise ValueError(f'{name} must be one of {", ".join(PRESETS)}; got {value!r}')
+
+
+def quality_floor(requested, floor):
+    """Never lower the requested quality to meet a floor."""
+    if floor is None:
+        return requested
+    order = tuple(PRESETS)
+    return min((requested, floor), key=order.index)
+
+
+def scene_quality_floors(entity):
+    return (getattr(entity, 'min_visual_quality', None), getattr(entity, 'min_collision_quality', None))
+
+
+def quality_details(requested, floors, effective):
+    return '; '.join(f'{kind}: requested {request}, floor {floor or "none"}, effective {actual}'
+                     for kind, request, floor, actual in zip(('visual', 'collision'), requested, floors, effective))
+
+
+def scene_quality(scene, entity=None, *, apply_floors=True):
     """Resolve the two independently inheritable settings for a scene entity."""
-    return tuple(getattr(scene, key) if (value := getattr(entity, key, None)) is None else value
-                 for key in ('visual_quality', 'collision_quality'))
+    requested = tuple(getattr(scene, key) if (value := getattr(entity, key, None)) is None else value
+                      for key in ('visual_quality', 'collision_quality'))
+    validate_quality(*requested)
+    if not apply_floors:
+        return requested
+    floors = scene_quality_floors(entity)
+    for name, floor in zip(('min_visual_quality', 'min_collision_quality'), floors):
+        validate_floor(name, floor)
+    return tuple(quality_floor(tier, floor) for tier, floor in zip(requested, floors))
 
 
 def quality_kwargs(visual_quality, collision_quality, *, static=False):

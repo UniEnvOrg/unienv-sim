@@ -112,7 +112,7 @@ def _encode(value, annotation, Asset):
                 hints = _dist_hints(cls, get_args(dist)[0], hints)
         data = {f.name: _encode(getattr(value, f.name), hints[f.name], Asset) for f in fields(value)}
         if isinstance(value, (RobotSpec, ObjectSpec)):
-            for key in ('visual_quality', 'collision_quality'):
+            for key in ('visual_quality', 'collision_quality', 'min_visual_quality', 'min_collision_quality'):
                 if data[key] is None:
                     del data[key]
         if isinstance(value, Dist):

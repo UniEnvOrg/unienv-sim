@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 
+from ..._quality import validate_floor
 from .._export_quality import quality_export
 from .._resources import bind, references, resolve, resource_files
 from ..convert import AssetError, Diagnostic, ExportResult, ImportResult, native_exception
@@ -46,7 +47,11 @@ class IRJSONExporter:
                         paths[ref] = dest.relative_to(out.root).as_posix()
             main = out.path("asset.ir.json")
             with main.open("w", encoding="utf-8") as stream:
-                json.dump({"version": 1, "ir": ir.to_dict(), "resources": paths}, stream, indent=2, allow_nan=False)
+                data = {"version": 1, "ir": ir.to_dict(), "resources": paths}
+                scopes = getattr(ir, '_quality_parts', {})
+                if any(v is not None or c is not None for _, v, c in scopes.values()):
+                    data['quality_parts'] = scopes
+                json.dump(data, stream, indent=2, allow_nan=False)
         except (OSError, ValueError) as exc:
             raise out.fail("IR_JSON_WRITE", exc) from exc
         if role is not None or proxy_visuals:
@@ -64,6 +69,15 @@ def read(path):
         if payload.get("version") != 1:
             raise ValueError("unsupported IR bundle version")
         ir = AssetIR.from_dict(payload["ir"])
+        if scopes := payload.get('quality_parts'):
+            if not isinstance(scopes, dict) or scopes.keys() - {link.name for link in ir.links}:
+                raise ValueError('Invalid quality part scope')
+            for part, visual, collision in scopes.values():
+                if not isinstance(part, str):
+                    raise ValueError('Invalid quality part name')
+                validate_floor('min_visual_quality', visual)
+                validate_floor('min_collision_quality', collision)
+            object.__setattr__(ir, '_quality_parts', {key: tuple(row) for key, row in scopes.items()})
         root = path.resolve().parent
         paths = {ref: (root / name).resolve() for ref, name in payload["resources"].items()}
         if not references(ir).keys() <= paths.keys() or any(not p.is_relative_to(root) or not p.is_file() for p in paths.values()):

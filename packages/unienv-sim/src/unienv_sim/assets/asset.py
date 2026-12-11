@@ -1261,6 +1261,10 @@ class AssetHandle:
             return False
         from ._export_quality import QualityPlan
 
+        # Imported alternative files have no recipe policy of their own. Use
+        # the scoped graft for the native-vs-generated decision when supplied.
+        if not hasattr(ir, '_quality_parts') and hasattr(self._asset.ir, '_quality_parts'):
+            ir = self._asset.ir
         key = (id(ir), target)
         if key not in self._quality_probes:
             self._quality_probes[key] = QualityPlan(ir, self.role, target, **self.export_quality).changed

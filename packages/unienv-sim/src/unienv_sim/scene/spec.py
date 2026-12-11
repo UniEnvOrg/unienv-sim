@@ -20,7 +20,7 @@ import warnings
 from dataclasses import dataclass, field, replace
 from typing import Any, Dict, Literal, Mapping, Optional, Sequence, Tuple, Union
 
-from .._quality import Quality
+from .._quality import Quality, validate_floor
 from .alternatives import Alternatives
 from .dist import ResampleOn, Value
 from .native import NativeElement
@@ -62,6 +62,13 @@ class RobotSpec:
     #: None inherits the scene's export quality for this entity.
     visual_quality: Optional[Quality] = None
     collision_quality: Optional[Quality] = None
+    #: None imposes no floor; lossless prevents optimization for this role.
+    min_visual_quality: Optional[Quality] = None
+    min_collision_quality: Optional[Quality] = None
+
+    def __post_init__(self):
+        validate_floor('min_visual_quality', self.min_visual_quality)
+        validate_floor('min_collision_quality', self.min_collision_quality)
 
 
 @dataclass
@@ -87,6 +94,13 @@ class ObjectSpec:
     #: None inherits the scene's export quality for this entity.
     visual_quality: Optional[Quality] = None
     collision_quality: Optional[Quality] = None
+    #: None imposes no floor; lossless prevents optimization for this role.
+    min_visual_quality: Optional[Quality] = None
+    min_collision_quality: Optional[Quality] = None
+
+    def __post_init__(self):
+        validate_floor('min_visual_quality', self.min_visual_quality)
+        validate_floor('min_collision_quality', self.min_collision_quality)
 
 
 SlotMode = Literal["native", "park", "reload"]

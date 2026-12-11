@@ -12,7 +12,7 @@ from typing import Literal, Optional, Union
 
 import numpy as np
 
-from .._quality import Quality, scene_quality, simplifier
+from .._quality import Quality, quality_details, scene_quality, scene_quality_floors
 from ._export_quality import prepared_quality
 from ..scene._codec import encode as encode_scene
 from ..scene.alternatives import Alternatives, as_alternatives
@@ -25,7 +25,7 @@ from ._resources import replace_ir
 from .scaling import scale_ir
 from ._scene_sample import OneEnv
 from .asset import Asset
-from .convert import AssetError, ExportResult, get_exporter
+from .convert import AssetError, Diagnostic, ExportResult, get_exporter
 from .exporters.primitives import Output, usd_identifier
 from .ir import AssetIR, CollisionFilter, Inertial
 
@@ -70,14 +70,19 @@ def _asset(source):
 
 def _entities(scene, sampler, out, stack):
     def lower(name, ir, spec, fixed):
+        requested = scene_quality(scene, spec, apply_floors=False)
+        floors = scene_quality_floors(spec)
         presets = scene_quality(scene, spec)
-        simplified, losses, diagnostics = stack.enter_context(prepared_quality(ir, None, out.target, *presets, static=fixed))
+        if requested != ('lossless', 'lossless') or any(floor is not None for floor in floors):
+            out.diagnostics.append(Diagnostic('info', 'EXPORT_QUALITY', quality_details(requested, floors, presets),
+                                              element=name, stage='export', target=out.target))
+        simplified, losses, diagnostics = stack.enter_context(prepared_quality(ir, None, out.target, *requested,
+                                                                      static=fixed, entity_floors=floors))
         out.losses.extend(replace(loss, item=f'{name}/{loss.item}') for loss in losses)
         out.diagnostics.extend(replace(d, element=f'{name}/{d.element}') for d in diagnostics)
         return simplified
 
-    # Validate even an empty scene's explicit selection.
-    simplifier(*scene_quality(scene))
+    scene_quality(scene)
     for spec in (*scene.robots, *scene.objects, *scene.slots):
         name = spec.name
         values = sampler.values.get(name, {})
@@ -378,8 +383,11 @@ def _manifest(scene, out, entities, env_id, seed, sampler):
         out.diagnostics.extend(result.diagnostics)
         return result.path.relative_to(out.root).as_posix()
 
+    # Quality was applied before assembling the scene. Do not re-report
+    # the scoped parts at the IR exporter's default lossless preset.
+    write = exporter._write if target == "ir-json" else exporter.export
     for i, (name, ir, pose, fixed, q, choice, scale) in enumerate(entities):
-        path = register(exporter.export(ir, out.root / "entities" / f"{i}_{usd_identifier(name)}"))
+        path = register(write(ir, out.root / "entities" / f"{i}_{usd_identifier(name)}"))
         placements.append(dict(name=name, file=path, pose=dict(position=pose.position, quat=pose.quat), fixed=fixed,
                                initial_joint_positions=q, choice=choice, scale=scale))
     data = dict(version=1, env_id=int(env_id), seed=seed, control_dt=scene.control_dt,

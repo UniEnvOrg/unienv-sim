@@ -71,11 +71,13 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
     export_binary = getattr(exporter, "export_cached", None) if exporter.target == "usd" else None
     if export_binary is not None:
         key += "-binary"
-    if options or proxy:
+    quality_parts = getattr(ir, "_quality_parts", {})
+    if options or proxy or any(v is not None or c is not None for _, v, c in quality_parts.values()):
         # Keep the historical default namespace; version quality transforms
         # separately (including proxy-only results produced without the extra).
         opt_version = installed_version("meshoptimizer") if opt is not None else "absent"
-        tags = (3, visual_quality, collision_quality, bool(options.get("static")), opt_version)
+        tags = (4, visual_quality, collision_quality, bool(options.get("static")), opt_version,
+                tuple(sorted(quality_parts.items())))
         key += "-" + hashlib.sha256(repr(tags).encode()).hexdigest()[:16]
     if proxy:
         key += "-proxy"
