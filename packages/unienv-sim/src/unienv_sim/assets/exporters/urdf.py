@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, visual_glb
 
 class URDFExporter:
     target = "urdf+glb"
-    version = "10"  # report loss of equality solver tuning
+    version = "11"  # retain inline collision mesh indices
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)

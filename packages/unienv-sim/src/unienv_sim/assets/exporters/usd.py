@@ -17,7 +17,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "14"  # preserve portable keyframe declarations
+    version = "15"  # retain inline collision mesh indices
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")

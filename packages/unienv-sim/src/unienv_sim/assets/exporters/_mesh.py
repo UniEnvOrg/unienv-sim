@@ -10,7 +10,7 @@ from ...scene.spec import Pose
 from .._kinematics import inverse, matrix
 from ..convert import native_exception
 from .._resources import resolve
-from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
+from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere, TriangleMesh
 
 Y_TO_Z = matrix(Pose(quat=(math.sqrt(.5), math.sqrt(.5), 0, 0)))
 
@@ -168,6 +168,12 @@ def collision_mesh(out, shape):
     """Concatenate positions/faces without constructing a discarded texture atlas."""
     import trimesh
 
+    if isinstance(shape, TriangleMesh):
+        # Per-corner normals/UVs require a separate render vertex at a seam.
+        # Collision has no such attributes: keep the IR's original topology,
+        # including coincident but distinct vertices, without welding.
+        return trimesh.Trimesh(vertices=np.asarray(shape.vertices), faces=np.asarray(shape.faces, dtype=int),
+                               process=False)
     meshes = geometry(out, shape)
     for mesh in meshes:
         mesh.visual = trimesh.visual.ColorVisuals()

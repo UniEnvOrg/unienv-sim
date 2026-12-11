@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "24"  # materialize explicitly requested convex decomposition
+    version = "25"  # retain inline collision mesh indices
 
     def cache_tags(self, ir, role):
         if role != "render" and any(g.mesh_approximation == "convex_decomposition" for link in ir.links for g in link.collisions):

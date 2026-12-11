@@ -582,6 +582,102 @@ def test_usd_restores_passive_damping_not_an_extra_actuator_and_bias(tmp_path):
     assert actuator.name == "motor" and actuator.effort_bias == pytest.approx(2.7)
 
 
+@pytest.mark.parametrize("target", ["usd", "mjcf", "urdf"])
+def test_usd_corner_attributes_do_not_split_exported_collision_vertices(tmp_path, target):
+    pytest.importorskip("trimesh")
+    pytest.importorskip("pxr")
+    from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+
+    from unienv_sim.assets import get_importer
+
+    points = [(0., 0., 0.), (1., 0., 0.), (0., 1., 0.), (0., 0., 1.)]
+    faces = [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)]
+    normals = [(0., 0., -1.), (0., -1., 0.), (-1., 0., 0.), (1., 1., 1.)]
+    uv = [(0., 0.), (1., 0.), (0., 1.)] * len(faces)
+    # Two corners at the same point intentionally carry different visual attributes.
+    path = tmp_path / "source.usda"
+    source = Usd.Stage.CreateNew(str(path))
+    UsdGeom.SetStageUpAxis(source, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(source, 1.)
+    root = UsdGeom.Xform.Define(source, "/Asset").GetPrim()
+    source.SetDefaultPrim(root)
+    UsdPhysics.RigidBodyAPI.Apply(root)
+    mesh = UsdGeom.Mesh.Define(source, "/Asset/Tetra")
+    offset = (.25, -.5, .75)
+    mesh.AddTranslateOp().Set(offset)
+    mesh.CreatePointsAttr(points)
+    mesh.CreateFaceVertexIndicesAttr(np.asarray(faces).ravel().tolist())
+    mesh.CreateFaceVertexCountsAttr([3] * len(faces))
+    mesh.CreateSubdivisionSchemeAttr("none")
+    mesh.CreateNormalsAttr([n for n in normals for _ in range(3)])
+    mesh.SetNormalsInterpolation("faceVarying")
+    UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, "faceVarying").Set(uv)
+    UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
+    UsdPhysics.MeshCollisionAPI.Apply(mesh.GetPrim()).CreateApproximationAttr("convexHull")
+    source.GetRootLayer().Save()
+    ir = get_importer("usd").load(path).ir
+    geom, = (g for link in ir.links for g in link.collisions)
+    np.testing.assert_array_equal(geom.geometry.vertices, points)
+    np.testing.assert_array_equal(geom.geometry.faces, faces)
+    assert geom.origin.position == offset
+    assert len(geom.geometry.normals) == len(geom.geometry.texcoords) == len(faces)
+
+    result = get_exporter(target).export(ir, tmp_path / target, role=None if target == "usd" else "physics")
+    if target == "usd":
+        stage = Usd.Stage.Open(str(result.path))
+        collider, = (UsdGeom.Mesh(p) for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI))
+        visual, = (UsdGeom.Mesh(p) for p in stage.Traverse() if p.IsA(UsdGeom.Mesh) and p != collider.GetPrim())
+        np.testing.assert_array_equal(collider.GetPointsAttr().Get(), points)
+        np.testing.assert_array_equal(collider.GetFaceVertexIndicesAttr().Get(), np.asarray(faces).ravel())
+        assert not collider.GetNormalsAttr().HasAuthoredValueOpinion()
+        assert not UsdGeom.PrimvarsAPI(collider).GetPrimvar("st")
+        assert collider.GetPrim().GetAttribute("physics:approximation").Get() == "convexHull"
+        assert tuple(collider.GetLocalTransformation().ExtractTranslation()) == offset
+        # Render export still splits corners to preserve the seams and normals.
+        vf = np.asarray(visual.GetFaceVertexIndicesAttr().Get()).reshape(-1, 3)
+        np.testing.assert_array_equal(np.asarray(visual.GetPointsAttr().Get())[vf], np.asarray(points)[faces, :])
+        assert len(visual.GetPointsAttr().Get()) == 3 * len(faces)
+        unit = np.asarray(normals) / np.linalg.norm(normals, axis=1)[:, None]
+        np.testing.assert_allclose(np.asarray(visual.GetNormalsAttr().Get())[vf], np.repeat(unit[:, None], 3, axis=1))
+        st = UsdGeom.PrimvarsAPI(visual).GetPrimvar("st")
+        np.testing.assert_array_equal(np.asarray(st.Get())[vf].reshape(-1, 2), uv)
+    elif target == "mjcf":
+        mj = pytest.importorskip("mujoco")
+        model = mj.MjModel.from_xml_path(str(result.path))
+        assert model.mesh_vertnum.tolist() == [len(points)]
+        assert model.mesh_facenum.tolist() == [len(faces)]
+        data = mj.MjData(model)
+        mj.mj_step(model, data)
+        assert data.time > 0
+    else:
+        obj, = (path for path in result.files if path.suffix == ".obj")
+        lines = obj.read_text().splitlines()
+        assert len([line for line in lines if line.startswith("v ")]) == len(points)
+        assert [tuple(int(i) - 1 for i in line.split()[1:]) for line in lines if line.startswith("f ")] == faces
+
+
+def test_inline_collision_export_keeps_distinct_indices_at_coincident_points(tmp_path):
+    pytest.importorskip("trimesh")
+    pytest.importorskip("pxr")
+    from pxr import Usd, UsdGeom, UsdPhysics
+
+    from unienv_sim.assets.ir import TriangleMesh
+
+    # Do not weld point indices even if two disconnected pieces touch.
+    points = ((0., 0., 0.), (1., 0., 0.), (0., 1., 0.), (0., 0., 0.), (-1., 0., 0.), (0., -1., 0.))
+    faces = ((0, 1, 2), (3, 4, 5))
+    uv = (((0., 0.), (1., 0.), (0., 1.)),) * len(faces)
+    shape = TriangleMesh(points, faces, texcoords=uv)
+    ir = AssetIR("surface", "surface", (Link("surface", collisions=(CollisionGeom(
+        "mesh", shape, mesh_approximation="mesh"),)),))
+    result = get_exporter("usd").export(ir, tmp_path, role="physics")
+    stage = Usd.Stage.Open(str(result.path))
+    mesh, = (UsdGeom.Mesh(p) for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI))
+    assert mesh.GetPrim().GetAttribute("physics:approximation").Get() == "none"
+    np.testing.assert_array_equal(mesh.GetPointsAttr().Get(), points)
+    np.testing.assert_array_equal(mesh.GetFaceVertexIndicesAttr().Get(), np.asarray(faces).ravel())
+
+
 def test_usd_uses_separate_collision_and_visual_name_namespaces(tmp_path):
     pytest.importorskip("pxr")
     from unienv_sim.assets import get_importer
