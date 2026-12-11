@@ -163,9 +163,23 @@ def _subset_proof(render_key, route):
 def _subset_producer(asset, render_key, route):
     proof = _subset_proof(render_key, route)
     if proof:
-        provenance = asset.ir.provenance
-        if (provenance is None or provenance.importer != "usd" or provenance.importer_version != "14"):
-            raise ValueError(f"{render_key}/{route}: expected subset-preserving portable USD input")
+        from pxr import Tf, Usd
+        from unienv_sim.assets._native_visual import Ineligible, _source_mesh
+
+        ir = asset.ir
+        provenance = ir.provenance
+        message = f"{render_key}/{route}: expected subset-preserving portable USD input"
+        split = [link for link in ir.links if len(link.visuals) > 1]
+        if not provenance or provenance.importer != "usd" or not split:
+            raise ValueError(message)
+        # Use the same structural subset check as native visual alignment,
+        # not the exact version of the importer that first preserved subsets.
+        try:
+            stage = Usd.Stage.Open(provenance.source_path)
+            for link in split:
+                _source_mesh(stage, link, ir)
+        except (Ineligible, Tf.ErrorException) as exc:
+            raise ValueError(f"{message}: {exc}") from exc
     return proof
 
 

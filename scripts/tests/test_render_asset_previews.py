@@ -960,6 +960,44 @@ def test_gl_studio_keeps_shadows_with_native_floor_and_offsets_only_its_key(monk
         assert not floor_link.collisions
 
 
+def test_subset_receipt_requires_current_structural_usd_proof(tmp_path):
+    pytest.importorskip('pxr')
+    from dataclasses import replace
+    from types import SimpleNamespace
+    from unienv_sim.assets.ir import AssetIR, Link, Provenance, SourceLocation, TriangleMesh, VisualGeom
+
+    path = tmp_path / 'partition.usda'
+    path.write_text('''#usda 1.0
+    def Mesh "Box" {
+        uniform token subdivisionScheme = "none"
+        uniform token subsetFamily:materialBind:familyType = "partition"
+        int[] faceVertexCounts = [3, 3]
+        def GeomSubset "A" {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0]
+        }
+        def GeomSubset "B" {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [1]
+        }
+    }
+    ''')
+    shape = TriangleMesh(((0., 0., 0.), (1., 0., 0.), (0., 1., 0.)), ((0, 1, 2),))
+    geoms = tuple(VisualGeom(name, shape, source=SourceLocation(element_path=f'/Box/{name}')) for name in ('A', 'B'))
+    link = Link('body', visuals=geoms)
+    ir = AssetIR('box', 'body', (link,), provenance=Provenance(str(path), 'usd', '', 'usd', '20'))
+    key = next(iter(rap.USD_FACE_MATERIAL_KEYS))
+    assert rap._subset_producer(SimpleNamespace(ir=ir), key, 'mujoco.gl') == {'usd_face_materials': 'portable-subsets-v1'}
+    for broken in (replace(ir, links=(replace(link, visuals=(geoms[0],)),)),
+                   replace(ir, links=(replace(link, visuals=(geoms[0], geoms[0])),)),
+                   replace(ir, provenance=replace(ir.provenance, importer_version='13'))):
+        with pytest.raises(ValueError, match='expected subset-preserving portable USD input'):
+            rap._subset_producer(SimpleNamespace(ir=broken), key, 'mujoco.gl')
+    assert rap._subset_producer(None, '0'*64, 'mujoco.gl') == {}
+
+
 def test_refresh_gl_stills_only_advances_verified_static_class(tmp_path, monkeypatch):
     huggingface_hub = pytest.importorskip('huggingface_hub')
     import _asset_catalogue as catalogue
@@ -994,6 +1032,14 @@ def test_refresh_gl_stills_only_advances_verified_static_class(tmp_path, monkeyp
     monkeypatch.setattr(catalogue, 'load_previous', lambda *a: [card])
     monkeypatch.setattr(catalogue, 'prepare', lambda cards, previous, *a, **k: previous)
     monkeypatch.setattr(catalogue, 'documents', lambda *a, **k: {})
+    # A failed/missing refresh has no committed still and leaves the old pin alone.
+    receipt = target.with_suffix('.json')
+    old_media = card['media'][klass].copy()
+    receipt.unlink()
+    plan = rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
+    assert not plan['replaced'] and card['media'][klass] == old_media
+    receipt.write_text(json.dumps(provenance))
+
     plan = rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
     assert set(plan['upload']) - {'README.md', 'renders/README'} == set(remote)
     assert plan['replaced'] == [folder] and not plan['corrected']

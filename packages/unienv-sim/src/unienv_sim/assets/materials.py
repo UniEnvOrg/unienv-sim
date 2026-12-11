@@ -21,6 +21,7 @@ _TRANSFORMS = {
     'phong': ('mapped', 'map metallic and roughness to specular and shininess'),
     'scalar_emission': ('approximated', 'scale base color by peak emission'),
     'texture_mean': ('approximated', 'average channel texture'),
+    'sample_resolution': ('approximated', 'limit sampled texture resolution'),
     'occlusion': ('baked', 'multiply linear base color by occlusion'),
     'emission': ('baked', 'add emission to albedo'),
     'opacity': ('baked', 'multiply base-color alpha'),
@@ -188,12 +189,41 @@ class MaterialResolver:
         plans = {}
 
         def missing(material):
-            items, plans[id(material)] = self._plan(material, geom, lambda mat: bake.repack_exact(mat, path))
+            original = material
+
+            def plan(mat):
+                return self._plan(mat, geom, lambda source: bake.repack_exact(source, path))
+
+            fields = {sample.field for sample in material.texture_samples}
+            # These descriptors refer to raw inputs, not portable maps. Resolve
+            # channel edits against the sampled pixels (including swizzles and
+            # UV transforms), and don't let descriptors survive a dropped map.
+            # With no texture edits, leave the existing export path untouched.
+            lowered = bool(fields - caps)
+            if not lowered:
+                items, steps = plan(material)
+                lowered = bool(fields and any(steps[3:]))  # edits to the base-color/opacity bake
+            if lowered:
+                limited = set()
+                material = bake.lower_texture_samples(material, geom, path, limited.update)
+                items, steps = plan(material)
+                changes, repack, reduce, ao, emit, opacity, _, _ = steps
+                used = fields - changes.keys()
+                if repack or reduce:
+                    used |= {'metallic_texture', 'roughness_texture'}
+                if ao:
+                    used.add('occlusion_texture')
+                if opacity:
+                    used.add('opacity_texture')
+                used.update(emit)
+                items += tuple(MATERIAL_RULES.decide(f'material.{field}.sample_resolution', geom,
+                    detail='limited the UV bake to 4096 texels per axis', consumer=self.consumer, role='render')
+                    for field in sorted(limited & used))
+            plans[id(original)] = material, steps
             return items
 
         selection = choose(value, missing, consumer=f'{self.consumer}: material on {geom}', override_keys=self.keys)
-        material = selection.value
-        changes, repack, reduce, ao, emit, opacity, cutoff, average = plans[id(material)]
+        material, (changes, repack, reduce, ao, emit, opacity, cutoff, average) = plans[id(selection.value)]
         if repack:
             changes['metallic_roughness_texture'] = bake.repack(material, caps, path)
         factors = {key: getattr(material, key) * bake.scalar_average(ref, path, channel)

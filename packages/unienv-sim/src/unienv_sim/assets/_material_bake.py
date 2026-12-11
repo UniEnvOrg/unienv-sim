@@ -1,5 +1,6 @@
 """Build and cache renderer-portable material textures in linear-light space."""
 
+from dataclasses import replace
 from hashlib import sha256
 import json
 
@@ -21,6 +22,19 @@ def read_image(ref, resolve):
         raise AssetError('Cannot bake material texture', (Diagnostic(
             'error', 'TEXTURE_READ', str(exc), str(path), hint='Supply a readable local texture.',
             native=native_exception('Pillow', exc)),)) from exc
+
+
+def lower_texture_samples(material, geom, resolve, limited):
+    """Materialize sampled channels in their common UV chart before editing PBR fields."""
+    from ._texture_sampling import sample_images
+
+    images = sample_images(material, geom, lambda ref: read_image(ref, resolve), limited)
+    paths = {}
+    for field, image in images.items():
+        digest = sha256(f"{image.mode}:{image.size}:".encode() + image.tobytes()).hexdigest()
+        paths[field] = str(derived_file('materials', digest, '.png',
+                                       lambda path: image.save(path, format='PNG', compress_level=1)))
+    return replace(material, texture_samples=(), **paths)
 
 
 def _linear(x):

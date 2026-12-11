@@ -113,6 +113,12 @@ def baked_samples(out, geom, load):
     pbr = geom.material
     if pbr is None or not pbr.texture_samples:
         return None
+    return sample_images(pbr, geom.name, lambda ref: load(out, ref), lambda _: out.loss(
+        "texture_resolution", geom.name, "limited the UV bake to 4096 texels per axis", "approximated"))
+
+
+def sample_images(pbr, name, load, limited):
+    """Bake the descriptors to portable images and report groups limited in resolution."""
     by_field = {s.field: s for s in pbr.texture_samples}
     # Match the resolution of maps which will share an output image. Separate
     # glTF/PBR maps do not need to share dimensions.
@@ -127,15 +133,16 @@ def baked_samples(out, geom, load):
             if key not in by_field:
                 continue
             s = by_field[key]
-            texture = load(out, getattr(pbr, key)) if s.fallback is None else None
-            if texture is not None:
-                if not hasattr(texture, 'size'):
-                    raise ValueError(f"Unavailable image for {key} on {geom.name}")
+            ref = getattr(pbr, key)
+            texture = None
+            if s.fallback is None:
+                if ref is None or (texture := load(ref)) is None:
+                    raise ValueError(f"Unavailable image for {key} on {name}")
                 rate = np.abs(np.asarray(s.uv).reshape(2, 3)[:, :2]).T @ texture.size
                 desired = np.maximum(desired, rate)
             maps.append((key, s, texture))
         if max(desired) > MAX_EDGE:
-            out.loss("texture_resolution", geom.name, "limited the UV bake to 4096 texels per axis", "approximated")
+            limited(tuple(key for key, _, _ in maps))
         size = tuple(map(int, np.clip(np.ceil(desired), 1, MAX_EDGE)))
         for key, s, texture in maps:
             images[key] = _image(texture, s, size)

@@ -92,6 +92,41 @@ PIXELS = [[[20, 40, 60, 24], [100, 110, 120, 64]],
           [[140, 150, 160, 128], [170, 190, 200, 255]]]
 
 
+def test_classic_resolver_lowers_sampled_channels_before_reduction(graph, tmp_path, monkeypatch):
+    mj = pytest.importorskip('mujoco')
+    from dataclasses import replace
+    from PIL import Image
+    from unienv_sim.assets import Asset
+    from unienv_sim.assets.materials import MaterialResolver
+    from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, MATERIAL_CHANNELS
+
+    add, load = graph
+    add('diffuseColor', 'rgb', pixels=PIXELS, srgb=True, rotate=90.)
+    add('metallic', 'b', pixels=PIXELS, shift=(.25, 0.), controls=((1.,)*4, (0., 0., -.12, 0.)))
+    add('roughness', 'g', fallback=(0., .25, 0., 1.))
+    geom, out, _ = load()
+    baked = baked_samples(out, geom, image)
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path/'cache'))
+    portable = MaterialResolver('portable', (), MATERIAL_CHANNELS)
+    assert portable(geom.material, geom.name, out.ir) == geom.material
+    resolver = MaterialResolver('mujoco.gl', ('mujoco.gl',), BASE_COLOR_CHANNELS,
+                                classic=True, classic_pbr_factors=True)
+    resolved = resolver(geom.material, geom.name, out.ir)
+    assert resolved.texture_samples == ()
+    assert resolved.metallic_texture is None and resolved.roughness_texture is None
+    assert resolved.metallic == pytest.approx(np.asarray(baked['metallic_texture']).mean() / 255)
+    assert resolved.roughness == pytest.approx(64 / 255)
+    with Image.open(resolved.base_color_texture) as base:
+        np.testing.assert_array_equal(base, baked['base_color_texture'])
+    ir = replace(out.ir, links=tuple(replace(link, visuals=tuple(replace(v, material=resolved) for v in link.visuals))
+                                    for link in out.ir.links))
+    xml = Asset(ir).export('mjcf', tmp_path/'export', role='render').path
+    model = mj.MjModel.from_xml_path(str(xml))
+    assert model.mat_metallic[0] == pytest.approx(resolved.metallic, abs=1e-6)
+    assert model.mat_roughness[0] == pytest.approx(resolved.roughness, abs=1e-6)
+    assert model.mat_texid[0, int(mj.mjtTextureRole.mjTEXROLE_RGB)] >= 0
+
+
 def test_diffuse_uv_rotation_uses_usd_transform_order(graph):
     add, load = graph
     add('diffuseColor', 'rgb', pixels=PIXELS, srgb=True, rotate=90., scale=(2., 1.), shift=(.25, 0.))
