@@ -65,6 +65,8 @@ SCAN_NOTES = {
     ("objects/ycb_improved/mini_soccer_ball", "0.1.0"): "The mesh was rounded while preserving its original size. Parts of the printed pattern are still smeared or doubled.",
     ("objects/ycb_improved/flat_screwdriver", "0.1.0"): "Straight chrome shaft and fitted flat blade; the last 8.1 mm retains the scan’s distinctive black-oxide tip.",
     ("objects/ycb_improved/phillips_screwdriver", "0.2.0"): "Straight chrome shaft and fitted four-flute tip; the last 13.2 mm retains the scan’s distinctive black-oxide finish.",
+    ("objects/ycb_improved/windex_bottle", "0.2.0"): "A fitted bottle shell has a broad, flat base and a clean blue shoulder. The original labels are reprojected and the earlier trigger and neck repair is retained.",
+    ("objects/ycb_improved/spoon", "0.4.0"): "The one-piece collar and neck remove the raised join, and the thinner rounded lip preserves the bowl orientation and original red grip.",
 }
 # These are catalogue display metadata, not package metadata or an asset-version change.
 COLLISION_NOTES = {

@@ -6,10 +6,13 @@ YCB assets are unchanged. Variants are `0.1.0` unless noted otherwise.
 
 ## Scan and finish repairs
 
-- **`windex_bottle`:** the original trigger sat about 20 mm above the scan of
+- **`windex_bottle` (`0.2.0`):** the original trigger sat about 20 mm above the scan of
   the bottle. The trigger is 15 mm lower, with a short tapered translucent
   neck between the bottle shoulder and the trigger collar. The bottle and
-  trigger keep their scan textures. The assembled bottle is about 15 mm shorter
+  trigger retain the scan artwork. The shell is refitted from intact scan
+  sections to remove a pinched heel and rebuild a wide, flat foot. The original
+  labels are reprojected onto the shell, and the shoulder is blue rather than
+  retaining the baked dark smears. The assembled bottle is about 15 mm shorter
   because the artificial gap is gone; the parts themselves are not rescaled.
 - **`skillet_lid`:** a shallow 3.2 mm glass-like dome fills the scanned rim.
   Two short metal mounts join the two feet of the original bridge handle to the
@@ -26,9 +29,11 @@ YCB assets are unchanged. Variants are `0.1.0` unless noted otherwise.
   scan's outline, with individual collision pieces keeping the tine gaps open.
 - **`knife` (`0.2.0`):** replaced the distorted blade with a smooth tapered
   blade with a bevel and rounded tip fitted to the scan.
-- **`spoon` (`0.3.0`):** a thin dished bowl and smoothly joined neck replace
+- **`spoon` (`0.4.0`):** a thin dished bowl and smoothly joined neck replace
   the rippled scan. Measured sections put the convex back on the +Z side
-  and the bowl opening on the −Z side. Collision follows the dished surface.
+  and the bowl opening on the −Z side. The collar-to-neck transition is one
+  continuous surface, and the bowl lip and tip are thinner. Collision follows
+  the dished surface.
 - **`adjustable_wrench` (`0.3.0`):** rebuilt the rough shaft and jaws as a
   beveled steel body. The static adjustment worm fills the slot with about
   six broad visible crests; its 2.2 mm pitch is estimated from the scanned

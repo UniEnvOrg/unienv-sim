@@ -1,7 +1,6 @@
 <mujoco model="spoon">
   <compiler angle="radian" />
   <asset>
-    <mesh name="spoon_ferrule_mesh" file="visual/ferrule.obj" />
     <mesh name="spoon_handle_mesh" file="visual/handle.obj" />
     <mesh name="spoon_steel_mesh" file="visual/steel.obj" />
     <mesh name="spoon_handle_hull_mesh" file="collision/handle_hull.obj" />
@@ -37,12 +36,10 @@
     <texture name="spoon_texture" type="2d" file="spoon/texture_map.png" />
     <material name="spoon_material" texture="spoon_texture" metallic="0" roughness=".43" />
     <material name="spoon_steel" metallic="1" roughness="0.36" rgba=".545 .555 .57 1" specular=".86" shininess=".79" reflectance=".12" />
-    <material name="spoon_ferrule" metallic="1" roughness="0.38" rgba=".545 .555 .57 1" specular=".86" shininess=".79" reflectance=".12" />
   </asset>
   <worldbody>
     <body name="spoon" pos="0 0 0" euler="0 0 0">
       <freejoint name="spoon_joint" />
-      <geom name="spoon_ferrule" type="mesh" mesh="spoon_ferrule_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="0" conaffinity="0" group="0" material="spoon_ferrule" />
       <geom name="spoon_handle" type="mesh" mesh="spoon_handle_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="0" conaffinity="0" group="0" material="spoon_material" />
       <geom name="spoon_steel" type="mesh" mesh="spoon_steel_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="0" conaffinity="0" group="0" material="spoon_steel" />
       <geom name="spoon_handle_hull" type="mesh" mesh="spoon_handle_hull_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
@@ -75,7 +72,7 @@
       <geom name="spoon_steel_10_0" type="mesh" mesh="spoon_steel_10_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
       <geom name="spoon_steel_10_1" type="mesh" mesh="spoon_steel_10_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
       <geom name="spoon_steel_10_2" type="mesh" mesh="spoon_steel_10_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
-      <inertial pos="0.00145938252 0.0155346634 0.0130204082" mass="0.03" diaginertia="2.20028768e-06 0.00010577524 0.000107118059" quat="0.716809078 0.0111509847 0.013991594 -0.69703991" />
+      <inertial pos="0.00194453936 -0.000492793845 0.01276016" mass="0.03" diaginertia="1.47026718e-06 8.332645e-05 8.4110764e-05" quat="0.716770593 0.0132986626 0.0170665328 -0.696973311" />
     </body>
   </worldbody>
 </mujoco>

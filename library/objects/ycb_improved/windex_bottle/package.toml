@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/windex_bottle"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -17,7 +17,7 @@ url = "github:elpis-lab/YCB_Dataset"
 rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
 path = "ycb"
 mount = "."
-include = ["windex_bottle/texture_map.png", "windex_bottle/textured.mtl", "windex_bottle/textured_coacd_1.stl", "windex_bottle/textured_coacd_2.stl", "windex_bottle/textured_coacd_3.stl", "windex_bottle/textured_coacd_4.stl"]
+include = ["windex_bottle/texture_map.png", "windex_bottle/textured.mtl"]
 
 [[external]]
 name = "license"
@@ -28,6 +28,16 @@ mount = "."
 include = ["LICENSE"]
 
 [files]
+"collision/body_00.obj" = "repo:collision/body_00.obj"
+"collision/body_01.obj" = "repo:collision/body_01.obj"
+"collision/body_02.obj" = "repo:collision/body_02.obj"
+"collision/body_03.obj" = "repo:collision/body_03.obj"
+"collision/body_04.obj" = "repo:collision/body_04.obj"
+"collision/body_05.obj" = "repo:collision/body_05.obj"
+"collision/body_06.obj" = "repo:collision/body_06.obj"
+"collision/body_07.obj" = "repo:collision/body_07.obj"
+"visual/body.obj" = "repo:visual/body.obj"
+"visual/body_color.png" = "repo:visual/body_color.png"
 "windex_bottle.xml" = "repo:windex_bottle.xml"
 "collision/neck_lower.obj" = "repo:collision/neck_lower.obj"
 "collision/neck_upper.obj" = "repo:collision/neck_upper.obj"
@@ -42,9 +52,9 @@ include = ["LICENSE"]
 "**" = "MIT"
 
 [attribution]
-text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Lowered the scanned trigger head by 15 mm and added a short translucent tapered neck. The body and its label are unchanged; the neck is a fit to the scan and reference photo, not a measured optical model. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Lowered the scanned trigger head by 15 mm and added a short translucent tapered neck. Refitted the bottle shell to clean scan sections and the photographed silhouette, restored a wide flat foot with a rounded heel and shallow underside recess, and reprojected the surviving labels. Replaced the smeared dark shoulder with a blue PET finish. The optical appearance is approximate. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
 notices = ["LICENSE"]
-modified = ["collision/neck_lower.obj", "collision/neck_upper.obj", "collision/trigger.obj", "manifest.json", "package.json", "visual/neck.obj", "windex_bottle.xml", "windex_bottle/textured.obj"]
+modified = ["collision/body_00.obj", "collision/body_01.obj", "collision/body_02.obj", "collision/body_03.obj", "collision/body_04.obj", "collision/body_05.obj", "collision/body_06.obj", "collision/body_07.obj", "visual/body.obj", "visual/body_color.png", "collision/neck_lower.obj", "collision/neck_upper.obj", "collision/trigger.obj", "manifest.json", "package.json", "visual/neck.obj", "windex_bottle.xml", "windex_bottle/textured.obj"]
 source_mjcf_sha256 = "5b9125346362ad1b013c4833ad89534559b8154b2daf66202aa5b51997b901c7"
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
@@ -54,6 +64,8 @@ base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
 windex_bottle_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin dielectric estimate for the shared scan; there is no verified finish mask." }
 
 windex_bottle_neck = { metallic = 0, roughness = 0.28, rationale = "Slightly blue clear PET, approximated by alpha blend." }
+
+windex_bottle_pet = { metallic = 0, roughness = 0.46, rationale = "Blue PET with reprojected labels; dark baked reflections removed from the shoulder." }
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

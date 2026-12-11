@@ -2,10 +2,6 @@
   <compiler angle="radian" />
   <asset>
     <mesh name="windex_bottle_visual_mesh" file="windex_bottle/textured.obj" />
-    <mesh name="windex_bottle_collision_mesh_1" file="windex_bottle/textured_coacd_1.stl" />
-    <mesh name="windex_bottle_collision_mesh_2" file="windex_bottle/textured_coacd_2.stl" />
-    <mesh name="windex_bottle_collision_mesh_3" file="windex_bottle/textured_coacd_3.stl" />
-    <mesh name="windex_bottle_collision_mesh_4" file="windex_bottle/textured_coacd_4.stl" />
     <mesh name="windex_bottle_trigger_mesh" file="collision/trigger.obj" />
     <mesh name="windex_bottle_neck_mesh" file="visual/neck.obj" />
     <mesh name="windex_bottle_neck_lower_mesh" file="collision/neck_lower.obj" />
@@ -13,21 +9,36 @@
     <texture name="windex_bottle_texture" type="2d" file="windex_bottle/texture_map.png" />
     <material name="windex_bottle_material" texture="windex_bottle_texture" metallic="0" roughness="0.62" />
     <material name="windex_bottle_neck" metallic="0" roughness="0.28" rgba="0.51 0.72 0.8 0.4" />
+    <mesh name="windex_bottle_body_00_mesh" file="collision/body_00.obj" />
+    <mesh name="windex_bottle_body_01_mesh" file="collision/body_01.obj" />
+    <mesh name="windex_bottle_body_02_mesh" file="collision/body_02.obj" />
+    <mesh name="windex_bottle_body_03_mesh" file="collision/body_03.obj" />
+    <mesh name="windex_bottle_body_04_mesh" file="collision/body_04.obj" />
+    <mesh name="windex_bottle_body_05_mesh" file="collision/body_05.obj" />
+    <mesh name="windex_bottle_body_06_mesh" file="collision/body_06.obj" />
+    <mesh name="windex_bottle_body_07_mesh" file="collision/body_07.obj" />
+    <texture name="windex_body_texture" type="2d" file="visual/body_color.png" />
+    <material name="windex_bottle_pet" texture="windex_body_texture" metallic="0" roughness=".46" />
+    <mesh name="windex_bottle_body_mesh" file="visual/body.obj" />
   </asset>
   <worldbody>
     <body name="windex_bottle" pos="0 0 0" euler="0 0 0">
       <freejoint name="windex_bottle_joint" />
-      <!-- Use the original YCB package frame, in metres. -->
       <geom name="windex_bottle_visual_geom" type="mesh" mesh="windex_bottle_visual_mesh" material="windex_bottle_material" pos="-0.00391800649041 -0.00289944767338 0.102931553568" euler="0 0 0" contype="0" conaffinity="0" group="0" />
       <geom name="windex_bottle_neck" type="mesh" mesh="windex_bottle_neck_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="0" conaffinity="0" group="0" material="windex_bottle_neck" />
-      <geom name="windex_bottle_collision_geom_1" type="mesh" mesh="windex_bottle_collision_mesh_1" pos="-0.00391800649041 -0.00289944767338 0.102931553568" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="windex_bottle_collision_geom_2" type="mesh" mesh="windex_bottle_collision_mesh_2" pos="-0.00391800649041 -0.00289944767338 0.102931553568" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="windex_bottle_collision_geom_3" type="mesh" mesh="windex_bottle_collision_mesh_3" pos="-0.00391800649041 -0.00289944767338 0.102931553568" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="windex_bottle_collision_geom_4" type="mesh" mesh="windex_bottle_collision_mesh_4" pos="-0.00391800649041 -0.00289944767338 0.102931553568" euler="0 0 0" contype="1" conaffinity="1" group="3" />
       <geom name="windex_bottle_trigger" type="mesh" mesh="windex_bottle_trigger_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
       <geom name="windex_bottle_neck_lower" type="mesh" mesh="windex_bottle_neck_lower_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
       <geom name="windex_bottle_neck_upper" type="mesh" mesh="windex_bottle_neck_upper_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
-      <inertial pos="-0.00416744833 -0.00291929826 0.0927116713" mass="1.022" diaginertia="0.00074003634 0.00343338485 0.00356982204" quat="-0.70334158 0.0216050718 0.707533343 0.0651184422" />
+      <geom name="windex_bottle_body_00" type="mesh" mesh="windex_bottle_body_00_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
+      <geom name="windex_bottle_body_01" type="mesh" mesh="windex_bottle_body_01_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
+      <geom name="windex_bottle_body_02" type="mesh" mesh="windex_bottle_body_02_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
+      <geom name="windex_bottle_body_03" type="mesh" mesh="windex_bottle_body_03_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
+      <geom name="windex_bottle_body_04" type="mesh" mesh="windex_bottle_body_04_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
+      <geom name="windex_bottle_body_05" type="mesh" mesh="windex_bottle_body_05_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
+      <geom name="windex_bottle_body_06" type="mesh" mesh="windex_bottle_body_06_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
+      <geom name="windex_bottle_body_07" type="mesh" mesh="windex_bottle_body_07_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="1" conaffinity="1" group="3" />
+      <geom name="windex_bottle_body" type="mesh" mesh="windex_bottle_body_mesh" pos="-0.00391800649041 -0.00289944767338 0.102931553568" contype="0" conaffinity="0" group="0" material="windex_bottle_pet" />
+      <inertial pos="-0.00349374022 -0.00237194002 0.0866914014" mass="1.022" diaginertia="0.000775054984 0.00412113103 0.0042690709" quat="0.706686827 0.0801256288 0.700449617 -0.0595310501" />
     </body>
   </worldbody>
 </mujoco>
