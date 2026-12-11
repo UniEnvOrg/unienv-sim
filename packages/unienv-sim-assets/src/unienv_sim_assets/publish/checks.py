@@ -181,7 +181,13 @@ def canonical(tree, kind, hashes):
     for file in manifest.files():
         if file == manifest.composition:
             continue
-        result = _read(file, cached=True)  # Includes all ranked sources, USD as well as MJCF.
+        # Asset.load already parsed the ordinary sources from this private
+        # snapshot. Still inspect the raw imports, including every ranked option.
+        # G6 has always checked URDF with the default axes as well as authored axes.
+        result = (None if manifest.urdf_mesh_axes and file.suffix.lower() == ".urdf"
+                  else asset._alternative_imports.get(file))
+        if result is None:
+            result = _read(file, cached=True)
         ir = result.ir
         if any(d.severity == "error" for d in result.diagnostics):
             raise ValueError(f"Import error in {file.name}: {result.diagnostics}")

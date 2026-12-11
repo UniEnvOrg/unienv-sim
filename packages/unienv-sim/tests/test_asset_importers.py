@@ -658,3 +658,42 @@ def test_usd_reads_authored_mesh_cooking_with_or_without_schema(tmp_path, schema
     stage.GetRootLayer().Save()
     result = get_importer("usd").load(path)
     assert any(loss.feature == "usd_collision_approximation" and loss.collision_exact is False for loss in result.loss.entries)
+
+
+@pytest.mark.parametrize("orient,scale", [("rightHanded", 1), ("leftHanded", 1), ("leftHanded", -1)])
+def test_usd_mixed_polygon_faces_preserve_order_winding_and_corners(tmp_path, orient, scale):
+    pytest.importorskip("pxr")
+    import numpy as np
+    from pxr import Gf, Sdf, Usd, UsdGeom
+
+    stage = Usd.Stage.CreateNew(str(tmp_path / "polygons.usda"))
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.)
+    mesh = UsdGeom.Mesh.Define(stage, "/mesh")
+    mesh.CreateSubdivisionSchemeAttr("none")
+    mesh.CreateOrientationAttr(orient)
+    mesh.AddScaleOp().Set(Gf.Vec3f(scale, 1, 1))
+    points = [(0., 0., 0.), (2., 0., 0.), (2., 2., 0.), (0., 2., 0.), (1., .5, 0.)]
+    polygons = [(0, 1, 2), (0, 1, 2, 3), (0, 1, 1, 0), (0, 1, 2, 4, 3), (0, 2, 3), (0, 1, 4, 3), (0, 3)]
+    indices = [i for face in polygons for i in face]
+    mesh.CreatePointsAttr(points)
+    mesh.CreateFaceVertexCountsAttr([len(face) for face in polygons])
+    mesh.CreateFaceVertexIndicesAttr(indices)
+    mesh.CreateHoleIndicesAttr([4])
+
+    st = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, "faceVarying")
+    st.Set([(float(i), .5) for i in range(len(indices))])
+    stage.GetRootLayer().Save()
+
+    imported = get_importer("usd").load(tmp_path / "polygons.usda")
+    shape, = [g.geometry for link in imported.ir.links for g in link.visuals]
+    corners = ((0, 1, 2), (6, 3, 4), (4, 5, 6), (12, 13, 14), (11, 12, 14), (11, 14, 15),
+               (19, 20, 21), (19, 21, 22))
+    if (orient == "leftHanded") != (scale < 0):
+        corners = tuple(row[::-1] for row in corners)
+    assert shape.faces == tuple(tuple(indices[i] for i in row) for row in corners)
+    assert shape.texcoords == tuple(tuple((float(i), .5) for i in row) for row in corners)
+    assert shape.vertices == tuple(points)
+    assert np.asarray(shape.vertices).dtype == np.float64
+    assert np.asarray(shape.faces).dtype == np.asarray([0]).dtype
+    assert any(loss.feature == "usd_mesh_face" for loss in imported.loss.entries)

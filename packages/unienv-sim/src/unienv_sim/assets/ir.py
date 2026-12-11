@@ -531,11 +531,24 @@ class AssetIR:
         return self._content_hash(file_hash)
 
     def _content_hash(self, digest_file):
+        return hashlib.sha256(self._content_bytes(digest_file)).hexdigest()
+
+    def _content_bytes(self, digest_file):
         base = Path(self.provenance.source_path).parent if self.provenance else Path.cwd()
         bound = getattr(self, "_bundle_paths", {})
         dependencies: dict[str, Optional[str]] = {}
 
         def encode(value):
+            # Inline mesh data is mostly built-in tuples and numbers. Keep it
+            # out of dataclass/ABC dispatch, but use the same JSON encoder and
+            # retain the general path for subclasses (including NumPy scalars).
+            cls = type(value)
+            if cls is float:
+                return {"$float": (value + 0.0).hex()}
+            if cls is int or cls is str or cls is bool or value is None:
+                return value
+            if cls is tuple or cls is list:
+                return [encode(v) for v in value]
             if is_dataclass(value):
                 data = {}
                 for f in fields(value):
@@ -576,7 +589,7 @@ class AssetIR:
             return value
 
         data = json.dumps(encode(self), sort_keys=True, separators=(",", ":"), allow_nan=False)
-        return hashlib.sha256(data.encode("utf-8")).hexdigest()
+        return data.encode("utf-8")
 
 
     def to_dict(self) -> dict:

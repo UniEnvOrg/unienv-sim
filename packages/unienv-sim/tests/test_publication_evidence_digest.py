@@ -70,3 +70,32 @@ def test_distinct_collision_ir_runs_both_representation_checks(monkeypatch):
     assert comparisons[0] is canonical and comparisons[1] is selected
     assert evidence['canonical']['measurements'] == [{'observed_size': 1.}]
     assert evidence['selected']['measurements'] == [{'observed_size': 2.}]
+
+
+def test_content_hash_canonical_json_scalars_and_nested_values():
+    from hashlib import sha256
+
+    import numpy as np
+
+    ir = AssetIR("edge", "root", (), controllers={"é": {"β": [
+        -0., 1., 1, 5e-324, 1.7976931348623157e308, float("nan"), float("inf"), -float("inf"),
+        (np.float64(-0.), [], {}, "☃"),
+    ]}})
+    raw = ir._content_bytes(lambda _: None)
+    assert (b'"controllers":{"\\u00e9":{"\\u03b2":[{"$float":"0x0.0p+0"},'
+            b'{"$float":"0x1.0000000000000p+0"},1,{"$float":"0x0.0000000000001p-1022"},'
+            b'{"$float":"0x1.fffffffffffffp+1023"},{"$float":"nan"},{"$float":"inf"},{"$float":"-inf"},'
+            b'[{"$float":"0x0.0p+0"},[],{},"\\u2603"]]}}') in raw
+    assert ir.content_hash() == sha256(raw).hexdigest()
+
+
+def test_content_hash_keeps_rejecting_unserializable_numpy_values():
+    from dataclasses import replace
+
+    import numpy as np
+    import pytest
+
+    ir = AssetIR("edge", "root", ())
+    for value in (np.float32(1.), np.int64(1), np.array([])):
+        with pytest.raises(TypeError, match="not JSON serializable"):
+            replace(ir, controllers={"test": {"value": value}}).content_hash()

@@ -573,8 +573,6 @@ class _Reader:
                 self.subset_error(prim, "only polygonal (subdivisionScheme=none) meshes are supported")
             self.loss(prim, "usd_subdivision", "using the coarse mesh cage without subdivision", action="approximated")
         verts = np.asarray(points) @ linear.T
-        faces, corners, face_ids = [], [], []
-        offset = 0
         holes = set(mesh.GetHoleIndicesAttr().Get() or [])
         flip = (mesh.GetOrientationAttr().Get() == g.Tokens.leftHanded) != (np.linalg.det(linear) < 0)
         if len(counts) and np.all(counts == 3):
@@ -585,31 +583,12 @@ class _Reader:
             if holes:
                 keep = ~np.isin(face_ids, list(holes))
                 corners, face_ids = corners[keep], face_ids[keep]
-            if flip:
-                corners = corners[:, ::-1]
-            faces = indices[corners]
         else:
-            for face, n in enumerate(counts):
-                start, offset = offset, offset + n
-                if face in holes:
-                    continue
-                if n < 3:
-                    if face_materials:
-                        self.subset_error(prim, f"face {face} has fewer than three corners")
-                    continue
-                polygon = indices[start:offset]
-                triangles = _triangles(verts[polygon])
-                if triangles is None:
-                    if face_materials:
-                        self.subset_error(prim, f"face {face} cannot be triangulated")
-                    self.loss(prim, "usd_mesh_face", f"face {face} could not be triangulated and was omitted",
-                              collision_exact=collision_exact)
-                    continue
-                for tri in triangles:
-                    tri = tri[::-1] if flip else tri
-                    faces.append(tuple(polygon[i] for i in tri))
-                    corners.append(tuple(start+i for i in tri))
-                    face_ids.append(face)
+            corners, face_ids = self._polygon_corners(
+                prim, verts, counts, indices, holes, collision_exact=collision_exact, face_materials=face_materials)
+        if flip:
+            corners = corners[:, ::-1]
+        faces = indices[corners]
         if not len(faces):
             self.loss(prim, "usd_mesh", "no usable mesh triangles", collision_exact=collision_exact)
             return None, ()
@@ -664,6 +643,47 @@ class _Reader:
             return tuple(tuple(row) for i in range(0, len(array), 8192) for row in array[i:i + 8192].tolist())
 
         return TriangleMesh(rows(verts), rows(faces), normals, texcoords), face_ids
+
+    def _polygon_corners(self, prim, verts, counts, indices, holes, *, collision_exact, face_materials):
+        offsets = np.r_[0, counts.cumsum(dtype=np.intp)]
+        sizes = np.maximum(counts - 2, 0)
+        keep = ~np.isin(np.arange(len(counts)), list(holes)) if holes else np.ones(len(counts), dtype=bool)
+        sizes[~keep] = 0
+        # Reserve n-2 output rows per polygon in source order. Compact only
+        # after triangulation, in case an invalid polygon emitted nothing.
+        starts = np.r_[0, sizes.cumsum(dtype=np.intp)]
+        corners = np.empty((starts[-1], 3), dtype=np.intp)
+        valid = np.ones(len(corners), dtype=bool)
+        triangles = np.flatnonzero(keep & (counts == 3))
+        corners[starts[triangles]] = offsets[triangles, None] + np.arange(3)
+
+        pending = keep & (counts != 3)
+        quads = np.flatnonzero(keep & (counts == 4))
+        for i in range(0, len(quads), 8192):
+            ids = quads[i:i + 8192]
+            points = verts[indices[offsets[ids, None] + np.arange(4)]]
+            first = ids[_first_quad_ear(points)]
+            corners[starts[first, None] + np.arange(2)] = offsets[first, None, None] + [[3, 0, 1], [1, 2, 3]]
+            pending[first] = False
+
+        for face in np.flatnonzero(pending):
+            start, stop = offsets[face:face + 2]
+            if stop - start < 3:
+                if face_materials:
+                    self.subset_error(prim, f"face {face} has fewer than three corners")
+                continue
+            out = slice(starts[face], starts[face + 1])
+            triangles = _triangles(verts[indices[start:stop]])
+            if triangles is None:
+                if face_materials:
+                    self.subset_error(prim, f"face {face} cannot be triangulated")
+                self.loss(prim, "usd_mesh_face", f"face {face} could not be triangulated and was omitted",
+                          collision_exact=collision_exact)
+                valid[out] = False
+            else:
+                corners[out] = start + np.asarray(triangles)
+        face_ids = np.repeat(np.arange(len(counts)), sizes)
+        return (corners, face_ids) if valid.all() else (corners[valid], face_ids[valid])
 
     def subset_error(self, prim, message):
         self.f.add("error", "USD_FACE_MATERIAL_UNSUPPORTED", message, _loc(prim),
@@ -1191,6 +1211,35 @@ def _cycle(existing, parent, child):
             return True
         parent = existing[parent]
     return parent == child
+
+
+def _first_quad_ear(points):
+    """Batch the scalar ear clipper's first candidate (3, 0, 1).
+
+    Other quads go through the original clipper, as do larger polygons.
+    Use the same dominant plane and cross-product operations as that clipper.
+    """
+    normal = np.cross(points, np.roll(points, -1, axis=1)).sum(axis=1)
+    drop = np.argmax(np.abs(normal), axis=1)
+    dominant = normal[np.arange(len(points)), drop]
+    axes = np.array([[1, 2], [0, 2], [0, 1]])[drop]
+    poly = np.take_along_axis(points, axes[:, None, :], axis=2)
+    sign = np.sign(dominant) * np.where(drop == 1, -1, 1)
+    # Require extra clearance for the fast path; the scalar clipper decides
+    # near its tolerance boundary, without batch arithmetic rounding effects.
+    clearance = np.ptp(poly, axis=1).max(axis=1) ** 2 * 2e-14
+
+    def cross(a, b, c):
+        x, y = (poly[:, b] - poly[:, a]).T
+        u, v = (poly[:, c] - poly[:, a]).T
+        return sign * (x*v-y*u)
+
+    corner = cross(3, 0, 1)
+    sides = np.stack([cross(3, 0, 2), cross(0, 1, 2), cross(1, 3, 2)])
+    # Non-finite arithmetic falls back too: Python min() and NumPy reductions
+    # need not agree in the presence of NaNs.
+    return ((dominant != 0) & np.isfinite(dominant) & np.isfinite(corner) & np.isfinite(sides).all(axis=0)
+            & (corner > clearance) & (sides.min(axis=0) < -clearance))
 
 
 def _triangles(points):

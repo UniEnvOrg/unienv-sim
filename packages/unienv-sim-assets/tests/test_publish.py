@@ -3174,3 +3174,24 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
     assert report['parity']['isaaclab']['status'] == ('passed' if okay else 'incomplete')
     assert report['parity']['isaaclab']['admissible'] is okay
     assert ('inspection_notes' in report['parity']['isaaclab']) is okay
+
+
+def test_g6_reuses_already_read_sources_but_checks_unselected_ranked_options(tmp_path, monkeypatch):
+    from unienv_sim.assets import asset as asset_mod
+
+    for file in ("canonical.urdf", "alternate.urdf"):
+        (tmp_path / file).write_text('<robot name="test"><link name="root"/></robot>')
+    write(tmp_path / "manifest.json", {"sources": {"*": {"options": [
+        {"priority": 0, "file": "canonical.urdf"}, {"priority": 1, "file": "alternate.urdf"},
+    ]}}})
+    original = asset_mod._read
+    parsed = []
+
+    def read(path, **kwargs):
+        parsed.append(path.name)
+        return original(path, **kwargs)
+
+    monkeypatch.setattr(asset_mod, "_read", read)
+    monkeypatch.setattr(checks, "_read", read)
+    checks.canonical(tmp_path, "object", {})
+    assert sorted(parsed) == ["alternate.urdf", "canonical.urdf"]

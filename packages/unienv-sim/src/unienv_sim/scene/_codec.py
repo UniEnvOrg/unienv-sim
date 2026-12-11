@@ -80,13 +80,17 @@ def encode(value, annotation=Any):
 def _encode(value, annotation, Asset):
     # Most IR leaves are plain scalars. Never run typing/dataclass inspection
     # or a recursive module import for these.
-    if type(value) in (str, bool, int) or value is None:
+    cls = type(value)
+    if cls in (str, bool, int) or value is None:
         return value
-    if type(value) is float:
+    if cls is float:
         if isfinite(value):
             return value
         if isinf(value):
             return {"_float": "inf" if value > 0 else "-inf"}
+
+    if cls is tuple or cls is list:
+        return _encode_sequence(value, annotation, Asset)
 
     if isinstance(value, NativeElement):
         if not value.recordable:
@@ -132,15 +136,25 @@ def _encode(value, annotation, Asset):
         if isinf(value):
             return {"_float": "inf" if value > 0 else "-inf"}
     if isinstance(value, Sequence):
-        seq = _container(annotation, (Sequence, tuple, list))
-        args = get_args(seq)
-        if args and get_origin(seq) is tuple and args[-1] is not Ellipsis:
-            return [_encode(v, t, Asset) for v, t in zip(value, args, strict=True)]
-        data = [_encode(v, args[0] if args else Any, Asset) for v in value]
-        # A tuple in a typed tuple field is inferred on decode; generic Sequence
-        # and opaque fields (including backend dictionaries) require a marker.
-        return {"_tuple": data} if isinstance(value, tuple) and get_origin(seq) is not tuple else data
+        return _encode_sequence(value, annotation, Asset)
     raise TypeError(f"Not a JSON scene value: {value!r}")
+
+
+@lru_cache(maxsize=_MAX_SCHEMA_LOOKUPS)
+def _sequence_schema(annotation):
+    seq = _container(annotation, (Sequence, tuple, list))
+    return get_args(seq), get_origin(seq) is tuple
+
+
+def _encode_sequence(value, annotation, Asset):
+    args, typed_tuple = _sequence_schema(annotation)
+    if typed_tuple and args and args[-1] is not Ellipsis:
+        return [_encode(v, t, Asset) for v, t in zip(value, args, strict=True)]
+    inner = args[0] if args else Any
+    data = [_encode(v, inner, Asset) for v in value]
+    # A tuple in a typed tuple field is inferred on decode; generic Sequence
+    # and opaque fields (including backend dictionaries) require a marker.
+    return {"_tuple": data} if not typed_tuple and isinstance(value, tuple) else data
 
 
 def decode(value, annotation):
