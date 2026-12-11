@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady kitchenware_knife_k01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_kitchenware_knife_k01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_kitchenware_knife_k01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.00084728026, -0.007934667, 0.004156106)
+            float3 physics:diagonalInertia = (0.0000018940486, 0.00016037744, 0.00016127575)
+            float physics:mass = 0.06356
+            quatf physics:principalAxes = (0.0008778002, 0.7065785, 0.7076267, 0.0032392733)
+
+            over "sm_kitchenware_knife_k01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_kitchenware_knife_k01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__knife_k01>
+                }
+            }
+        }
+    }
+}
+

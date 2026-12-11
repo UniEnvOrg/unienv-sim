@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady decor_book_cooking_a06; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_decor_book_cooking_a06_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "cookingBook_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.00068405835, 0.001411246, 0.010700085)
+            float3 physics:diagonalInertia = (0.0016374425, 0.0023075019, 0.0038873414)
+            float physics:mass = 0.5987
+            quatf physics:principalAxes = (0.9999885, -0.00069589034, 0.0017610991, 0.004401329)
+
+            over "cookingBook_01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "cookingBook_01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__paper__cookingBook_a06>
+                }
+            }
+        }
+    }
+}
+

@@ -1,0 +1,48 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady box_multidepth_white_b06; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_box_multiDepth_white_b06_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_box_multiDepth_white_b06_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.00042831636, 0.00015952809, 0.037822474)
+            float3 physics:diagonalInertia = (0.0012072627, 0.0024341582, 0.0024580623)
+            float physics:mass = 0.17196962
+            quatf physics:principalAxes = (0.49534997, 0.50181144, 0.5065134, 0.49624372)
+
+            over "sm_box_multiDepth_white_b06_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_opaque__cardboard__white_boxes_b>
+                }
+            }
+        }
+    }
+}
+

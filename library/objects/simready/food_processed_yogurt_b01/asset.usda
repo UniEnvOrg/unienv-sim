@@ -1,0 +1,59 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_processed_yogurt_b01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_processed_yogurt_b01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_processed_yogurt_b01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0002461756, 0.0006401885, 0.033880025)
+            float3 physics:diagonalInertia = (0.00037240714, 0.0003852186, 0.00048145713)
+            float physics:mass = 0.4987
+            quatf physics:principalAxes = (0.96081406, 0.027903337, -0.033945397, 0.2736886)
+
+            over "sm_food_processed_yogurt_b01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_food_processed_yogurt_b01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__yogurt_b01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__yogurt_b01>
+                }
+            }
+        }
+    }
+}
+

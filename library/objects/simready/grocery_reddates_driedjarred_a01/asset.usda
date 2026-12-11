@@ -1,0 +1,48 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady grocery_reddates_driedjarred_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_grocery_redDates_driedJarred_a01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "grocery_redDates_driedJarred_a01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.00013729293, 0.00034889387, 0.08114685)
+            float3 physics:diagonalInertia = (0.0013409829, 0.0032133202, 0.0032256152)
+            float physics:mass = 1.0772
+            quatf physics:principalAxes = (0.7009046, 0.052936662, -0.7093086, 0.053025022)
+
+            over "grocery_redDates_driedJarred_a01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_trans__glass__glassjar_a01>
+                }
+            }
+        }
+    }
+}
+

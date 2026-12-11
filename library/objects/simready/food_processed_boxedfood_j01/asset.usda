@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_processed_boxedfood_j01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_processed_boxedFood_j01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_processed_boxedFood_j01_obj_01" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.00029668445, -0.00038585035, 0.09088911)
+            float3 physics:diagonalInertia = (0.0012346035, 0.0016316738, 0.002513322)
+            float physics:mass = 0.5478
+            quatf physics:principalAxes = (0.70581293, 0.011142183, -0.7082013, -0.012442472)
+
+            over "sm_food_processed_boxedFood_j01_mesh_01" (
+                instanceable = false
+            )
+            {
+                over "sm_food_processed_boxedFood_j01_mesh_01" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__cardboard__boxedfood_j01>
+                }
+            }
+        }
+    }
+}
+

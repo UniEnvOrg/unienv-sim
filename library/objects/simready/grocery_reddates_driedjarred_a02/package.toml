@@ -1,0 +1,70 @@
+id = "objects/simready/grocery_reddates_driedjarred_a02"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "grocery_redDates_driedJarred_a02"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_glassJar_a01_alb.png",
+  "simready_usd/Textures/t_glassJar_a01_nor.png",
+  "simready_usd/Textures/t_glassJar_a01_orm.png",
+  "simready_usd/Textures/t_redDate_dried_a01_alb.png",
+  "simready_usd/Textures/t_redDate_dried_a01_nor.png",
+  "simready_usd/Textures/t_redDate_dried_a01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniGlass.mdl",
+  "simready_usd/payloads/materials/OmniGlass_Opacity.mdl",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_grocery_redDates_driedJarred_a02_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "grocery_redDates_driedJarred_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_redDates_driedJarred_a02"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_redDates_driedJarred_a02"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.mdl", "simready_usd/payloads/materials/OmniGlass_Opacity.mdl", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.8357
+mass_basis = "Estimate: The watertight material groups measure 224.7 cm³ glass at 2,500 kg/m³, 310.0 cm³ of modeled dried fruit at a nominal 850 kg/m³ for the fruit pieces (not the headspace), 9.4 cm³ of rubber seal/lid at 1,100 kg/m³ and a negligible paper label. USD mass 2.13673 kg. Integrate COM and inertia over the modeled closed surface at the estimated mass."
+collision = "One inscribed convex hull of up to 30 vertices fitted from the original USD in its original body frame; replaces upstream SDF. Closed filled retail-jar scenario: approximate only its outside contact envelope; interior contents and lid threads are not independent colliders."
+[attribution.physics.generated]
+tool = "build_collision.py:greedy-support-hull"
+version = "1"
+params = { max_vertices = 30 }

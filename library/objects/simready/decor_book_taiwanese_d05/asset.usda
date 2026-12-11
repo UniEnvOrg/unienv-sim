@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady decor_book_taiwanese_d05; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_decor_book_taiwanese_d05_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "book_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0007132684, -0.0013317622, 0.019363305)
+            float3 physics:diagonalInertia = (0.003059654, 0.0059041176, 0.008635546)
+            float physics:mass = 1.155
+            quatf physics:principalAxes = (0.99993676, 0.0010039383, -0.00042296498, -0.011191414)
+
+            over "book_01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "book_01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__paper__bookSet_a03>
+                }
+            }
+        }
+    }
+}
+

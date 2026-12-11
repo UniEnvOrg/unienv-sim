@@ -1,0 +1,71 @@
+id = "objects/simready/grocery_cloves_jarred_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "grocery_cloves_jarred_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_Clove_Dried_A_alb.png",
+  "simready_usd/Textures/t_Clove_Dried_A_nor.png",
+  "simready_usd/Textures/t_Clove_Dried_A_orm.png",
+  "simready_usd/Textures/t_glassjar_b01_alb.png",
+  "simready_usd/Textures/t_glassjar_b01_nor.png",
+  "simready_usd/Textures/t_glassjar_b01_orm.png",
+  "simready_usd/Textures/t_glassjar_b01_rgh.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniGlass.mdl",
+  "simready_usd/payloads/materials/OmniGlass_Opacity.mdl",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_grocery_cloves_jarred_a01_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "grocery_cloves_jarred_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_cloves_jarred_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_cloves_jarred_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.mdl", "simready_usd/payloads/materials/OmniGlass_Opacity.mdl", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.2683166563510895
+mass_basis = "Source (pinned USD collider; not a weighing): 0.268317 kg. 1650 kg/m³ on the 162.7 cm³ modeled solid is plausible for soda-lime glass (source material binding physics_mat_m_trans__glass__clovesGlass); largest span 11.1 cm. Keep the source COM, diagonal inertia and principal axes."
+collision = "One inscribed convex hull of up to 30 vertices fitted from the original USD in its original body frame; replaces upstream SDF. Closed filled retail-jar scenario: approximate only its outside contact envelope; interior contents and lid threads are not independent colliders."
+[attribution.physics.generated]
+tool = "build_collision.py:greedy-support-hull"
+version = "1"
+params = { max_vertices = 30 }
