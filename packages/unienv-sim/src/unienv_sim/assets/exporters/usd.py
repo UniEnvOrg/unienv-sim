@@ -309,8 +309,17 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
             out.loss("joint_effort_limit", j.name, "no joint-level effort limit; a drive may have a force limit")
     if j.armature:
         out.loss("joint_armature", j.name, "no standard UsdPhysics armature")
-    if j.friction:
-        out.loss("joint_friction", j.name, "no standard UsdPhysics joint friction")
+    if j.friction and scalar:
+        # The per-axis absolute efforts (N or N*m in this metre/kg layer)
+        # are distinct from the older dimensionless physxJoint coefficient.
+        prim = joint.GetPrim()
+        inst = "angular" if angular else "linear"
+        prim.AddAppliedSchema(f"PhysxJointAxisAPI:{inst}")
+        for mode in ("static", "dynamic"):
+            prim.CreateAttribute(f"physxJointAxis:{inst}:{mode}FrictionEffort", Sdf.ValueTypeNames.Float,
+                                 custom=False).Set(j.friction)
+    elif j.friction:
+        out.loss("joint_friction", j.name, "absolute friction export requires a scalar joint")
     actuators = [a for a in out.ir.actuators if a.joint == j.name]
     used = False
     for a in actuators:

@@ -391,6 +391,9 @@ def _mujoco(world, entity):
               for n, i in zip(index.body_names, index.native_body_ids) if i >= 0}
     joints = {n: bounds(m.jnt_range[i]) if m.jnt_limited[i] else [None, None]
               for n, i in zip(index.joint_names, index.native_joint_ids) if i >= 0}
+    friction = {n: [float(m.dof_frictionloss[m.jnt_dofadr[i]])] * 2
+                for n, i in zip(index.joint_names, index.native_joint_ids, strict=True)
+                if i >= 0 and m.jnt_type[i] in (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))}
     geoms, names, cids, geom_owner = {}, {}, {}, {}
     explicit = {tuple(sorted(map(int, pair))) for pair in zip(m.pair_geom1, m.pair_geom2)}
     explicit_geoms = {i for pair in explicit for i in pair}
@@ -436,7 +439,8 @@ def _mujoco(world, entity):
     pairs = [[geom_owner[a], m.geom(a).name.removeprefix(part.prefix),
               geom_owner[b], m.geom(b).name.removeprefix(part.prefix)]
              for a, b in zip(m.pair_geom1, m.pair_geom2) if a in geom_owner and b in geom_owner]
-    return dict(bodies=bodies, joints=joints, geoms=geoms, filters=filters, sites=sites, explicit_pairs=pairs)
+    return dict(bodies=bodies, joints=joints, joint_friction=friction, geoms=geoms, filters=filters,
+                sites=sites, explicit_pairs=pairs)
 
 
 def _genesis(world, entity):
@@ -547,6 +551,16 @@ def _isaac(world, entity):
         joints = {n: bounds(limits[i]) for n, i in zip(index.joint_names, index.native_joint_ids) if i >= 0}
     elif any(i >= 0 for i in index.native_joint_ids):
         unavailable['joint_limits'] = 'loaded asset has no position-limit readback'
+    if world.backend_name == 'ovphysx' and any(i >= 0 for i in index.native_joint_ids):
+        try:
+            from isaaclab_ov import tensor_types as tt
+
+            raw = native.root_view.get_attribute(tt.DOF_FRICTION_PROPERTIES)
+            friction = array(raw).reshape(world.batch_size, -1, 3)[0]
+            result['joint_friction'] = {n: friction[i, :2].astype(float).tolist()
+                                        for n, i in zip(index.joint_names, index.native_joint_ids, strict=True) if i >= 0}
+        except (ImportError, AttributeError, RuntimeError, ValueError, IndexError) as exc:
+            unavailable['joint_friction'] = f'Cannot read native static/dynamic friction: {exc}'
     return dict(result, bodies=bodies, joints=joints,
                 empty_frames=sorted(world._rigids[entity].empty_frames))
 

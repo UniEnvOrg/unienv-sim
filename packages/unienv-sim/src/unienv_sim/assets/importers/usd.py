@@ -22,8 +22,8 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "18"  # lower an implicit free articulation base as scene placement
-    _without_material_subsets = "17"
+    version = "20"  # preserve scalar Coulomb friction in USD
+    _without_material_subsets = "19"
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -1121,7 +1121,9 @@ class _Reader:
                     lo, hi = -hi, -lo
                 signed = (lo, hi) if lo != -hi else None
                 limits = replace(limits or JointLimits(-float("inf"), float("inf")), effort=max(abs(lo), abs(hi)), effort_range=signed)
-            joints.append(Joint(name, kind, parent, child, origin, axis, limits, damping=damping, default_position=ref, pivot=pb.position,
+            friction = self.friction(prim, kind)
+            joints.append(Joint(name, kind, parent, child, origin, axis, limits, damping=damping, friction=friction,
+                                default_position=ref, pivot=pb.position,
                                 source=self.f.source(_loc(prim)), actuator_gravity_compensation=routed,
                                 stiffness=stiffness, springref=springref))
             incoming.add(child)
@@ -1149,6 +1151,27 @@ class _Reader:
                 self.implicit_free.add(joint)
             joints.append(joint)
         return joints, drives, loops, excludes, scene_base
+
+    def friction(self, prim, kind):
+        # This legacy PhysX coefficient depends on the joint's load; it is
+        # not the constant generalized force/torque represented by the IR.
+        legacy = prim.GetAttribute('physxJoint:jointFriction')
+        if legacy and legacy.HasAuthoredValueOpinion() and legacy.Get():
+            self.loss(prim, 'joint_friction', 'dimensionless PhysX jointFriction is not an absolute friction effort',
+                      collision_exact=True)
+        if kind not in SCALAR_JOINT_TYPES:
+            return 0.
+        angular = kind != 'prismatic'
+        axis = 'angular' if angular else 'linear'
+        efforts = [prim.GetAttribute(f'physxJointAxis:{axis}:{mode}FrictionEffort') for mode in ('static', 'dynamic')]
+        if not any(attr and attr.HasAuthoredValueOpinion() for attr in efforts):
+            return 0.
+        values = [float(attr.Get() or 0.) if attr else 0. for attr in efforts]
+        if values[0] != values[1] or not isfinite(values[0]) or values[0] < 0.:
+            self.loss(prim, 'joint_friction', 'portable Coulomb friction requires equal, finite, nonnegative static and dynamic efforts',
+                      collision_exact=True)
+            return 0.
+        return values[0] * self.kg * (self.m**2 if angular else self.m)
 
     def drive(self, prim, name, linear, units, reversed_):
         p = self.p

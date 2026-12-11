@@ -82,3 +82,54 @@ def test_implicit_free_articulation_is_scene_placement_not_an_internal_joint():
     result = run_loaded(asset, 'mujoco', device='cpu', samples=3)
     assert result['status'] == 'passed', result['items']
     assert result['checks']['source_joint_ownership'] == {'passed': 1}
+
+
+@pytest.mark.parametrize(('kind', 'axis', 'factor'), [('Revolute', 'angular', 2e-4), ('Prismatic', 'linear', .02)])
+def test_scalar_friction_transport_preserves_absolute_effort(mesh_target, tmp_path, kind, axis, factor):
+    from pxr import Sdf, Usd, UsdPhysics as P
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    pytest.importorskip('mujoco')
+    stage = Usd.Stage.Open(str(mesh_target))
+    P.SetStageKilogramsPerUnit(stage, 2.)
+    prim = stage.GetPrimAtPath('/Tool/Hinge')
+    prim.SetTypeName('Physics' + kind + 'Joint')
+    prim.AddAppliedSchema(f'PhysxJointAxisAPI:{axis}')
+    for key in ('static', 'dynamic'):
+        prim.CreateAttribute(f'physxJointAxis:{axis}:{key}FrictionEffort', Sdf.ValueTypeNames.Float).Set(2.)
+    stage.GetRootLayer().Save()
+    asset = Asset.load(mesh_target)
+    friction = next(j.friction for j in asset.ir.joints if j.name == 'Hinge')
+    assert friction == pytest.approx(2. * factor)
+    usda = asset.export('usd', tmp_path / 'usd').path
+    reimported = Asset.load(usda)
+    assert next(j.friction for j in reimported.ir.joints if j.name == 'Hinge') == pytest.approx(friction)
+    report = run_loaded(asset, 'mujoco', device='cpu', samples=2)
+    assert report['checks']['joint_friction'] == {'passed': 1}, report['items']
+
+
+def test_legacy_coefficient_and_unequal_efforts_are_not_portable_friction(mesh_target):
+    from pxr import Sdf, Usd
+
+    stage = Usd.Stage.Open(str(mesh_target))
+    prim = stage.GetPrimAtPath('/Tool/Hinge')
+    prim.CreateAttribute('physxJoint:jointFriction', Sdf.ValueTypeNames.Float).Set(.2)
+    for mode, amount in (('static', 2.), ('dynamic', 1.)):
+        prim.CreateAttribute(f'physxJointAxis:angular:{mode}FrictionEffort', Sdf.ValueTypeNames.Float).Set(amount)
+    stage.GetRootLayer().Save()
+    asset = Asset.load(mesh_target)
+    assert next(j.friction for j in asset.ir.joints if j.name == 'Hinge') == 0.
+    notes = [loss for loss in asset._imports[asset._canonical].loss.entries if loss.feature == 'joint_friction']
+    assert len(notes) == 2 and all(loss.collision_exact is True for loss in notes)
+
+
+def test_friction_audit_fails_if_the_native_static_or_dynamic_value_is_wrong(mesh_target):
+    from unienv_sim.assets.loaded_parity import _static
+
+    asset = Asset.load(mesh_target)
+    ir = replace(asset.ir, joints=tuple(replace(j, friction=.15) if j.name == 'Hinge' else j for j in asset.ir.joints))
+    audit = Audit('ovphysx', ir, ParityTolerances())
+    _static(audit, {'joint_friction': {'Hinge': [.15, 0.]}, 'unavailable': {'inertia': 'not part of this test'}})
+    row = next(i for i in audit.result()['items'] if i['check'] == 'joint_friction')
+    assert row['status'] == 'failed'
+    assert row['expected'] == [.15, .15] and row['actual'] == [.15, 0.]

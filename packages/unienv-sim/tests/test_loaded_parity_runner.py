@@ -363,7 +363,12 @@ def test_loaded_probe_checks_both_native_and_oracle_resolution(tmp_path, mass, c
     asset = Asset.load({'*': canonical, 'mujoco:physics': native}, strict=False,
                        strict_sources={'mujoco:physics': False})
     report = run_loaded(asset, 'mujoco', device='cpu', samples=1, seed=0)
-    assert report['status'] == ('failed' if expected == 'failed' else 'incomplete')
+    if canonical_friction != native_friction:
+        failure, = [i for i in report['items'] if i['check'] == 'joint_friction']
+        assert failure['status'] == 'failed'
+        assert failure['expected'] == [canonical_friction] * 2
+        assert failure['actual'] == [native_friction] * 2
+    assert report['status'] == 'failed'
     item, = [item for item in report['items'] if item['check'] == 'actuator_response']
     assert item['status'] == expected
     threshold = report['tolerances']['response_velocity']

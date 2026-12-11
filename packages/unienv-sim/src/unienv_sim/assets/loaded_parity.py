@@ -350,6 +350,14 @@ def _static(a, model, placement=None, *, joints=True):
     for j in a.ir.movable_joints:
         if j.type not in ('revolute','continuous','prismatic'):
             continue
+        if a.backend in ('mujoco', 'ovphysx') and 'joint_friction' not in model.get('unavailable', {}):
+            observed = model.get('joint_friction', {}).get(j.name)
+            if observed is None:
+                a.item('joint_friction', j.name, 'unavailable', detail='no native scalar friction observation')
+            else:
+                units = 'N' if j.type == 'prismatic' else 'N*m'
+                a.compare('joint_friction', j.name, [j.friction, j.friction], observed, atol=1e-7,
+                          rtol=a.tol.static_rtol, detail=f'native static and dynamic Coulomb efforts ({units})')
         if j.name not in model.get('joints', {}):
             if 'joint_limits' not in model.get('unavailable', {}) and 'model' not in model.get('unavailable', {}):
                 a.item('joint_limits', j.name, 'unavailable', detail='no native scalar limit observation')

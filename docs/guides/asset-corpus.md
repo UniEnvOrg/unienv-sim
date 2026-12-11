@@ -112,6 +112,13 @@ limits the worker's runtime. Set `OMNI_KIT_ACCEPT_EULA=YES` where NVIDIA's EULA 
 otherwise the generic parity CLI reports that Kit could not start. The serial
 verification launcher sets this for its approved Kit runs.
 
+For canonical USD, `source_joint_ownership` checks each enabled authored
+joint against the rigid bodies that own its relationship targets, before
+loading either backend. A mesh or locator under a rigid body is an anchor
+frame, not an additional moving link. MuJoCo and OvPhysX also report
+`joint_friction` from the native scalar joint properties, not from the source
+file or the adapter's cached settings.
+
 The JSON report (`schema: 1`) contains one `reports` row per source/backend
 pair. Each has a status, counts by check and outcome, tolerances, and mismatch
 or unavailable items with a parity-ladder `category`, a `cause`, and detail.

@@ -45,6 +45,14 @@ masked reset:    [0.279 0.369 0.249]
 
 The elbow's `kp` reads 56 N·m/rad: the MJCF actuator has `kp=14` and `gear=2`, and the IR states gains physically, at the joint.
 
+`Joint.friction` is an absolute Coulomb effort (N for a slide, N·m for a
+hinge), the same quantity as MJCF `frictionloss`. For scalar joints the USD
+exporter writes matching `staticFrictionEffort` and `dynamicFrictionEffort`
+under `PhysxJointAxisAPI:linear` or `PhysxJointAxisAPI:angular`. Import converts
+stage mass and length units to SI. Different static and dynamic efforts and
+the older dimensionless `physxJoint:jointFriction` cannot be mapped to that
+one IR value; the importer records a loss instead of guessing.
+
 ## Distributions in overrides
 
 Use a distribution on a path declared in the physics backend's `PhysicsCapabilities.per_env_overrides`.
