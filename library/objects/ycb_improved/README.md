@@ -94,8 +94,8 @@ For individual parts lacking a matching official YCB mass, the original mass is 
 | `spatula` | No visual or collision changes needed after inspection. |
 | `sponge` | Removed 8 tiny degenerate or duplicate faces from collapsed scan fragments. |
 | `scissors` | Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Scissors are a fixed pose, not an articulated tool; collision unchanged. |
-| `flat_screwdriver` | Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Segmented collision follows the thin shaft and bulbous grip. |
-| `phillips_screwdriver` | Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Segmented collision follows the thin shaft and bulbous grip. |
+| `flat_screwdriver` | Straight 6.15 mm chrome shaft and fitted flat blade, with the final 8.1 mm in black oxide as on the scan. The red polymer collar and grip keep their texture. |
+| `phillips_screwdriver` | 0.2.0: straight 6.26 mm chrome shaft and fitted four-flute tip, with the final 13.2 mm in black oxide as on the scan. The grip keeps its texture. |
 | `hammer` | Darker satin forged steel, retaining the scanned cheek marking and original wooden handle. |
 | `large_marker` | No visual or collision changes needed after inspection. |
 | `power_drill` | Removed four collapsed or duplicate triangles. Kept the original finish; the trigger, chuck and battery are not articulated. |

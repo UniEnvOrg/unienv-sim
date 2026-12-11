@@ -62,6 +62,8 @@ SCAN_NOTES = {
     ("objects/ycb_improved/e_lego_duplo", "0.1.0"): "Three collision pieces preserve the arch opening.",
     ("objects/ycb_improved/chain", "0.1.0"): "The fused source remains one rigid object; separate articulated links are not modelled.",
     ("objects/ycb_improved/mini_soccer_ball", "0.1.0"): "The mesh was rounded while preserving its original size. Parts of the printed pattern are still smeared or doubled.",
+    ("objects/ycb_improved/flat_screwdriver", "0.1.0"): "Straight chrome shaft and fitted flat blade; the last 8.1 mm retains the scan’s distinctive black-oxide tip.",
+    ("objects/ycb_improved/phillips_screwdriver", "0.2.0"): "Straight chrome shaft and fitted four-flute tip; the last 13.2 mm retains the scan’s distinctive black-oxide finish.",
 }
 # These are catalogue display metadata, not package metadata or an asset-version change.
 COLLISION_NOTES = {

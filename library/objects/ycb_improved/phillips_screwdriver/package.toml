@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/phillips_screwdriver"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -29,13 +29,17 @@ include = ["LICENSE"]
 
 [files]
 "phillips_screwdriver.xml" = "repo:phillips_screwdriver.xml"
-"collision/grip_shaft_0.obj" = "repo:collision/grip_shaft_0.obj"
-"collision/grip_shaft_1.obj" = "repo:collision/grip_shaft_1.obj"
-"collision/grip_shaft_2.obj" = "repo:collision/grip_shaft_2.obj"
-"collision/grip_shaft_3.obj" = "repo:collision/grip_shaft_3.obj"
-"collision/grip_shaft_4.obj" = "repo:collision/grip_shaft_4.obj"
-"visual/dielectric.obj" = "repo:visual/dielectric.obj"
-"visual/metal.obj" = "repo:visual/metal.obj"
+"collision/handle_0.obj" = "repo:collision/handle_0.obj"
+"collision/handle_1.obj" = "repo:collision/handle_1.obj"
+"collision/handle_2.obj" = "repo:collision/handle_2.obj"
+"collision/shaft_0.obj" = "repo:collision/shaft_0.obj"
+"collision/shaft_1.obj" = "repo:collision/shaft_1.obj"
+"collision/shaft_2.obj" = "repo:collision/shaft_2.obj"
+"collision/shaft_3.obj" = "repo:collision/shaft_3.obj"
+"collision/shaft_4.obj" = "repo:collision/shaft_4.obj"
+"visual/chrome.obj" = "repo:visual/chrome.obj"
+"visual/handle.obj" = "repo:visual/handle.obj"
+"visual/oxide.obj" = "repo:visual/oxide.obj"
 
 [licenses]
 "collision/**" = "CC-BY-4.0"
@@ -44,18 +48,19 @@ include = ["LICENSE"]
 "**" = "MIT"
 
 [attribution]
-text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Segmented collision follows the thin shaft and bulbous grip. Original mass 97 g matches the YCB object list. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Fitted a straight, smooth chrome steel shaft to measured sections of the scan and retained the original textured grip and plastic collar. The driver ends in a fitted four-flute Phillips profile; the dark oxide extends ~13.2 mm from the tip, measured from the colour boundary in the original scan. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
 notices = ["LICENSE"]
-modified = ["collision/grip_shaft_0.obj", "collision/grip_shaft_1.obj", "collision/grip_shaft_2.obj", "collision/grip_shaft_3.obj", "collision/grip_shaft_4.obj", "phillips_screwdriver.xml", "visual/dielectric.obj", "visual/metal.obj"]
+modified = ["collision/handle_0.obj", "collision/handle_1.obj", "collision/handle_2.obj", "collision/shaft_0.obj", "collision/shaft_1.obj", "collision/shaft_2.obj", "collision/shaft_3.obj", "collision/shaft_4.obj", "phillips_screwdriver.xml", "visual/chrome.obj", "visual/handle.obj", "visual/oxide.obj"]
 source_mjcf_sha256 = "9769cc2478ddd3cc751fed3b18b937b7685404a14f8302c697d93dcd40abceb0"
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
-base_color_source = "UniEnv neutral steel; original pinned non-metal base texture."
+base_color_source = "Pinned YCB grip texture; chrome shaft and measured black-oxide tip colours authored by UniEnv."
 
 [attribution.materials]
 phillips_screwdriver_material = { metallic = 0, roughness = 0.55, rationale = "A satin approximation for a shared scan of metal and other finishes; no unverified metal mask." }
 
-phillips_screwdriver_metal = { metallic = 1, roughness = 0.41, rationale = "Real metal region; grey base colour replaces the baked reflection." }
+phillips_screwdriver_chrome = { metallic = 1, roughness = 0.34, rationale = "Neutral chrome steel; no baked reflectance on the clean shaft." }
+phillips_screwdriver_oxide = { metallic = 0.85, roughness = 0.47, rationale = "Dark black-oxide treatment restricted to the measured tip extent." }
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
