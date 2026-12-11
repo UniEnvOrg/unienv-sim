@@ -2,11 +2,7 @@
   <compiler angle="radian" />
   <asset>
     <mesh name="b_colored_wood_blocks_visual_mesh" file="b_colored_wood_blocks/textured.obj" />
-    <mesh name="b_colored_wood_blocks_collision_mesh_0" file="b_colored_wood_blocks/textured_coacd_0.stl" />
-    <mesh name="b_colored_wood_blocks_collision_mesh_1" file="b_colored_wood_blocks/textured_coacd_1.stl" />
-    <mesh name="b_colored_wood_blocks_collision_mesh_2" file="b_colored_wood_blocks/textured_coacd_2.stl" />
-    <mesh name="b_colored_wood_blocks_collision_mesh_3" file="b_colored_wood_blocks/textured_coacd_3.stl" />
-    <mesh name="b_colored_wood_blocks_collision_mesh_4" file="b_colored_wood_blocks/textured_coacd_4.stl" />
+    <mesh name="b_colored_wood_blocks_cube_mesh" file="collision/cube.obj" />
     <texture name="b_colored_wood_blocks_texture" type="2d" file="b_colored_wood_blocks/texture_map.png" />
     <material name="b_colored_wood_blocks_material" texture="b_colored_wood_blocks_texture" metallic="0" roughness="0.83" />
   </asset>
@@ -15,12 +11,8 @@
       <freejoint name="b_colored_wood_blocks_joint" />
       <!-- Use the original YCB package frame, in metres. -->
       <geom name="b_colored_wood_blocks_visual_geom" type="mesh" mesh="b_colored_wood_blocks_visual_mesh" material="b_colored_wood_blocks_material" pos="1.92942575216e-05 0.000155147590983 0.0131086596124" euler="0 0 0" contype="0" conaffinity="0" group="0" />
-      <geom name="b_colored_wood_blocks_collision_geom_0" type="mesh" mesh="b_colored_wood_blocks_collision_mesh_0" pos="1.92942575216e-05 0.000155147590983 0.0131086596124" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="b_colored_wood_blocks_collision_geom_1" type="mesh" mesh="b_colored_wood_blocks_collision_mesh_1" pos="1.92942575216e-05 0.000155147590983 0.0131086596124" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="b_colored_wood_blocks_collision_geom_2" type="mesh" mesh="b_colored_wood_blocks_collision_mesh_2" pos="1.92942575216e-05 0.000155147590983 0.0131086596124" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="b_colored_wood_blocks_collision_geom_3" type="mesh" mesh="b_colored_wood_blocks_collision_mesh_3" pos="1.92942575216e-05 0.000155147590983 0.0131086596124" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="b_colored_wood_blocks_collision_geom_4" type="mesh" mesh="b_colored_wood_blocks_collision_mesh_4" pos="1.92942575216e-05 0.000155147590983 0.0131086596124" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <inertial pos="1.92496889e-05 0.000155294297 0.0131084101" mass="0.0108" diaginertia="1.15428353e-06 1.16120855e-06 1.16866856e-06" quat="0.395682178 0.685828938 0.556263985 -0.252278935" />
+      <geom name="b_colored_wood_blocks_cube" type="mesh" mesh="b_colored_wood_blocks_cube_mesh" pos="1.92942575216e-05 0.000155147590983 0.0131086596124" contype="1" conaffinity="1" group="3" />
+      <inertial pos="3.94332241e-05 0.0001391176 0.0131002802" mass="0.0108" diaginertia="1.15905213e-06 1.16205203e-06 1.16537186e-06" quat="0.5005997 0.500161394 0.500001893 -0.499236043" />
     </body>
   </worldbody>
 </mujoco>

@@ -120,7 +120,7 @@ For individual parts lacking a matching official YCB mass, the original mass is 
 | `c_toy_airplane` | Refit the driver bit, leaving its hexagonal blind socket open. |
 | `d_toy_airplane` | No visual or collision changes needed after inspection. |
 | `e_toy_airplane` | No visual or collision changes needed after inspection. |
-| `b_colored_wood_blocks` | Reduced the dense mesh where the silhouette and texture mapping met the error limit. Reduced the small part texture to 512²; retained its colours and identifiers. |
+| `b_colored_wood_blocks` | Clean 25.4 mm cube with rounded edges, original wood grain reprojected onto flat faces, and matching collision. |
 | `rubiks_cube` | No mesh or colour changes needed. The cube is one rigid scan, not puzzle articulation. |
 | `wood_block` | No visual or collision changes needed after inspection. |
 
