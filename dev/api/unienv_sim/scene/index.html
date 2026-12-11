@@ -12812,6 +12812,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unienv_sim.scene.ObjectSpec.visual_quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;visual_quality
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.scene.ObjectSpec.collision_quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;collision_quality
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -13272,6 +13294,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unienv_sim.scene.RobotSpec.visual_quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;visual_quality
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.scene.RobotSpec.collision_quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;collision_quality
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -13487,6 +13531,28 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;fallback_policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.scene.SceneSpec.visual_quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;visual_quality
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.scene.SceneSpec.collision_quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;collision_quality
       
     </span>
   </a>
@@ -27640,7 +27706,9 @@ sampling still selects one of the authored choices.</p>
    (unienv_sim.scene.dist.ResampleOn)" href="dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></span> <span class="o">=</span> <span class="s2">"reset"</span><span class="p">,</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">semantic</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">disable_gravity</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">visual_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">collision_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -27912,6 +27980,40 @@ sampling still selects one of the authored choices.</p>
    (unienv_sim.scene.ObjectSpec.disable_gravity)" href="#unienv_sim.scene.ObjectSpec.disable_gravity">disable_gravity</a></code></td>
             <td>
                   <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            visual_quality
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.scene.ObjectSpec.visual_quality)" href="#unienv_sim.scene.ObjectSpec.visual_quality">visual_quality</a></code></td>
+            <td>
+                  <code><span title="typing.Optional">Optional</span>[<span title="unienv_sim._quality.Quality">Quality</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            collision_quality
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.scene.ObjectSpec.collision_quality)" href="#unienv_sim.scene.ObjectSpec.collision_quality">collision_quality</a></code></td>
+            <td>
+                  <code><span title="typing.Optional">Optional</span>[<span title="unienv_sim._quality.Quality">Quality</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -28249,6 +28351,52 @@ sampling still selects one of the authored choices.</p>
 
 <a href="#unienv_sim.scene.ObjectSpec.disable_gravity" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">disable_gravity</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.scene.ObjectSpec.visual_quality" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">visual_quality</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.scene.ObjectSpec.visual_quality" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">visual_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.scene.ObjectSpec.collision_quality" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">collision_quality</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.scene.ObjectSpec.collision_quality" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">collision_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -29872,7 +30020,9 @@ Unknown options for the matched backend are errors. The shared period is <code>S
    (unienv_sim.scene.dist.ResampleOn)" href="dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></span> <span class="o">=</span> <span class="s2">"reset"</span><span class="p">,</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">semantic</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">disable_gravity</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">visual_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">collision_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -30073,6 +30223,40 @@ Unknown options for the matched backend are errors. The shared period is <code>S
    (unienv_sim.scene.RobotSpec.disable_gravity)" href="#unienv_sim.scene.RobotSpec.disable_gravity">disable_gravity</a></code></td>
             <td>
                   <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            visual_quality
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.scene.RobotSpec.visual_quality)" href="#unienv_sim.scene.RobotSpec.visual_quality">visual_quality</a></code></td>
+            <td>
+                  <code><span title="typing.Optional">Optional</span>[<span title="unienv_sim._quality.Quality">Quality</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            collision_quality
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.scene.RobotSpec.collision_quality)" href="#unienv_sim.scene.RobotSpec.collision_quality">collision_quality</a></code></td>
+            <td>
+                  <code><span title="typing.Optional">Optional</span>[<span title="unienv_sim._quality.Quality">Quality</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -30323,6 +30507,52 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 <a href="#unienv_sim.scene.RobotSpec.disable_gravity" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">disable_gravity</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.scene.RobotSpec.visual_quality" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">visual_quality</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.scene.RobotSpec.visual_quality" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">visual_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.scene.RobotSpec.collision_quality" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">collision_quality</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.scene.RobotSpec.collision_quality" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">collision_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -30602,7 +30832,9 @@ Unknown options for the matched backend are errors. The shared period is <code>S
       dataclass
    (unienv_sim.scene.spec.RenderSpec)" href="spec/#unienv_sim.scene.spec.RenderSpec">RenderSpec</a></span><span class="p">(),</span>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">fallback_policy</span><span class="p">:</span> <span class="n"><span title="typing.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Tuple">Tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]]]</span> <span class="o">=</span> <span class="n"><span title="dict">dict</span></span><span class="p">(),</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="p">)</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">visual_quality</span><span class="p">:</span> <span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span> <span class="o">=</span> <span class="s2">"lossless"</span><span class="p">,</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">collision_quality</span><span class="p">:</span> <span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span> <span class="o">=</span> <span class="s2">"lossless"</span><span class="p">,</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -30993,6 +31225,40 @@ Unknown options for the matched backend are errors. The shared period is <code>S
    (unienv_sim.scene.SceneSpec.fallback_policy)" href="#unienv_sim.scene.SceneSpec.fallback_policy">fallback_policy</a></code></td>
             <td>
                   <code><span title="typing.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Tuple">Tuple</span>[<span title="str">str</span>, ...]]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            visual_quality
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.scene.SceneSpec.visual_quality)" href="#unienv_sim.scene.SceneSpec.visual_quality">visual_quality</a></code></td>
+            <td>
+                  <code><span title="unienv_sim._quality.Quality">Quality</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            collision_quality
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.scene.SceneSpec.collision_quality)" href="#unienv_sim.scene.SceneSpec.collision_quality">collision_quality</a></code></td>
+            <td>
+                  <code><span title="unienv_sim._quality.Quality">Quality</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -31437,6 +31703,52 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">fallback_policy</span><span class="p">:</span> <span class="n"><span title="typing.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Tuple">Tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]]]</span> <span class="o">=</span> <span class="n"><span title="dataclasses.field">field</span></span><span class="p">(</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n"><span title="dataclasses.field(default_factory)">default_factory</span></span><span class="o">=</span><span class="n"><span title="dict">dict</span></span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.scene.SceneSpec.visual_quality" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">visual_quality</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.scene.SceneSpec.visual_quality" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">visual_quality</span><span class="p">:</span> <span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span> <span class="o">=</span> <span class="s1">'lossless'</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.scene.SceneSpec.collision_quality" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">collision_quality</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.scene.SceneSpec.collision_quality" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">collision_quality</span><span class="p">:</span> <span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span> <span class="o">=</span> <span class="s1">'lossless'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

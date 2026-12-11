@@ -13905,7 +13905,10 @@ gathered so far. Each diagnostic names the file, line and element where possible
       module-attribute
    (unienv_sim.assets.convert.Role)" href="#unienv_sim.assets.convert.Role">Role</a></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">proxy_visuals</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="            ExportResult
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">visual_quality</span><span class="p">:</span> <span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span> <span class="o">=</span> <span class="s2">"lossless"</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">collision_quality</span><span class="p">:</span> <span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span> <span class="o">=</span> <span class="s2">"lossless"</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">static</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="            ExportResult
 
 
   
@@ -13920,6 +13923,8 @@ gathered so far. Each diagnostic names the file, line and element where possible
   (unless <code>proxy_visuals</code>: decimated, untextured visual meshes for a backend's own viewer);
 - <code>"render"</code>: kinematic tree and visuals with materials; no collision, inertia or actuators;
 - <code>None</code>: both (a backend playing both roles).</p>
+<p>Non-lossless quality caps require <code>unienv-sim[export-quality]</code>.
+<code>static</code> identifies a fixed root for triangle-mesh collision reduction.</p>
 
 
     </div>
