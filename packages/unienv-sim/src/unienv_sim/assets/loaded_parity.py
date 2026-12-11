@@ -1846,7 +1846,7 @@ def _ovphysx_rest(a, world, state, model, placement, observe):
 
 
 def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None,
-               disposable=False, defer_surrogate=False, ovphysx_smoke=False):
+               disposable=False, defer_surrogate=False, ovphysx_smoke=False, _progress=None):
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
     from .. import ObjectSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, make_world
     from ..plugins import get_backend
@@ -1855,6 +1855,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     from ._probe_clock import ProbeClock
     from ._probe_configurations import ProbeUnavailable
 
+    note = _progress if _progress is not None else lambda stage: None
     if not isinstance(samples, int) or samples < 1:
         raise ValueError('samples must be a positive integer')
     if ovphysx_smoke and (backend != 'ovphysx' or visual):
@@ -1883,6 +1884,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     loaded = False
     host_inputs, unowned_host = None, False
     try:
+        note('probe.prepare.begin')
         clock = ProbeClock.source(asset)
         a.evidence['timestep'] = asdict(clock)
         scene = SceneSpec(clock.control_dt_s, cameras=cams, physics=PhysicsSpec(gravity=(0., 0., 0.)),
@@ -1893,15 +1895,19 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             probe_options = {'adapter': {'impl': 'warp'}}
         if clock.timestep_s is not None:
             probe_options['timestep'] = clock.timestep_s
+        note('world.create.begin')
         world = make_world(scene, physics=backend, render=None if cams else False, device=device,
                            physics_host=host, render_host=host if cams else None, options=probe_options)
         unowned_host = world.hosted_physics and host is None
         if probe_options:
             a.evidence['native_probe_options'] = probe_options
+        note('world.initialize.begin')
         initialize(world, seed=seed)
+        note('world.initialize.end')
         clock.observe(world, a.evidence['timestep'], host=host)
         loaded = True
         a.item('native_build',asset.name,'passed')
+        note('model.readback.begin')
         state = _host_state(world, 'asset')
         if not ovphysx_smoke:
             a.evidence['configuration_sampling'] = {'count': samples, 'seed': seed}
@@ -1936,10 +1942,13 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                 return model
             finally:
                 try:
+                    note('representation_evidence.begin')
                     _publication_evidence(a, handle, model, seed, assembled=asset.composition is not None,
                                           transport_losses=collision_losses)
                 except Exception as exc:
                     a.evidence['publication_evidence_error'] = f'{type(exc).__name__}: {exc}'
+                finally:
+                    note('representation_evidence.end')
 
         def observe():
             return adapter._loaded_parity('asset', 'poses') if host is not None else link_poses(adapter, 'asset')
@@ -1951,6 +1960,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         except Exception as exc:
             model = {'unavailable': {'model': f'{type(exc).__name__}: {exc}'},
                      'unavailable_cause': {'model': 'unexplained'}}
+        note('model.readback.end')
         if ovphysx_smoke:
             checks = [('rest', lambda: _ovphysx_rest(a, world, state, model, placement, observe))]
         else:
@@ -1968,12 +1978,15 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                 checks.append(('actuator_response', lambda: _actuator_probe(
                     a, asset, world, state, host=host, seed=seed, contact_sensor=bool(sensors))))
         for name, check in checks:
+            note(f'check.{name}.begin')
             try:
                 check()
             except HostCallUncertain:
                 raise
             except Exception as exc:
                 a.item(name,asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
+            finally:
+                note(f'check.{name}.end')
         if not ovphysx_smoke and not pin and a.ir.actuators and scalar:
             # Also inspect after integration, when e.g. SolverMuJoCo has set
             # its effective native model timestep from NewtonManager's clock.
@@ -2041,6 +2054,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                    detail=detail, cause=cause)
     finally:
         if world is not None:
+            note('world.close.begin')
             if host is not None:
                 from ._g7_inputs import CHECKOUT
                 import os
@@ -2051,6 +2065,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                     except Exception:
                         pass  # Unattested host: discard reuse eligibility, not the verdict.
             world.close()
+            note('world.close.end')
+    note('report.finalize.begin')
     if pin and loaded:
         a.item('actuator_response', 'asset', 'unavailable', cause='coverage',
                detail='no verified native pin of the selected model; a diagnostic surrogate cannot establish parity')
