@@ -12,7 +12,7 @@ def generate(asset, findings, work, dest, *, title):
 
     ir = asset.ir
     poses = _home(ir)
-    model = asset.export("mjcf", work / "frame-model").path
+    model = asset.export("mjcf", work / "frame-model", visual_quality="lossless", collision_quality="lossless").path
     request = work / "frame-sheet-input.json"
     bounds = findings.get("bounds_m") or [list(p.position) for p in poses.values()]
     request.write_text(json.dumps({"model": str(model), "title": title, "bounds": bounds,

@@ -1,0 +1,223 @@
+"""Caps, loss receipts and runtime selection on small, deterministic assets."""
+from dataclasses import replace
+import xml.etree.ElementTree as ET
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from unienv_sim import ObjectSpec, RobotSpec, SceneSpec
+from unienv_sim._quality import PRESETS, simplifier
+from unienv_sim.assets import Asset
+from unienv_sim.assets._export_quality import QualityPlan, simplify_convex, simplify_triangles, texture_size, triangle_budgets
+from unienv_sim.assets.convert import get_exporter
+from unienv_sim.assets.export import export_scene
+from unienv_sim.assets.export_cache import export_cached
+from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Inertial, Joint, Link, PBRMaterial, TriangleMesh, VisualGeom
+from unienv_sim.world._asset_plan import _assets, _quality_options, _sources
+
+
+@pytest.fixture
+def mesh():
+    t = pytest.importorskip('trimesh')
+    return t.creation.icosphere(subdivisions=4, radius=.01)
+
+
+@pytest.fixture
+def opt():
+    pytest.importorskip('meshoptimizer')
+    pytest.importorskip('rtree')
+    return simplifier('low', 'lossless')
+
+
+def inline(mesh):
+    return TriangleMesh(tuple(map(tuple, mesh.vertices.tolist())), tuple(map(tuple, mesh.faces.tolist())))
+
+
+def test_density_minimum_and_shared_budget(mesh):
+    small = mesh.copy().apply_scale(.5)
+    low = PRESETS['low']
+    assert list(triangle_budgets([mesh, small], low)) == [400, 100]
+    large = mesh.copy().apply_scale(8)
+    assert list(triangle_budgets([large], low)) == [int(large.area * 1e4 * low.triangles_cm2)]
+    assert triangle_budgets([mesh], PRESETS['ultra']) == [len(mesh.faces)]
+
+
+def test_mesh_cap_and_surface_error(mesh, opt):
+    size = np.linalg.norm(mesh.extents)
+    assert simplify_triangles(mesh, len(mesh.faces), size, .04, opt, visual=True)[0] is mesh
+    reduced, error = simplify_triangles(mesh, 500, size, .04, opt, visual=True)
+    assert len(reduced.faces) <= 500 and 0 < error <= .04 * size
+    # A perfectly round surface cannot be reduced to a tetrahedron at this tolerance.
+    retained, error = simplify_triangles(mesh, 4, size, .0001, opt, visual=True)
+    assert len(retained.faces) > 4 and 0 <= error <= .0001 * size
+    assert np.all(np.einsum('ij,ij->i', reduced.face_normals, reduced.triangles_center) > 0)
+
+
+def test_convex_corner_error_wins():
+    t = pytest.importorskip('trimesh')
+    mesh = t.creation.icosphere(subdivisions=1, radius=1)
+    same, _, _ = simplify_convex(mesh, 48, .01)
+    assert same is mesh
+    free, before, error = simplify_convex(mesh, 12, .5)
+    assert before == 42 and len(free.vertices) == 12 and free.is_volume and 0 < error <= .5
+    constrained, before, error = simplify_convex(mesh, 12, .15)
+    assert 12 < len(constrained.vertices) < before and constrained.is_volume and 0 < error <= .15
+
+
+def test_texture_caps():
+    assert texture_size((200, 100), 1e-6, PRESETS['low']) == (200, 100)
+    assert texture_size((900, 450), 1e-6, PRESETS['low']) == (256, 128)
+    assert texture_size((900, 450), 1e-6, PRESETS['ultra']) == (512, 256)
+    assert texture_size((2048, 512), (.70)**2, PRESETS['low']) == (1024, 256)
+    assert texture_size((900, 450), .2, PRESETS['low']) == (900, 450)
+
+
+def test_export_normal_map_and_identity(tmp_path, mesh, opt):
+    normal = tmp_path/'normal.jpg'
+    Image.new('RGB', (896, 448), (128, 128, 255)).save(normal)
+    mat = PBRMaterial(name='normal', normal_texture=str(normal))
+    ir = AssetIR('scan', 'root', (Link('root', visuals=(VisualGeom('outer', inline(mesh), material=mat),)),))
+    asset = Asset(ir)
+    before = asset.export('gltf', tmp_path/'default')
+    explicit = asset.export('gltf', tmp_path/'explicit', visual_quality='lossless', collision_quality='lossless')
+    assert [f.read_bytes() for f in before.files] == [f.read_bytes() for f in explicit.files]
+    result = asset.export('gltf', tmp_path/'low', visual_quality='low')
+    import trimesh
+    from pygltflib import GLTF2
+
+    gltf = GLTF2().load(str(result.path))
+    index = gltf.materials[0].normalTexture.index
+    assert gltf.images[gltf.textures[index].source].mimeType == 'image/png'
+    geom = next(iter(trimesh.load_scene(result.path, process=False).geometry.values()))
+    assert geom.visual.material.normalTexture.size == (256, 128)
+    assert geom.visual.uv is not None and normal.stat().st_size > 0
+    losses = {entry.feature: entry for entry in result.loss.entries if '_quality' in entry.feature}
+    assert losses['visual_mesh_quality'].item == 'root/outer[0]'
+    assert '5120 →' in losses['visual_mesh_quality'].detail and 'error' in losses['visual_mesh_quality'].detail
+    assert 'normal_texture' in losses['texture_quality'].item and '896×448 → 256×128' in losses['texture_quality'].detail
+    assert all(x.action == x.category == 'approximated' for x in losses.values())
+
+
+def test_convex_collision_mass_properties(tmp_path, opt):
+    mj = pytest.importorskip('mujoco')
+    t = pytest.importorskip('trimesh')
+    shape = inline(t.creation.icosphere(subdivisions=2, radius=.03))
+    g = CollisionGeom('hull', shape, mesh_approximation='convex_hull')
+    for authored in (None, Inertial(.17, (.001, .002, .003), (.00015, .00016, .00017, 1e-6, 0., 0.))):
+        ir = AssetIR('object', 'root', (Link('root', authored, collisions=(g, replace(g, name='piece_2'))),))
+        a = Asset(ir)
+        original = a.export('mjcf', tmp_path/'original')
+        reduced = a.export('mjcf', tmp_path/'low', collision_quality='low')
+        x, y = (mj.MjModel.from_xml_path(str(r.path)) for r in (original, reduced))
+        assert x.ngeom == y.ngeom == 2
+        assert np.sum(x.mesh_vertnum) > np.sum(y.mesh_vertnum)
+        for attr in ('body_mass', 'body_ipos', 'body_inertia'):
+            np.testing.assert_allclose(getattr(x, attr), getattr(y, attr), rtol=5e-6, atol=1e-12)
+        assert sum(l.feature == 'collision_mesh_quality' and l.action == 'approximated' for l in reduced.loss.entries) == 2
+
+
+def test_static_triangle_mesh_only(mesh, opt):
+    shape = inline(mesh)
+    g = CollisionGeom('surface', shape, mesh_approximation='mesh')
+    ir = AssetIR('surface', 'root', (Link('root', collisions=(g,)),))
+    assert not QualityPlan(ir, None, 'usd', 'lossless', 'low').changed
+    loss = QualityPlan(ir, None, 'usd', 'lossless', 'low', static=True).losses[0]
+    assert 'triangles' in loss.detail and 'corners' not in loss.detail
+    articulated = replace(ir, links=(Link('root'), Link('moving', collisions=(g,))),
+                          joints=(Joint('hinge', 'revolute', 'root', 'moving'),))
+    assert not QualityPlan(articulated, None, 'usd', 'lossless', 'low', static=True).changed
+
+
+def test_cache_and_scene_override(tmp_path, opt):
+    a = Asset(AssetIR('cube', 'root', (Link('root', visuals=(VisualGeom('box', Box((.1, .1, .1))),)),)))
+    exporter = get_exporter('ir-json')
+    results = [export_cached(a.ir, exporter, None, False, tmp_path/'cache', visual_quality=v, collision_quality=c)
+               for v, c in (('lossless', 'lossless'), ('low', 'lossless'), ('lossless', 'low'), ('low', 'low'))]
+    assert len({r.path for r in results}) == 4
+    assert len({r.path.read_bytes() for r in results}) == 1
+    scene = SceneSpec(.01, objects=(ObjectSpec('a', a), ObjectSpec('b', a, visual_quality='lossless')),
+                      robots=(RobotSpec('r', a, collision_quality='high'),), visual_quality='low')
+    assert SceneSpec.from_dict(scene.to_dict()).objects[1].visual_quality == 'lossless'
+    handles = _assets(_sources(scene, simulate=False), 'reference', 'render', quality=_quality_options(scene))
+    assert handles['a'].export_quality['visual_quality'] == 'low' and handles['b'].export_quality == {}
+    assert handles['r'].export_quality['collision_quality'] == 'high'
+    assert handles['a'] is not handles['b']
+
+
+def test_scene_export_only_changes_opted_in_object(tmp_path, mesh, opt):
+    a = Asset(AssetIR('scan', 'root', (Link('root', visuals=(VisualGeom('shell', inline(mesh)),)),)))
+    scene = SceneSpec(.01, objects=(ObjectSpec('keep', a, visual_quality='lossless'), ObjectSpec('reduce', a)))
+    output = export_scene(scene, 'ir-json', tmp_path, visual_quality='low')
+    entries = [e for e in output.loss.entries if e.feature == 'visual_mesh_quality']
+    assert len(entries) == 1 and entries[0].item == 'reduce/root/shell[0]'
+
+
+def test_native_switch_only_on_actual_reduction(tmp_path, opt, monkeypatch):
+    pytest.importorskip('mujoco')
+    t = pytest.importorskip('trimesh')
+    monkeypatch.setenv('XDG_CACHE_HOME', str(tmp_path/'cache'))
+    source = tmp_path/'native.xml'
+    t.creation.icosphere(subdivisions=1, radius=.1).apply_scale([1, 1, .1]).export(tmp_path/'hull.stl')
+    source.write_text('''<mujoco><asset><mesh name="h" file="hull.stl"/></asset><worldbody><body name="root">
+      <inertial mass="1" pos="0 0 0" diaginertia=".01 .01 .01"/>
+      <geom name="hull" type="mesh" mesh="h"/></body></worldbody></mujoco>''')
+    a = Asset.load({'*': source, 'mujoco': source})
+    under = a.handle('mujoco', 'physics', collision_quality='high')
+    assert under.file('mjcf') == source and under.native
+    changed = a.handle('mujoco', 'physics', collision_quality='low')
+    path = changed.file('mjcf')
+    assert path != source and path.is_file() and not changed.native
+    assert 'collision_mesh_quality' in changed.loss('mjcf').features()
+    assert ET.parse(path).find('.//body/inertial').get('mass') == '1'
+
+
+def test_missing_extra_and_validation(tmp_path, monkeypatch):
+    import unienv_sim._quality as quality
+
+    def unavailable():
+        raise ImportError('missing')
+
+    monkeypatch.setattr(quality, '_load_simplifier', unavailable)
+    a = Asset(AssetIR('test', 'root', (Link('root'),)))
+    with pytest.raises(ImportError, match=r'unienv-sim\[export-quality\]'):
+        a.export('ir-json', tmp_path, visual_quality='low')
+    with pytest.raises(ValueError, match='collision_quality'):
+        a.export('ir-json', tmp_path, collision_quality='bogus')
+    assert a.export('ir-json', tmp_path).path.is_file()
+
+
+def test_world_accepts_portable_options(tmp_path, mesh, opt, monkeypatch):
+    from unienv_sim import make_world
+
+    monkeypatch.setenv('XDG_CACHE_HOME', str(tmp_path/'cache'))
+    asset = Asset(AssetIR('scan', 'root', (Link('root', visuals=(VisualGeom('shell', inline(mesh)),)),)))
+    world = make_world(SceneSpec(.01, objects=(ObjectSpec('one', asset),)), physics='reference',
+                       render=False, options={'visual_quality': 'low'}, collision_quality='high')
+    assert world.scene.visual_quality == 'low'
+    assert world.scene.collision_quality == 'high'
+
+
+def test_authored_uv_seam_and_normals_survive(opt):
+    import trimesh as t
+
+    v, f, uv, normals = [], [], [], []
+    n = 12
+    for island in range(2):
+        offset = len(v)
+        for x in range(n + 1):
+            for y in range(n + 1):
+                v.append((x/n + island, y/n, 0.))
+                # Two distinct UV charts, and separate authored normals at the seam.
+                uv.append((x/n * .4 + island*.6, y/n))
+                normals.append((.28 * island, 0., (1 - (.28*island)**2)**.5))
+        for x in range(n):
+            for y in range(n):
+                i = offset + x*(n+1) + y
+                f.extend(((i, i+n+1, i+1), (i+1, i+n+1, i+n+2)))
+    mesh = t.Trimesh(v, f, vertex_normals=normals, visual=t.visual.TextureVisuals(uv=uv), process=False)
+    reduced, _ = simplify_triangles(mesh, 120, np.linalg.norm(mesh.extents), .01, opt, visual=True)
+    assert len(reduced.faces) < len(mesh.faces)
+    seam = reduced.vertices[:, 0] == 1.
+    assert set(np.round(reduced.visual.uv[seam, 0], 4)) == {.4, .6}
+    assert set(np.round(reduced.vertex_normals[seam, 0], 4)) == {0., .28}

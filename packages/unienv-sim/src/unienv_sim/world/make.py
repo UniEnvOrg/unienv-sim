@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 import numpy as np
 
+from .._quality import Quality
 from ..plugins._config import load_config
 from ..remote.launch import HostConfig, by_backend
 from ..scene.spec import SceneSpec
@@ -58,6 +59,8 @@ def make_world(
     options: Mapping[str, Any] | None = None,
     render_options: Mapping[str, Mapping[str, Any]] | None = None,
     fallback_policy: Mapping[str, Mapping[str, Any]] | None = None,
+    visual_quality: Quality | None = None,
+    collision_quality: Quality | None = None,
 ) -> SimWorld:
     """Open a scene for contributions without importing a simulator implementation.
 
@@ -69,6 +72,7 @@ def make_world(
     ``render_options`` is keyed by backend; its ``graphics`` and ``device`` select drawing
     paths independently of the array ``device``. Use ``physics_host`` / ``render_host`` or
     ``[hosting.<backend>]`` in ``unienv_sim.toml`` to host a role remotely.
+    ``visual_quality`` and ``collision_quality`` override the scene-level export presets.
     ``fallback_policy`` maps ``"*"``, a backend ID, or ``"<backend>:physics"`` to
     ordered non-native choices per capability. Native support is always preferred.
     """
@@ -81,6 +85,19 @@ def make_world(
     if not spec.physics:
         raise ValueError(f"Backend {physics!r} has no physics role")
     options = dict(options or {})
+    # These are portable world options, not simulator-specific native knobs.
+    for key, value in (('visual_quality', visual_quality), ('collision_quality', collision_quality)):
+        if key in options:
+            from_options = options.pop(key)
+            if value is not None and from_options != value:
+                raise ValueError(f'{key} was specified twice with different values')
+            if key == 'visual_quality':
+                visual_quality = from_options
+            else:
+                collision_quality = from_options
+    if visual_quality is not None or collision_quality is not None:
+        scene = replace(scene, visual_quality=scene.visual_quality if visual_quality is None else visual_quality,
+                        collision_quality=scene.collision_quality if collision_quality is None else collision_quality)
     if fallback_policy is not None or scene.fallback_policy:
         scene = replace(scene, fallback_policy=scene.fallback_policy if fallback_policy is None else fallback_policy)
 

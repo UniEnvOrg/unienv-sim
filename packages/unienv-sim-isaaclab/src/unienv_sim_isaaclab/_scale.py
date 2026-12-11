@@ -48,6 +48,7 @@ class ScaledAsset:
     consumer: str
     key: str
     decisions: dict = field(default_factory=dict, repr=False, compare=False)
+    export_quality: dict = field(default_factory=dict, repr=False, compare=False)
     body_map = joint_map = MappingProxyType({})
     supplied = native = False
     source_key = source_path = selected_target = None
@@ -60,7 +61,7 @@ class ScaledAsset:
             from dataclasses import replace
 
             backend = self.consumer.split(":", 1)[0].split(".", 1)[0]
-            result = export_cached(self.ir, get_exporter(target), self.role, False)
+            result = export_cached(self.ir, get_exporter(target), self.role, False, **self.export_quality)
             restore = transport_rules(backend, self.role, target, self.ir)
             items = tuple(replace(item, subject_id=f"entity/{self.key}/{item.subject_id}")
                           for item in loss_fallbacks(result.loss, self.role, restored=restore, consumer=self.consumer))
@@ -76,4 +77,4 @@ def scaled(handle: AdapterAssetHandle, scale, key, consumer) -> AdapterAssetHand
         return handle
     if handle.supplied:
         raise NotImplementedError(f"Isaac Lab: scaling verbatim native USD for {key!r} is unsupported; use the canonical export")
-    return ScaledAsset(scale_ir(handle.ir, scale, preserve_density=True), handle.role, consumer, key)
+    return ScaledAsset(scale_ir(handle.ir, scale, preserve_density=True), handle.role, consumer, key, export_quality=getattr(handle, "export_quality", {}))

@@ -14,7 +14,8 @@ from ..state.kinematics import link_pose_map
 def viewer_glb(handle):
     # The viewer applies each canonical link pose independently. Export a
     # visual transfer artifact, not a new simulator asset with missing joints.
-    return export_cached(handle.ir, get_exporter("gltf"), "render", False).path
+    return export_cached(handle.ir, get_exporter("gltf"), "render", False,
+                         **getattr(handle, "export_quality", {})).path
 
 
 def link_glbs(handle, path=None):

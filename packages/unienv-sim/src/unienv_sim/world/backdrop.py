@@ -65,7 +65,7 @@ def _fixed_pose(value):
     return Pose(tuple(map(float, pos)), tuple(map(float, quat / norm)))
 
 
-def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, outputs, asset_for):
+def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, outputs, asset_for, visual_quality="lossless"):
     """Resolve lazily; unsupported alternatives never open their asset files."""
     consumer = f"{backend}.{variant}"
     results = {}
@@ -84,7 +84,8 @@ def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, 
                 if isinstance(_fixed(value.pose), Dist):
                     return refuse("pose", "per-environment mesh backdrop poses are not supported")
                 pose = _fixed_pose(value.pose)
-                handle = asset_for(value).handle(backend, "render", variant=variant)
+                handle = asset_for(value).handle(backend, "render", variant=variant,
+                                                 **({"visual_quality": visual_quality} if visual_quality != "lossless" else {}))
                 handle.prepare()
                 if not any(link.visuals for link in handle.ir.links):
                     return refuse("mesh", "asset does not have renderable mesh geometry")

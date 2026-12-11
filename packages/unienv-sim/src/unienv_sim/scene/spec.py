@@ -20,6 +20,7 @@ import warnings
 from dataclasses import dataclass, field, replace
 from typing import Any, Dict, Literal, Mapping, Optional, Sequence, Tuple, Union
 
+from .._quality import Quality
 from .alternatives import Alternatives
 from .dist import ResampleOn, Value
 from .native import NativeElement
@@ -58,6 +59,9 @@ class RobotSpec:
     semantic: Optional[str] = None
     #: Cancel gravity on this robot at build time. False preserves authored asset settings.
     disable_gravity: bool = False
+    #: None inherits the scene's export quality for this entity.
+    visual_quality: Optional[Quality] = None
+    collision_quality: Optional[Quality] = None
 
 
 @dataclass
@@ -80,6 +84,9 @@ class ObjectSpec:
     semantic: Optional[str] = None
     #: Cancel gravity on this object at build time. False preserves authored asset settings.
     disable_gravity: bool = False
+    #: None inherits the scene's export quality for this entity.
+    visual_quality: Optional[Quality] = None
+    collision_quality: Optional[Quality] = None
 
 
 SlotMode = Literal["native", "park", "reload"]
@@ -493,8 +500,15 @@ class SceneSpec:
     # Serialized with the scene so a remote simulator uses the same policy.
     fallback_policy: Mapping[str, Mapping[str, Tuple[str, ...]]] = field(default_factory=dict)
 
+    #: Portable export quality (also used for generated backend assets).
+    visual_quality: Quality = "lossless"
+    collision_quality: Quality = "lossless"
+
     def __post_init__(self):
         from .fallbacks import normalize_fallback_policy
+        from .._quality import validate_quality
+
+        validate_quality(self.visual_quality, self.collision_quality)
 
         self.fallback_policy = normalize_fallback_policy(self.fallback_policy)
 
@@ -512,6 +526,10 @@ class SceneSpec:
         body = encode(scene)
         if not scene.fallback_policy:
             del body["fallback_policy"]
+        # Optional default fields must not alter lossless scene bundles.
+        for key in ("visual_quality", "collision_quality"):
+            if body[key] == "lossless":
+                del body[key]
         return {"schema_version": _SCENE_VERSION, **body}
 
     @classmethod

@@ -59,6 +59,8 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
                 docs[name] = {"composition": handle.composition_document(), "backend": spec.name,
                               "graft": handle.ir.content_hash(), "realization": handle.composition.realization,
                               "replaying": handle.composition.replaying, "versions": target_versions}
+                if quality := getattr(handle, 'export_quality', {}):
+                    docs[name]['export_quality'] = quality
                 if kitsdf is not None:
                     docs[name]["kit_sdf_lock"] = kitsdf
                 by_handle[id(handle)] = docs[name]
@@ -86,6 +88,8 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
                               consistency_passed=bool(consistency is not None and consistency.ok),
                               source_key=handle.source_key, source_path=str(handle.source_path.absolute()) if handle.source_path else None,
                               joint_map=dict(handle.joint_map), body_map=dict(handle.body_map), overrides=handle.overrides.to_dict())
+            if quality := getattr(handle, 'export_quality', {}):
+                docs[name]['export_quality'] = quality
             if role == 'physics' and ir.spatial_tendon_drives and handle.canonical_source_path is not None:
                 docs[name]['canonical_source_path'] = str(handle.canonical_source_path.absolute())
             if kitsdf:
@@ -103,6 +107,7 @@ class FileHandle:
         self._load_ir = load_ir
         self.role = doc["role"]
         self.target = doc["target"]
+        self.export_quality = doc.get("export_quality", {})
         self.selection = doc["selection"]
         self.consistency_passed = doc.get("consistency_passed", False)
         self.source_key = doc["source_key"]
@@ -177,7 +182,7 @@ def open_assets(archive):
         asset = Asset.from_dict(doc["composition"], replaying=doc["replaying"])
         if doc["backend"] == "isaaclab" and role == "physics":
             _require_kit_sdf_lock(asset, doc.get("kit_sdf_lock", ()))
-        handle = asset.handle(doc["backend"], role)
+        handle = asset.handle(doc["backend"], role, **doc.get("export_quality", {}))
         if doc["versions"] is not None:
             handle.for_target_versions(doc["versions"])
         handle.prepare()

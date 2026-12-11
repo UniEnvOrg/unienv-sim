@@ -1735,7 +1735,7 @@ def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed, c
         return
     a.evidence['actuator_probe_pin'] = {'mode': 'isolated_entity_root', 'source_match': False}
     scene = SceneSpec(clock.control_dt_s, robots=[RobotSpec('asset', asset, fixed_base=True)],
-                      physics=PhysicsSpec(gravity=(0., 0., 0.)))
+                      physics=PhysicsSpec(gravity=(0., 0., 0.)), visual_quality='lossless', collision_quality='lossless')
     audit_world = make_world(scene, physics=backend, render=False, device=device, physics_host=host,
                              options=options)
     try:
@@ -1783,7 +1783,8 @@ def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, to
         clock = ProbeClock.source(asset)  # Never infer timing from the diagnostic replacement.
         probe.evidence['timestep'] = asdict(clock)
         scene = SceneSpec(clock.control_dt_s, robots=[RobotSpec('asset', pinned)],
-                          physics=PhysicsSpec(gravity=(0., 0., 0.)), native_elements=sensors)
+                          physics=PhysicsSpec(gravity=(0., 0., 0.)), native_elements=sensors,
+                          visual_quality='lossless', collision_quality='lossless')
         options = _rigid_probe_options(backend, ir)
         if clock.timestep_s is not None:
             options['timestep'] = clock.timestep_s
@@ -1911,7 +1912,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         clock = ProbeClock.source(asset)
         a.evidence['timestep'] = asdict(clock)
         scene = SceneSpec(clock.control_dt_s, cameras=cams, physics=PhysicsSpec(gravity=(0., 0., 0.)),
-                          native_elements=sensors, **kwargs)
+                          native_elements=sensors, visual_quality='lossless', collision_quality='lossless', **kwargs)
         probe_options = _rigid_probe_options(backend, asset.ir)
         if backend == 'mjx' and not movable_joints and not free_base and str(device).split(':', 1)[0] in {'cuda', 'gpu'}:
             # MJX-JAX cannot scan a zero-DoF model; native MJX-Warp can on CUDA.

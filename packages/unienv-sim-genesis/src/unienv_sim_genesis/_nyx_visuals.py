@@ -85,6 +85,13 @@ def visual_files(handle, folder, key):
     """Lower selected visuals only. Canonical link names remain the sync keys."""
     handle.file("urdf+glb")  # Resolve the selected source and material alternatives before reading its IR.
     ir = handle.ir
+    if (options := getattr(handle, "export_quality", {})) and options['visual_quality'] != 'lossless' and not handle.native:
+        from unienv_sim.assets.convert import get_exporter
+        from unienv_sim.assets.export_cache import export_cached
+        from unienv_sim.assets.exporters.ir_json import read
+
+        result = export_cached(ir, get_exporter('ir-json'), None, False, visual_quality=options['visual_quality'])
+        ir = read(result.path).ir
     out = Output(ir, folder, "render", False, "urdf+glb")
     # Use stable, unique native names for fixed children. Canonical link names
     # (including canonical names assigned to unnamed MJCF bodies) stay intact.

@@ -13,7 +13,6 @@ from types import MappingProxyType
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
 
-from ..assets.asset import Assets
 from ..scene.sample import mask_ids
 from ..state import fields as f
 from ..state.layout import slot_asset_key, split_slot_assets
@@ -27,11 +26,10 @@ class _VisualScene:
     _compiled = is_built = False
 
     def __init__(self, scene, num_envs):
-        from ..world._asset_plan import _sources
+        from ..world._asset_plan import _assets, _quality_options, _sources
 
         self.scene, self.batch_size = scene, num_envs
-        self.visual_assets = Assets({name: asset.handle("reference", "render") for name, asset in _sources(scene).items()},
-                                    "render")
+        self.visual_assets = _assets(_sources(scene), "reference", "render", quality=_quality_options(scene))
         self.split_slots = split_slot_assets(scene, self.visual_assets)
         self.slot_modes = {slot.name: slot.mode for slot in scene.slots}
         self._slots_by_name = {slot.name: slot for slot in scene.slots}

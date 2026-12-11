@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 
+from unienv_sim._quality import lossless_exports
 from unienv_sim.assets.manifest import package_tier, read_manifest
 
 from .. import bump, external, store
@@ -173,6 +174,7 @@ def _dispositions(envelopes, rows, backends):
     return by_envelope
 
 
+@lossless_exports()
 def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), library=None, frame_sheets=False,
            supervisor=None, disposition_rows=(), ovrtx_store=None):
     backends = tuple(backends)

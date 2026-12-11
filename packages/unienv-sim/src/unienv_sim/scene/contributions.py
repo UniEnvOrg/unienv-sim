@@ -73,7 +73,7 @@ class SceneContributions:
         return self._frozen
 
     def __getattr__(self, name):
-        if name in {*_GROUPS, "lighting", "physics", "render", "control_dt", "metadata", "fallback_policy"}:
+        if name in {*_GROUPS, "lighting", "physics", "render", "control_dt", "metadata", "fallback_policy", "visual_quality", "collision_quality"}:
             return _detach(getattr(self._spec, name))
         raise AttributeError(name)
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import ExitStack
 from dataclasses import fields, replace
 import json
 import math
@@ -11,6 +12,8 @@ from typing import Literal, Optional, Union
 
 import numpy as np
 
+from .._quality import Quality, scene_quality, simplifier
+from ._export_quality import prepared_quality
 from ..scene._codec import encode as encode_scene
 from ..scene.alternatives import Alternatives, as_alternatives
 from ..scene.lighting_math import (candela, direction, diffuse_gain, light_kind, sampled_lighting, spot_exponent,
@@ -30,27 +33,32 @@ SceneTarget = Literal["mjcf", "usd", "urdf+glb", "ir-json"]
 
 
 def export_scene(scene: SceneSpec, target: SceneTarget, out_dir: Union[str, Path], *,
-                 env_id: int = 0, seed: Optional[int] = None) -> ExportResult:
+                 env_id: int = 0, seed: Optional[int] = None, visual_quality: Optional[Quality] = None,
+                 collision_quality: Optional[Quality] = None) -> ExportResult:
     """Write one sampled scene. IR JSON also retains the editable scene and all slot choices."""
     if target not in ("mjcf", "usd", "urdf+glb", "ir-json"):
         raise ValueError(f"Unsupported scene target {target!r}")
+    if visual_quality is not None or collision_quality is not None:
+        scene = replace(scene, visual_quality=scene.visual_quality if visual_quality is None else visual_quality,
+                        collision_quality=scene.collision_quality if collision_quality is None else collision_quality)
     out = Output(AssetIR("scene", "world", ()), out_dir, None, False, target)
     try:
-        sampler = OneEnv(scene, env_id, seed)
-        entities = list(_entities(scene, sampler, out))
-        if target == "mjcf":
-            main = _mjcf(scene, out, entities, sampler)
-        elif target == "usd":
-            main = _usd(scene, out, entities, sampler)
-        else:
-            main = _manifest(scene, out, entities, env_id, seed, sampler)
-        if target != "ir-json":
-            for deformable in scene.deformables:
-                out.loss("deformable", deformable.name, "only rigid scene entities are written")
-            for splat in scene.splats:
-                out.loss("splat", splat.name, "no portable Gaussian splat representation")
-        return out.result(main)
-    except AssetError:
+        with ExitStack() as stack:
+            sampler = OneEnv(scene, env_id, seed)
+            entities = list(_entities(scene, sampler, out, stack))
+            if target == "mjcf":
+                main = _mjcf(scene, out, entities, sampler)
+            elif target == "usd":
+                main = _usd(scene, out, entities, sampler)
+            else:
+                main = _manifest(scene, out, entities, env_id, seed, sampler)
+            if target != "ir-json":
+                for deformable in scene.deformables:
+                    out.loss("deformable", deformable.name, "only rigid scene entities are written")
+                for splat in scene.splats:
+                    out.loss("splat", splat.name, "no portable Gaussian splat representation")
+            return out.result(main)
+    except (AssetError, ImportError):
         raise
     except Exception as exc:
         raise out.fail("SCENE_EXPORT", exc) from exc
@@ -60,7 +68,15 @@ def _asset(source):
     return source if isinstance(source, Asset) else Asset.load(source)
 
 
-def _entities(scene, sampler, out):
+def _entities(scene, sampler, out, stack):
+    def lower(name, ir, spec, fixed):
+        presets = scene_quality(scene, spec)
+        simplified, losses = stack.enter_context(prepared_quality(ir, None, out.target, *presets, static=fixed))
+        out.losses.extend(replace(loss, item=f'{name}/{loss.item}') for loss in losses)
+        return simplified
+
+    # Validate even an empty scene's explicit selection.
+    simplifier(*scene_quality(scene))
     for spec in (*scene.robots, *scene.objects, *scene.slots):
         name = spec.name
         values = sampler.values.get(name, {})
@@ -84,7 +100,7 @@ def _entities(scene, sampler, out):
             valid = {j.name for j in ir.movable_joints if j.type in ("revolute", "continuous", "prismatic")}
             if q.keys() - valid:
                 raise ValueError(f"{name}: unsupported initial joint positions {sorted(q.keys() - valid)}")
-            yield name, ir, pose, spec.fixed_base, q, choice, 1.
+            yield name, lower(name, ir, spec, spec.fixed_base), pose, spec.fixed_base, q, choice, 1.
         else:
             pose = compose(placement, sampler.pose(spec.pose, values.get("pose")))
             scale = sampler.leaf(spec.scale, values.get("scale"))
@@ -99,7 +115,7 @@ def _entities(scene, sampler, out):
             mass, friction, restitution = (sampler.leaf(getattr(spec, field), values.get(field))
                                            for field in ("mass", "friction", "restitution"))
             ir = _object_physics(ir, mass, friction, restitution, out)
-            yield name, ir, pose, spec.fixed, {}, choice, scale
+            yield name, lower(name, ir, spec, spec.fixed), pose, spec.fixed, {}, choice, scale
 
 
 def _object_physics(ir, mass, friction, restitution, out):

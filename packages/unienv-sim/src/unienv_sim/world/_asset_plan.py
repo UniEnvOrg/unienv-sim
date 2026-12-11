@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from .._quality import quality_kwargs, scene_quality, simplifier
 from ..assets.loss_policy import ASSET_RULES, attaches_converted_parts
 from ..assets.source_selection import consumer_keys
 from ..assets.asset import Asset, Assets, _prepare_usd_import
@@ -78,27 +79,39 @@ def _sources(scene, *, physics=None, simulate=True):
     return assets
 
 
-def _assets(assets, backend, role, *, variant=None, authored_materials=False):
+def _quality_options(scene):
+    simplifier(*scene_quality(scene))
+    options = {}
+    refs = [(ent.name, ent) for ent in (*scene.robots, *scene.objects)]
+    refs.extend((f"{slot.name}/{obj.name}", obj) for slot in scene.slots for obj in slot.choices)
+    for name, entity in refs:
+        fixed = getattr(entity, 'fixed_base', getattr(entity, 'fixed', False))
+        options[name] = quality_kwargs(*scene_quality(scene, entity), static=fixed)
+    return options
+
+
+def _assets(assets, backend, role, *, variant=None, authored_materials=False, quality=None):
     result, handles = {}, {}
     for name, asset in assets.items():
         # Within one consumer the same Asset has identical selection, target
         # versions and overrides. Build a handle once for its instances.
-        key = id(asset)
+        options = quality.get(name, {}) if quality else {}
+        key = (id(asset), tuple(options.items()))
         if key not in handles:
-            handles[key] = (asset.handle(backend, role, variant=variant)
+            handles[key] = (asset.handle(backend, role, variant=variant, **options)
                             if variant and (asset.needs_variant_resolution or authored_materials)
-                            else asset.handle(backend, role))
+                            else asset.handle(backend, role, **options))
         result[name] = handles[key]
     return Assets(result, role)
 
 
-def _ranked_render_assets(assets, backend, caps, variants, default, backdrops):
+def _ranked_render_assets(assets, backend, caps, variants, default, backdrops, *, quality=None):
     """Resolve before simulator init, grouping variants that can share one visual build."""
     variants = tuple(variants) or (default,)
     if default in variants:
         variants = (default, *(v for v in variants if v != default))
     by_variant = {v: _assets(assets, backend, "render", variant=v,
-                             authored_materials=caps.for_variant(v).resolve_authored_materials) for v in variants}
+                             authored_materials=caps.for_variant(v).resolve_authored_materials, quality=quality) for v in variants}
     groups = {}
     for variant, handles in by_variant.items():
         signature = [caps.for_variant(variant).render_only]
@@ -132,6 +145,7 @@ class _AssetPlan:
 
 
 def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
+    quality = _quality_options(scene)
     physics = spec.name
     render_specs, override_keys = render.specs, render.override_keys
     p_host, r_hosts = hosts.physics, hosts.render
@@ -168,7 +182,7 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
             # world builds, even when no source selection is ranked.
             prepare(name)
     if spec.physics.validate_scene is not None:
-        load_symbol(spec.physics.validate_scene)(scene, _assets(assets, physics, "physics"))
+        load_symbol(spec.physics.validate_scene)(scene, _assets(assets, physics, "physics", quality=quality))
     from ..assets.materials import replacements, validate_replacement
     for entity, asset in assets.items():
         for selector, material in replacements(asset.overrides):
@@ -182,7 +196,7 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
                 ledger.add(OVERRIDE_RULES.decide("override.unsupported", f"entity/{entity}", subject=entity,
                                                  detail=str(exc), consumer=f"{physics}:physics", role="physics"))
                 raise
-    handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
+    handles = {name: (_assets(assets, name, "physics", quality=quality), _assets(assets, name, "render", quality=quality))
                for name in sorted({physics, *render_specs})}
     for entity, handle in handles[physics][0].items():
         asset = assets[entity]
@@ -220,7 +234,7 @@ def _plan_backdrops(scene, render):
             caps = capabilities[name]
             plan = resolve_backdrop(scene.backdrop, caps.for_variant(variant), plans[name][variant],
                                     backend=name, variant=variant, keys=consumer_keys(name, "render", spec_for.families, variant),
-                                    outputs=outputs, asset_for=backdrop_asset)
+                                    outputs=outputs, asset_for=backdrop_asset, visual_quality=scene.visual_quality)
             backdrop_plans.setdefault(name, {})[variant] = plan
             if background := instance_backdrop(plan).get("background"):
                 plans[name][variant] = replace(plans[name][variant], backdrop_background=background)
@@ -300,7 +314,8 @@ def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate):
             if name not in plans and not any(a.needs_variant_resolution for a in assets.values()):
                 continue
             groups, by_variant = _ranked_render_assets(assets, name, caps, tuple(plans.get(name, {})),
-                                                      caps.renderers[0], backdrop_plans.get(name, {}))
+                                                      caps.renderers[0], backdrop_plans.get(name, {}),
+                                                      quality=_quality_options(scene))
             handles[name] = (handles[name][0], by_variant[groups[0][0]])
             render_asset_variants[name], render_groups[name] = by_variant, groups
     _check_physics_assets(spec, handles, scene, simulate=simulate)

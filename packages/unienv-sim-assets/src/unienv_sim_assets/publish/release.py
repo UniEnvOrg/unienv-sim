@@ -6,6 +6,8 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from unienv_sim._quality import lossless_exports
+
 from .. import store
 from ..layout import LAYOUT_METADATA, check_layout_documents, check_layout_payload, check_layout_sidecar
 from ..licenses import LicensePolicyError
@@ -172,6 +174,7 @@ def _check_parts(sidecars, catalog):
             catalog.select(value, allow_yanked_exact=False)
 
 
+@lossless_exports()
 def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
             human_validated=False, approver=None, recovery=None):
     if human_validated and (not isinstance(approver, str) or not approver.strip()):
