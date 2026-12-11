@@ -208,12 +208,15 @@ as a measured pass. Nightly runs each
 loaded-parity job in the configured backend interpreter. Use `--asset-package` and `--corpus-source`
 to include other local assets.
 
-For a direct `python -m unienv_sim assets parity` run with `--backends`, add
-`--progress` to emit live `Loaded parity progress` JSON records to stderr.
-Each record names a stage and elapsed time; per-pair records also include the backend
-and pair number. These diagnostics do not contain asset paths or change the result JSON.
-A last stage without a completion event only shows where progress was last observed;
-it is not a verdict or a timeout diagnosis.
+For a direct loaded `python -m unienv_sim assets parity` run on POSIX, pass
+`--progress-dir` with an existing owner-only local directory (for example,
+`mktemp -d`). Each invocation uses a fresh `parity-progress-*/latest.json` in
+that directory. It is a best-effort snapshot of the worker's last recorded
+stage, pair number and phase, without asset paths. It may lag, show the previous
+pair or phase, or be absent if a worker exits, is killed, or cannot write.
+It is not a verdict and does not track discovery or host startup before the
+worker launches. No progress is written to stderr; the controller never reads
+or waits on the snapshot. Remove the caller-owned scratch directory when done.
 
 The explicit pairing list exercises in-use split combinations by projecting a
 moving rigid link into the renderer after physics steps. Same-backend fused

@@ -96,8 +96,8 @@ def warm(args):
 
 
 def parity(args):
-    if getattr(args, 'progress', False) and not args.backends:
-        raise ValueError("--progress requires loaded parity (--backends)")
+    if getattr(args, "progress_dir", None) is not None and not args.backends:
+        raise ValueError("--progress-dir requires loaded parity (--backends)")
     if args.backends:
         from ._parity_runner import run
 
@@ -170,7 +170,7 @@ def install_parser(commands):
     p.add_argument("--samples", type=int, default=4, help="loaded FK configurations, including the reference configuration")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--visuals", action="store_true")
-    p.add_argument("--progress", action="store_true", help="emit live loaded-parity stage events to stderr (no verdict changes)")
+    p.add_argument("--progress-dir", type=Path, help="best-effort loaded-parity milestone snapshot under an existing private directory")
     p.add_argument("--ovphysx-smoke", action="store_true", help="use only the OvPhysX rest, mass and pose checks")
     p.add_argument("--require-coverage", action="store_true", help="fail on exclusions or missing observations not covered by a documented limitation")
     p.add_argument("--out", required=True, type=Path)

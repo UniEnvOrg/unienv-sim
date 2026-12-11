@@ -105,27 +105,14 @@ def run(args):
         signal.signal(signal.SIGTERM, previous)
 
 
-def _emit_progress(line):
-    try:
-        print('Loaded parity progress ' + line, file=sys.stderr, flush=True)
-    except OSError:
-        pass  # Observability must not alter the verdict.
-
-
-def _progress_event(start, stage, *, backend=None, pair=None, emit=_emit_progress):
-    event = {'schema': 1, 'stage': stage, 'elapsed_s': round(monotonic() - start, 6)}
-    if backend is not None:
-        event.update(backend=backend, pair=pair)
-    emit(json.dumps(event, separators=(',', ':')))
-
-
 def _run(args):
     if args.samples < 1 or not isfinite(args.timeout) or args.timeout <= 0:
         raise ValueError('Loaded parity requires positive --samples and finite positive --timeout')
-    progress = getattr(args, 'progress', False)
-    start = monotonic() if progress else None
-    if progress:
-        _progress_event(start, 'discovery.begin')
+    progress = None
+    if getattr(args, 'progress_dir', None) is not None:
+        from ._parity_progress import new_run
+
+        progress = new_run(args.progress_dir)
     paths = _files(args)
     xml_files = set(paths)
     for root in getattr(args, 'source', ()):
@@ -133,8 +120,6 @@ def _run(args):
             xml_files.update(root.rglob('*.xml'))
             xml_files.update(root.rglob('*.mjcf'))
     include_sites = mjcf_include_sites(xml_files)
-    if progress:
-        _progress_event(start, 'discovery.end')
     backends = _names(args.backends)
     if not backends or not paths:
         raise ValueError('Loaded asset parity needs at least one asset and backend')
@@ -191,14 +176,10 @@ def _run(args):
                     if (backend, path) in done:
                         continue
                     pair += 1
-                    context = {'start': start, 'backend': backend, 'pair': pair} if progress else None
-                    if context is not None:
-                        _progress_event(stage='pair.begin', **context)
-                    report = _run_asset(tmp, {**config, 'path': path,
+                    note = progress(pair) if progress is not None else {}
+                    report = _run_asset(tmp, {**config, **note, 'path': path,
                                                'included_by': include_sites.get(str(Path(path).resolve()), ())},
-                                        host_envs.get(backend), **({'progress': context} if progress else {}))
-                    if context is not None:
-                        _progress_event(stage='pair.end', **context)
+                                        host_envs.get(backend))
                     if report.get('_g7_inputs'):
                         if controller is None:
                             report.pop('_g7_inputs')
@@ -229,7 +210,7 @@ def _pair_timeout(backend, timeout):
     return max(300., timeout) if backend == 'isaaclab' else timeout
 
 
-def _run_asset(tmp, config, host_env, *, worker_python=None, progress=None):
+def _run_asset(tmp, config, host_env, *, worker_python=None):
     from contextlib import ExitStack
 
     path, backend, timeout = config['path'], config['backend'], config['timeout']
@@ -237,7 +218,6 @@ def _run_asset(tmp, config, host_env, *, worker_python=None, progress=None):
     config = {k: v for k, v in config.items() if k != 'host_python'}
     deadline = monotonic() + _pair_timeout(backend, timeout)
     request, result = tmp / 'request.json', tmp / 'result.json'
-    trace = tmp / 'progress.jsonl'
 
     def phase(*, surrogate=False):
         # The supervisor owns one host at a time. RepX consumes its process;
@@ -247,16 +227,11 @@ def _run_asset(tmp, config, host_env, *, worker_python=None, progress=None):
         if budget <= 0.:
             return _not_run(path, backend, 'Native audit pair deadline expired', timeout=True)
         packet = {**config, 'disposable': not surrogate, 'surrogate_only': surrogate}
-        if progress is not None:
-            trace.unlink(missing_ok=True)
-            packet['progress'] = progress
         if backend == 'isaaclab' and not surrogate:
             packet['defer_surrogate'] = True
         try:
             with ExitStack() as stack:
                 if host_env or host_python:
-                    if progress is not None:
-                        _progress_event(stage='host.startup.begin', **progress)
                     from ..plugins import get_backend
                     from ..remote import HostConfig
                     from ..remote.launch import Session
@@ -266,23 +241,17 @@ def _run_asset(tmp, config, host_env, *, worker_python=None, progress=None):
                                    disposable_asset_audit=backend == 'isaaclab' and not surrogate)
                     stack.callback(host.close)
                     packet['address'] = host.address
-                    if progress is not None:
-                        _progress_event(stage='host.startup.end', **progress)
                 packet['timeout'] = max(.001, deadline - monotonic())
                 request.write_text(json.dumps(packet))
                 command = [worker_python or sys.executable, '-m', 'unienv_sim.assets._parity_runner',
                            '--owner', str(os.getpid()), str(request), str(result)]
                 with (tmp / ('surrogate.log' if surrogate else 'worker.log')).open('w+b') as log:
                     try:
-                        options = {'trace': trace} if progress is not None else {}
-                        if progress is not None:
-                            stage = 'worker.surrogate.launch' if surrogate else 'worker.launch'
-                            _progress_event(stage=stage, **progress)
                         if backend == 'isaaclab' and 'address' not in packet:
                             root = stack.enter_context(TemporaryDirectory(prefix='kit-', dir=tmp))
-                            _run_process(command, log, packet['timeout'], kit_audit_root=root, **options)
+                            _run_process(command, log, packet['timeout'], kit_audit_root=root)
                         else:
-                            _run_process(command, log, packet['timeout'], **options)
+                            _run_process(command, log, packet['timeout'])
                     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
                         log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
                         detail = f'{type(exc).__name__}: {exc}\n' + log.read().decode(errors='replace')
@@ -317,43 +286,14 @@ def _run_asset(tmp, config, host_env, *, worker_python=None, progress=None):
     return report
 
 
-def _wait_with_progress(proc, timeout, trace):
-    # Tail only the explicitly emitted events, not simulator stdout/stderr.
-    # The normal worker log, deadlines and interruption handling are unchanged.
-    offset, deadline = 0, monotonic() + timeout
-
-    def drain():
-        nonlocal offset
-        try:
-            with trace.open(encoding='utf-8') as stream:
-                stream.seek(offset)
-                while (line := stream.readline()).endswith('\n'):
-                    offset = stream.tell()
-                    _emit_progress(line.rstrip('\n'))
-        except OSError:
-            pass
-
-    try:
-        while True:
-            left = deadline - monotonic()
-            if left <= 0:
-                return proc.wait(timeout=0)
-            try:
-                return proc.wait(timeout=min(left, .20))
-            except subprocess.TimeoutExpired:
-                drain()
-    finally:
-        drain()
-
-
-def _run_process(command, log, timeout, *, kit_audit_root=None, trace=None):
+def _run_process(command, log, timeout, *, kit_audit_root=None):
     # The worker may start a compiler/converter. On timeout close the whole
     # worker process group before the next asset, not just the Python parent.
     env = None if kit_audit_root is None else {**os.environ, 'UNIENV_SIM_KIT_AUDIT_ROOT': kit_audit_root}
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log, stderr=log, env=env,
                           start_new_session=os.name == 'posix') as proc:
         try:
-            code = proc.wait(timeout=timeout) if trace is None else _wait_with_progress(proc, timeout, trace)
+            code = proc.wait(timeout=timeout)
         finally:
             try:
                 if os.name == 'posix':
@@ -367,52 +307,44 @@ def _run_process(command, log, timeout, *, kit_audit_root=None, trace=None):
 
 
 def _worker(config, result):
-    context = config.get('progress')
+    note = None
+    if 'progress' in config:
+        from ._parity_progress import worker_notes
 
-    def write_event(line):
-        try:
-            with result.with_name('progress.jsonl').open('a', encoding='utf-8') as stream:
-                stream.write(line + '\n')
-        except OSError:
-            pass
-
-    def note(stage):
-        if context is not None:
-            _progress_event(stage=stage, emit=write_event, **context)
-
-    note('worker.entry')
+        note = worker_notes(config['progress'], surrogate=config.get('surrogate_only', False))
+    if note is not None:
+        note('worker.entry')
     from .asset import Asset
 
     path, backend, timeout = config['path'], config['backend'], config['timeout']
     address = config.get('address')
-    note('asset.load.begin')
+    if note is not None:
+        note('asset.load.begin')
     try:
         asset = Asset.load(path)
     except Exception as exc:
-        note('asset.load.error')
         cause, evidence = import_exclusion(path, exc, config.get('included_by', ()))
         report = _error(path, backend, f'{type(exc).__name__}: {exc}', stage='import', cause=cause)
         if evidence is not None:
             report['evidence'] = {'input_exclusion': evidence}
     else:
-        note('asset.load.end')
+        if note is not None:
+            note('asset.load.end')
         if empty_mjcf_fragment(asset.ir):
             report = _error(path, backend, 'MJCF include sections compile to an empty world; audit the including model',
                             stage='import', cause='non_standalone_candidate')
             report['evidence'] = {'input_exclusion': {'empty_mjcf_include_sections': True,
                                                        'included_by': config.get('included_by', ())}}
-            note('row.write.begin')
             result.write_text(json.dumps(report, allow_nan=False))
-            note('row.write.end')
             return
-        note('audit.setup.begin')
+        if note is not None:
+            note('audit.setup.begin')
         from ..remote import HostConfig
         from ..remote.launch import HostCallUncertain
         from .loaded_parity import run_loaded, run_actuator_surrogate
 
         host = HostConfig(address=address, startup_timeout=timeout, call_timeout=timeout) if address else None
         try:
-            note('audit.begin')
             if config.get('surrogate_only'):
                 report = run_actuator_surrogate(asset, backend, device=config['device'], host=host, seed=config['seed'])
             else:
@@ -420,8 +352,7 @@ def _worker(config, result):
                                     seed=config['seed'], visual=config['visual'], disposable=config['disposable'],
                                     defer_surrogate=config.get('defer_surrogate', False),
                                     ovphysx_smoke=config.get('ovphysx_smoke', False),
-                                    **({'_progress': note} if context is not None else {}))
-            note('audit.end')
+                                    **({'_progress': note} if note is not None else {}))
             report['source'] = path
         except HostCallUncertain as exc:
             # A timed-out or disconnected call can have committed. Report the
@@ -431,15 +362,18 @@ def _worker(config, result):
                               timeout=isinstance(exc.__cause__, TimeoutError))
         except Exception as exc:
             report = _error(path, backend, f'{type(exc).__name__}: {exc}')
-    note('row.capture.begin')
+    if note is not None:
+        note('row.capture.begin')
     from ._g7_inputs import snapshot
 
     inputs = report.pop('_g7_inputs', {})
     if inputs is not None and (not address or 'host' in inputs) and (observed := snapshot('worker')) is not None:
         report['_g7_inputs'] = {**inputs, 'worker': observed}
-    note('row.write.begin')
+    if note is not None:
+        note('row.write.begin')
     result.write_text(json.dumps(_finite(report), allow_nan=False))
-    note('row.write.end')
+    if note is not None:
+        note('row.write.end')
 
 
 def _finite(value):
