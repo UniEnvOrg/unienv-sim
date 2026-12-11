@@ -22,7 +22,8 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "24"  # omit provably invisible collapsed render-only quads
+    version = "25"  # preserve a valid polygon fan with a repeated corner
+    _with_zero_area_render_quads = "24"
     _with_zero_packed_scalar = "22"
     _without_zero_packed_scalar = "21"
     _without_collapsed_quads = "20"
@@ -256,6 +257,7 @@ class _Reader:
         self.has_collapsed_quads = False
         self.has_zero_packed_scalar = False
         self.has_zero_area_render_quads = False
+        self.has_repeated_fan_corner = False
         p, g = self.p, self.g
         named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
         scene_roots = [prim for prim in self.prims if prim.GetCustomDataByKey('unienvSimSceneRoot') is True]
@@ -356,8 +358,9 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if not self.has_zero_area_render_quads:
-            version = (USDImporter._with_zero_packed_scalar if self.has_zero_packed_scalar else
+        if not self.has_repeated_fan_corner:
+            version = (USDImporter._with_zero_area_render_quads if self.has_zero_area_render_quads else
+                       USDImporter._with_zero_packed_scalar if self.has_zero_packed_scalar else
                        USDImporter._without_zero_packed_scalar if self.has_collapsed_quads else
                        USDImporter._without_collapsed_quads if self.has_face_materials else
                        USDImporter._without_material_subsets)
@@ -712,6 +715,14 @@ class _Reader:
                     corners[out.start] = start + np.asarray(triangle)
                     valid[out.start + 1] = False
                     self.has_collapsed_quads = True
+                    continue
+            if triangles is None and polygonal and collision_exact is None and len(points) > 4:
+                fan = _fan_with_repeated_corner(points)
+                if fan is not None:
+                    split = out.start + len(fan)
+                    corners[out.start:split] = start + fan
+                    valid[split:out.stop] = False
+                    self.has_repeated_fan_corner = True
                     continue
             if triangles is None:
                 if face_materials:
@@ -1353,6 +1364,39 @@ def _collapsed_quad(points):
     triangle = (0, 2, 3) if same[0] or same[1] else (0, 1, 2)
     a, b, c = points[list(triangle)]
     return triangle if np.any(np.cross(b - a, c - a) != 0.) else None
+
+
+def _fan_with_repeated_corner(points):
+    """Keep the native fan only when exact duplicates are its sole degeneracy."""
+    same = np.all(points == np.roll(points, -1, axis=0), axis=1)
+    if same.sum() != 1 or not np.isfinite(points).all():
+        return None
+    corners = np.column_stack((np.zeros(len(points)-2, dtype=np.intp),
+                                np.arange(1, len(points)-1), np.arange(2, len(points))))
+    triangles = points[corners]
+    normal = np.cross(triangles[:, 1]-triangles[:, 0], triangles[:, 2]-triangles[:, 0])
+    area = np.any(normal != 0., axis=1)
+    if area.sum() != len(points)-3:
+        return None
+    collapsed = np.delete(points, (np.flatnonzero(same)[0] + 1) % len(points), axis=0)
+    if len(np.unique(collapsed, axis=0)) != len(collapsed):
+        return None
+    # Accept only a strictly convex polygon in the fan's dominant plane.
+    # All other vertices must lie strictly on the same side of each edge;
+    # this excludes self-crossings and fans over a concave notch.
+    total = normal.sum(axis=0)
+    drop = int(np.argmax(np.abs(total)))
+    if total[drop] == 0.:
+        return None
+    poly = np.delete(collapsed, drop, axis=1)
+    sign = np.sign(total[drop]) * (-1 if drop == 1 else 1)
+    extent = np.ptp(poly, axis=0).max()
+    for i, a in enumerate(poly):
+        b = poly[(i+1) % len(poly)]
+        other = np.delete(poly, (i, (i+1) % len(poly)), axis=0) - a
+        if np.any(sign * ((b[0]-a[0])*other[:, 1] - (b[1]-a[1])*other[:, 0]) <= extent**2 * 1e-14):
+            return None
+    return corners[area]
 
 
 def _triangles(points):

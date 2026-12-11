@@ -844,3 +844,30 @@ def test_usd_exactly_collapsed_render_quad_has_no_geometry_loss(tmp_path, collid
     visual, = [g for link in result.ir.links for g in link.visuals]
     assert visual.geometry.texcoords == (((0.,0.), (1.,0.), (0.,1.)),)
     assert any(loss.feature == 'usd_mesh_face' for loss in result.loss.entries) == collider
+
+
+@pytest.mark.parametrize('concave', [False, True])
+def test_usd_repeated_ngon_corner_keeps_original_fan_uvs_only_for_convex_surface(tmp_path, concave):
+    pytest.importorskip('pxr')
+    from pxr import Sdf, Usd, UsdGeom
+
+    path = tmp_path / 'fan.usda'
+    stage = Usd.Stage.CreateNew(str(path))
+    UsdGeom.SetStageUpAxis(stage, 'Z')
+    UsdGeom.SetStageMetersPerUnit(stage, 1.)
+    mesh = UsdGeom.Mesh.Define(stage, '/Mesh')
+    mesh.CreateSubdivisionSchemeAttr('none')
+    mesh.CreatePointsAttr([(0,0,0), (1,0,0), (1,0,0), (.25,.25,0) if concave else (1,1,.01), (0,1,0), (-1,0,0)])
+    mesh.CreateFaceVertexCountsAttr([5, 3])
+    mesh.CreateFaceVertexIndicesAttr([0, 1, 2, 3, 4, 0, 4, 5])
+    uv = [(float(i), .5) for i in range(8)]
+    UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, 'faceVarying').Set(uv)
+    stage.GetRootLayer().Save()
+
+    result = get_importer('usd').load(path)
+    visual, = [g for link in result.ir.links for g in link.visuals]
+    expected = ((0,4,5),) if concave else ((0,2,3), (0,3,4), (0,4,5))
+    expected_uv = ((5,6,7),) if concave else ((0,2,3), (0,3,4), (5,6,7))
+    assert visual.geometry.faces == expected
+    assert visual.geometry.texcoords == tuple(tuple(uv[i] for i in face) for face in expected_uv)
+    assert any(loss.feature == 'usd_mesh_face' for loss in result.loss.entries) == concave
