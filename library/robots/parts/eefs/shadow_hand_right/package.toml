@@ -1,0 +1,43 @@
+id = "robots/parts/eefs/shadow_hand_right"
+version = "0.1.0"
+kind = "eef"
+
+[metadata]
+name = "Shadow Hand E3M5 — right palm mount"
+description = "Full five-finger Shadow Hand with a fixed palm mount (without the Shadow forearm or wrist)."
+
+[controllers.hand]
+joints = ["ff_j4", "ff_j3", "ff_j2", "mf_j4", "mf_j3", "mf_j2", "rf_j4", "rf_j3", "rf_j2", "lf_j5", "lf_j4", "lf_j3", "lf_j2", "th_j5", "th_j4", "th_j3", "th_j2", "th_j1"]
+
+[sources]
+"*" = "shadow_hand_right.xml"
+
+[interface]
+role = "eef"
+frames = { mount = { link = "hand_palm" }, tcp = { link = "palm" } }
+
+[[external]]
+name = "menagerie"
+url = "github:google-deepmind/mujoco_menagerie"
+rev = "526cc497b73413ecd990200b926be9357c6e6b26"
+path = "shadow_hand"
+mount = "."
+include = ["LICENSE", "assets/f_distal_pst.obj", "assets/f_knuckle.obj", "assets/f_middle.obj", "assets/f_proximal.obj", "assets/lf_metacarpal.obj", "assets/palm.obj", "assets/th_distal_pst.obj", "assets/th_middle.obj", "assets/th_proximal.obj"]
+
+[files]
+"shadow_hand_right.xml" = "repo:shadow_hand_right.xml"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Shadow Robot Company E3M5 model from MuJoCo Menagerie. UniEnv's Genesis conversion removes the upstream wrist and forearm for a palm mount, and replaces the four summed tendon drives with unit-ratio joint equalities for the four distal fingers. UniEnv makes the gains explicit, orders actuators in legacy command order, keeps the adjacent finger base pivots out of palm self-contact, and bakes the vendor's reflected OBJ axes into left meshes."
+url = "https://github.com/google-deepmind/mujoco_menagerie"
+rev = "526cc497b73413ecd990200b926be9357c6e6b26"
+source = "shadow_hand/right_hand.xml"
+source_sha256 = "ac14d09dd12b62c3ca62233d0ac646101cc718146dda76e26d0b993a91abf399"
+legacy_rev = "4ee0740246b2ec9d0e57250b0042da5465bbad24"
+legacy_model = "unienv_genesis_collection/assets/robots/eef/tianji_shadow_right.xml"
+legacy_model_sha256 = "302aac2956f988c8484676fb130c2ccbd787a67fc1e9215c3bda9e3db5993073"
+notices = ["LICENSE"]
+modified = ["shadow_hand_right.xml"]

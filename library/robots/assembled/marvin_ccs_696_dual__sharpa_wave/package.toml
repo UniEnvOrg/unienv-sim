@@ -1,0 +1,83 @@
+id = "robots/assembled/marvin_ccs_696_dual__sharpa_wave"
+version = "0.1.0"
+kind = "assembled"
+
+[metadata]
+name = "Tianji Marvin CCS 696 dual × Sharpa Wave"
+description = "Both aluminium-flange Marvin arms on the common base, mounted with Sharpa Wave end effectors and the UCMA palm control frames."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base_mount"
+reason = "The origin is the Marvin dual-arm mounting datum, not floor height."
+
+[composition]
+root = "body"
+parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.1.1", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_left@0.1.0", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave@0.1.0" }
+mounts = [
+    { "parent" = "body", "child" = "eef_left", "at" = "flange_left", "prefix" = "left_g_", "pose" = { "position" = [0.00179605, -0.0998669, -0.0031042], "quat" = [0.27059817790077156, 0.27059817790077156, -0.6532814294902178, 0.6532814294902178] }, "exclude" = [["left_Link7_L", "left_g_left_hand_C_MC"], ["left_Link6_L", "left_g_left_hand_C_MC"]] },
+    { "parent" = "body", "child" = "eef_right", "at" = "flange_right", "prefix" = "right_g_", "pose" = { "position" = [-0.00179605, -0.0998669, -0.0031042], "quat" = [0.6532814294902178, 0.6532814294902178, -0.27059817790077156, 0.27059817790077156] }, "exclude" = [["right_Link7_R", "right_g_right_hand_C_MC"], ["right_Link6_R", "right_g_right_hand_C_MC"]] },
+]
+frames = [
+    { "name" = "left_palm", "link" = "left_g_left_hand_C_MC", "origin" = { "position" = [0.003465, -0.000925, 0.09365], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+    { "name" = "left_tcp", "link" = "left_g_left_hand_C_MC", "origin" = { "position" = [0.003465, -0.000925, 0.09365], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+    { "name" = "right_palm", "link" = "right_g_right_hand_C_MC", "origin" = { "position" = [0.003465, 0.000925, 0.09365], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+    { "name" = "right_tcp", "link" = "right_g_right_hand_C_MC", "origin" = { "position" = [0.003465, 0.000925, 0.09365], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+]
+
+[composition.overrides.actuators]
+"left_g_left_thumb_CMC_FE" = { "kind" = "position", "kp" = 20.85, "kd" = 0.34641016151377546 }
+"left_g_left_thumb_CMC_AA" = { "kind" = "position", "kp" = 39.599999999999994, "kd" = 0.34641016151377546 }
+"left_g_left_thumb_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
+"left_g_left_thumb_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
+"left_g_left_thumb_IP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"left_g_left_index_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
+"left_g_left_index_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
+"left_g_left_index_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"left_g_left_index_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"left_g_left_middle_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
+"left_g_left_middle_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
+"left_g_left_middle_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"left_g_left_middle_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"left_g_left_ring_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
+"left_g_left_ring_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
+"left_g_left_ring_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"left_g_left_ring_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"left_g_left_pinky_CMC" = { "kind" = "position", "kp" = 4.14, "kd" = 0.08660254037844387 }
+"left_g_left_pinky_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
+"left_g_left_pinky_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
+"left_g_left_pinky_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"left_g_left_pinky_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"right_g_right_thumb_CMC_FE" = { "kind" = "position", "kp" = 20.85, "kd" = 0.34641016151377546 }
+"right_g_right_thumb_CMC_AA" = { "kind" = "position", "kp" = 39.599999999999994, "kd" = 0.34641016151377546 }
+"right_g_right_thumb_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
+"right_g_right_thumb_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
+"right_g_right_thumb_IP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"right_g_right_index_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
+"right_g_right_index_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
+"right_g_right_index_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"right_g_right_index_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"right_g_right_middle_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
+"right_g_right_middle_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
+"right_g_right_middle_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"right_g_right_middle_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"right_g_right_ring_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
+"right_g_right_ring_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
+"right_g_right_ring_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"right_g_right_ring_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"right_g_right_pinky_CMC" = { "kind" = "position", "kp" = 4.14, "kd" = 0.08660254037844387 }
+"right_g_right_pinky_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
+"right_g_right_pinky_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
+"right_g_right_pinky_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+"right_g_right_pinky_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
+
+[files]
+"LICENSE" = "intake:robots/assembled/marvin_ccs_696_dual/LICENSE-Tianji-Marvin"
+
+[licenses]
+"**" = "LicenseRef-Tianji-Marvin"
+
+[attribution]
+text = "UniEnv pairing of the licensed Tianji Marvin CCS 696 dual assembly and independently licensed Sharpa Wave packages. Mount placements and Cartesian control frames follow the original Link7-relative legacy Tianji wrist definitions. The composition contains no original model meshes."
+notices = ["LICENSE"]

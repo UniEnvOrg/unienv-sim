@@ -1,0 +1,43 @@
+id = "robots/assembled/marvin_ccs_696_dual__franka_hand"
+version = "0.1.0"
+kind = "assembled"
+
+[metadata]
+name = "Tianji Marvin CCS 696 dual × Franka Hand"
+description = "Both aluminium-flange Marvin arms on the common base, mounted with Franka Hand end effectors and the UCMA palm control frames."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base_mount"
+reason = "The origin is the Marvin dual-arm mounting datum, not floor height."
+
+[composition]
+root = "body"
+parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.1.1", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/franka_hand@0.2.0", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/franka_hand@0.2.0" }
+mounts = [
+    { "parent" = "body", "child" = "eef_left", "at" = "flange_left", "prefix" = "left_g_", "pose" = { "position" = [0.0, -0.1035, 0.0], "quat" = [0.27175090140607333, 0.27175090140607333, 0.6528027631566724, -0.6528027631566724] }, "exclude" = [["left_Link7_L", "left_g_hand"], ["left_Link6_L", "left_g_hand"]] },
+    { "parent" = "body", "child" = "eef_right", "at" = "flange_right", "prefix" = "right_g_", "pose" = { "position" = [0.0, -0.1035, 0.0], "quat" = [0.2694449648134538, 0.2694449648134538, -0.6537579146264133, 0.6537579146264133] }, "exclude" = [["right_Link7_R", "right_g_hand"], ["right_Link6_R", "right_g_hand"]] },
+]
+frames = [
+    { "name" = "left_palm", "link" = "left_g_hand", "origin" = { "position" = [0.0, 0.0, 0.1123], "quat" = [0.0017650107807841969, 0.0, 0.0, 0.9999984423672588] } },
+    { "name" = "left_tcp", "link" = "left_g_hand", "origin" = { "position" = [0.0, 0.0, 0.1123], "quat" = [0.0017650107807841969, 0.0, 0.0, 0.9999984423672588] } },
+    { "name" = "right_palm", "link" = "right_g_hand", "origin" = { "position" = [0.0, 0.0, 0.1123], "quat" = [0.0017650107807841969, 0.0, 0.0, 0.9999984423672588] } },
+    { "name" = "right_tcp", "link" = "right_g_hand", "origin" = { "position" = [0.0, 0.0, 0.1123], "quat" = [0.0017650107807841969, 0.0, 0.0, 0.9999984423672588] } },
+]
+
+[composition.overrides.actuators]
+"left_g_finger_joint1" = { "kind" = "position", "kp" = 3000.0, "kd" = 35.0 }
+"left_g_finger_joint2" = { "kind" = "position", "kp" = 3000.0, "kd" = 35.0 }
+"right_g_finger_joint1" = { "kind" = "position", "kp" = 3000.0, "kd" = 35.0 }
+"right_g_finger_joint2" = { "kind" = "position", "kp" = 3000.0, "kd" = 35.0 }
+
+[files]
+"LICENSE" = "intake:robots/assembled/marvin_ccs_696_dual/LICENSE-Tianji-Marvin"
+
+[licenses]
+"**" = "LicenseRef-Tianji-Marvin"
+
+[attribution]
+text = "UniEnv pairing of the licensed Tianji Marvin CCS 696 dual assembly and independently licensed Franka Hand packages. Mount placements and Cartesian control frames follow the original Link7-relative legacy Tianji wrist definitions. The composition contains no original model meshes."
+notices = ["LICENSE"]

@@ -780,6 +780,41 @@ with_gripper = marvin_ccs_696(left="aloha_gripper", right=None)
 custom = assemble(bare.asset, {"left": with_gripper.asset.composition.parts["eef_left"]})
 ```
 
+The standard pairings keep the aluminium flanges and use the legacy UCMA
+Cartesian-control pose at both `left_tcp` / `left_palm` and `right_tcp` /
+`right_palm`. The generic part TCP (e.g. Franka's fingertip frame with its
+original basis) is still available as `left_g_tcp` / `right_g_tcp`. The frozen
+standard recipe pins the exact dual body and hand versions; the Wuji 2.2 pair
+is composed from the existing left/right parts without a new package.
+
+```python
+from unienv_sim_collection.embodiments import marvin_ccs_696
+
+franka = marvin_ccs_696("franka_hand", "franka_hand", name="tianji")
+wave = marvin_ccs_696("sharpa_wave", "sharpa_wave", name="tianji")
+dex3 = marvin_ccs_696("dex3", "dex3", name="tianji")
+wuji2 = marvin_ccs_696("wuji2", "wuji2", name="tianji")
+shadow = marvin_ccs_696("shadow_hand", "shadow_hand", name="tianji")
+one_tool = marvin_ccs_696(left=None, right="dex3", name="tianji")
+
+# Before world.build():
+handle = franka.attach(world)
+nodes = handle.nodes(action="eef_abs")
+```
+
+`left=None` or `right=None` leaves a bare flange on the same two-arm body;
+it does not remove the arm. The action nodes are `tianji_left_arm` and
+`tianji_right_arm` (7 joints each, or Cartesian commands at the TCPs). The
+Franka `tianji_{left,right}_gripper` nodes accept one command, −1 fully open and
++1 fully closed, and preserve the finger equality. The other
+`tianji_{left,right}_hand` nodes accept joint-position targets in the order
+listed by `rig.eefs[side].hand.joints`: 22 Wave, 7 Dex3-1, 20 Wuji 2.2 and 18
+Shadow, in radians. The Shadow command list excludes each finger's coupled
+DIP follower. `rate_cap=True` enables the 0.2 rad/s arm target rate limit;
+it does not reproduce UCMA’s legacy per-step minimum correction. This is the
+full five-finger E3M5 with the palm mounted on the
+Marvin, not a Shadow forearm, a movable Shadow wrist or the custom Shadow-4F.
+
 To stage the NC assets locally, use the simulator's `mesh` extra and pass
 the audited legacy robot assets root:
 
@@ -793,8 +828,8 @@ resolve the staged packages through `marvin_ccs_696`. The stage checks each file
 the enumerated source closure against SHA-256 before using it. It does not recurse through
 arbitrary vendor directories or upload anything. Tianji Marvin CCS 696 uses
 `LicenseRef-Tianji-Marvin` and is intended for the gated non-commercial
-collection; public-only resolution refuses it. The optional Sharpa recipe
-and render variant are not staged pending clearance. The Genesis-only base
+collection; public-only resolution refuses it. This legacy intake helper is for the body and stand; it does not stage the
+new pin-based hand recipes, or the optional legacy textured Sharpa variant. The Genesis-only base
 physics source uses the authored single convex collider rather than the
 static mesh cooker's decomposition; its render source stays unchanged.
 

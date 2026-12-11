@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Literal, Mapping
 from unienv_sim import Asset, Pose, RobotSpec
 from unienv_sim.assets import Frame
 from unienv_sim.assets.composition import Composition, Mount, PartInterface
+from unienv_sim.assets.overrides import AssetOverrides
 from unienv_sim.controllers import EEFPoseController
 from unienv_sim.controllers.ik_model import link_paths
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
 
     from ..scenes import Footprint
 
+from . import _marvin
 from ._gripper import GripperActionNode
 from ._profiles import ARMS, EEFS, ArmControl, EefControl, GripperProfile, HandProfile
 
@@ -363,58 +365,69 @@ def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
     return Embodiment.from_assembled(f"robots/assembled/fr3__{eef}@^0.1", name=name, render=render)
 
 
-def _marvin_ccs_696_eef_pose(side, family):
-    """Marvin wrist placements live in the recipe, not the hand part."""
-    from math import sqrt
-
-    if family == "wuji2":
-        # Legacy Tianji mounts are relative to Link7, not its diagnostic site.
-        q = ((.653281, -.653281, -.270598, -.270598) if side == "left" else
-             (.270598, -.270598, -.653281, -.653281))
-        norm = sqrt(sum(x*x for x in q))
-        return Pose((0., -.095, 0.), tuple(x/norm for x in q))
-    return Pose()
+_MARVIN_BODY = "robots/assembled/marvin_ccs_696_dual"
 
 
-def _load_marvin_ccs_696_package(package):
+def _load_marvin_package(selector, *, nc=False):
     from unienv_sim_assets.errors import PackageNotFound
 
-    ref = f"{package}@^0.1"
-    remote = f"hf://UniEnvOrg/unienv-sim-assets-nc/{ref}" if package.startswith("robots/assembled/") else ref
+    repo = "UniEnvOrg/unienv-sim-assets" + ("-nc" if nc else "")
     try:
-        return _load(remote)
+        return _load(f"hf://{repo}/{selector}")
     except PackageNotFound:
-        # Offline selectors search cached releases, not the local stage.
-        return _load(f"local://{ref}")
+        # Published selectors in offline mode search the cache, not the stage.
+        return _load(f"local://{selector}")
 
 
 def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, name="robot") -> Embodiment:
-    """Resolve Tianji Marvin CCS 696 with a hand family or a bare flange on each side.
+    """Tianji Marvin CCS 696 with a named hand family or a bare flange per side.
 
-    A side-specific part (e.g. ``wuji2_left``) wins over an unsided part
-    (e.g. ``franka_hand``). The equal-family recipe wins if available.
+    Standard equal-hand rigs prefer the gated, pinned assembly. Otherwise the
+    wrists use the same Link7-relative mounting and expose ``<side>_tcp`` and
+    ``<side>_palm`` at the legacy Cartesian-control frame.
     """
     from unienv_sim_assets.errors import PackageNotFound
 
     for family in (left, right):
-        if family is not None and (family == "wuji" or not family.replace("_", "").isalnum()):
+        if family is not None and (family in {"wuji", "shadow4f"} or not family.replace("_", "").isalnum()):
             raise ValueError("Tianji Marvin CCS 696 requires a supported hand family name")
-    if left is not None and left == right:
+    if left is not None and left == right and left in _marvin.PARTS and left != "wuji2":
         try:
-            packed = _load_marvin_ccs_696_package(f"robots/assembled/marvin_ccs_696_dual__{left}")
+            packed = _load_marvin_package(f"{_MARVIN_BODY}__{left}@^0.1.0", nc=True)
         except PackageNotFound:
             pass
         else:
             return Embodiment.from_assembled(packed, name=name)
-    body = _load_marvin_ccs_696_package("robots/assembled/marvin_ccs_696_dual")
-    selected, placements = {}, {}
+    # The audited legacy intake still stages the 0.1.0 bare body. Standard
+    # hand pairings require the 0.1.1 aluminium-flange model, but the existing
+    # bare/specialist assembly path can use either compatible body version.
+    minimum = "0.1.1" if any(family in _marvin.PARTS for family in (left, right)) else "0.1.0"
+    body = _load_marvin_package(f"{_MARVIN_BODY}@^{minimum}", nc=True)
+    if left is None and right is None:
+        return Embodiment.from_assembled(body, name=name)
+    parts, mounts, frames, drives = {"body": body}, [], [], {}
     for side, family in (("left", left), ("right", right)):
         if family is None:
             continue
-        stem = f"robots/parts/eefs/{family}"
-        try:
-            selected[side] = _load_marvin_ccs_696_package(f"{stem}_{side}")
-        except PackageNotFound:
-            selected[side] = _load_marvin_ccs_696_package(stem)
-        placements[side] = _marvin_ccs_696_eef_pose(side, family)
-    return assemble(body, selected, eef_poses=placements, name=name) if selected else Embodiment.from_assembled(body, name=name)
+        stem = "robots/parts/eefs/"
+        if family in _marvin.PARTS:
+            hand = _load_marvin_package(stem + _marvin.PARTS[family][side == "right"])
+        else:
+            try:
+                hand = _load_marvin_package(f"{stem}{family}_{side}@^0.1.0")
+            except PackageNotFound:
+                hand = _load_marvin_package(f"{stem}{family}@^0.1.0")
+        if hand.interface is None or hand.interface.role != "eef":
+            raise ValueError(f"{hand.name!r} is not an EEF part")
+        key, prefix, at = f"eef_{side}", f"{side}_g_", f"flange_{side}"
+        parts[key] = hand
+        flange, mount = body.interface.frames[at], hand.interface.frames["mount"]
+        mounts.append(Mount(key, "body", at, _marvin.wrist_pose(family, side), prefix,
+                            exclude=((flange.link, prefix + mount.link),
+                                     (f"{side}_Link6_{side[0].upper()}", prefix + mount.link))))
+        link, pose = _marvin.control_frame(hand, family, side)
+        frames.extend(Frame(f"{side}_{alias}", prefix + link, pose) for alias in ("palm", "tcp"))
+        drives.update({prefix + j: row for j, row in _marvin.drive_overrides(hand, family, side).items()})
+    recipe = Composition("body", parts, tuple(mounts), tuple(frames), interface=body.interface)
+    asset = Asset.compose(recipe, name=name, overrides=AssetOverrides.from_dict({"actuators": drives}))
+    return Embodiment.from_assembled(asset, name=name)

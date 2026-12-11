@@ -1,0 +1,53 @@
+id = "robots/parts/eefs/sharpa_wave_left"
+version = "0.1.0"
+kind = "eef"
+
+[frame]
+mount_face = "mount_face"
+palm = "palm_center"
+approach = "+z"
+open = "+y"
+thumb = "tip_thumb"
+pads = ["pad_index", "pad_middle", "pad_ring"]
+
+[controllers.hand]
+joints = ["left_thumb_CMC_FE", "left_thumb_CMC_AA", "left_thumb_MCP_FE", "left_thumb_MCP_AA", "left_thumb_IP", "left_index_MCP_FE", "left_index_MCP_AA", "left_index_PIP", "left_index_DIP", "left_middle_MCP_FE", "left_middle_MCP_AA", "left_middle_PIP", "left_middle_DIP", "left_ring_MCP_FE", "left_ring_MCP_AA", "left_ring_PIP", "left_ring_DIP", "left_pinky_CMC", "left_pinky_MCP_FE", "left_pinky_MCP_AA", "left_pinky_PIP", "left_pinky_DIP"]
+
+[sources]
+"*" = "sharpa_wave_left.xml"
+
+[interface]
+role = "eef"
+frames = { "mount" = { link = "left_hand_C_MC", pose = [0, 0.0, 0, 1, 0, 0, 0] }, "mount_face" = { link = "left_hand_C_MC", pose = [0, 0.0, 0, 1, 0, 0, 0] }, "tip_index" = { link = "left_index_DP", pose = [0.0260093, 0.0, 0.0, 1, 0, 0, 0] }, "pad_index" = { link = "left_index_DP", pose = [0.0139214, -0.00086892, -1.32248e-06, 1, 0, 0, 0] }, "tip_middle" = { link = "left_middle_DP", pose = [0.0260093, 0.0, 0.0, 1, 0, 0, 0] }, "pad_middle" = { link = "left_middle_DP", pose = [0.0139214, -0.00086892, -1.32248e-06, 1, 0, 0, 0] }, "tip_ring" = { link = "left_ring_DP", pose = [0.0260093, 1.04037e-07, 1.04037e-07, 1, 0, 0, 0] }, "pad_ring" = { link = "left_ring_DP", pose = [0.0139214, -0.00086892, -1.32248e-06, 1, 0, 0, 0] }, "tip_pinky" = { link = "left_pinky_DP", pose = [0.0260093, 0.0, 0.0, 1, 0, 0, 0] }, "pad_pinky" = { link = "left_pinky_DP", pose = [0.0139214, -0.00086892, -1.32248e-06, 1, 0, 0, 0] }, "tip_thumb" = { link = "left_thumb_DP", pose = [0.0276109, 0.0, 0.0, 1, 0, 0, 0] }, "pad_thumb" = { link = "left_thumb_DP", pose = [0.0163733, -0.00176519, 2.7474e-08, 1, 0, 0, 0] }, "palm_center" = { link = "left_hand_C_MC", pose = [0, 0.0, 0.065, 1, 0, 0, 0] }, "tcp" = { link = "left_hand_C_MC", pose = [0, 0.0, 0.19, 1, 0, 0, 0] } }
+
+
+[[external]]
+name = "menagerie"
+url = "github:google-deepmind/mujoco_menagerie"
+rev = "526cc497b73413ecd990200b926be9357c6e6b26"
+path = "sharpa_wave"
+mount = "."
+include = ["LICENSE", "assets/left/DP_HB1_4F.STL", "assets/left/DP_HB1_TH.STL", "assets/left/DP_Visual_HB1_TH.STL", "assets/left/DP_visual_HB1_4F.STL", "assets/left/MCP_VL.STL", "assets/left/elastomer_HB1_4F.STL", "assets/left/elastomer_HB1_TH.STL", "assets/left/left_MCP_VL_visual.STL", "assets/left/left_MP.STL", "assets/left/left_MP_visual.STL", "assets/left/left_PP.STL", "assets/left/left_PP_visual.STL", "assets/left/left_hand_C_MC.STL", "assets/left/left_hand_C_MC_visual.STL", "assets/left/left_pinky_MC.STL", "assets/left/left_pinky_MC_visual.STL", "assets/left/left_thumb_CMC_VL.STL", "assets/left/left_thumb_MC.STL", "assets/left/left_thumb_MCP_VL_visual.STL", "assets/left/left_thumb_MC_visual.STL", "assets/left/left_thumb_PP.STL", "assets/left/left_thumb_PP_visual.STL", "assets/left/palm/palm000.obj", "assets/left/palm/palm001.obj", "assets/left/palm/palm002.obj", "assets/left/palm/palm003.obj", "assets/left/palm/palm004.obj", "assets/left/palm/palm005.obj", "assets/left/palm/palm006.obj", "assets/left/palm/palm007.obj", "assets/left/palm/palm008.obj", "assets/left/palm/palm009.obj", "assets/left/palm/palm010.obj", "assets/left/palm/palm011.obj", "assets/left/palm/palm012.obj", "assets/left/palm/palm013.obj", "assets/left/palm/palm014.obj", "assets/left/palm/palm015.obj", "assets/left/palm/palm016.obj", "assets/left/palm/palm017.obj", "assets/left/palm/palm018.obj", "assets/left/palm/palm019.obj", "assets/left/palm/palm020.obj", "assets/left/palm/palm021.obj", "assets/left/palm/palm022.obj", "assets/left/palm/palm023.obj", "assets/left/palm/palm024.obj", "assets/left/palm/palm025.obj", "assets/left/palm/palm026.obj", "assets/left/palm/palm027.obj", "assets/left/palm/palm028.obj", "assets/left/palm/palm029.obj", "assets/left/palm/palm030.obj", "assets/left/palm/palm031.obj"]
+
+[[external]]
+name = "sharpa_notice"
+url = "github:sharpa-robotics/sharpa-urdf-usd-xml"
+rev = "6eea427eb24189519f32b9f21674cd534d3f973c"
+path = "."
+mount = "."
+include = ["NOTICE.txt"]
+
+[files]
+"sharpa_wave_left.xml" = "repo:sharpa_wave_left.xml"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Sharpa Robotics and MuJoCo Menagerie: left-hand geometry, joints, inertias and collision hulls. UniEnv normalizes paths, adds semantic frames and a zero home, and makes the portable controller's damping and inherited control range explicit."
+url = "https://github.com/google-deepmind/mujoco_menagerie"
+rev = "526cc497b73413ecd990200b926be9357c6e6b26"
+source = "sharpa_wave/left_hand.xml"
+source_sha256 = "3ebba8cf18bd6c7ed31c257408e43d19eefcadb5cd253c286ba66350a5fd00cc"
+modified = ["sharpa_wave_left.xml"]
+notices = ["LICENSE", "NOTICE.txt"]

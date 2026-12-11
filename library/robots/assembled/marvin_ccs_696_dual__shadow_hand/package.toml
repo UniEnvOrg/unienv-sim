@@ -1,0 +1,37 @@
+id = "robots/assembled/marvin_ccs_696_dual__shadow_hand"
+version = "0.1.0"
+kind = "assembled"
+
+[metadata]
+name = "Tianji Marvin CCS 696 dual × Shadow Hand E3M5"
+description = "Both aluminium-flange Marvin arms on the common base, mounted with Shadow Hand E3M5 end effectors and the UCMA palm control frames."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base_mount"
+reason = "The origin is the Marvin dual-arm mounting datum, not floor height."
+
+[composition]
+root = "body"
+parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.1.1", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/shadow_hand_left@0.1.0", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/shadow_hand_right@0.1.0" }
+mounts = [
+    { "parent" = "body", "child" = "eef_left", "at" = "flange_left", "prefix" = "left_g_", "pose" = { "position" = [0.0, -0.114523, 0.0], "quat" = [0.27059817790077156, 0.27059817790077156, 0.6532814294902178, -0.6532814294902178] }, "exclude" = [["left_Link7_L", "left_g_hand_palm"], ["left_Link6_L", "left_g_hand_palm"]] },
+    { "parent" = "body", "child" = "eef_right", "at" = "flange_right", "prefix" = "right_g_", "pose" = { "position" = [0.0, -0.114523, 0.0], "quat" = [0.27059817790077156, 0.27059817790077156, -0.6532814294902178, 0.6532814294902178] }, "exclude" = [["right_Link7_R", "right_g_hand_palm"], ["right_Link6_R", "right_g_hand_palm"]] },
+]
+frames = [
+    { "name" = "left_palm", "link" = "left_g_palm", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+    { "name" = "left_tcp", "link" = "left_g_palm", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+    { "name" = "right_palm", "link" = "right_g_palm", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+    { "name" = "right_tcp", "link" = "right_g_palm", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+]
+
+[files]
+"LICENSE" = "intake:robots/assembled/marvin_ccs_696_dual/LICENSE-Tianji-Marvin"
+
+[licenses]
+"**" = "LicenseRef-Tianji-Marvin"
+
+[attribution]
+text = "UniEnv pairing of the licensed Tianji Marvin CCS 696 dual assembly and independently licensed Shadow Hand E3M5 packages. Mount placements and Cartesian control frames follow the original Link7-relative legacy Tianji wrist definitions. The composition contains no original model meshes."
+notices = ["LICENSE"]
