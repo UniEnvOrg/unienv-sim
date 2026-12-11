@@ -75,7 +75,7 @@
       <geom name="spoon_steel_10_0" type="mesh" mesh="spoon_steel_10_0_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
       <geom name="spoon_steel_10_1" type="mesh" mesh="spoon_steel_10_1_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
       <geom name="spoon_steel_10_2" type="mesh" mesh="spoon_steel_10_2_mesh" pos="0.00228296241318 -0.00921698560047 0.0110036564309" contype="1" conaffinity="1" group="3" />
-      <inertial pos="0.00145753679 0.0155362839 0.0119419606" mass="0.03" diaginertia="2.12105535e-06 0.000105611631 0.000107034496" quat="0.716905277 0.00162007164 0.0133730092 -0.69704043" />
+      <inertial pos="0.00145938252 0.0155346634 0.0130204082" mass="0.03" diaginertia="2.20028768e-06 0.00010577524 0.000107118059" quat="0.716809078 0.0111509847 0.013991594 -0.69703991" />
     </body>
   </worldbody>
 </mujoco>

@@ -26,11 +26,15 @@ YCB assets are unchanged. Variants are `0.1.0` unless noted otherwise.
   scan's outline, with individual collision pieces keeping the tine gaps open.
 - **`knife` (`0.2.0`):** replaced the distorted blade with a smooth tapered
   blade with a bevel and rounded tip fitted to the scan.
-- **`spoon` (`0.2.0`):** a thin dished bowl and smoothly joined neck replace
-  the rippled and distorted steel scan. Collision follows the dished surface.
-- **`adjustable_wrench` (`0.2.0`):** rebuilt the rough shaft and jaws as a
-  beveled steel body with a static knurled adjustment wheel. The jaw and
-  lanyard openings are clear; the jaw is still fixed. Slight waviness remains at the jaw-tip bevels.
+- **`spoon` (`0.3.0`):** a thin dished bowl and smoothly joined neck replace
+  the rippled scan. Measured sections put the convex back on the +Z side
+  and the bowl opening on the −Z side. Collision follows the dished surface.
+- **`adjustable_wrench` (`0.3.0`):** rebuilt the rough shaft and jaws as a
+  beveled steel body. The static adjustment worm fills the slot with about
+  six broad visible crests; its 2.2 mm pitch is estimated from the scanned
+  slot and the YCB Tool photograph because the mesh only resolves a few
+  ridges. The jaw and lanyard openings are clear, the jaw stays fixed, and
+  the jaw-tip bevels are still slightly wavy.
 
 The three utensils keep their textured red handle scans and have smooth fitted
 ferrules. These four repairs

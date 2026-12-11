@@ -55,7 +55,7 @@
       <geom name="adjustable_wrench_ring_08" type="mesh" mesh="adjustable_wrench_ring_08_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
       <geom name="adjustable_wrench_ring_09" type="mesh" mesh="adjustable_wrench_ring_09_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
       <geom name="adjustable_wrench_wheel_hull" type="mesh" mesh="adjustable_wrench_wheel_hull_mesh" pos="-0.00407806608159 -0.0447202883065 0.0072971344481" contype="1" conaffinity="1" group="3" />
-      <inertial pos="-0.00484049533 -0.0355086947 0.00767692939" mass="0.252" diaginertia="4.7677934e-05 0.000701008398 0.000746220321" quat="0.734722241 -0.00559629049 -0.0148702638 -0.678181971" />
+      <inertial pos="-0.00483746101 -0.0355216175 0.00767729751" mass="0.252" diaginertia="4.76367223e-05 0.000700244446 0.000745417683" quat="0.734722017 -0.00559606697 -0.0148703308 -0.678182213" />
     </body>
   </worldbody>
 </mujoco>
