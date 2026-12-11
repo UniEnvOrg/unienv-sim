@@ -305,7 +305,7 @@ def test_sap_ground_refusals(world_factory, case, tmp_path):
     from dataclasses import replace
 
     from unienv_sim import Asset, ObjectSpec
-    from unienv_sim.assets import AssetIR, CollisionGeom, Link, Plane
+    from unienv_sim.assets import AssetIR, CollisionGeom, Inertial, Link, Plane
     from unienv_sim.assets.deformables import prepare_deformable_asset, rest_geometry
     from unienv_sim.errors import UnsupportedError
 
@@ -316,7 +316,10 @@ def test_sap_ground_refusals(world_factory, case, tmp_path):
              tets=np.column_stack([rest.faces, np.full(len(rest.faces), len(rest.vertices))]))
     volume = replace(grid, asset=str(source), self_collision=True)
     tilt = Pose(quat=(2**-.5, 2**-.5, 0., 0.)) if case == "tilted" else Pose()
-    plane = Asset(AssetIR("plane", "floor", (Link("floor", collisions=(CollisionGeom("ground", Plane(), tilt),)),)))
+    # Give the moving link valid mass properties so only the SAP ground rule can reject it.
+    inertia = Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.)) if case == "movable" else None
+    link = Link("floor", inertial=inertia, collisions=(CollisionGeom("ground", Plane(), tilt),))
+    plane = Asset(AssetIR("plane", "floor", (link,)))
     floor = ObjectSpec("floor", plane, fixed=case != "movable")
     objects = [floor, replace(floor, name="extra")] if case == "second" else [floor]
     detail = {"second": "only one fixed upward", "tilted": "must face up", "movable": "must be fixed"}
