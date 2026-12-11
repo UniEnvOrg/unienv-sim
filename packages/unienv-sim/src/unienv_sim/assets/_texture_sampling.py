@@ -36,8 +36,7 @@ def common_uv_chart(texcoords, transforms):
     relative = linear / scale
     translation = offsets - relative @ shift
     adjusted = np.concatenate((relative, translation[..., None]), axis=2).reshape(-1, 6)
-    coords = tuple(tuple((float(u*scale[0]+shift[0]), float(v*scale[1]+shift[1])) for u, v in face)
-                   for face in texcoords)
+    coords = np.asarray(texcoords, dtype=np.float64) * scale + shift
     return coords, [tuple(a) for a in adjusted.tolist()]
 
 

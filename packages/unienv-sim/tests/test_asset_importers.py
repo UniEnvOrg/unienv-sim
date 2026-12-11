@@ -928,3 +928,62 @@ def test_usd_material_subset_omits_collinear_face_without_reassigning_uvs(tmp_pa
     assert len(visual.geometry.faces) == 1
     loss, = [e for e in result.loss.entries if e.feature == 'usd_zero_area_visual_face']
     assert 'face 0' in loss.detail
+
+
+@pytest.mark.parametrize('mode', ['constant', 'uniform', 'vertex', 'varying', 'faceVarying'])
+def test_usd_subset_corner_stream_and_first_use_remap(tmp_path, mode):
+    pytest.importorskip('pxr')
+    from pxr import Sdf, Usd, UsdGeom, UsdShade
+
+    path = tmp_path / 'subset.usda'
+    stage = Usd.Stage.CreateNew(str(path))
+    UsdGeom.SetStageMetersPerUnit(stage, 1.)
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    mesh = UsdGeom.Mesh.Define(stage, '/Mesh')
+    stage.SetDefaultPrim(mesh.GetPrim())
+    mesh.CreateSubdivisionSchemeAttr('none')
+    mesh.CreateOrientationAttr('leftHanded')
+    points = ((-2., -2., 0.), (-1., -1., 0.), (0., 0., 0.), (1., 0., 0.),
+              (1., 1., 0.), (0., 1., 0.), (0., 0., 0.))  # 2 and 6 must not weld
+    indices = (5, 2, 3, 2, 3, 4, 5, 2, 3, 4, 5, 4, 6, 3, 4, 5)
+    mesh.CreatePointsAttr(points)
+    mesh.CreateFaceVertexCountsAttr([3, 4, 3, 3, 3])
+    mesh.CreateFaceVertexIndicesAttr(indices)
+    mesh.CreateHoleIndicesAttr([2])
+    count = dict(constant=1, uniform=5, vertex=7, varying=7, faceVarying=16)[mode]
+    uv = [(float(i), .25) for i in range(count)]
+    st = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, mode)
+    st.Set(uv)
+    st.SetIndices(list(reversed(range(count))))
+    basis = ((1., 0., 0.), (0., 1., 0.), (0., 0., 1.))
+    mesh.CreateNormalsAttr([basis[i % 3] for i in range(count)])
+    mesh.SetNormalsInterpolation(mode)
+    binding = UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim())
+    # Authored out of slot and face order; the emitted parts use path order.
+    for name, members in [('Zinc', [4]), ('Amber', [3, 1])]:
+        subset = binding.CreateMaterialBindSubset(name, members)
+        mat = UsdShade.Material.Define(stage, '/' + name)
+        shader = UsdShade.Shader.Define(stage, '/' + name + '/Preview')
+        shader.CreateIdAttr('UsdPreviewSurface')
+        mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
+        UsdShade.MaterialBindingAPI.Apply(subset.GetPrim()).Bind(mat)
+    stage.GetRootLayer().Save()
+
+    result = get_importer('usd').load(path)
+    visuals = [g for link in result.ir.links for g in link.visuals]
+    assert [g.name for g in visuals] == ['Mesh', 'Mesh__Amber', 'Mesh__Zinc']
+    expected = [
+        ((3, 2, 5), ((0, 1, 2),), ((0, (2, 1, 0)),)),
+        ((3, 2, 5, 4, 6), ((0, 1, 2), (2, 3, 0), (4, 3, 2)),
+         ((1, (4, 3, 6)), (1, (6, 5, 4)), (3, (12, 11, 10)))),
+        ((5, 4, 3), ((0, 1, 2),), ((4, (15, 14, 13)),)),
+    ]
+    for visual, (used, faces, source_faces) in zip(visuals, expected, strict=True):
+        geometry = visual.geometry
+        assert geometry.vertices == tuple(points[i] for i in used)
+        assert geometry.faces == faces
+        source_rows = [tuple({'constant': 0, 'uniform': face, 'vertex': indices[i],
+                              'varying': indices[i], 'faceVarying': i}[mode] for i in corners)
+                       for face, corners in source_faces]
+        assert geometry.texcoords == tuple(tuple(uv[count - 1 - i] for i in row) for row in source_rows)
+        assert geometry.normals == tuple(tuple(basis[i % 3] for i in row) for row in source_rows)

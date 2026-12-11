@@ -2,8 +2,9 @@
 
 from collections import defaultdict
 from contextlib import contextmanager, nullcontext
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import json
+from itertools import chain
 from math import atan2, isfinite, pi
 import os
 from pathlib import Path
@@ -19,6 +20,39 @@ from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeo
                    PBRMaterial, Plane, SCALAR_JOINT_TYPES, Sphere, TextureSample, TriangleMesh, VisualGeom, find_scene_base)
 from ..repair import derive_missing_inertia, inertia_from_collisions
 from .primitives import Findings, Location, compose_pose, inverse, name_for, rotation, tensor_components, vec
+
+
+# Bound the temporary Python lists at the immutable IR boundary. NumPy
+# owns the face and corner streams while they are being gathered/reindexed.
+_MESH_BATCH = 8192
+
+
+def _tuple_rows(array):
+    return tuple(chain.from_iterable(map(tuple, array[i:i + _MESH_BATCH].tolist())
+                                     for i in range(0, len(array), _MESH_BATCH)))
+
+
+def _tuple_corners(array):
+    if array is None:
+        return ()
+    def batches():
+        for i in range(0, len(array), _MESH_BATCH):
+            batch = array[i:i + _MESH_BATCH]
+            yield from zip(*(map(tuple, batch[:, j].tolist()) for j in range(3)))
+
+    return tuple(batches())
+
+
+@dataclass
+class _MeshArrays:
+    vertices: np.ndarray
+    faces: np.ndarray
+    normals: np.ndarray | None
+    texcoords: np.ndarray | None
+
+    def to_mesh(self):
+        return TriangleMesh(_tuple_rows(self.vertices), _tuple_rows(self.faces),
+                            _tuple_corners(self.normals), _tuple_corners(self.texcoords))
 
 
 class USDImporter:
@@ -499,7 +533,8 @@ class _Reader:
             # Preserve legacy collision geometry, even on a combined
             # render/collision prim with indexed visual normal overrides.
             if collision or not face_materials:
-                shape, _ = self.triangle_mesh(prim, residual, collision_exact=False if collision else None)
+                arrays, _ = self.triangle_mesh(prim, residual, collision_exact=False if collision else None)
+                shape = arrays.to_mesh() if arrays is not None else None
             else:
                 shape = visual_shape
         else:
@@ -635,30 +670,26 @@ class _Reader:
 
         def interpolate(values, mode):
             if values is None or len(values) == 0:
-                return ()
+                return None
             mode = str(mode)
-            if mode in ("uniform", "constant"):
-                row = np.asarray(face_ids) if mode == "uniform" else np.zeros(len(faces), dtype=int)
-                seq = np.broadcast_to(row[:, None], (len(faces), 3))
-            else:
-                seq = {"faceVarying": corners, "vertex": faces, "varying": faces}.get(mode)
-            if seq is None or np.max(seq) >= len(values):
+            seq = {"constant": slice(1), "uniform": face_ids, "faceVarying": corners,
+                   "vertex": faces, "varying": faces}.get(mode)
+            if seq is None or (mode != "constant" and seq.max() >= len(values)):
                 if face_materials:
                     self.subset_error(prim, f"invalid or unsupported {mode} mesh attribute")
                 self.loss(prim, "usd_mesh_attributes", f"invalid {mode} mesh attribute; using geometry without it")
-                return ()
-            # Convert in bounded chunks to avoid a second, mesh-sized NumPy
-            # buffer and a full list-of-lists alive alongside the final tuple.
-            values, seq = np.asarray(values), np.asarray(seq)
-            return tuple(tuple(map(tuple, face)) for i in range(0, len(seq), 8192)
-                         for face in values[seq[i:i + 8192]].tolist())
+                return None
+            data = np.asarray(values)[seq]
+            if mode in ("uniform", "constant"):
+                return np.broadcast_to(data[:, None], (len(faces), 3, *data.shape[1:]))
+            return data
 
         primvars = g.PrimvarsAPI(prim)
         st = primvars.FindPrimvarWithInheritance("st")
         flattened = st.ComputeFlattened(self.time) if st else None
         if face_materials and st and (flattened is None or not len(flattened) or not np.isfinite(flattened).all()):
             self.subset_error(prim, "invalid or unresolved st primvar")
-        texcoords = interpolate(flattened, st.GetInterpolation()) if st else ()
+        texcoords = interpolate(flattened, st.GetInterpolation()) if st else None
         normals = mesh.GetNormalsAttr().Get(self.time)
         normals_mode = mesh.GetNormalsInterpolation()
         if face_materials:
@@ -676,13 +707,9 @@ class _Reader:
             lens = np.linalg.norm(normals, axis=1, keepdims=True)
             normals = interpolate(normals / np.where(lens > 0, lens, 1), normals_mode)
         else:
-            normals = ()
+            normals = None
 
-        def rows(array):
-            array = np.asarray(array)
-            return tuple(tuple(row) for i in range(0, len(array), 8192) for row in array[i:i + 8192].tolist())
-
-        return TriangleMesh(rows(verts), rows(faces), normals, texcoords), face_ids
+        return _MeshArrays(verts, faces, normals, texcoords), face_ids
 
     def _polygon_corners(self, prim, verts, counts, indices, holes, *, polygonal, collision_exact, face_materials):
         offsets = np.r_[0, counts.cumsum(dtype=np.intp)]
@@ -788,13 +815,15 @@ class _Reader:
         if family == self.g.Tokens.partition and np.any(face_slots == -1):
             self.subset_error(prim, "materialBind partition does not cover all mesh faces")
 
-        # One pass through triangles, preserving their order within each part.
-        # Subset indices refer to USD polygons, not to the emitted triangles.
-        triangles = defaultdict(list)
-        for tri, slot in enumerate(face_slots[np.asarray(face_ids)]):
-            triangles[slot].append(tri)
+        # Group by material in slot order, preserving oriented triangle order
+        # within each part. Subset indices name source polygons, not triangles.
+        tri_slots = face_slots[face_ids]
+        order = np.argsort(tri_slots, kind="stable")
+        grouped = tri_slots[order]
+        boundaries = np.r_[0, np.flatnonzero(grouped[1:] != grouped[:-1]) + 1, len(order)]
         parts = []
-        for slot, selected in sorted(triangles.items()):
+        for start, stop in zip(boundaries[:-1], boundaries[1:]):
+            slot, selected = grouped[start], order[start:stop]
             source = prim if slot == -1 else ordered[slot].GetPrim()
             effective, _ = self.s.MaterialBindingAPI(source).ComputeBoundMaterial(self.s.Tokens.preview)
             uv_scale, extended = 1., None
@@ -809,31 +838,29 @@ class _Reader:
                 shader = effective.ComputeSurfaceSource()[0]
                 if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
                     self.subset_error(source, "effective material has no universal UsdPreviewSurface")
-                uv_scale, zero_packed_scalar, extended = self.subset_texture_usage(shader, shape, source)
+                uv_scale, zero_packed_scalar, extended = self.subset_texture_usage(shader, shape.texcoords is not None, source)
                 material = self.material(prim, bound=effective, zero_packed_scalar=zero_packed_scalar,
                                          extended_textures=bool(extended))
-            # Compact positions without welding. Copy the already interpolated
-            # per-corner attributes in the same order as each oriented face.
-            vertex_map, new_vertices = {}, []
-
-            def vertex(index):
-                if index not in vertex_map:
-                    vertex_map[index] = len(new_vertices)
-                    new_vertices.append(shape.vertices[index])
-                return vertex_map[index]
-
-            faces = tuple(tuple(vertex(index) for index in shape.faces[i]) for i in selected)
-            normals = tuple(shape.normals[i] for i in selected) if shape.normals else ()
-            texcoords = tuple(shape.texcoords[i] for i in selected) if shape.texcoords else ()
+            # Compact by first use, not by position or original vertex index.
+            # Identical positions with different source indices stay distinct.
+            faces = shape.faces[selected]
+            used, first, inverse = np.unique(faces.ravel(), return_index=True, return_inverse=True)
+            first_order = np.argsort(first)
+            remap = np.empty(len(used), dtype=np.intp)
+            remap[first_order] = np.arange(len(used))
+            normals = shape.normals[selected] if shape.normals is not None else None
+            texcoords = shape.texcoords[selected] if shape.texcoords is not None else None
             if extended:
                 material, texcoords = self.extended_texture_material(shader, material, extended, texcoords)
             elif uv_scale != 1.:
-                texcoords = tuple(tuple((u*uv_scale, v*uv_scale) for u, v in face) for face in texcoords)
+                texcoords = np.multiply(texcoords, uv_scale, dtype=np.float64)
             label = _name(prim) if slot == -1 else f"{_name(prim)}__{source.GetName()}"
-            parts.append((label, TriangleMesh(tuple(new_vertices), faces, normals, texcoords), material, source))
+            mesh = _MeshArrays(shape.vertices[used[first_order]], remap[inverse].reshape(faces.shape),
+                               normals, texcoords).to_mesh()
+            parts.append((label, mesh, material, source))
         return parts
 
-    def subset_texture_usage(self, shader, shape, source):
+    def subset_texture_usage(self, shader, has_texcoords, source):
         """Preserve the historical fast path; carry exact sampling for other static graphs."""
         channels = {"diffuseColor": {"rgb"}, "normal": {"rgb"}, "emissiveColor": {"rgb"},
                     **dict.fromkeys(("metallic", "roughness", "occlusion", "opacity"), {"r", "g", "b", "a"})}
@@ -903,7 +930,7 @@ class _Reader:
                 legacy &= degrees == 0 and sx == sy and sx > 0 and dx == dy == 0
                 uv_edge = connection(uv, "in")
                 uv = node_for(uv_edge)
-            if (not shape.texcoords or not uv or uv.GetIdAttr().Get() != "UsdPrimvarReader_float2"
+            if (not has_texcoords or not uv or uv.GetIdAttr().Get() != "UsdPrimvarReader_float2"
                     or str(uv_edge[1]) != "result" or value(uv, "varname", None) != "st"
                     or connection(uv, "varname") or uv.GetInput("varname").GetAttr().ValueMightBeTimeVarying()):
                 self.subset_error(source, f"{name} must use the mesh st primvar")
