@@ -809,16 +809,18 @@ def Material "Coating"
     }
 }
 '''.replace("ACTIVE", textured).replace("OTHER", other).replace("CONSTANT", str(constant)).replace("CHANNEL", channel))
-    if constant:
-        with pytest.raises(AssetError, match="must share one packed texture"):
-            get_importer("usd").load(stage)
-        return
     result = get_importer("usd").load(stage)
     visual, = [g for link in result.ir.links for g in link.visuals]
     pbr = visual.material
-    assert pbr.metallic_roughness_texture == "orm.png"
-    assert not pbr.metallic_texture and not pbr.roughness_texture
-    assert getattr(pbr, textured) == 1. and getattr(pbr, other) == 0.
+    if constant:
+        assert pbr.metallic_roughness_texture is None
+        sample, = pbr.texture_samples
+        assert (sample.field, sample.channel) == (textured + "_texture", channel)
+        assert getattr(pbr, sample.field) == "orm.png"
+    else:
+        assert pbr.metallic_roughness_texture == "orm.png"
+        assert not pbr.metallic_texture and not pbr.roughness_texture and not pbr.texture_samples
+    assert getattr(pbr, textured) == 1. and getattr(pbr, other) == pytest.approx(constant)
 
 
 @pytest.mark.parametrize('collider', [False, True])

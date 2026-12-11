@@ -815,9 +815,15 @@ def add_material(spec, out, geom, embedded):
             out.memo[key] = name
         texture_names[int(getattr(mj.mjtTextureRole, "mjTEXROLE_" + role))] = name
 
+    from .._texture_sampling import baked_samples
+
+    samples = baked_samples(out, geom, image)
+
     def tex(ours, theirs):
         if pbr is None:
             return getattr(embedded, theirs, None)
+        if samples is not None:
+            return samples.get(ours)
         ref = getattr(pbr, ours, None)
         return image(out, ref) if ref else None
 

@@ -10,6 +10,7 @@ from ...scene.spec import Pose
 from .._kinematics import inverse, matrix
 from ..convert import native_exception
 from .._resources import resolve
+from .._texture_sampling import baked_samples
 from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere, TriangleMesh
 
 Y_TO_Z = matrix(Pose(quat=(math.sqrt(.5), math.sqrt(.5), 0, 0)))
@@ -252,14 +253,18 @@ def visuals(out, geom):
     if (pbr := geom.material) is not None:
         from PIL import Image, ImageChops
 
-        base = image(out, pbr.base_color_texture) if pbr.base_color_texture else None
-        orm = image(out, pbr.metallic_roughness_texture) if pbr.metallic_roughness_texture else None
-        metal_ref = getattr(pbr, "metallic_texture", None)
-        rough_ref = getattr(pbr, "roughness_texture", None)
-        opacity_ref = getattr(pbr, "opacity_texture", None)
+        samples = baked_samples(out, geom, image)
+        if samples is not None:
+            base, orm = samples.get("base_color_texture"), None
+            metal_ref, rough_ref, opacity_ref = (samples.get(k) for k in
+                ("metallic_texture", "roughness_texture", "opacity_texture"))
+        else:
+            base = image(out, pbr.base_color_texture) if pbr.base_color_texture else None
+            orm = image(out, pbr.metallic_roughness_texture) if pbr.metallic_roughness_texture else None
+            metal_ref, rough_ref, opacity_ref = pbr.metallic_texture, pbr.roughness_texture, pbr.opacity_texture
         if metal_ref or rough_ref:
-            metal = image(out, metal_ref) if metal_ref else None
-            rough = image(out, rough_ref) if rough_ref else None
+            metal = metal_ref if samples is not None else image(out, metal_ref) if metal_ref else None
+            rough = rough_ref if samples is not None else image(out, rough_ref) if rough_ref else None
             size = next(i.size for i in (orm, metal, rough) if i is not None)
             if any(i is not None and i.size != size for i in (metal, rough)):
                 out.loss("texture_resolution", geom.name, "resampled channels into packed metallic-roughness", "approximated")
@@ -271,7 +276,7 @@ def visuals(out, geom):
                 b = metal.convert("RGB").getchannel("R").resize(size, Image.Resampling.BILINEAR)
             orm = Image.merge("RGB", (white, g, b))
         if opacity_ref and pbr.alpha_mode != "opaque":
-            alpha = image(out, opacity_ref).convert("RGB").getchannel("R")
+            alpha = opacity_ref if samples is not None else image(out, opacity_ref).convert("RGB").getchannel("R")
             if base is None:
                 base = Image.new("RGBA", alpha.size, "white")
             base = base.convert("RGBA")
@@ -281,14 +286,20 @@ def visuals(out, geom):
         # trimesh's PBR setter stores colors as uint8; glTF supports exact
         # floating factors. Restore the authored factor on the JSON material
         # without changing trimesh's vertex/color conventions.
+        def read_map(field):
+            if samples is not None:
+                return samples.get(field)
+            ref = getattr(pbr, field)
+            return image(out, ref) if ref else None
+
         mat = t.visual.material.PBRMaterial(
             name=pbr.name or geom.name, baseColorFactor=pbr.base_color,
             metallicFactor=pbr.metallic, roughnessFactor=pbr.roughness, emissiveFactor=pbr.emissive,
             baseColorTexture=base,
             metallicRoughnessTexture=orm,
-            normalTexture=image(out, pbr.normal_texture) if pbr.normal_texture else None,
-            occlusionTexture=image(out, pbr.occlusion_texture) if pbr.occlusion_texture else None,
-            emissiveTexture=image(out, pbr.emissive_texture) if pbr.emissive_texture else None,
+            normalTexture=read_map("normal_texture"),
+            occlusionTexture=read_map("occlusion_texture"),
+            emissiveTexture=read_map("emissive_texture"),
             alphaMode=pbr.alpha_mode.upper(), alphaCutoff=pbr.alpha_cutoff,
         )
         if out.target in ("gltf", "urdf+glb"):

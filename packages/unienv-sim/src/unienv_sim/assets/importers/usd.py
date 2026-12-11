@@ -16,14 +16,15 @@ from .._usd_joint_dynamics import physx_armature
 from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure, Provenance,
-                   PBRMaterial, Plane, SCALAR_JOINT_TYPES, Sphere, TriangleMesh, VisualGeom, find_scene_base)
+                   PBRMaterial, Plane, SCALAR_JOINT_TYPES, Sphere, TextureSample, TriangleMesh, VisualGeom, find_scene_base)
 from ..repair import derive_missing_inertia, inertia_from_collisions
 from .primitives import Findings, Location, compose_pose, inverse, name_for, rotation, tensor_components, vec
 
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "28"  # report zero-area faces skipped in the subset render stream
+    version = "29"  # preserve extended static USD texture sampling
+    _with_zero_area_subset_face = "28"
     _with_armature = "27"
     _with_warped_fan_quad = "26"
     _with_repeated_fan_corner = "25"
@@ -262,6 +263,7 @@ class _Reader:
         self.has_zero_packed_scalar = False
         self.has_zero_area_render_quads = False
         self.has_zero_area_subset_face = False
+        self.has_extended_textures = False
         self.has_repeated_fan_corner = False
         self.has_warped_fan_quad = False
         self.has_armature = False
@@ -365,8 +367,9 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if not self.has_zero_area_subset_face:
-            version = (USDImporter._with_armature if self.has_armature else
+        if not self.has_extended_textures:
+            version = (USDImporter._with_zero_area_subset_face if self.has_zero_area_subset_face else
+                       USDImporter._with_armature if self.has_armature else
                        USDImporter._with_warped_fan_quad if self.has_warped_fan_quad else
                        USDImporter._with_repeated_fan_corner if self.has_repeated_fan_corner else
                        USDImporter._with_zero_area_render_quads if self.has_zero_area_render_quads else
@@ -794,7 +797,7 @@ class _Reader:
         for slot, selected in sorted(triangles.items()):
             source = prim if slot == -1 else ordered[slot].GetPrim()
             effective, _ = self.s.MaterialBindingAPI(source).ComputeBoundMaterial(self.s.Tokens.preview)
-            uv_scale = 1.
+            uv_scale, extended = 1., None
             if not effective:
                 if slot != -1:
                     self.subset_error(source, "no effective preview material resolved for this subset")
@@ -806,8 +809,9 @@ class _Reader:
                 shader = effective.ComputeSurfaceSource()[0]
                 if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
                     self.subset_error(source, "effective material has no universal UsdPreviewSurface")
-                uv_scale, zero_packed_scalar = self.subset_texture_usage(shader, shape, source)
-                material = self.material(prim, bound=effective, zero_packed_scalar=zero_packed_scalar)
+                uv_scale, zero_packed_scalar, extended = self.subset_texture_usage(shader, shape, source)
+                material = self.material(prim, bound=effective, zero_packed_scalar=zero_packed_scalar,
+                                         extended_textures=bool(extended))
             # Compact positions without welding. Copy the already interpolated
             # per-corner attributes in the same order as each oriented face.
             vertex_map, new_vertices = {}, []
@@ -821,34 +825,38 @@ class _Reader:
             faces = tuple(tuple(vertex(index) for index in shape.faces[i]) for i in selected)
             normals = tuple(shape.normals[i] for i in selected) if shape.normals else ()
             texcoords = tuple(shape.texcoords[i] for i in selected) if shape.texcoords else ()
-            if uv_scale != 1.:
+            if extended:
+                material, texcoords = self.extended_texture_material(shader, material, extended, texcoords)
+            elif uv_scale != 1.:
                 texcoords = tuple(tuple((u*uv_scale, v*uv_scale) for u, v in face) for face in texcoords)
             label = _name(prim) if slot == -1 else f"{_name(prim)}__{source.GetName()}"
             parts.append((label, TriangleMesh(tuple(new_vertices), faces, normals, texcoords), material, source))
         return parts
 
     def subset_texture_usage(self, shader, shape, source):
-        # The PBR IR has one UV set and no sampler/UV transform. A positive
-        # uniform scale shared by all channels can be baked into corner UVs
-        # without rotating/mirroring the tangent basis or dropping a mapping.
+        """Preserve the historical fast path; carry exact sampling for other static graphs."""
         channels = {"diffuseColor": {"rgb"}, "normal": {"rgb"}, "emissiveColor": {"rgb"},
-                    "metallic": {"r", "b"}, "roughness": {"r", "g"}, "occlusion": {"r"}}
+                    **dict.fromkeys(("metallic", "roughness", "occlusion", "opacity"), {"r", "g", "b", "a"})}
+        outputs = {"diffuseColor": "base_color_texture", "normal": "normal_texture",
+                   "emissiveColor": "emissive_texture", "metallic": "metallic_texture",
+                   "roughness": "roughness_texture", "occlusion": "occlusion_texture", "opacity": "opacity_texture"}
 
-        def input_value(node, name, default):
+        def value(node, name, default):
             attr = node.GetInput(name)
-            value = attr.Get(self.time) if attr else None
-            return default if value is None else value
+            val = attr.Get(self.time) if attr else None
+            return default if val is None else val
 
         def connection(node, name):
             attr = node.GetInput(name)
             return attr.GetConnectedSource() if attr else None
 
-        def connect_shader(source):
-            return self.s.Shader(source[0].GetPrim()) if source else self.s.Shader()
+        def node_for(edge):
+            return self.s.Shader(edge[0].GetPrim()) if edge else self.s.Shader()
 
-        if input_value(shader, "useSpecularWorkflow", 0) != 0:
+        if value(shader, "useSpecularWorkflow", 0) != 0:
             self.subset_error(source, "UsdPreviewSurface specular workflow is unsupported")
-        packed_channels, uv_scales = {}, set()
+        samples, packed, scales = {}, {}, set()
+        legacy = True
         for attr in shader.GetInputs():
             name = attr.GetBaseName()
             if attr.GetAttr().ValueMightBeTimeVarying():
@@ -856,62 +864,99 @@ class _Reader:
             if not attr.HasConnectedSource():
                 continue
             edge = attr.GetConnectedSource()
-            node = connect_shader(edge)
-            if (not node or node.GetIdAttr().Get() != "UsdUVTexture" or str(edge[1]) not in channels.get(name, ())):
+            node = node_for(edge)
+            channel = str(edge[1]) if edge else None
+            if not node or node.GetIdAttr().Get() != "UsdUVTexture" or channel not in channels.get(name, ()):
                 self.subset_error(source, f"unsupported UsdPreviewSurface connection for {name}")
             if any(a.GetAttr().ValueMightBeTimeVarying() for a in node.GetInputs()):
                 self.subset_error(source, f"time-varying texture controls for {name}")
-            fp = input_value(node, "file", None)
-            if not fp or not fp.resolvedPath or not Path(fp.resolvedPath).is_file():
+            fp = value(node, "file", None)
+            path = fp.resolvedPath if fp else None
+            if fp and fp.path and (not path or not Path(path).is_file()):
                 self.subset_error(source, f"missing resolved texture for {name}")
-            if name in ("metallic", "roughness") and str(edge[1]) != "r":
-                packed_channels[name] = fp.resolvedPath
-            color_space = "sRGB" if name in ("diffuseColor", "emissiveColor") else "raw"
-            if input_value(node, "sourceColorSpace", color_space) not in ("auto", color_space):
+            fallback = None if path else tuple(value(node, "fallback", (0., 0., 0., 1.)))
+            default_space = "sRGB" if name in ("diffuseColor", "emissiveColor") else "raw"
+            space = value(node, "sourceColorSpace", default_space)
+            if space not in ("auto", "raw", "sRGB"):
                 self.subset_error(source, f"unsupported texture color space for {name}")
-            if any(input_value(node, wrap, None) != "repeat" for wrap in ("wrapS", "wrapT")):
+            if any(value(node, wrap, None) != "repeat" for wrap in ("wrapS", "wrapT")):
                 self.subset_error(source, f"{name} requires explicit repeat wrapping")
-            scale = tuple(input_value(node, "scale", (1.,)*4))
-            bias = tuple(input_value(node, "bias", (0.,)*4))
-            expected = ((2.,)*4, (-1.,)*4) if name == "normal" else ((1.,)*4, (0.,)*4)
-            if (scale, bias) != expected or any(connection(node, k) for k in ("file", "scale", "bias", "wrapS", "wrapT", "sourceColorSpace")):
+            scale, bias = tuple(value(node, "scale", (1.,)*4)), tuple(value(node, "bias", (0.,)*4))
+            if (not np.isfinite([scale, bias]).all() or (fallback is not None and not np.isfinite(fallback).all())
+                    or any(connection(node, k) for k in ("file", "scale", "bias", "fallback", "wrapS", "wrapT", "sourceColorSpace"))):
                 self.subset_error(source, f"unsupported texture controls for {name}")
             uv_edge = connection(node, "st")
-            uv = connect_shader(uv_edge)
-            scale = 1.
+            uv = node_for(uv_edge)
+            affine = np.eye(2, 3)
             if uv and uv.GetIdAttr().Get() == "UsdTransform2d" and str(uv_edge[1]) == "result":
-                sx, sy = input_value(uv, "scale", (1., 1.))
-                if (not isfinite(sx) or sx <= 0. or sx != sy
-                        or tuple(input_value(uv, "translation", (0., 0.))) != (0., 0.)
-                        or input_value(uv, "rotation", 0.) != 0.
+                sx, sy = value(uv, "scale", (1., 1.))
+                dx, dy = value(uv, "translation", (0., 0.))
+                degrees = value(uv, "rotation", 0.)
+                if (not np.isfinite((sx, sy, dx, dy, degrees)).all() or sx == 0 or sy == 0
                         or any(connection(uv, k) for k in ("scale", "translation", "rotation"))
                         or any(a.GetAttr().ValueMightBeTimeVarying() for a in uv.GetInputs())):
                     self.subset_error(source, f"unsupported UV transform for {name}")
-                scale = float(sx)
+                angle = np.deg2rad(degrees)
+                c, si = np.cos(angle), np.sin(angle)
+                affine = np.array(((sx*c, -sy*si, dx), (sx*si, sy*c, dy)))
+                affine[np.abs(affine) < 1e-14] = 0.
+                legacy &= degrees == 0 and sx == sy and sx > 0 and dx == dy == 0
                 uv_edge = connection(uv, "in")
-                uv = connect_shader(uv_edge)
-            uv_scales.add(scale)
+                uv = node_for(uv_edge)
             if (not shape.texcoords or not uv or uv.GetIdAttr().Get() != "UsdPrimvarReader_float2"
-                    or str(uv_edge[1]) != "result" or input_value(uv, "varname", None) != "st"
+                    or str(uv_edge[1]) != "result" or value(uv, "varname", None) != "st"
                     or connection(uv, "varname") or uv.GetInput("varname").GetAttr().ValueMightBeTimeVarying()):
                 self.subset_error(source, f"{name} must use the mesh st primvar")
-        if len(uv_scales) > 1:
-            self.subset_error(source, "texture channels need different UV transforms")
-        zero_packed_scalar = False
-        if len(packed_channels) == 1:
-            unused = "roughness" if "metallic" in packed_channels else "metallic"
-            # The packed IR multiplies the sampled channels by scalar factors.
-            # A zero factor exactly represents an unconnected constant zero,
-            # regardless of the unused G or B sample in the source image.
-            zero_packed_scalar = (not connection(shader, unused)
-                                  and input_value(shader, unused, .5 if unused == "roughness" else 0.) == 0.)
-        if packed_channels and not zero_packed_scalar and (
-                len(packed_channels) != 2 or len(set(packed_channels.values())) != 1):
-            self.subset_error(source, "G/B roughness/metallic inputs must share one packed texture")
-        self.has_zero_packed_scalar |= zero_packed_scalar
-        return next(iter(uv_scales), 1.), zero_packed_scalar
+            expected = ((2.,)*4, (-1.,)*4) if name == "normal" else ((1.,)*4, (0.,)*4)
+            old_channels = {"metallic": {"b", "r"}, "roughness": {"g", "r"}, "occlusion": {"r"}}
+            legacy &= (fallback is None and name != "opacity" and (scale, bias) == expected
+                       and space in ("auto", default_space) and channel in old_channels.get(name, {"rgb"}))
+            sample = TextureSample(outputs[name], channel, tuple(affine.ravel()), scale, bias,
+                                   space == "sRGB" or space == "auto" and default_space == "sRGB", fallback)
+            samples[name] = (os.path.relpath(path, self.f.path.parent) if path else None, sample)
+            scales.add(affine[0, 0])
+            if name in ("metallic", "roughness") and channel != "r":
+                packed[name] = path
+        zero_packed = False
+        if len(packed) == 1:
+            unused = "roughness" if "metallic" in packed else "metallic"
+            zero_packed = (not connection(shader, unused)
+                           and value(shader, unused, .5 if unused == "roughness" else 0.) == 0.)
+        legacy &= (len(scales) <= 1 and (not packed or zero_packed
+                                        or len(packed) == 2 and len(set(packed.values())) == 1))
+        if legacy:
+            self.has_zero_packed_scalar |= zero_packed
+            return next(iter(scales), 1.), zero_packed, None
+        self.has_extended_textures = True
+        return 1., False, samples
 
-    def material(self, prim, *, bound=None, zero_packed_scalar=False):
+    def extended_texture_material(self, shader, material, samples, texcoords):
+        from .._texture_sampling import common_uv_chart
+
+        coords, mappings = common_uv_chart(texcoords, [sample.uv for _, sample in samples.values()])
+        textures = {sample.field: path for path, sample in samples.values()}
+        stored = tuple(replace(sample, uv=uv) for (_, sample), uv in zip(samples.values(), mappings, strict=True))
+
+        def scalar(name, default):
+            attr = shader.GetInput(name)
+            raw = attr.Get(self.time) if attr else None
+            return float(raw) if raw is not None else default
+
+        rgba = material.base_color
+        if "diffuseColor" in samples:
+            rgba = (1., 1., 1., rgba[3])  # color controls are in the sample
+        if "opacity" in samples:
+            rgba = (*rgba[:3], 1.)
+        material = replace(material, **textures, texture_samples=stored, metallic_roughness_texture=None,
+                           base_color=rgba,
+                           metallic=1. if "metallic" in samples else scalar("metallic", 0.),
+                           roughness=1. if "roughness" in samples else scalar("roughness", .5),
+                           emissive=(1.,)*3 if "emissiveColor" in samples else material.emissive,
+                           alpha_mode=("mask" if material.alpha_mode == "mask" else "blend")
+                           if "opacity" in samples else material.alpha_mode)
+        return material, coords
+
+    def material(self, prim, *, bound=None, zero_packed_scalar=False, extended_textures=False):
         g, s = self.g, self.s
         colors = g.PrimvarsAPI(prim).FindPrimvarWithInheritance("displayColor")
         display = colors.ComputeFlattened() if colors else None
@@ -961,6 +1006,8 @@ class _Reader:
             file_input = node.GetInput("file")
             asset = file_input.Get() if file_input else None
             if not asset or not asset.resolvedPath or not Path(asset.resolvedPath).is_file():
+                if extended_textures and (not asset or not asset.path):
+                    return None, None, None  # the extended sample carries the authored fallback
                 self.f.loss("TEXTURE_NOT_FOUND", "texture", f"{attr} texture has no accessible local file; using scalar/color input",
                             _loc(node.GetPrim()), "Resolve external paths and unpack packaged textures when importing USDZ.")
                 return None, None, None

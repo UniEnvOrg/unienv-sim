@@ -88,6 +88,23 @@ Geometry = Union[Box, Sphere, Capsule, Cylinder, Ellipsoid, Plane, Mesh, Triangl
 
 # ---------------------------------------------------------------- materials
 @dataclass(frozen=True)
+class TextureSample:
+    """A static, repeat-wrapped sample for one PBR input.
+
+    ``field`` identifies the existing material texture path. ``fallback`` is
+    the source sampler's value when it has no image. ``uv`` maps the exported
+    mesh's UV to the source sampler (two affine rows, with translation last).
+    """
+    field: str
+    channel: Literal["rgb", "r", "g", "b", "a"]
+    uv: Tuple[float, float, float, float, float, float] = (1., 0., 0., 0., 1., 0.)
+    scale: RGBA = (1., 1., 1., 1.)
+    bias: RGBA = (0., 0., 0., 0.)
+    srgb: bool = False
+    fallback: Optional[RGBA] = None
+
+
+@dataclass(frozen=True)
 class PBRMaterial:
     """glTF metallic-roughness material. Texture paths are resolved relative to the asset."""
     name: str = ""
@@ -111,6 +128,7 @@ class PBRMaterial:
     bake: Mapping[Literal["emissive"], bool] = field(default_factory=dict, hash=False)
     #: Derived MuJoCo classic specular, shininess and reflectance (unitless).
     classic: Optional[Tuple[float, float, float]] = None
+    texture_samples: Tuple[TextureSample, ...] = ()
 
     def __post_init__(self):
         if self.bake.keys() - {"emissive"} or any(type(value) is not bool for value in self.bake.values()):
@@ -557,6 +575,8 @@ class AssetIR:
                     item = getattr(value, f.name)
                     if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe", "controllers", "fixed_sum_drives", "spatial_tendon_drives") and not item:
                         continue  # keep hashes unchanged for existing assets with no keyframes
+                    if isinstance(value, PBRMaterial) and f.name == "texture_samples" and not item:
+                        continue  # preserve old material hashes when no extra sampling is needed
                     if isinstance(value, Link) and f.name in ("gravity_compensation", "fixed_massless") and not item:
                         continue  # preserve hashes of links that use the defaults
                     if isinstance(value, Joint) and f.name in ("actuator_gravity_compensation", "stiffness", "springref") and not item:
@@ -600,6 +620,9 @@ class AssetIR:
         for link in data['links']:
             if not link['fixed_massless']:
                 del link['fixed_massless']
+            for visual in link['visuals']:
+                if (mat := visual['material']) is not None and not mat['texture_samples']:
+                    del mat['texture_samples']
         for drive in data['actuators']:
             if drive['pid'] is None:
                 del drive['pid']
