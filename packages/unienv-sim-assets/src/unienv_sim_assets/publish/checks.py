@@ -209,10 +209,18 @@ def physics_class(asset):
 
 _TEXT = frozenset("xml mjcf urdf obj mtl json toml usda dae gltf stl txt md csv sdf ply usd".split())
 _BINARY = frozenset("png jpg jpeg webp ktx ktx2 basis exr npz usdc glb hdr stl ply usd bin".split())
-# URI literals aren't filesystem paths. Disallow drive names, home-like paths,
-# and absolute POSIX paths in source text without matching XML closing tags.
-_ABS = re.compile(r'''(?<![^\s"'`=({\[>,;])(?:[A-Za-z]:[\\/]|~[\\/]|\\\\|/(?![/>\s])[^\s"'<>`]+)''')
+# Public URI literals aren't filesystem paths; file URLs and UNC shares are.
+# Match absolute paths without matching XML closing tags or // comments.
+_ABS = re.compile(
+    r'''(?<![^\s"'`=({\[>,;])(?:[A-Za-z]:[\\/]|~[\\/]|\\\\|'''
+    r'''(?:(?i:file)://|//[^/\s"'<>`]+/|/(?![/>\s]))[^\s"'<>`]+)'''
+)
 _URI = re.compile(r"(?:https?|hf|github)://[^\s\"'<>`]+")
+_USD_PRIM_SELECTOR = re.compile(
+    r'^\s*(?:string prim[ \t]*=[ \t]*"/RootNode'
+    r'|custom string OmniUsdPrimPath[ \t]*=[ \t]*"/(?:RootNode|World))'
+    r'(?:/[^\W\d]\w*)*"'
+)
 
 
 def scrub(text, *extra):
@@ -246,11 +254,13 @@ def privacy(tree, paths, *, external=()):
                 stream.seek(0)
                 for line in stream:
                     text = line.decode("utf-8", errors="replace")
-                    candidate = _URI.sub("", text)
+                    candidate = text
                     if suffix in {"usd", "usda"}:
-                        # SimReady's exporter stores a prim selector as a
-                        # string in its variant metadata, not an asset path.
-                        candidate = re.sub(r'^\s*string prim = "/RootNode(?:/\w+)*"', "", candidate)
+                        # These SimReady fields can name a USD prim, not an
+                        # asset path. Exempt only the quoted selector under a
+                        # known exporter root; still scan the rest of the line.
+                        candidate = _USD_PRIM_SELECTOR.sub("", candidate)
+                    candidate = _URI.sub("", candidate)
                     if locked_mdl:
                         candidate = re.sub(r"/\*+(?=\s|$)", "", candidate)  # MDL comment opener.
                     if _ABS.search(candidate) or (identity_re and identity_re.search(text)):
