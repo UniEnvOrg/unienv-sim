@@ -231,7 +231,7 @@ class DeformableSpec:
 
 SegmentationLevel = Literal["entity", "link", "visual"]
 #: Depth is in metres along the optical axis. Segmentation outputs are int32 ID images.
-CameraOutput = Literal["rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class", "normals", "rgb_debug"]
+CameraOutput = Literal["rgb", "depth", "position", "seg_entity", "seg_link", "seg_visual", "seg_class", "normals", "rgb_debug"]
 
 
 @dataclass
@@ -250,6 +250,8 @@ class CameraSpec:
     world's default renderer. ``"rgb_debug"`` maps to ``"overlay"`` or a renderer that declares
     ``debug_draw_separate_pass``. With ``None``, use the default renderer if it supports
     a separate debug pass, otherwise use the overlay (requires ``rgb`` and ``depth``).
+    ``"position"`` unprojects optical depth to world XYZ; its selector defaults
+    to the camera's depth route (or the default renderer). Depth need not be published.
     """
     name: str
     resolution: Tuple[int, int]                  # (width, height)

@@ -51,6 +51,9 @@ The pipeline renders each renderer once per camera tick, for every camera and ou
 
 Cameras use the OpenCV convention and explicit pinhole `Intrinsics`. Depth is in metres along the optical axis, `inf` for background. A camera can be mounted on a link or frame (`mount=(entity, link)`) and can render at a lower rate (`period`).
 
+Request `outputs={"rgb": None, "depth": None, "position": None}` for a per-pixel world-space position map alongside RGB and depth. `CameraNode` returns `position` as float32 `(N, H, W, 3)` in world XYZ metres. Each pixel is unprojected from optical-axis depth using the camera intrinsics and the current world pose, including link/frame mounts and runtime camera moves. Misses, out-of-clip values and rows that have not rendered are NaN. `position: None` follows the depth selector when one is declared; an explicit selector can use any renderer that supports calibrated depth for the scene. Request just `position` to keep the depth pass internal. A matching depth route is rendered only once, and renderers without depth refuse with `UnsupportedError`.
+
+
 ## Segmentation
 
 Select one or more of these outputs in `CameraSpec.outputs`. Each is an `(N, H, W)` **int32** image.

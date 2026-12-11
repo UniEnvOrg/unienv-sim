@@ -538,6 +538,8 @@ class CameraNode(GenericNode):
                 labels = common["labels"]
                 spaces[key] = self._box(shape, dtype, -1, max(labels),
                                         meta=metadata("segmentation", layout="HW", **common))
+            elif key == "position":
+                spaces[key] = self._box(shape, dtype, meta=metadata("position", layout="HWC", **common))
             elif key == "normals":
                 spaces[key] = self._box(shape, dtype, -1, 1,
                                         meta=metadata("normals", layout="HWC", **common))

@@ -6,7 +6,7 @@ def camera_output_space(camera, output, backend):
     w, h = camera.resolution
     if output in {"rgb", "rgb_debug"}:
         return (h, w, 3), backend.uint8
-    if output == "normals":
+    if output in {"normals", "position"}:
         return (h, w, 3), backend.float32
     if output == "depth":
         return (h, w), backend.float32

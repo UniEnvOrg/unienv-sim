@@ -120,7 +120,7 @@ class RecordingNode(WorldNode):
                 # Filtering does not change the backend of the surviving leaves.
                 # Convert the finished subtree in singleton_space below.
                 return DictSpace(space.backend, fields, device=space.device, metadata=space.metadata) if fields else None
-            return None if space.metadata.get("kind") in {"image", "depth", "segmentation", "normals"} else space
+            return None if space.metadata.get("kind") in {"image", "depth", "segmentation", "normals", "position"} else space
 
         if not self.observations or env.observation_space is None:
             return None

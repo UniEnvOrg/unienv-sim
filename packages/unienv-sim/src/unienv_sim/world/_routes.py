@@ -25,6 +25,9 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
     for camera in scene.cameras:
         routes[camera.name] = selected = {}
         for output, selector in camera.outputs.items():
+            source = "depth" if output == "position" else output
+            if output == "position" and selector is None:
+                selector = camera.outputs.get("depth")
             if output == "rgb_debug" and selector is None:
                 rgb_selector = camera.outputs.get("rgb") or default
                 if rgb_selector in capabilities:
@@ -73,9 +76,10 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                 refuse("output.segmentation.unsupported", camera, output, consumer,
                        f"Renderer {consumer} does not support {output!r} for {camera.name!r}; "
                        f"seg_levels={sorted(caps.seg_levels)} (seg_class needs link or finer)")
-            if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
+            if source not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
                 refuse("output.unsupported", camera, output, f"{backend}.{variant}",
-                       f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
+                       f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}"
+                       + (" (position requires optical depth)" if output == "position" else ""))
             count = num_envs if is_fused or split_count is None else split_count
             if count > 1 and not caps.batched:
                 refuse("output.batch.unsupported", camera, output, f"{backend}.{variant}",
@@ -85,24 +89,31 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
                            f"Renderer {backend}.{variant}: particle surfaces needed by {entity.name!r} are unsupported")
                 if entity.representation != "particles" and not caps.draws_deformable(
-                        entity.representation, output, split=not is_fused):
+                        entity.representation, source, split=not is_fused):
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
                            f"Renderer {backend}.{variant}: {entity.representation} surface {output!r} needed by "
                            f"{entity.name!r} is unsupported on this route"
                            + _alternative(capabilities, backend, variant, "draws_deformable",
-                                          entity.representation, output, split=backend != fused))
+                                          entity.representation, source, split=backend != fused))
+            if output == "position":
+                k = camera.intrinsics
+                if (not np.isfinite([k.fx, k.fy, k.cx, k.cy, camera.near, camera.far]).all()
+                        or min(k.fx, k.fy) <= 0 or not 0 < camera.near < camera.far):
+                    refuse("output.unsupported", camera, output, f"{backend}.{variant}",
+                           f"Camera {camera.name!r}: invalid intrinsics or clipping planes for position")
             selected[output] = backend, variant
         if scene.splats:
             rgb_route = selected.get("rgb")
             rgb_has_splats = rgb_route is not None and capabilities[rgb_route[0]].for_variant(rgb_route[1]).draws_splats("rgb")
             for output, route in selected.items():
-                if route is None or capabilities[route[0]].for_variant(route[1]).draws_splats(output):
+                source = "depth" if output == "position" else output
+                if route is None or capabilities[route[0]].for_variant(route[1]).draws_splats(source):
                     continue
                 # An explicit geometry route can exclude splats even if that
                 # variant could render RGB splats (e.g. Blender). Do not silently
                 # use undefined geometry passes from the selected splat RGB route.
                 backend, variant = route
-                if rgb_has_splats and output in ({"depth", "normals"} | SEG_OUTPUTS):
+                if rgb_has_splats and source in ({"depth", "normals"} | SEG_OUTPUTS):
                     if route != rgb_route:
                         continue
                     refuse("output.splats.unsupported", camera, output, f"{backend}.{variant}",
@@ -110,7 +121,7 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                            "this output needs a separate rigid-only route")
                 refuse("output.splats.unsupported", camera, output, f"{backend}.{variant}",
                        f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}"
-                       + _alternative(capabilities, backend, variant, "draws_splats", output))
+                       + _alternative(capabilities, backend, variant, "draws_splats", source))
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
             if not {"rgb", "depth"} <= selected.keys():
                 refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",

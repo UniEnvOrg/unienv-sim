@@ -22,7 +22,7 @@ class _PublishedImage:
         return self._array.__array_interface__
 
 
-_UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, **dict.fromkeys(SEG_OUTPUTS, -1)}
+_UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, "position": np.nan, **dict.fromkeys(SEG_OUTPUTS, -1)}
 
 
 def _owns_render_buffer(value):

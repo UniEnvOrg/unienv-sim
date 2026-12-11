@@ -166,7 +166,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         return self.capabilities[backend].for_variant(variant).depth_normals
 
     def _native_output(self, camera, output):
-        if self._depth_normals(camera, output):
+        if output == "position" or self._depth_normals(camera, output):
             return "depth"
         return self._seg_sources[camera].get(output, output)
 
@@ -246,7 +246,8 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                     ledger.add(OUTPUT_RULES.decide("output.segmentation.derive", subject, detail=f"{source} → {output}",
                                                    **args), outputs=(subject,))
                 if (route is not None and self.world.scene.splats
-                        and not self.capabilities[route[0]].for_variant(route[1]).draws_splats(output)):
+                        and not self.capabilities[route[0]].for_variant(route[1]).draws_splats(
+                            "depth" if output == "position" else output)):
                     for splat in self.world.scene.splats:
                         item = OUTPUT_RULES.decide("output.splats.rigid_only", f"splat/{splat.name}",
                                                    subject=splat.name, **args)
@@ -451,6 +452,11 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                     from .image_passes import normals_from_depth
 
                     frame = normals_from_depth(frame, self._cameras[camera])
+                elif output == "position":
+                    from .image_passes import position_from_depth
+
+                    spec = self._cameras[camera]
+                    frame = position_from_depth(frame, spec, self.camera_world_poses(spec, rows))
                 if frame.shape != (len(rows), *shape):
                     raise ValueError(f"{backend}.{keys[output]} returned shape {frame.shape} for "
                                      f"{camera}.{output}; expected {(len(rows), *shape)}")

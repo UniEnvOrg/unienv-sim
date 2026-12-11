@@ -2,6 +2,28 @@
 
 from unienv_interface.backends import get_backend_from_tensor
 
+from ..state.kinematics import rotate
+
+
+def position_from_depth(depth, camera, camera_to_world):
+    """Unproject (B,H,W) optical-axis depth to (B,H,W,3) world metres.
+
+    ``camera_to_world`` is the per-row OpenCV camera pose in xyz/wxyz order.
+    Background, non-finite values and samples outside [near, far) are NaN.
+    """
+    xp = get_backend_from_tensor(depth)
+    device = getattr(depth, "device", None)
+    depth = xp.asarray(depth, dtype=xp.float32, device=device)
+    pose = xp.asarray(camera_to_world, dtype=depth.dtype, device=device)[:, None, None, :]
+    _, h, w = depth.shape
+    k = camera.intrinsics
+    x = (xp.arange(w, dtype=depth.dtype, device=device) - k.cx) / k.fx
+    y = (xp.arange(h, dtype=depth.dtype, device=device) - k.cy) / k.fy
+    valid = xp.isfinite(depth) & (depth >= camera.near) & (depth < camera.far)
+    z = xp.where(valid, depth, 0.)
+    points = xp.stack((z * x, z * y[:, None], z), axis=-1)
+    return xp.where(valid[..., None], pose[..., :3] + rotate(pose[..., 3:], points, xp), float("nan"))
+
 
 def normals_from_depth(depth, camera):
     """Batched OpenCV-frame, camera-facing normals; background/discontinuities are NaN."""

@@ -474,3 +474,79 @@ def test_gaussian_splats(sim_backend, render_role, tmp_path, record_property):
         finally:
             world.close()
     record_property("parity", evidence)
+
+def test_position_map_reprojects_depth(sim_backend, render_role, graphics_path):
+    if graphics_path is None:
+        pytest.skip("backend has no drawing paths")
+    variant, api, device, forced = graphics_path
+    caps = render_role.capabilities.for_variant(variant)
+    if "depth" not in caps.outputs:
+        pytest.skip("position requires a depth renderer")
+    settings = {"graphics": api, "device": device} if api is not None else {}
+    renderer = renderer_for_pairing(sim_backend)
+    scene = projection_scene(f"{renderer}.{variant}", ("depth", "position"))
+    try:
+        world = make_world(scene, physics=physics_for_render(sim_backend), render=renderer,
+                           num_envs=2 if caps.batched else 1, render_options={renderer: settings})
+        try:
+            initialize(world)
+            mask = np.arange(world.batch_size) == world.batch_size - 1
+            frames = {k: host(v).copy() for k, v in world.render_pipeline.render(["camera"], mask)["camera"].items()}
+        finally:
+            world.close()
+    except GraphicsUnavailable as exc:
+        if not forced:
+            pytest.skip(str(exc))
+        raise
+    except RemoteError as exc:
+        if not forced and exc.type == GraphicsUnavailable.__name__:
+            pytest.skip(exc.message)
+        raise
+    depth = frames["depth"][0]
+    position = frames["position"]
+    cam = scene.cameras[0]
+    w, h = cam.resolution
+    assert position.shape == (1, h, w, 3) and position.dtype == np.float32
+    hit = np.isfinite(depth) & (depth >= cam.near) & (depth < cam.far)
+    assert hit.any() and np.isnan(position[0, ~hit]).all()
+    xw, yw, zw = (position[0, hit] - np.array(cam.pose.position)).T
+    # Invert the authored +90 degree Z rotation, independently of the implementation.
+    np.testing.assert_allclose(zw, depth[hit], atol=2e-6, rtol=0)
+    v, u = hit.nonzero()
+    k = cam.intrinsics
+    np.testing.assert_allclose(k.fx * yw / zw + k.cx, u, atol=2e-5, rtol=0)
+    np.testing.assert_allclose(-k.fy * xw / zw + k.cy, v, atol=2e-5, rtol=0)
+    # The front of the marker is 0.09 m nearer than its centre at world z=1.8.
+    u, v = round(k.fx * .29 / 1.46 + k.cx), round(-k.fy * .15 / 1.46 + k.cy)
+    np.testing.assert_allclose(position[0, v, u, 2], 1.71, atol=5e-4, rtol=0)
+
+
+def test_mounted_camera_position_only_tracks_physics(sim_backend, create_world):
+    """A physical camera mount, row-local motion, and no published depth plane."""
+    if sim_backend != "mujoco":
+        pytest.skip("uses the MuJoCo GL path and its rigid fixture")
+    from unienv_sim import make_env
+    from unienv_sim.nodes import CameraNode
+
+    box = asset("box.urdf")
+    camera = CameraSpec("cam", (64, 48), Intrinsics(80, 73, 32, 24),
+                        mount=("head", "box"), pose=Pose((0, 0, .15)), outputs={"position": None})
+    scene = SceneSpec(.02, cameras=[camera], objects=[ObjectSpec("head", box, fixed=True),
+                    ObjectSpec("target", box, pose=Pose((0, 0, 1.2)), fixed=True)])
+    world = create_world(scene, num_envs=2)
+    node = CameraNode(world, "image", "cam")
+    env = make_env(world, [node])
+    try:
+        env.reset()
+        first = host(node.get_observation()["position"]).copy()
+        np.testing.assert_allclose(first[:, 24, 32], [[0., 0., 1.11]] * 2, atol=5e-4, rtol=0)
+        mask = np.array([False, True])
+        world.write_state({"head": {"root_pose": np.array([[.025, 0., .2, 1., 0., 0., 0.]])}}, mask)
+        node.after_reset(mask=mask)
+        packet = node.get_observation()
+        assert set(packet) == {"position"}
+        after = host(packet["position"])
+        np.testing.assert_array_equal(after[0], first[0])
+        np.testing.assert_allclose(after[1, 24, 32], [.025, 0., 1.11], atol=5e-4, rtol=0)
+    finally:
+        env.close()
