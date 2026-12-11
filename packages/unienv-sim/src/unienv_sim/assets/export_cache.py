@@ -59,7 +59,11 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
     if cache_dir is None:
         start_expiry(cache_home())
     base = (Path(cache_dir) if cache_dir is not None else root()).absolute()
-    directory = base / fingerprint(ir, resource_cache=base / ".resources")
+    # A host bundle can write the very same compact IR document used for the
+    # cache address. Avoid walking all inline geometry twice on a cache miss.
+    prepare = getattr(exporter, "_prepare_cached", None)
+    document, prepared_write = prepare(ir) if prepare is not None else (None, None)
+    directory = base / fingerprint(ir, resource_cache=base / ".resources", _document=document)
     directory.mkdir(parents=True, exist_ok=True)
     key = f"p{LOSS_POLICY_VERSION}-{_component(exporter.target)}-{_component(exporter.version)}-{role or 'both'}"
     backend = backend or _TARGET.get(exporter.target)
@@ -100,7 +104,7 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
         with TemporaryDirectory(prefix=f".{key}-", dir=directory) as temp:
             staging = Path(temp) / "output"
             staging.mkdir()
-            result = (export_binary or exporter.export)(ir, staging, role=role, proxy_visuals=proxy, **options)
+            result = (prepared_write or export_binary or exporter.export)(ir, staging, role=role, proxy_visuals=proxy, **options)
             files = tuple(dict.fromkeys((result.path, *result.files)))
             names = [Path(p).resolve().relative_to(staging.resolve()).as_posix() for p in files]
             if not all((staging / p).is_file() for p in names):

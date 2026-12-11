@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -9,7 +10,7 @@ import shutil
 
 from ..._quality import validate_floor
 from .._export_quality import quality_export
-from .._resources import bind, references, resolve, resource_files
+from .._resources import _ir_document, bind, references, resolve, resource_files
 from ..convert import AssetError, Diagnostic, ExportResult, ImportResult, native_exception
 from ..ir import AssetIR
 from .primitives import Output
@@ -24,7 +25,7 @@ class IRJSONExporter:
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._write(ir, out_dir, role=role, proxy_visuals=proxy_visuals)
 
-    def _write(self, ir, out_dir, *, role=None, proxy_visuals=False, extra_refs=()):
+    def _write(self, ir, out_dir, *, role=None, proxy_visuals=False, extra_refs=(), document=None):
         out = Output(ir, out_dir, role, False, self.target)
         paths = {}
         diagnostics = []
@@ -46,18 +47,45 @@ class IRJSONExporter:
                     if lexical == src:
                         paths[ref] = dest.relative_to(out.root).as_posix()
             main = out.path("asset.ir.json")
-            with main.open("w", encoding="utf-8") as stream:
-                data = {"version": 1, "ir": ir.to_dict(), "resources": paths}
-                scopes = getattr(ir, '_quality_parts', {})
-                if any(v is not None or c is not None for _, v, c in scopes.values()):
-                    data['quality_parts'] = scopes
-                json.dump(data, stream, indent=2, allow_nan=False)
+            scopes = getattr(ir, '_quality_parts', {})
+            scoped = any(v is not None or c is not None for _, v, c in scopes.values())
+            if document is None:
+                with main.open("w", encoding="utf-8") as stream:
+                    data = {"version": 1, "ir": ir.to_dict(), "resources": paths}
+                    if scoped:
+                        data['quality_parts'] = scopes
+                    json.dump(data, stream, indent=2, allow_nan=False)
+            else:
+                with main.open("wb") as stream:
+                    stream.write(b'{"version":1,"ir":')
+                    stream.write(document)
+                    stream.write(b',"resources":')
+                    stream.write(json.dumps(paths, separators=(",", ":")).encode())
+                    if scoped:
+                        stream.write(b',"quality_parts":')
+                        stream.write(json.dumps(scopes, separators=(",", ":"), allow_nan=False).encode())
+                    stream.write(b'}')
         except (OSError, ValueError) as exc:
             raise out.fail("IR_JSON_WRITE", exc) from exc
         if role is not None or proxy_visuals:
             diagnostics.append(Diagnostic("info", "IR_JSON_LOSSLESS",
                                           "IR JSON always includes both roles; role/proxy selection was ignored"))
         return ExportResult(main, tuple(out.files), diagnostics=tuple(diagnostics))
+
+
+@dataclass(frozen=True)
+class HostIRJSONExporter(IRJSONExporter):
+    """Internal shared-cache bundle; readable by the ordinary v1 loader."""
+    version = "1-host-compact"
+
+    def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
+        return self._write(ir, out_dir, role=role, proxy_visuals=proxy_visuals, document=_ir_document(ir, sort_keys=False))
+
+    def _prepare_cached(self, ir):
+        # Preserve mapping iteration order in the host's decoded IR. The
+        # cache address for this internal exporter hashes that exact document.
+        document = _ir_document(ir, sort_keys=False)
+        return document, partial(self._write, document=document)
 
 
 def read(path):

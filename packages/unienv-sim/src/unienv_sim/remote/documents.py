@@ -9,8 +9,8 @@ import numpy as np
 from ..assets.export_cache import export_cached
 from ..assets.asset import _FORMATS, Asset, Assets, _format
 from ..assets.loss_policy import verbatim_composition
-from ..assets.convert import LossEntry, LossReport, get_exporter
-from ..assets.exporters.ir_json import read
+from ..assets.convert import LossEntry, LossReport
+from ..assets.exporters.ir_json import HostIRJSONExporter, read
 from ..assets.overrides import AssetOverrides
 from ..scene.sample import SceneSample
 
@@ -80,7 +80,7 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
             ir = handle.ir
             key = id(ir)
             if key not in bundles:
-                bundles[key] = str(export_cached(ir, get_exporter("ir-json"), None, False).path.absolute())
+                bundles[key] = str(export_cached(ir, HostIRJSONExporter(), None, False).path.absolute())
             report = getattr(handle, "provenance", None)
             consistency = getattr(handle, "consistency", None)
             docs[name] = dict(ir=bundles[key], role=role, files=files, losses=losses, target=selected,

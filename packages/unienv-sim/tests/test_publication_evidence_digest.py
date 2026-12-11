@@ -1,9 +1,9 @@
-"""Representation evidence must reuse a digest only for the very same IR."""
+"""Representation evidence compares everything except provably shared geometry."""
 from dataclasses import replace
 from types import SimpleNamespace
 
 from unienv_sim.assets import loaded_parity as parity
-from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Link, Mesh, Provenance, VisualGeom
+from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Link, PBRMaterial, TriangleMesh, VisualGeom
 
 
 def _ir(size):
@@ -30,17 +30,35 @@ def _count_hashes(monkeypatch):
     return calls
 
 
-def test_same_ir_hashes_once_per_call_and_does_not_cache_referenced_bytes(tmp_path, monkeypatch):
-    mesh = tmp_path / 'visual.obj'
-    mesh.write_text('first')
-    ir = AssetIR('test', 'root', (Link('root', visuals=(VisualGeom('visual', Mesh(mesh.name)),)),),
-                 provenance=Provenance(str(tmp_path / 'main.usda'), 'usd', '', 'usd', '1'))
+def test_same_ir_needs_no_digest(monkeypatch):
+    ir = _ir(1.)
     calls = _count_hashes(monkeypatch)
     assert _audit(ir, ir) == {}
-    assert len(calls) == 1 and calls[0][0] is ir
-    mesh.write_text('second')
-    assert _audit(ir, ir) == {}
-    assert len(calls) == 2 and calls[1][0] is ir and calls[0][1] != calls[1][1]
+    assert calls == []
+
+
+def test_shared_mesh_elides_only_geometry_and_never_resources(tmp_path, monkeypatch):
+    from unienv_sim.assets._resources import bind, replace_ir
+
+    mesh = TriangleMesh(((1., 0., 0.), (0., 0., 0.), (0., 1., 0.)), ((0, 1, 2),))
+    visual = VisualGeom('surface', mesh, material=PBRMaterial('paint', base_color_texture='paint.png'))
+    left, right = tmp_path / 'a.png', tmp_path / 'b.png'
+    left.write_bytes(b'same')
+    right.write_bytes(b'same')
+    link = Link('root', visuals=(visual,))
+    canonical = bind(AssetIR('test', 'root', (link,)), {'paint.png': left})
+    selected = bind(AssetIR('test', 'root', (replace(link, visuals=(replace(visual),)),)), {'paint.png': right})
+    calls = _count_hashes(monkeypatch)
+    assert parity._same_representation(canonical, selected)
+    assert len(calls) == 2
+    assert all(not ir.links[0].visuals[0].geometry.faces for ir, _ in calls)
+    assert canonical.links[0].visuals[0].geometry is mesh
+    right.write_bytes(b'different')
+    assert not parity._same_representation(canonical, selected)
+
+    right.write_bytes(b'same')
+    changed = replace(visual, geometry=replace(mesh, faces=((1, 0, 2),)))
+    assert not parity._same_representation(canonical, replace_ir(selected, links=(replace(link, visuals=(changed,)),)))
 
 
 def test_distinct_ir_objects_keep_both_digests_even_for_equal_fields(monkeypatch):

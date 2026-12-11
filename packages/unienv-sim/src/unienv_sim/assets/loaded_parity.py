@@ -13,7 +13,7 @@ from ._actuator_probe import larger_command, measured_deadband, native_effort
 from ._loaded_model import (array, contact_evidence, link_poses, neutralize_unprobed_drives, snapshot,
                             stepped_contact_evidence)
 from .importers.primitives import rotation
-from .ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
+from .ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES, TriangleMesh
 
 
 @dataclass(frozen=True)
@@ -459,6 +459,48 @@ def _collision_transport_losses(handle):
             yield from _collision_transport_losses(part)
 
 
+def _same_representation(canonical, selected):
+    if canonical is selected:
+        return True
+
+    from ._resources import replace_ir
+
+    # The native transport often rebuilds the link/geom records but keeps
+    # their immutable meshes. In a pairwise comparison those identical fields
+    # cannot distinguish the two representations. Elide them from *both*
+    # hash inputs, without changing the public digest or ignoring resources,
+    # topology, dynamics, or any independently loaded geometry.
+    empty = TriangleMesh((), ())
+
+    def shared_geometry(a, b):
+        if len(a) != len(b):
+            return a, b
+        common = {i for i, (x, y) in enumerate(zip(a, b))
+                  if x.geometry is y.geometry and isinstance(x.geometry, TriangleMesh)}
+        if not common:
+            return a, b
+
+        def elide(geoms):
+            return tuple(replace(g, geometry=empty) if i in common else g for i, g in enumerate(geoms))
+
+        return elide(a), elide(b)
+
+    if len(canonical.links) == len(selected.links):
+        left, right, changed = [], [], False
+        for a, b in zip(canonical.links, selected.links):
+            av, bv = shared_geometry(a.visuals, b.visuals)
+            ac, bc = shared_geometry(a.collisions, b.collisions)
+            if av is not a.visuals or ac is not a.collisions:
+                a, b = replace(a, visuals=av, collisions=ac), replace(b, visuals=bv, collisions=bc)
+                changed = True
+            left.append(a)
+            right.append(b)
+        if changed:
+            canonical = replace_ir(canonical, links=tuple(left))
+            selected = replace_ir(selected, links=tuple(right))
+    return canonical.content_hash() == selected.content_hash()
+
+
 def _publication_evidence(a, handle, model, seed, *, assembled, transport_losses=()):
     if assembled:
         a.evidence['realization'] = model.get('realization') or {
@@ -470,10 +512,7 @@ def _publication_evidence(a, handle, model, seed, *, assembled, transport_losses
             a.evidence['part_selections'] = list(_publication_part_selections(handle, {link.name: link.name for link in a.ir.links}))
 
     selected = handle.selected_part_ir()
-    # Reuse only this call's digest when both views share the exact IR object.
-    canonical_hash = a.ir.content_hash()
-    selected_hash = canonical_hash if selected is a.ir else selected.content_hash()
-    if canonical_hash == selected_hash:
+    if _same_representation(a.ir, selected):
         return
     row = a.evidence['selected_representation'] = {'source_key': handle.source_key, 'different': True}
     for label, ir in (('canonical', a.ir), ('selected', selected)):

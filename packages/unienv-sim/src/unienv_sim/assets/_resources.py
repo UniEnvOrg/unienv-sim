@@ -295,10 +295,14 @@ def _resource_hashes(path, root):
     return [(p, digest) for p, _, digest in result]
 
 
-def fingerprint(ir, *, resource_cache=None):
+def _ir_document(ir, *, sort_keys=True):
+    return json.dumps(ir.to_dict(), sort_keys=sort_keys, separators=(",", ":"), allow_nan=False).encode()
+
+
+def fingerprint(ir, *, resource_cache=None, _document=None):
     # Hash exact IR data because the lossless export includes provenance. Also hash
     # side files and bundle-resolved bytes (the shared IR hash may not cover these).
-    h = sha256(json.dumps(ir.to_dict(), sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
+    h = sha256(_ir_document(ir) if _document is None else _document)
     for ref in sorted(references(ir)):
         path = resolve(ir, ref)
         for relative, digest in _resource_hashes(path, resource_cache):

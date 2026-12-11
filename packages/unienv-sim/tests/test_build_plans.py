@@ -102,3 +102,43 @@ def test_constructing_world_preserves_adapter_declared_compute_backend():
         assert world.backend is DeclaredBackend
     finally:
         world.close()
+
+
+def test_host_bundle_reuses_document_and_keeps_portable_codec(tmp_path, monkeypatch):
+    import json
+
+    from unienv_sim.assets.export_cache import export_cached
+    from unienv_sim.assets.exporters.ir_json import HostIRJSONExporter, IRJSONExporter, read
+    from unienv_sim.assets.ir import AssetIR, Link, PBRMaterial, Provenance, TriangleMesh, VisualGeom
+    from unienv_sim.assets._resources import resolve
+
+    texture = tmp_path / 'paint.png'
+    texture.write_bytes(b'texture bytes')
+    mesh = TriangleMesh(((0., -0., 0.), (1., 0., 0.), (0., 1., 0.)), ((0, 1, 2),),
+                        (((0., 0., 1.),)*3,), (((0., 0.), (1., 0.), (0., 1.)),))
+    visual = VisualGeom('shape', mesh, material=PBRMaterial('paint', base_color_texture=texture.name))
+    ir = AssetIR('test', 'root', (Link('root', visuals=(visual,)),),
+                 controllers={'z': {'value': 3}, 'a': {'value': 4}},
+                 provenance=Provenance(str(tmp_path / 'asset.usda'), 'usd', 'source', 'usd', '1'))
+    public = IRJSONExporter().export(ir, tmp_path / 'public').path
+
+    to_dict, calls = AssetIR.to_dict, []
+
+    def counted(self):
+        calls.append(self)
+        return to_dict(self)
+
+    monkeypatch.setattr(AssetIR, 'to_dict', counted)
+    exporter = HostIRJSONExporter()
+    packed = export_cached(ir, exporter, None, False, tmp_path / 'cache').path
+    assert calls == [ir]  # one IR walk for the key and the file together
+    assert len(packed.read_bytes()) < len(public.read_bytes())
+    assert json.loads(packed.read_bytes()) == json.loads(public.read_bytes())
+    hosted = read(packed).ir
+    assert list(hosted.controllers) == ['z', 'a']
+    assert hosted.content_hash() == ir.content_hash()
+    assert resolve(hosted, 'paint.png').read_bytes() == b'texture bytes'
+    assert export_cached(ir, exporter, None, False, tmp_path / 'cache').path == packed
+    texture.write_bytes(b'new texture bytes')
+    changed = export_cached(ir, exporter, None, False, tmp_path / 'cache').path
+    assert changed != packed and resolve(read(changed).ir, 'paint.png').read_bytes() == b'new texture bytes'
