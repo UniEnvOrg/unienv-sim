@@ -9,8 +9,9 @@
     <mesh name="hammer_dielectric_mesh" file="visual/dielectric.obj" />
     <mesh name="hammer_metal_mesh" file="visual/metal.obj" />
     <texture name="hammer_texture" type="2d" file="hammer/texture_map.png" />
+    <texture name="hammer_forged_texture" type="2d" file="visual/forged_base.png" />
     <material name="hammer_material" texture="hammer_texture" metallic="0" roughness="0.58" />
-    <material name="hammer_metal" metallic="1" roughness="0.48" rgba="0.55 0.565 0.585 1" specular=".86" shininess=".79" reflectance=".12" />
+    <material name="hammer_metal" metallic="1" roughness="0.416" rgba="1 1 1 1" specular=".86" shininess=".79" reflectance=".12" texture="hammer_forged_texture" />
   </asset>
   <worldbody>
     <body name="hammer" pos="0 0 0" euler="0 0 0">

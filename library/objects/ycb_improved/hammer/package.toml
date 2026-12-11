@@ -30,6 +30,7 @@ include = ["LICENSE"]
 [files]
 "hammer.xml" = "repo:hammer.xml"
 "visual/dielectric.obj" = "repo:visual/dielectric.obj"
+"visual/forged_base.png" = "repo:visual/forged_base.png"
 "visual/metal.obj" = "repo:visual/metal.obj"
 
 [licenses]
@@ -38,18 +39,18 @@ include = ["LICENSE"]
 "**" = "MIT"
 
 [attribution]
-text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Separated the entire forged head including both claws from the original wood handle. Used a satin neutral steel finish instead of dark baked reflection; retained the scanned silhouette. Original mass 665 g matches the YCB object list. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Used a darker neutral satin steel finish on the entire forged head and retained the original cheek marking and fine stamped detail through the existing UVs. The wooden handle scan, outline, claw geometry, and face are unchanged. Original YCB mass is 665 g. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
 notices = ["LICENSE"]
-modified = ["hammer.xml", "visual/dielectric.obj", "visual/metal.obj"]
+modified = ["hammer.xml", "visual/dielectric.obj", "visual/forged_base.png", "visual/metal.obj"]
 source_mjcf_sha256 = "63f1858b93bb7b90e1dd5fdde1747d3cae767e3da9b479e155c41deb07036241"
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
-base_color_source = "UniEnv satin steel with pinned YCB texture on the wooden handle."
+base_color_source = "Pinned scan UVs: original grain on handle and cheek marking on neutral forged steel cleaned by UniEnv."
 
 [attribution.materials]
 hammer_material = { metallic = 0, roughness = 0.58, rationale = "Steel head and coated grip share one diffuse scan. A single satin dielectric avoids tinting the specular response of the grip; the head is not independently metallic without a verified region mask." }
 
-hammer_metal = { metallic = 1, roughness = 0.48, rationale = "Real metal region; grey base colour replaces the baked reflection." }
+hammer_metal = { metallic = 1, roughness = 0.416, rationale = "Forged steel uses a cleaned mid-grey base map averaging RGB 0.46/0.47/0.49; original UV artwork preserves the surviving cheek marking." }
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
