@@ -21,6 +21,8 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.clone_replication.unsupported", "collision.clone_isolation", "refused", "require native environment IDs or a single clone"),
     ParityRule("physics.isaac.clone_groups.pairs", "collision.clone_isolation", "mapped", "compile native asset-local group exclusions to pair filters"),
     ParityRule("physics.isaac.clone_groups.unsupported", "collision.clone_isolation", "refused", "preserve native collision policies"),
+    ParityRule("physics.isaac.articulation_membership.unsupported", "joint.articulation_membership", "refused",
+               "an excluded native scalar joint is not a bindable articulation DOF"),
     ParityRule("physics.isaac.joint_dynamics.unsupported", "joint.dynamics", "refused", "reject joint dynamics"),
     ParityRule("physics.isaac.coupling.unsupported", "joint.coupling", "refused", "reject joint coupling"),
     ParityRule("physics.isaac.tendon.drive", "asset.tendon_actuator", "native", "preserve native fixed-tendon force distribution"),

@@ -172,3 +172,26 @@ def test_ovphysx_lowers_implicit_free_usd_root_to_the_actor(tmp_path, monkeypatc
     assert links['Handle'].HasAPI(physics.RigidBodyAPI)
     assert not links['world'].HasAPI(physics.RigidBodyAPI)
     assert not any(p.IsA(physics.FixedJoint) for p in stage.Traverse())
+
+
+def test_ovphysx_refuses_native_scalar_excluded_from_articulation(tmp_path, monkeypatch):
+    import json
+    from pathlib import Path
+    usd = pytest.importorskip('pxr.Usd')
+    from unienv_sim import Asset
+    from unienv_sim.errors import SelectionError
+    from unienv_sim_isaaclab._usd import spawn_physics
+
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
+    fixture = Path(__file__).parents[2] / 'unienv-sim/tests/fixtures/free_articulation.usda'
+    supplied = tmp_path / 'tool.usda'
+    supplied.write_text(fixture.read_text().replace('float physics:lowerLimit = -60',
+                         'uniform bool physics:excludeFromArticulation = true\n        float physics:lowerLimit = -60'))
+    manifest = tmp_path / 'manifest.json'
+    manifest.write_text(json.dumps({'sources': {'*': supplied.name, 'ovphysx': supplied.name}}))
+    handle = Asset.load(manifest).handle('ovphysx', 'physics')
+    assert any(j.name == 'Hinge' for j in handle.ir.movable_joints)
+    stage = usd.Stage.CreateInMemory()
+    with pytest.raises(SelectionError, match='is excluded from the articulation'):
+        spawn_physics(stage, '/Tool', handle, (0., 0., 0., 1., 0., 0., 0.), True, consumer='ovphysx')
+    assert handle.native and 'excludeFromArticulation = true' in supplied.read_text()

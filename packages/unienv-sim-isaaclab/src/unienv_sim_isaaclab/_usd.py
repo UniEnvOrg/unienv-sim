@@ -776,6 +776,22 @@ def _author_frame_inertia(ir, links):
     return frozenset(frames)
 
 
+def _require_articulation_dofs(prims, handle):
+    # An out-of-articulation scalar constraint is not an indexed PhysX DOF.
+    # Mapping it by name would later build a zero-width view (or omit part
+    # of a larger articulation). Never change native joint membership to
+    # make it fit the portable tree. Excluded weld/point closures are not
+    # scalar DOFs and must keep their authored exclusion.
+    joints = {name for j in handle.ir.movable_joints if j.type in SCALAR_JOINT_TYPES
+              for name in _source_names(handle.joint_map, j.name)}
+    for p in prims:
+        if (p.IsA(UsdPhysics.Joint) and (p.GetDisplayName() or p.GetName()) in joints
+                and UsdPhysics.Joint(p).GetExcludeFromArticulationAttr().Get()):
+            refuse("ovphysx", "physics.isaac.articulation_membership.unsupported", str(p.GetPath()),
+                   f"ovphysx: scalar joint {p.GetPath()} is excluded from the articulation; "
+                   "the adapter cannot bind it as an articulation DOF without changing the source physics")
+
+
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
                   replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False):
     ir = handle.ir
@@ -810,6 +826,8 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
                "use one environment or express the exclusions in portable IR")
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
+        if consumer == "ovphysx":
+            _require_articulation_dofs(prims, handle)
         if handle.native and handle.composition is None:
             by_name = {_source: joint for joint in handle.ir.movable_joints
                        for _source in _source_names(handle.joint_map, joint.name)}
