@@ -13,7 +13,7 @@ from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _exact, _repo
 from ..spec import package_json, read_spec
 from .checks import privacy, version_transition
-from . import _g7_reuse, checks, frame, ovrtx, parity
+from . import checks, frame, ovrtx, parity
 from .common import (FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR,
                      VERIFY_REPORT_SCHEMA, public_only, staged, write)
 from .pack import record
@@ -58,11 +58,10 @@ def _read_bound_json(path, expected, error):
 def _check_raw_parity(envelope, sidecar, report, inventory, catalog):
     inputs, selected = report['inputs'], report['backends']
     admitted = {backend for backend, row in sidecar["parity"].items() if row.get("status") == "gave_up"}
-    inspected = any("inspection_notes" in row for row in sidecar["parity"].values())
-    if LOADED_REPORT not in inputs:
-        if admitted or inspected:
-            raise ValueError("Missing bound raw gave_up or inspection evidence; rerun verify")
+    if sidecar["kind"] in NO_PHYSICS:
         return
+    if LOADED_REPORT not in inputs:
+        raise ValueError("Missing bound raw loaded evidence; rerun verify")
     payload = _read_bound_json(envelope / LOADED_REPORT, inputs[LOADED_REPORT], "Raw loaded report changed")
     explicit = parity.has_explicit_disposition(payload)
     if admitted.intersection(parity.RELEASE_BACKENDS) and not explicit:
@@ -70,6 +69,8 @@ def _check_raw_parity(envelope, sidecar, report, inventory, catalog):
     raw = parity.validate_disposition_matrix(payload, selected) if explicit else None
     if {row["backend"] for row in payload["reports"] if row.get("status") == "gave_up"} != admitted:
         raise ValueError("Raw and normalized gave_up backends disagree")
+    if not admitted and not any(row.get("inspection_notes") for row in sidecar["parity"].values()):
+        return  # Ordinary measurements were already evaluated by verify and are now hash-bound.
     spec = read_spec(envelope / "package.toml")
     tree = envelope / "tree"
     if (tree / "package.json").read_bytes() != package_json(replace(spec, licenses=checks.labels(spec, inventory.hashes))):
@@ -84,9 +85,7 @@ def _check_raw_parity(envelope, sidecar, report, inventory, catalog):
         rows, errors = evaluate(payload)
     if errors:
         raise ValueError("; ".join(errors))
-    # Reuse claims are checked separately against their original receipts.
-    verified = {b: {k: v for k, v in row.items() if k != "reused_from"} for b, row in sidecar["parity"].items()}
-    if rows != verified:
+    if rows != sidecar["parity"]:
         raise ValueError("Raw and normalized parity rows disagree")
     if raw is not None:
         parity.require_measured_pass(raw, rows)
@@ -176,7 +175,7 @@ def _check_parts(sidecars, catalog):
 
 
 def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
-            human_validated=False, approver=None, host_env=(), supervisor=None, recovery=None):
+            human_validated=False, approver=None, recovery=None):
     if human_validated and (not isinstance(approver, str) or not approver.strip()):
         raise ValueError("--human-validated requires --approver with a public name or role")
     if approver is not None and not human_validated:
@@ -199,12 +198,6 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
             raise ValueError("Prepared release is already indexed")
     changes, verified, attestations = {}, {}, {}
     frame_sheets, g7_cells = [], {}
-    checkout = None
-    runtimes = {}
-    if supervisor is not None and (type(supervisor) is not parity.SupervisedRunner or host_env):
-        raise ValueError('Pass a stock SupervisedRunner instead of --host-env')
-    if supervisor is not None:
-        supervisor = supervisor._snapshot()
     for envelope in staged(staging):
         unverified = store.read_json(envelope / SIDECAR)
         checks.package_lane(unverified["id"], tier)
@@ -213,15 +206,9 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         sidecar, report, inventory = _verified(envelope, tier)
         if (sidecar["id"], sidecar["version"]) != (unverified["id"], unverified["version"]):
             raise ValueError("Staged identity changed while planning the release")
-        smoke = set(report['backends']) != set(parity.BACKENDS)
-        if any('reused_from' in row for row in sidecar['parity'].values()) and smoke not in runtimes:
-            checkout = _g7_reuse.checkout()
-            runtimes[smoke] = _g7_reuse.Runtime(host_env, supervisor, ovphysx_smoke=smoke)
-        _g7_reuse.validate_publish(envelope, report, sidecar, checkout, runtimes.get(smoke))
         if sidecar['parity']:
             g7_cells[sidecar['id']] = {
-                b: {'mode': 'reused', **row['reused_from']} if 'reused_from' in row else
-                {'mode': {'gave_up': 'disposition', 'not_verified': 'not_verified'}.get(row['status'], 'fresh')}
+                b: {'mode': {'gave_up': 'disposition', 'not_verified': 'not_verified'}.get(row['status'], 'fresh')}
                 for b, row in sidecar['parity'].items()}
         id, version = sidecar["id"], sidecar["version"]
         base = f"packages/{id}/{version}"
@@ -272,12 +259,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     _check_parts(sidecars, catalog)
     # Keep the pre-approval report as the authority: refreshing it from disk
     # would let an edit replace both an input and the hash that vouches for it.
-    if runtimes:
-        checkout = _g7_reuse.checkout()
-        runtimes = {smoke: _g7_reuse.Runtime(host_env, supervisor, ovphysx_smoke=smoke) for smoke in runtimes}
     for envelope, (sidecar, report, inventory) in verified.items():
-        smoke = set(report['backends']) != set(parity.BACKENDS)
-        _g7_reuse.validate_publish(envelope, report, sidecar, checkout, runtimes.get(smoke))
         if sidecar['kind'] not in NO_PHYSICS:
             ovrtx.check_inputs(envelope, report['inputs'])
         _check_inputs(envelope, report["inputs"], inventory, layout=report["kind"] == "layout", when="during approval")

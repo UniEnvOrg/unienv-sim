@@ -138,8 +138,8 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   physics observations. Without a matching frame, the physics run stays deferred,
   even if one physics backend is `gave_up`. The still is a visual check,
   not an additional physics verdict. The publisher reopens the bound frame.
-  HDRI, texture and layout keep the existing G7 exemption. Core's raw
-  portable and loaded outputs live under the envelope's `reports/`. All
+  HDRI, texture and layout keep the existing G7 exemption. The raw loaded
+  matrix is hash-bound under the envelope's `reports/`. All
   content checks and parity probes read a private snapshot reconstructed from
   the hash-checked ZIPs and external files. Compositions use the snapshots of
   their same-release parts too; rewriting scratch recipe paths does not change
@@ -165,57 +165,23 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   A missing USD file is not grounds to skip OVRTX. Verify
   skips only that backend for the matching package and binds the raw row into
   the envelope; publish validates it independently. `gave_up` is not a pass.
-  A matrix with any `gave_up` row neither consumes nor seeds reuse receipts.
+  Every selected simulator without an explicit disposition is measured fresh.
   Top-level `verify-report.json` summarizes a multi-package staging directory;
-  each envelope has its own digest-bound report. To consider prior stock
-  receipts, use `verify --reuse-from <prior-stage>` (repeatable).
-  The verifier chooses fresh or reused evidence **per backend**. Both source
-  and current code must be on the first-parent history of `origin/main`; the
-  current checkout must be clean. Package and exact part digests, authored
-  spec/lock, effective sample/seed/tolerance/thread settings, worker, CLI
-  dispatcher and owned-host environments, and the G7 spec and harness must
-  agree. Stock processes fingerprint their loaded repo Python
-  module files and all tracked non-Python files under the corresponding
-  package `src/` trees, plus the backend's G7 coverage ledger. A changed,
-  added or removed input, a missing observation (including an unsupported
-  host), or a legacy receipt makes that cell run fresh. Kit runs use a
-  disposable profile; only derived RTX/MDL caches persist. The environment
-  fingerprint includes installed versions and wheel RECORD digests. It assumes
-  RECORD-owned installs are immutable (reinstall, don't patch site-packages
-  in place). Source-checkout dependencies without RECORDs are hashed directly,
-  including package data. Reuse assumes simulators produce equivalent
-  results on supported devices. Changing the compute device, GPU model, or
-  driver alone does not invalidate a receipt.
-
-  Reuse is supported through the stock release CLI and its standard launch
-  environments. It guards against accidentally stale evidence, not deliberately
-  altered environments, e.g. shadowed installed modules or injected native
-  libraries. Use a fresh verify in a clean environment when those assumptions
-  do not hold. The CLI starts verify and publish with a fresh private
-  `PYTHONPYCACHEPREFIX` per invocation, shared with owned workers and hosts
-  and removed on exit; repo and site `__pycache__` are never read.
-
-  Original raw cell receipts are stored by SHA-256 under `reports/g7/`.
-  Keep the prior envelopes intact; the verifier copies the exact reused
-  receipts and normalizes the complete matrix again. The release dry-run
-  lists fresh/reused cells and the source commit and receipt digest for each
-  reused row. Publish reopens those receipts and rechecks the bindings in the
-  same checkout and launch environments (`publish --host-env BACKEND=ENV`
-  or the same `supervisor=` through Python). Omitting `--reuse-from` always
-  measures fresh; all other gates and the current index parent are checked
-  even when every measured backend is reused. A physics-complete envelope
-  awaiting its OVRTX still can seed reuse for the measured rows.
+  each envelope has its own digest-bound report.
 
   A local supervisor can pass a `parity.SupervisedRunner` to `verify.verify`
   or `cli.main`. The verifier owns the stock subprocess and binds its
   interpreter, device, environment and retry plan. Optional `before(backend)`
   waits for resources; `observe(backend, pid)` may stop the owned child (for
-  example, for excess memory). A stopped run is not evidence. Arbitrary
-  replacements of `parity.run` cannot seed or reuse fingerprints.
+  example, for excess memory). A stopped run is not evidence.
 - **Publish** and **yank** show their plan and require explicit confirmation;
   `--dry-run` never creates a repo, commits, or tags. Use the same target for
-  verification and release. A changed index or older verify-report schema
-  requires verification again.
+  verification and release. An unrelated index update does not invalidate a
+  current-schema verification report. Publish checks version availability,
+  pinned parts and the predecessor in the current index; if the predecessor
+  changed, it reruns the compatibility comparison. The commit is still atomic
+  against the snapshot used for the plan. Older verify-report schemas require
+  verification again.
   An interrupted `dir://` publish can resume from byte-identical unindexed
   version directories; the atomic index swap is the commit point. On the Hub,
   normal publication checks the new tag's commit and complete payload path list

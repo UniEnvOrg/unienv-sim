@@ -1075,3 +1075,22 @@ def test_newton_referenced_assembly_measures_equality_without_transient_oracle(t
     with (hand / 'model.xml').open('a') as stream:
         stream.write('<!-- mutated after import -->')
     assert probe(observed)['checks']['equality_parameters'] == {'failed': 1}
+
+
+@pytest.mark.parametrize('factor, expected', [(1.0005, 'passed'), (1.1, 'failed')])
+def test_static_inertia_tolerance_scales_to_small_objects(factor, expected):
+    import numpy as np
+
+    from unienv_sim.assets.ir import AssetIR, Inertial, Link
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _static
+
+    moments = (1.e-5, 1.1e-5, 1.2e-5)
+    inertia = Inertial(.05, inertia=(*moments, 0., 0., 0.))
+    ir = AssetIR('small', 'root', (Link('root', inertial=inertia),))
+    audit = Audit('mujoco', ir, ParityTolerances())
+    tensor = np.diag(np.asarray(moments) * factor)
+    tensor[0, 1] = tensor[1, 0] = 1e-10
+    model = {'bodies': {'root': {'mass': .05 * factor, 'tensor': tensor, 'com': (0., 0., 0.)}}}
+    _static(audit, model)
+    checks = audit.result()['checks']
+    assert checks['inertia.mass'] == checks['inertia.tensor'] == {expected: 1}

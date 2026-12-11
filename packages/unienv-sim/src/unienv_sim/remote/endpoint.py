@@ -168,8 +168,7 @@ class Endpoint(LeasedEndpoint):
             return False, (*payload, "unsupported") if isinstance(exc, UnsupportedError) else payload
 
     def _dispatch(self, op, args, kw):
-        if (self._asset_audit is not None and op != "close"
-                and not (op == "loaded_parity" and tuple(args) == ("asset", "g7_inputs"))):
+        if self._asset_audit is not None and op != "close":
             self._asset_audit.require_live()
         entry = _OPS.get(op)
         if (entry is None
@@ -250,10 +249,6 @@ class Endpoint(LeasedEndpoint):
         """Audit-only native views; neutral_drives mutates ctrl, and RepX consumes the world."""
         if not isinstance(entity, str) or not isinstance(view, str):
             raise ValueError("loaded_parity needs a bound entity and a supported observation")
-        if view == "g7_inputs":
-            from ..assets._g7_inputs import snapshot
-
-            return snapshot("host")
         if view == "terminal_repx":
             if self._asset_audit is None or self.spec.name != "isaaclab":
                 raise ValueError("RepX is forbidden on non-disposable simulator hosts")

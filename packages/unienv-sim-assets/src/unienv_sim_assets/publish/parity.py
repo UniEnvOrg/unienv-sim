@@ -5,7 +5,6 @@ import signal
 import subprocess
 import sys
 from collections import Counter
-from contextlib import contextmanager
 from time import monotonic, sleep
 
 from dataclasses import dataclass, fields, replace
@@ -57,38 +56,12 @@ def _collect(output, returncode):
     return read_json(output)
 
 
-@contextmanager
-def private_python(env, *, use_current=False, prefix=None):
-    """Every stock subprocess starts outside any inherited Python cache."""
-    from unienv_sim.assets._g7_inputs import PYCACHE, isolated_bytecode
-
-    env = dict(env)
-    if prefix is None and use_current and isolated_bytecode():
-        prefix = sys.pycache_prefix
-    def isolated(path):
-        return {key: value for key, value in env.items() if key != 'PYTHONDONTWRITEBYTECODE'} | {
-            'PYTHONPYCACHEPREFIX': path, PYCACHE: path}
-
-    if prefix is not None:
-        yield isolated(prefix)
-    else:
-        with TemporaryDirectory(prefix='unienv-g7-python-') as temp:
-            yield isolated(temp)
-
-
-def run(tree, output, *, backends=(), host_env=(), capture=None, python_cache=None,
-        ovphysx_smoke=False):
+def run(tree, output, *, backends=(), host_env=(), ovphysx_smoke=False):
     start = monotonic()
-    with private_python(os.environ, use_current=True, prefix=python_cache) as env:
-        if capture:
-            env[capture[0]] = capture[1]
-        result = subprocess.run(_command(tree, output, backends=backends, host_env=host_env, ovphysx_smoke=ovphysx_smoke), check=False, env=env)
+    result = subprocess.run(_command(tree, output, backends=backends, host_env=host_env, ovphysx_smoke=ovphysx_smoke), check=False)
     if backends:
-        print(f'G7 private-cache process {", ".join(backends)}: {monotonic() - start:.3f}s including imports', flush=True)
+        print(f'G7 process {", ".join(backends)}: {monotonic() - start:.3f}s including imports', flush=True)
     return _collect(output, result.returncode)
-
-
-_stock_run = run  # Runtime probes describe this dispatcher, not a replaced runner.
 
 
 @dataclass(frozen=True)
@@ -141,19 +114,16 @@ class SupervisedRunner:
         runner._context = (Path.cwd(), MappingProxyType(dict(os.environ)))
         return runner
 
-    def run(self, tree, output, *, backends=(), host_env=(), capture=None, python_cache=None,
-            ovphysx_smoke=False):
+    def run(self, tree, output, *, backends=(), host_env=(), ovphysx_smoke=False):
         if host_env:
             raise ValueError("Supervised parity cells already specify the runtime interpreters; do not pass --host-env")
         if self._context is None:
-            return self._snapshot().run(tree, output, backends=backends, capture=capture, python_cache=python_cache,
-                                        ovphysx_smoke=ovphysx_smoke)
+            return self._snapshot().run(tree, output, backends=backends, ovphysx_smoke=ovphysx_smoke)
         cwd, base_env = self._context
         tree, output = cwd / tree, cwd / output
-        with private_python(base_env, use_current=True, prefix=python_cache) as env:
-            return self._run_cells(tree, output, backends, capture, cwd, env, ovphysx_smoke)
+        return self._run_cells(tree, output, backends, cwd, base_env, ovphysx_smoke)
 
-    def _run_cells(self, tree, output, backends, capture, cwd, base_env, ovphysx_smoke):
+    def _run_cells(self, tree, output, backends, cwd, base_env, ovphysx_smoke):
         from unienv_sim.assets._parity_runner import _pair_timeout
 
         from .common import write
@@ -166,11 +136,6 @@ class SupervisedRunner:
         with TemporaryDirectory(prefix="g7-cells-", dir=output.parent) as tmp:
             for backend, cell in cells:
                 env = {**base_env, **dict(cell.env)}
-                for key in ('PYTHONPYCACHEPREFIX', 'UNIENV_SIM_G7_PYCACHE'):
-                    env[key] = base_env[key]
-                env.pop('PYTHONDONTWRITEBYTECODE', None)
-                if capture:
-                    env[capture[0]] = capture[1]
 
                 def attempt(timeout, tag):
                     timeout = _pair_timeout(backend, timeout)
@@ -193,7 +158,7 @@ class SupervisedRunner:
                                     sleep(.5)
                             finally:
                                 _stop_owned(child)
-                        log.write(f'G7 private-cache process: {monotonic() - start:.3f}s including imports\n'.encode())
+                        log.write(f'G7 process: {monotonic() - start:.3f}s including imports\n'.encode())
                     if code < 0:
                         raise ValueError(f"{backend} G7 runner was terminated by signal {-code}; discarded its output")
                     return _collect(path, code)["reports"]

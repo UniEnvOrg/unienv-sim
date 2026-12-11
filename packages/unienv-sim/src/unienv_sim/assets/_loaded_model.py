@@ -455,7 +455,7 @@ def _genesis(world, entity):
     geoms = {}
     for name, l in zip(bind.index.body_names, bind.links):
         geoms[name] = [geometry(str(g.type.name), g.init_pos, g.init_quat, vertices=g.init_verts) for g in l.geoms]
-    result = dict(bodies=bodies, joints=joints, geoms=geoms, float32_inertia=inertia.dtype == np.float32)
+    result = dict(bodies=bodies, joints=joints, geoms=geoms)
     pairs = getattr(world.native.rigid_solver.collider, '_valid_collision_pairs', None)
     if pairs is not None:
         valid = {tuple(sorted((int(i), int(j)))) for i, j in pairs}
@@ -547,7 +547,7 @@ def _isaac(world, entity):
         joints = {n: bounds(limits[i]) for n, i in zip(index.joint_names, index.native_joint_ids) if i >= 0}
     elif any(i >= 0 for i in index.native_joint_ids):
         unavailable['joint_limits'] = 'loaded asset has no position-limit readback'
-    return dict(result, bodies=bodies, joints=joints, float32_inertia=True,
+    return dict(result, bodies=bodies, joints=joints,
                 empty_frames=sorted(world._rigids[entity].empty_frames))
 
 

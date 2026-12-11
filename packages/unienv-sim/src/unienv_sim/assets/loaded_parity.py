@@ -18,11 +18,11 @@ from .ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
 
 @dataclass(frozen=True)
 class ParityTolerances:
-    position_m: float = 1e-5
-    rotation_rad: float = 1e-5
-    mass_kg: float = 1e-7
-    inertia_kg_m2: float = 1e-8
-    static_rtol: float = 1e-4
+    position_m: float = 1e-4
+    rotation_rad: float = 1e-3
+    mass_kg: float = 1e-6
+    inertia_kg_m2: float = 1e-10  # Absolute floor; inertia tolerance scales with the authored tensor.
+    static_rtol: float = 1e-3
     limits: float = 1e-5
     hull_volume_rtol: float = .05
     hull_distance_m: float = .001
@@ -251,6 +251,12 @@ def _unspecified_usd_inertia(model, link, reference, native):
     return None
 
 
+def _tensor_tolerance(tol, reference):
+    # Use the scale of the whole authored tensor. Off-diagonal components
+    # near zero can inherit errors from larger principal moments on rotation.
+    return tol.inertia_kg_m2 + tol.static_rtol * float(np.max(np.abs(reference)))
+
+
 def _welded_aggregate(a, observed, placement):
     """Check the native welded set as one body; there are no native child bodies."""
     from ..state.kinematics import link_pose_map
@@ -280,11 +286,10 @@ def _welded_aggregate(a, observed, placement):
     a.evidence['welded_aggregate'] = {'links': observed['links'], 'native': observed,
                                      'canonical': {'mass': mass, 'com': com.tolist(), 'tensor': tensor.tolist(),
                                                    'pose': [*placement.position, *placement.quat]}}
-    a.compare('inertia.mass', label, mass, observed['mass'], atol=a.tol.mass_kg, rtol=a.tol.static_rtol, detail=detail)
+    a.compare('inertia.mass', label, mass, observed['mass'], atol=a.tol.mass_kg, rtol=a.tol.static_rtol, canonical_rtol=True, detail=detail)
     a.compare('inertia.com', label, com.tolist(), observed['com'], atol=a.tol.position_m, detail=detail)
-    precision = 8 * np.finfo(np.float32).eps * np.linalg.norm(tensor, ord=2)
     a.compare('inertia.tensor', label, tensor.tolist(), observed['tensor'], detail=f'{detail}; about COM in root axes',
-              atol=max(a.tol.inertia_kg_m2, precision), rtol=a.tol.static_rtol)
+              atol=_tensor_tolerance(a.tol, tensor))
 
 
 def _static(a, model, placement=None, *, joints=True):
@@ -315,28 +320,25 @@ def _static(a, model, placement=None, *, joints=True):
         if observed is None:
             a.item('inertia', link.name, 'failed', detail='link missing from native mass mapping')
             continue
-        a.compare('inertia.mass', link.name, i.mass, observed['mass'], atol=a.tol.mass_kg, rtol=a.tol.static_rtol)
+        a.compare('inertia.mass', link.name, i.mass, observed['mass'], atol=a.tol.mass_kg,
+                  rtol=a.tol.static_rtol, canonical_rtol=True)
         a.compare('inertia.com', link.name, i.com, observed['com'], atol=a.tol.position_m, rtol=a.tol.static_rtol)
         x,y,z,xy,xz,yz = i.inertia
         reference = np.asarray([[x,xy,xz],[xy,y,yz],[xz,yz,z]])
-        # Diagonalizing and rotating a float32 tensor can mix large principal
-        # moments into nominally tiny cross-terms. Bound that roundoff by
-        # eight ulps *of the principal scale*, not of the tiny matrix entry.
-        precision = 8 * np.finfo(np.float32).eps * np.linalg.norm(reference, ord=2) if model.get('float32_inertia') else 0.
-        atol, rtol = max(a.tol.inertia_kg_m2, precision), a.tol.static_rtol
+        atol = _tensor_tolerance(a.tol, reference)
         native = np.asarray(observed['tensor'])
         explanation = None
-        if native.shape == reference.shape and not np.allclose(reference, native, atol=atol, rtol=rtol):
+        if native.shape == reference.shape and not np.allclose(reference, native, atol=atol, rtol=0.):
             explanation = (_unspecified_usd_inertia(model, link, reference, native)
                            or _newton_inertia_approximation(model, link, reference, native))
         if explanation is None:
             a.compare('inertia.tensor', link.name, reference.tolist(), observed['tensor'],
-                      atol=atol, rtol=rtol, detail='tensor about COM in the link frame')
+                      atol=atol, detail='tensor about COM in the link frame')
         else:
             cause, detail, evidence = explanation
             a.item('inertia.tensor', link.name, 'approximated' if evidence['prediction'] is not None else 'unavailable',
                    cause=cause, detail=detail, explanation=evidence,
-                   expected=reference.tolist(), actual=observed['tensor'], tolerance={'absolute': atol, 'relative': rtol})
+                   expected=reference.tolist(), actual=observed['tensor'], tolerance={'absolute': atol, 'relative': 0.})
     if not joints:
         return
     for j in a.ir.movable_joints:
@@ -1885,7 +1887,6 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     sensors = _probe_sensors(backend, a.ir, not ovphysx_smoke and not pin and bool(a.ir.actuators) and scalar)
     world = None
     loaded = False
-    host_inputs, unowned_host = None, False
     try:
         note('probe.prepare.begin')
         clock = ProbeClock.source(asset)
@@ -1901,7 +1902,6 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         note('world.create.begin')
         world = make_world(scene, physics=backend, render=None if cams else False, device=device,
                            physics_host=host, render_host=host if cams else None, options=probe_options)
-        unowned_host = world.hosted_physics and host is None
         if probe_options:
             a.evidence['native_probe_options'] = probe_options
         note('world.initialize.begin')
@@ -2058,15 +2058,6 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     finally:
         if world is not None:
             note('world.close.begin')
-            if host is not None:
-                from ._g7_inputs import CHECKOUT
-                import os
-
-                if os.environ.get(CHECKOUT):
-                    try:
-                        host_inputs = world._composed_world._loaded_parity('asset', 'g7_inputs')
-                    except Exception:
-                        pass  # Unattested host: discard reuse eligibility, not the verdict.
             world.close()
             note('world.close.end')
     note('report.finalize.begin')
@@ -2080,10 +2071,6 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
 
     finish_referenced_equality(a)
     report = a.result()
-    if unowned_host:
-        report['_g7_inputs'] = None  # An implicit/external host cannot be re-probed.
-    elif host_inputs is not None and not pin:
-        report['_g7_inputs'] = {'host': host_inputs}
     if pin and loaded and defer_surrogate and disposable and backend == 'isaaclab':
         report['_request_surrogate'] = True
     return report

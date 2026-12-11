@@ -166,10 +166,6 @@ def _run(args):
                           'timeout': args.timeout, 'visual': args.visuals,
                           'samples': args.samples, 'seed': args.seed,
                           'ovphysx_smoke': getattr(args, 'ovphysx_smoke', False) and backend == 'ovphysx'}
-                from ._g7_inputs import CHECKOUT, parameters, snapshot
-
-                controller = snapshot('controller')
-                effective = parameters(args, backend) if os.environ.get(CHECKOUT) and controller is not None else None
                 if backend in host_pythons:
                     config['host_python'] = host_pythons[backend]
                 for path in paths:
@@ -180,11 +176,6 @@ def _run(args):
                     report = _run_asset(tmp, {**config, **note, 'path': path,
                                                'included_by': include_sites.get(str(Path(path).resolve()), ())},
                                         host_envs.get(backend))
-                    if report.get('_g7_inputs'):
-                        if controller is None:
-                            report.pop('_g7_inputs')
-                        else:
-                            report['_g7_inputs']['controller'] = {**controller, 'parameters': effective}
                     interrupted |= any(item['status'] == 'unavailable' and item.get('cause') in _WORKER_FAILURES
                                        for item in report['items'])
                     reports.append(report)
@@ -256,11 +247,6 @@ def _run_asset(tmp, config, host_env, *, worker_python=None):
                         log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
                         detail = f'{type(exc).__name__}: {exc}\n' + log.read().decode(errors='replace')
                         return _not_run(path, backend, detail, timeout=isinstance(exc, subprocess.TimeoutExpired))
-                log_path = tmp / ('surrogate.log' if surrogate else 'worker.log')
-                with log_path.open(errors='replace') as log:
-                    for line in log:
-                        if line.startswith('G7 input capture'):
-                            print(line.rstrip(), flush=True)
                 report = json.loads(result.read_text())
                 if report['source'] != path or report['backend'] != backend:
                     raise ValueError('worker returned a result for a different asset/backend pair')
@@ -272,9 +258,6 @@ def _run_asset(tmp, config, host_env, *, worker_python=None):
 
     report = phase()
     if report.pop('_request_surrogate', False):
-        # A second native process contributes diagnostics; don't claim that the
-        # first process's observations cover both.
-        report.pop('_g7_inputs', None)
         # Keep all original outcomes. Diagnostic results cannot turn the loaded
         # asset's failed or missing measurements into passing observations.
         assert backend == 'isaaclab'
@@ -362,13 +345,6 @@ def _worker(config, result):
                               timeout=isinstance(exc.__cause__, TimeoutError))
         except Exception as exc:
             report = _error(path, backend, f'{type(exc).__name__}: {exc}')
-    if note is not None:
-        note('row.capture.begin')
-    from ._g7_inputs import snapshot
-
-    inputs = report.pop('_g7_inputs', {})
-    if inputs is not None and (not address or 'host' in inputs) and (observed := snapshot('worker')) is not None:
-        report['_g7_inputs'] = {**inputs, 'worker': observed}
     if note is not None:
         note('row.write.begin')
     result.write_text(json.dumps(_finite(report), allow_nan=False))
