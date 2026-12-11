@@ -168,3 +168,33 @@ def test_nonempty_unresolved_normal_file_is_still_refused(graph):
     add('normal', 'rgb', path='absent.png', fallback=(0, 0, 1, 1))
     with pytest.raises(AssetError, match='missing resolved texture for normal'):
         load()
+
+
+@pytest.mark.parametrize("target", ["gltf", "usd", "mjcf"])
+def test_extended_shader_samples_reach_public_render_export(graph, tmp_path, target):
+    from unienv_sim.assets import Asset
+
+    if target == "mjcf":
+        pytest.importorskip("mujoco")
+    add, load = graph
+    add('diffuseColor', 'rgb', pixels=PIXELS, srgb=True, rotate=90.)
+    add('opacity', 'a', pixels=PIXELS, srgb=True)
+    add('normal', 'rgb', fallback=(0, 0, 1, 1))
+    geom, ctx, _ = load()
+    out = tmp_path / target
+    Asset(ctx.ir).export(target, out, role='render')
+    files = [p for p in out.glob('asset.*') if p.is_file()]
+    assert len(files) == 1 and files[0].stat().st_size > 0
+    if target != 'gltf':
+        from PIL import Image
+
+        pngs = list((out/'resources').glob('*.png'))
+        assert any(Image.open(p).convert('RGB').getpixel((0, 0)) == (128, 128, 255) for p in pngs)
+
+
+def test_quarter_turn_preserves_exact_srgb_texels(graph):
+    add, load = graph
+    add('diffuseColor', 'rgb', pixels=PIXELS, srgb=True, rotate=90.)
+    geom, out, _ = load()
+    img = baked_samples(out, geom, image)['base_color_texture']
+    assert np.array_equal(np.asarray(img), np.rot90(np.asarray(PIXELS)[..., :3], k=-1))
