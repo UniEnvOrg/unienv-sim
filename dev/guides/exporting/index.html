@@ -1292,6 +1292,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Export quality presets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#per-asset-minimum-quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-asset minimum quality
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9572,6 +9589,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Export quality presets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#per-asset-minimum-quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Per-asset minimum quality
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9701,83 +9735,76 @@ its quality caps in asset metres, before placement-time scaling.</p>
 <tr>
 <th>Preset</th>
 <th style="text-align: right;">Visual triangles/cm² (object minimum)</th>
-<th style="text-align: right;">Visual shape error</th>
 <th style="text-align: right;">Texture pixels/m (minimum long side)</th>
 <th style="text-align: right;">Collision corners/piece</th>
-<th style="text-align: right;">Collision shape error</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>ultra</code></td>
 <td style="text-align: right;">200 (20,000)</td>
-<td style="text-align: right;">0.5%</td>
 <td style="text-align: right;">16,384 (512 px)</td>
 <td style="text-align: right;">64</td>
-<td style="text-align: right;">1%</td>
 </tr>
 <tr>
 <td><code>high</code></td>
 <td style="text-align: right;">50 (5,000)</td>
-<td style="text-align: right;">1%</td>
 <td style="text-align: right;">8,192 (256 px)</td>
 <td style="text-align: right;">48</td>
-<td style="text-align: right;">2%</td>
 </tr>
 <tr>
 <td><code>medium</code></td>
 <td style="text-align: right;">10 (2,000)</td>
-<td style="text-align: right;">2%</td>
 <td style="text-align: right;">4,096 (256 px)</td>
 <td style="text-align: right;">24</td>
-<td style="text-align: right;">4%</td>
 </tr>
 <tr>
 <td><code>low</code></td>
 <td style="text-align: right;">2 (500)</td>
-<td style="text-align: right;">4%</td>
 <td style="text-align: right;">2,048 (256 px)</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">8%</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li><strong>Visual meshes:</strong> density caps in triangles per cm² share one minimum budget
-  per entity, distributed by surface area across its meshes and links. The
-  simplifier weights source UVs and normals, carries them over at surviving
-  vertices, keeps split attributes separate, and locks sharp creases with
-  continuous attributes (10° at <code>ultra</code>/<code>high</code>, 20° at <code>medium</code>/<code>low</code>).
-  Collapsed triangles are removed, then candidates are checked for overturned
-  faces and sampled two-way surface distance. Nearby faces are considered so
-  the opposite side of a thin wall cannot by itself trigger a flip failure.
-  The size reference is the rest-pose bounding-box diagonal. The triangle
-  count is a target: a valid reduction can stop above it to preserve detail.</li>
-<li><strong>Textures:</strong> the cap is the preset's pixels per metre times the square root
-  of the mapped surface area for each shared texture. Only oversized textures
-  are downscaled. The long side rounds down to a power of two, and the short
-  side is scaled proportionally. Resampled normal maps are renormalized and
-  written losslessly; destination file formats are unchanged.</li>
-<li><strong>Collision:</strong> convex pieces stay separate. The largest distance from the
-  original solid hull to the reduced solid hull is checked in metres. Static
-  triangle colliders use the collision preset's triangle density and error cap (<code>static=True</code> for a
-  standalone export, or a fixed root in a scene). Dynamic triangle colliders
-  and primitive shapes are unchanged. MuJoCo still represents ordinary mesh
-  contacts as convex hulls. Backend-generated USD decomposition is not reduced
-  because the exported USD does not contain those cooked pieces.</li>
+<li><strong>Visual meshes:</strong> the object-wide triangle budget is distributed by surface
+  area across meshes and links. Meshoptimizer weights source UVs and normals,
+  keeps split attributes separate, and locks geometric creases (10° at
+  <code>ultra</code>/<code>high</code>, 20° at <code>medium</code>/<code>low</code>). These constraints can leave the mesh
+  above the triangle target.</li>
+<li><strong>Textures:</strong> only oversized textures are downscaled. The cap uses the
+  square root of the area mapped by each texture. The long side rounds down
+  to a power of two and the short side scales proportionally. Normal maps are
+  renormalized and never JPEG-encoded.</li>
+<li><strong>Collision:</strong> convex pieces are capped individually, never merged or
+  dropped. Static triangle colliders use the collision preset's triangle
+  target (<code>static=True</code> for a standalone export, or a fixed root in a scene).
+  Dynamic triangle colliders and primitives are unchanged. USD decomposition
+  generated by the backend is not available to reduce at export time.</li>
 </ul>
-<p>When a triangle-mesh reduction fails validation, or a convex piece cannot
-meet both caps, it retries from the source at each higher tier, ending at
-<code>lossless</code>. The loss report names each edited mesh or texture, gives the
-effective tier, before/after
-counts or dimensions and measured error. A fallback that keeps the original
-mesh is informational (<code>EXPORT_QUALITY_FALLBACK</code> in <code>result.diagnostics</code>), not
-a loss. Texture caps still use the requested visual tier.</p>
-<p>No preset adds detail. Mass, center of mass and inertia are taken from the
-unreduced geometry. Both presets
-are part of the generated cache key. Native source files continue to load
-natively unless the requested quality actually reduces something that role uses.
-Asset release verification and publication require lossless exports.</p>
+<p>Assets already at or below their targets are not upscaled. The loss report
+names each reduced mesh or texture and gives its source and output counts or
+sizes. Mass, center of mass and inertia come from the unreduced geometry.
+Both presets are part of the cache key. Native source files keep loading
+natively unless a preset actually reduces something the role uses. Asset
+release verification and publication require <code>lossless</code>.</p>
+<h3 id="per-asset-minimum-quality">Per-asset minimum quality<a class="headerlink" href="#per-asset-minimum-quality" title="Permanent link">&para;</a></h3>
+<p>Set a floor on either role to keep a particular asset from being reduced past
+that tier. A floor never lowers the requested quality. <code>None</code> (the default)
+sets no floor; <code>"lossless"</code> opts out for that role.</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">SceneSpec</span><span class="p">(</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">control_dt</span><span class="o">=</span><span class="mf">0.02</span><span class="p">,</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">visual_quality</span><span class="o">=</span><span class="s2">"low"</span><span class="p">,</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">collision_quality</span><span class="o">=</span><span class="s2">"low"</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">objects</span><span class="o">=</span><span class="p">[</span><span class="n">ObjectSpec</span><span class="p">(</span><span class="s2">"screw"</span><span class="p">,</span> <span class="n">screw</span><span class="p">,</span> <span class="n">min_visual_quality</span><span class="o">=</span><span class="s2">"high"</span><span class="p">,</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>                        <span class="n">min_collision_quality</span><span class="o">=</span><span class="s2">"lossless"</span><span class="p">)],</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">)</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">result</span> <span class="o">=</span> <span class="n">export_scene</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="s2">"mjcf"</span><span class="p">,</span> <span class="s2">"out/scene"</span><span class="p">)</span>
+</code></pre></div>
+<p><code>RobotSpec</code> supports the same fields. A <code>Composition</code> takes floors keyed by
+part name, e.g. <code>min_visual_quality={"screw": "high"}</code>. <code>EXPORT_QUALITY</code> entries
+in <code>result.diagnostics</code> give the requested tier, floor and effective tier for
+each asset in a preset export and for parts of a composition with floors.</p>
 <p><code>proxy_visuals=True</code> (or <code>handle.proxy(target)</code>) still drops textures for a
 physics viewer. It now uses the visual <code>low</code> cap instead of replacing detail
 with a convex hull or a box. Legacy proxy calls without the extra still work:
@@ -9789,7 +9816,7 @@ from source and requires a C++ compiler on every platform: PyPI has no Linux,
 macOS or Windows wheels for Python 3.10–3.12. Linux x86-64/Python 3.12 was verified; macOS,
 Windows and the other Python versions were not run for this change.</p>
 <h2 id="scene-export">Scene export<a class="headerlink" href="#scene-export" title="Permanent link">&para;</a></h2>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>export_scene(scene, target, out_dir, env_id=0, seed=None) -&gt; ExportResult
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>export_scene(scene, target, out_dir, env_id=0, seed=None) -&gt; ExportResult
 </code></pre></div>
 <p>samples the scene as environment <code>env_id</code> would see it with <code>seed</code> (the same core sampler the worlds use), then writes:</p>
 <table>
@@ -9822,62 +9849,62 @@ Windows and the other Python versions were not run for this change.</p>
 <h2 id="supplying-your-own-files">Supplying your own files<a class="headerlink" href="#supplying-your-own-files" title="Permanent link">&para;</a></h2>
 <p>A hand-tuned file for one backend is not an export: it is supplied with <code>Asset.load({...})</code>, checked against the canonical source, and used verbatim by that backend; see <a href="../../concepts/assets/#one-file-or-one-per-backend">Assets</a>. <code>handle.file(target)</code> returns the supplied file when its format matches the target, and a generated export otherwise. Generated handle files are cached under <code>$XDG_CACHE_HOME/unienv_sim/exports</code> (default <code>~/.cache/unienv_sim/exports</code>).</p>
 <h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="sd">"""Export an asset to every target, per role; export a sampled scene; supply per-backend files."""</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Asset</span><span class="p">,</span> <span class="n">ObjectSpec</span><span class="p">,</span> <span class="n">Pose</span><span class="p">,</span> <span class="n">RobotSpec</span><span class="p">,</span> <span class="n">SceneSpec</span><span class="p">,</span> <span class="n">Uniform</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.assets</span><span class="w"> </span><span class="kn">import</span> <span class="n">export_scene</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">_paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASSETS</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">arm</span> <span class="o">=</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"arm.xml"</span><span class="p">)</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">())</span>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"mjcf"</span><span class="p">,</span> <span class="s2">"urdf+glb"</span><span class="p">,</span> <span class="s2">"usd"</span><span class="p">,</span> <span class="s2">"gltf"</span><span class="p">,</span> <span class="s2">"ir-json"</span><span class="p">):</span>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">arm</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="n">target</span><span class="p">)</span>
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">target</span><span class="si">:</span><span class="s2">9s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">:</span><span class="s2">14s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">files</span><span class="p">)</span><span class="si">}</span><span class="s2"> files, loss: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">loss</span><span class="o">.</span><span class="n">features</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
-<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="c1"># Per-role exports: physics leaves out visuals, render leaves out collision and inertia.</span>
-<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="n">physics</span> <span class="o">=</span> <span class="n">arm</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"mjcf"</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="s2">"physics"</span><span class="p">,</span> <span class="n">role</span><span class="o">=</span><span class="s2">"physics"</span><span class="p">)</span>
-<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"physics-only MJCF:"</span><span class="p">,</span> <span class="n">physics</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>
-<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="c1"># The lossless canonical store: IR JSON plus the files it references. Load it back.</span>
-<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="n">again</span> <span class="o">=</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"ir-json"</span> <span class="o">/</span> <span class="s2">"asset.ir.json"</span><span class="p">)</span>
-<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="k">assert</span> <span class="n">again</span><span class="o">.</span><span class="n">ir</span><span class="o">.</span><span class="n">content_hash</span><span class="p">()</span> <span class="o">==</span> <span class="n">arm</span><span class="o">.</span><span class="n">ir</span><span class="o">.</span><span class="n">content_hash</span><span class="p">()</span>
-<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>
-<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="c1"># A whole scene, sampled for one environment, as one file another tool opens directly.</span>
-<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">SceneSpec</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span>
-<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>                  <span class="n">robots</span><span class="o">=</span><span class="p">[</span><span class="n">RobotSpec</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">arm</span><span class="p">)],</span>
-<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>                  <span class="n">objects</span><span class="o">=</span><span class="p">[</span><span class="n">ObjectSpec</span><span class="p">(</span><span class="s2">"floor"</span><span class="p">,</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"floor.xml"</span><span class="p">),</span> <span class="n">fixed</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
-<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>                           <span class="n">ObjectSpec</span><span class="p">(</span><span class="s2">"cube"</span><span class="p">,</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"cube.urdf"</span><span class="p">),</span>
-<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>                                      <span class="n">pose</span><span class="o">=</span><span class="n">Uniform</span><span class="p">((</span><span class="mf">0.3</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.03</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.03</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)))])</span>
-<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"mjcf"</span><span class="p">,</span> <span class="s2">"usd"</span><span class="p">,</span> <span class="s2">"urdf+glb"</span><span class="p">,</span> <span class="s2">"ir-json"</span><span class="p">):</span>
-<a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">export_scene</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"scene-</span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">env_id</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
-<a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"scene </span><span class="si">{</span><span class="n">target</span><span class="si">:</span><span class="s2">9s</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a>
-<a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="c1"># Hand-tuned per-backend files: "*" stays canonical; the supplied MuJoCo file is checked</span>
-<a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="c1"># against it (names, tree, FK at random configurations, inertia for physics files).</span>
-<a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="n">tuned</span> <span class="o">=</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">({</span><span class="s2">"*"</span><span class="p">:</span> <span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"arm.xml"</span><span class="p">,</span> <span class="s2">"mujoco:physics"</span><span class="p">:</span> <span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"arm.xml"</span><span class="p">})</span>
-<a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="n">handle</span> <span class="o">=</span> <span class="n">tuned</span><span class="o">.</span><span class="n">handle</span><span class="p">(</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="s2">"physics"</span><span class="p">)</span>
-<a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"supplied:"</span><span class="p">,</span> <span class="n">handle</span><span class="o">.</span><span class="n">supplied</span><span class="p">,</span> <span class="n">handle</span><span class="o">.</span><span class="n">source_key</span><span class="p">,</span> <span class="n">handle</span><span class="o">.</span><span class="n">consistency</span><span class="p">)</span>
-<a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a><span class="c1"># Backends without an entry fall back to "*", here the canonical file itself.</span>
-<a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"reference uses:"</span><span class="p">,</span> <span class="n">tuned</span><span class="o">.</span><span class="n">handle</span><span class="p">(</span><span class="s2">"reference"</span><span class="p">,</span> <span class="s2">"physics"</span><span class="p">)</span><span class="o">.</span><span class="n">source_key</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="sd">"""Export an asset to every target, per role; export a sampled scene; supply per-backend files."""</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Asset</span><span class="p">,</span> <span class="n">ObjectSpec</span><span class="p">,</span> <span class="n">Pose</span><span class="p">,</span> <span class="n">RobotSpec</span><span class="p">,</span> <span class="n">SceneSpec</span><span class="p">,</span> <span class="n">Uniform</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.assets</span><span class="w"> </span><span class="kn">import</span> <span class="n">export_scene</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">_paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASSETS</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">arm</span> <span class="o">=</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"arm.xml"</span><span class="p">)</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">())</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"mjcf"</span><span class="p">,</span> <span class="s2">"urdf+glb"</span><span class="p">,</span> <span class="s2">"usd"</span><span class="p">,</span> <span class="s2">"gltf"</span><span class="p">,</span> <span class="s2">"ir-json"</span><span class="p">):</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">arm</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="n">target</span><span class="p">)</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">target</span><span class="si">:</span><span class="s2">9s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">:</span><span class="s2">14s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">files</span><span class="p">)</span><span class="si">}</span><span class="s2"> files, loss: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">loss</span><span class="o">.</span><span class="n">features</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="c1"># Per-role exports: physics leaves out visuals, render leaves out collision and inertia.</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="n">physics</span> <span class="o">=</span> <span class="n">arm</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"mjcf"</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="s2">"physics"</span><span class="p">,</span> <span class="n">role</span><span class="o">=</span><span class="s2">"physics"</span><span class="p">)</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"physics-only MJCF:"</span><span class="p">,</span> <span class="n">physics</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="c1"># The lossless canonical store: IR JSON plus the files it references. Load it back.</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="n">again</span> <span class="o">=</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"ir-json"</span> <span class="o">/</span> <span class="s2">"asset.ir.json"</span><span class="p">)</span>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="k">assert</span> <span class="n">again</span><span class="o">.</span><span class="n">ir</span><span class="o">.</span><span class="n">content_hash</span><span class="p">()</span> <span class="o">==</span> <span class="n">arm</span><span class="o">.</span><span class="n">ir</span><span class="o">.</span><span class="n">content_hash</span><span class="p">()</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>
+<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="c1"># A whole scene, sampled for one environment, as one file another tool opens directly.</span>
+<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">SceneSpec</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span>
+<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>                  <span class="n">robots</span><span class="o">=</span><span class="p">[</span><span class="n">RobotSpec</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">arm</span><span class="p">)],</span>
+<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>                  <span class="n">objects</span><span class="o">=</span><span class="p">[</span><span class="n">ObjectSpec</span><span class="p">(</span><span class="s2">"floor"</span><span class="p">,</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"floor.xml"</span><span class="p">),</span> <span class="n">fixed</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>                           <span class="n">ObjectSpec</span><span class="p">(</span><span class="s2">"cube"</span><span class="p">,</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"cube.urdf"</span><span class="p">),</span>
+<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>                                      <span class="n">pose</span><span class="o">=</span><span class="n">Uniform</span><span class="p">((</span><span class="mf">0.3</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.03</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.03</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)))])</span>
+<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a><span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"mjcf"</span><span class="p">,</span> <span class="s2">"usd"</span><span class="p">,</span> <span class="s2">"urdf+glb"</span><span class="p">,</span> <span class="s2">"ir-json"</span><span class="p">):</span>
+<a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">export_scene</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"scene-</span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">env_id</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"scene </span><span class="si">{</span><span class="n">target</span><span class="si">:</span><span class="s2">9s</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>
+<a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a><span class="c1"># Hand-tuned per-backend files: "*" stays canonical; the supplied MuJoCo file is checked</span>
+<a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="c1"># against it (names, tree, FK at random configurations, inertia for physics files).</span>
+<a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a><span class="n">tuned</span> <span class="o">=</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">({</span><span class="s2">"*"</span><span class="p">:</span> <span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"arm.xml"</span><span class="p">,</span> <span class="s2">"mujoco:physics"</span><span class="p">:</span> <span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"arm.xml"</span><span class="p">})</span>
+<a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a><span class="n">handle</span> <span class="o">=</span> <span class="n">tuned</span><span class="o">.</span><span class="n">handle</span><span class="p">(</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="s2">"physics"</span><span class="p">)</span>
+<a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"supplied:"</span><span class="p">,</span> <span class="n">handle</span><span class="o">.</span><span class="n">supplied</span><span class="p">,</span> <span class="n">handle</span><span class="o">.</span><span class="n">source_key</span><span class="p">,</span> <span class="n">handle</span><span class="o">.</span><span class="n">consistency</span><span class="p">)</span>
+<a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a><span class="c1"># Backends without an entry fall back to "*", here the canonical file itself.</span>
+<a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"reference uses:"</span><span class="p">,</span> <span class="n">tuned</span><span class="o">.</span><span class="n">handle</span><span class="p">(</span><span class="s2">"reference"</span><span class="p">,</span> <span class="s2">"physics"</span><span class="p">)</span><span class="o">.</span><span class="n">source_key</span><span class="p">)</span>
 </code></pre></div>
 <p>Output:</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>mjcf      asset.xml      1 files, loss: ()
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>urdf+glb  asset.urdf     4 files, loss: ('actuator', 'body', 'collision_filter', 'contact_parameters', 'frame', 'joint_default', 'joint_pivot', 'joint_pivot_helper', 'unbounded_drive_transport')
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>usd       asset.usda     1 files, loss: ('actuator_transmission', 'angular_drive_gain', 'contact_parameter', 'joint_damping')
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>gltf      asset.glb      1 files, loss: ('actuator', 'collision', 'collision_filter', 'frame', 'inertia', 'joint')
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>ir-json   asset.ir.json  1 files, loss: ()
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>physics-only MJCF: asset.xml
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>scene mjcf      -&gt; scene.xml
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>scene usd       -&gt; scene.usda
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>scene urdf+glb  -&gt; scene.json
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>scene ir-json   -&gt; scene.json
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>supplied: True mujoco:physics ConsistencyReport(key='mujoco:physics', ok=True, problems=())
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>reference uses: *
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mjcf      asset.xml      1 files, loss: ()
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>urdf+glb  asset.urdf     4 files, loss: ('actuator', 'body', 'collision_filter', 'contact_parameters', 'frame', 'joint_default', 'joint_pivot', 'joint_pivot_helper', 'unbounded_drive_transport')
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>usd       asset.usda     1 files, loss: ('actuator_transmission', 'angular_drive_gain', 'contact_parameter', 'joint_damping')
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>gltf      asset.glb      1 files, loss: ('actuator', 'collision', 'collision_filter', 'frame', 'inertia', 'joint')
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>ir-json   asset.ir.json  1 files, loss: ()
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>physics-only MJCF: asset.xml
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>scene mjcf      -&gt; scene.xml
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>scene usd       -&gt; scene.usda
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>scene urdf+glb  -&gt; scene.json
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>scene ir-json   -&gt; scene.json
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>supplied: True mujoco:physics ConsistencyReport(key='mujoco:physics', ok=True, problems=())
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>reference uses: *
 </code></pre></div>
 <p>To check exporters across many assets, with reimport parity and native loading, use the <a href="../asset-corpus/">asset corpus</a>.</p>
 
