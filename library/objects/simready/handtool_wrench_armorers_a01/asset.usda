@@ -1,0 +1,97 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady handtool_wrench_armorers_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_handTool_wrench_armorers_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "wrench_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.006817008, 0.00022332514, 0.0038022585)
+            float3 physics:diagonalInertia = (0.000021763299, 0.00077899924, 0.00080010423)
+            float physics:mass = 0.16179
+            quatf physics:principalAxes = (0.99999577, 0.0028364267, 0.0005660994, -0.00038421623)
+
+            over "wrench_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__paintedMetallic_black_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__paintedMetallic_black_a01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__paintedMetallic_black_a01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__paintedMetallic_black_a01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__paintedMetallic_black_a01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__paintedMetallic_black_a01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__paintedMetallic_black_a01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__paintedMetallic_black_a01>
+                }
+            }
+        }
+    }
+}
+

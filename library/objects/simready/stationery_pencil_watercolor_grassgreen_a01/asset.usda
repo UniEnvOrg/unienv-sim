@@ -1,0 +1,48 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady stationery_pencil_watercolor_grassgreen_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_stationery_pencil_watercolor_grassGreen_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "pencil_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.002515454, 0.0000011403017, -0.0000011827423)
+            float3 physics:diagonalInertia = (6.138873e-8, 0.00002250961, 0.00002250961)
+            float physics:mass = 0.00722
+            quatf physics:principalAxes = (0.91049504, 0.41352004, 0.000024346013, 0.000009142407)
+
+            over "pencil_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__stationery_pencil_watercolor_a01>
+                }
+            }
+        }
+    }
+}
+

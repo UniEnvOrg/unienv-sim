@@ -1,0 +1,57 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady utensil_knife_cleaver_b03; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_utensil_knife_cleaver_b03_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "base_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.09053291, 0.014815222, 0.000008571093)
+            float3 physics:diagonalInertia = (0.00006499783, 0.0007916928, 0.00085213175)
+            float physics:mass = 0.15577373
+            quatf physics:principalAxes = (0.99793094, 0.0018555735, 0.00045975205, 0.06426709)
+
+            over "base_01_mesh_00"
+            {
+                over "base_01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_knife_cleaver_b03>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_knife_cleaver_b03>
+                }
+            }
+        }
+    }
+}
+

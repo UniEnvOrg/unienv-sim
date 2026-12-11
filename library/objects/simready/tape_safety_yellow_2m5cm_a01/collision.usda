@@ -1,0 +1,24 @@
+#usda 1.0
+(
+    defaultPrim = "CollisionPieces"
+    doc = "UniEnv collision pieces derived from NVIDIA SimReady tape_safety_yellow_2m5cm_a01."
+)
+
+def Scope "CollisionPieces"
+{
+    token visibility = "invisible"
+
+    def Mesh "hull_00" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+    )
+    {
+        float3[] extent = [(0, -0.050000627, 0), (2, -3.053248e-7, 0.0010002326)]
+        int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+        int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+        uniform token physics:approximation = "convexHull"
+        bool physics:collisionEnabled = 1
+        point3f[] points = [(0, -3.053248e-7, 0.0010002326), (0, -3.053248e-7, 0), (0, -0.04999573, 0.0010002326), (2, -0.000005200356, 0.0010002326), (2, -0.000005200356, 0), (0, -0.04999573, 0), (2, -0.050000627, 0.0010002326), (2, -0.050000627, 0)]
+        uniform token subdivisionScheme = "none"
+    }
+}
+

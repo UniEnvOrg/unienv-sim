@@ -1,0 +1,48 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady stationery_chalk_stick_a05; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_stationery_chalk_stick_a05_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "chalk_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.00063903205, 0.000014530828, 0.000019404259)
+            float3 physics:diagonalInertia = (4.8952177e-7, 0.000012824312, 0.000012825178)
+            float physics:mass = 0.02083
+            quatf physics:principalAxes = (0.4202721, 0.90739805, 0.00038104827, 0.000043044976)
+
+            over "chalk_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__stone__stationery_chalk_sticks_a02>
+                }
+            }
+        }
+    }
+}
+

@@ -1,0 +1,59 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_processed_chips_j01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_processed_chips_j01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_processed_chips_j01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0029762432, -2.757221e-7, 0.02308913)
+            float3 physics:diagonalInertia = (0.000054034386, 0.000082091065, 0.00012526278)
+            float physics:mass = 0.05517
+            quatf physics:principalAxes = (0.0016395664, -0.7071119, -0.7070978, 0.0016401081)
+
+            over "sm_food_processed_chips_j01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_food_processed_chips_j01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_j01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_j01>
+                }
+            }
+        }
+    }
+}
+

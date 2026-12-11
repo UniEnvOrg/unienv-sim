@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_prepared_bar_d01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_prepared_bar_d01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_prepared_bar_d01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.00019063812, -0.0009236643, 0.0077829394)
+            float3 physics:diagonalInertia = (0.000013636393, 0.000096850774, 0.0001079644)
+            float physics:mass = 0.08261
+            quatf physics:principalAxes = (0.0005145856, 0.70717186, 0.70704156, -0.00005665464)
+
+            over "sm_food_prepared_bar_d01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_food_prepared_bar_d01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__bar_d01>
+                }
+            }
+        }
+    }
+}
+

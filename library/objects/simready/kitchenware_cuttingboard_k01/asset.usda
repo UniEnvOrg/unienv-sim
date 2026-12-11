@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady kitchenware_cuttingboard_k01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_kitchenware_cuttingBoard_k01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_kitchenware_cuttingBoard_k01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-1.9990289e-8, -5.0975896e-8, 0.12653716)
+            float3 physics:diagonalInertia = (0.0011437492, 0.0020132083, 0.0031474365)
+            float physics:mass = 0.36973
+            quatf physics:principalAxes = (0.7064627, -0.00019077293, -0.70775026, 0.00017536136)
+
+            over "sm_kitchenware_cuttingBoard_k01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_kitchenware_cuttingBoard_k01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__cuttingBoard_k01>
+                }
+            }
+        }
+    }
+}
+

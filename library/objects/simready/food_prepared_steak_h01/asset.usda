@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_prepared_steak_h01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_prepared_steak_h01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_prepared_steak_h01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0000028599677, -0.000019246352, 0.009847815)
+            float3 physics:diagonalInertia = (0.0010842844, 0.0028535447, 0.003910466)
+            float physics:mass = 0.60334
+            quatf physics:principalAxes = (0.0007170593, 0.7123782, 0.70179474, -0.00097490853)
+
+            over "sm_food_prepared_steak_h01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_food_prepared_steak_h01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__steak_h01>
+                }
+            }
+        }
+    }
+}
+

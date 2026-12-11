@@ -1,0 +1,48 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady tape_safety_yellow_4m5cm_a02; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_tape_safety_yellow_4m5cm_a02_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_tape_safety_4m5cm_a02_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (2, -0.025000628, 0.0005001163)
+            float3 physics:diagonalInertia = (0.000049196762, 0.31473336, 0.31478253)
+            float physics:mass = 0.23605
+            quatf physics:principalAxes = (1, 4.9637603e-18, 1.4885748e-19, -8.152209e-8)
+
+            over "sm_tape_safety_4m5cm_a02_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_opaque__plastic__unique_tape_safety_yellow_a>
+                }
+            }
+        }
+    }
+}
+

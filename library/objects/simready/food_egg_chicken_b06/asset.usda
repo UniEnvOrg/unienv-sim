@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_egg_chicken_b06; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_egg_chicken_b06_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_egg_chicken_b06_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-2.3848106e-9, 0.001864124, 0.029782431)
+            float3 physics:diagonalInertia = (0.000048381098, 0.00006750679, 0.000067506815)
+            float physics:mass = 0.14131
+            quatf physics:principalAxes = (0.39149955, 0.58883625, 0.58883613, 0.39149964)
+
+            over "sm_food_egg_chicken_b06_01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_food_egg_chicken_b06_01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__food_egg_chicken_b06>
+                }
+            }
+        }
+    }
+}
+
