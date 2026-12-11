@@ -91,7 +91,9 @@ If the supplied format matches, `handle.file(target)` uses that file verbatim;
 its backend must apply `handle.overrides`. Otherwise the handle generates the
 requested representation lazily. Generated handle files are cached under
 `$XDG_CACHE_HOME/unienv_sim/exports` (default `~/.cache/unienv_sim/exports`).
-`handle.proxy(target)` generates a separate untextured proxy variant.
+`handle.proxy(target)` generates a separate untextured proxy variant. Optional
+`visual_quality` and `collision_quality` caps are independent and default to
+`lossless`; install `unienv-sim[export-quality]` for other presets.
 For local MJCF with a complete dependency list, `Asset.load` also caches the
 canonical IR under `$XDG_CACHE_HOME/unienv_sim/imports` (default
 `~/.cache/unienv_sim/imports`). Changes to the source, its includes, or native

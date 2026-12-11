@@ -12,11 +12,83 @@ Exporting is first-class: you can write any asset, or a whole sampled scene, as 
 | `urdf+glb` | `asset.urdf` + GLB meshes | A URDF tree with mimic joints, portable GLB visuals and collision geometry. URDF cannot encode loop closures, tendons, actuators or contact filtering. |
 | `usd` | `asset.usda` | Z-up UsdPhysics and UsdPreviewSurface; cached simulator artifacts use binary `asset.usdc`. Both are reopened and validated. Tendons, couplings and backend-specific contact parameters are not authored. |
 | `gltf` | `asset.glb` | Visuals only, at the default configuration. No articulation or physics. |
-| `ir-json` | `asset.ir.json` + resources | The lossless canonical IR and its files, with original reference strings. Always both roles. `Asset.load` opens it. |
+| `ir-json` | `asset.ir.json` + resources | The canonical IR and its files, with original reference strings in lossless mode. Always both roles. `Asset.load` opens it. |
 
 `role="physics"` leaves out visuals, textures and materials; `role="render"` leaves out collision geometry, inertia and actuators. `role=None` writes both.
 
 The loss report lists everything a target dropped or approximated (`result.loss.entries`, each with a feature, the element and what happened; `result.loss.features()` for the distinct features). Read it before relying on an export in another tool.
+
+## Export quality presets
+
+`visual_quality` caps visual mesh detail and texture resolution. `collision_quality`
+caps collision mesh detail independently. Each accepts `lossless` (the default),
+`ultra`, `high`, `medium`, or `low`.
+
+```sh
+pip install 'unienv-sim[export-quality]'
+```
+
+```python
+from unienv_sim import ObjectSpec, SceneSpec, make_world
+from unienv_sim.assets import Asset, export_scene
+
+mug = Asset.load("mug.usd")
+mug.export("mjcf", "out/mug", visual_quality="medium", collision_quality="high")
+
+scene = SceneSpec(
+    control_dt=0.02,
+    visual_quality="medium",
+    objects=[ObjectSpec("mug", mug, collision_quality="high")],
+)
+export_scene(scene, "usd", "out/scene")
+world = make_world(scene, physics="mujoco")
+```
+
+World and scene export factories accept keyword arguments to override scene-wide
+quality (`make_world` also accepts these keys in its `options` mapping). Robots,
+objects and individual slot choices can override either setting; `None` inherits
+that setting from the scene. Explicit `lossless` on an entity overrides a reduced
+scene default. Pose, scale and runtime overrides are otherwise independent of
+quality. A runtime backend that scales a cached asset after loading measures
+its quality caps in asset metres, before placement-time scaling.
+
+- **Visual meshes:** density caps in triangles per cm² share one minimum budget
+  per entity, distributed by surface area across its meshes and links. The
+  simplifier preserves authored UV seams and weights normals and UVs when
+  selecting collapses. It uses both an attribute-weighted quadric metric and a
+  sampled, two-way surface-distance check. The stricter bound wins over the
+  triangle target. The size reference is the rest-pose bounding-box diagonal.
+- **Textures:** the cap is the preset's pixels per metre times the square root
+  of the mapped surface area for each shared texture. Only oversized textures
+  are downscaled. The long side rounds down to a power of two, and the short
+  side is scaled proportionally. Resampled normal maps are renormalized and
+  written losslessly; destination file formats are unchanged.
+- **Collision:** convex pieces stay separate. The largest distance from the
+  original solid hull to the reduced solid hull is checked in metres; this
+  bound can leave a piece above the corner cap. Static triangle colliders use
+  the collision preset's triangle density and error cap (`static=True` for a
+  standalone export, or a fixed root in a scene). Dynamic triangle colliders
+  and primitive shapes are unchanged. MuJoCo still represents ordinary mesh
+  contacts as convex hulls. Backend-generated USD decomposition is not reduced
+  because the exported USD does not contain those cooked pieces.
+
+No preset adds detail. Mass, center of mass and inertia are taken from the
+unreduced geometry. The loss report names each edited mesh or texture, gives
+before/after counts or dimensions, and reports measured error. Both presets
+are part of the generated cache key. Native source files continue to load
+natively unless the requested quality actually reduces something that role uses.
+Asset release verification and publication require lossless exports.
+
+`proxy_visuals=True` (or `handle.proxy(target)`) still drops textures for a
+physics viewer. It now uses the visual `low` cap instead of replacing detail
+with a convex hull or a box. Legacy proxy calls without the extra still work:
+they strip textures and report that mesh reduction was skipped. Explicit
+non-lossless settings require the extra.
+
+The extra uses the MIT `meshoptimizer` binding. PyPI's pinned release has only
+a source distribution: no Linux, macOS or Windows wheels for Python 3.10–3.12.
+A local C++ toolchain is required. Linux x86-64/Python 3.12 was verified; macOS,
+Windows and the other Python versions were not run for this change.
 
 ## Scene export
 
