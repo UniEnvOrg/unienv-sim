@@ -585,6 +585,8 @@ def test_usd_restores_passive_damping_not_an_extra_actuator_and_bias(tmp_path):
 @pytest.mark.parametrize("target", ["usd", "mjcf", "urdf"])
 @pytest.mark.parametrize("case", ["corner_attrs", "hole_with_attrs", "hole_without_attrs"])
 def test_usd_corner_attributes_do_not_split_exported_collision_vertices(tmp_path, target, case):
+    if target == "mjcf":
+        mj = pytest.importorskip("mujoco")
     pytest.importorskip("trimesh")
     pytest.importorskip("pxr")
     from pxr import Sdf, Usd, UsdGeom, UsdPhysics
@@ -661,7 +663,6 @@ def test_usd_corner_attributes_do_not_split_exported_collision_vertices(tmp_path
         else:
             np.testing.assert_array_equal(visual.GetPointsAttr().Get(), authored_points)
     elif target == "mjcf":
-        mj = pytest.importorskip("mujoco")
         model = mj.MjModel.from_xml_path(str(result.path))
         assert model.mesh_vertnum.tolist() == [len(points)]
         assert model.mesh_facenum.tolist() == [len(faces)]
