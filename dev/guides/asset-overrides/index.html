@@ -9723,6 +9723,13 @@
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>{"links": {"upper": {"mass": 0.8, "com": null, "inertia": null, "friction": null, "restitution": null, "material": null, ...
 </code></pre></div>
 <p>The elbow's <code>kp</code> reads 56 N·m/rad: the MJCF actuator has <code>kp=14</code> and <code>gear=2</code>, and the IR states gains physically, at the joint.</p>
+<p><code>Joint.friction</code> is an absolute Coulomb effort (N for a slide, N·m for a
+hinge), the same quantity as MJCF <code>frictionloss</code>. For scalar joints the USD
+exporter writes matching <code>staticFrictionEffort</code> and <code>dynamicFrictionEffort</code>
+under <code>PhysxJointAxisAPI:linear</code> or <code>PhysxJointAxisAPI:angular</code>. Import converts
+stage mass and length units to SI. Different static and dynamic efforts and
+the older dimensionless <code>physxJoint:jointFriction</code> cannot be mapped to that
+one IR value; the importer records a loss instead of guessing.</p>
 <h2 id="distributions-in-overrides">Distributions in overrides<a class="headerlink" href="#distributions-in-overrides" title="Permanent link">&para;</a></h2>
 <p>Use a distribution on a path declared in the physics backend's <code>PhysicsCapabilities.per_env_overrides</code>.
 For example, <code>LinkOverride(mass=Uniform(0.8, 1.2))</code> draws one mass per environment and applies each
