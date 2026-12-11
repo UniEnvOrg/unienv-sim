@@ -697,3 +697,55 @@ def test_usd_mixed_polygon_faces_preserve_order_winding_and_corners(tmp_path, or
     assert np.asarray(shape.vertices).dtype == np.float64
     assert np.asarray(shape.faces).dtype == np.asarray([0]).dtype
     assert any(loss.feature == "usd_mesh_face" for loss in imported.loss.entries)
+
+
+@pytest.mark.parametrize("duplicate,expected", [
+    (0, (0, 2, 3)), (1, (0, 2, 3)), (2, (0, 1, 2)), (3, (0, 1, 2)),
+    (None, None),
+])
+def test_usd_material_subset_preserves_visible_triangle_of_collapsed_quad(tmp_path, duplicate, expected):
+    pytest.importorskip("pxr")
+    from pxr import Sdf, Usd, UsdGeom, UsdShade
+
+    path = tmp_path / "quad.usda"
+    stage = Usd.Stage.CreateNew(str(path))
+    UsdGeom.SetStageUpAxis(stage, "Z")
+    UsdGeom.SetStageMetersPerUnit(stage, 1.)
+    root = UsdGeom.Xform.Define(stage, "/Root").GetPrim()
+    stage.SetDefaultPrim(root)
+    mesh = UsdGeom.Mesh.Define(stage, "/Root/Mesh")
+    mesh.CreateSubdivisionSchemeAttr("none")
+    points = [(0., 0., 0.), (1., 0., 0.), (0., 1., 0.)]
+    if duplicate is None:
+        # A self-crossing quad is not equivalent to a triangle.
+        points = [(0., 0., 0.), (1., 1., 0.), (0., 1., 0.), (1., 0., 0.)]
+    else:
+        points.insert(duplicate + 1, points[duplicate % 3])
+    mesh.CreatePointsAttr(points)
+    mesh.CreateFaceVertexCountsAttr([4, 3])
+    mesh.CreateFaceVertexIndicesAttr([0, 1, 2, 3, 0, 1, 2] if duplicate is None else [0, 1, 2, 3, *expected])
+    uv = [(float(i), 0.) for i in range(7)]
+    UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, "faceVarying").Set(uv)
+    binding = UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim())
+    binding.SetMaterialBindSubsetsFamilyType(UsdGeom.Tokens.partition)
+    for i, (name, rgb) in enumerate((("Red", (1., 0., 0.)), ("Blue", (0., 0., 1.)))):
+        subset = binding.CreateMaterialBindSubset(name, [i])
+        material = UsdShade.Material.Define(stage, f"/Root/{name}")
+        shader = UsdShade.Shader.Define(stage, f"/Root/{name}/Surface")
+        shader.CreateIdAttr("UsdPreviewSurface")
+        shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(rgb)
+        shader.CreateOutput("surface", Sdf.ValueTypeNames.Token)
+        material.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+        UsdShade.MaterialBindingAPI.Apply(subset.GetPrim()).Bind(material)
+    stage.GetRootLayer().Save()
+
+    if expected is None:
+        with pytest.raises(AssetError, match="face 0 cannot be triangulated"):
+            get_importer("usd").load(path)
+        return
+    result = get_importer("usd").load(path)
+    by_color = {g.material.base_color: g.geometry for link in result.ir.links for g in link.visuals}
+    assert by_color[(1., 0., 0., 1.)].texcoords == (tuple(uv[i] for i in expected),)
+    assert by_color[(0., 0., 1., 1.)].texcoords == (tuple(uv[4:]),)
+    assert result.ir.provenance.importer_version == get_importer("usd").version
+    assert not any(loss.feature == "usd_mesh_face" for loss in result.loss.entries)

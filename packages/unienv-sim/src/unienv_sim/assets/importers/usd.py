@@ -22,7 +22,8 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "20"  # preserve scalar Coulomb friction in USD
+    version = "21"  # preserve the visible half of collapsed polygonal quads
+    _without_collapsed_quads = "20"
     _without_material_subsets = "19"
 
     def load(self, path: Path):
@@ -250,6 +251,7 @@ class _Reader:
     def load(self, version, file_backed, root):
         self.portable = file_backed
         self.has_face_materials = False
+        self.has_collapsed_quads = False
         p, g = self.p, self.g
         named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
         scene_roots = [prim for prim in self.prims if prim.GetCustomDataByKey('unienvSimSceneRoot') is True]
@@ -348,8 +350,9 @@ class _Reader:
                         and any(j.type in SCALAR_JOINT_TYPES for j in ordered)):
                     scene_base = base[0].name
         keyframes, default_keyframe = self.keyframes(root, ordered)
-        if not self.has_face_materials:
-            version = USDImporter._without_material_subsets
+        if not self.has_collapsed_quads:
+            version = (USDImporter._without_collapsed_quads if self.has_face_materials
+                       else USDImporter._without_material_subsets)
         ir = AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
                      loop_closures=tuple(loops), collision_filter=filt,
                      provenance=(self.f.provenance("usd", "usd", version) if file_backed else
@@ -579,7 +582,8 @@ class _Reader:
             self.f.add("error", "USD_MESH_TOPOLOGY_INVALID", "face counts or indices do not match mesh points", _loc(prim),
                        "Correct faceVertexCounts and faceVertexIndices on the USD mesh.")
             return None, ()
-        if mesh.GetSubdivisionSchemeAttr().Get() != g.Tokens.none:
+        polygonal = mesh.GetSubdivisionSchemeAttr().Get() == g.Tokens.none
+        if not polygonal:
             if face_materials:
                 self.subset_error(prim, "only polygonal (subdivisionScheme=none) meshes are supported")
             self.loss(prim, "usd_subdivision", "using the coarse mesh cage without subdivision", action="approximated")
@@ -596,7 +600,8 @@ class _Reader:
                 corners, face_ids = corners[keep], face_ids[keep]
         else:
             corners, face_ids = self._polygon_corners(
-                prim, verts, counts, indices, holes, collision_exact=collision_exact, face_materials=face_materials)
+                prim, verts, counts, indices, holes, polygonal=polygonal,
+                collision_exact=collision_exact, face_materials=face_materials)
         if flip:
             corners = corners[:, ::-1]
         faces = indices[corners]
@@ -655,7 +660,7 @@ class _Reader:
 
         return TriangleMesh(rows(verts), rows(faces), normals, texcoords), face_ids
 
-    def _polygon_corners(self, prim, verts, counts, indices, holes, *, collision_exact, face_materials):
+    def _polygon_corners(self, prim, verts, counts, indices, holes, *, polygonal, collision_exact, face_materials):
         offsets = np.r_[0, counts.cumsum(dtype=np.intp)]
         sizes = np.maximum(counts - 2, 0)
         keep = ~np.isin(np.arange(len(counts)), list(holes)) if holes else np.ones(len(counts), dtype=bool)
@@ -684,7 +689,15 @@ class _Reader:
                     self.subset_error(prim, f"face {face} has fewer than three corners")
                 continue
             out = slice(starts[face], starts[face + 1])
-            triangles = _triangles(verts[indices[start:stop]])
+            points = verts[indices[start:stop]]
+            triangles = _triangles(points)
+            if triangles is None and polygonal and len(points) == 4:
+                triangle = _collapsed_quad(points)
+                if triangle is not None:
+                    corners[out.start] = start + np.asarray(triangle)
+                    valid[out.start + 1] = False
+                    self.has_collapsed_quads = True
+                    continue
             if triangles is None:
                 if face_materials:
                     self.subset_error(prim, f"face {face} cannot be triangulated")
@@ -1290,6 +1303,20 @@ def _first_quad_ear(points):
     # need not agree in the presence of NaNs.
     return ((dominant != 0) & np.isfinite(dominant) & np.isfinite(corner) & np.isfinite(sides).all(axis=0)
             & (corner > clearance) & (sides.min(axis=0) < -clearance))
+
+
+def _collapsed_quad(points):
+    """Keep the nonzero-area triangle of an OpenUSD fan with one zero-length edge.
+
+    Use the original fan corner indices: coincident corners can carry distinct
+    face-varying normals or UVs. Do not repair near-coincidences or bow ties.
+    """
+    same = np.all(points == np.roll(points, -1, axis=0), axis=1)
+    if same.sum() != 1 or not np.isfinite(points).all():
+        return None
+    triangle = (0, 2, 3) if same[0] or same[1] else (0, 1, 2)
+    a, b, c = points[list(triangle)]
+    return triangle if np.any(np.cross(b - a, c - a) != 0.) else None
 
 
 def _triangles(points):
