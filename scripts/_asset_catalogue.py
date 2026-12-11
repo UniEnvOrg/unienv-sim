@@ -30,7 +30,7 @@ SCAN_NOTES = {
     ("objects/ycb_improved/spoon", "0.3.0"): "The bowl’s smooth convex back faces +Z and the concavity opens toward −Z, matching the scan’s orientation.",
     ("objects/ycb/skillet_lid", "0.1.0"): "A gap of about 46 mm separates the handle and rim; the glass was never reconstructed. See objects/ycb_improved/skillet_lid for the repaired variant.",
     ("objects/ycb_improved/skillet_lid", "0.1.0"): "A shallow glass-like dome and two mounts connect the scanned rim and bridge handle. The glass uses alpha blending, not refraction.",
-    ("objects/ycb/a_marbles", "0.1.0"): "The marble cluster reconstructed as a fused, distorted mass rather than separate spheres.",
+    ("objects/ycb/a_marbles", "0.1.0"): "The marble cluster reconstructed as a fused, distorted mass and was deliberately omitted from YCB Improved. Use objects/ycb_improved/b_marbles for a single marble.",
     ("objects/ycb/adjustable_wrench", "0.1.0"): "The reflective jaws and shaft are dark and roughly reconstructed. See objects/ycb_improved/adjustable_wrench for the repaired variant.",
     ("objects/ycb_improved/adjustable_wrench", "0.1.0"): "The wrench has a cleaned satin-steel finish. The jaw and shaft geometry retain scan roughness.",
     ("objects/ycb_improved/adjustable_wrench", "0.2.0"): "A smooth steel body replaces the rough scan. The jaw opening, thumbwheel and lanyard hole are modelled; the jaws are fixed.",
@@ -60,7 +60,6 @@ SCAN_NOTES = {
     ("objects/ycb_improved/master_chef_can", "0.1.0"): "The scanned lid retains its stamps and original appearance. Collision follows the can more closely.",
     ("objects/ycb_improved/c_toy_airplane", "0.1.0"): "Segmented collision leaves the driver bit’s blind hex socket open.",
     ("objects/ycb_improved/e_lego_duplo", "0.1.0"): "Three collision pieces preserve the arch opening.",
-    ("objects/ycb_improved/a_marbles", "0.1.0"): "The source mesh remains fused and distorted; individual marble positions and surfaces cannot be reconstructed reliably.",
     ("objects/ycb_improved/chain", "0.1.0"): "The fused source remains one rigid object; separate articulated links are not modelled.",
     ("objects/ycb_improved/mini_soccer_ball", "0.1.0"): "The mesh was rounded while preserving its original size. Parts of the printed pattern are still smeared or doubled.",
 }
