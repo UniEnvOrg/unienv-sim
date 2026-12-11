@@ -102,3 +102,71 @@ def test_invalid_authored_inertia_is_not_rewritten(authoring, tmp_path):
     assert values[2] == bad  # preserve upstream assertion; downstream check still rejects it
     asset = roundtrip(tmp_path, "authored.usda", stage, api, *values)
     assert [d.code for d in validate_ir(asset.ir)] == ["INERTIA_TRIANGLE_VIOLATION"]
+
+
+def subset_tetrahedron(path, family=None, *, extra_visual=False):
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
+
+    path.parent.mkdir()
+    stage = Usd.Stage.CreateNew(str(path))
+    body = UsdGeom.Xform.Define(stage, "/Body").GetPrim()
+    stage.SetDefaultPrim(body)
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1)
+    UsdPhysics.SetStageKilogramsPerUnit(stage, 1)
+    UsdPhysics.RigidBodyAPI.Apply(body)
+    mesh = UsdGeom.Mesh.Define(stage, "/Body/Mesh")
+    mesh.CreatePointsAttr([Gf.Vec3f(*p) for p in ((0, 0, 0), (.1, 0, 0), (0, .1, 0), (0, 0, .1))])
+    mesh.CreateFaceVertexCountsAttr([3] * 4)
+    mesh.CreateFaceVertexIndicesAttr([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3])
+    mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+    UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
+    contact = UsdShade.Material.Define(stage, "/Body/Contact")
+    UsdPhysics.MaterialAPI.Apply(contact.GetPrim())
+    UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(contact, materialPurpose="physics")
+    parts = [("Red", [0, 1], (1, 0, 0)), ("Blue", [2, 3], (0, 0, 1))]
+    if family == "nonOverlapping":
+        parts = parts[:1]  # the importer emits a residual visual for faces 2 and 3
+    if family is not None:
+        for name, faces, rgb in parts:
+            mat = UsdShade.Material.Define(stage, f"/Body/{name}")
+            shader = UsdShade.Shader.Define(stage, f"/Body/{name}/Preview")
+            shader.CreateIdAttr("UsdPreviewSurface")
+            shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*rgb))
+            mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+            subset = UsdGeom.Subset.CreateGeomSubset(mesh, name, "face", faces, "materialBind", family)
+            UsdShade.MaterialBindingAPI.Apply(subset.GetPrim()).Bind(mat)
+    if extra_visual:
+        UsdGeom.Cube.Define(stage, "/Body/UnrelatedVisual")
+    stage.GetRootLayer().Save()
+
+
+def build_tetrahedron(authoring, source):
+    return authoring._build("tetrahedron", source, source.parent, source_rel=source.name,
+                            fit="hull", model="volume", target_mass=.15)
+
+
+@pytest.mark.parametrize("family", ["partition", "nonOverlapping"])
+def test_material_subsets_keep_one_whole_collider_and_mass(authoring, tmp_path, family):
+    split = tmp_path / "split" / "source.usda"
+    plain = tmp_path / "plain" / "source.usda"
+    subset_tetrahedron(split, family)
+    subset_tetrahedron(plain)
+
+    original, = authoring.USDImporter().load(split).ir.links
+    assert len(original.visuals) == 2 and len(original.collisions) == 1
+    assert build_tetrahedron(authoring, split) == build_tetrahedron(authoring, plain)
+    for name in ("asset.usda", "collision.usda"):
+        assert (split.parent / name).read_bytes() == (plain.parent / name).read_bytes()
+    prepared, = authoring.USDImporter().load(split.parent / "asset.usda").ir.links
+    assert prepared.visuals == original.visuals
+    assert len(prepared.collisions) == 1
+    assert prepared.collisions[0].mesh_approximation == "convex_hull"
+
+
+def test_material_subsets_do_not_admit_an_unrelated_visual(authoring, tmp_path):
+    source = tmp_path / "split" / "source.usda"
+    subset_tetrahedron(source, "partition", extra_visual=True)
+    with pytest.raises(authoring.Skip) as exc:
+        build_tetrahedron(authoring, source)
+    assert exc.value.reason == "visual_review"

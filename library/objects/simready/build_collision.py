@@ -259,9 +259,26 @@ def _build(name, source, dest, *, source_rel, fit, model, target_mass):
     ):
         raise Skip("frame_review", "mesh and body local frames differ")
     links = USDImporter().load(source).ir.links
-    if len(links) != 1 or len(links[0].visuals) != 1 or len(links[0].collisions) != 1:
+    if len(links) != 1 or not links[0].visuals or len(links[0].collisions) != 1:
         raise Skip("visual_review", "expected a single portable visual/collider mesh")
-    (visual,) = links[0].visuals
+    link = links[0]
+    if len(link.visuals) == 1:
+        # Keep the original fitting input (including its vertex order).
+        geometry = link.visuals[0].geometry
+    else:
+        subset_paths = {
+            str(subset.GetPath())
+            for subset in UsdShade.MaterialBindingAPI(raw_mesh).GetMaterialBindSubsets()
+        }
+        visual_paths = subset_paths | {str(raw_mesh.GetPath())}  # residual faces
+        if not subset_paths or any(
+            v.source is None or v.source.element_path not in visual_paths
+            for v in link.visuals
+        ):
+            raise Skip("visual_review", "expected a single portable visual/collider mesh")
+        # Material subsets split rendering only. Use the whole mesh for both
+        # collision fitting and mass integration, not the visual fragments.
+        geometry = link.collisions[0].geometry
     authored = next(
         (
             p
@@ -275,7 +292,7 @@ def _build(name, source, dest, *, source_rel, fit, model, target_mass):
     if authored != raw_mesh:
         raise Skip("visual_review", "render mesh and collision mesh differ")
     surface = trimesh.Trimesh(
-        visual.geometry.vertices, visual.geometry.faces, process=True, validate=True
+        geometry.vertices, geometry.faces, process=True, validate=True
     )
     if not surface.is_volume:
         raise Skip(
