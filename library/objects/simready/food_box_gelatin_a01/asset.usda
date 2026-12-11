@@ -1,0 +1,59 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_box_gelatin_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_box_gelatin_a01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "food_box_gelatin_a01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.00039266256, -0.0006925109, 0.036799144)
+            float3 physics:diagonalInertia = (0.0000051682905, 0.000010014937, 0.0000067491046)
+            float physics:mass = 0.006882259
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            over "food_box_gelatin_a01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "food_box_gelatin_a01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__cardboard__gelatin_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__cardboard__gelatin_a01>
+                }
+            }
+        }
+    }
+}
+

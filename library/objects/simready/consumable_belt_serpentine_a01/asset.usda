@@ -1,0 +1,111 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady consumable_belt_serpentine_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_consumable_belt_serpentine_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "belt_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.000048598333, 0.0000051611655, 3.472288e-10)
+            float3 physics:diagonalInertia = (0.0032345764, 0.017776918, 0.020966189)
+            float physics:mass = 0.37389
+            quatf physics:principalAxes = (9.774411e-8, 0.7083764, 0.70583487, 9.793055e-8)
+
+            over "belt_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__antislip_black_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__antislip_black_a01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__antislip_black_a01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__antislip_black_a01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__antislip_black_a01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__antislip_black_a01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__antislip_black_a01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__antislip_black_a01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__antislip_black_a01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__antislip_black_a01>
+                }
+            }
+        }
+    }
+}
+

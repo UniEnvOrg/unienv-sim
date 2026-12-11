@@ -1,0 +1,127 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady decor_candle_l01; rigidly joined source parts are represented as one body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_decor_candle_l01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over Xform "Geometry" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-6.5131467e-10, -1.09371866e-10, 0.047166206)
+        float3 physics:diagonalInertia = (0.0003463142, 0.002195394, 0.002195394)
+        bool physics:kinematicEnabled = 0
+        float physics:mass = 0.7319518
+        quatf physics:principalAxes = (0.50033766, -0.4996621, -0.5003377, -0.49966207)
+        bool physics:rigidBodyEnabled = 1
+
+        over "sm_decor_candle_l01_holder_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "sm_decor_candle_l01_holder_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "sm_decor_candle_l01_holder_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+
+        over "sm_decor_candle_l01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_decor_candle_l01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        def Scope "CollisionPieces" (
+            prepend references = @./collision.usda@</CollisionPieces>
+        )
+        {
+            over "hull_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__candle_l01>
+            }
+
+            over "hull_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__candle_l01>
+            }
+
+            over "hull_02" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__candle_l01>
+            }
+
+            over "hull_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__candle_l01>
+            }
+
+            over "hull_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__candle_l01>
+            }
+
+            over "hull_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__candle_l01>
+            }
+
+            over "hull_06" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__candle_l01>
+            }
+
+            over "hull_07" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wax__candle_l01>
+            }
+        }
+    }
+
+    over "Joints"
+    {
+        over "joint_sm_decor_candle_l01_joint_00" (
+            active = false
+        )
+        {
+        }
+    }
+}
+

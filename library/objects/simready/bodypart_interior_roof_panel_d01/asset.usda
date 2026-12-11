@@ -1,0 +1,125 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady bodypart_interior_roof_panel_d01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_bodyPart_interior_roof_panel_d01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "roofPanel_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.02659331, 1.199962e-9, 0.09412953)
+            float3 physics:diagonalInertia = (1.0936844, 2.0410972, 3.1216474)
+            float physics:mass = 3.63114
+            quatf physics:principalAxes = (0.9999806, -1.6823791e-10, -0.006225025, -4.4019888e-8)
+
+            over "roofPanel_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+
+                over "hull_11" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/roofPanel_01_obj_00/VisualMaterials/m_opaque__fabric__cotton_gray_c01>
+                }
+            }
+        }
+    }
+}
+
