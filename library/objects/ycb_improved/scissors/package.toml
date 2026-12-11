@@ -1,0 +1,55 @@
+id = "objects/ycb_improved/scissors"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "scissors.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["scissors/texture_map.png", "scissors/textured_coacd_0.stl", "scissors/textured_coacd_1.stl", "scissors/textured_coacd_2.stl", "scissors/textured_coacd_3.stl", "scissors/textured_coacd_4.stl"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"scissors.xml" = "repo:scissors.xml"
+"visual/dielectric.obj" = "repo:visual/dielectric.obj"
+"visual/metal.obj" = "repo:visual/metal.obj"
+
+[licenses]
+"visual/**" = "CC-BY-4.0"
+"scissors/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Scissors are a fixed pose, not an articulated tool; collision unchanged. Original mass 82 g matches the YCB object list. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+notices = ["LICENSE"]
+modified = ["scissors.xml", "visual/dielectric.obj", "visual/metal.obj"]
+source_mjcf_sha256 = "005083f0aa52c47f9f823acc9f1c5465a2527d1817c15e58e6fb05e15d52d0d7"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "UniEnv neutral steel; original pinned non-metal base texture."
+
+[attribution.materials]
+scissors_material = { metallic = 0, roughness = 0.55, rationale = "A satin approximation for a shared scan of metal and other finishes; no unverified metal mask." }
+
+scissors_metal = { metallic = 1, roughness = 0.41, rationale = "Real metal region; grey base colour replaces the baked reflection." }
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

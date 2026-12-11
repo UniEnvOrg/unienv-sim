@@ -1,0 +1,29 @@
+<mujoco model="phillips_screwdriver">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="phillips_screwdriver_dielectric_mesh" file="visual/dielectric.obj" />
+    <mesh name="phillips_screwdriver_metal_mesh" file="visual/metal.obj" />
+    <mesh name="phillips_screwdriver_grip_shaft_0_mesh" file="collision/grip_shaft_0.obj" />
+    <mesh name="phillips_screwdriver_grip_shaft_1_mesh" file="collision/grip_shaft_1.obj" />
+    <mesh name="phillips_screwdriver_grip_shaft_2_mesh" file="collision/grip_shaft_2.obj" />
+    <mesh name="phillips_screwdriver_grip_shaft_3_mesh" file="collision/grip_shaft_3.obj" />
+    <mesh name="phillips_screwdriver_grip_shaft_4_mesh" file="collision/grip_shaft_4.obj" />
+    <texture name="phillips_screwdriver_texture" type="2d" file="phillips_screwdriver/texture_map.png" />
+    <material name="phillips_screwdriver_material" texture="phillips_screwdriver_texture" metallic="0" roughness="0.55" />
+    <material name="phillips_screwdriver_metal" metallic="1" roughness="0.41" rgba="0.55 0.565 0.585 1" specular=".86" shininess=".79" reflectance=".12" />
+  </asset>
+  <worldbody>
+    <body name="phillips_screwdriver" pos="0 0 0" euler="0 0 0">
+      <freejoint name="phillips_screwdriver_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="phillips_screwdriver_dielectric" type="mesh" mesh="phillips_screwdriver_dielectric_mesh" pos="4.26519241131e-05 -0.0524256019261 0.0183270102607" contype="0" conaffinity="0" group="0" material="phillips_screwdriver_material" />
+      <geom name="phillips_screwdriver_metal" type="mesh" mesh="phillips_screwdriver_metal_mesh" pos="4.26519241131e-05 -0.0524256019261 0.0183270102607" contype="0" conaffinity="0" group="0" material="phillips_screwdriver_metal" />
+      <geom name="phillips_screwdriver_grip_shaft_0" type="mesh" mesh="phillips_screwdriver_grip_shaft_0_mesh" pos="4.26519241131e-05 -0.0524256019261 0.0183270102607" contype="1" conaffinity="1" group="3" />
+      <geom name="phillips_screwdriver_grip_shaft_1" type="mesh" mesh="phillips_screwdriver_grip_shaft_1_mesh" pos="4.26519241131e-05 -0.0524256019261 0.0183270102607" contype="1" conaffinity="1" group="3" />
+      <geom name="phillips_screwdriver_grip_shaft_2" type="mesh" mesh="phillips_screwdriver_grip_shaft_2_mesh" pos="4.26519241131e-05 -0.0524256019261 0.0183270102607" contype="1" conaffinity="1" group="3" />
+      <geom name="phillips_screwdriver_grip_shaft_3" type="mesh" mesh="phillips_screwdriver_grip_shaft_3_mesh" pos="4.26519241131e-05 -0.0524256019261 0.0183270102607" contype="1" conaffinity="1" group="3" />
+      <geom name="phillips_screwdriver_grip_shaft_4" type="mesh" mesh="phillips_screwdriver_grip_shaft_4_mesh" pos="4.26519241131e-05 -0.0524256019261 0.0183270102607" contype="1" conaffinity="1" group="3" />
+      <inertial pos="4.26519284e-05 -0.0524256019 0.0183270103" mass="0.097" diaginertia="1.07551731e-05 0.000136841033 0.00013689981" quat="-0.665931125 -0.234723657 0.228697908 0.670177446" />
+    </body>
+  </worldbody>
+</mujoco>

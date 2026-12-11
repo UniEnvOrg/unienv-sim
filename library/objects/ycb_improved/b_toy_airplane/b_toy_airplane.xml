@@ -1,0 +1,26 @@
+<mujoco model="b_toy_airplane">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="b_toy_airplane_visual_mesh" file="b_toy_airplane/textured.obj" />
+    <mesh name="b_toy_airplane_collision_mesh_0" file="b_toy_airplane/textured_coacd_0.stl" />
+    <mesh name="b_toy_airplane_collision_mesh_1" file="b_toy_airplane/textured_coacd_1.stl" />
+    <mesh name="b_toy_airplane_collision_mesh_2" file="b_toy_airplane/textured_coacd_2.stl" />
+    <mesh name="b_toy_airplane_collision_mesh_3" file="b_toy_airplane/textured_coacd_3.stl" />
+    <mesh name="b_toy_airplane_collision_mesh_4" file="b_toy_airplane/textured_coacd_4.stl" />
+    <texture name="b_toy_airplane_texture" type="2d" file="b_toy_airplane/texture_map.png" />
+    <material name="b_toy_airplane_material" texture="b_toy_airplane_texture" metallic="0" roughness="0.62" />
+  </asset>
+  <worldbody>
+    <body name="b_toy_airplane" pos="0 0 0" euler="0 0 0">
+      <freejoint name="b_toy_airplane_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="b_toy_airplane_visual_geom" type="mesh" mesh="b_toy_airplane_visual_mesh" material="b_toy_airplane_material" pos="0.0221997858264 0.0208395079114 0.0298820437049" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="b_toy_airplane_collision_geom_0" type="mesh" mesh="b_toy_airplane_collision_mesh_0" pos="0.0221997858264 0.0208395079114 0.0298820437049" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="b_toy_airplane_collision_geom_1" type="mesh" mesh="b_toy_airplane_collision_mesh_1" pos="0.0221997858264 0.0208395079114 0.0298820437049" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="b_toy_airplane_collision_geom_2" type="mesh" mesh="b_toy_airplane_collision_mesh_2" pos="0.0221997858264 0.0208395079114 0.0298820437049" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="b_toy_airplane_collision_geom_3" type="mesh" mesh="b_toy_airplane_collision_mesh_3" pos="0.0221997858264 0.0208395079114 0.0298820437049" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="b_toy_airplane_collision_geom_4" type="mesh" mesh="b_toy_airplane_collision_mesh_4" pos="0.0221997858264 0.0208395079114 0.0298820437049" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <inertial pos="0.0221997858 0.0208395079 0.0298820437" mass="0.114" diaginertia="8.29183427e-05 0.000210044197 0.000261969629" quat="-0.00670227087 0.483965818 0.874930729 -0.015112452" />
+    </body>
+  </worldbody>
+</mujoco>

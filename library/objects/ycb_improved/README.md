@@ -77,6 +77,73 @@ are reduced to 512² following close-up comparison in both renderers.
 | `pudding_box` | No visual or collision changes needed. |
 | `strawberry` | Smaller texture, with seed and leaf detail retained; refit the collider. |
 
+## Kitchen and tools
+
+Frame and scale are unchanged. COM and inertia are estimates scaled to the retained mass.
+For individual parts lacking a matching official YCB mass, the original mass is kept.
+
+| Object | Changes besides estimated mass properties |
+| --- | --- |
+| `sugar_box` | No visual or collision changes needed after inspection. |
+| `tomato_soup_can` | Separated clean satin metal ends from the original printed label; retained raised can details. Refit under-sized collision to the can outline. Also removed 4 degenerate or duplicate scan triangles. |
+| `tuna_fish_can` | Separated clean satin metal ends from the original printed label; retained raised can details. Refit under-sized collision to the can outline. Also removed 8 degenerate or duplicate scan triangles. |
+| `bowl` | Removed 12 tiny degenerate or duplicate faces from collapsed scan fragments. Fitted a segmented support and thin dish walls; the interior is open in collision. Reduced baked glare, retaining red enamel and fine scan speckle. |
+| `mug` | Removed 12 tiny degenerate or duplicate faces from collapsed scan fragments. Fitted open collision walls and separate handle sectors, leaving the mug cavity and handhold free. Reduced baked glare, retaining red enamel and fine scan speckle. |
+| `pitcher_base` | Refit the collision with short sections following the taper, lid and exposed handle. This leaves the handle opening clear; the lid stays fixed and the closed pitcher cannot be opened. |
+| `plate` | Fitted a segmented support and thin dish walls; the interior is open in collision. Reduced baked glare, retaining red enamel and fine scan speckle. |
+| `spatula` | No visual or collision changes needed after inspection. |
+| `sponge` | Removed 8 tiny degenerate or duplicate faces from collapsed scan fragments. |
+| `scissors` | Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Scissors are a fixed pose, not an articulated tool; collision unchanged. |
+| `flat_screwdriver` | Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Segmented collision follows the thin shaft and bulbous grip. |
+| `phillips_screwdriver` | Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Segmented collision follows the thin shaft and bulbous grip. |
+| `hammer` | Separated the entire forged head including both claws from the original wood handle. Used a satin neutral steel finish instead of dark baked reflection; retained the scanned silhouette. |
+| `large_marker` | No visual or collision changes needed after inspection. |
+| `power_drill` | Separated the steel region from the original non-metal surfaces and removed the baked reflection from the steel. Also removed 4 degenerate or duplicate scan triangles. The trigger, chuck and battery are not articulated. |
+| `master_chef_can` | Refit 1 collision piece to the outline. Retained original scanned lid and label to preserve the lid stamps and colour. |
+
+## Play and shape objects
+
+Frame and scale are unchanged. COM and inertia are estimates scaled to the retained mass.
+For individual parts lacking a matching official YCB mass, the original mass is kept.
+
+| Object | Changes besides estimated mass properties |
+| --- | --- |
+| `a_lego_duplo` | Reduced the small part texture to 512²; retained its colours and identifiers. |
+| `b_lego_duplo` | Reduced the dense mesh where the silhouette and texture mapping met the error limit. Reduced the small part texture to 512²; retained its colours and identifiers. |
+| `c_lego_duplo` | Reduced the small part texture to 512²; retained its colours and identifiers. |
+| `d_lego_duplo` | No visual or collision changes needed after inspection. |
+| `e_lego_duplo` | Three separated collision pieces leave the arch opening clear. Removed 4 duplicated or degenerate scan triangles. |
+| `f_lego_duplo` | No visual or collision changes needed after inspection. |
+| `g_lego_duplo` | Cart wheels and pull string remain fixed in the scan pose; the thin string is not a separate simulated part. |
+| `a_toy_airplane` | The assembled toy is rigid; the scan has fused propeller and wheel connections, not moving parts. Retained its existing collision. |
+| `b_toy_airplane` | The toy driver stays one rigid part; its scan and collision were usable as authored. |
+| `c_toy_airplane` | Refit the driver bit, leaving its hexagonal blind socket open. |
+| `d_toy_airplane` | No visual or collision changes needed after inspection. |
+| `e_toy_airplane` | No visual or collision changes needed after inspection. |
+| `b_colored_wood_blocks` | Reduced the dense mesh where the silhouette and texture mapping met the error limit. Reduced the small part texture to 512²; retained its colours and identifiers. |
+| `rubiks_cube` | No mesh or colour changes needed. The cube is one rigid scan, not puzzle articulation. |
+| `wood_block` | No visual or collision changes needed after inspection. |
+
+## Sport, hardware and small objects
+
+Frame and scale are unchanged. COM and inertia are estimates scaled to the retained mass.
+For individual parts lacking a matching official YCB mass, the original mass is kept.
+
+| Object | Changes besides estimated mass properties |
+| --- | --- |
+| `a_marbles` | The cluster is fused and distorted; source does not support reliable individual marble reconstruction. No visual or collision changes made. |
+| `b_marbles` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. Retained the visible coloured swirl and baked reflections; the layered glass interior was not reconstructed. |
+| `baseball` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. |
+| `chain` | Links are fused in the scan; retained the single rigid object and its existing collision rather than inventing individual links. |
+| `dice` | Reduced the dense mesh where the silhouette and texture mapping met the error limit. Reduced the small part texture to 512²; retained its colours and identifiers. |
+| `extra_large_clamp` | Refit 26 short collision pieces around the pivot, each branch and the small jaw tips. Collision leaves room between the jaws and between the handles; the tips touch in the scan. The fixed scan is not an articulated clamp. |
+| `foam_brick` | Fitted the brick collision around its three shallow recesses. |
+| `golf_ball` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. |
+| `mini_soccer_ball` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. Regularized the uneven mesh while retaining the original overall bounds and printed panel placement. Doubled or smeared print remains in the scan. |
+| `racquetball` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. Removed a grey scan patch and reduced the plain blue texture to 512². |
+| `softball` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. |
+| `tennis_ball` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. |
+
 ## Collision-only repairs
 
 The initial 13 packages update collision without changing the visual mesh or

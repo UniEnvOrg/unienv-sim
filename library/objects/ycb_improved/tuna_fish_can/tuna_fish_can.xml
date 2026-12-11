@@ -1,0 +1,21 @@
+<mujoco model="tuna_fish_can">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="tuna_fish_can_dielectric_mesh" file="visual/dielectric.obj" />
+    <mesh name="tuna_fish_can_metal_mesh" file="visual/metal.obj" />
+    <mesh name="tuna_fish_can_body_hull_mesh" file="collision/body_hull.obj" />
+    <texture name="tuna_fish_can_texture" type="2d" file="tuna_fish_can/texture_map.png" />
+    <material name="tuna_fish_can_material" texture="tuna_fish_can_texture" metallic="0" roughness="0.62" />
+    <material name="tuna_fish_can_metal" metallic="1" roughness="0.41" rgba="0.55 0.565 0.585 1" specular=".86" shininess=".79" reflectance=".12" />
+  </asset>
+  <worldbody>
+    <body name="tuna_fish_can" pos="0 0 0" euler="0 0 0">
+      <freejoint name="tuna_fish_can_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="tuna_fish_can_dielectric" type="mesh" mesh="tuna_fish_can_dielectric_mesh" pos="-3.02644848051e-05 0.000832719373412 0.0167793196728" contype="0" conaffinity="0" group="0" material="tuna_fish_can_material" />
+      <geom name="tuna_fish_can_metal" type="mesh" mesh="tuna_fish_can_metal_mesh" pos="-3.02644848051e-05 0.000832719373412 0.0167793196728" contype="0" conaffinity="0" group="0" material="tuna_fish_can_metal" />
+      <geom name="tuna_fish_can_body_hull" type="mesh" mesh="tuna_fish_can_body_hull_mesh" pos="-3.02644848051e-05 0.000832719373412 0.0167793196728" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-3.0264489e-05 0.00083271936 0.0167793197" mass="0.171" diaginertia="8.90946336e-05 8.92008215e-05 0.00015620366" quat="0.981931571 0.000304637188 -0.000630491498 0.18923504" />
+    </body>
+  </worldbody>
+</mujoco>

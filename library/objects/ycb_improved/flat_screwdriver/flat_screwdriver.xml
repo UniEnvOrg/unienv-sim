@@ -1,0 +1,29 @@
+<mujoco model="flat_screwdriver">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="flat_screwdriver_dielectric_mesh" file="visual/dielectric.obj" />
+    <mesh name="flat_screwdriver_metal_mesh" file="visual/metal.obj" />
+    <mesh name="flat_screwdriver_grip_shaft_0_mesh" file="collision/grip_shaft_0.obj" />
+    <mesh name="flat_screwdriver_grip_shaft_1_mesh" file="collision/grip_shaft_1.obj" />
+    <mesh name="flat_screwdriver_grip_shaft_2_mesh" file="collision/grip_shaft_2.obj" />
+    <mesh name="flat_screwdriver_grip_shaft_3_mesh" file="collision/grip_shaft_3.obj" />
+    <mesh name="flat_screwdriver_grip_shaft_4_mesh" file="collision/grip_shaft_4.obj" />
+    <texture name="flat_screwdriver_texture" type="2d" file="flat_screwdriver/texture_map.png" />
+    <material name="flat_screwdriver_material" texture="flat_screwdriver_texture" metallic="0" roughness="0.55" />
+    <material name="flat_screwdriver_metal" metallic="1" roughness="0.41" rgba="0.55 0.565 0.585 1" specular=".86" shininess=".79" reflectance=".12" />
+  </asset>
+  <worldbody>
+    <body name="flat_screwdriver" pos="0 0 0" euler="0 0 0">
+      <freejoint name="flat_screwdriver_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="flat_screwdriver_dielectric" type="mesh" mesh="flat_screwdriver_dielectric_mesh" pos="-0.000505798257885 0.0529326129655 0.0182384583785" contype="0" conaffinity="0" group="0" material="flat_screwdriver_material" />
+      <geom name="flat_screwdriver_metal" type="mesh" mesh="flat_screwdriver_metal_mesh" pos="-0.000505798257885 0.0529326129655 0.0182384583785" contype="0" conaffinity="0" group="0" material="flat_screwdriver_metal" />
+      <geom name="flat_screwdriver_grip_shaft_0" type="mesh" mesh="flat_screwdriver_grip_shaft_0_mesh" pos="-0.000505798257885 0.0529326129655 0.0182384583785" contype="1" conaffinity="1" group="3" />
+      <geom name="flat_screwdriver_grip_shaft_1" type="mesh" mesh="flat_screwdriver_grip_shaft_1_mesh" pos="-0.000505798257885 0.0529326129655 0.0182384583785" contype="1" conaffinity="1" group="3" />
+      <geom name="flat_screwdriver_grip_shaft_2" type="mesh" mesh="flat_screwdriver_grip_shaft_2_mesh" pos="-0.000505798257885 0.0529326129655 0.0182384583785" contype="1" conaffinity="1" group="3" />
+      <geom name="flat_screwdriver_grip_shaft_3" type="mesh" mesh="flat_screwdriver_grip_shaft_3_mesh" pos="-0.000505798257885 0.0529326129655 0.0182384583785" contype="1" conaffinity="1" group="3" />
+      <geom name="flat_screwdriver_grip_shaft_4" type="mesh" mesh="flat_screwdriver_grip_shaft_4_mesh" pos="-0.000505798257885 0.0529326129655 0.0182384583785" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.000505798258 0.0529326129 0.0182384584" mass="0.0984" diaginertia="1.09865092e-05 0.00013496194 0.000134991911" quat="-0.695462781 -0.0971434568 0.100418829 0.704848017" />
+    </body>
+  </worldbody>
+</mujoco>

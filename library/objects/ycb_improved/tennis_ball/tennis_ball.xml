@@ -1,0 +1,17 @@
+<mujoco model="tennis_ball">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="tennis_ball_visual_mesh" file="tennis_ball/textured.obj" />
+    <texture name="tennis_ball_texture" type="2d" file="tennis_ball/texture_map.png" />
+    <material name="tennis_ball_material" texture="tennis_ball_texture" metallic="0" roughness="0.83" />
+  </asset>
+  <worldbody>
+    <body name="tennis_ball" pos="0 0 0" euler="0 0 0">
+      <freejoint name="tennis_ball_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="tennis_ball_visual_geom" type="mesh" mesh="tennis_ball_visual_mesh" material="tennis_ball_material" pos="-0.000310889956763 0.000672231677969 0.0304228375009" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="tennis_ball_rolling_contact" type="sphere" size="0.0334042999" pos="-0.000302761305 0.000677598303 0.0304138228" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.000310889958 0.000672231684 0.0304228375" mass="0.058" diaginertia="2.58176539e-05 2.58487197e-05 2.59570329e-05" quat="0.256185951 -0.10368516 0.96045483 0.0338329193" />
+    </body>
+  </worldbody>
+</mujoco>

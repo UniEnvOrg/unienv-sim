@@ -52,6 +52,17 @@ SCAN_NOTES = {
     ("objects/ycb_improved/gelatin_box", "0.1.0"): "The repaired scan uses 8,200 triangles with the original print retained.",
     ("objects/ycb_improved/plum", "0.1.0"): "Reduced the strongest baked glare; some reflected studio patches remain.",
     ("objects/ycb_improved/potted_meat_can", "0.1.0"): "The muted metal ends are separate from the printed label, with the scanned pull-tab shape retained.",
+    ("objects/ycb_improved/bowl", "0.1.0"): "Open segmented bowl collision follows the enamel dish; the strongest baked studio reflections were reduced.",
+    ("objects/ycb_improved/mug", "0.1.0"): "Open collision preserves the mug cavity and handle; the strongest baked reflections were reduced.",
+    ("objects/ycb_improved/plate", "0.1.0"): "Segmented collision preserves the shallow dish; red enamel retains its scanned texture with less baked glare.",
+    ("objects/ycb_improved/pitcher_base", "0.1.0"): "Fitted collision preserves the exposed handle opening. The scanned lid remains fixed.",
+    ("objects/ycb_improved/extra_large_clamp", "0.1.0"): "Separate convex pieces follow the branches while keeping the jaw and handle openings clear; the jaws are fixed.",
+    ("objects/ycb_improved/master_chef_can", "0.1.0"): "The scanned lid retains its stamps and original appearance. Collision follows the can more closely.",
+    ("objects/ycb_improved/c_toy_airplane", "0.1.0"): "Segmented collision leaves the driver bit’s blind hex socket open.",
+    ("objects/ycb_improved/e_lego_duplo", "0.1.0"): "Three collision pieces preserve the arch opening.",
+    ("objects/ycb_improved/a_marbles", "0.1.0"): "The source mesh remains fused and distorted; individual marble positions and surfaces cannot be reconstructed reliably.",
+    ("objects/ycb_improved/chain", "0.1.0"): "The fused source remains one rigid object; separate articulated links are not modelled.",
+    ("objects/ycb_improved/mini_soccer_ball", "0.1.0"): "The mesh was rounded while preserving its original size. Parts of the printed pattern are still smeared or doubled.",
 }
 # These are catalogue display metadata, not package metadata or an asset-version change.
 COLLISION_NOTES = {

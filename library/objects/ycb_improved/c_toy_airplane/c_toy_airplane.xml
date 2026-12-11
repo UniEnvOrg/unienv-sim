@@ -1,0 +1,34 @@
+<mujoco model="c_toy_airplane">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="c_toy_airplane_visual_mesh" file="c_toy_airplane/textured.obj" />
+    <mesh name="c_toy_airplane_bit_body_0_mesh" file="collision/bit_body_0.obj" />
+    <mesh name="c_toy_airplane_bit_body_1_mesh" file="collision/bit_body_1.obj" />
+    <mesh name="c_toy_airplane_bit_body_2_mesh" file="collision/bit_body_2.obj" />
+    <mesh name="c_toy_airplane_socket_0_mesh" file="collision/socket_0.obj" />
+    <mesh name="c_toy_airplane_socket_1_mesh" file="collision/socket_1.obj" />
+    <mesh name="c_toy_airplane_socket_2_mesh" file="collision/socket_2.obj" />
+    <mesh name="c_toy_airplane_socket_3_mesh" file="collision/socket_3.obj" />
+    <mesh name="c_toy_airplane_socket_4_mesh" file="collision/socket_4.obj" />
+    <mesh name="c_toy_airplane_socket_5_mesh" file="collision/socket_5.obj" />
+    <texture name="c_toy_airplane_texture" type="2d" file="c_toy_airplane/texture_map.png" />
+    <material name="c_toy_airplane_material" texture="c_toy_airplane_texture" metallic="0" roughness="0.62" />
+  </asset>
+  <worldbody>
+    <body name="c_toy_airplane" pos="0 0 0" euler="0 0 0">
+      <freejoint name="c_toy_airplane_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="c_toy_airplane_visual_geom" type="mesh" mesh="c_toy_airplane_visual_mesh" material="c_toy_airplane_material" pos="0.000137446196802 5.22442761595e-05 0.0263408606869" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="c_toy_airplane_bit_body_0" type="mesh" mesh="c_toy_airplane_bit_body_0_mesh" pos="0.000137446196802 5.22442761595e-05 0.0263408606869" contype="1" conaffinity="1" group="3" />
+      <geom name="c_toy_airplane_bit_body_1" type="mesh" mesh="c_toy_airplane_bit_body_1_mesh" pos="0.000137446196802 5.22442761595e-05 0.0263408606869" contype="1" conaffinity="1" group="3" />
+      <geom name="c_toy_airplane_bit_body_2" type="mesh" mesh="c_toy_airplane_bit_body_2_mesh" pos="0.000137446196802 5.22442761595e-05 0.0263408606869" contype="1" conaffinity="1" group="3" />
+      <geom name="c_toy_airplane_socket_0" type="mesh" mesh="c_toy_airplane_socket_0_mesh" pos="0.000137446196802 5.22442761595e-05 0.0263408606869" contype="1" conaffinity="1" group="3" />
+      <geom name="c_toy_airplane_socket_1" type="mesh" mesh="c_toy_airplane_socket_1_mesh" pos="0.000137446196802 5.22442761595e-05 0.0263408606869" contype="1" conaffinity="1" group="3" />
+      <geom name="c_toy_airplane_socket_2" type="mesh" mesh="c_toy_airplane_socket_2_mesh" pos="0.000137446196802 5.22442761595e-05 0.0263408606869" contype="1" conaffinity="1" group="3" />
+      <geom name="c_toy_airplane_socket_3" type="mesh" mesh="c_toy_airplane_socket_3_mesh" pos="0.000137446196802 5.22442761595e-05 0.0263408606869" contype="1" conaffinity="1" group="3" />
+      <geom name="c_toy_airplane_socket_4" type="mesh" mesh="c_toy_airplane_socket_4_mesh" pos="0.000137446196802 5.22442761595e-05 0.0263408606869" contype="1" conaffinity="1" group="3" />
+      <geom name="c_toy_airplane_socket_5" type="mesh" mesh="c_toy_airplane_socket_5_mesh" pos="0.000137446196802 5.22442761595e-05 0.0263408606869" contype="1" conaffinity="1" group="3" />
+      <inertial pos="0.000137446202 5.22443051e-05 0.0263408607" mass="0.114" diaginertia="1.26750604e-05 5.02197041e-05 5.02923269e-05" quat="-0.700694795 0.0948013111 0.702487674 0.0809356803" />
+    </body>
+  </worldbody>
+</mujoco>

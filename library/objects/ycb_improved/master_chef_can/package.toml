@@ -1,0 +1,53 @@
+id = "objects/ycb_improved/master_chef_can"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "master_chef_can.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["master_chef_can/texture_map.png", "master_chef_can/textured.mtl", "master_chef_can/textured.obj"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"master_chef_can.xml" = "repo:master_chef_can.xml"
+"collision/fitted_00.obj" = "repo:collision/fitted_00.obj"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"master_chef_can/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Refit 1 collision piece to the outline. The official YCB object list gives 414 g, matching the original mass. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+notices = ["LICENSE"]
+modified = ["collision/fitted_00.obj", "master_chef_can.xml"]
+source_mjcf_sha256 = "e3ea6771a80c7294318888920c919c4eca30611f5c1c4b8ea0d6ac58911b6bb1"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+master_chef_can_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin dielectric estimate for the shared scan; there is no verified finish mask." }
+
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

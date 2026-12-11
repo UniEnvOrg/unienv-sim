@@ -1,0 +1,74 @@
+<mujoco model="plate">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="plate_visual_mesh" file="plate/textured.obj" />
+    <mesh name="plate_base_mesh" file="collision/base.obj" />
+    <mesh name="plate_dish_0_00_mesh" file="collision/dish_0_00.obj" />
+    <mesh name="plate_dish_0_01_mesh" file="collision/dish_0_01.obj" />
+    <mesh name="plate_dish_0_02_mesh" file="collision/dish_0_02.obj" />
+    <mesh name="plate_dish_0_03_mesh" file="collision/dish_0_03.obj" />
+    <mesh name="plate_dish_0_04_mesh" file="collision/dish_0_04.obj" />
+    <mesh name="plate_dish_0_05_mesh" file="collision/dish_0_05.obj" />
+    <mesh name="plate_dish_0_06_mesh" file="collision/dish_0_06.obj" />
+    <mesh name="plate_dish_0_07_mesh" file="collision/dish_0_07.obj" />
+    <mesh name="plate_dish_0_08_mesh" file="collision/dish_0_08.obj" />
+    <mesh name="plate_dish_0_09_mesh" file="collision/dish_0_09.obj" />
+    <mesh name="plate_dish_0_10_mesh" file="collision/dish_0_10.obj" />
+    <mesh name="plate_dish_0_11_mesh" file="collision/dish_0_11.obj" />
+    <mesh name="plate_dish_0_12_mesh" file="collision/dish_0_12.obj" />
+    <mesh name="plate_dish_0_13_mesh" file="collision/dish_0_13.obj" />
+    <mesh name="plate_dish_1_00_mesh" file="collision/dish_1_00.obj" />
+    <mesh name="plate_dish_1_01_mesh" file="collision/dish_1_01.obj" />
+    <mesh name="plate_dish_1_02_mesh" file="collision/dish_1_02.obj" />
+    <mesh name="plate_dish_1_03_mesh" file="collision/dish_1_03.obj" />
+    <mesh name="plate_dish_1_04_mesh" file="collision/dish_1_04.obj" />
+    <mesh name="plate_dish_1_05_mesh" file="collision/dish_1_05.obj" />
+    <mesh name="plate_dish_1_06_mesh" file="collision/dish_1_06.obj" />
+    <mesh name="plate_dish_1_07_mesh" file="collision/dish_1_07.obj" />
+    <mesh name="plate_dish_1_08_mesh" file="collision/dish_1_08.obj" />
+    <mesh name="plate_dish_1_09_mesh" file="collision/dish_1_09.obj" />
+    <mesh name="plate_dish_1_10_mesh" file="collision/dish_1_10.obj" />
+    <mesh name="plate_dish_1_11_mesh" file="collision/dish_1_11.obj" />
+    <mesh name="plate_dish_1_12_mesh" file="collision/dish_1_12.obj" />
+    <mesh name="plate_dish_1_13_mesh" file="collision/dish_1_13.obj" />
+    <texture name="plate_texture" type="2d" file="plate/texture_map.png" />
+    <material name="plate_material" texture="plate_texture" metallic="0" roughness="0.62" />
+  </asset>
+  <worldbody>
+    <body name="plate" pos="0 0 0" euler="0 0 0">
+      <freejoint name="plate_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="plate_visual_geom" type="mesh" mesh="plate_visual_mesh" material="plate_material" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="plate_base" type="mesh" mesh="plate_base_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_00" type="mesh" mesh="plate_dish_0_00_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_01" type="mesh" mesh="plate_dish_0_01_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_02" type="mesh" mesh="plate_dish_0_02_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_03" type="mesh" mesh="plate_dish_0_03_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_04" type="mesh" mesh="plate_dish_0_04_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_05" type="mesh" mesh="plate_dish_0_05_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_06" type="mesh" mesh="plate_dish_0_06_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_07" type="mesh" mesh="plate_dish_0_07_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_08" type="mesh" mesh="plate_dish_0_08_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_09" type="mesh" mesh="plate_dish_0_09_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_10" type="mesh" mesh="plate_dish_0_10_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_11" type="mesh" mesh="plate_dish_0_11_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_12" type="mesh" mesh="plate_dish_0_12_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_0_13" type="mesh" mesh="plate_dish_0_13_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_00" type="mesh" mesh="plate_dish_1_00_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_01" type="mesh" mesh="plate_dish_1_01_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_02" type="mesh" mesh="plate_dish_1_02_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_03" type="mesh" mesh="plate_dish_1_03_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_04" type="mesh" mesh="plate_dish_1_04_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_05" type="mesh" mesh="plate_dish_1_05_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_06" type="mesh" mesh="plate_dish_1_06_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_07" type="mesh" mesh="plate_dish_1_07_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_08" type="mesh" mesh="plate_dish_1_08_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_09" type="mesh" mesh="plate_dish_1_09_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_10" type="mesh" mesh="plate_dish_1_10_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_11" type="mesh" mesh="plate_dish_1_11_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_12" type="mesh" mesh="plate_dish_1_12_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <geom name="plate_dish_1_13" type="mesh" mesh="plate_dish_1_13_mesh" pos="-0.000496634231656 -0.000529935414584 0.0141042091271" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.000496634514 -0.000529935373 0.0141042091" mass="0.279" diaginertia="0.00127288122 0.00128295637 0.00250640937" quat="-0.0041546572 0.712319825 0.701842713 0.000104396718" />
+    </body>
+  </worldbody>
+</mujoco>

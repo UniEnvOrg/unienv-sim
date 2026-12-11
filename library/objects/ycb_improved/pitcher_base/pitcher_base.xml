@@ -1,0 +1,48 @@
+<mujoco model="pitcher_base">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="pitcher_base_visual_mesh" file="pitcher_base/textured.obj" />
+    <mesh name="pitcher_base_body_00_mesh" file="collision/body_00.obj" />
+    <mesh name="pitcher_base_body_01_mesh" file="collision/body_01.obj" />
+    <mesh name="pitcher_base_body_02_mesh" file="collision/body_02.obj" />
+    <mesh name="pitcher_base_body_03_mesh" file="collision/body_03.obj" />
+    <mesh name="pitcher_base_body_04_mesh" file="collision/body_04.obj" />
+    <mesh name="pitcher_base_body_05_mesh" file="collision/body_05.obj" />
+    <mesh name="pitcher_base_body_06_mesh" file="collision/body_06.obj" />
+    <mesh name="pitcher_base_handle_00_mesh" file="collision/handle_00.obj" />
+    <mesh name="pitcher_base_handle_01_mesh" file="collision/handle_01.obj" />
+    <mesh name="pitcher_base_handle_02_mesh" file="collision/handle_02.obj" />
+    <mesh name="pitcher_base_handle_03_mesh" file="collision/handle_03.obj" />
+    <mesh name="pitcher_base_handle_04_mesh" file="collision/handle_04.obj" />
+    <mesh name="pitcher_base_handle_05_mesh" file="collision/handle_05.obj" />
+    <mesh name="pitcher_base_handle_06_mesh" file="collision/handle_06.obj" />
+    <mesh name="pitcher_base_handle_07_mesh" file="collision/handle_07.obj" />
+    <mesh name="pitcher_base_handle_08_mesh" file="collision/handle_08.obj" />
+    <texture name="pitcher_base_texture" type="2d" file="pitcher_base/texture_map.png" />
+    <material name="pitcher_base_material" texture="pitcher_base_texture" metallic="0" roughness="0.62" />
+  </asset>
+  <worldbody>
+    <body name="pitcher_base" pos="0 0 0" euler="0 0 0">
+      <freejoint name="pitcher_base_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="pitcher_base_visual_geom" type="mesh" mesh="pitcher_base_visual_mesh" material="pitcher_base_material" pos="-0.0104892386797 -0.0126487300586 0.126551207668" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="pitcher_base_body_00" type="mesh" mesh="pitcher_base_body_00_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_body_01" type="mesh" mesh="pitcher_base_body_01_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_body_02" type="mesh" mesh="pitcher_base_body_02_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_body_03" type="mesh" mesh="pitcher_base_body_03_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_body_04" type="mesh" mesh="pitcher_base_body_04_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_body_05" type="mesh" mesh="pitcher_base_body_05_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_body_06" type="mesh" mesh="pitcher_base_body_06_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_handle_00" type="mesh" mesh="pitcher_base_handle_00_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_handle_01" type="mesh" mesh="pitcher_base_handle_01_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_handle_02" type="mesh" mesh="pitcher_base_handle_02_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_handle_03" type="mesh" mesh="pitcher_base_handle_03_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_handle_04" type="mesh" mesh="pitcher_base_handle_04_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_handle_05" type="mesh" mesh="pitcher_base_handle_05_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_handle_06" type="mesh" mesh="pitcher_base_handle_06_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_handle_07" type="mesh" mesh="pitcher_base_handle_07_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <geom name="pitcher_base_handle_08" type="mesh" mesh="pitcher_base_handle_08_mesh" pos="-0.0104892386797 -0.0126487300586 0.126551207668" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.0104892387 -0.0126487301 0.126551208" mass="0.178" diaginertia="0.000328387596 0.000926535399 0.000937639619" quat="0.239197814 -0.641289275 0.297501819 0.665601336" />
+    </body>
+  </worldbody>
+</mujoco>

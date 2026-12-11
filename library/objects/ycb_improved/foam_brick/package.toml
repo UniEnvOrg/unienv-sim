@@ -1,0 +1,78 @@
+id = "objects/ycb_improved/foam_brick"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "foam_brick.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["foam_brick/texture_map.png", "foam_brick/textured.mtl", "foam_brick/textured.obj"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"foam_brick.xml" = "repo:foam_brick.xml"
+"collision/floor.obj" = "repo:collision/floor.obj"
+"collision/top_0.obj" = "repo:collision/top_0.obj"
+"collision/top_1.obj" = "repo:collision/top_1.obj"
+"collision/top_10.obj" = "repo:collision/top_10.obj"
+"collision/top_11.obj" = "repo:collision/top_11.obj"
+"collision/top_12.obj" = "repo:collision/top_12.obj"
+"collision/top_13.obj" = "repo:collision/top_13.obj"
+"collision/top_14.obj" = "repo:collision/top_14.obj"
+"collision/top_15.obj" = "repo:collision/top_15.obj"
+"collision/top_16.obj" = "repo:collision/top_16.obj"
+"collision/top_17.obj" = "repo:collision/top_17.obj"
+"collision/top_18.obj" = "repo:collision/top_18.obj"
+"collision/top_19.obj" = "repo:collision/top_19.obj"
+"collision/top_2.obj" = "repo:collision/top_2.obj"
+"collision/top_20.obj" = "repo:collision/top_20.obj"
+"collision/top_21.obj" = "repo:collision/top_21.obj"
+"collision/top_22.obj" = "repo:collision/top_22.obj"
+"collision/top_23.obj" = "repo:collision/top_23.obj"
+"collision/top_24.obj" = "repo:collision/top_24.obj"
+"collision/top_3.obj" = "repo:collision/top_3.obj"
+"collision/top_4.obj" = "repo:collision/top_4.obj"
+"collision/top_5.obj" = "repo:collision/top_5.obj"
+"collision/top_6.obj" = "repo:collision/top_6.obj"
+"collision/top_7.obj" = "repo:collision/top_7.obj"
+"collision/top_8.obj" = "repo:collision/top_8.obj"
+"collision/top_9.obj" = "repo:collision/top_9.obj"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"foam_brick/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Fitted the brick collision around its three shallow recesses. Original mass 28 g matches the official YCB object list. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+notices = ["LICENSE"]
+modified = ["collision/floor.obj", "collision/top_0.obj", "collision/top_1.obj", "collision/top_10.obj", "collision/top_11.obj", "collision/top_12.obj", "collision/top_13.obj", "collision/top_14.obj", "collision/top_15.obj", "collision/top_16.obj", "collision/top_17.obj", "collision/top_18.obj", "collision/top_19.obj", "collision/top_2.obj", "collision/top_20.obj", "collision/top_21.obj", "collision/top_22.obj", "collision/top_23.obj", "collision/top_24.obj", "collision/top_3.obj", "collision/top_4.obj", "collision/top_5.obj", "collision/top_6.obj", "collision/top_7.obj", "collision/top_8.obj", "collision/top_9.obj", "foam_brick.xml"]
+source_mjcf_sha256 = "0b59bcf1520402ef01068f4061778feb2a5bca1a5171e21f6ffd08e55d51c7d1"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+foam_brick_material = { metallic = 0, roughness = 0.83, rationale = "A rough dielectric approximation for a paper, porous, fabric or wood-dominated shared scan." }
+
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

@@ -1,0 +1,57 @@
+id = "objects/ycb_improved/tuna_fish_can"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "tuna_fish_can.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["tuna_fish_can/texture_map.png"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"tuna_fish_can.xml" = "repo:tuna_fish_can.xml"
+"collision/body_hull.obj" = "repo:collision/body_hull.obj"
+"visual/dielectric.obj" = "repo:visual/dielectric.obj"
+"visual/metal.obj" = "repo:visual/metal.obj"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"visual/**" = "CC-BY-4.0"
+"tuna_fish_can/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Separated clean satin metal ends from the original printed label; retained raised can details. Refit under-sized collision to the can outline. Also removed 8 degenerate or duplicate scan triangles. Original mass 171 g matches the YCB object list. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+notices = ["LICENSE"]
+modified = ["collision/body_hull.obj", "tuna_fish_can.xml", "visual/dielectric.obj", "visual/metal.obj"]
+source_mjcf_sha256 = "08e75dd8aaad4c537f0bed43c023cbf3f300b0e0258b51708b336dfc26af1b99"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "UniEnv neutral satin steel ends and original printed label."
+
+[attribution.materials]
+tuna_fish_can_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin dielectric estimate for the shared scan; there is no verified finish mask." }
+
+tuna_fish_can_metal = { metallic = 1, roughness = 0.41, rationale = "Real metal region; grey base colour replaces the baked reflection." }
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

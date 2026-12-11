@@ -1,0 +1,68 @@
+<mujoco model="foam_brick">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="foam_brick_visual_mesh" file="foam_brick/textured.obj" />
+    <mesh name="foam_brick_floor_mesh" file="collision/floor.obj" />
+    <mesh name="foam_brick_top_0_mesh" file="collision/top_0.obj" />
+    <mesh name="foam_brick_top_1_mesh" file="collision/top_1.obj" />
+    <mesh name="foam_brick_top_2_mesh" file="collision/top_2.obj" />
+    <mesh name="foam_brick_top_3_mesh" file="collision/top_3.obj" />
+    <mesh name="foam_brick_top_4_mesh" file="collision/top_4.obj" />
+    <mesh name="foam_brick_top_5_mesh" file="collision/top_5.obj" />
+    <mesh name="foam_brick_top_6_mesh" file="collision/top_6.obj" />
+    <mesh name="foam_brick_top_7_mesh" file="collision/top_7.obj" />
+    <mesh name="foam_brick_top_8_mesh" file="collision/top_8.obj" />
+    <mesh name="foam_brick_top_9_mesh" file="collision/top_9.obj" />
+    <mesh name="foam_brick_top_10_mesh" file="collision/top_10.obj" />
+    <mesh name="foam_brick_top_11_mesh" file="collision/top_11.obj" />
+    <mesh name="foam_brick_top_12_mesh" file="collision/top_12.obj" />
+    <mesh name="foam_brick_top_13_mesh" file="collision/top_13.obj" />
+    <mesh name="foam_brick_top_14_mesh" file="collision/top_14.obj" />
+    <mesh name="foam_brick_top_15_mesh" file="collision/top_15.obj" />
+    <mesh name="foam_brick_top_16_mesh" file="collision/top_16.obj" />
+    <mesh name="foam_brick_top_17_mesh" file="collision/top_17.obj" />
+    <mesh name="foam_brick_top_18_mesh" file="collision/top_18.obj" />
+    <mesh name="foam_brick_top_19_mesh" file="collision/top_19.obj" />
+    <mesh name="foam_brick_top_20_mesh" file="collision/top_20.obj" />
+    <mesh name="foam_brick_top_21_mesh" file="collision/top_21.obj" />
+    <mesh name="foam_brick_top_22_mesh" file="collision/top_22.obj" />
+    <mesh name="foam_brick_top_23_mesh" file="collision/top_23.obj" />
+    <mesh name="foam_brick_top_24_mesh" file="collision/top_24.obj" />
+    <texture name="foam_brick_texture" type="2d" file="foam_brick/texture_map.png" />
+    <material name="foam_brick_material" texture="foam_brick_texture" metallic="0" roughness="0.83" />
+  </asset>
+  <worldbody>
+    <body name="foam_brick" pos="0 0 0" euler="0 0 0">
+      <freejoint name="foam_brick_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="foam_brick_visual_geom" type="mesh" mesh="foam_brick_visual_mesh" material="foam_brick_material" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="foam_brick_floor" type="mesh" mesh="foam_brick_floor_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_0" type="mesh" mesh="foam_brick_top_0_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_1" type="mesh" mesh="foam_brick_top_1_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_2" type="mesh" mesh="foam_brick_top_2_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_3" type="mesh" mesh="foam_brick_top_3_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_4" type="mesh" mesh="foam_brick_top_4_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_5" type="mesh" mesh="foam_brick_top_5_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_6" type="mesh" mesh="foam_brick_top_6_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_7" type="mesh" mesh="foam_brick_top_7_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_8" type="mesh" mesh="foam_brick_top_8_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_9" type="mesh" mesh="foam_brick_top_9_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_10" type="mesh" mesh="foam_brick_top_10_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_11" type="mesh" mesh="foam_brick_top_11_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_12" type="mesh" mesh="foam_brick_top_12_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_13" type="mesh" mesh="foam_brick_top_13_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_14" type="mesh" mesh="foam_brick_top_14_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_15" type="mesh" mesh="foam_brick_top_15_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_16" type="mesh" mesh="foam_brick_top_16_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_17" type="mesh" mesh="foam_brick_top_17_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_18" type="mesh" mesh="foam_brick_top_18_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_19" type="mesh" mesh="foam_brick_top_19_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_20" type="mesh" mesh="foam_brick_top_20_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_21" type="mesh" mesh="foam_brick_top_21_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_22" type="mesh" mesh="foam_brick_top_22_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_23" type="mesh" mesh="foam_brick_top_23_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <geom name="foam_brick_top_24" type="mesh" mesh="foam_brick_top_24_mesh" pos="-0.000252661478986 5.62468445285e-06 0.025434635659" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.000252661484 5.62469096e-06 0.0254346357" mass="0.028" diaginertia="1.1762615e-05 1.8961171e-05 1.94470958e-05" quat="0.0107599738 -0.706163213 0.707568159 -0.0237705616" />
+    </body>
+  </worldbody>
+</mujoco>

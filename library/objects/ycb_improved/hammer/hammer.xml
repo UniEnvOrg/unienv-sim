@@ -1,0 +1,29 @@
+<mujoco model="hammer">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="hammer_collision_mesh_0" file="hammer/textured_coacd_0.stl" />
+    <mesh name="hammer_collision_mesh_1" file="hammer/textured_coacd_1.stl" />
+    <mesh name="hammer_collision_mesh_2" file="hammer/textured_coacd_2.stl" />
+    <mesh name="hammer_collision_mesh_3" file="hammer/textured_coacd_3.stl" />
+    <mesh name="hammer_collision_mesh_4" file="hammer/textured_coacd_4.stl" />
+    <mesh name="hammer_dielectric_mesh" file="visual/dielectric.obj" />
+    <mesh name="hammer_metal_mesh" file="visual/metal.obj" />
+    <texture name="hammer_texture" type="2d" file="hammer/texture_map.png" />
+    <material name="hammer_material" texture="hammer_texture" metallic="0" roughness="0.58" />
+    <material name="hammer_metal" metallic="1" roughness="0.48" rgba="0.55 0.565 0.585 1" specular=".86" shininess=".79" reflectance=".12" />
+  </asset>
+  <worldbody>
+    <body name="hammer" pos="0 0 0" euler="0 0 0">
+      <freejoint name="hammer_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="hammer_dielectric" type="mesh" mesh="hammer_dielectric_mesh" pos="-0.020370373502 -0.015363827348 0.018364867195" contype="0" conaffinity="0" group="0" material="hammer_material" />
+      <geom name="hammer_metal" type="mesh" mesh="hammer_metal_mesh" pos="-0.020370373502 -0.015363827348 0.018364867195" contype="0" conaffinity="0" group="0" material="hammer_metal" />
+      <geom name="hammer_collision_geom_0" type="mesh" mesh="hammer_collision_mesh_0" pos="-0.020370373502 -0.015363827348 0.018364867195" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="hammer_collision_geom_1" type="mesh" mesh="hammer_collision_mesh_1" pos="-0.020370373502 -0.015363827348 0.018364867195" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="hammer_collision_geom_2" type="mesh" mesh="hammer_collision_mesh_2" pos="-0.020370373502 -0.015363827348 0.018364867195" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="hammer_collision_geom_3" type="mesh" mesh="hammer_collision_mesh_3" pos="-0.020370373502 -0.015363827348 0.018364867195" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="hammer_collision_geom_4" type="mesh" mesh="hammer_collision_mesh_4" pos="-0.020370373502 -0.015363827348 0.018364867195" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.0203703735 -0.0153638274 0.0183648672" mass="0.665" diaginertia="0.000256659445 0.00770603229 0.00790419685" quat="0.751171157 0.00706722557 -0.00441846968 -0.660054865" />
+    </body>
+  </worldbody>
+</mujoco>

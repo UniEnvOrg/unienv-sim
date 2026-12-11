@@ -1,0 +1,86 @@
+id = "objects/ycb_improved/bowl"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "bowl.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["bowl/textured.mtl"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"bowl.xml" = "repo:bowl.xml"
+"bowl/texture_map.png" = "repo:bowl/texture_map.png"
+"bowl/textured.obj" = "repo:bowl/textured.obj"
+"collision/base.obj" = "repo:collision/base.obj"
+"collision/lower_00.obj" = "repo:collision/lower_00.obj"
+"collision/lower_01.obj" = "repo:collision/lower_01.obj"
+"collision/lower_02.obj" = "repo:collision/lower_02.obj"
+"collision/lower_03.obj" = "repo:collision/lower_03.obj"
+"collision/lower_04.obj" = "repo:collision/lower_04.obj"
+"collision/lower_05.obj" = "repo:collision/lower_05.obj"
+"collision/lower_06.obj" = "repo:collision/lower_06.obj"
+"collision/lower_07.obj" = "repo:collision/lower_07.obj"
+"collision/lower_08.obj" = "repo:collision/lower_08.obj"
+"collision/lower_09.obj" = "repo:collision/lower_09.obj"
+"collision/lower_10.obj" = "repo:collision/lower_10.obj"
+"collision/lower_11.obj" = "repo:collision/lower_11.obj"
+"collision/rim_00.obj" = "repo:collision/rim_00.obj"
+"collision/rim_01.obj" = "repo:collision/rim_01.obj"
+"collision/rim_02.obj" = "repo:collision/rim_02.obj"
+"collision/rim_03.obj" = "repo:collision/rim_03.obj"
+"collision/rim_04.obj" = "repo:collision/rim_04.obj"
+"collision/rim_05.obj" = "repo:collision/rim_05.obj"
+"collision/rim_06.obj" = "repo:collision/rim_06.obj"
+"collision/upper_00.obj" = "repo:collision/upper_00.obj"
+"collision/upper_01.obj" = "repo:collision/upper_01.obj"
+"collision/upper_02.obj" = "repo:collision/upper_02.obj"
+"collision/upper_03.obj" = "repo:collision/upper_03.obj"
+"collision/upper_04.obj" = "repo:collision/upper_04.obj"
+"collision/upper_05.obj" = "repo:collision/upper_05.obj"
+"collision/upper_06.obj" = "repo:collision/upper_06.obj"
+"collision/upper_07.obj" = "repo:collision/upper_07.obj"
+"collision/upper_08.obj" = "repo:collision/upper_08.obj"
+"collision/upper_09.obj" = "repo:collision/upper_09.obj"
+"collision/upper_10.obj" = "repo:collision/upper_10.obj"
+"collision/upper_11.obj" = "repo:collision/upper_11.obj"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"bowl/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Removed 12 tiny degenerate or duplicate faces from collapsed scan fragments. Fitted a segmented support and thin dish walls; the interior is open in collision. Reduced baked glare, retaining red enamel and fine scan speckle. Original mass 147 g matches the YCB object list. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+notices = ["LICENSE"]
+modified = ["bowl.xml", "bowl/texture_map.png", "bowl/textured.obj", "collision/base.obj", "collision/lower_00.obj", "collision/lower_01.obj", "collision/lower_02.obj", "collision/lower_03.obj", "collision/lower_04.obj", "collision/lower_05.obj", "collision/lower_06.obj", "collision/lower_07.obj", "collision/lower_08.obj", "collision/lower_09.obj", "collision/lower_10.obj", "collision/lower_11.obj", "collision/rim_00.obj", "collision/rim_01.obj", "collision/rim_02.obj", "collision/rim_03.obj", "collision/rim_04.obj", "collision/rim_05.obj", "collision/rim_06.obj", "collision/upper_00.obj", "collision/upper_01.obj", "collision/upper_02.obj", "collision/upper_03.obj", "collision/upper_04.obj", "collision/upper_05.obj", "collision/upper_06.obj", "collision/upper_07.obj", "collision/upper_08.obj", "collision/upper_09.obj", "collision/upper_10.obj", "collision/upper_11.obj"]
+source_mjcf_sha256 = "0a333a720869387b77d55ab7b4091f5e31441742f3a45e8c6c4cc2980054773f"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned red enamel base texture, clean-up by UniEnv."
+
+[attribution.materials]
+bowl_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin dielectric estimate for the shared scan; there is no verified finish mask." }
+
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

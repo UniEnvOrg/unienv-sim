@@ -1,0 +1,68 @@
+id = "objects/ycb_improved/pitcher_base"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "pitcher_base.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["pitcher_base/texture_map.png", "pitcher_base/textured.mtl", "pitcher_base/textured.obj"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"pitcher_base.xml" = "repo:pitcher_base.xml"
+"collision/body_00.obj" = "repo:collision/body_00.obj"
+"collision/body_01.obj" = "repo:collision/body_01.obj"
+"collision/body_02.obj" = "repo:collision/body_02.obj"
+"collision/body_03.obj" = "repo:collision/body_03.obj"
+"collision/body_04.obj" = "repo:collision/body_04.obj"
+"collision/body_05.obj" = "repo:collision/body_05.obj"
+"collision/body_06.obj" = "repo:collision/body_06.obj"
+"collision/handle_00.obj" = "repo:collision/handle_00.obj"
+"collision/handle_01.obj" = "repo:collision/handle_01.obj"
+"collision/handle_02.obj" = "repo:collision/handle_02.obj"
+"collision/handle_03.obj" = "repo:collision/handle_03.obj"
+"collision/handle_04.obj" = "repo:collision/handle_04.obj"
+"collision/handle_05.obj" = "repo:collision/handle_05.obj"
+"collision/handle_06.obj" = "repo:collision/handle_06.obj"
+"collision/handle_07.obj" = "repo:collision/handle_07.obj"
+"collision/handle_08.obj" = "repo:collision/handle_08.obj"
+
+[licenses]
+"collision/**" = "CC-BY-4.0"
+"pitcher_base/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . Geometry/material repaired by UniEnv. Refit the collision with short sections following the taper, lid and exposed handle. This leaves the handle opening clear; the lid stays fixed and the closed pitcher cannot be opened. Original mass 178 g matches the YCB object list. The package retains the original body frame and mass. Its centre of mass and inertia are estimated from the repaired geometry, scaled to that mass."""
+notices = ["LICENSE"]
+modified = ["collision/body_00.obj", "collision/body_01.obj", "collision/body_02.obj", "collision/body_03.obj", "collision/body_04.obj", "collision/body_05.obj", "collision/body_06.obj", "collision/handle_00.obj", "collision/handle_01.obj", "collision/handle_02.obj", "collision/handle_03.obj", "collision/handle_04.obj", "collision/handle_05.obj", "collision/handle_06.obj", "collision/handle_07.obj", "collision/handle_08.obj", "pitcher_base.xml"]
+source_mjcf_sha256 = "3e1a138fb5a2a406eb5102ff9ecc3e6520ae63a06e3c40e718e16cb86baa1d45"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+pitcher_base_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin dielectric estimate for the shared scan; there is no verified finish mask." }
+
+
+[attribution.frame]
+origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."

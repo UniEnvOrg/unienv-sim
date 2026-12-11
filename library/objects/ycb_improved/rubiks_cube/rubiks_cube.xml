@@ -1,0 +1,26 @@
+<mujoco model="rubiks_cube">
+  <compiler angle="radian" />
+  <asset>
+    <mesh name="rubiks_cube_visual_mesh" file="rubiks_cube/textured.obj" />
+    <mesh name="rubiks_cube_collision_mesh_0" file="rubiks_cube/textured_coacd_0.stl" />
+    <mesh name="rubiks_cube_collision_mesh_1" file="rubiks_cube/textured_coacd_1.stl" />
+    <mesh name="rubiks_cube_collision_mesh_2" file="rubiks_cube/textured_coacd_2.stl" />
+    <mesh name="rubiks_cube_collision_mesh_3" file="rubiks_cube/textured_coacd_3.stl" />
+    <mesh name="rubiks_cube_collision_mesh_4" file="rubiks_cube/textured_coacd_4.stl" />
+    <texture name="rubiks_cube_texture" type="2d" file="rubiks_cube/texture_map.png" />
+    <material name="rubiks_cube_material" texture="rubiks_cube_texture" metallic="0" roughness="0.62" />
+  </asset>
+  <worldbody>
+    <body name="rubiks_cube" pos="0 0 0" euler="0 0 0">
+      <freejoint name="rubiks_cube_joint" />
+      <!-- Use the original YCB package frame, in metres. -->
+      <geom name="rubiks_cube_visual_geom" type="mesh" mesh="rubiks_cube_visual_mesh" material="rubiks_cube_material" pos="-4.90817331927e-05 0.000108166066832 0.029389424422" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="rubiks_cube_collision_geom_0" type="mesh" mesh="rubiks_cube_collision_mesh_0" pos="-4.90817331927e-05 0.000108166066832 0.029389424422" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="rubiks_cube_collision_geom_1" type="mesh" mesh="rubiks_cube_collision_mesh_1" pos="-4.90817331927e-05 0.000108166066832 0.029389424422" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="rubiks_cube_collision_geom_2" type="mesh" mesh="rubiks_cube_collision_mesh_2" pos="-4.90817331927e-05 0.000108166066832 0.029389424422" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="rubiks_cube_collision_geom_3" type="mesh" mesh="rubiks_cube_collision_mesh_3" pos="-4.90817331927e-05 0.000108166066832 0.029389424422" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="rubiks_cube_collision_geom_4" type="mesh" mesh="rubiks_cube_collision_mesh_4" pos="-4.90817331927e-05 0.000108166066832 0.029389424422" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-4.90817019e-05 0.000108166059 0.0293894244" mass="0.094" diaginertia="5.04661036e-05 5.05451573e-05 5.06400582e-05" quat="0.5984949 0.286527915 0.707370004 0.243584248" />
+    </body>
+  </worldbody>
+</mujoco>
