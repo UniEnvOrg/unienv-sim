@@ -448,7 +448,10 @@ def _publication_evidence(a, handle, model, seed, *, assembled, transport_losses
             a.evidence['part_selections'] = list(_publication_part_selections(handle, {link.name: link.name for link in a.ir.links}))
 
     selected = handle.selected_part_ir()
-    if a.ir.content_hash() == selected.content_hash():
+    # Reuse only this call's digest when both views share the exact IR object.
+    canonical_hash = a.ir.content_hash()
+    selected_hash = canonical_hash if selected is a.ir else selected.content_hash()
+    if canonical_hash == selected_hash:
         return
     row = a.evidence['selected_representation'] = {'source_key': handle.source_key, 'different': True}
     for label, ir in (('canonical', a.ir), ('selected', selected)):
