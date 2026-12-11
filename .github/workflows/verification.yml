@@ -28,9 +28,12 @@ jobs:
           cache: pip
           cache-dependency-path: packages/unienv-sim/pyproject.toml
       - name: Install portable core and test dependencies (no simulator)
-        run: python -m pip install 'unienv[lossless]' '.[dev,mesh,usd]'
-        working-directory: packages/unienv-sim
+        run: python -m pip install 'unienv[lossless]' './packages/unienv-sim[dev,mesh,usd]' huggingface_hub
       - name: Core and verification-tool tests (no simulator)
+        env:
+          # The catalogue tests also need the release helpers. Use their source
+          # without installing the asset CLI's optional-to-these-tests MJCF runtime.
+          PYTHONPATH: packages/unienv-sim-assets/src:packages/unienv-sim-collection/src
         run: |
           python -c 'from importlib.util import find_spec; assert all(find_spec(s) is None for s in ("mujoco", "genesis", "isaaclab", "bpy"))'
           # Do not let the camera source integration test silently skip in CI.
