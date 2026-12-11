@@ -131,6 +131,7 @@ For individual parts lacking a matching official YCB mass, the original mass is 
 
 | Object | Changes besides estimated mass properties |
 | --- | --- |
+| `a_marbles` | The fused pile is simulated as one rigid body, not as individual marbles. The scan and collision are unchanged; center of mass and inertia were re-estimated. |
 | `b_marbles` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. Retained the visible coloured swirl and baked reflections; the layered glass interior was not reconstructed. |
 | `baseball` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. |
 | `chain` | Links are fused in the scan; retained the single rigid object and its existing collision rather than inventing individual links. |
@@ -142,13 +143,6 @@ For individual parts lacking a matching official YCB mass, the original mass is 
 | `racquetball` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. Removed a grey scan patch and reduced the plain blue texture to 512². |
 | `softball` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. |
 | `tennis_ball` | Fitted the rolling collider to the measured radius rather than an undersized polyhedron. |
-
-## Deliberately omitted
-
-- **`a_marbles`:** the fused, distorted scan cannot represent individual
-  rolling marbles, and publishing it as a rigid pile would not make it useful.
-  The original scan remains available unchanged. Use
-  `objects/ycb_improved/b_marbles` for a single marble.
 
 ## Collision-only repairs
 
