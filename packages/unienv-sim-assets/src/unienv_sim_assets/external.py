@@ -1,5 +1,6 @@
 """Materialize only locked external files, at their immutable upstream revision."""
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import PurePosixPath
 import re
 from urllib.parse import quote, urlsplit
@@ -58,7 +59,8 @@ def open_external(spec, path):
 
         with TemporaryDirectory(prefix="unienv-asset-external-") as temp:
             repo_type, repo = target
-            local = hf_hub_download(repo, file, repo_type=repo_type, revision=spec.rev, local_dir=temp, token=False)
+            local = hf_hub_download(repo, file, repo_type=repo_type, revision=spec.rev, local_dir=temp,
+                                    token=_hf_transfer_token(repo_type, repo, spec.rev))
             with open(local, "rb") as stream:
                 yield stream
         return
@@ -66,6 +68,28 @@ def open_external(spec, path):
     url = f"https://raw.githubusercontent.com/{_github_repo(spec.url)}/{spec.rev}/{file}"
     with urlopen(url, timeout=30) as response:
         yield response
+
+
+@lru_cache(maxsize=128)
+def _require_public_hf_revision(repo_type, repo, revision):
+    from huggingface_hub import HfApi
+
+    # Authorization for the transfer must not turn a private or gated input
+    # into a purportedly public dependency. HF access is repository-wide at a
+    # commit; check the exact pinned revision anonymously, not the default ref.
+    info = HfApi().repo_info(repo, revision=revision, repo_type=repo_type, token=False)
+    if info.sha != revision or info.private is not False or info.gated is not False:
+        raise ValueError(f"External Hub revision must be public and ungated: {repo_type}/{repo}@{revision}")
+
+
+def _hf_transfer_token(repo_type, repo, revision):
+    from huggingface_hub import get_token
+
+    token = get_token()
+    if not token:
+        return False  # The transfer itself proves anonymous access.
+    _require_public_hf_revision(repo_type, repo, revision)
+    return token
 
 
 def _public_https(url):
@@ -112,7 +136,8 @@ def list_external(spec):
 
         repo_type, repo = target
         rows = ((row.path, isinstance(row, RepoFile)) for row in HfApi().list_repo_tree(
-            repo, path_in_repo=prefix.rstrip("/") or None, revision=spec.rev, repo_type=repo_type, recursive=True, token=False))
+            repo, path_in_repo=prefix.rstrip("/") or None, revision=spec.rev, repo_type=repo_type, recursive=True,
+            token=_hf_transfer_token(repo_type, repo, spec.rev)))
     else:
         import json
 

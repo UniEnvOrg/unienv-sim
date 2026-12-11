@@ -1136,7 +1136,8 @@ sha256 = "{sha256(original).hexdigest()}"
 
 
 @pytest.mark.parametrize("kind", ["datasets", "models"])
-def test_hub_external_pins_type_commit_file_and_public_download(monkeypatch, tmp_path, kind):
+@pytest.mark.parametrize("login", [None, "test-token"])
+def test_hub_external_pins_type_commit_file_and_public_download(monkeypatch, tmp_path, kind, login):
     from huggingface_hub import HfApi, RepoFile
     from unienv_sim_assets.spec import _external
 
@@ -1144,13 +1145,21 @@ def test_hub_external_pins_type_commit_file_and_public_download(monkeypatch, tmp
     remote = "upstream/mesh.obj"
     src = tmp_path / "mesh.obj"
     src.write_bytes(b"v 0 0 0\n")
+    checked = []
+    def info(self, repo_id, *, revision, repo_type, token):
+        assert (repo_id, revision, repo_type, token) == ("org/test", REV, expected, False)
+        checked.append(revision)
+        return SimpleNamespace(sha=revision, private=False, gated=False)
     def tree(self, repo_id, *, path_in_repo, revision, repo_type, recursive, token):
-        assert (repo_id, path_in_repo, revision, repo_type, recursive, token) == ("org/test", "upstream", REV, expected, True, False)
+        assert (repo_id, path_in_repo, revision, repo_type, recursive, token) == ("org/test", "upstream", REV, expected, True, login or False)
         return [RepoFile(path=remote, size=src.stat().st_size, oid="fixture", lfs=None)]
     def download(repo_id, filename, *, repo_type, revision, local_dir, token):
-        assert (repo_id, filename, repo_type, revision, token) == ("org/test", remote, expected, REV, False)
+        assert (repo_id, filename, repo_type, revision, token) == ("org/test", remote, expected, REV, login or False)
         assert Path(local_dir).is_dir()
         return src
+    external._require_public_hf_revision.cache_clear()
+    monkeypatch.setattr("huggingface_hub.get_token", lambda: login)
+    monkeypatch.setattr(HfApi, "repo_info", info)
     monkeypatch.setattr(HfApi, "list_repo_tree", tree)
     monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
     spec = _external({"name": "source", "url": f"hf://{kind}/org/test", "rev": REV,
@@ -1158,6 +1167,27 @@ def test_hub_external_pins_type_commit_file_and_public_download(monkeypatch, tmp
     assert external.list_external(spec) == ["mesh.obj"]
     with external.open_external(spec, "mesh.obj") as stream:
         assert stream.read() == src.read_bytes()
+    assert checked == ([REV] if login else [])
+    external._require_public_hf_revision.cache_clear()
+
+
+@pytest.mark.parametrize("private,gated", [(True, False), (False, "auto"), (False, "manual")])
+def test_hub_external_login_cannot_read_restricted_revision(monkeypatch, private, gated):
+    from unienv_sim_assets.spec import _external
+
+    def info(self, repo_id, *, revision, repo_type, token):
+        assert token is False
+        return SimpleNamespace(sha=revision, private=private, gated=gated)
+
+    external._require_public_hf_revision.cache_clear()
+    monkeypatch.setattr("huggingface_hub.get_token", lambda: "test-token")
+    monkeypatch.setattr("huggingface_hub.HfApi.repo_info", info)
+    spec = _external({"name": "source", "url": "hf://datasets/org/test", "rev": REV, "path": "upstream", "include": ["mesh.obj"]})
+    with pytest.raises(ValueError, match="public and ungated"):
+        with external.open_external(spec, "mesh.obj"):
+            pytest.fail("Restricted transfer was opened")
+    with pytest.raises(ValueError, match="public and ungated"):
+        external.list_external(spec)
 
 
 def test_race_after_approval(project, monkeypatch):
