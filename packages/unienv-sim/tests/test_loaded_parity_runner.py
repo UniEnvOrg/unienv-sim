@@ -380,15 +380,8 @@ def test_loaded_probe_checks_both_native_and_oracle_resolution(tmp_path, mass, c
             assert item['actual'] == pytest.approx(0., abs=1e-6)
 
 
-def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constraint(tmp_path, monkeypatch):
-    from unienv_sim import Asset, HostConfig
-    from unienv_sim.assets.loaded_parity import run_loaded
-
-    pytest.importorskip('mujoco')
-    pytest.importorskip('unienv_sim_mujoco.spec')
-    from unienv_sim_mujoco import model as runtime_model
-    from unienv_sim_mujoco.world import MujocoWorld
-
+@pytest.fixture
+def parallel_slides(tmp_path):
     model = tmp_path / 'parallel_slides.xml'
     model.write_text('''<mujoco model="parallel_slides"><worldbody><body name="base">
       <body name="left"><joint name="q1" type="slide" axis="1 0 0" range="0 .5"/>
@@ -398,6 +391,19 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     </body></worldbody><equality>
       <connect name="loop" body1="left" body2="right" anchor="0 0 0" solimp=".9999 .9999 .001" solref=".005 1"/>
     </equality><actuator><motor name="drive" joint="q1"/></actuator></mujoco>''')
+    return model
+
+
+def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constraint(tmp_path, monkeypatch, parallel_slides):
+    from unienv_sim import Asset, HostConfig
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    from unienv_sim_mujoco import model as runtime_model
+    from unienv_sim_mujoco.world import MujocoWorld
+
+    model = parallel_slides
     asset = Asset.load(model)
     assert asset.ir.loop_closures[0].solver_parameters.solref == (.005, 1.)
     report = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
@@ -546,60 +552,6 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     untuned = run_loaded(Asset.load(manifest), 'mujoco', device='cpu', samples=2, seed=0)
     assert 'equality_parameters' not in untuned['checks'], untuned['items']
     assert untuned['evidence']['transient_oracle']['mode'] == 'hard_tangent'
-
-    # The matching source can use the MJX reference; an alternate file may
-    # not inherit either the pinned result or an equality failure from it.
-    try:
-        import mujoco.mjx
-        import unienv_sim_mjx.spec
-    except (ImportError, OSError):
-        pass  # MJX is optional for the core test suite.
-    else:
-        exact = run_loaded(asset, 'mjx', device='cpu', samples=2, seed=0)
-        assert exact['status'] == 'passed', exact['items']
-        assert exact['evidence']['transient_oracle']['mode'] == 'canonical_mjcf_soft_equality'
-        from mujoco import mjx
-
-        # Faults only in lowered MJX state/options leave the host template intact.
-        # Soft, slow limits transmit less than the probe can resolve in one step.
-        soft = tmp_path / 'soft.xml'
-        soft.write_text(model.read_text().replace('solimp=".9999 .9999 .001" solref=".005 1"',
-                                                  'solimp=".0005 .0005 .001" solref=".02 1"'))
-        make_data = mjx.make_data
-        with monkeypatch.context() as patch:
-            def disabled_data(*args, **kwargs):
-                data = make_data(*args, **kwargs)
-                return data.replace(eq_active=data.eq_active * False)
-
-            patch.setattr(mjx, 'make_data', disabled_data)
-            broken = run_loaded(Asset.load(soft), 'mjx', device='cpu', samples=2, seed=0)
-        item, = (i for i in broken['items'] if i['check'] == 'equality_parameters')
-        assert item['status'] == 'failed'
-        assert item['expected']['loop']['eq_active'] and not item['actual']['loop']['eq_active']
-        assert item['expected']['loop']['eq_active0'] == item['actual']['loop']['eq_active0'] == 1
-        responses = broken['evidence']['transient_oracle']['responses']['actuator_response']['drive']
-        assert 0 < responses['expected'][1] < .002 and responses['native'][1] == 0.
-
-        put_model = mjx.put_model
-        for key in ('fricmix', 'solmix'):
-            with monkeypatch.context() as patch:
-                def changed_option(*args, **kwargs):
-                    native = put_model(*args, **kwargs)
-                    value = type(getattr(native.opt, key))(1)
-                    return native.replace(opt=native.opt.replace(**{key: value}))
-
-                patch.setattr(mjx, 'put_model', changed_option)
-                broken = run_loaded(asset, 'mjx', device='cpu', samples=2, seed=0)
-            assert broken['evidence']['transient_oracle']['mode'] == 'hard_tangent'
-            item, = (i for i in broken['items'] if i['check'] == 'equality_parameters')
-            assert item['status'] == 'unavailable' and item['detail'].endswith(f': {key}')
-        changed_mjx = tmp_path / 'mjx.xml'
-        changed_mjx.write_text(model.read_text().replace('solimp=".9999 .9999 .001"', 'solimp=".9998 .9998 .001"'))
-        variant = Asset.load({'*': model, 'mjx': changed_mjx}, strict_sources={'mjx': False})
-        row = run_loaded(variant, 'mjx', device='cpu', samples=2, seed=0)
-        assert row['evidence']['asset_selection']['mjx:physics']['source_key'] == 'mjx'
-        assert row['evidence']['transient_oracle']['mode'] == 'hard_tangent'
-        assert 'equality_parameters' not in row['checks']
 
     # Disable the loaded equality without weakening the canonical IR. A light
     # follower or a second fault in the drive can hide the missing loop if
@@ -798,6 +750,60 @@ def test_g7_measures_sealed_native_pair_and_geometry_readback(tmp_path, monkeypa
         assert item['actual']['changed'][0]['fields'] == ['size' if fault == 'geom_size' else 'mesh_vert']
 
 
+def test_mjx_loaded_point_loop_uses_the_matched_pinned_reference(tmp_path, monkeypatch, parallel_slides):
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    mjx = _verified_mjx()
+    model = parallel_slides
+    asset = Asset.load(model)
+    # An alternate file must not inherit the pinned reference or its audit failure.
+    exact = run_loaded(asset, 'mjx', device='cpu', samples=2, seed=0)
+    assert exact['status'] == 'passed', exact['items']
+    assert exact['evidence']['transient_oracle']['mode'] == 'canonical_mjcf_soft_equality'
+
+    # Faults only in lowered MJX state/options leave the host template intact.
+    # Soft, slow limits transmit less than the probe can resolve in one step.
+    soft = tmp_path / 'soft.xml'
+    soft.write_text(model.read_text().replace('solimp=".9999 .9999 .001" solref=".005 1"',
+                                              'solimp=".0005 .0005 .001" solref=".02 1"'))
+    make_data = mjx.make_data
+    with monkeypatch.context() as patch:
+        def disabled_data(*args, **kwargs):
+            data = make_data(*args, **kwargs)
+            return data.replace(eq_active=data.eq_active * False)
+
+        patch.setattr(mjx, 'make_data', disabled_data)
+        broken = run_loaded(Asset.load(soft), 'mjx', device='cpu', samples=2, seed=0)
+    item, = (i for i in broken['items'] if i['check'] == 'equality_parameters')
+    assert item['status'] == 'failed'
+    assert item['expected']['loop']['eq_active'] and not item['actual']['loop']['eq_active']
+    assert item['expected']['loop']['eq_active0'] == item['actual']['loop']['eq_active0'] == 1
+    responses = broken['evidence']['transient_oracle']['responses']['actuator_response']['drive']
+    assert 0 < responses['expected'][1] < .002 and responses['native'][1] == 0.
+
+    put_model = mjx.put_model
+    for key in ('fricmix', 'solmix'):
+        with monkeypatch.context() as patch:
+            def changed_option(*args, **kwargs):
+                native = put_model(*args, **kwargs)
+                value = type(getattr(native.opt, key))(1)
+                return native.replace(opt=native.opt.replace(**{key: value}))
+
+            patch.setattr(mjx, 'put_model', changed_option)
+            broken = run_loaded(asset, 'mjx', device='cpu', samples=2, seed=0)
+        assert broken['evidence']['transient_oracle']['mode'] == 'hard_tangent'
+        item, = (i for i in broken['items'] if i['check'] == 'equality_parameters')
+        assert item['status'] == 'unavailable' and item['detail'].endswith(f': {key}')
+    changed_mjx = tmp_path / 'mjx.xml'
+    changed_mjx.write_text(model.read_text().replace('solimp=".9999 .9999 .001"', 'solimp=".9998 .9998 .001"'))
+    variant = Asset.load({'*': model, 'mjx': changed_mjx}, strict_sources={'mjx': False})
+    row = run_loaded(variant, 'mjx', device='cpu', samples=2, seed=0)
+    assert row['evidence']['asset_selection']['mjx:physics']['source_key'] == 'mjx'
+    assert row['evidence']['transient_oracle']['mode'] == 'hard_tangent'
+    assert 'equality_parameters' not in row['checks']
+
+
 def test_soft_equality_reference_pins_the_same_isolated_mjcf_root(tmp_path, monkeypatch):
     mj = pytest.importorskip('mujoco')
     from unienv_sim import Asset, HostConfig
@@ -947,16 +953,28 @@ MujocoWorld.compile = compile
     assert item['actual']['follow']['eq_solref'][0] == .02
 
 
-def test_native_pin_accepts_warp_scaffold_and_reads_mjx_warp_implementation():
+def _verified_mjx():
+    # Importability alone is not sufficient. The adapter reads version-pinned
+    # derived state, and MJX model fields must match the native MuJoCo wheel.
+    from importlib.metadata import PackageNotFoundError, version
+
+    spec = pytest.importorskip('unienv_sim_mjx.spec').BACKEND
+    for package in ('mujoco', 'mujoco-mjx', 'jax'):
+        expected = spec.verified_with[package]
+        try:
+            installed = version(package)
+        except PackageNotFoundError:
+            pytest.skip(f'MJX test requires {package}=={expected}')
+        if installed != expected:
+            pytest.skip(f'MJX test requires {package}=={expected}, found {installed}')
+    return pytest.importorskip('mujoco.mjx')
+
+
+@pytest.fixture
+def warp_mocap_scaffold():
     from types import SimpleNamespace as NS
 
     mj = pytest.importorskip('mujoco')
-    mw = pytest.importorskip('mujoco_warp')
-    wp = pytest.importorskip('warp')
-    jax = pytest.importorskip('jax')
-    from mujoco import mjx
-    from unienv_sim.assets._soft_equality_probe import _loaded_root_pin
-
     host = mj.MjModel.from_xml_string('''<mujoco><worldbody><body name="wrapper" mocap="true">
         <body name="asset" pos="0 0 0"><light target="tip" mode="targetbody"/>
           <body name="tip"><joint type="slide"/><geom size=".02"/></body>
@@ -965,11 +983,28 @@ def test_native_pin_accepts_warp_scaffold_and_reads_mjx_warp_implementation():
               body_id=lambda m, name: m.body(name).id)
     expected = {'body': 'asset', 'nq': 1, 'nv': 1}
     equalities = dict.fromkeys(('eq_type', 'eq_objtype', 'eq_obj1id', 'eq_obj2id'), ())
+    return mj, host, part, expected, equalities
+
+
+def test_native_pin_accepts_warp_scaffold(warp_mocap_scaffold):
+    mw = pytest.importorskip('mujoco_warp')
+    wp = pytest.importorskip('warp')
+    from unienv_sim.assets._soft_equality_probe import _loaded_root_pin
+
+    mj, host, part, expected, equalities = warp_mocap_scaffold
     with wp.ScopedDevice('cpu'):
         direct = mw.put_model(host)
     assert direct.mocap_bodyid.numpy().tolist() == [part.root]
     assert _loaded_root_pin(mj, part, host, direct, equalities) == expected
 
+
+def test_native_pin_reads_mjx_warp_implementation(warp_mocap_scaffold):
+    mjx = _verified_mjx()
+    pytest.importorskip('warp')
+    jax = pytest.importorskip('jax')
+    from unienv_sim.assets._soft_equality_probe import _loaded_root_pin
+
+    mj, host, part, expected, equalities = warp_mocap_scaffold
     lowered = mjx.put_model(host, impl='warp', device=jax.devices('cpu')[0])
     assert 'light_targetbodyid' not in dir(lowered)
     assert _loaded_root_pin(mj, part, host, lowered, equalities) == expected
