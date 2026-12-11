@@ -213,18 +213,119 @@ class _Hub:
         return str(target)
 
 
-def test_hub_render_key_uses_the_part_digests_the_recipe_pins(tmp_path):
-    pytest.importorskip("unienv_sim_assets")
-    pinned, other = "c" * 64, "f" * 64
-    part = f"hf://{rap.REPOS['public']}/robots/parts/eefs/hand@0.1.0#sha256:{pinned}"
-    files = {"packages/robots/assembled/arm__hand/0.1.0/sidecar.json": {"digest": f"sha256:{DIGEST}", "parts": {"eef": part}},
-             "packages/robots/parts/eefs/hand/0.1.0/sidecar.json": {"digest": f"sha256:{pinned}"}}
-    key = rap._hub_render_key(_Hub(tmp_path, files), "robots/assembled/arm__hand", "0.1.0", DIGEST, {})
-    assert key == rap.combine(DIGEST, [pinned])
-    files["packages/robots/parts/eefs/hand/0.1.0/sidecar.json"] = {"digest": f"sha256:{other}"}  # pin not published
-    assert rap._hub_render_key(_Hub(tmp_path, files), "robots/assembled/arm__hand", "0.1.0", DIGEST, {}) is None
-    files["packages/robots/assembled/arm__hand/0.1.0/sidecar.json"] = ["not", "an", "object"]
-    assert rap._hub_render_key(_Hub(tmp_path, files), "robots/assembled/arm__hand", "0.1.0", DIGEST, {}) is None
+def _recipe_sidecar(pid, version, tier, digest, parts=None):
+    return {'id': pid, 'version': version, 'tier': tier, 'digest': f'sha256:{digest}',
+            'parts': {} if parts is None else parts}
+
+
+class _PinnedHub:
+    """Local fixtures for index and exact repo/revision/path requests; no write methods."""
+
+    def __init__(self, path, rows, sidecars):
+        self.path, self.sidecars, self.calls = path, sidecars, []
+        self.indexes = {repo: {'schema': 1, 'tier': tier, 'packages': {}} for tier, repo in rap.REPOS.items()}
+        for tier, pid, ver, digest, release, yanked in rows:
+            self.indexes[rap.REPOS[tier]]['packages'].setdefault(pid, {})[ver] = {
+                'digest': f'sha256:{digest}', 'release': release, 'yanked': yanked}
+
+    def hf_hub_download(self, repo, path, *, repo_type, revision=None):
+        assert repo_type == 'dataset'
+        self.calls.append((repo, revision, path))
+        item = self.indexes[repo] if path == 'index.json' else self.sidecars[(repo, revision, path)]
+        target = self.path / f'payload-{len(self.calls)}.json'
+        target.write_text(json.dumps(item))
+        return target
+
+
+def _recipe_fixture(tmp_path):
+    public, nc = rap.REPOS.values()
+    root, mid, leaf = ('robots/assembled/arm__hand', 'robots/parts/eefs/hand', 'objects/demo/part')
+    stable, pre1, pre2 = '0.1.0', '0.2.0-rc.1', '0.2.0-rc.2'
+    root_ver, mid_ver, leaf_ver = (root, stable), (mid, pre1), (leaf, pre2)
+    rd, md, ld = DIGEST, 'b' * 64, 'c' * 64
+    rel0, rel1, rel2 = ('release/2026-12-10.3', 'release/2026-12-09.1', 'e' * 40)
+    rows = [('nc', *root_ver, rd, rel0, None), ('public', *mid_ver, md, rel1, {'reason': 'yanked'}),
+            ('public', *leaf_ver, ld, rel2, None), ('public', leaf, '0.2.0', 'd'*64, rel0, None)]
+    root_open = nc, rel0, f'packages/{root}/{stable}/sidecar.json'
+    mid_open = public, rel1, f'packages/{mid}/{pre1}/sidecar.json'
+    leaf_open = public, rel2, f'packages/{leaf}/{pre2}/sidecar.json'
+    mid_ref = f'hf://unienv-sim-assets/{mid}@={pre1}#sha256:{md}'  # short repo and exact ``=`` selector
+    leaf_ref = f'hf://{public}/{leaf}@{pre2}#sha256:{ld}'
+    sidecars = {root_open: _recipe_sidecar(*root_ver, 'nc', rd, {'hand': mid_ref}),
+                mid_open: _recipe_sidecar(*mid_ver, 'public', md, {'part': leaf_ref}),
+                leaf_open: _recipe_sidecar(*leaf_ver, 'public', ld)}
+    return _PinnedHub(tmp_path, rows, sidecars), root_ver, (root_open, mid_open, leaf_open)
+
+
+@pytest.mark.parametrize('orphan_digest', [DIGEST, 'f' * 64])
+def test_hub_render_key_uses_indexed_owner_and_release_not_orphan_or_main(tmp_path, orphan_digest):
+    api, root, opens = _recipe_fixture(tmp_path)
+    public, nc = rap.REPOS.values()
+    path = opens[0][2]
+    # Neither same-key/same-digest nor wrong-digest orphans can become a competing recipe.
+    api.sidecars[(public, None, path)] = _recipe_sidecar(*root, 'public', orphan_digest)
+    api.sidecars[(public, opens[0][1], path)] = _recipe_sidecar(*root, 'public', orphan_digest)
+    api.sidecars[(nc, 'main', path)] = _recipe_sidecar(*root, 'nc', DIGEST)
+    recipes, cache = {}, {}
+    frozen = rap._hub_published(api, recipes=recipes)
+    assert frozen[root] == DIGEST and len(frozen) == len(recipes) == 4
+    assert api.calls == [(public, None, 'index.json'), (nc, None, 'index.json')]
+    api.calls.clear()
+    for _ in range(2):
+        assert rap._hub_render_key(api, *root, recipes, cache) == rap.combine(DIGEST, [rap.combine('b'*64, ['c'*64])])
+    assert api.calls == list(opens)  # cached repeat; no index/default/other-sidecar requests
+
+
+@pytest.mark.parametrize(('problem', 'reads'), [
+    ('owner_missing', 1), ('root_not_indexed', 0), ('id', 1), ('version', 1), ('tier', 1),
+    ('digest', 1), ('parts', 1), ('missing_parts', 1), ('wrong_dependency_repo', 1),
+    ('wrong_dependency_digest', 1), ('missing_dependency_digest', 1), ('range', 1),
+    ('unindexed_version', 1), ('part_missing', 2), ('cycle', 3), ('public_cites_nc', 2),
+])
+def test_hub_render_key_fails_closed_on_unverifiable_recipe(tmp_path, problem, reads):
+    api, root, opens = _recipe_fixture(tmp_path)
+    public, nc = rap.REPOS.values()
+    pin, mid, leaf = opens
+    if problem == 'owner_missing':
+        del api.sidecars[pin]
+        api.sidecars[(public, pin[1], pin[2])] = _recipe_sidecar(*root, 'public', DIGEST)
+        api.sidecars[(nc, None, pin[2])] = _recipe_sidecar(*root, 'nc', DIGEST)
+    elif problem == 'root_not_indexed':
+        api.indexes[nc]['packages'].clear()
+    elif problem in {'id', 'version', 'tier', 'digest', 'parts'}:
+        api.sidecars[pin][problem] = 'wrong'
+    elif problem == 'missing_parts':
+        del api.sidecars[pin]['parts']
+    elif problem == 'part_missing':
+        del api.sidecars[mid]
+    elif problem == 'public_cites_nc':
+        api.sidecars[mid]['parts']['part'] = f'hf://{nc}/{root[0]}@{root[1]}#sha256:{DIGEST}'
+    elif problem == 'cycle':
+        api.sidecars[leaf]['parts']['prev'] = api.sidecars[pin]['parts']['hand']
+    else:
+        ref = api.sidecars[pin]['parts']['hand']
+        api.sidecars[pin]['parts']['hand'] = {
+            'wrong_dependency_repo': ref.replace('unienv-sim-assets/', 'unienv-sim-assets-nc/'),
+            'wrong_dependency_digest': ref.replace('b'*64, 'e'*64),
+            'missing_dependency_digest': ref.split('#')[0],
+            'range': ref.replace('@=', '@^'),
+            'unindexed_version': ref.replace('rc.1', 'rc.9'),
+        }[problem]
+    recipes, cache = {}, {}
+    rap._hub_published(api, recipes=recipes)
+    api.calls.clear()
+    assert rap._hub_render_key(api, *root, recipes, cache) is None
+    assert api.calls == list(opens[:reads])
+
+
+@pytest.mark.parametrize('revision', [None, '', 'main', 'HEAD', 'refs/heads/not-a-release'])
+def test_recipe_preflight_rejects_a_missing_or_unpinned_revision(tmp_path, revision):
+    api, root, _ = _recipe_fixture(tmp_path)
+    api.indexes[rap.REPOS['nc']]['packages'][root[0]][root[1]]['release'] = revision
+    recipes, inventory = {}, []
+    with pytest.raises(SystemExit, match='release revisions'):
+        rap._hub_published(api, inventory=inventory, recipes=recipes)
+    assert not recipes and not inventory and all(path == 'index.json' for _, _, path in api.calls)
 
 
 def test_a_render_json_that_is_not_an_object_is_reported_as_unknown():
@@ -266,10 +367,10 @@ def test_export_refuses_writes_for_a_published_assembly_with_draft_parts(tmp_pat
             "snippet": {"local": f"local://{pid}@{version}"},
             "media": {rap.class_key(rap.RENDERERS[OVRTX]): {"still": f"{folder}/still.webp", "motion": None,
                                                            "render_key": key, "note": ""}}}
-    files = {f"packages/{pid}/{version}/sidecar.json": {
-                 "digest": f"sha256:{assembly}",
-                 "parts": {"eef": f"hf://{rap.REPOS['public']}/{child}@{version}#sha256:{pinned}"}},
-             f"packages/{child}/{version}/sidecar.json": {"digest": f"sha256:{pinned}"}}
+    ref = f"hf://{rap.REPOS['public']}/{child}@{version}#sha256:{pinned}"
+    files = {f"packages/{pid}/{version}/sidecar.json": _recipe_sidecar(pid, version, 'public', assembly, {'eef': ref}),
+             f"packages/{child}/{version}/sidecar.json": _recipe_sidecar(child, version, 'public', pinned)}
+    release = 'release/2026-12-10.1'
     remote = {}
     if case == "replace":  # an epoch 1 OVRTX folder already uploaded from the same draft parts
         files[f"{folder}/{rap.RECORD}"] = {**rap._identity(key, OVRTX), "render_epoch": 1, "motion": False, "note": ""}
@@ -277,9 +378,16 @@ def test_export_refuses_writes_for_a_published_assembly_with_draft_parts(tmp_pat
 
     class Api(_Hub):
         def hf_hub_download(self, repo, path, repo_type, revision=None):
+            if path.startswith('packages/'):
+                assert repo == rap.REPOS['public'] and revision == release
             if path.startswith(rap.MEDIA) and path in self.files:
                 repo = rap.REPOS["public"]
             return super().hf_hub_download(repo, path, repo_type)
+
+    def frozen(api, *, inventory=None, recipes=None):
+        for ident, digest in ((pid, assembly), (child, pinned)):
+            recipes[ident, version] = rap._PublishedRecipe(rap.REPOS['public'], 'public', release, digest)
+        return {(pid, version): assembly, (child, version): pinned}
 
     def card_of(package, sidecar, packages, store, found, stages=None):
         found[f"{folder}/still.webp"] = still
@@ -290,7 +398,7 @@ def test_export_refuses_writes_for_a_published_assembly_with_draft_parts(tmp_pat
     monkeypatch.setattr(rap, "_published", lambda roots, **kwargs: {})
     monkeypatch.setattr(rap, "discover", lambda: [package])
     monkeypatch.setattr(rap, "_card", card_of)
-    monkeypatch.setattr(rap, "_hub_published", lambda api, **kwargs: {(pid, version): assembly, (child, version): pinned})
+    monkeypatch.setattr(rap, "_hub_published", frozen)
     monkeypatch.setattr(rap, "_remote", lambda api, repo: ("head", remote))
     monkeypatch.setattr(rap, "_readme", lambda api, repo, head, cards: "readme")
     if case == "pinned":
@@ -850,7 +958,7 @@ def test_catalogue_support_only_keeps_exact_live_dependency_and_closure(tmp_path
     frozen = {(dep, version): DIGEST, (robot, version): own}
     prior = {'id': dep, 'version': version, 'digest': DIGEST, 'published': True, 'media': {'legacy': {}}}
     key = rap.combine(own, [DIGEST])
-    def hub(*args, inventory):
+    def hub(*args, inventory, **kwargs):
         inventory.extend((pid, ver, 'public', None, f'sha256:{digest}') for (pid, ver), digest in frozen.items())
         return frozen
 
@@ -938,7 +1046,7 @@ def test_live_export_does_not_stage_prerelease_default_media(tmp_path, monkeypat
     selected = []
     current = {}
 
-    def frozen(*args, inventory=None):
+    def frozen(*args, inventory=None, **kwargs):
         if inventory is not None:
             inventory.extend([(pid, stable, 'public', None, f'sha256:{DIGEST}'),
                               (pid, future, 'public', None, f'sha256:{"b"*64}'),
@@ -986,7 +1094,7 @@ def test_cross_tier_index_overlap_aborts_entire_export(tmp_path, monkeypatch, nc
     for tier, (version, digest, withdrawn) in hashes.items():
         index = tmp_path / f'{tier}.json'
         index.write_text(json.dumps({'schema': 1, 'tier': tier, 'packages': {
-            pid: {version: {'digest': f'sha256:{digest}', 'yanked': withdrawn}}}}))
+            pid: {version: {'digest': f'sha256:{digest}', 'yanked': withdrawn, 'release': 'release/2026-12-10.1'}}}}))
         snapshots[rap.REPOS[tier]] = index
     calls = []
 

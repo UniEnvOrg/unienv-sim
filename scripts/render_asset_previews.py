@@ -2023,10 +2023,20 @@ def _render_key(package, sidecar, packages):
     return combine(sidecar["digest"].removeprefix("sha256:"), (_render_key(*part, packages) for part in parts))
 
 
-def _hub_published(api, *, inventory=None) -> dict:
-    """{(id, version): published digest} for every package version in the Hub asset repos' indexes; their
-    render paths are frozen. Verify repo-disjoint IDs before collapsing this tiered inventory. Only a 404 (no such repo
-    or no index) publishes nothing; any other failure to read an index stops the export."""
+@dataclass(frozen=True)
+class _PublishedRecipe:
+    repo: str
+    tier: str
+    release: str
+    digest: str  # hex, like frozen render keys
+
+
+def _hub_published(api, *, inventory=None, recipes=None) -> dict:
+    """Frozen render digests and, if requested, the exact source release governing each recipe.
+
+    Verify repo-disjoint IDs before collapsing this tiered inventory. Only a 404 (no such repo
+    or no index) publishes nothing; any other failure to read an index stops the export.
+    """
     from huggingface_hub.utils import (
         EntryNotFoundError,
         GatedRepoError,
@@ -2035,7 +2045,7 @@ def _hub_published(api, *, inventory=None) -> dict:
 
     from _asset_catalogue import source_repos
 
-    collected = []
+    collected, pinned = [], {}
     for tier, repo in REPOS.items():
         try:
             index = json.loads(Path(api.hf_hub_download(repo, "index.json", repo_type="dataset")).read_text(encoding="utf-8"))
@@ -2047,23 +2057,35 @@ def _hub_published(api, *, inventory=None) -> dict:
             raise SystemExit(f"export-docs: cannot read the {repo} index ({type(exc).__name__}, {status}); "
                              "stopping") from exc
         packages = index.get("packages") if isinstance(index, dict) else None
-        invalid = (f"export-docs: the {repo} index is not a schema 1 {tier} index of packages with digests and "
-                   "canonical ids; stopping")
+        invalid = (f"export-docs: the {repo} index is not a schema 1 {tier} index of packages with digests, "
+                   "release revisions and canonical ids; stopping")
         if (not isinstance(index, dict) or index.get("schema") != 1 or index.get("tier") != tier
                 or not isinstance(packages, dict) or any(not isinstance(versions, dict) for versions in packages.values())):
             raise SystemExit(invalid)
         rows = [((pid, version), row) for pid, versions in packages.items() for version, row in versions.items()]
-        if any(not _canonical(*key) or not isinstance(row, dict)
-               or not re.fullmatch(r"sha256:[0-9a-f]{64}", str(row.get("digest"))) for key, row in rows):
-            raise SystemExit(invalid)
-        collected.extend((pid, ver, tier, row.get("yanked"), row["digest"]) for (pid, ver), row in rows)
+        for (pid, ver), row in rows:
+            if (not _canonical(pid, ver) or not isinstance(row, dict)
+                    or not re.fullmatch(r"sha256:[0-9a-f]{64}", str(row.get("digest")))
+                    or not _release_revision(row.get("release"))):
+                raise SystemExit(invalid)
+            digest = row["digest"]
+            collected.append((pid, ver, tier, row.get("yanked"), digest))
+            pinned[(pid, ver)] = _PublishedRecipe(repo, tier, row["release"], digest.removeprefix("sha256:"))
     try:
         source_repos((pid, REPOS[tier]) for pid, _, tier, _, _ in collected)
     except ValueError as exc:
         raise SystemExit(f"export-docs: {exc}") from exc
     if inventory is not None:
         inventory.extend(collected)
-    return {(pid, ver): digest.removeprefix("sha256:") for pid, ver, _, _, digest in collected}
+    if recipes is not None:
+        recipes.update(pinned)
+    return {key: pin.digest for key, pin in pinned.items()}
+
+
+def _release_revision(value):
+    # Stock publication writes release tags. Also allow an immutable Git SHA;
+    # never a floating ref such as main or an unspecified/default revision.
+    return isinstance(value, str) and re.fullmatch(r"(?:release/[0-9]{4}-[0-9]{2}-[0-9]{2}\.[1-9][0-9]*|[0-9a-f]{40})", value)
 
 
 def _own_digest(package, sidecar) -> str:
@@ -2625,38 +2647,51 @@ def _published_mismatch(frozen, cards, folders, new, record_at, hub_key, *, keys
     return found
 
 
-def _hub_render_key(api, pid, version, digest, cache):
-    """The render key of the published recipe ``pid@version`` with this digest: its Hub sidecar's digest combined
-    with the render keys of the exact part digests the sidecar pins, not whatever is staged under those ids
-    (None when a sidecar cannot be read, differs from the digest, or pins a part without a digest)."""
-    from unienv_sim_assets.ref import parse_ref
+def _hub_render_key(api, pid, version, recipes, cache):
+    """Compute the exact indexed recipe's key; return None if any pin cannot be verified."""
+    from unienv_sim_assets.ref import Version, parse_ref
 
-    key = (pid, version, digest)
-    if key not in cache:
-        cache[key] = None  # also stops a cycle
-        for repo in REPOS.values():
-            try:
-                path = api.hf_hub_download(repo, f"packages/{pid}/{version}/sidecar.json", repo_type="dataset")
-                sidecar = json.loads(Path(path).read_text(encoding="utf-8"))
-            except Exception:  # noqa: BLE001, S112 - not in this repo, or unreadable: try the next, else None
-                continue
-            if not isinstance(sidecar, dict) or sidecar.get("digest") != f"sha256:{digest}":
-                break
-            parts = sidecar.get("parts") or {}
-            if not isinstance(parts, dict):
-                break
-            keys = []
-            for ref in parts.values():
-                try:
-                    part = parse_ref(ref)
-                except ValueError:
-                    part = None
-                pinned = (part.digest or "").removeprefix("sha256:") if part else ""
-                keys.append(_hub_render_key(api, part.id, (part.spec or "").removeprefix("="), pinned, cache)
-                            if pinned else None)
-            if all(keys):
-                cache[key] = combine(digest, keys)
-            break
+    pin = recipes.get((pid, version))
+    if pin is None or not _release_revision(pin.release):
+        return None
+    key = (pin.repo, pin.release, pid, version, pin.digest)
+    if key in cache:
+        return cache[key]
+    cache[key] = None  # Prevent cycles and cache failed lookups within this export.
+    try:
+        path = api.hf_hub_download(pin.repo, f"packages/{pid}/{version}/sidecar.json", repo_type="dataset",
+                                   revision=pin.release)
+    except Exception:  # noqa: BLE001 - an inaccessible indexed sidecar is not an alternate-tier lookup
+        return None
+    try:
+        sidecar = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(sidecar, dict) or (sidecar.get("id"), sidecar.get("version"), sidecar.get("tier"),
+                                        sidecar.get("digest")) != (pid, version, pin.tier, f"sha256:{pin.digest}"):
+        return None
+    parts = sidecar.get("parts")
+    if not isinstance(parts, dict):
+        return None
+    children = []
+    for ref in parts.values():
+        try:
+            part = parse_ref(ref)
+            if not part.repo or not part.spec or not part.digest:
+                return None
+            part_version = str(Version.parse(part.spec.removeprefix("=")))  # exact only, not a range
+        except ValueError:
+            return None
+        repo = part.repo if "/" in part.repo else f"UniEnvOrg/{part.repo}"
+        child = recipes.get((part.id, part_version))
+        if (child is None or child.repo != repo or part.digest != f"sha256:{child.digest}"
+                or (pin.tier == "public" and child.tier != "public")):
+            return None
+        child_key = _hub_render_key(api, part.id, part_version, recipes, cache)
+        if child_key is None:
+            return None
+        children.append(child_key)
+    cache[key] = combine(pin.digest, children)
     return cache[key]
 
 
@@ -2679,8 +2714,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
 
     api = HfApi()
     head, remote = _remote(api, repo)
-    inventory = []
-    frozen = _hub_published(api, inventory=inventory)
+    inventory, recipes = [], {}
+    frozen = _hub_published(api, inventory=inventory, recipes=recipes)
     owners = catalogue.source_repos((pid, REPOS[tier]) for pid, _, tier, _, _ in inventory)
     packages = _published(published_roots, owners=owners)
     for package in discover():
@@ -2775,7 +2810,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                          "frozen render folders cannot show this card's package (export from the published "
                          "package):\n  " + "\n  ".join(stale))
     hub_keys = {}
-    recipe_key = lambda pid, version: _hub_render_key(api, pid, version, frozen[(pid, version)], hub_keys)
+    recipe_key = lambda pid, version: _hub_render_key(api, pid, version, recipes, hub_keys)
     if off := _off_recipe(cards, frozen, held, recipe_key):
         # its parts as staged here are not the ones the published recipe pins: no folder of it may be written
         raise SystemExit("export-docs: these published versions' cards resolve parts other than the ones their "
