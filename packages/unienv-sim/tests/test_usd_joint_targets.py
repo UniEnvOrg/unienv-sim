@@ -133,3 +133,25 @@ def test_friction_audit_fails_if_the_native_static_or_dynamic_value_is_wrong(mes
     row = next(i for i in audit.result()['items'] if i['check'] == 'joint_friction')
     assert row['status'] == 'failed'
     assert row['expected'] == [.15, .15] and row['actual'] == [.15, 0.]
+
+
+@pytest.mark.parametrize('kind,default', [('Revolute', 'continuous'), ('Prismatic', 'prismatic')])
+def test_typed_usd_joint_refuses_inverted_limits_instead_of_opening_travel(mesh_target, kind, default):
+    from pxr import Usd, UsdPhysics as P
+    from unienv_sim.assets import AssetError, get_importer
+
+    stage = Usd.Stage.Open(str(mesh_target))
+    prim = next(p for p in stage.Traverse() if p.IsA(P.RevoluteJoint))
+    prim.SetTypeName(f'Physics{kind}Joint')
+    api = getattr(P, f'{kind}Joint')(prim)
+    api.GetLowerLimitAttr().Set(1.)
+    api.GetUpperLimitAttr().Set(-1.)
+    stage.GetRootLayer().Save()
+    with pytest.raises(AssetError, match=f'inverted {kind.lower()} limits') as exc:
+        get_importer('usd').load(mesh_target)
+    assert any(d.code == 'USD_SCALAR_LIMITS_INVERTED' for d in exc.value.diagnostics)
+    api.GetLowerLimitAttr().Set(-float('inf'))
+    api.GetUpperLimitAttr().Set(float('inf'))
+    stage.GetRootLayer().Save()
+    j, = (j for j in get_importer('usd').load(mesh_target).ir.movable_joints if j.name == prim.GetName())
+    assert (j.type, j.limits) == (default, None)

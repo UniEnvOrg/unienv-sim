@@ -22,7 +22,8 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "22"  # preserve face materials with one packed scalar and one constant zero
+    version = "23"  # reject inverted limits on a typed scalar joint
+    _with_zero_packed_scalar = "22"
     _without_zero_packed_scalar = "21"
     _without_collapsed_quads = "20"
     _without_material_subsets = "19"
@@ -352,10 +353,12 @@ class _Reader:
                         and any(j.type in SCALAR_JOINT_TYPES for j in ordered)):
                     scene_base = base[0].name
         keyframes, default_keyframe = self.keyframes(root, ordered)
-        if not self.has_zero_packed_scalar:
-            version = (USDImporter._without_zero_packed_scalar if self.has_collapsed_quads else
-                       USDImporter._without_collapsed_quads if self.has_face_materials else
-                       USDImporter._without_material_subsets)
+        # The current importer rejects bad scalar ranges; valid inputs retain
+        # their earlier provenance version if the generated IR is unchanged.
+        version = (USDImporter._with_zero_packed_scalar if self.has_zero_packed_scalar else
+                   USDImporter._without_zero_packed_scalar if self.has_collapsed_quads else
+                   USDImporter._without_collapsed_quads if self.has_face_materials else
+                   USDImporter._without_material_subsets)
         ir = AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
                      loop_closures=tuple(loops), collision_filter=filt,
                      provenance=(self.f.provenance("usd", "usd", version) if file_backed else
@@ -1110,7 +1113,12 @@ class _Reader:
                     if reversed_:
                         lo, hi = -hi, -lo
                     if lo > hi:
-                        self.loss(prim, "usd_joint_limits", "inverted limit range interpreted as disabled", action="approximated")
+                        # Unlike a generic LimitAPI axis, a typed scalar USD
+                        # joint does not use an inverted pair to opt out.
+                        self.f.add("error", "USD_SCALAR_LIMITS_INVERTED",
+                                   f"inverted {kind} limits: lower {lo} exceeds upper {hi}", _loc(prim),
+                                   "Correct the limits or author -inf and inf for an unlimited joint.")
+                        self.f.check()
                     elif lo != -float("inf") or hi != float("inf"):
                         limits = JointLimits(lo*units, hi*units)
                     if kind == "revolute" and limits is None:
