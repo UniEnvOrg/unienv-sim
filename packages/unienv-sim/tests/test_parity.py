@@ -64,3 +64,19 @@ def test_legacy_fields_cannot_guess_a_category_or_waive_a_refusal():
         FallbackItem("example", "subject", "substitute")
     with pytest.raises(TypeError, match="changes_meaning"):
         FallbackItem("example", "subject", "substitute", category="mapped", changes_meaning=True)
+
+
+def test_loaded_joint_state_roundtrip_accounts_for_state_dtype_without_relaxing_fk(tmp_path):
+    pytest.importorskip('mujoco')
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    xml = tmp_path / 'wide_hinge.xml'
+    xml.write_text('''<mujoco model="wide-hinge"><compiler angle="radian"/><worldbody>
+      <body name="arm"><joint name="bearing" range="-1096.6 1096.6" limited="true"/>
+      <geom type="box" pos=".06 0 0" size=".06 .03 .02" mass="1"/></body>
+    </worldbody></mujoco>''')
+    report = run_loaded(Asset.load(xml), 'mujoco', samples=5)
+    assert report['checks']['joint_state'] == {'passed': 5}
+    assert report['checks']['kinematics.orientation'] == {'passed': 10}
+    assert report['tolerances']['limits'] == 1e-5

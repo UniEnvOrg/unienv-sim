@@ -161,7 +161,13 @@ def _kinematics(a, world, entity, state, samples, seed, observe, model):
         q = actual.get(f.JOINT_POS, config)
         expected = body_poses_from_joints(ir, state[f.ROOT_POSE], config)
         if config.size:
+            # The public state boundary may use a narrower dtype than the
+            # generated samples. Compare against the nearest representable
+            # request, not a larger tolerance for every joint. FK below still
+            # measures link error against the original, unrounded request.
             want, measured = config[0], q[0]
+            if np.issubdtype(measured.dtype, np.floating):
+                want = want.astype(measured.dtype)
             aligned = _align_quaternion_signs(want, measured, orientations) if orientations else measured
             a.compare('joint_state', str(n), want.tolist(), aligned.tolist(), atol=a.tol.limits,
                       detail='equivalent quaternion signs are aligned before comparison' if orientations else None)
