@@ -23,7 +23,8 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "27"  # preserve authored scalar PhysX armature
+    version = "28"  # report zero-area faces skipped in the subset render stream
+    _with_armature = "27"
     _with_warped_fan_quad = "26"
     _with_repeated_fan_corner = "25"
     _with_zero_area_render_quads = "24"
@@ -260,6 +261,7 @@ class _Reader:
         self.has_collapsed_quads = False
         self.has_zero_packed_scalar = False
         self.has_zero_area_render_quads = False
+        self.has_zero_area_subset_face = False
         self.has_repeated_fan_corner = False
         self.has_warped_fan_quad = False
         self.has_armature = False
@@ -363,8 +365,9 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if not self.has_armature:
-            version = (USDImporter._with_warped_fan_quad if self.has_warped_fan_quad else
+        if not self.has_zero_area_subset_face:
+            version = (USDImporter._with_armature if self.has_armature else
+                       USDImporter._with_warped_fan_quad if self.has_warped_fan_quad else
                        USDImporter._with_repeated_fan_corner if self.has_repeated_fan_corner else
                        USDImporter._with_zero_area_render_quads if self.has_zero_area_render_quads else
                        USDImporter._with_zero_packed_scalar if self.has_zero_packed_scalar else
@@ -736,6 +739,13 @@ class _Reader:
                     self.has_repeated_fan_corner = True
                     continue
             if triangles is None:
+                if face_materials and collision_exact is None and _collinear(points):
+                    self.has_zero_area_subset_face = True
+                    self.f.loss("USD_ZERO_AREA_VISUAL_FACE", "usd_zero_area_visual_face",
+                                f"face {face} has zero area and was omitted from the material stream", _loc(prim),
+                                "Remove the degenerate visual face at the source.", action="approximated")
+                    valid[out] = False
+                    continue
                 if face_materials:
                     self.subset_error(prim, f"face {face} cannot be triangulated")
                 self.loss(prim, "usd_mesh_face", f"face {face} could not be triangulated and was omitted",
@@ -1365,6 +1375,15 @@ def _first_quad_ear(points):
     return ((dominant != 0) & np.isfinite(dominant) & np.isfinite(corner) & np.isfinite(sides).all(axis=0)
             & (corner > clearance) & (sides.min(axis=0) < -clearance))
 
+
+
+def _collinear(points):
+    """Prove a finite face has no surface; a signed-area cancellation is not proof."""
+    if not np.isfinite(points).all():
+        return False
+    edges = points[1:] - points[0]
+    direction = edges[np.argmax(np.abs(edges).max(axis=1))]
+    return not np.any(np.cross(direction, edges))
 
 def _collapsed_quad(points):
     """Keep the nonzero-area triangle of an OpenUSD fan with one zero-length edge.

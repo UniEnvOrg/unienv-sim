@@ -7,7 +7,7 @@ LOSS_POLICY_VERSION = 5
 APPEARANCE = frozenset({
     "alpha_mode", "emissive_exposure", "material", "mdl_material", "mesh_colors", "texture", "texture_alpha_unused",
     "texture_emissive_layer", "texture_coordinates", "texture_orm_packing", "texture_resolution", "texture_transform",
-    "visual_mesh_quality", "texture_quality", "usd_display_color", "usd_material_subsets", "usd_mesh_attributes", "usd_shader", "usd_texture", "visual_proxy",
+    "visual_mesh_quality", "texture_quality", "usd_display_color", "usd_material_subsets", "usd_mesh_attributes", "usd_shader", "usd_texture", "usd_zero_area_visual_face", "visual_proxy",
     "background", "camera", "camera_intrinsics", "camera_clipping", "dome", "dome.layout", "dome.visibility",
     "light", "lighting_alternatives", "skin", "splat", "gltf_scenes",
 })
@@ -32,7 +32,7 @@ STRUCTURE = frozenset({
 })
 AUTHORING = frozenset({"derived_collision", "derived_inertia", "inertia_inferred"})
 PORTABLE_APPROXIMATIONS = frozenset({"usd_animation"})
-EXACT = frozenset({"root_link", "body", "joint_pivot", "joint_pivot_helper", "texture_alpha_unused", "texture_orm_packing",
+EXACT = frozenset({"root_link", "body", "joint_pivot", "joint_pivot_helper", "texture_alpha_unused", "texture_orm_packing", "usd_zero_area_visual_face",
                    "render_joint_projection", "render_frame_projection", "planar_dof_decomposition"})
 MAPPED = frozenset({"restitution", "angular_drive_gain"})
 BAKED = frozenset({"texture_emissive_layer"})

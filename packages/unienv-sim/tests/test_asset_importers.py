@@ -894,3 +894,35 @@ def test_usd_warped_render_quad_keeps_native_fan_when_axis_projection_collapses(
     assert visual.geometry.faces == ((0,1,2),(0,2,3))
     assert visual.geometry.texcoords == ((uv[0],uv[1],uv[2]),(uv[0],uv[2],uv[3]))
     assert not any(loss.feature == 'usd_mesh_face' for loss in imported.loss.entries)
+
+
+def test_usd_material_subset_omits_collinear_face_without_reassigning_uvs(tmp_path):
+    pytest.importorskip('pxr')
+    from pxr import Sdf, Usd, UsdGeom, UsdShade
+
+    path = tmp_path / 'subset.usda'
+    stage = Usd.Stage.CreateNew(str(path))
+    mesh = UsdGeom.Mesh.Define(stage, '/Mesh')
+    stage.SetDefaultPrim(mesh.GetPrim())
+    mesh.CreateSubdivisionSchemeAttr('none')
+    mesh.CreatePointsAttr([(0, 0, 0), (1, 0, 0), (0, 1, 0), (2, 0, 0), (3, 0, 0)])
+    mesh.CreateFaceVertexCountsAttr([4, 3])
+    mesh.CreateFaceVertexIndicesAttr([0, 1, 3, 4, 0, 1, 2])
+    uv = [(float(i), .5) for i in range(7)]
+    UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, 'faceVarying').Set(uv)
+    binding = UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim())
+    subset = binding.CreateMaterialBindSubset('Finish', [1])
+    mat = UsdShade.Material.Define(stage, '/Finish')
+    shader = UsdShade.Shader.Define(stage, '/Finish/Preview')
+    shader.CreateIdAttr('UsdPreviewSurface')
+    mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
+    UsdShade.MaterialBindingAPI.Apply(subset.GetPrim()).Bind(mat)
+    stage.GetRootLayer().Save()
+
+    result = get_importer('usd').load(path)
+    visual, = [g for link in result.ir.links for g in link.visuals]
+    assert visual.material.name == 'Finish'
+    assert visual.geometry.texcoords == (tuple(uv[4:]),)
+    assert len(visual.geometry.faces) == 1
+    loss, = [e for e in result.loss.entries if e.feature == 'usd_zero_area_visual_face']
+    assert 'face 0' in loss.detail
