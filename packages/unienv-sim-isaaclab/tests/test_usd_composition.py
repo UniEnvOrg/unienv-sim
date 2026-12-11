@@ -145,3 +145,30 @@ def test_usd_triangle_colliders_require_an_unarticulated_fixed_body(backend, fix
         with pytest.raises(SelectionError, match='triangle mesh collider .* requires an unarticulated fixed body') as exc:
             spawn_physics(*args, **kwargs)
         assert exc.value.items[0].rule_id == 'physics.isaac.triangle_mesh.unsupported'
+
+
+@pytest.mark.parametrize('native', [False, True])
+def test_ovphysx_lowers_implicit_free_usd_root_to_the_actor(tmp_path, monkeypatch, native):
+    import json
+    from pathlib import Path
+    from shutil import copyfile
+    usd = pytest.importorskip('pxr.Usd')
+    physics = pytest.importorskip('pxr.UsdPhysics')
+    from unienv_sim import Asset
+    from unienv_sim_isaaclab._usd import spawn_physics
+
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
+    path = Path(__file__).parents[2] / 'unienv-sim/tests/fixtures/free_articulation.usda'
+    if native:
+        copyfile(path, tmp_path / path.name)
+        path = tmp_path / 'manifest.json'
+        path.write_text(json.dumps({'sources': {'*': 'free_articulation.usda', 'ovphysx': 'free_articulation.usda'}}))
+    handle = Asset.load(path).handle('ovphysx', 'physics')
+    stage = usd.Stage.CreateInMemory()
+    links, joints, *_ = spawn_physics(stage, '/Tool', handle, (0., 0., 0., 1., 0., 0., 0.), True, consumer='ovphysx')
+    assert handle.native is native
+    assert set(joints) == {'Hinge'}
+    assert links['Handle'].HasAPI(physics.ArticulationRootAPI)
+    assert links['Handle'].HasAPI(physics.RigidBodyAPI)
+    assert not links['world'].HasAPI(physics.RigidBodyAPI)
+    assert not any(p.IsA(physics.FixedJoint) for p in stage.Traverse())

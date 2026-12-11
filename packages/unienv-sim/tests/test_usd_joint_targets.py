@@ -67,3 +67,18 @@ def test_loaded_parity_rejects_wrong_tree_before_native_build(mesh_target):
     assert report['checks'] == {'source_joint_ownership': {'failed': 1}}
     assert report['status'] == 'failed'
     assert report['items'][0]['expected'] == ['/Tool/Handle', '/Tool/Jaw']
+
+
+def test_implicit_free_articulation_is_scene_placement_not_an_internal_joint():
+    from pathlib import Path
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    pytest.importorskip('pxr.Usd')
+    pytest.importorskip('mujoco')
+    asset = Asset.load(Path(__file__).parent / 'fixtures' / 'free_articulation.usda')
+    base = asset.ir.scene_base_joint
+    assert base.parent == asset.ir.root and base.child == 'Handle'
+    assert [j.name for j in asset.ir.movable_joints if j is not base] == ['Hinge']
+    result = run_loaded(asset, 'mujoco', device='cpu', samples=3)
+    assert result['status'] == 'passed', result['items']
+    assert result['checks']['source_joint_ownership'] == {'passed': 1}

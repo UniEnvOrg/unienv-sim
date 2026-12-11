@@ -40,7 +40,16 @@ def find_links(stage, root, handle, *, ir=None):
     """Resolve source names (or the core exporter's canonical link metadata)."""
     prims = [p for p in Usd.PrimRange(root) if p.IsA(UsdGeom.Xformable)]
     links = {}
-    for link in (handle.ir if ir is None else ir).links:
+    ir = handle.ir if ir is None else ir
+    for link in ir.links:
+        if (handle.native and ir.scene_base and link.name == ir.root
+                and link.source and link.source.element_path == '/'
+                and not (link.visuals or link.collisions or link.inertial)):
+            # Verbatim standalone USD has no prim for the synthetic portable
+            # world link. The outer placement prim, not the referenced asset's
+            # datum (which can have its own transform), is this scene anchor.
+            links[link.name] = root.GetParent()
+            continue
         names = _source_names(handle.body_map, link.name)
         matches = [p for p in prims if p.GetDisplayName() in names or p.GetName() in names]
         tagged = [p for p in matches if p.GetCustomDataByKey("unienvSimLink") or p.HasAPI(UsdPhysics.RigidBodyAPI)]

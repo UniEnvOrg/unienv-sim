@@ -1,0 +1,46 @@
+#usda 1.0
+(
+    defaultPrim = "Tool"
+    metersPerUnit = 1
+    kilogramsPerUnit = 1
+    upAxis = "Z"
+)
+def Xform "Tool"
+{
+    def Xform "Handle" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsArticulationRootAPI"]
+    )
+    {
+        float physics:mass = 1
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.025, 0.025, 0.025)
+        def Cube "Collider" (prepend apiSchemas = ["PhysicsCollisionAPI"])
+        {
+            double size = 0.2
+        }
+    }
+    def Xform "Jaw" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        float physics:mass = 1
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.025, 0.025, 0.025)
+        double3 xformOp:translate = (0.2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Cube "Collider" (prepend apiSchemas = ["PhysicsCollisionAPI"])
+        {
+            double size = 0.2
+        }
+    }
+    def PhysicsRevoluteJoint "Hinge"
+    {
+        rel physics:body0 = </Tool/Handle>
+        rel physics:body1 = </Tool/Jaw>
+        point3f physics:localPos0 = (0.1, 0, 0)
+        point3f physics:localPos1 = (-0.1, 0, 0)
+        uniform token physics:axis = "Z"
+        float physics:lowerLimit = -60
+        float physics:upperLimit = 60
+    }
+}

@@ -15,15 +15,15 @@ from ...scene.spec import Pose
 from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure, Provenance,
-                   PBRMaterial, Plane, SCALAR_JOINT_TYPES, Sphere, TriangleMesh, VisualGeom)
+                   PBRMaterial, Plane, SCALAR_JOINT_TYPES, Sphere, TriangleMesh, VisualGeom, find_scene_base)
 from ..repair import derive_missing_inertia, inertia_from_collisions
 from .primitives import Findings, Location, compose_pose, inverse, name_for, rotation, tensor_components, vec
 
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "16"  # resolve nested joint targets to their rigid bodies
-    _without_material_subsets = "15"
+    version = "18"  # lower an implicit free articulation base as scene placement
+    _without_material_subsets = "17"
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -338,6 +338,15 @@ class _Reader:
             if free is not None:
                 body, frames = free
                 pseudo_world, links, ordered = body.name, [body], []
+            elif scene_base is None and self.articulations and self.implicit_free and not loops:
+                # No authored joint connects this standalone articulation to
+                # the world. The synthetic edge preserves its starting pose,
+                # but represents the articulation's free actor, not a D6 joint.
+                base = find_scene_base(pseudo_world, links, ordered)
+                if (base and base[0] in self.implicit_free and len(base[1]) == len(links) - 1
+                        and not (links[0].visuals or links[0].collisions)
+                        and any(j.type in SCALAR_JOINT_TYPES for j in ordered)):
+                    scene_base = base[0].name
         keyframes, default_keyframe = self.keyframes(root, ordered)
         if not self.has_face_materials:
             version = USDImporter._without_material_subsets

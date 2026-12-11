@@ -175,6 +175,12 @@ def _kinematics(a, world, entity, state, samples, seed, observe, model):
         for name, i in links.items():
             if i in poses:
                 rows.append((name, expected[:, i], poses[i]))
+            elif (ir.scene_base and name == ir.root and name in model.get('static_links', ())
+                  and (link := ir.links[i]).source and link.source.element_path == '/'
+                  and not (link.visuals or link.collisions or link.inertial)):
+                # The synthetic USD scene origin is not a native actor. Its
+                # moving child and every physical link still need readback.
+                a.item('kinematics', name, 'skipped', detail='synthetic USD scene origin has no native actor')
             else:
                 a.item('kinematics', name, 'unavailable', cause='native_observation_unavailable',
                        detail=f'configuration {n}; link has no native pose readback')
