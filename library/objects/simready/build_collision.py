@@ -83,6 +83,33 @@ def _pieces(fit, name, surface):
     return sorted(pieces, key=lambda p: tuple(p.center_mass))
 
 
+def _generated_diagonal_inertia(moments):
+    """Encode a generated physical diagonal in USD's float3 representation."""
+    moments = np.asarray(moments, dtype=np.float64)
+    i, j, k = np.argsort(moments)
+    if (not np.isfinite(moments).all() or moments[i] <= 0
+            or moments[k] - moments[j] > moments[i]):
+        raise Skip("mass_review", "generated principal moments do not form a physical inertia")
+
+    with np.errstate(over="ignore", under="ignore"):
+        rounded = moments.astype(np.float32)
+    if not np.isfinite(rounded).all() or rounded[i] <= 0:
+        raise Skip("mass_review", "generated principal moments are out of range for USD float3")
+
+    # Thin solids can have a triangle margin smaller than a float32 ULP.
+    # If independent rounding crosses the boundary, round only the largest
+    # moment down to the closest representable value <= the rounded pair sum.
+    # Compare after widening: a float32 sum could hide the violation.
+    a, b, c = map(float, rounded[[i, j, k]])
+    if c - b > a:
+        limit = np.float32(a + b)
+        # Compare by subtraction here too, including at very disparate scales.
+        if float(limit) - b > a:
+            limit = np.nextafter(limit, np.float32(0))
+        rounded[k] = limit
+    return Gf.Vec3f(*map(float, rounded))
+
+
 def _mass(model, raw_mesh, surface, target_mass):
     original = UsdPhysics.MassAPI(raw_mesh)
     identity = Gf.Quatf(1, Gf.Vec3f(0))
@@ -112,7 +139,7 @@ def _mass(model, raw_mesh, surface, target_mass):
         return (
             target_mass,
             Gf.Vec3f(0, 0, properties.center_mass[2]),
-            Gf.Vec3f(in_plane, in_plane, tensor[2, 2]),
+            _generated_diagonal_inertia((in_plane, in_plane, tensor[2, 2])),
             identity,
         )
     diagonal, axes = np.linalg.eigh(tensor)
@@ -125,7 +152,7 @@ def _mass(model, raw_mesh, surface, target_mass):
     return (
         target_mass,
         Gf.Vec3f(*properties.center_mass),
-        Gf.Vec3f(*diagonal),
+        _generated_diagonal_inertia(diagonal),
         Gf.Quatf(w, Gf.Vec3f(x, y, z)),
     )
 
