@@ -71,8 +71,9 @@ def _asset(source):
 def _entities(scene, sampler, out, stack):
     def lower(name, ir, spec, fixed):
         presets = scene_quality(scene, spec)
-        simplified, losses = stack.enter_context(prepared_quality(ir, None, out.target, *presets, static=fixed))
+        simplified, losses, diagnostics = stack.enter_context(prepared_quality(ir, None, out.target, *presets, static=fixed))
         out.losses.extend(replace(loss, item=f'{name}/{loss.item}') for loss in losses)
+        out.diagnostics.extend(replace(d, element=f'{name}/{d.element}') for d in diagnostics)
         return simplified
 
     # Validate even an empty scene's explicit selection.

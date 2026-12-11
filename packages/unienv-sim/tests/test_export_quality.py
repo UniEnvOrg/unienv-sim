@@ -9,11 +9,14 @@ from PIL import Image
 from unienv_sim import ObjectSpec, RobotSpec, SceneSpec
 from unienv_sim._quality import PRESETS, simplifier
 from unienv_sim.assets import Asset
-from unienv_sim.assets._export_quality import QualityPlan, simplify_convex, simplify_triangles, texture_size, triangle_budgets
+from unienv_sim.assets._export_quality import (
+    QualityPlan, _convex_at_quality, _sampled_surface_error, simplify_convex, simplify_triangles,
+    texture_size, triangle_budgets,
+)
 from unienv_sim.assets.convert import get_exporter
 from unienv_sim.assets.export import export_scene
 from unienv_sim.assets.export_cache import export_cached
-from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Inertial, Joint, Link, PBRMaterial, TriangleMesh, VisualGeom
+from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Inertial, Joint, Link, PBRMaterial, Pose, TriangleMesh, VisualGeom
 from unienv_sim.world._asset_plan import _assets, _quality_options, _sources
 
 
@@ -62,7 +65,62 @@ def test_convex_corner_error_wins():
     free, before, error = simplify_convex(mesh, 12, .5)
     assert before == 42 and len(free.vertices) == 12 and free.is_volume and 0 < error <= .5
     constrained, before, error = simplify_convex(mesh, 12, .15)
-    assert 12 < len(constrained.vertices) < before and constrained.is_volume and 0 < error <= .15
+    assert constrained is mesh and before == 42 and error == 0.
+    dense = t.creation.icosphere(subdivisions=2, radius=1)
+    fallback, before, error, tier = _convex_at_quality(dense, 'low', 5.)
+    assert before == 162 and tier == 'medium' and len(fallback.vertices) == PRESETS[tier].corners
+    assert fallback.is_volume and 0 < error <= PRESETS[tier].collision_error * 5.
+    # At the sphere's own size there is no candidate that meets both caps.
+    exact, _, error, tier = _convex_at_quality(dense, 'low', np.linalg.norm(dense.extents))
+    assert exact is dense and error == 0. and tier == 'lossless'
+
+
+def test_collision_error_caps():
+    tiers = [PRESETS[q] for q in ('ultra', 'high', 'medium', 'low')]
+    assert [p.collision_error for p in tiers] == [.01, .02, .04, .08]
+    assert [p.visual_error for p in tiers] == [.005, .01, .02, .04]
+    assert [p.corners for p in tiers] == [64, 48, 24, 12]
+
+
+def test_triangle_validation_rejects_flipped_or_degenerate_faces(opt):
+    t = pytest.importorskip('trimesh')
+    v = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [.5, 0, 0]]
+    original = t.Trimesh(v, [[0, 1, 2]], process=False)
+    for faces in ([[0, 2, 1]], [[0, 1, 3]], [[0, 1, 2], [1, 2, 0]]):
+        candidate = t.Trimesh(v, faces, process=False)
+        assert _sampled_surface_error(original, candidate, np.ones(len(faces), bool)) is None
+
+
+def test_mesh_fallback_respects_each_tier_and_reports_it(tmp_path, opt, mesh, monkeypatch):
+    import unienv_sim.assets._export_quality as quality
+
+    original = quality.simplify_triangles
+    attempts = []
+
+    def reject_low(source, cap, size, fraction, opt, *, visual):
+        attempts.append((cap, fraction))
+        if cap == 500:
+            return source, 0.
+        return original(source, cap, size, fraction, opt, visual=visual)
+
+    monkeypatch.setattr(quality, 'simplify_triangles', reject_low)
+    asset = Asset(AssetIR('mesh', 'root', (Link('root', visuals=(VisualGeom('shell', inline(mesh)),)),)))
+    result = asset.export('gltf', tmp_path/'fallback', visual_quality='low')
+    mesh_loss, = [x for x in result.loss.entries if x.feature == 'visual_mesh_quality']
+    assert 'requested low; used medium; 5120 → 2000 triangles' in mesh_loss.detail
+    assert attempts == [(500, .04), (2000, .02)]
+
+    attempts.clear()
+    monkeypatch.setattr(quality, 'simplify_triangles', lambda source, *args, **kwargs: (source, 0.))
+    result = asset.export('gltf', tmp_path/'unchanged', visual_quality='low')
+    baseline = asset.export('gltf', tmp_path/'lossless')
+    assert result.path.read_bytes() == baseline.path.read_bytes()
+    assert 'visual_mesh_quality' not in result.loss.features()
+    assert [(d.code, d.element) for d in result.diagnostics if d.code == 'EXPORT_QUALITY_FALLBACK'] == [
+        ('EXPORT_QUALITY_FALLBACK', 'root/shell[0]'),
+    ]
+    assert 'used ultra' in result.diagnostics[0].message  # the original is already below ultra's cap
+
 
 
 def test_texture_caps():
@@ -103,17 +161,23 @@ def test_convex_collision_mass_properties(tmp_path, opt):
     mj = pytest.importorskip('mujoco')
     t = pytest.importorskip('trimesh')
     shape = inline(t.creation.icosphere(subdivisions=2, radius=.03))
+    from unienv_sim.assets._kinematics import rotation
+
     g = CollisionGeom('hull', shape, mesh_approximation='convex_hull')
     for authored in (None, Inertial(.17, (.001, .002, .003), (.00015, .00016, .00017, 1e-6, 0., 0.))):
-        ir = AssetIR('object', 'root', (Link('root', authored, collisions=(g, replace(g, name='piece_2'))),))
+        ir = AssetIR('object', 'root', (Link('root', authored, collisions=(g, replace(g, name='piece_2', origin=Pose((.09, 0., 0.))))),))
         a = Asset(ir)
         original = a.export('mjcf', tmp_path/'original')
         reduced = a.export('mjcf', tmp_path/'low', collision_quality='low')
         x, y = (mj.MjModel.from_xml_path(str(r.path)) for r in (original, reduced))
         assert x.ngeom == y.ngeom == 2
         assert np.sum(x.mesh_vertnum) > np.sum(y.mesh_vertnum)
-        for attr in ('body_mass', 'body_ipos', 'body_inertia'):
+        for attr in ('body_mass', 'body_ipos'):
             np.testing.assert_allclose(getattr(x, attr), getattr(y, attr), rtol=5e-6, atol=1e-12)
+        def tensor(model):
+            axes = rotation(model.body_iquat[1])
+            return (axes * model.body_inertia[1]) @ axes.T
+        np.testing.assert_allclose(tensor(x), tensor(y), rtol=5e-6, atol=1e-12)
         assert sum(l.feature == 'collision_mesh_quality' and l.action == 'approximated' for l in reduced.loss.entries) == 2
 
 

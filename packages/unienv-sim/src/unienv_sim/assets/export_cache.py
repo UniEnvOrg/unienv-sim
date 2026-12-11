@@ -75,7 +75,7 @@ def export_cached(ir, exporter, role, proxy, cache_dir=None, *, backend=None, ta
         # Keep the historical default namespace; version quality transforms
         # separately (including proxy-only results produced without the extra).
         opt_version = installed_version("meshoptimizer") if opt is not None else "absent"
-        tags = (1, visual_quality, collision_quality, bool(options.get("static")), opt_version)
+        tags = (2, visual_quality, collision_quality, bool(options.get("static")), opt_version)
         key += "-" + hashlib.sha256(repr(tags).encode()).hexdigest()[:16]
     if proxy:
         key += "-proxy"

@@ -52,29 +52,43 @@ scene default. Pose, scale and runtime overrides are otherwise independent of
 quality. A runtime backend that scales a cached asset after loading measures
 its quality caps in asset metres, before placement-time scaling.
 
+| Preset | Visual triangles/cm² (object minimum) | Visual shape error | Texture pixels/m (minimum long side) | Collision corners/piece | Collision shape error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `ultra` | 200 (20,000) | 0.5% | 16,384 (512 px) | 64 | 1% |
+| `high` | 50 (5,000) | 1% | 8,192 (256 px) | 48 | 2% |
+| `medium` | 10 (2,000) | 2% | 4,096 (256 px) | 24 | 4% |
+| `low` | 2 (500) | 4% | 2,048 (256 px) | 12 | 8% |
+
+
 - **Visual meshes:** density caps in triangles per cm² share one minimum budget
   per entity, distributed by surface area across its meshes and links. The
-  simplifier preserves authored UV seams and weights normals and UVs when
-  selecting collapses. It uses both an attribute-weighted quadric metric and a
-  sampled, two-way surface-distance check. The stricter bound wins over the
-  triangle target. The size reference is the rest-pose bounding-box diagonal.
+  simplifier carries source UVs and normals over at surviving vertices.
+  Candidates are checked for degenerate or overturned triangles and sampled
+  two-way surface distance. The size reference is the rest-pose bounding-box
+  diagonal.
 - **Textures:** the cap is the preset's pixels per metre times the square root
   of the mapped surface area for each shared texture. Only oversized textures
   are downscaled. The long side rounds down to a power of two, and the short
   side is scaled proportionally. Resampled normal maps are renormalized and
   written losslessly; destination file formats are unchanged.
 - **Collision:** convex pieces stay separate. The largest distance from the
-  original solid hull to the reduced solid hull is checked in metres; this
-  bound can leave a piece above the corner cap. Static triangle colliders use
+  original solid hull to the reduced solid hull is checked in metres. Static
+  triangle colliders use
   the collision preset's triangle density and error cap (`static=True` for a
   standalone export, or a fixed root in a scene). Dynamic triangle colliders
   and primitive shapes are unchanged. MuJoCo still represents ordinary mesh
   contacts as convex hulls. Backend-generated USD decomposition is not reduced
   because the exported USD does not contain those cooked pieces.
 
+When a mesh or piece cannot meet both caps or fails validation, it retries
+from the source at each higher tier, ending at `lossless`. The loss report
+names each edited mesh or texture, gives the effective tier, before/after
+counts or dimensions and measured error. A fallback that keeps the original
+mesh is informational (`EXPORT_QUALITY_FALLBACK` in `result.diagnostics`), not
+a loss. Texture caps still use the requested visual tier.
+
 No preset adds detail. Mass, center of mass and inertia are taken from the
-unreduced geometry. The loss report names each edited mesh or texture, gives
-before/after counts or dimensions, and reports measured error. Both presets
+unreduced geometry. Both presets
 are part of the generated cache key. Native source files continue to load
 natively unless the requested quality actually reduces something that role uses.
 Asset release verification and publication require lossless exports.
@@ -85,9 +99,10 @@ with a convex hull or a box. Legacy proxy calls without the extra still work:
 they strip textures and report that mesh reduction was skipped. Explicit
 non-lossless settings require the extra.
 
-The extra uses the MIT `meshoptimizer` binding. PyPI's pinned release has only
-a source distribution: no Linux, macOS or Windows wheels for Python 3.10–3.12.
-A local C++ toolchain is required. Linux x86-64/Python 3.12 was verified; macOS,
+The extra uses the MIT `meshoptimizer` binding. The pinned `0.2.30a0`
+release is an alpha (no stable release exposes the same bindings). It builds
+from source and requires a C++ compiler on every platform: PyPI has no Linux,
+macOS or Windows wheels for Python 3.10–3.12. Linux x86-64/Python 3.12 was verified; macOS,
 Windows and the other Python versions were not run for this change.
 
 ## Scene export

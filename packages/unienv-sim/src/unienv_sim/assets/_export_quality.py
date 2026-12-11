@@ -17,7 +17,7 @@ import numpy as np
 from ..state.kinematics import link_pose_map
 from ._kinematics import compose, matrix
 from ._resources import bind, references, replace_ir, resolve
-from .convert import LossEntry, LossReport
+from .convert import Diagnostic, LossEntry, LossReport
 from .ir import CollisionGeom, Inertial, Mesh, Plane, TriangleMesh
 from .._quality import PRESETS, simplifier
 
@@ -42,7 +42,7 @@ def triangle_budgets(meshes, preset):
 
 
 def simplify_triangles(mesh, cap, size, fraction, opt, *, visual):
-    """Use attribute-weighted meshoptimizer error (absolute, in metres)."""
+    """Try one triangle cap, carrying source attributes through each collapse."""
     import trimesh as t
 
     if len(mesh.faces) <= cap or size <= 0 or (visual and mesh.visual.kind == 'face'):
@@ -57,7 +57,7 @@ def simplify_triangles(mesh, cap, size, fraction, opt, *, visual):
     # Inline USD has one index per face corner. Weld only identical points and
     # attributes, preserving UV seams and hard edges for meshoptimizer.
     _, first, ids = np.unique(np.column_stack([v, *attributes]), axis=0, return_index=True, return_inverse=True)
-    faces = np.ascontiguousarray(ids[mesh.faces].ravel(), dtype=np.uint32)
+    faces = np.ascontiguousarray(ids.reshape(-1)[mesh.faces].ravel(), dtype=np.uint32)
     points = np.ascontiguousarray(v[first] - v[first[0]], dtype=np.float32)
     dst = np.empty_like(faces)
     error = np.zeros(1, np.float32)
@@ -67,60 +67,62 @@ def simplify_triangles(mesh, cap, size, fraction, opt, *, visual):
         weights = np.array([w for a, weight in ((uv, .25), (normals, .25), (colors, .25/255)) if a is not None
                             for w in [weight * np.ptp(v, axis=0).max()] * a.shape[1]], dtype=np.float32)
 
-    lower, upper = cap, len(mesh.faces)
-    best = mesh, 0.
-    # The first attempt is the density cap. If it misses the shape bound,
-    # bracket a safer target rather than jumping halfway back to the source.
-    for _ in range(7):
-        if cap >= len(mesh.faces):
-            break
-        if attributes:
-            n = opt.simplify_with_attributes(dst, faces, points, data, weights, target_index_count=int(cap)*3, **options)
-        else:
-            n = opt.simplify(dst, faces, points, target_index_count=int(cap)*3, **options)
-        if not 0 < n < len(faces) or not np.isfinite(error[0]) or error[0] > size * fraction:
-            break
-        used, ids = np.unique(dst[:n], return_inverse=True)
-        idx = first[used]
-        result = t.Trimesh(vertices=v[idx], faces=ids.reshape(-1, 3), process=False,
-                           vertex_normals=None if normals is None else normals[idx],
-                           vertex_colors=None if colors is None else colors[idx])
-        measured = max(float(error[0]), _sampled_surface_error(mesh, result))
-        if measured <= size * fraction:
-            if uv is not None:
-                result.visual = t.visual.TextureVisuals(uv=uv[idx], material=mesh.visual.material)
-            if len(result.faces) < len(best[0].faces):
-                best = result, measured
-            if cap == lower:
-                break
-            upper = cap
-        else:
-            # The sampled limit can be tighter than the quadric estimate.
-            lower = max(cap, len(result.faces)) + 1
-        if lower >= upper:
-            break
-        cap = (lower + upper) // 2
-    return best
+    if attributes:
+        n = opt.simplify_with_attributes(dst, faces, points, data, weights, target_index_count=int(cap)*3, **options)
+    else:
+        n = opt.simplify(dst, faces, points, target_index_count=int(cap)*3, **options)
+    if not 0 < n <= cap*3 or n % 3 or not np.isfinite(error[0]) or error[0] > size * fraction:
+        return mesh, 0.
+    used, indices = np.unique(dst[:n], return_inverse=True)
+    idx = first[used]
+    result = t.Trimesh(vertices=v[idx], faces=indices.reshape(-1, 3), process=False,
+                       vertex_normals=None if normals is None else normals[idx],
+                       vertex_colors=None if colors is None else colors[idx])
+    new = dst[:n].reshape(-1, 3)
+    changed = ~np.isin(_face_keys(new), _face_keys(faces.reshape(-1, 3)))
+    measured = _sampled_surface_error(mesh, result, changed)
+    if measured is None or measured > size * fraction:
+        return mesh, 0.
+    if uv is not None:
+        result.visual = t.visual.TextureVisuals(uv=uv[idx], material=mesh.visual.material)
+    return result, measured
 
 
-def _sampled_surface_error(left, right):
-    """Validate the quadric estimate with deterministic two-way surface samples."""
+def _face_keys(faces):
+    # Match a cyclic rotation, but never match reversed winding.
+    order = (faces.argmin(axis=1)[:, None] + np.arange(3)) % 3
+    return np.ascontiguousarray(np.take_along_axis(faces, order, axis=1)).view('V12').ravel()
+
+
+def _sampled_surface_error(left, right, changed):
+    """Two-way sampled distance; reject degenerate and overturned triangles."""
     import trimesh as t
 
-    def points(mesh):
-        vertices, faces = mesh.vertices, mesh.faces
-        v = vertices[np.linspace(0, len(vertices) - 1, min(2048, len(vertices)), dtype=int)]
-        f = faces[np.linspace(0, len(faces) - 1, min(2048, len(faces)), dtype=int)]
-        extreme = np.r_[np.argmin(vertices, axis=0), np.argmax(vertices, axis=0)]
-        return np.vstack((v, vertices[extreme], vertices[f].mean(axis=1)))
+    if not np.isfinite(right.area_faces).all() or np.any(right.area_faces <= 0.):
+        return None
+    if np.unique(np.sort(right.faces, axis=1), axis=0).shape[0] != len(right.faces):
+        return None
+    distance = 0.
+    centers = right.triangles_center[changed]
+    normals = right.face_normals[changed]
+    for start in range(0, len(centers), 256):
+        batch = slice(start, start + 256)
+        _, d, hits = t.proximity.closest_point(left, centers[batch])
+        if np.any(np.einsum('ij,ij->i', normals[batch], left.face_normals[hits]) <= 0.):
+            return None
+        distance = max(distance, float(d.max()))
 
     def directed(source, target):
-        # Bound the size of the candidate-pair array for high-poly surfaces.
-        sample = points(source)
+        vertices, faces = source.vertices, source.faces
+        v = vertices[np.linspace(0, len(vertices) - 1, min(2048, len(vertices)), dtype=int)]
+        f = source.triangles_center[np.linspace(0, len(faces) - 1, min(2048, len(faces)), dtype=int)]
+        extreme = np.r_[np.argmin(vertices, axis=0), np.argmax(vertices, axis=0)]
+        sample = np.vstack((v, vertices[extreme], f))
         return max(float(t.proximity.closest_point(target, batch)[1].max())
                    for batch in np.array_split(sample, (len(sample) + 255) // 256))
 
-    return max(directed(left, right), directed(right, left))
+    error = max(distance, directed(left, right), directed(right, left))
+    return error if np.isfinite(error) else None
 
 
 def simplify_convex(mesh, cap, tolerance):
@@ -154,31 +156,31 @@ def simplify_convex(mesh, cap, tolerance):
     keep = [p0, p1, p2, p3]
     remaining = np.ones(before, dtype=bool)
     remaining[keep] = False
-    while len(keep) < before:
-        try:
+    try:
+        while len(keep) < cap:
             small = ConvexHull(points[keep])
-        except QhullError:
-            break
-        missing = np.flatnonzero(remaining)
-        candidate = t.Trimesh(vertices=points[keep], faces=small.simplices, process=False)
-        if len(keep) >= cap:
-            # Bound the brute force working set independently of source size.
-            distance = np.concatenate([t.proximity.closest_point_naive(candidate, batch)[1]
-                                       for batch in np.array_split(points[missing], 1 + len(missing)*len(candidate.faces)//32768)])
-            error = distance.max()
-            if error <= tolerance:
-                # Orient each triangle by the matching outward Qhull plane.
-                flip = (np.einsum('ij,ij->i', candidate.face_normals, small.equations[:, :3]) < 0)
-                faces = small.simplices.copy()
-                faces[flip] = faces[flip, ::-1]
-                return t.Trimesh(vertices=points[keep], faces=faces, process=False), before, float(error)
-            far = distance.argmax()
-        else:
-            # Cheap excess over supporting planes to seed up to the cap.
+            missing = np.flatnonzero(remaining)
+            # Cheap excess over supporting planes to select the next corner.
             far = np.max(points[missing] @ small.equations[:, :3].T + small.equations[:, 3], axis=1).argmax()
-        keep.append(missing[far])
-        remaining[keep[-1]] = False
-    return mesh, before, 0.
+            keep.append(missing[far])
+            remaining[keep[-1]] = False
+        small = ConvexHull(points[keep])
+    except QhullError:
+        return mesh, before, 0.
+    missing = points[remaining]
+    candidate = t.Trimesh(vertices=points[keep], faces=small.simplices, process=False)
+    # Bound the brute force working set independently of source size.
+    error = max(t.proximity.closest_point_naive(candidate, batch)[1].max()
+                for batch in np.array_split(missing, min(len(missing), 1 + len(missing)*len(candidate.faces)//32768)))
+    if not np.isfinite(error) or error > tolerance:
+        return mesh, before, 0.
+    # Orient each triangle by the matching outward Qhull plane.
+    flip = np.einsum('ij,ij->i', candidate.face_normals, small.equations[:, :3]) < 0
+    if np.any(flip):
+        faces = small.simplices.copy()
+        faces[flip] = faces[flip, ::-1]
+        candidate.faces = faces
+    return (candidate, before, float(error)) if candidate.is_volume else (mesh, before, 0.)
 
 
 def texture_size(size, area, preset):
@@ -254,6 +256,38 @@ def _loss(feature, item, detail):
     return LossEntry(feature, item, 'approximated', detail)
 
 
+def _tiers(requested):
+    names = tuple(PRESETS)
+    return names[names.index(requested):0:-1]
+
+
+def _triangle_caps(meshes, requested):
+    tiers = _tiers(requested)
+    budgets = [triangle_budgets(meshes, PRESETS[tier]) for tier in tiers]
+    return (tuple(zip(tiers, caps)) for caps in zip(*budgets))
+
+
+def _triangle_at_quality(mesh, caps, size, opt, *, visual):
+    for tier, cap in caps:
+        if len(mesh.faces) <= cap:
+            return mesh, 0., tier
+        preset = PRESETS[tier]
+        fraction = preset.visual_error if visual else preset.collision_error
+        candidate, error = simplify_triangles(mesh, cap, size, fraction, opt, visual=visual)
+        if candidate is not mesh:
+            return candidate, error, tier
+    return mesh, 0., 'lossless'
+
+
+def _convex_at_quality(mesh, requested, size):
+    for tier in _tiers(requested):
+        preset = PRESETS[tier]
+        candidate, before, error = simplify_convex(mesh, preset.corners, size * preset.collision_error)
+        if candidate is not mesh or before <= preset.corners:
+            return candidate, before, error, tier
+    return mesh, before, 0., 'lossless'
+
+
 class QualityPlan:
     """Compute actual reductions once on lossless geometry; stage only changes."""
 
@@ -262,10 +296,11 @@ class QualityPlan:
         from .exporters.primitives import Output
 
         opt = simplifier(visual_quality, collision_quality, proxy)
-        visual = PRESETS['low' if proxy and opt is not None else visual_quality]
+        visual_quality = 'low' if proxy and opt is not None else visual_quality
+        visual = PRESETS[visual_quality]
         collision = PRESETS[collision_quality]
         self.ir, self.meshes, self.colliders, self.materials, self.textures, self.losses = ir, {}, {}, {}, {}, []
-        self.decomposed = {}
+        self.decomposed, self.diagnostics = {}, []
         self.proxy = proxy
         self.target = target
         if proxy and opt is None:
@@ -299,12 +334,11 @@ class QualityPlan:
         size = float(np.linalg.norm(np.ptp(bounds, axis=0))) if bounds else 0.
         if entries:
             eligible = [m for _, g, meshes in entries if isinstance(g.geometry, _MESH) for m in meshes]
-            caps = iter(triangle_budgets(eligible, visual))
-            self._visuals(entries, caps, size, visual, opt)
+            self._visuals(entries, _triangle_caps(eligible, visual_quality), size, visual_quality, opt)
         if colliders:
-            self._collisions(out, colliders, static_links, collision, size, opt)
+            self._collisions(out, colliders, static_links, collision_quality, size, opt)
 
-    def _visuals(self, entries, caps, size, preset, opt):
+    def _visuals(self, entries, caps, size, requested, opt):
         from .exporters._mesh import image
         from .exporters.primitives import Output
 
@@ -317,12 +351,11 @@ class QualityPlan:
             for i, mesh in enumerate(meshes):
                 old = mesh
                 if isinstance(geom.geometry, _MESH):
-                    mesh, error = simplify_triangles(mesh, next(caps), size, preset.visual_error, opt, visual=True)
+                    mesh, error, tier = _triangle_at_quality(mesh, next(caps), size, opt, visual=True)
                     if mesh is not old:
                         self.meshes.setdefault(id(geom), list(meshes))[i] = mesh
-                        self.losses.append(_loss('visual_mesh_quality', f'{label}[{i}]',
-                                                 f'{len(old.faces)} → {len(mesh.faces)} triangles; '
-                                                 f'measured surface/quadric error {error:.6g} m ({error/size:.3%} of object size)'))
+                    self._record_mesh_quality('visual', f'{label}[{i}]', len(old.faces), len(mesh.faces),
+                                              'triangles', error, size, requested, tier)
                 if self.proxy:
                     continue
                 area = _mapped_area(old)
@@ -353,7 +386,7 @@ class QualityPlan:
         by_id = {id(g): (g, meshes) for _, g, meshes in entries}
         for key, uses in include.items():
             img = images[key]
-            target = texture_size(img.size, coverage[key], preset)
+            target = texture_size(img.size, coverage[key], PRESETS[requested])
             if img.size == target:
                 continue
             reduced, rms = resize_texture(img, target, normal=key[1])
@@ -372,17 +405,18 @@ class QualityPlan:
                     setattr(mat, field, reduced)
                     current[source].visual.material = mat
                 self.losses.append(_loss('texture_quality', f'{label}/{field}' + (f' ({source})' if geom.material else ''),
-                                         f'{img.width}×{img.height} → {target[0]}×{target[1]} px; '
+                                         f'{requested}; {img.width}×{img.height} → {target[0]}×{target[1]} px; '
                                          f'pixel RMS error {rms:.3%} (bilinear readback)'))
 
-    def _collisions(self, out, colliders, static_links, preset, size, opt):
+    def _collisions(self, out, colliders, static_links, requested, size, opt):
         static = [m for link, g, m in colliders if g.mesh_approximation == 'mesh' and link.name in static_links]
-        caps = iter(triangle_budgets(static, preset))
+        caps = _triangle_caps(static, requested)
         for link, geom, mesh in colliders:
+            label = f'{link.name}/{geom.name}'
             if geom.mesh_approximation == 'mesh':
                 if link.name not in static_links:
                     continue  # Don't simplify dynamic triangle-mesh colliders.
-                result, error = simplify_triangles(mesh, next(caps), size, preset.collision_error, opt, visual=False)
+                result, error, tier = _triangle_at_quality(mesh, next(caps), size, opt, visual=False)
                 before, after, unit = len(mesh.faces), len(result.faces), 'triangles'
             elif geom.mesh_approximation == 'convex_decomposition':
                 if out.target != 'mjcf':
@@ -391,26 +425,32 @@ class QualityPlan:
                 pieces = decompose(out, geom.geometry)
                 reduced = []
                 for i, piece in enumerate(pieces):
-                    candidate, before, error = simplify_convex(piece, preset.corners, size * preset.collision_error)
+                    candidate, before, error, tier = _convex_at_quality(piece, requested, size)
                     reduced.append(candidate)
-                    if candidate is not piece:
-                        self._collision_loss(f'{link.name}/{geom.name}[{i}]', before, len(candidate.vertices),
-                                             'corners', error, size)
+                    after = before if candidate is piece else len(candidate.vertices)
+                    self._record_mesh_quality('collision', f'{label}[{i}]', before, after, 'corners',
+                                              error, size, requested, tier)
                 if any(a is not b for a, b in zip(pieces, reduced)):
                     self.decomposed[id(geom)] = tuple(reduced)
                 continue
             else:
-                result, before, error = simplify_convex(mesh, preset.corners, size * preset.collision_error)
-                after, unit = len(result.vertices), 'corners'
-            if result is mesh:
-                continue
-            self.colliders[id(geom)] = result
-            self._collision_loss(f'{link.name}/{geom.name}', before, after, unit, error, size)
+                result, before, error, tier = _convex_at_quality(mesh, requested, size)
+                after, unit = before if result is mesh else len(result.vertices), 'corners'
+            if result is not mesh:
+                self.colliders[id(geom)] = result
+            self._record_mesh_quality('collision', label, before, after, unit, error, size, requested, tier)
 
-    def _collision_loss(self, label, before, after, unit, error, size):
-        self.losses.append(LossEntry('collision_mesh_quality', label, 'approximated',
-                                    f'{before} → {after} {unit}; error {error:.6g} m ({error/size:.3%} of object size)',
-                                    collision_exact=False))
+    def _record_mesh_quality(self, kind, label, before, after, unit, error, size, requested, tier):
+        detail = (f'requested {requested}; used {tier}; {before} → {after} {unit}; '
+                  f'measured error {error:.6g} m ({(error/size if size else 0.):.3%} of object size)')
+        if before != after:
+            self.losses.append(LossEntry(f'{kind}_mesh_quality', label, 'approximated', detail,
+                                        collision_exact=False if kind == 'collision' else None))
+        elif tier != requested:
+            # Keeping the source isn't a loss. It also doesn't force a native
+            # asset through the IR exporter merely to publish this decision.
+            self.diagnostics.append(Diagnostic('info', 'EXPORT_QUALITY_FALLBACK', f'{kind}: {detail}',
+                                               element=label, stage='export', target=self.target))
 
     @property
     def changed(self):
@@ -513,14 +553,14 @@ def _freeze_inertia(ir, target, affected, directory):
 @contextmanager
 def prepared_quality(ir, role, target, visual_quality, collision_quality, *, proxy=False, static=False):
     if visual_quality == collision_quality == 'lossless' and not proxy:
-        yield ir, ()
+        yield ir, (), ()
         return
     plan = QualityPlan(ir, role, target, visual_quality, collision_quality, proxy=proxy, static=static)
     if not plan.changed:
-        yield ir, tuple(plan.losses)
+        yield ir, tuple(plan.losses), tuple(plan.diagnostics)
         return
     with TemporaryDirectory(prefix='unienv-quality-') as directory:
-        yield plan.materialize(directory), tuple(plan.losses)
+        yield plan.materialize(directory), tuple(plan.losses), tuple(plan.diagnostics)
 
 
 def quality_export(export):
@@ -530,9 +570,12 @@ def quality_export(export):
         # IR JSON keeps both roles, independently of its legacy role flag.
         effective_role = None if self.target == 'ir-json' else role
         with prepared_quality(ir, effective_role, self.target, visual_quality, collision_quality,
-                              proxy=proxy_visuals and self.target != 'ir-json', static=static) as (reduced, losses):
+                              proxy=proxy_visuals and self.target != 'ir-json', static=static) as (reduced, losses, diagnostics):
             result = export(self, reduced, out_dir, role=role, proxy_visuals=proxy_visuals)
-        return replace(result, loss=LossReport((*losses, *result.loss.entries))) if losses else result
+        if not losses and not diagnostics:
+            return result
+        return replace(result, loss=LossReport((*losses, *result.loss.entries)),
+                       diagnostics=(*diagnostics, *result.diagnostics))
 
     wrapped.__signature__ = signature(wrapped, follow_wrapped=False)
     return wrapped

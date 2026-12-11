@@ -167,6 +167,11 @@ def measure(root, assets):
                 rest_min_z_m=round(minz, 6),
                 plane_contacts=ground_contacts,
                 driver=driver,
+                fallbacks=[
+                    dict(item=d.element, detail=d.message)
+                    for d in result.diagnostics
+                    if d.code == "EXPORT_QUALITY_FALLBACK"
+                ],
                 loss=[
                     dict(feature=e.feature, item=e.item, detail=e.detail)
                     for e in result.loss.entries
