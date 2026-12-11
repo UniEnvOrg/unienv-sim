@@ -41,8 +41,8 @@ def triangle_budgets(meshes, preset):
     return np.maximum(1, caps)
 
 
-def simplify_triangles(mesh, cap, size, fraction, opt, *, visual):
-    """Try one triangle cap, carrying source attributes through each collapse."""
+def simplify_triangles(mesh, cap, size, fraction, opt, *, visual, crease_degrees=PRESETS['medium'].crease_degrees):
+    """Try one triangle target, carrying source attributes through each collapse."""
     import trimesh as t
 
     if len(mesh.faces) <= cap or size <= 0 or (visual and mesh.visual.kind == 'face'):
@@ -62,30 +62,70 @@ def simplify_triangles(mesh, cap, size, fraction, opt, *, visual):
     dst = np.empty_like(faces)
     error = np.zeros(1, np.float32)
     options = dict(target_error=size * fraction, options=(1 << 0) | (1 << 2), result_error=error)  # LockBorder | ErrorAbsolute
+    locks = _feature_locks(mesh, v, ids.reshape(-1), len(first), crease_degrees) if visual else None
     if attributes:
         data = np.ascontiguousarray(np.column_stack([a[first] for a in attributes]), dtype=np.float32)
-        weights = np.array([w for a, weight in ((uv, .25), (normals, .25), (colors, .25/255)) if a is not None
+        weights = np.array([w for a, weight in ((uv, .25), (normals, .5), (colors, .25/255)) if a is not None
                             for w in [weight * np.ptp(v, axis=0).max()] * a.shape[1]], dtype=np.float32)
 
-    if attributes:
-        n = opt.simplify_with_attributes(dst, faces, points, data, weights, target_index_count=int(cap)*3, **options)
+    if attributes or locks is not None:
+        if not attributes:
+            data, weights = np.empty((len(first), 0), np.float32), np.empty(0, np.float32)
+        n = opt.simplify_with_attributes(dst, faces, points, data, weights, vertex_lock=locks,
+                                         target_index_count=int(cap)*3, **options)
     else:
         n = opt.simplify(dst, faces, points, target_index_count=int(cap)*3, **options)
-    if not 0 < n <= cap*3 or n % 3 or not np.isfinite(error[0]) or error[0] > size * fraction:
+    # Meshoptimizer can stop above the target to preserve features. Check the
+    # candidate, not whether the requested triangle count was reached.
+    tolerance = size * fraction
+    if not 0 < n < len(faces) or n % 3 or not np.isfinite(error[0]) or error[0] > tolerance:
         return mesh, 0.
-    used, indices = np.unique(dst[:n], return_inverse=True)
+    new = _clean_faces(v[first], dst[:n].reshape(-1, 3))
+    if not len(new):
+        return mesh, 0.
+    used, indices = np.unique(new, return_inverse=True)
     idx = first[used]
     result = t.Trimesh(vertices=v[idx], faces=indices.reshape(-1, 3), process=False,
                        vertex_normals=None if normals is None else normals[idx],
                        vertex_colors=None if colors is None else colors[idx])
-    new = dst[:n].reshape(-1, 3)
-    changed = ~np.isin(_face_keys(new), _face_keys(faces.reshape(-1, 3)))
-    measured = _sampled_surface_error(mesh, result, changed)
-    if measured is None or measured > size * fraction:
+    source_keys = _face_keys(faces.reshape(-1, 3))
+    changed = ~np.isin(_face_keys(new), source_keys)
+    if np.isin(_face_keys(new[changed, ::-1]), source_keys).any():
+        return mesh, 0.  # An exact reversal does not need a proximity check.
+    measured = _sampled_surface_error(mesh, result, changed, tolerance)
+    if measured is None or measured > tolerance:
         return mesh, 0.
     if uv is not None:
         result.visual = t.visual.TextureVisuals(uv=uv[idx], material=mesh.visual.material)
     return result, measured
+
+
+def _feature_locks(mesh, vertices, ids, count, crease_degrees):
+    """Lock geometric creases that are not already split by attributes."""
+    # Compare geometric edges so split corners from USD and OBJ still find
+    # their neighbor. Each side keeps its own attribute-aware vertex IDs.
+    _, position = np.unique(vertices, axis=0, return_inverse=True)
+    corners = np.asarray(mesh.faces)
+    sides = np.column_stack((corners.ravel(), np.roll(corners, -1, axis=1).ravel()))
+    ends = position.reshape(-1)[sides]
+    reverse = ends[:, 0] > ends[:, 1]
+    sides[reverse] = sides[reverse, ::-1]
+    ends[reverse] = ends[reverse, ::-1]
+    _, groups, sizes = np.unique(ends, axis=0, return_inverse=True, return_counts=True)
+    order = np.argsort(groups.reshape(-1), kind='stable')
+    paired = (np.cumsum(sizes) - sizes)[sizes == 2]
+    a, b = order[paired], order[paired + 1]
+    normals = _face_directions(mesh)
+    # Lock obvious bends, but allow collapses through the shallow dihedrals
+    # of smoothly curved surfaces.
+    crease = np.einsum('ij,ij->i', normals[a//3], normals[b//3]) < np.cos(np.deg2rad(crease_degrees))
+    seam = np.any(ids[sides[a]] != ids[sides[b]], axis=1)
+    # Split corners are already protected by the indexed topology and
+    # attribute weights; locking both sides would freeze densely split scans.
+    keep = np.r_[a[crease & ~seam], b[crease & ~seam]]
+    locked = np.zeros(count, np.uint8)
+    locked[ids[sides[keep]]] = 1
+    return locked if len(keep) else None
 
 
 def _face_keys(faces):
@@ -94,23 +134,54 @@ def _face_keys(faces):
     return np.ascontiguousarray(np.take_along_axis(faces, order, axis=1)).view('V12').ravel()
 
 
-def _sampled_surface_error(left, right, changed):
-    """Two-way sampled distance; reject degenerate and overturned triangles."""
+def _clean_faces(vertices, faces):
+    """Cull collapsed faces and same-winding duplicates, not opposite sides."""
+    points = vertices[faces]
+    cross = np.cross(points[:, 1] - points[:, 0], points[:, 2] - points[:, 0])
+    faces = faces[np.any(cross != 0., axis=1)]
+    _, keep = np.unique(_face_keys(faces), return_index=True)
+    return faces[np.sort(keep)]
+
+
+def _face_directions(mesh):
+    # Trimesh zeros small cross products even for nonzero-area faces. Winding
+    # depends on direction, not absolute area or the units of the mesh.
+    cross = mesh.triangles_cross
+    return cross / np.maximum(np.linalg.norm(cross, axis=1, keepdims=True), np.finfo(float).tiny)
+
+
+def _sampled_surface_error(left, right, changed, tolerance):
+    """Two-way surface distance, with a local orientation check on edits."""
     import trimesh as t
 
-    if not np.isfinite(right.area_faces).all() or np.any(right.area_faces <= 0.):
-        return None
-    if np.unique(np.sort(right.faces, axis=1), axis=0).shape[0] != len(right.faces):
-        return None
     distance = 0.
-    centers = right.triangles_center[changed]
-    normals = right.face_normals[changed]
-    for start in range(0, len(centers), 256):
-        batch = slice(start, start + 256)
-        _, d, hits = t.proximity.closest_point(left, centers[batch])
-        if np.any(np.einsum('ij,ij->i', normals[batch], left.face_normals[hits]) <= 0.):
-            return None
-        distance = max(distance, float(d.max()))
+    if changed.any():
+        triangles = right.triangles[changed]
+        centers = triangles.mean(axis=1)
+        radii = np.linalg.norm(triangles - centers[:, None], axis=2).max(axis=1)
+        normals = _face_directions(right)[changed]
+        source_normals = _face_directions(left)
+        for start in range(0, len(centers), 256):
+            batch = slice(start, start + 256)
+            _, d, hits = t.proximity.closest_point(left, centers[batch])
+            if not np.isfinite(d).all() or d.max() > tolerance:
+                return None
+            wrong_side = np.einsum('ij,ij->i', normals[batch], source_normals[hits]) <= 0.
+            for i in start + np.flatnonzero(wrong_side):
+                # At folds or thin walls the nearest triangle can lie on a
+                # different side. Look for a compatible surface no farther
+                # than this face's footprint and the existing error budget.
+                point = centers[i]
+                radius = min(tolerance, max(radii[i], d[i - start]))
+                nearby = np.asarray(list(left.triangles_tree.intersection(
+                    np.r_[point - radius, point + radius])), dtype=int)
+                nearby = nearby[source_normals[nearby] @ normals[i] > 0.]
+                if not len(nearby):
+                    return None
+                surface = t.triangles.closest_point(left.triangles[nearby], np.broadcast_to(point, (len(nearby), 3)))
+                if np.linalg.norm(surface - point, axis=1).min() > radius:
+                    return None
+            distance = max(distance, float(d.max()))
 
     def directed(source, target):
         vertices, faces = source.vertices, source.faces
@@ -273,7 +344,8 @@ def _triangle_at_quality(mesh, caps, size, opt, *, visual):
             return mesh, 0., tier
         preset = PRESETS[tier]
         fraction = preset.visual_error if visual else preset.collision_error
-        candidate, error = simplify_triangles(mesh, cap, size, fraction, opt, visual=visual)
+        candidate, error = simplify_triangles(mesh, cap, size, fraction, opt, visual=visual,
+                                              crease_degrees=preset.crease_degrees)
         if candidate is not mesh:
             return candidate, error, tier
     return mesh, 0., 'lossless'

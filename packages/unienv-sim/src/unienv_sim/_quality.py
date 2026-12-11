@@ -19,16 +19,17 @@ class Preset:
     min_pixels: int
     corners: int
     collision_error: float
+    crease_degrees: int
 
 
 # Triangle densities are per square centimetre; error limits are fractions of
 # the object's rest-pose bounding-box diagonal. Lossless bypasses processing.
 PRESETS = {
     'lossless': None,
-    'ultra': Preset(200, 20_000, .005, 16384, 512, 64, .01),
-    'high': Preset(50, 5_000, .01, 8192, 256, 48, .02),
-    'medium': Preset(10, 2_000, .02, 4096, 256, 24, .04),
-    'low': Preset(2, 500, .04, 2048, 256, 12, .08),
+    'ultra': Preset(200, 20_000, .005, 16384, 512, 64, .01, 10),
+    'high': Preset(50, 5_000, .01, 8192, 256, 48, .02, 10),
+    'medium': Preset(10, 2_000, .02, 4096, 256, 24, .04, 20),
+    'low': Preset(2, 500, .04, 2048, 256, 12, .08, 20),
 }
 
 

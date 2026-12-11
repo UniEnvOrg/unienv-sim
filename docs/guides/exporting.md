@@ -59,13 +59,16 @@ its quality caps in asset metres, before placement-time scaling.
 | `medium` | 10 (2,000) | 2% | 4,096 (256 px) | 24 | 4% |
 | `low` | 2 (500) | 4% | 2,048 (256 px) | 12 | 8% |
 
-
 - **Visual meshes:** density caps in triangles per cm² share one minimum budget
   per entity, distributed by surface area across its meshes and links. The
-  simplifier carries source UVs and normals over at surviving vertices.
-  Candidates are checked for degenerate or overturned triangles and sampled
-  two-way surface distance. The size reference is the rest-pose bounding-box
-  diagonal.
+  simplifier weights source UVs and normals, carries them over at surviving
+  vertices, keeps split attributes separate, and locks sharp creases with
+  continuous attributes (10° at `ultra`/`high`, 20° at `medium`/`low`).
+  Collapsed triangles are removed, then candidates are checked for overturned
+  faces and sampled two-way surface distance. Nearby faces are considered so
+  the opposite side of a thin wall cannot by itself trigger a flip failure.
+  The size reference is the rest-pose bounding-box diagonal. The triangle
+  count is a target: a valid reduction can stop above it to preserve detail.
 - **Textures:** the cap is the preset's pixels per metre times the square root
   of the mapped surface area for each shared texture. Only oversized textures
   are downscaled. The long side rounds down to a power of two, and the short
@@ -73,16 +76,16 @@ its quality caps in asset metres, before placement-time scaling.
   written losslessly; destination file formats are unchanged.
 - **Collision:** convex pieces stay separate. The largest distance from the
   original solid hull to the reduced solid hull is checked in metres. Static
-  triangle colliders use
-  the collision preset's triangle density and error cap (`static=True` for a
+  triangle colliders use the collision preset's triangle density and error cap (`static=True` for a
   standalone export, or a fixed root in a scene). Dynamic triangle colliders
   and primitive shapes are unchanged. MuJoCo still represents ordinary mesh
   contacts as convex hulls. Backend-generated USD decomposition is not reduced
   because the exported USD does not contain those cooked pieces.
 
-When a mesh or piece cannot meet both caps or fails validation, it retries
-from the source at each higher tier, ending at `lossless`. The loss report
-names each edited mesh or texture, gives the effective tier, before/after
+When a triangle-mesh reduction fails validation, or a convex piece cannot
+meet both caps, it retries from the source at each higher tier, ending at
+`lossless`. The loss report names each edited mesh or texture, gives the
+effective tier, before/after
 counts or dimensions and measured error. A fallback that keeps the original
 mesh is informational (`EXPORT_QUALITY_FALLBACK` in `result.diagnostics`), not
 a loss. Texture caps still use the requested visual tier.

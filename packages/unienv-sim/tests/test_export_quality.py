@@ -10,7 +10,8 @@ from unienv_sim import ObjectSpec, RobotSpec, SceneSpec
 from unienv_sim._quality import PRESETS, simplifier
 from unienv_sim.assets import Asset
 from unienv_sim.assets._export_quality import (
-    QualityPlan, _convex_at_quality, _sampled_surface_error, simplify_convex, simplify_triangles,
+    QualityPlan, _clean_faces, _convex_at_quality, _feature_locks, _sampled_surface_error,
+    simplify_convex, simplify_triangles,
     texture_size, triangle_budgets,
 )
 from unienv_sim.assets.convert import get_exporter
@@ -82,13 +83,65 @@ def test_collision_error_caps():
     assert [p.corners for p in tiers] == [64, 48, 24, 12]
 
 
-def test_triangle_validation_rejects_flipped_or_degenerate_faces(opt):
-    t = pytest.importorskip('trimesh')
-    v = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [.5, 0, 0]]
-    original = t.Trimesh(v, [[0, 1, 2]], process=False)
-    for faces in ([[0, 2, 1]], [[0, 1, 3]], [[0, 1, 2], [1, 2, 0]]):
-        candidate = t.Trimesh(v, faces, process=False)
-        assert _sampled_surface_error(original, candidate, np.ones(len(faces), bool)) is None
+def test_cull_collapsed_faces_and_keep_distinct_sides():
+    vertices = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [.5, 0., 0.]])
+    faces = np.array([[0, 1, 2], [0, 1, 3], [1, 2, 0], [0, 2, 1]], dtype=np.uint32)
+    np.testing.assert_array_equal(_clean_faces(vertices, faces), faces[[0, 3]])
+
+
+def test_flip_check_matches_compatible_side_of_thin_wall(opt):
+    import trimesh as t
+
+    vertices = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+    gap = .001
+    top = t.Trimesh(vertices, [[0, 1, 2]], process=False)
+    bottom = t.Trimesh(vertices - (0., 0., gap), [[0, 2, 1]], process=False)
+    shell = t.util.concatenate((top, bottom))
+    # A slightly inset triangle on the top side is closer to the opposite
+    # wall; there is still a nearby correctly oriented source face.
+    candidate = t.Trimesh(vertices - (0., 0., gap*.75), [[0, 1, 2]], process=False)
+    _, _, hit = t.proximity.closest_point(shell, candidate.triangles_center)
+    assert hit.tolist() == [1]
+    assert _sampled_surface_error(shell, candidate, np.array([True]), gap) == pytest.approx(gap*.75)
+    assert _sampled_surface_error(shell, candidate, np.array([True]), gap*.5) is None
+    flipped = t.Trimesh(vertices, [[0, 2, 1]], process=False)
+    assert _sampled_surface_error(top, flipped, np.array([True]), gap) is None
+
+
+def test_crease_locks_match_split_edge_but_not_flat_interior():
+    import trimesh as t
+
+    # The first two triangles share a flat diagonal. The third has its own
+    # corner indices (as with split normals) but shares a sharp geometric edge.
+    vertices = np.array([[0., 0., 0.], [1., 0., 0.], [1., 1., 0.], [0., 1., 0.],
+                         [1., 0., 0.], [0., 0., 0.], [0., 0., 1.]])
+    mesh = t.Trimesh(vertices, [[0, 1, 2], [0, 2, 3], [4, 5, 6]], process=False)
+    # Continuous attributes: explicitly lock the crease. Split UV/normal
+    # attributes already give each side separate simplifier vertex IDs.
+    ids = np.array([0, 1, 2, 3, 1, 0, 4])
+    np.testing.assert_array_equal(_feature_locks(mesh, vertices, ids, 5, 20), [1, 1, 0, 0, 0])
+    assert _feature_locks(mesh, vertices, np.arange(7), 7, 20) is None
+
+
+def test_triangle_target_can_stop_early_and_keep_valid_reduction(opt):
+    import trimesh as t
+
+    # A planar square fan. A stand-in simplifier reduces it to two triangles,
+    # but can't make the one requested without losing half the square.
+    vertices = [[0., 0., 0.], [1., 0., 0.], [1., 1., 0.], [0., 1., 0.], [.5, .5, 0.]]
+    mesh = t.Trimesh(vertices, [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], process=False)
+
+    class Simplifier:
+        @staticmethod
+        def simplify(dst, faces, points, **kwargs):
+            by_xy = {tuple(point[:2]): i for i, point in enumerate(points)}
+            a, b, c, d = (by_xy[xy] for xy in ((0., 0.), (1., 0.), (1., 1.), (0., 1.)))
+            dst[:9] = [a, b, c, a, c, d, a, a, b]  # plus one harmless collapsed face
+            assert kwargs['target_index_count'] == 3
+            return 9
+
+    reduced, error = simplify_triangles(mesh, 1, 1., .01, Simplifier(), visual=True)
+    assert len(reduced.faces) == 2 and error < 1e-10
 
 
 def test_mesh_fallback_respects_each_tier_and_reports_it(tmp_path, opt, mesh, monkeypatch):
@@ -97,11 +150,11 @@ def test_mesh_fallback_respects_each_tier_and_reports_it(tmp_path, opt, mesh, mo
     original = quality.simplify_triangles
     attempts = []
 
-    def reject_low(source, cap, size, fraction, opt, *, visual):
+    def reject_low(source, cap, size, fraction, opt, *, visual, crease_degrees):
         attempts.append((cap, fraction))
         if cap == 500:
             return source, 0.
-        return original(source, cap, size, fraction, opt, visual=visual)
+        return original(source, cap, size, fraction, opt, visual=visual, crease_degrees=crease_degrees)
 
     monkeypatch.setattr(quality, 'simplify_triangles', reject_low)
     asset = Asset(AssetIR('mesh', 'root', (Link('root', visuals=(VisualGeom('shell', inline(mesh)),)),)))
