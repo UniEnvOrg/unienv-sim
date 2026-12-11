@@ -146,6 +146,18 @@ def test_ycb_collision_notes_are_distinct_and_version_scoped():
     assert 'collision_limitation' not in latest
 
 
+def test_ycb_improved_shares_the_ycb_shard_but_not_the_original_warning():
+    original = card('objects/ycb/i_cups', '0.1.0')
+    improved = card('objects/ycb_improved/i_cups', '0.1.0')
+    live = versions(original, improved)
+    current = cat.prepare([original, improved], [], live, repo=REPO,
+                          available=paths(original) | paths(improved))
+    output = cat.documents(current, live, [], REPO, PIN)
+    old, new = json.loads(output['catalog/ycb.json'])['cards']
+    assert old['id'] == original['id'] and 'collision_limitation' in old
+    assert new['id'] == improved['id'] and 'collision_limitation' not in new
+
+
 @pytest.mark.parametrize(('asset', 'title'), [
     ('b_toy_airplane', 'Toy Airplane Kit — Driver'),
     ('c_toy_airplane', 'Toy Airplane Kit — Socket Bit'),

@@ -100,9 +100,12 @@ def section(card):
         return "scenes"
     if kind in {"fixture", "prop"} or pid.startswith(("fixtures/", "props/", "objects/props/")):
         return "fixtures"
-    for name in ("ycb", "gso"):
-        if pid.startswith(f"objects/{name}/"):
-            return name
+    # Keep the YCB storage section stable. The object browser groups by the
+    # ID's collection segment, so the improved assets appear as YCB Improved.
+    if pid.startswith(("objects/ycb/", "objects/ycb_improved/")):
+        return "ycb"
+    if pid.startswith("objects/gso/"):
+        return "gso"
     return "objects"
 
 
