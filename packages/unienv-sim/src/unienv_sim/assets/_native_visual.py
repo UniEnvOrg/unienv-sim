@@ -227,7 +227,8 @@ def _source_mesh(source, link, ir):
         return prims[0]  # the original unsplit native path
 
     provenance = ir.provenance
-    require(provenance and provenance.importer == 'usd' and provenance.importer_version == '14'
+    require(provenance and provenance.importer == 'usd'
+            and provenance.importer_version.isdigit() and int(provenance.importer_version) >= 14
             and all(p and p.IsA(UsdGeom.Subset) for p in prims)
             and len(set(prims)) == len(visuals)
             and all(isinstance(v.geometry, TriangleMesh) and v.origin == visuals[0].origin for v in visuals),
