@@ -35,7 +35,7 @@ class Catalog:
                 raise ValueError(f"Duplicate staged package {key}")
             self.local[key] = (envelope / "tree", sidecar)
 
-    def select(self, text):
+    def select(self, text, *, allow_yanked_exact=True):
         ref = parse_ref(text)
         if ref.local:
             raise PackageNotFound(f"Local-only part cannot be published: {text}")
@@ -56,7 +56,7 @@ class Catalog:
                 versions = self.snapshot(tier).index["packages"].get(ref.id, {})
                 for version, row in versions.items():
                     ver = Version.parse(version)
-                    if _matches(ref, ver) and (row.get("yanked") is None or _exact(ref)) and ref.digest in (None, row["digest"]):
+                    if _matches(ref, ver) and (row.get("yanked") is None or (allow_yanked_exact and _exact(ref))) and ref.digest in (None, row["digest"]):
                         candidates.append((ver, str(AssetRef(ref.id, version, repo, row["digest"]))))
             if candidates:
                 return max(candidates, key=lambda item: (item[0].precedence, item[1]))[1]

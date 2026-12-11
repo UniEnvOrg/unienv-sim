@@ -1175,8 +1175,78 @@ def test_race_after_approval(project, monkeypatch):
     with pytest.raises(ValueError, match="Index race"):
         release.publish(p.out, catalog=p.catalog(), approve=approve)
     assert not (p.target / "packages").exists()
-    with pytest.raises(ValueError, match="Index race"):
-        p.publish()
+    assert p.publish()["packages"][0]["id"] == ID
+
+
+def test_publish_uses_current_index_without_reverifying_unrelated_packages(project):
+    p = project
+    other = "objects/ycb/another"
+    p.author()
+    p.author(id=other)
+    first, second = p.stage(ID, other)
+    assert all(row["ok"] for row in p.verify())
+    catalog = p.catalog()
+    catalog.snapshot("public")  # Even a reused catalog must plan against the live index.
+    release.publish(first, catalog=catalog, approve=lambda _: True)
+    release.publish(second, catalog=catalog, approve=lambda _: True)
+    with pytest.raises(ValueError, match="Version is immutable"):
+        p.publish(second)
+    assert set(p.catalog().snapshot("public").index["packages"]) == {ID, other}
+
+
+@pytest.mark.parametrize("change", ["changed", "yanked"])
+def test_publish_refuses_a_part_changed_since_verification(project, change):
+    p = project
+    arm = "robots/parts/arms/test"
+    robot = "robots/assembled/test"
+    p.author(id=arm, kind="arm", extra='[interface]\nrole = "arm"\nframes.flange = {link = "base", pose = [0, 0, 0, 1, 0, 0, 0]}\n')
+    part, = p.stage(arm)
+    assert p.verify(part)[0]["ok"]
+    p.publish(part)
+    p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
+root = "arm"
+parts = {{ arm = "{arm}@^0.1" }}
+mounts = []
+''')
+    assembly, = p.stage(robot, out=p.base / "assembly")
+    assert p.verify(assembly)[0]["ok"]
+    if change == "yanked":
+        release.yank(f"{arm}@0.1.0", "fixture", catalog=p.catalog(), approve=lambda _: True)
+    else:
+        index_file = p.target / "index.json"
+        index = store.read_json(index_file)
+        index["packages"][arm]["0.1.0"]["digest"] = "sha256:" + "b" * 64
+        write(index_file, index)
+    with pytest.raises(FileNotFoundError, match="Part must be published"):
+        p.publish(assembly)
+
+
+def test_publish_rechecks_g8_when_the_predecessor_changes(project, monkeypatch):
+    p = project
+    first, intermediate, later = (p.base / name for name in ("first", "intermediate", "later"))
+    p.author()
+    p.stage(out=first)
+    assert p.verify(first)[0]["ok"]
+    p.publish(first)
+    from unienv_sim_assets.bump import BumpReport
+
+    checks_run = []
+
+    def compare(previous, current, *, tolerances):
+        checks_run.append((previous.name, current.name))
+        return BumpReport("major" if previous.name == "intermediate" else "none", ())
+
+    monkeypatch.setattr(verify.bump, "required_bump", compare)
+    p.author(version="0.1.1", xml=XML.replace('model="test"', 'model="intermediate"'))
+    p.stage(out=intermediate)
+    assert p.verify(intermediate)[0]["ok"]
+    p.author(version="0.1.2", xml=XML.replace('model="test"', 'model="later"'))
+    p.stage(out=later)
+    assert p.verify(later)[0]["ok"]
+    p.publish(intermediate)
+    with pytest.raises(ValueError, match="Needs minor bump from 0.1.1"):
+        p.publish(later)
+    assert checks_run[-1] == ("intermediate", "later")
 
 
 def test_digest_binding(project):

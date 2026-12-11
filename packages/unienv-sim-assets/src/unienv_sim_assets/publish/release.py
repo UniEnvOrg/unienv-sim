@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from .. import store
 from ..layout import LAYOUT_METADATA, check_layout_documents, check_layout_payload, check_layout_sidecar
 from ..licenses import LicensePolicyError
-from ..ref import Version, parse_ref
+from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _exact, _repo
 from ..spec import package_json, read_spec
 from .checks import privacy, version_transition
@@ -19,7 +19,7 @@ from .common import (FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS
 from .pack import record
 from .recovery import PreparedRelease
 from .transport import HuggingFace
-from .verify import GATES, _loaded_evaluator
+from .verify import GATES, _bump, _loaded_evaluator
 
 
 def _now():
@@ -92,7 +92,7 @@ def _check_raw_parity(envelope, sidecar, report, inventory, catalog):
         parity.require_measured_pass(raw, rows)
 
 
-def _verified(envelope, tier, parent):
+def _verified(envelope, tier):
     report = store.read_json(envelope / REPORT)
     if type(report.get("schema")) is not int or report["schema"] != VERIFY_REPORT_SCHEMA:
         raise ValueError("Unsupported verify report schema; rerun verify before publishing")
@@ -100,8 +100,6 @@ def _verified(envelope, tier, parent):
                                     f"Staged {SIDECAR} changed since verification")
     if {"human_validated", "approver", "frame_sheet_confirmed"} & sidecar.keys():
         raise ValueError("Human-validation metadata is recorded at publish, not in staging")
-    if report["index_parent"] != parent:
-        raise ValueError("Index race: verify again against the current repository snapshot")
     for key in ("id", "version", "tier", "digest", "parity", "licenses", "file_licenses", "parts", "kind", "physics_class"):
         if report[key] != sidecar[key]:
             raise ValueError(f"Verification is not bound to the staged {key}")
@@ -153,6 +151,30 @@ def _verified(envelope, tier, parent):
     return sidecar, report, inventory
 
 
+def _check_bump(envelope, sidecar, report, inventory, catalog, snapshot):
+    id = sidecar["id"]
+    versions = snapshot.index["packages"].get(id, {})
+    previous, _ = version_transition(versions, Version.parse(sidecar["version"]))
+    pin = None if previous is None else str(AssetRef(id, str(previous), REPOS[catalog.tier], versions[str(previous)]["digest"]))
+    if report["gates"]["G8"].get("evidence", {}).get("previous") == pin:
+        return  # Same predecessor bytes, declared version, and bound staged inputs.
+    spec = read_spec(envelope / "package.toml")
+    tree = envelope / "tree"
+    if (tree / "package.json").read_bytes() != package_json(replace(spec, licenses=checks.labels(spec, inventory.hashes))):
+        raise ValueError("package.toml and digested package.json disagree")
+    with TemporaryDirectory(prefix="unienv-publish-g8-") as tmp:
+        work = Path(tmp)
+        recipe = catalog.recipe_tree(tree, sidecar, work)
+        asset = checks.canonical(recipe, spec.kind, inventory.hashes)
+        _bump(sidecar, spec, catalog, snapshot, asset, work)
+
+
+def _check_parts(sidecars, catalog):
+    for sidecar in sidecars:
+        for value in sidecar["parts"].values():
+            catalog.select(value, allow_yanked_exact=False)
+
+
 def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
             human_validated=False, approver=None, host_env=(), supervisor=None, recovery=None):
     if human_validated and (not isinstance(approver, str) or not approver.strip()):
@@ -165,6 +187,8 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     remote = catalog.transports[tier]
     if recovery is not None and (type(recovery) is not PreparedRelease or not isinstance(remote, HuggingFace) or create_repo):
         raise ValueError("Prepared recovery is only for an existing Hub dataset; do not pass --create-repo")
+    # Do not inherit staged candidates or an index cached by a prior operation.
+    catalog.snapshots, catalog.local = {}, {}
     snapshot = catalog.snapshot(tier)
     index = deepcopy(snapshot.index)
     if recovery is None:
@@ -186,7 +210,9 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         checks.package_lane(unverified["id"], tier)
         if unverified["version"] in index["packages"].get(unverified["id"], {}):
             raise ValueError(f"Version is immutable: {unverified['id']}@{unverified['version']}")
-        sidecar, report, inventory = _verified(envelope, tier, snapshot.parent)
+        sidecar, report, inventory = _verified(envelope, tier)
+        if (sidecar["id"], sidecar["version"]) != (unverified["id"], unverified["version"]):
+            raise ValueError("Staged identity changed while planning the release")
         smoke = set(report['backends']) != set(parity.BACKENDS)
         if any('reused_from' in row for row in sidecar['parity'].values()) and smoke not in runtimes:
             checkout = _g7_reuse.checkout()
@@ -200,7 +226,6 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         id, version = sidecar["id"], sidecar["version"]
         base = f"packages/{id}/{version}"
         ver = Version.parse(version)
-        version_transition(snapshot.index["packages"].get(id, {}), ver)
         catalog.add(envelope, deepcopy(sidecar))
         if frame.required(ver):
             if not human_validated:
@@ -220,12 +245,11 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     # A version verified in a larger staging group cannot be published alone
     # if that would strand a reference. Check the actual release subset again.
     sidecars = [sidecar for sidecar, _, _ in verified.values()]
-    for sidecar in sidecars:
-        for value in sidecar["parts"].values():
-            catalog.select(value)
+    _check_parts(sidecars, catalog)
     # Complete the catalog before revalidating raw G7: a recipe can reference
     # another envelope in this release regardless of staging traversal order.
     for envelope, (sidecar, report, inventory) in verified.items():
+        _check_bump(envelope, sidecar, report, inventory, catalog, snapshot)
         _check_raw_parity(envelope, sidecar, report, inventory, catalog)
         if sidecar['kind'] not in NO_PHYSICS:
             ovrtx.check(envelope, sidecar, report['inputs'], catalog)
@@ -242,6 +266,10 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         return description
     if not dry_run and (approve is None or not approve(deepcopy(description))):
         raise ValueError("Publish not approved; nothing written")
+    # The target is protected by the atomic commit. Refresh peer indexes too
+    # before consuming pins which could have been changed during approval.
+    catalog.snapshots = {tier: snapshot}
+    _check_parts(sidecars, catalog)
     # Keep the pre-approval report as the authority: refreshing it from disk
     # would let an edit replace both an input and the hash that vouches for it.
     if runtimes:
