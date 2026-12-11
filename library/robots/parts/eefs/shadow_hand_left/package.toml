@@ -1,10 +1,18 @@
 id = "robots/parts/eefs/shadow_hand_left"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [metadata]
 name = "Shadow Hand E3M5 — left palm mount"
 description = "Full five-finger Shadow Hand with a fixed palm mount (without the Shadow forearm or wrist)."
+
+[frame]
+mount_face = "mount"
+approach = "+z"
+open = "-x"
+palm = "hand_palm"
+thumb = "th_distal"
+pads = ["ff_distal", "mf_distal", "rf_distal", "lf_distal"]
 
 [controllers.hand]
 joints = ["ff_j4", "ff_j3", "ff_j2", "mf_j4", "mf_j3", "mf_j2", "rf_j4", "rf_j3", "rf_j2", "lf_j5", "lf_j4", "lf_j3", "lf_j2", "th_j5", "th_j4", "th_j3", "th_j2", "th_j1"]

@@ -1,11 +1,11 @@
 id = "robots/parts/eefs/dex3_left"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [frame]
 mount_face = "mount_face"
 approach = "+x"
-open = "+y"
+open = "-y"
 # The two parallel main fingers define approach.
 pads = ["index_distal", "middle_distal"]
 palm = "palm_site"

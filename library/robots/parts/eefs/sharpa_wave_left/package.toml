@@ -1,12 +1,12 @@
 id = "robots/parts/eefs/sharpa_wave_left"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [frame]
 mount_face = "mount_face"
 palm = "palm_center"
 approach = "+z"
-open = "+y"
+open = "-y"
 thumb = "tip_thumb"
 pads = ["pad_index", "pad_middle", "pad_ring"]
 

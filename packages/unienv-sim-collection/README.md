@@ -760,7 +760,9 @@ selection, pass a callable `proposer` (see `KeypointTrackerNode`'s docstring).
 ## Tianji Marvin CCS 696 dual arm (NC)
 
 `marvin_ccs_696_dual` combines both arms on their metal base mount. Its origin is
-the mounting datum, not the floor. The recipe exports `flange_left` and
+the mounting datum, not the floor: the base extends 15 mm below it. The frame
+audit reports this as an authored deviation for both the bare and hand-equipped
+Marvin. The recipe exports `flange_left` and
 `flange_right` and preserves the legacy shoulder placements, home angles
 and position gains. The illustrative `marvin_ccs_696_stand` is a separate mount;
 its top is at its origin and its feet are 0.87 m below it.

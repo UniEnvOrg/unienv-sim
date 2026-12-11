@@ -85,3 +85,24 @@ def test_marvin_public_policy_keeps_nc_body_gated():
     selector = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@^0.1.1"
     with pytest.raises(LicensePolicyError):
         resolve(selector, offline=True, policy=LicensePolicy(public_only=True))
+
+
+@pytest.mark.parametrize(('part', 'approach', 'opening'), [
+    ('sharpa_wave_left', '+z', '-y'), ('dex3_left', '+x', '-y'),
+    ('shadow_hand_left', '+z', '-x'), ('shadow_hand_right', '+z', '+x'),
+])
+def test_marvin_public_hand_axes_match_canonical_geometry(part, approach, opening):
+    if not os.getenv("UNIENV_SIM_TEST_MARVIN_HANDS"):
+        pytest.skip("requires the audited public EEF packages in the asset cache")
+    from unienv_sim.assets.manifest import read_local_package
+    from unienv_sim_assets import load
+    from unienv_sim_assets.publish.frame import inspect
+
+    pid = f"robots/parts/eefs/{part}"
+    asset = load(f"hf://UniEnvOrg/unienv-sim-assets/{pid}@0.1.1")
+    _, package = read_local_package(asset.manifest.path.parent)
+    findings = inspect(asset, "eef", package["frame"], package_id=pid)
+    assert findings["checks"]["approach"]["status"] == "passed", findings
+    assert findings["checks"]["open"]["status"] == "passed", findings
+    assert findings["inferred"]["approach"]["nearest_axis"] == approach
+    assert findings["inferred"]["open"]["nearest_axis"] == opening

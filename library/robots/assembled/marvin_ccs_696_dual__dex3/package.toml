@@ -1,5 +1,5 @@
 id = "robots/assembled/marvin_ccs_696_dual__dex3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [metadata]
@@ -14,7 +14,7 @@ reason = "The origin is the Marvin dual-arm mounting datum, not floor height."
 
 [composition]
 root = "body"
-parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.1.1", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/dex3_left@0.1.0", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/dex3@0.2.0" }
+parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.1.1", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/dex3_left@0.1.1", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/dex3@0.2.0" }
 mounts = [
     { "parent" = "body", "child" = "eef_left", "at" = "flange_left", "prefix" = "left_g_", "pose" = { "position" = [0.0, -0.095, 0.0], "quat" = [0.6532814294902178, -0.27059817790077156, 0.27059817790077156, -0.6532814294902178] }, "exclude" = [["left_Link7_L", "left_g_housing"], ["left_Link6_L", "left_g_housing"]] },
     { "parent" = "body", "child" = "eef_right", "at" = "flange_right", "prefix" = "right_g_", "pose" = { "position" = [0.0, -0.095, 0.0], "quat" = [0.6532814294902178, 0.27059817790077156, -0.27059817790077156, -0.6532814294902178] }, "exclude" = [["right_Link7_R", "right_g_housing"], ["right_Link6_R", "right_g_housing"]] },

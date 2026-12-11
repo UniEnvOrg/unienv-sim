@@ -1,5 +1,5 @@
 id = "robots/assembled/marvin_ccs_696_dual__sharpa_wave"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [metadata]
@@ -14,7 +14,7 @@ reason = "The origin is the Marvin dual-arm mounting datum, not floor height."
 
 [composition]
 root = "body"
-parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.1.1", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_left@0.1.0", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave@0.1.0" }
+parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.1.1", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_left@0.1.1", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave@0.1.0" }
 mounts = [
     { "parent" = "body", "child" = "eef_left", "at" = "flange_left", "prefix" = "left_g_", "pose" = { "position" = [0.00179605, -0.0998669, -0.0031042], "quat" = [0.27059817790077156, 0.27059817790077156, -0.6532814294902178, 0.6532814294902178] }, "exclude" = [["left_Link7_L", "left_g_left_hand_C_MC"], ["left_Link6_L", "left_g_left_hand_C_MC"]] },
     { "parent" = "body", "child" = "eef_right", "at" = "flange_right", "prefix" = "right_g_", "pose" = { "position" = [-0.00179605, -0.0998669, -0.0031042], "quat" = [0.6532814294902178, 0.6532814294902178, -0.27059817790077156, 0.27059817790077156] }, "exclude" = [["right_Link7_R", "right_g_right_hand_C_MC"], ["right_Link6_R", "right_g_right_hand_C_MC"]] },
