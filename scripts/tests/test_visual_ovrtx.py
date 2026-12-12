@@ -156,3 +156,33 @@ def test_detached_usd_keeps_authored_pose_and_material_without_physics(tmp_path)
     assert list(xyz) == pytest.approx([.1*np.cos(.7), .1*np.sin(.7), 0.])
     mat, _ = UsdShade.MaterialBindingAPI(mesh).ComputeBoundMaterial()
     assert mat and stage.GetPrimAtPath('/Render/Product')
+
+
+def test_leap_contact_pair_fallback_is_scoped_to_exact_recipe_and_refusal():
+    from types import SimpleNamespace
+
+    from unienv_sim.errors import SelectionError
+    from unienv_sim.scene.parity import FallbackItem
+
+    key = '6c0e6ac9ffe7a148fd66e7d26b858227cfdbd8e15cb802e9830fa9f23c42c627'
+    item = FallbackItem('asset', 'explicit_contact_pair', 'unavailable', category='refused',
+                        rule_id='asset.explicit_contact_pair.dropped', subject_id='mujoco/contact/pair[0]',
+                        consumer='isaaclab-newton:physics', role='physics')
+    refusal = SelectionError('native contacts unavailable', items=(item,))
+
+    def select(backend, role):
+        assert (backend, role) == ('isaaclab-newton', 'physics')
+
+        def file(kind):
+            assert kind == 'usd'
+            raise refusal
+
+        return SimpleNamespace(file=file)
+
+    leaf = SimpleNamespace(handle=select)
+    assembled = SimpleNamespace(composition=SimpleNamespace(parts={'eef_arm': leaf}))
+    assert visual.contact_pair_refusal(assembled, '0' * 64) is None
+    assert visual.contact_pair_refusal(assembled, key)['items'] == [item.to_metadata()]
+    refusal = SelectionError('unrelated selection error', items=())
+    with pytest.raises(SelectionError, match='unrelated selection error'):
+        visual.contact_pair_refusal(assembled, key)

@@ -11,11 +11,11 @@ joints from their defaults. No other names were found in this baseline.
 | `parts/arms/fr3` | 0.1.1 | MJCF `home` | `home` |
 | `parts/arms/marvin_ccs_696_left` | 0.1.0 | MJCF `home` | `home` |
 | `parts/arms/marvin_ccs_696_right` | 0.1.0 | MJCF `home` | `home` |
-| `parts/eefs/allegro` | 0.1.1 | MJCF `home` | `home` |
+| `parts/eefs/allegro_right` | 0.1.0 | MJCF `home` | `home` |
 | `parts/eefs/aloha_gripper` | 0.1.2 | MJCF `home` | `home` |
-| `parts/eefs/dex3` | 0.1.2 | MJCF `home` | `home` |
+| `parts/eefs/dex3_right` | 0.1.0 | MJCF `home` | `home` |
 | `parts/eefs/franka_hand` | 0.1.1 | MJCF `home` | `home` |
-| `parts/eefs/leap_v1` | 0.1.1 | MJCF `home` | `home` |
+| `parts/eefs/leap_v1_right` | 0.1.0 | MJCF `home` | `home` |
 | `parts/eefs/robotiq_2f85` | 0.1.0 | MJCF `home` | `home` |
 | `parts/eefs/wuji2_left` | 0.1.0 | MJCF `home` | `home` |
 | `parts/eefs/wuji2_right` | 0.1.0 | MJCF `home` | `home` |
@@ -23,13 +23,13 @@ joints from their defaults. No other names were found in this baseline.
 | `parts/mounts/aloha_fr3_adapter` | 0.1.0 | None | None |
 | `parts/mounts/marvin_ccs_696_base` | 0.1.0 | None | None |
 | `parts/mounts/marvin_ccs_696_stand` | 0.1.0 | None | None |
-| `assembled/fr3__allegro` | 0.1.1 | None | `home` inherited |
+| `assembled/fr3__allegro_right` | 0.1.0 | None | `home` inherited |
 | `assembled/fr3__aloha_gripper` | 0.1.1 | None | `home` inherited |
-| `assembled/fr3__dex3` | 0.1.1 | None | `home` inherited |
+| `assembled/fr3__dex3_right` | 0.1.0 | None | `home` inherited |
 | `assembled/fr3__franka_hand` | 0.1.1 | `home` (open fingers) | `home` with FR3 arm inherited |
-| `assembled/fr3__leap_v1` | 0.1.0 | None | `home` inherited |
+| `assembled/fr3__leap_v1_right` | 0.1.0 | None | `home` inherited |
 | `assembled/fr3__robotiq_2f85` | 0.1.0 | None | `home` inherited |
-| `assembled/fr3__wuji2` | 0.1.0 | None | `home` inherited |
+| `assembled/fr3__wuji2_right` | 0.1.0 | None | `home` inherited |
 | `assembled/marvin_ccs_696_dual` | 0.1.0 | `home` (both arms) | `home` |
 
 The new FR3 × Robotiq release overrides `home` with the DROID hardware reset

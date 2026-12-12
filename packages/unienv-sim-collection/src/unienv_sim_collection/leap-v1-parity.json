@@ -1,5 +1,5 @@
 {
-  "robots/parts/eefs/leap_v1": {
+  "robots/parts/eefs/leap_v1_right": {
     "mujoco": {
       "status": "passed",
       "variant": "*",
@@ -514,7 +514,7 @@
       "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     }
   },
-  "robots/assembled/fr3__leap_v1": {
+  "robots/assembled/fr3__leap_v1_right": {
     "mujoco": {
       "status": "incomplete",
       "variant": "*",
@@ -633,7 +633,7 @@
         "gaps": [
           {
             "check": "actuator_response",
-            "subject": "fr3__leap_v1",
+            "subject": "fr3__leap_v1_right",
             "cause": "coverage",
             "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
             "midpoint_contacts": [
@@ -724,21 +724,21 @@
         "gaps": [
           {
             "check": "collision_geometry",
-            "subject": "fr3__leap_v1",
+            "subject": "fr3__leap_v1_right",
             "cause": "coverage",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
           {
             "check": "collision_filter",
-            "subject": "fr3__leap_v1",
+            "subject": "fr3__leap_v1_right",
             "cause": "coverage",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
           {
             "check": "actuator_response",
-            "subject": "fr3__leap_v1",
+            "subject": "fr3__leap_v1_right",
             "cause": "coverage",
             "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
             "midpoint_contacts": [
@@ -885,7 +885,7 @@
         "gaps": [
           {
             "check": "actuator_response",
-            "subject": "fr3__leap_v1",
+            "subject": "fr3__leap_v1_right",
             "cause": "coverage",
             "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
             "midpoint_contacts": [
@@ -974,21 +974,21 @@
           },
           {
             "check": "collision_geometry",
-            "subject": "fr3__leap_v1",
+            "subject": "fr3__leap_v1_right",
             "cause": "coverage",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
           {
             "check": "collision_filter",
-            "subject": "fr3__leap_v1",
+            "subject": "fr3__leap_v1_right",
             "cause": "coverage",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
           {
             "check": "actuator_response",
-            "subject": "fr3__leap_v1",
+            "subject": "fr3__leap_v1_right",
             "cause": "coverage",
             "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
             "midpoint_contacts": [

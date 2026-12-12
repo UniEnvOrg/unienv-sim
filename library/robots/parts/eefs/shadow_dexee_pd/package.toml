@@ -1,0 +1,48 @@
+id = "robots/parts/eefs/shadow_dexee_pd"
+version = "0.1.0"
+kind = "eef"
+
+[metadata]
+name = "Shadow DEX-EE — legacy position drives"
+description = "Same Menagerie geometry with legacy UniEnv Genesis PD drives, without the native PID state."
+
+[frame]
+mount_face = "mount_face"
+palm = "palm_center"
+approach = "+z"
+open = "+y"
+thumb = "opposing_knuckle"
+pads = ["pad_opposing", "pad_left", "pad_right"]
+
+[sources]
+"*" = "shadow_dexee_pd.xml"
+
+[interface]
+role = "eef"
+frames = { "mount" = { link = "hand_base", pose = [0, 0, 0, 1, 0, 0, 0] }, "mount_face" = { link = "hand_base", pose = [0, 0, 0, 1, 0, 0, 0] }, "tip_opposing" = { link = "F0/finger_distal", pose = [0.0, -0.00625, 0.04, 1, 0, 0, 0] }, "pad_opposing" = { link = "F0/finger_distal", pose = [0.0, 0.007, 0.03, 1, 0, 0, 0] }, "tip_left" = { link = "F1/finger_distal", pose = [0.0, -0.00625, 0.04, 1, 0, 0, 0] }, "pad_left" = { link = "F1/finger_distal", pose = [0.0, 0.007, 0.03, 1, 0, 0, 0] }, "tip_right" = { link = "F2/finger_distal", pose = [0.0, -0.00625, 0.04, 1, 0, 0, 0] }, "pad_right" = { link = "F2/finger_distal", pose = [0.0, 0.007, 0.03, 1, 0, 0, 0] }, "palm_center" = { link = "hand_base", pose = [0, 0, 0.19602, 1, 0, 0, 0] }, "opposing_knuckle" = { link = "F0/finger_knuckle", pose = [0, 0, 0, 1, 0, 0, 0] }, "tcp" = { link = "hand_base", pose = [0, 0, 0.3, 1, 0, 0, 0] } }
+
+[[external]]
+name = "menagerie"
+url = "github:google-deepmind/mujoco_menagerie"
+rev = "526cc497b73413ecd990200b926be9357c6e6b26"
+path = "shadow_dexee"
+mount = "."
+include = ["LICENSE", "assets/Asm-MRH-F-Mid-Visual,00+MagTac,00.stl", "assets/Asm-MRH-F-Prox-Visual,00+Magtac,00.stl", "assets/Asm-MRH-HB1-Visual,00-Plastic.stl", "assets/Asm-MRH-HB1-Visual,00-Puck.stl", "assets/MRH-F-Distal-Sensor-Visual,00.stl", "assets/MRH-F-Distal-Visual,00.stl", "assets/MRH-F-J0Link-Visual,00.stl", "assets/MRH-F-Mid-MagTac-Sensor-Visual,00.stl", "assets/MRH-F-Mid-Visual,00.stl", "assets/MRH-F-Prox-MagTac-Sensor-Visual,00.stl", "assets/MRH-F-Prox-Visual,00-Lid.stl", "assets/MRH-F-Prox-Visual,00-Main.stl", "assets/MRH-FB-Main-Cover-Visual,00.stl", "assets/MRH-FB-MainALU-Visual,00.stl", "assets/MRH-FB-PulleyBlock1-Visual,00.stl", "assets/MRH-FB-S-Cover-L-Visual,00.stl", "assets/MRH-FB-S-Cover-R-Visual,00.stl", "assets/MRH-FB-TB-Lid-Logo-Visual,00.stl", "assets/MRH-FB-TB-Lid-White-Visual,00.stl", "assets/MRH-FB-TB-Main-Visual,00.stl", "assets/r3_finger_base_col.stl"]
+
+[files]
+"shadow_dexee_pd.xml" = "repo:shadow_dexee_pd.xml"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Shadow Robot Company geometry and kinematics from MuJoCo Menagerie. Port of UniEnv Genesis PD gains and signed joint effort clamps; no PID integral or setpoint slew. F0 is the opposing digit."
+url = "https://github.com/google-deepmind/mujoco_menagerie"
+rev = "526cc497b73413ecd990200b926be9357c6e6b26"
+source = "shadow_dexee/shadow_dexee.xml"
+source_sha256 = "730f16e798de0459462a7cf5cea922125e03003e8df2c72f069c96ba009b00eb"
+legacy_rev = "4ee0740246b2ec9d0e57250b0042da5465bbad24"
+legacy_model = "unienv_genesis_collection/assets/robots/eef/dexee.xml"
+legacy_model_sha256 = "c47aaafb5eab50f8d96d31b6e949f3a746fc328ec2282f6ecd5080dcf97a5acf"
+modified = ["shadow_dexee_pd.xml"]
+notices = ["LICENSE"]

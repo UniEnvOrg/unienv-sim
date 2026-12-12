@@ -133,7 +133,7 @@
       }
     }
   },
-  "robots/parts/eefs/allegro": {
+  "robots/parts/eefs/allegro_right": {
     "mujoco": {
       "status": "passed",
       "variant": "*",
@@ -248,7 +248,7 @@
       }
     }
   },
-  "robots/assembled/fr3__allegro": {
+  "robots/assembled/fr3__allegro_right": {
     "mujoco": {
       "status": "passed_with_documented_gaps",
       "variant": "*",
@@ -302,13 +302,13 @@
         "gaps": [
           {
             "check": "collision_geometry",
-            "subject": "fr3__allegro",
+            "subject": "fr3__allegro_right",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "cause": "coverage"
           },
           {
             "check": "collision_filter",
-            "subject": "fr3__allegro",
+            "subject": "fr3__allegro_right",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
@@ -371,13 +371,13 @@
           },
           {
             "check": "collision_geometry",
-            "subject": "fr3__allegro",
+            "subject": "fr3__allegro_right",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "cause": "coverage"
           },
           {
             "check": "collision_filter",
-            "subject": "fr3__allegro",
+            "subject": "fr3__allegro_right",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }

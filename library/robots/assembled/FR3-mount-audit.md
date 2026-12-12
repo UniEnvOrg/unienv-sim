@@ -87,3 +87,36 @@ report at `home`, use `python tools/scripts/audit_fr3_mount.py <ref or manifest>
 The reported distances include internally welded pairs and conservative
 collision hulls. These are not hardware fit, cable routing or structural
 qualification measurements.
+
+## Additional dexterous hands
+
+The eight `fr3__*` recipes below use the FR3 0.2.0 home pose, a proximal
+wrist attachment, and the hand's own TCP. They point the fingers down at
+home; they do not reuse the legacy dorsal Aero mount. `g_mount_face` or
+`wrist_seat` is the assembly datum checked against `flange`, not the control
+point. Both sides of Sharpa Wave, Shadow Hand E3M5 and Aero are separate
+recipes. LEAP v2 Advanced and its FR3 recipe are non-commercial;
+the renamed versions are held from release. The other recipes and the new Aero parts are public Apache-2.0.
+
+| Hand | Mating-face mesh result |
+| --- | --- |
+| DEX-EE | `Asm-MRH-HB1-Visual,00-Puck.stl` at Z = 0: four Ø6.29 mm bores on Ø50.00 mm, matched to FR3 A50 at 0° clock correction and approximately 0.12 mm minimum M6 shank clearance. The visual FR3 rim leaves a 0.20 mm gap to the nominal datum. |
+| Sharpa Wave, both | No verifiable fastener pattern in the proximal `*_hand_C_MC_visual.STL` face. Simulation seating uses the housing rear face (Z = −4.87 mm). |
+| Shadow Hand E3M5, both | No verifiable fastener pattern in the cut-down `palm.obj` near the nominal mount. Simulation seating uses the proximal palm envelope (Z = −19.523 mm) to clear the solid shown in the mesh. |
+| Tetheria Aero Hand Open, both | Four Ø7.12 mm bores on a 22.57 × 21.21 mm rectangle in the proximal `*_palm_mount_link.STL`. They do not fit A50 (30.98 mm vs 50.00 mm mean pitch diameter; negative clearance). The actual face normal is used and the hands retain the original left/right geometry. |
+| LEAP v2 Advanced | No closed circular holes at 0.35 mm inset from the proximal `4_finger_frame_mirror_low_res.stl` face. Four round openings at 1.5 mm inset are irregularly placed (16.10 mm centroid offset and negative clearance in the authored pose); they do not establish a direct A50 pattern. |
+
+`unienv_sim_assets.publish.mating` measured the named visual meshes at home.
+The reference FR3 section is `fr3_link7/link7_1.obj`, local Z = 106.8 mm,
+outward +Z, 0.30 mm inward. The tool sections use their rear outward normal
+and 0.35 and 1.50 mm inward slices. Only DEX-EE passed the bolt-pattern
+comparison; pilot/dowel fit, access, thread engagement and load capacity were
+not checked. The other attachments are simulation placements, not hardware
+installation instructions or adapter designs. Aero retains the legacy 11
+joint-position drives and five coupled followers, not the vendor tendon
+physics. The FR3 DEX-EE pairs with `shadow_dexee_pd`, a separate port of
+the legacy position drives and signed effort limits. The existing Menagerie
+PID part is unchanged: OvPhysX does not support those drives and the current
+G7 MuJoCo PID oracle does not cover compositions. The LEAP assembly sets the
+four finger MCP flexion coordinates to 1.43 rad at home (about 1.4° from
+vertical for the mean finger link direction); the standalone hand is unchanged.

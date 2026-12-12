@@ -361,8 +361,15 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
 
 
 def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
-    """Resolve the packaged FR3 with its authored EEF, home and mounting frames."""
-    return Embodiment.from_assembled(f"robots/assembled/fr3__{eef}@^0.1", name=name, render=render)
+    """Resolve the packaged FR3 with its authored EEF, home and mounting frames.
+
+    Pass the full sided hand name, e.g. ``dex3_right``. The gated
+    ``leap_v2_adv_right`` recipe is only available from a local review cache.
+    """
+    package = f"robots/assembled/fr3__{eef}@^0.1"
+    if eef == "leap_v2_adv_right":
+        package = "hf://UniEnvOrg/unienv-sim-assets-nc/" + package
+    return Embodiment.from_assembled(package, name=name, render=render)
 
 
 _MARVIN_BODY = "robots/assembled/marvin_ccs_696_dual"
@@ -394,7 +401,8 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
             raise ValueError("Tianji Marvin CCS 696 requires a supported hand family name")
     if left is not None and left == right and left in _marvin.PARTS:
         try:
-            packed = _load_marvin_package(f"{_MARVIN_BODY}__{left}@^0.1.0", nc=True)
+            minimum = "0.1.2" if left in {"dex3", "sharpa_wave"} else "0.1.0"
+            packed = _load_marvin_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
         except PackageNotFound:
             pass
         else:

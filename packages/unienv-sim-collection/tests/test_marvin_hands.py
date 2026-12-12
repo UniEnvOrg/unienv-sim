@@ -20,6 +20,9 @@ def test_marvin_authored_pairing(family):
         assert len((eef.hand or eef.gripper).joints) == _FAMILIES[family]
     path = _PACKAGE_ROOT / f"marvin_ccs_696_dual__{family}" / "package.toml"
     data = tomllib.loads(path.read_text())
+    if family in {"dex3", "sharpa_wave"}:
+        assert data["version"] == "0.1.2"
+        assert PARTS[family][1] == f"{family}_right@^0.1.0"
     assert data["licenses"]["**"] == "LicenseRef-Tianji-Marvin"
     recipe = data["composition"]
     assert recipe["parts"]["body"].endswith("-nc/robots/assembled/marvin_ccs_696_dual@0.1.1")

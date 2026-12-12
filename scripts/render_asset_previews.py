@@ -2558,15 +2558,6 @@ CORRECTIONS = {
          "4cc221ee5b48920aa01debd132b6d47bfd7e6d67e5f612c2040969443b707c2c",
          "d92709a44c5f88127c1c71600fc082fc000fb31638839f4043045acac4391b5e",
          "media were rendered from a pre-publish staging that doesn't match the published digest (approved 2026-12-08)"),
-        ("robots/parts/eefs/dex3", "0.1.0",
-         "20598b7e90341d495b41eaf976ed8a2ede79546bdc962b9ad70309f76d745cc6",
-         "c321b73b16c4414dd26f28fd75a1593ed97bee470f9d35018821c5ab38624b6e",
-         "media were rendered from a pre-publish E3 staging that doesn't match the published digest (approved 2026-12-08)"),
-        ("robots/parts/eefs/leap_v1", "0.1.0",
-         "8f0b22bc9c69d875763a48b94bdf79cb0bc363ca45e2ec4b0a9c44dee329ceee",
-         "03f870fc8f93e173b76259a08ceb17db3f2086cca0a81906fba0bdc98217c33e",
-         ("media were rendered from a pre-fix staging (duplicate dark tip shells) that doesn't match the published "
-          "digest (approved 2026-12-09)")),
         ("robots/parts/eefs/wuji2_left", "0.1.0",
          "f15f73d435eca01a7b1206f0feceb0e88a507b5c8945dae65d9aeb264eb857f0",
          "5baecb59ab7528c1514f94452790c3a957185e3a6c5d17c2deb476e0be077e53",
@@ -2577,11 +2568,6 @@ CORRECTIONS = {
          "02a3993b2516a34fbb771a68f6860055b57846d021e8df2f5493f2633cc71e33",
          ("media were rendered from a pre-publish staging (Kit SDF overlay) that doesn't match the published digest "
           "(approved 2026-12-09)")),
-        ("robots/assembled/fr3__leap_v1", "0.1.0",
-         "09b5620b5de03bad54e25a6e6f5b598bce845986e0a2d1d2272932d8d960c363",
-         "3988c45cdc574c06fff5254963b92a43b0e7dd91dc215ece71945a1aad85f2ff",
-         ("media were rendered from a pre-publish FR3 0.1.0 × LEAP 0.1.0 pairing that doesn't match the published "
-          "digest (approved 2026-12-09)")),
     )
     for key in ("frame", "raster-no-pbr", "raster-pbr", "ray-traced-pbr")
 }
@@ -2593,10 +2579,6 @@ CORRECTIONS.update({
          "d5132adf9bbb00108c48436072aac26fd6c4c8fe25ace86e2afccbb56e230a98",
          "d339e3b06682a99088e953fe82f42bff56bb9ea75c7952ba62be758b0ed0ca5f",
          "Pre-release ABO renders did not match the first published NC digest (approved 2026-12-09)."),
-        ("robots/assembled/fr3__wuji2",
-         "d9bd9c967829f768af4f97e317cc65c4f5b2b4d351d761d2c21c05cde14afb35",
-         "f2677e0ed05081ee187ff5d703b55d3ac01895f7c3f93d4b23459efe206af664",
-         "Pre-publish FR3 0.1.0 pairing did not match the exact released recipe (approved 2026-12-09)."),
         ("robots/assembled/marvin_dual",
          "731b45b7694a055246c0cdcdb5e3169c7454acd74f2ae7cc9418541f4584cfd5",
          "d482b20a6921a0001936e76d26a260c76276a163542718bc5b4ca9b0cf7b5a64",

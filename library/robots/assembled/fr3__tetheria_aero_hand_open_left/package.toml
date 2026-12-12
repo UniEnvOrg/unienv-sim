@@ -1,0 +1,33 @@
+id = "robots/assembled/fr3__tetheria_aero_hand_open_left"
+version = "0.1.0"
+kind = "assembled"
+
+[metadata]
+name = "Franka FR3 × Tetheria Aero Hand Open (left)"
+description = "Fingers-down wrist pairing at home. The original centered wrist face has four bores, but they do not fit A50; this is a simulation-only attachment."
+
+[frame]
+mount_face = "g_mount_face"
+mount_to = "flange"
+up = "+z"
+front = "+x"
+origin = "base"
+
+[composition]
+root = "body"
+parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0", eef_arm = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/tetheria_aero_hand_open_left@0.1.0" }
+mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [-0.031202974439, 0, -0.000528989103], quat = [0.999964080881, 0, -0.008475667939, 0] }, keyframes = "source" }]
+frames = [{ name = "tcp", link = "g_palm", origin = { position = [0, 0, 0], quat = [1.0, 0, 0, 0] } }]
+
+[composition.controllers.arm]
+links = "tcp"
+
+[files]
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "UniEnv FR3 pairing. The composition is Apache-2.0; component licences and attribution are pinned separately."
+notices = ["LICENSE"]

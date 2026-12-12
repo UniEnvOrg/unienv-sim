@@ -1,0 +1,41 @@
+id = "robots/parts/eefs/sharpa_wave_right"
+version = "0.1.0"
+kind = "eef"
+
+[frame]
+mount_face = "mount_face"
+palm = "palm_center"
+approach = "+z"
+open = "+y"
+thumb = "tip_thumb"
+pads = ["pad_index", "pad_middle", "pad_ring"]
+
+[sources]
+"*" = "sharpa_wave.xml"
+
+[interface]
+role = "eef"
+frames = { "mount" = { link = "right_hand_C_MC", pose = [0, 0, 0, 1, 0, 0, 0] }, "mount_face" = { link = "right_hand_C_MC", pose = [0, 0, 0, 1, 0, 0, 0] }, "tip_index" = { link = "right_index_DP", pose = [0.0260093, 0.0, 0.0, 1, 0, 0, 0] }, "pad_index" = { link = "right_index_DP", pose = [0.0139214, 0.00086892, -1.32248e-06, 1, 0, 0, 0] }, "tip_middle" = { link = "right_middle_DP", pose = [0.0260093, 0.0, 0.0, 1, 0, 0, 0] }, "pad_middle" = { link = "right_middle_DP", pose = [0.0139214, 0.00086892, -1.32248e-06, 1, 0, 0, 0] }, "tip_ring" = { link = "right_ring_DP", pose = [0.0260093, -1.04037e-07, 1.04037e-07, 1, 0, 0, 0] }, "pad_ring" = { link = "right_ring_DP", pose = [0.0139214, 0.00086892, -1.32248e-06, 1, 0, 0, 0] }, "tip_pinky" = { link = "right_pinky_DP", pose = [0.0260093, 0.0, 0.0, 1, 0, 0, 0] }, "pad_pinky" = { link = "right_pinky_DP", pose = [0.0139214, 0.00086892, -1.32248e-06, 1, 0, 0, 0] }, "tip_thumb" = { link = "right_thumb_DP", pose = [0.0276109, 0.0, 0.0, 1, 0, 0, 0] }, "pad_thumb" = { link = "right_thumb_DP", pose = [0.0163733, 0.00176519, 2.7474e-08, 1, 0, 0, 0] }, "palm_center" = { link = "right_hand_C_MC", pose = [0, 0, 0.065, 1, 0, 0, 0] }, "tcp" = { link = "right_hand_C_MC", pose = [0, 0, 0.19, 1, 0, 0, 0] } }
+
+[[external]]
+name = "menagerie"
+url = "github:google-deepmind/mujoco_menagerie"
+rev = "526cc497b73413ecd990200b926be9357c6e6b26"
+path = "sharpa_wave"
+mount = "."
+include = ["LICENSE", "assets/right/DP_HB1_4F.STL", "assets/right/DP_HB1_TH.STL", "assets/right/DP_Visual_HB1_TH.STL", "assets/right/DP_visual_HB1_4F.STL", "assets/right/MCP_VL.STL", "assets/right/elastomer_HB1_4F.STL", "assets/right/elastomer_HB1_TH.STL", "assets/right/palm/palm000.obj", "assets/right/palm/palm001.obj", "assets/right/palm/palm002.obj", "assets/right/palm/palm003.obj", "assets/right/palm/palm004.obj", "assets/right/palm/palm005.obj", "assets/right/palm/palm006.obj", "assets/right/palm/palm007.obj", "assets/right/palm/palm008.obj", "assets/right/palm/palm009.obj", "assets/right/palm/palm010.obj", "assets/right/palm/palm011.obj", "assets/right/palm/palm012.obj", "assets/right/palm/palm013.obj", "assets/right/palm/palm014.obj", "assets/right/palm/palm015.obj", "assets/right/palm/palm016.obj", "assets/right/palm/palm017.obj", "assets/right/palm/palm018.obj", "assets/right/palm/palm019.obj", "assets/right/palm/palm020.obj", "assets/right/palm/palm021.obj", "assets/right/palm/palm022.obj", "assets/right/palm/palm023.obj", "assets/right/palm/palm024.obj", "assets/right/palm/palm025.obj", "assets/right/palm/palm026.obj", "assets/right/palm/palm027.obj", "assets/right/palm/palm028.obj", "assets/right/palm/palm029.obj", "assets/right/palm/palm030.obj", "assets/right/palm/palm031.obj", "assets/right/right_MCP_VL_visual.STL", "assets/right/right_MP.STL", "assets/right/right_MP_visual.STL", "assets/right/right_PP.STL", "assets/right/right_PP_visual.STL", "assets/right/right_hand_C_MC.STL", "assets/right/right_hand_C_MC_visual.STL", "assets/right/right_pinky_MC.STL", "assets/right/right_pinky_MC_visual.STL", "assets/right/right_thumb_CMC_VL.STL", "assets/right/right_thumb_MC.STL", "assets/right/right_thumb_MCP_VL_visual.STL", "assets/right/right_thumb_MC_visual.STL", "assets/right/right_thumb_PP.STL", "assets/right/right_thumb_PP_visual.STL"]
+
+[files]
+"sharpa_wave.xml" = "repo:sharpa_wave.xml"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "MuJoCo Menagerie sharpa_wave, unbundled immutable upstream model resources."
+url = "https://github.com/google-deepmind/mujoco_menagerie"
+rev = "526cc497b73413ecd990200b926be9357c6e6b26"
+source = "sharpa_wave/right_hand.xml"
+source_sha256 = "3b344f84c6a93485683610c7fa1a6226414d16458edde52a080369d810ff7a17"
+modified = ["sharpa_wave.xml"]
+notices = ["LICENSE"]

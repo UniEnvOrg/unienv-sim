@@ -1,0 +1,51 @@
+id = "robots/parts/eefs/tetheria_aero_hand_open_right"
+version = "0.1.0"
+kind = "eef"
+
+[metadata]
+name = "Tetheria Aero Hand Open — right"
+description = "UniEnv Genesis portable position-drive conversion with five coupled distal joints."
+
+[frame]
+mount_face = "mount_face"
+palm = "palm_center"
+approach = "+z"
+open = "+y"
+thumb = "tip_thumb"
+pads = ["pad_index", "pad_middle", "pad_ring"]
+
+[sources]
+"*" = "tetheria_aero_hand_open.xml"
+
+[interface]
+role = "eef"
+frames = { "mount_face" = { link = "aero_hand", pose = [-0.021857802663, 0.01, 0.009207458136, 0, 0.7010881802598016, 0, 0.71307458480863] }, "mount" = { link = "aero_hand", pose = [-0.021857802663, 0.01, -0.022, 0, 0.7071067811865476, 0, 0.7071067811865476] }, "palm_center" = { link = "aero_hand", pose = [0.098, 0.0129, -0.041, 1, 0, 0, 0] }, "tcp" = { link = "palm", pose = [0, 0, 0, 1, 0, 0, 0] }, "tip_index" = { link = "index_distal", pose = [0, -0.003, 0.023, 1, 0, 0, 0] }, "pad_index" = { link = "index_distal", pose = [0, -0.003, 0.014, 1, 0, 0, 0] }, "tip_middle" = { link = "middle_distal", pose = [0, -0.003, 0.023, 1, 0, 0, 0] }, "pad_middle" = { link = "middle_distal", pose = [0, -0.003, 0.014, 1, 0, 0, 0] }, "tip_ring" = { link = "ring_distal", pose = [0, -0.003, 0.023, 1, 0, 0, 0] }, "pad_ring" = { link = "ring_distal", pose = [0, -0.003, 0.014, 1, 0, 0, 0] }, "tip_pinky" = { link = "pinky_distal", pose = [0, -0.003, 0.023, 1, 0, 0, 0] }, "pad_pinky" = { link = "pinky_distal", pose = [0, -0.003, 0.014, 1, 0, 0, 0] }, "tip_thumb" = { link = "thumb_distal", pose = [0, -0.005, 0.027, 1, 0, 0, 0] }, "pad_thumb" = { link = "thumb_distal", pose = [0, -0.002, 0.015, 1, 0, 0, 0] } }
+
+[controllers.hand]
+joints = ["index_mcp_flex", "index_pip", "middle_mcp_flex", "middle_pip", "ring_mcp_flex", "ring_pip", "pinky_mcp_flex", "pinky_pip", "thumb_cmc_abd", "thumb_cmc_flex", "thumb_mcp"]
+
+[[external]]
+name = "menagerie"
+url = "github:google-deepmind/mujoco_menagerie"
+rev = "526cc497b73413ecd990200b926be9357c6e6b26"
+path = "tetheria_aero_hand_open"
+mount = "."
+include = ["LICENSE", "assets/base_link.STL", "assets/right_index_distal_link.STL", "assets/right_index_f_link.STL", "assets/right_index_middle_link.STL", "assets/right_index_proximal_link.STL", "assets/right_index_tip_link.STL", "assets/right_middle_distal_link.STL", "assets/right_middle_f_link.STL", "assets/right_middle_middle_link.STL", "assets/right_middle_proximal_link.STL", "assets/right_middle_tip_link.STL", "assets/right_palm_mount_link.STL", "assets/right_pinky_distal_link.STL", "assets/right_pinky_f_link.STL", "assets/right_pinky_middle_link.STL", "assets/right_pinky_proximal_link.STL", "assets/right_pinky_tip_link.STL", "assets/right_ring_distal_link.STL", "assets/right_ring_f_link.STL", "assets/right_ring_middle_link.STL", "assets/right_ring_proximal_link.STL", "assets/right_ring_tip_link.STL", "assets/right_t_link.STL", "assets/right_thumb_distal_link.STL", "assets/right_thumb_mcp_link.STL", "assets/right_thumb_proximal_link.STL", "assets/right_thumb_tip_link.STL"]
+
+[files]
+"tetheria_aero_hand_open.xml" = "repo:tetheria_aero_hand_open.xml"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Tetheria Aero Hand Open geometry and kinematics from MuJoCo Menagerie. UniEnv Genesis replaces the vendor spatial tendon and return-spring physics with eleven joint position drives and five unit-ratio joint couplings; this is not drive-equivalent to the OEM model. UniEnv Sim normalizes paths, adds a proximal mount frame and retains the legacy palm TCP."
+url = "https://github.com/google-deepmind/mujoco_menagerie"
+rev = "526cc497b73413ecd990200b926be9357c6e6b26"
+source = "tetheria_aero_hand_open/right_hand.xml"
+source_sha256 = "139a72c991cd0d8b32b6544af8d220af2d5b8fb71c70042bd7eed98cbbc362b7"
+legacy_rev = "4ee0740246b2ec9d0e57250b0042da5465bbad24"
+legacy_model = "unienv_genesis_collection/assets/robots/eef/aero.xml"
+legacy_model_sha256 = "105afe24340e2487e7184ddbae8088875b8a191831836ffe88850d059d942d3a"
+modified = ["tetheria_aero_hand_open.xml"]
+notices = ["LICENSE"]

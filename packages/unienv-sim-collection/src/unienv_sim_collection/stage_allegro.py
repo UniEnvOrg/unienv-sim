@@ -21,12 +21,12 @@ from .embodiments._profiles import EEFS
 MENAGERIE = "https://github.com/google-deepmind/mujoco_menagerie"
 REV = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
 ARM = "robots/parts/arms/fr3"
-HAND = "robots/parts/eefs/allegro"
-ASSEMBLY = "robots/assembled/fr3__allegro"
+HAND = "robots/parts/eefs/allegro_right"
+ASSEMBLY = "robots/assembled/fr3__allegro_right"
 VERSION = "0.1.0"
 _PARITY = Path(__file__).with_name("allegro-parity.json")
-JOINTS = EEFS["allegro"].hand.joints
-PADS = tuple(EEFS["allegro"].hand.pads)
+JOINTS = EEFS["allegro_right"].hand.joints
+PADS = tuple(EEFS["allegro_right"].hand.pads)
 HAND_HOME = (0.,) * 12 + (.263, 0., 0., 0.)
 FLANGE = Pose((0., 0., .107), (.9238795325112867, 0., 0., -.3826834323650898))
 MOUNT = Pose((0., 0., .1))
@@ -170,7 +170,7 @@ def stage(repo: Path, root: Path) -> Path:
                         "mounts": [asdict(mount)], "frames": [asdict(Frame("tcp", "g_palm"))]},
         "overrides": {"actuators": {f"g_{name}": {"kp": 3., "kd": .1} for name in JOINTS}},
     })
-    _write(assembly / "manifest.json", {"name": "fr3__allegro", "composition": "composition.json"})
+    _write(assembly / "manifest.json", {"name": "fr3__allegro_right", "composition": "composition.json"})
     _package(assembly, ASSEMBLY, "assembled", {"**": "Apache-2.0"}, {"parts": [ARM, HAND], "changes": "Mount at legacy 100 mm offset and tune hand drives to the legacy Kp=3, Kd=0.1."})
     return assembly
 

@@ -1,0 +1,33 @@
+id = "robots/assembled/fr3__shadow_dexee"
+version = "0.1.0"
+kind = "assembled"
+
+[metadata]
+name = "Franka FR3 × Shadow DEX-EE"
+description = "Fingers-down wrist pairing at home. The four DEX-EE puck bores use the FR3 A50 bolt circle. Uses the legacy UniEnv Genesis PD controls, not the Menagerie PID plugin."
+
+[frame]
+mount_face = "g_mount_face"
+mount_to = "flange"
+up = "+z"
+front = "+x"
+origin = "base"
+
+[composition]
+root = "body"
+parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0", eef_arm = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/shadow_dexee_pd@0.1.0" }
+mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0, 0, 0], quat = [1.0, 0, 0, 0] }, keyframes = "source" }]
+frames = [{ name = "tcp", link = "g_hand_base", origin = { position = [0, 0, 0.3], quat = [1.0, 0, 0, 0] } }]
+
+[composition.controllers.arm]
+links = "tcp"
+
+[files]
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "UniEnv FR3 pairing. The composition is Apache-2.0; component licences and attribution are pinned separately."
+notices = ["LICENSE"]

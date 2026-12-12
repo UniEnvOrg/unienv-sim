@@ -171,7 +171,7 @@ def test_published_mismatch_covers_held_and_unlisted_versions():
 
 
 def test_parity_rows_are_chosen_by_content_not_truthiness():
-    meta = {"id": "robots/assembled/fr3__wuji2", "version": "0.1.0", "parity": {"triage": {}}}
+    meta = {"id": "robots/assembled/fr3__wuji2_right", "version": "0.1.0", "parity": {"triage": {}}}
     stages = {(meta["id"], meta["version"], f"sha256:{DIGEST}"): {"parity": {
         "mujoco": {"status": "passed"}, "mjx": {"status": "gave_up"}}}}
     assert rap._parity_rows(meta["parity"]) == {}

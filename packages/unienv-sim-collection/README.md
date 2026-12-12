@@ -136,7 +136,7 @@ rotation or distribution; texture and rotation choices are not coupled.
 Locally staged robot parts record finish estimates in `attribution.materials`
 along with the original base-colour source. Material values are visual
 estimates, not measured optical constants. The generated MJCFs reference the
-UniEnv `pbr-materials.xml` layer; generated recipes such as `fr3__dex3` inherit
+UniEnv `pbr-materials.xml` layer; generated recipes such as `fr3__dex3_right` inherit
 finish and provenance from their parts. The local stagers still materialize
 verified files to run offline. Where files match a public pinned Git blob,
 `external` records mark the unchanged meshes as references rather than files
@@ -392,9 +392,25 @@ rows. `success_hold` requires consecutive successful control steps per row;
 reading signals does not advance it, and a reset clears it only for the reset
 rows. Success, early termination and episode-step truncation are separate.
 
+### Selecting FR3 hands
+
+Pass the full hand name to `fr3()`. Right-only options are `allegro_right`,
+`dex3_right`, `leap_v1_right` and `wuji2_right`. For `sharpa_wave`,
+`shadow_hand` and `tetheria_aero_hand_open`, append `_left` or `_right`.
+For example, `fr3("sharpa_wave_right")` loads `fr3__sharpa_wave_right`.
+The symmetric `fr3("shadow_dexee")` uses `shadow_dexee_pd` rather than
+replacing the standalone PID hand. The NC `leap_v2_adv_right` recipe is
+not released. See the [mount audit](../../library/robots/assembled/FR3-mount-audit.md)
+for simulation-only placements and hardware-fit limitations.
+
+For `marvin_ccs_696()`, keep using family names such as `"dex3"` or
+`"sharpa_wave"`. The helper selects the left and right parts by station;
+matched pairs use the gated `0.1.2` or newer compatible recipes for these
+two families.
+
 ### FR3 × right Allegro from the audited Menagerie pin
 
-The `fr3__allegro` recipe uses the right Wonik Allegro. Stage the packages from
+The `fr3__allegro_right` recipe uses the right Wonik Allegro. Stage the packages from
 an existing Menagerie Git object store that contains
 `98a70c569c4c1b6da467a20012f766ee1f8dc521` and its `franka_fr3` and
 `wonik_allegro` blobs. The staging command does not fetch or publish:
@@ -404,7 +420,7 @@ python -m unienv_sim_collection.stage_allegro /path/to/mujoco_menagerie /tmp/all
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/allegro-library
 ```
 
-Use `Embodiment.from_assembled("local://robots/assembled/fr3__allegro@0.1.0")`.
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__allegro_right@0.1.0")`.
 The part packages carry the original Apache-2.0 (FR3) and BSD-2-Clause (Allegro)
 licences, attribution and hashes for the exact staged resource closures. The
 assembled recipe preserves the legacy flange/palm transform and thumb home,
@@ -420,7 +436,7 @@ explicit coverage limitations.
 
 ### FR3 × right Unitree Dex3-1
 
-Stage `fr3__dex3` from a staged audited Menagerie FR3 arm package, a local
+Stage `fr3__dex3_right` from a staged audited Menagerie FR3 arm package, a local
 Unitree `unitree_ros` Git object store containing
 `de7f712acbe0b9dde77ca4e1c35183396c2a9b82`, and the local legacy UniEnv checkout:
 
@@ -429,7 +445,7 @@ python -m unienv_sim_collection.stage_dex3 /tmp/allegro-library /path/to/unitree
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/dex3-library
 ```
 
-Load `Embodiment.from_assembled("local://robots/assembled/fr3__dex3@0.1.0")`.
+Load `Embodiment.from_assembled("local://robots/assembled/fr3__dex3_right@0.1.0")`.
 Staging checks every right-hand mesh and the upstream BSD-3-Clause notice
 against the pinned Git tree, and preserves the separate Apache-2.0
 LICENSE/NOTICE for the audited UniEnv MJCF conversion. The FR3 comes from
@@ -576,7 +592,7 @@ python -m unienv_sim_collection.stage_leap_v1 /tmp/allegro-library /path/to/mujo
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/leap-v1-library
 ```
 
-Use `Embodiment.from_assembled("local://robots/assembled/fr3__leap_v1@0.1.0")`.
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__leap_v1_right@0.1.0")`.
 The ten mesh files are verbatim MIT-licensed Menagerie bytes (`LICENSE-Agarwal`),
 with pinned external references and per-file hashes. The authored MJCF supplies
 materials for the OBJs whose `mtllib` files are absent at the pin. UniEnv's
@@ -612,9 +628,9 @@ python -m unienv_sim_collection.stage_wuji2 /tmp/allegro-library /path/to/wuji-d
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/wuji2-library
 ```
 
-Use `fr3("wuji2")`, or load the exact local stage with
-`Embodiment.from_assembled("local://robots/assembled/fr3__wuji2@0.1.0")`.
-`fr3__wuji2` uses `robots/parts/eefs/wuji2_right`; side-specific assemblies
+Use `fr3("wuji2_right")`, or load the exact local stage with
+`Embodiment.from_assembled("local://robots/assembled/fr3__wuji2_right@0.1.0")`.
+`fr3__wuji2_right` uses `robots/parts/eefs/wuji2_right`; side-specific assemblies
 can use `wuji2_left` and `wuji2_right`, both exposing `mount` (wrist mount)
 and `tcp` (the physical palm frame), with identity attachment offsets.
 The white vendor `l_mount`/`r_mount` is the actual mounting link, with an

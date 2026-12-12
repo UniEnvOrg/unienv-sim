@@ -20,8 +20,8 @@ from ._stage_materials import attribution as material_attribution, finish, mjcf_
 from .embodiments._profiles import EEFS
 
 ARM = "robots/parts/arms/fr3"
-HAND = "robots/parts/eefs/leap_v1"
-ASSEMBLY = "robots/assembled/fr3__leap_v1"
+HAND = "robots/parts/eefs/leap_v1_right"
+ASSEMBLY = "robots/assembled/fr3__leap_v1_right"
 VERSION = "0.1.0"
 MENAGERIE = "https://github.com/google-deepmind/mujoco_menagerie"
 MENAGERIE_REV = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
@@ -32,7 +32,7 @@ UNIENV_REV = "e8d053069f8bcec5f7e45d248f964576d9ae85f7"
 VENDOR_PATH = "leap_hand"
 LEGACY_MODEL = "unienv_genesis_collection/assets/robots/eef/leap_v1.xml"
 LEGACY_SHA256 = "096fd38236eca4ec4ca4074324c7152f48ef9e25cdaa1ae09093332661262775"
-PADS = tuple(EEFS["leap_v1"].hand.pads)
+PADS = tuple(EEFS["leap_v1_right"].hand.pads)
 KP = 3.
 KD = .1
 _PARITY = Path(__file__).with_name("leap-v1-parity.json")
@@ -123,7 +123,7 @@ def _stage_hand(folder, menagerie, legacy, parity):
     external = pinned_files("menagerie-leap-v1", MENAGERIE, MENAGERIE_REV, VENDOR_PATH, meshes)
     _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences,
                                      "external": [external], "attribution": audit, "parity": parity})
-    _write(folder / "manifest.json", {"name": "leap_v1", "sources": {"*": model.name}, "licenses": licences, "hashes": hashes,
+    _write(folder / "manifest.json", {"name": "leap_v1_right", "sources": {"*": model.name}, "licenses": licences, "hashes": hashes,
                                      "interface": {"role": "eef", "frames": {"mount": {"link": "leap_palm"}, "tcp": {"link": "palm"}}}})
 
 
@@ -149,7 +149,7 @@ def stage(arm_library: Path, menagerie: Path, legacy: Path, root: Path) -> Path:
         src = "LICENSE-UniEnv" if notice == "LICENSE" else notice
         copyfile(root / HAND / src, folder / notice)
     files = ("composition.json", "LICENSE", "NOTICE")
-    _write(folder / "manifest.json", {"name": "fr3__leap_v1", "composition": "composition.json",
+    _write(folder / "manifest.json", {"name": "fr3__leap_v1_right", "composition": "composition.json",
                                      "licenses": {name: "Apache-2.0" for name in files},
                                      "hashes": {name: sha256((folder / name).read_bytes()).hexdigest() for name in files}})
     _write(folder / "package.json", {"id": ASSEMBLY, "kind": "assembled", "version": VERSION, "licenses": {"**": "Apache-2.0"},

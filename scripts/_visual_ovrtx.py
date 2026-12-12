@@ -27,8 +27,13 @@ def pid_refusal(asset):
 
 
 def contact_pair_refusal(asset, digest):
-    """Probe the exact approved LEAP envelope without creating a simulation world."""
-    if digest != "cde1825d12ac81427e17e3fe0c62347f88e3b6df3716209a2accf9c2d4dda5b0":
+    """Probe the exact LEAP part or FR3 closure without creating a simulation world."""
+    if digest == "6c0e6ac9ffe7a148fd66e7d26b858227cfdbd8e15cb802e9830fa9f23c42c627":
+        # This is the composition render key (recipe plus pinned parts), not
+        # a family-wide exception. Probe the same leaf native source that
+        # fails during loaded part-based Newton spawning.
+        asset = asset.composition.parts["eef_arm"]
+    elif digest != "cde1825d12ac81427e17e3fe0c62347f88e3b6df3716209a2accf9c2d4dda5b0":
         return None
     from unienv_sim.errors import SelectionError
 

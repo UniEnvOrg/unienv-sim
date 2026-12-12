@@ -25,13 +25,13 @@ def load_mount_recipe():
     return load
 
 
-@pytest.mark.parametrize('name', ('allegro', 'aloha_gripper', 'leap_v1', 'wuji2', 'umi_gripper'))
+@pytest.mark.parametrize('name', ('allegro_right', 'aloha_gripper', 'leap_v1_right', 'wuji2_right', 'umi_gripper'))
 def test_mount_datums(load_mount_recipe, name):
     asset = load_mount_recipe(name)
     ir = asset.ir
     poses = link_pose_map(ir, ir.keyframes['home'])
     frames = {f.name: matrix(poses[f.link]) @ matrix(f.origin) for f in ir.frames}
-    mates = ([('g_mount_face', 'flange')] if name == 'wuji2' else
+    mates = ([('g_mount_face', 'flange')] if name == 'wuji2_right' else
              [('a_parent', 'flange'), ('g_mount_face', 'a_child')])
     for a, b in mates:
         np.testing.assert_allclose(frames[a][:3, 3], frames[b][:3, 3], atol=1e-8)
@@ -40,12 +40,12 @@ def test_mount_datums(load_mount_recipe, name):
     if name == 'umi_gripper':
         relative = matrix(poses['fr3_link7'])[:3, :3].T @ matrix(poses['g_umi_gripper'])[:3, :3]
         np.testing.assert_allclose(relative[:, 0], [2**-.5, 2**-.5, 0], atol=1e-8)
-    elif name == 'leap_v1':
+    elif name == 'leap_v1_right':
         relative = frames['flange'][:3, :3].T @ matrix(poses['g_leap_palm'])[:3, :3]
         np.testing.assert_allclose(relative[:, 0], [0, 0, 1], atol=1e-8)
         np.testing.assert_allclose(-relative[:, 2], [1, 0, 0], atol=1e-8)
         np.testing.assert_allclose(relative[:, 1], [0, 1, 0], atol=1e-8)
-    elif name == 'wuji2':
+    elif name == 'wuji2_right':
         assert 'a_parent' not in frames
         relative = frames['flange'][:3, :3].T @ matrix(poses['g_mount'])[:3, :3]
         np.testing.assert_allclose(-relative[:, 2], [0, 0, 1], atol=1e-8)

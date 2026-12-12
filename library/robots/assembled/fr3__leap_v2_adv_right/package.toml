@@ -1,0 +1,41 @@
+id = "robots/assembled/fr3__leap_v2_adv_right"
+version = "0.1.0"
+kind = "assembled"
+
+[metadata]
+name = "Franka FR3 × LEAP Hand v2 Advanced"
+description = "Fingers-down wrist pairing at home. The proximal housing is used as a simulation seat. The observed recesses do not establish a direct A50 fit."
+
+[frame]
+mount_face = "wrist_seat"
+mount_to = "flange"
+up = "+z"
+front = "+x"
+origin = "base"
+
+[composition]
+root = "body"
+parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0", eef_arm = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/parts/eefs/leap_v2_adv_right@0.1.0" }
+mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0, 0, -0.00197], quat = [-0.672272266273, 0.219203102168, 0.219203102168, -0.672272266273] }, keyframes = "source" }]
+frames = [{ name = "tcp", link = "g_4_finger_frame", origin = { position = [0, 0, -0.213], quat = [0, 1.0, 0, 0] } }, { name = "wrist_seat", link = "g_4_finger_frame", origin = { position = [0, 0, -0.00197], quat = [0, 0.707106781187, 0.707106781187, 0] } }]
+
+# The vendor zero pose leaves the four fingers crosswise to the wrist.
+# Rotate the four MCP flexion joints so the finger row faces down at FR3 home.
+[composition.keyframes.home]
+g_index_mcpf = 1.43
+g_middle_mcpf = 1.43
+g_ring_mcpf = 1.43
+g_pinky_mcpf = 1.43
+
+[composition.controllers.arm]
+links = "tcp"
+
+[files]
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "UniEnv FR3 pairing. The composition is Apache-2.0; component licences and attribution are pinned separately."
+notices = ["LICENSE"]

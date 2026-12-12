@@ -24,7 +24,7 @@ ANGLE = cos(radians(15))
 MIRROR = np.array([1., -1., 1.])
 _CURVED = (Capsule, Cylinder, Ellipsoid, Sphere)
 
-DEXTEROUS = {"allegro", "dex3", "leap_v1", "wuji2_left", "wuji2_right"}
+DEXTEROUS = {"allegro_right", "dex3_right", "leap_v1_right", "wuji2_left", "wuji2_right"}
 
 
 def required(version):

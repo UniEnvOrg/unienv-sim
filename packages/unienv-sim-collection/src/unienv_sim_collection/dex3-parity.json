@@ -1,5 +1,5 @@
 {
-  "dex3": {
+  "dex3_right": {
     "mujoco": {
       "status": "passed",
       "variant": "*",
@@ -45,13 +45,13 @@
         "gaps": [
           {
             "check": "collision_geometry",
-            "subject": "dex3",
+            "subject": "dex3_right",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "cause": "coverage"
           },
           {
             "check": "collision_filter",
-            "subject": "dex3",
+            "subject": "dex3_right",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
@@ -102,13 +102,13 @@
           },
           {
             "check": "collision_geometry",
-            "subject": "dex3",
+            "subject": "dex3_right",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "cause": "coverage"
           },
           {
             "check": "collision_filter",
-            "subject": "dex3",
+            "subject": "dex3_right",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
@@ -126,7 +126,7 @@
       }
     }
   },
-  "fr3__dex3": {
+  "fr3__dex3_right": {
     "mujoco": {
       "status": "passed_with_documented_gaps",
       "variant": "*",
@@ -180,13 +180,13 @@
         "gaps": [
           {
             "check": "collision_geometry",
-            "subject": "fr3__dex3",
+            "subject": "fr3__dex3_right",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "cause": "coverage"
           },
           {
             "check": "collision_filter",
-            "subject": "fr3__dex3",
+            "subject": "fr3__dex3_right",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
@@ -257,13 +257,13 @@
           },
           {
             "check": "collision_geometry",
-            "subject": "fr3__dex3",
+            "subject": "fr3__dex3_right",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "cause": "coverage"
           },
           {
             "check": "collision_filter",
-            "subject": "fr3__dex3",
+            "subject": "fr3__dex3_right",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }

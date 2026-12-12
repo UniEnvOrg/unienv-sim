@@ -390,7 +390,7 @@
       }
     }
   },
-  "robots/assembled/fr3__wuji2": {
+  "robots/assembled/fr3__wuji2_right": {
     "mujoco": {
       "status": "passed_with_documented_gaps",
       "variant": "*",
@@ -569,14 +569,14 @@
         "gaps": [
           {
             "check": "collision_geometry",
-            "subject": "fr3__wuji2",
+            "subject": "fr3__wuji2_right",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "cause": "coverage",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
           {
             "check": "collision_filter",
-            "subject": "fr3__wuji2",
+            "subject": "fr3__wuji2_right",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage",
             "ledger_key": "asset_parity.cooked_collision_readback"
@@ -630,14 +630,14 @@
           },
           {
             "check": "collision_geometry",
-            "subject": "fr3__wuji2",
+            "subject": "fr3__wuji2_right",
             "detail": "PhysX tensor view does not expose cooked hulls",
             "cause": "coverage",
             "ledger_key": "asset_parity.cooked_collision_readback"
           },
           {
             "check": "collision_filter",
-            "subject": "fr3__wuji2",
+            "subject": "fr3__wuji2_right",
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage",
             "ledger_key": "asset_parity.cooked_collision_readback"

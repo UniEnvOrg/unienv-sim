@@ -25,8 +25,8 @@
     'actuator_response.impedance': 'The drive response was measured, but the audit could not inspect resistance at that pose.',
     kinematics: 'The older OvPhysX harness could not read back the loaded link poses to compare them.'
   };
-  const matrixRows = {fr3__franka_hand: 'E1', fr3__robotiq_2f85: 'E2', fr3__allegro: 'E3_allegro',
-    fr3__dex3: 'E3_dex3', fr3__aloha_gripper: 'E3_aloha_gripper', fr3__leap_v1: 'E3_leap_v1'};
+  const matrixRows = {fr3__franka_hand: 'E1', fr3__robotiq_2f85: 'E2', fr3__allegro_right: 'E3_allegro',
+    fr3__dex3_right: 'E3_dex3', fr3__aloha_gripper: 'E3_aloha_gripper', fr3__leap_v1_right: 'E3_leap_v1'};
   const el = (tag, cls = '', text = '') => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;

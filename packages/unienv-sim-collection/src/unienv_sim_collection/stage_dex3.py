@@ -19,8 +19,8 @@ from ._stage_materials import attribution as material_attribution, finish, mjcf_
 from .embodiments._profiles import EEFS
 
 ARM = "robots/parts/arms/fr3"
-HAND = "robots/parts/eefs/dex3"
-ASSEMBLY = "robots/assembled/fr3__dex3"
+HAND = "robots/parts/eefs/dex3_right"
+ASSEMBLY = "robots/assembled/fr3__dex3_right"
 VERSION = "0.1.0"
 MENAGERIE_REV = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
 # Identifies the shared FR3 stage's complete content-hash manifest, including
@@ -31,8 +31,8 @@ UNIENV_REV = "e8d053069f8bcec5f7e45d248f964576d9ae85f7"
 VENDOR_PATH = "robots/dexterous_hand_description/dex3_1"
 LEGACY_MODEL = "unienv_genesis_collection/assets/robots/eef/dex3_right.xml"
 LEGACY_SHA256 = "5f3f42b154849b3dfd1f181bb864865f080e48e381cd55c16fce40aaddd2144a"
-JOINTS = EEFS["dex3"].hand.joints
-PADS = tuple(EEFS["dex3"].hand.pads)
+JOINTS = EEFS["dex3_right"].hand.joints
+PADS = tuple(EEFS["dex3_right"].hand.pads)
 KP = (4., 4., 3., 5., 3., 5., 3.)
 KD = (.1, .08, .05, .08, .05, .08, .05)
 _PARITY = Path(__file__).with_name("dex3-parity.json")
@@ -112,8 +112,8 @@ def _stage_hand(folder, unitree, legacy):
     meshes = {k: v for k, v in hashes.items() if k.startswith("meshes/")}
     upstream = pinned_files("unitree-dex3", audit["unitree"]["url"], UNITREE_REV, VENDOR_PATH, meshes)
     _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences, "external": [upstream],
-                                     "attribution": audit, "parity": json.loads(_PARITY.read_text(encoding="utf-8"))["dex3"]})
-    _write(folder / "manifest.json", {"name": "dex3", "sources": {"*": path.name}, "licenses": licences, "hashes": hashes,
+                                     "attribution": audit, "parity": json.loads(_PARITY.read_text(encoding="utf-8"))["dex3_right"]})
+    _write(folder / "manifest.json", {"name": "dex3_right", "sources": {"*": path.name}, "licenses": licences, "hashes": hashes,
                                      "interface": {"role": "eef", "frames": {"mount": {"link": "housing"}, "tcp": {"link": "palm"}}}})
 
 
@@ -139,12 +139,12 @@ def stage(arm_library: Path, unitree: Path, legacy: Path, root: Path) -> Path:
         src = "LICENSE-UniEnv" if notice == "LICENSE" else notice
         copyfile(root / HAND / src, folder / notice)
     files = ("composition.json", "LICENSE", "NOTICE")
-    _write(folder / "manifest.json", {"name": "fr3__dex3", "composition": "composition.json",
+    _write(folder / "manifest.json", {"name": "fr3__dex3_right", "composition": "composition.json",
                                      "licenses": {name: "Apache-2.0" for name in files},
                                      "hashes": {name: sha256((folder / name).read_bytes()).hexdigest() for name in files}})
     _write(folder / "package.json", {"id": ASSEMBLY, "kind": "assembled", "version": VERSION, "licenses": {"**": "Apache-2.0"},
                                      "attribution": {"parts": [ARM, HAND], "changes": "Legacy housing-to-flange mount, palm TCP and legacy position gains."},
-                                     "parity": json.loads(_PARITY.read_text(encoding="utf-8"))["fr3__dex3"]})
+                                     "parity": json.loads(_PARITY.read_text(encoding="utf-8"))["fr3__dex3_right"]})
     return folder
 
 

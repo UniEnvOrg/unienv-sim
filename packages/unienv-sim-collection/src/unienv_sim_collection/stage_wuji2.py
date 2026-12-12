@@ -18,7 +18,7 @@ from unienv_sim.assets.manifest import read_manifest
 from .embodiments._profiles import EEFS
 
 ARM = "robots/parts/arms/fr3"
-ASSEMBLY = "robots/assembled/fr3__wuji2"
+ASSEMBLY = "robots/assembled/fr3__wuji2_right"
 VERSION = "0.1.0"
 MENAGERIE = "https://github.com/google-deepmind/mujoco_menagerie"
 MENAGERIE_REV = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
@@ -185,7 +185,7 @@ def stage(arm_library: Path, upstream: Path, legacy: Path, root: Path) -> Path:
         src = "LICENSE-UniEnv" if notice == "LICENSE" else notice
         copyfile(root / SIDES["right"] / src, folder / notice)
     files = ("composition.json", "LICENSE", "NOTICE")
-    _write(folder / "manifest.json", {"name": "fr3__wuji2", "composition": "composition.json",
+    _write(folder / "manifest.json", {"name": "fr3__wuji2_right", "composition": "composition.json",
                                      "licenses": {name: "Apache-2.0" for name in files},
                                      "hashes": {name: sha256((folder / name).read_bytes()).hexdigest() for name in files}})
     _write(folder / "package.json", {"id": ASSEMBLY, "kind": "assembled", "version": VERSION, "licenses": {"**": "Apache-2.0"},

@@ -1,0 +1,93 @@
+id = "robots/parts/eefs/leap_v1_right"
+version = "0.1.0"
+kind = "eef"
+
+[frame]
+mount_face = "mount_face"
+approach = "+x"
+open = "+y"
+# Approach references the index and middle distal pads of the primary grasp,
+# not the outboard ring finger or the opposing thumb.
+pads = ["if_ds", "mf_ds"]
+palm = "leap_palm"
+thumb = "th_ds"
+
+[controllers.hand]
+joints = ["if_mcp", "if_rot", "if_pip", "if_dip", "mf_mcp", "mf_rot", "mf_pip", "mf_dip", "rf_mcp", "rf_rot", "rf_pip", "rf_dip", "th_cmc", "th_axl", "th_mcp", "th_ipl"]
+
+[sources]
+"*" = "leap_v1.xml"
+
+[interface]
+"frames" = { "mount" = { "link" = "leap_palm" }, "tcp" = { "link" = "palm" }, mount_face = { link = "leap_palm", pose = [-0.100, -0.022, -0.0117, 0.7071067811865476, 0, 0.7071067811865476, 0] } }
+"role" = "eef"
+
+[[external]]
+name = "menagerie-leap-v1"
+url = "https://github.com/google-deepmind/mujoco_menagerie"
+rev = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
+path = "leap_hand"
+mount = "."
+include = ["assets/base.obj", "assets/medial.obj", "assets/palm_right.obj", "assets/proximal.obj", "assets/thumb_base.obj", "assets/thumb_proximal.obj", "assets/thumb_tip.obj", "assets/tip.obj", "LICENSE"]
+
+[files]
+"assets/thumb_distal_body.obj" = "repo:visual/thumb_distal_body.obj"
+"assets/distal_body.obj" = "repo:visual/distal_body.obj"
+"assets/mcp_joint.mtl" = "repo:closure/mcp_joint.mtl"
+"assets/fingertip.mtl" = "repo:closure/fingertip.mtl"
+"assets/dip.mtl" = "repo:closure/dip.mtl"
+"assets/pip.mtl" = "repo:closure/pip.mtl"
+"assets/thumb_pip.mtl" = "repo:closure/thumb_pip.mtl"
+"assets/thumb_fingertip.mtl" = "repo:closure/thumb_fingertip.mtl"
+"assets/thumb_dip.mtl" = "repo:closure/thumb_dip.mtl"
+"unienv/LICENSE" = "repo:unienv/LICENSE"
+"NOTICE" = "repo:NOTICE"
+"leap_v1.xml" = "repo:leap_v1.xml"
+"pbr-materials.xml" = "repo:pbr-materials.xml"
+
+[licenses]
+"assets/mcp_joint.mtl" = "Apache-2.0"
+"assets/fingertip.mtl" = "Apache-2.0"
+"assets/dip.mtl" = "Apache-2.0"
+"assets/pip.mtl" = "Apache-2.0"
+"assets/thumb_pip.mtl" = "Apache-2.0"
+"assets/thumb_fingertip.mtl" = "Apache-2.0"
+"assets/thumb_dip.mtl" = "Apache-2.0"
+"unienv/LICENSE" = "Apache-2.0"
+"NOTICE" = "Apache-2.0"
+"assets/base.obj" = "MIT"
+"assets/distal_body.obj" = "MIT"
+"assets/medial.obj" = "MIT"
+"assets/palm_right.obj" = "MIT"
+"assets/proximal.obj" = "MIT"
+"assets/thumb_base.obj" = "MIT"
+"assets/thumb_distal_body.obj" = "MIT"
+"assets/thumb_proximal.obj" = "MIT"
+"assets/thumb_tip.obj" = "MIT"
+"assets/tip.obj" = "MIT"
+"leap_v1.xml" = "MIT"
+"pbr-materials.xml" = "Apache-2.0"
+"LICENSE" = "MIT"
+"package.json" = "Apache-2.0"
+"manifest.json" = "Apache-2.0"
+
+[attribution]
+distal_visuals = "MIT-licensed visual derivatives of the recorded Menagerie revision: delete only the terminal OBJ objects fingertip_W and thumb_fingertip_W, whose close overlap with the separate white tip meshes causes OVRTX shading blotches. All earlier OBJ records and all collider assets are unchanged."
+mount_face_note = "Proximal hand face at x=-100 mm, aligned to +X into the hand, for the UniEnv wrist bracket. Not the vendor dorsal attachment or a vendor fastener pattern."
+mount_geometry = "Clipped the +Z faces of palm collision proxies 5 and 10 by 0.7 mm to the documented Franka-pattern lid at +11.3 mm in leap_palm; other collider faces are unchanged."
+obj_material_closure = "UniEnv fallback MTL files resolve upstream OBJ material names in the pinned and derived OBJ meshes. The native MJCF PBR assignments remain authoritative."
+"base_color_source" = "Retained colours from the pinned UniEnv right-hand LEAP v1 MJCF."
+"visual_group_note" = "Boxes and the four active tip meshes use non-rendered group 3. Identical white visual-only tip meshes retain the render surface without drawing the collider. Tip geometry, contact masks and friction are unchanged."
+"material_factors_author" = "UniEnv, original visual estimates of the physical finishes"
+"materials" = { "leap1_black" = { "metallic" = 0, "rationale" = "Matte black structural covers and links.", "roughness" = 0.72 }, "leap1_white" = { "metallic" = 0, "rationale" = "Light matte fingertip contact surfaces.", "roughness" = 0.9 } }
+"menagerie" = { "files" = { "leap_hand/LICENSE" = "5a91c3d709c2ee3a71f166b46e3208cebd83c0c7a870746c729b31a01f156984", "leap_hand/assets/base.obj" = "3d7194a6a33626ffcdfce78a0ca854e67b6b49f2e09a3bd62656f94515fdfbec", "leap_hand/assets/distal.obj" = "6bfa2afb2a06557ce0c54b03baec13522bfe561aabb576bd4701d4704f93ec0f", "leap_hand/assets/medial.obj" = "472e054348c5a0e987829e721d5ba8486ddd47d867e416bb45d8d2a2ff917acf", "leap_hand/assets/palm_right.obj" = "839b2e58e69ce57e0feaa2f565f8124101a2ed81d99fb2c5d00372b245634ab8", "leap_hand/assets/proximal.obj" = "3fff19dc1f0100bb5f34eaf8a40fcf3db40f96fd7179bb7336e538b21ff8e067", "leap_hand/assets/thumb_base.obj" = "d28876cc3b674323aa7d8a628a4240cda2757c61263b05e86a66280035a2689d", "leap_hand/assets/thumb_distal.obj" = "4695d72a70285e8a0132ed4de49876cf99c813182e3a24b172b53631224890de", "leap_hand/assets/thumb_proximal.obj" = "5b402876601f2b0b36631e6a54ad20588f88e74f52320b6c902a8bc694578689", "leap_hand/assets/thumb_tip.obj" = "7987f2599efaa73a6d7ccf0dd26d9f9e06949c7c66c268c9f8989aac345822e0", "leap_hand/assets/tip.obj" = "eb2f5157e29ace1e45c4bf2bd0cacb03cc276458b1c4a21c217e73d0bc4e95c7", "leap_hand/right_hand.xml" = "9d8f25c38bdb60617f378c07b7e71f97306471353c81bf281eb9943f3f2340d8" }, "path" = "leap_hand", "rev" = "98a70c569c4c1b6da467a20012f766ee1f8dc521", "url" = "https://github.com/google-deepmind/mujoco_menagerie" }
+"unienv" = { "builders" = ["scripts/build_fr3_leap_v1_mjcf.py", "scripts/build_eef_mjcf.py"], "changes" = "Legacy right-hand extraction, palm TCP and mount; rebased mesh paths and authored legacy controller damping.", "modifications_license" = "Apache-2.0", "rev" = "e8d053069f8bcec5f7e45d248f964576d9ae85f7", "source" = "unienv_genesis_collection/assets/robots/eef/leap_v1.xml", "source_sha256" = "096fd38236eca4ec4ca4074324c7152f48ef9e25cdaa1ae09093332661262775" }
+"text" = "Ananye Agarwal and LEAP Hand contributors; redistributable source meshes from https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/leap_hand. UniEnv supplies the normalized hand description and visual-only PBR finish estimates. See the component notices for model and modification terms."
+"notices" = ["LICENSE", "unienv/LICENSE", "NOTICE"]
+"modified" = ["leap_v1.xml", "pbr-materials.xml", "assets/distal_body.obj", "assets/thumb_distal_body.obj"]
+
+[attribution.kit_sdf]
+'if_ds/if_tip' = 'ac1f80a39b6a8d9a829be3cedaa052a74e0a28f4b685f9607e581874d4616972'
+'mf_ds/mf_tip' = 'ac1f80a39b6a8d9a829be3cedaa052a74e0a28f4b685f9607e581874d4616972'
+'rf_ds/rf_tip' = 'ac1f80a39b6a8d9a829be3cedaa052a74e0a28f4b685f9607e581874d4616972'
+'th_ds/th_tip' = '6d755f24f056e55108edfccb91b4c592d980b4ad35b0f5c8bfce0ab3d95b8939'

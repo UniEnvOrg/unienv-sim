@@ -134,7 +134,7 @@ def test_dexterous_open_uses_home_rotation_in_mount_coordinates():
     joints = (Joint("wrist", "fixed", "base", "palm"), Joint("thumb_joint", "continuous", "palm", "thumb_tip"))
     frames = (Frame("mount", "base", Pose(quat=(sqrt(.5), 0, 0, sqrt(.5)))),
               Frame("thumb_end", "thumb_tip", Pose((.05, 0, 0))))
-    a = Asset(AssetIR("allegro", "base", (root, palm, thumb), joints, frames,
+    a = Asset(AssetIR("allegro_right", "base", (root, palm, thumb), joints, frames,
                       keyframes={"home": {"thumb_joint": pi}}))
     declared = {"approach": "+z", "open": "+y", "palm": "palm", "thumb": "thumb_end"}
     finding = frame.inspect(a, "eef", declared)["checks"]["open"]
