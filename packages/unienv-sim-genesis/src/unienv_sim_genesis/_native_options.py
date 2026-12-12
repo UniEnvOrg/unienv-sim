@@ -77,6 +77,7 @@ def scene_options(world, scene, physics, gs, options, soft):
     needs_links = physics and (runtime_body_properties_option(world) or any(field == "mass" for _, field in dynamic_body_properties(scene)) or
         any(b.scope == 'link' for plan in bindings.values() for b in plan))
     needs_dofs = any(plan and writes_dof_info(world.asset_ir(key), plan) for key, plan in bindings.items())
+    needs_dofs |= physics and getattr(world, '_needs_gravity_feedforward', False)
     opts['rigid_options'] = option(gs.options.RigidOptions, {
         'enable_neutral_collision': True, 'enable_adjacent_collision': True,
         **rigid, 'batch_links_info': bool(needs_links or rigid.get('batch_links_info')),

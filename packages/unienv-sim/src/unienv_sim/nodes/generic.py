@@ -7,6 +7,7 @@ from functools import partial
 from dataclasses import replace
 from abc import ABCMeta
 from collections.abc import Mapping, Sequence
+from numbers import Real
 from typing import Literal
 
 import numpy as np
@@ -21,11 +22,11 @@ from unienv_interface.space.space_utils.metadata_utils import (
 from unienv_interface.world import WorldNode
 
 from ..assets.actuators import joint_actuator_field
-from ..assets.ir import Frame
+from ..assets.ir import SCALAR_JOINT_TYPES, Frame
 from ..state import fields as f
 from ..state.kinematics import compose_pose, relative_pose
 from ..state.layout import joint_slices
-from ..world.actuator_binding import ActuatorAdmission
+from ..world.actuator_binding import ActuatorAdmission, refuse_actuator
 from ..world.camera_outputs import camera_output_space
 from ..world.segmentation import SEG_OUTPUTS
 from ..world.sim_world import ActuatorTargetKind, SimWorld
@@ -296,6 +297,10 @@ class ActuatorTargetNode(GenericNode):
     For position targets, ``max_joint_speed`` limits the change from the last
     commanded target each control step, in rad/s or m/s. A map caps only the
     named joints. ``None`` leaves targets unchanged by the rate limiter.
+
+    ``gravity_compensation`` adds this fraction of the current gravity load
+    before effort clipping, once per control interval. Zero (default) leaves
+    the drive unchanged. Requires direct scalar position or velocity servos.
     """
 
     _override_kind = "ActuatorTarget"
@@ -304,7 +309,8 @@ class ActuatorTargetNode(GenericNode):
 
     def __init__(self, world: SimWorld, name: str, entity: str, joints: Sequence[str] | None = None,
                  kind: ActuatorTargetKind = "position", mode: Literal["absolute", "delta"] = "absolute",
-                 normalized: bool = False, *, actuators: Sequence[str] | None = None, max_joint_speed: float | Mapping[str, float] | None = None):
+                 normalized: bool = False, *, actuators: Sequence[str] | None = None,
+                 max_joint_speed: float | Mapping[str, float] | None = None, gravity_compensation: float = 0.):
         super().__init__(world, name)
         if kind not in {"position", "velocity", "effort"} or mode not in {"absolute", "delta"}:
             raise ValueError(f"Unknown joint action kind/mode: {kind!r}/{mode!r}")
@@ -321,12 +327,43 @@ class ActuatorTargetNode(GenericNode):
                 raise ValueError('Expected unique nonempty exact actuator names')
         self.entity, self.joints, self.actuators = entity, joints, actuators
         self.kind, self.mode, self.normalized = kind, mode, normalized
+        if not isinstance(gravity_compensation, Real) or not np.isfinite(gravity_compensation) or gravity_compensation < 0:
+            raise ValueError("gravity_compensation must be finite and nonnegative")
+        self.gravity_compensation = float(gravity_compensation)
+        self._feedforward = None
+        if self.gravity_compensation:
+            if actuators is not None or kind == "effort":
+                refuse_actuator(world, entity, name, "gravity_compensation requires joint position or velocity targets")
+            if getattr(world, "scene_frozen", True):
+                self._declare_feedforward(world)
+            else:
+                world.bind_on_freeze(self._declare_feedforward)
         self.max_joint_speed = max_joint_speed
         self.control_timestep = world.scene.control_dt
         self._action = None
         self._target_layout = None
         self._action_fields = ()
         self._binding_report = ()
+
+    def _declare_feedforward(self, world):
+        if not hasattr(world, "bind_gravity_feedforward"):
+            refuse_actuator(world, self.entity, self.name, "This adapter does not support gravity_compensation")
+        # Reserve per-environment actuator parameters before native compilation.
+        world._needs_gravity_feedforward = True
+
+    def _bind_feedforward(self, ir, ids, by_name):
+        entity = self.entity
+        spec = next((s for s in (*self.world.scene.robots, *self.world.scene.objects) if s.name == entity), None)
+        if spec is None or spec.disable_gravity or any(link.gravity_compensation for link in ir.links):
+            refuse_actuator(self.world, entity, self.name,
+                            "gravity_compensation requires a non-slot entity without body gravity cancellation")
+        for i in ids:
+            drive = ir.actuators[i]
+            if (drive.kind != self.kind or drive.tendon is not None or by_name[drive.joint].type not in SCALAR_JOINT_TYPES
+                    or sum(a.joint == drive.joint for a in ir.actuators) != 1):
+                refuse_actuator(self.world, entity, drive.name,
+                                "gravity_compensation requires one direct scalar servo per selected joint")
+        return self.world.bind_gravity_feedforward(entity, ids)
 
     @property
     def action_space(self):
@@ -351,7 +388,7 @@ class ActuatorTargetNode(GenericNode):
 
     @property
     def interval_fusable(self):
-        return self.actuators is None
+        return self.actuators is None and not self.gravity_compensation
 
     def after_reload(self, *, priority=0, mask=None):
         entity, kind, mode, normalized = self.entity, self.kind, self.mode, self.normalized
@@ -422,6 +459,7 @@ class ActuatorTargetNode(GenericNode):
                           meta=action_metadata(control="joint", mode=mode, target=kind,
                                                names=semantic.get("names"), normalized=normalized,
                                                units=semantic.get("units"),
+                                               gravity_compensation=self.gravity_compensation or None,
                                                actuator_names=[ir.actuators[i].name for i in ids],
                                                actuator_joints=list(joint_names), max_joint_speed=speed_metadata,
                                                range=[low, high] if normalized else None))
@@ -431,6 +469,10 @@ class ActuatorTargetNode(GenericNode):
                          act_low=act_low, act_high=act_high, low=target_low, high=target_high)
         if max_change is not None:
             mapper = partial(_map_rate_limited_action, max_change=max_change, **mapper.keywords)
+        if self.gravity_compensation:
+            self._feedforward = self._bind_feedforward(ir, ids, by_name)
+            if mask is not None:
+                self._feedforward(0., mask)
         self._target_layout = _ActuatorTargetLayout(entity, kind, ids, space, mapper)
         self._action_fields = tuple(replace(joint_actuator_field(ir.actuators[i], by_name[ir.actuators[i].joint],
                                                 source_range=physical[col]),
@@ -441,6 +483,8 @@ class ActuatorTargetNode(GenericNode):
 
     def reset(self, *, priority=0, seed=None, mask=None, **kwargs):
         self._action = None
+        if self._feedforward is not None:
+            self._feedforward(0., mask)
 
     def set_next_action(self, action):
         if action is not None:
@@ -458,6 +502,8 @@ class ActuatorTargetNode(GenericNode):
             return
         target = layout.mapper(action, lambda: self.world.state()[layout.entity])
         self.world.set_actuator_targets(layout.entity, layout.kind, target, layout.columns)
+        if self._feedforward is not None:
+            self._feedforward(self.gravity_compensation)
 
     def _bound_target(self):
         layout = self._target_layout

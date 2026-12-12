@@ -476,6 +476,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def read_mount_motion(self, entity, link):
         return motion(self, entity, link)
 
+    def bind_gravity_feedforward(self, entity, ids):
+        return self._rigids[entity].bind_gravity_feedforward(entity, ids)
+
     def bind_joint_effort_reader(self, entity, names):
         return effort(self, entity, names)
 

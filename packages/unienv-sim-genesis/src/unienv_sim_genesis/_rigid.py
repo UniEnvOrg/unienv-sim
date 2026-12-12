@@ -13,6 +13,7 @@ from unienv_interface.backends.pytorch import PyTorchComputeBackend as xp
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import rotate as rotate_vectors
 from unienv_sim.world import EntityIndex
+from unienv_sim.world.actuator_binding import refuse_actuator
 
 from unienv_sim.scene.alternatives import SelectionError
 
@@ -161,6 +162,7 @@ class RigidBinding:
 
     def _command_tables(self, native, ir, world):
         self._native_commands = {}
+        self._velocity_bias = False
         for kind, drivers in self.native_drives.items():
             if drivers:
                 acts, dofs, limits = zip(*drivers)
@@ -255,9 +257,72 @@ class RigidBinding:
             # Prevalidated columns. Use a host scalar for singleton indices so
             # Genesis doesn't call .item() on a one-element CUDA tensor.
             native_cols = self.native_drives[command][0][1] + self.native.dof_start if len(dofs) == 1 else dofs
+            # Genesis 1.5 velocity mode ignores act_bias[0]. All native velocity
+            # drives have zero Kp, so the PD mode preserves the clamped velocity
+            # command and damping while admitting the feedforward bias.
+            if command == "velocity" and self._velocity_bias:
+                solver.control_dofs_position_velocity(torch.zeros_like(values), values, native_cols, rows)
+                continue
             control = {"position": solver.control_dofs_position, "velocity": solver.control_dofs_velocity,
                        "effort": solver.control_dofs_force}[command]
             control(values, native_cols, rows)
+
+    def bind_gravity_feedforward(self, entity, ids):
+        """Bind the native subtree mask once; masses, COMs and axes may change per row."""
+        native = self.native
+        solver = native.solver
+        drives = [self.ir.actuators[i] for i in ids]
+        dofs = [self.joint_dofs[a.joint][0] for a in drives]
+        if native.get_dofs_act_bias(dofs)[0].ndim != 2:
+            refuse_actuator(self.world, entity, drives[0].name,
+                            "Declare gravity_compensation before building the world to reserve batched DOF data")
+        for drive, dof in zip(drives, dofs):
+            if dof in self.force_drives:
+                refuse_actuator(self.world, entity, drive.name, "gravity_compensation requires a native Genesis servo")
+        self._velocity_bias |= drives[0].kind == "velocity"
+        joints = [native.get_joint(a.joint) for a in drives]
+        joint_ids = [j.idx for j in joints]
+        hinge = self.world._array([j.type == gs.JOINT_TYPE.REVOLUTE for j in joints], dtype=torch.bool)
+        owners = {joint.idx: link.idx for link in native.links for joint in link.joints}
+        rows = {}
+        for row, j in enumerate(joint_ids):
+            rows.setdefault(owners[j], []).append(row)
+        # Include all descendants in the articulated assembly, not grasped objects.
+        links = list(solver.links)
+        parents = {link.idx: link.parent_idx for link in links}
+        mask = [[0.] * len(links) for _ in drives]
+        for col, link in enumerate(links):
+            idx = link.idx
+            while idx in parents:
+                for row in rows.get(idx, ()):
+                    mask[row][col] = 1.
+                idx = parents[idx]
+        # Keep the per-step gathers proportional to the selected subtrees,
+        # even in scenes with many other entities.
+        active = [i for i in range(len(links)) if any(row[i] for row in mask)]
+        subtree = self.world._array([[row[i] for i in active] for row in mask])
+        link_ids = [links[i].idx for i in active]
+
+        def apply(scale, mask=None):
+            envs = None if mask is None else self.world._rows(mask)
+            if envs is not None and not len(envs):
+                return
+            bias, kp, kv = native.get_dofs_act_bias(dofs, envs)
+            if not scale:
+                native.set_dofs_act_bias(torch.zeros_like(bias), kp, kv, dofs, envs)
+                return
+            com = solver.get_links_pos(link_ids, ref=gs.link_ref_frame.link_COM)
+            mass = solver.get_links_mass(link_ids).to(com)
+            gravity = solver.get_gravity().to(com)[..., None, :]
+            anchor = solver.get_joints_anchor_pos(joint_ids).to(com)
+            axis = solver.get_joints_anchor_axis(joint_ids).to(com)
+            total = mass @ subtree.T
+            moment = subtree @ (mass[..., None] * com) - total[..., None] * anchor
+            torque = -(torch.linalg.cross(axis, moment) * gravity).sum(-1)
+            force = -total * (axis * gravity).sum(-1)
+            native.set_dofs_act_bias(scale * torch.where(hinge, torque, force), kp, kv, dofs)
+
+        return apply
 
     def apply_combined_forces(self):
         if not self.force_drives:

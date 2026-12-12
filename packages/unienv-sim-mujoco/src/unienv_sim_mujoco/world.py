@@ -202,6 +202,11 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             fields.update(self._base_collision)
         if any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
+        # A single live row mutates the host model itself. Cache its authored
+        # bias before any node writes so rebinding cannot compound the load.
+        self._servo_bias = m.actuator_biasprm[:, 0].copy() if getattr(self, "_needs_gravity_feedforward", False) else None
+        if self._servo_bias is not None:
+            fields.add("actuator_biasprm")
         self._checkpoint_fields = sorted(fields)
         self._checkpoint_sensors = {}
         self._native_sensor_rows = np.zeros(self.batch_size, bool)
@@ -734,6 +739,11 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._sim.set_const(rows[constants])
         for row in rows:
             self._parked[row] = tuple(p for p in parts if p.parked[row])
+
+    def bind_gravity_feedforward(self, entity, ids):
+        from ._actuator_actions import bind_gravity_feedforward
+
+        return bind_gravity_feedforward(self, entity, ids)
 
     def bind_actuator_actions(self, entity, kind, names):
         from ._actuator_actions import bind

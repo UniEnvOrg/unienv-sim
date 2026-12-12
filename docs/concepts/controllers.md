@@ -2,6 +2,19 @@
 
 Every physics backend implements **joint targets** (position, velocity, effort) through actuators with the IR's physical gains: that is `world.set_actuator_targets(entity, kind, values, actuator_ids, mask)`, and the `ActuatorTargetNode` action. Above that, a **controller node** turns a higher-level action into joint targets every control step.
 
+## Gravity feedforward for joint targets
+
+```python
+arm = ActuatorTargetNode(world, "arm", "robot", joints=["shoulder", "elbow"],
+                         kind="position", gravity_compensation=1.0)
+```
+
+`gravity_compensation` is a finite nonnegative scale. The default `0.` leaves the servo unchanged. At `1.` the controller counters the gravity load of the selected joints' articulated subtrees, including attached tools but not grasped objects. A smaller or larger scale models under- or over-compensation. Each control interval samples the current configuration and masses per environment and adds that effort to the servo **before** force limits. The target and its limits are unchanged. Gravity remains active elsewhere; this is not `RobotSpec.disable_gravity`.
+
+Local MuJoCo CPU uses inverse dynamics at zero velocity and acceleration, then writes the actuator's affine bias. Body `gravcomp` routed through `actuatorgravcomp` would affect unselected ancestors and bypass individual actuator force limits. Genesis projects link weights onto the joint axes and updates the constant term of the native PD bias. For velocity commands it uses PD mode with zero position gain because Genesis 1.5 velocity-only mode ignores that term.
+
+Use one direct scalar position or velocity servo per selected joint. Unsupported adapters and transmissions (including named `actuators=`, effort commands, PID or tendon drives and non-native Genesis servos), slots and entities with body gravity cancellation raise `UnsupportedError` when compensation is requested.
+
 ## The standard end-effector controller
 
 `EEFPoseController` (in `unienv_sim.controllers`) is the one standard definition of an end-effector action. Every implementation, portable or native, must meet it, and the conformance kit checks it by tracking reference trajectories.

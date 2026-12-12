@@ -150,6 +150,52 @@ def _spatial(world, part, model, drive):
     return _Drive(report, int(model.actuator_ctrladr[aid]))
 
 
+def bind_gravity_feedforward(world, entity, ids):
+    """Sample g(q) at control rate without changing the actual servo target.
+
+    Body gravcomp + actuatorgravcomp applies to all ancestors at solver rate
+    and bypasses individual actuator force limits. Instead add the selected
+    DOFs' load to the native affine bias *before* each actuator's force clamp.
+    """
+    model = world._host
+    part = world._parts[entity]
+    aids = np.array([part.control[i][0] for i in ids])
+    joints = dict(zip(part.index.joint_names, part.index.native_joint_ids))
+    for i in ids:
+        drive = part.ir.actuators[i]
+        aid, scale = part.control[i]
+        try:
+            _direct_input(model, aid, joints[drive.joint], drive, scale)
+        except ValueError as exc:
+            refuse_actuator(world, entity, drive.name, f"gravity_compensation: {exc}")
+    dofs = model.jnt_dofadr[model.actuator_trnid[aids, 0]]
+    gear = model.actuator_gear[aids, 0]
+    if world._servo_bias is None:
+        refuse_actuator(world, entity, part.ir.actuators[ids[0]].name,
+                        "Declare gravity_compensation before building the world")
+    nominal = world._servo_bias[aids]
+    scratch = mj.MjData(model)
+    result = np.empty(model.nv)
+
+    def apply(scale, mask=None):
+        rows = world.env_ids(mask)
+        bias = np.tile(nominal, (len(rows), 1))
+        if scale:
+            # Zero velocity/acceleration RNE isolates gravity from Coriolis,
+            # actuator, passive and externally applied forces. No live forward.
+            for k, row in enumerate(rows):
+                m = world._sim.model_at(row, scratch=True)
+                scratch.qpos[:] = world._sim.field(row, "qpos")
+                mj.mj_kinematics(m, scratch)
+                mj.mj_comPos(m, scratch)
+                mj.mj_comVel(m, scratch)
+                mj.mj_rne(m, scratch, 0, result)
+                bias[k] += scale * result[dofs] / gear
+        world._sim.set_model_field("actuator_biasprm", rows, (aids, 0), bias)
+
+    return apply
+
+
 def bind(world, entity, kind, names):
     names = tuple(names)
     if not names or len(set(names)) != len(names):
