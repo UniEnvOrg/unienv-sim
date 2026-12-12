@@ -13,7 +13,7 @@ from unienv_sim.scene import Choice, Dist, Fixed, Normal, PlanarPose, Uniform
 from ..state import Leaf, _bind_leaves, _read_leaves
 
 __all__ = ["DrillBoardTask", "HammerOnShelfTask", "ObjectRelocateTask", "OpenArticulatedJointTask",
-           "ReachTask", "SweepTrashTask", "Task", "TaskSignals"]
+           "ReachTask", "SweepTrashTask", "Task", "TaskSignals", "TowelFoldTask"]
 
 
 def _is_pose(dist):
@@ -167,3 +167,4 @@ from .drill_board import DrillBoardTask
 from .hammer_on_shelf import HammerOnShelfTask
 from .sweep_trash import SweepTrashTask
 from .tabletop import ObjectRelocateTask, ReachTask
+from .towel_fold import TowelFoldTask

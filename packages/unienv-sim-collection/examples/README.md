@@ -54,3 +54,21 @@ root. It runs offline. Cache the release packages first, and stage the room
 pilot, or set `UNIENV_SIM_X1_ROBOT_REF` and `UNIENV_SIM_X1_ROOM_REF` to their
 staged public refs. The three robot demos skip if their packages aren't
 available offline. The analytic keypoint example requires no asset download.
+
+## Towel fold benchmark
+
+Unlike the recording demos, this benchmark uses only procedural geometry,
+Pillow and the selected simulator. From this directory, run each command in
+its corresponding plugin environment:
+
+```sh
+python benchmark_towel_fold.py mujoco --envs 2 --out results
+python benchmark_towel_fold.py isaaclab-newton --envs 2 --out results
+python benchmark_towel_fold.py genesis --envs 2 --out results
+```
+
+`towel_scene()` builds an unpinned towel and two floating jaws; `drive(world, t)`
+writes only the jaw poses and twists before each physics step. `TowelFoldTask`
+scores the settled cloth, not contact with the gripper. Each `results/<backend>/`
+contains `metrics.json` (one row per environment) and four camera frames for
+row zero. See [metrics and comparison](../../../docs/design/index.md#towel-fold).

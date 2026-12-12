@@ -151,6 +151,15 @@ Both sheets sag: True
 Only env 1 reset: True
 ```
 
+For a towel, `DeformableMaterial(thickness=.002, contact_thickness=.008)`
+uses 2 mm for areal mass and elasticity but asks for 8 mm between contacting
+cloth layers (4 mm to a rigid surface). `contact_thickness` is optional,
+positive, in metres, and for cloth only. Do not also set `radius` or a native
+radius override. Leaving it unset keeps the legacy solver-specific offsets.
+Enable `DeformableSpec.self_collision` separately. See the
+[unpinned fold comparison](../design/index.md#towel-fold) and
+[cloth contact sensor](sensors.md#cloth-contact).
+
 ### Ranked backdrops
 
 `SceneSpec.backdrop` is an `Alternatives` of `SplatBackdrop(SplatSpec(...))`,

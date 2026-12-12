@@ -635,6 +635,55 @@ Deformable parity follows the [feature-parity ladder](#feature-parity-one-ladder
 | Approximated | Barycentric remeshing must include the mapping and a loss entry. Near-inextensible flex rods and fitted native parameters are listed in `world.build_report()`; calibration includes residuals. |
 | Refused | Undeclared solver families, render surfaces or coupling modes; unsupported material combinations name the unmet constraint. |
 
+### Towel fold
+
+The collection's `benchmark_towel_fold.py` tests an **unpinned** grasp. Two
+floating parallel jaws close on the 20 mm overhang of a 200 × 100 mm towel,
+turn through half a circle, open and withdraw. Only jaw poses and twists are
+prescribed. All three solvers get the same trajectory, 17 × 9 grid, 2 mm
+material thickness, 8 mm contact thickness and self-collision request. A
+7.8 mm closed gap compresses the collision envelope slightly. Start with the
+lower jaw just clear of the towel: even a small initial overlap can eject the
+hem in VBD. Material `contact_thickness` sets the full layer spacing while
+keeping areal mass unchanged. MuJoCo uses half of it as flex radius, Genesis
+uses it as PBD particle diameter, and Newton uses the full spacing for
+self-contact but half for rigid contact.
+
+From `packages/unienv-sim-collection/examples`, run
+`python benchmark_towel_fold.py mujoco --envs 2 --out results` (replace
+`mujoco` with `isaaclab-newton` or `genesis` in the corresponding environment).
+The following is a single 1.32 s run per backend at 2 ms steps. The first three
+distance metrics are means across two rows. The penetration and speed columns
+report the worse row. Throughput includes scripting and synchronized state
+reads, excludes rendering and the first five steps, and varies with shared GPU
+load. These are not engine-only speed measurements.
+
+| Backend / raw rows | Held and folded | Peak slip (mm) | Lift (mm) | Fold RMSE (mm) | Penetration (mm) | Peak speed (m/s) | Env-steps/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [MuJoCo 4.1 flex, CPU](data/towel-fold/mujoco.json) | 2/2 | 14.38 | 89.96 | 10.34 | 0.0099 | 0.70 | 61.9 |
+| [Isaac Lab 3.0 / Newton 1.6.1 VBD, CUDA](data/towel-fold/isaaclab-newton.json) | 2/2 | 7.31 | 88.64 | 10.71 | 0.0026 | 1.11 | 90.9 |
+| [Genesis 1.5 PBD, CUDA](data/towel-fold/genesis.json) | 0/2 | 156.03 | 4.51 | 79.87 | no overlap | 0.59 | 258.2 |
+
+- **Hold** is a geometric check, not a force reading. Peak RMS displacement
+  of the nine hem vertices from the jaw centreline targets must stay below
+  half the jaw depth (17 mm) from pinch to placement. Lift compares their
+  mean height at the top of the arc to the height at pinch.
+- **Fold** uses the vertex RMSE from an ideal reflected half fold. `TowelFoldTask`
+  requires less than 15 mm error, the lifted half above the other on average,
+  and RMS speed below 0.05 m/s after release. All runs had finite state and
+  stayed below the benchmark's 5 m/s peak-speed instability threshold.
+- **Penetration** is the maximum shortfall from the 8 mm target vertical gap
+  sampled at upper-panel vertices over lower-panel triangles, not a continuous
+  intersection test. No overlap is `null`, not a perfect zero.
+
+![Pinch, lift, placement and release in the three solvers](data/towel-fold/comparison.png)
+
+The first two rows fold despite visible edge misalignment. Genesis loses
+its grip during the lift: the legacy coupler transfers normal load, not
+cloth–rigid tangential friction. Increasing PBD particle friction cannot
+substitute for that missing interaction. No run uses IPC or switches to an
+attachment on a missed grasp.
+
 ### Calibration: the same material won't behave the same
 
 Physical parameters map only roughly onto PBD compliance, VBD stiffness or flex parameters, so a shared material needs a calibration step. A small suite of standard tests runs on a reference backend; each other backend's native parameters are fitted to match, stored as that material's **calibrated override**, and the remaining error is reported with it:

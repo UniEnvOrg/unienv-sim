@@ -60,6 +60,13 @@ native frame buffers for masked reset does not change unselected rows.
   `radius` sets half the solver-wide `particle_size`. Provide compatible radii
   for entities sharing a solver or an explicit `particle_size` option. The ratio
   of canonical sampling spacing to that diameter matters for liquid pressure.
+- Cloth `material.contact_thickness` sets the full PBD `particle_size`.
+  A conflicting solver diameter or incompatible size shared with another
+  PBD entity is refused. It does not add tangential rigid friction. The
+  [towel benchmark](../../docs/design/index.md#towel-fold) therefore records
+  a missed friction grasp; it never substitutes a pin. `ClothContactNode`
+  is unsupported on Genesis because this path exposes no solved per-link
+  cloth force.
 - MPM uses a dense grid. MPM and SPH default bounds are derived from the placed
   active samples (or the emitter pose when empty), with room around them, not
   from rigid parked-slot positions. Set `lower_bound` and `upper_bound` using

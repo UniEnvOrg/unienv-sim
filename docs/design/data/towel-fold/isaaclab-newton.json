@@ -1,0 +1,32 @@
+{
+  "backend": "isaaclab-newton",
+  "envs": 2,
+  "dt": 0.002,
+  "env_steps_s": 90.86488478993776,
+  "rows": [
+    {
+      "slip_mm": 7.628822884475053,
+      "lift_mm": 88.71746063232422,
+      "held": true,
+      "peak_speed_m_s": 0.895952045917511,
+      "stable": true,
+      "settled": true,
+      "gap_mm": 7.997892796993256,
+      "penetration_mm": 0.0021072030067445513,
+      "fold_rmse_m": 0.011242220178246498,
+      "rms_speed_m_s": 0.0034337076358497143
+    },
+    {
+      "slip_mm": 6.993542056543282,
+      "lift_mm": 88.56024932861328,
+      "held": true,
+      "peak_speed_m_s": 1.1101973056793213,
+      "stable": true,
+      "settled": true,
+      "gap_mm": 7.99744576215744,
+      "penetration_mm": 0.002554237842559981,
+      "fold_rmse_m": 0.0101739801466465,
+      "rms_speed_m_s": 0.006064740940928459
+    }
+  ]
+}
