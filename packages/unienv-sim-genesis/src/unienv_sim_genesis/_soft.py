@@ -193,7 +193,9 @@ class SoftScene:
             self.entries.append(Entry(spec, rest, first, model, material, recon))
             if model in hash_particles:
                 hash_particles[model] += len(rest.vertices) if mesh else spec.max_particles
-            if spec.material.radius is not None:
+            if spec.material.contact_thickness is not None:
+                radii[model].add(spec.material.contact_thickness)
+            elif spec.material.radius is not None:
                 radii[model].add(2 * spec.material.radius)
             damping[model].add(spec.material.damping)
             if model in particle_bounds:
@@ -207,6 +209,15 @@ class SoftScene:
                     empty_mpm_bounds.append(bounds)
                 if n and physics and model == "mpm" and spec.resample_on == "reset" and isinstance(spec.pose, Dist):
                     self._reset_mpm[spec.name] = rest.vertices[:n]
+        for entry in self.entries:
+            size = entry.spec.material.contact_thickness
+            if size is not None and (len(radii["pbd"]) > 1 or configs["pbd"].get("particle_size", size) != size):
+                from unienv_sim.world.build_report import DEFORMABLE_RULES
+                from unienv_sim.errors import unsupported
+
+                raise unsupported(DEFORMABLE_RULES, "deformable.material.unsupported", f"deformable/{entry.spec.name}",
+                                  "Genesis PBD requires one particle_size matching cloth contact_thickness",
+                                  subject=entry.spec.name, consumer="genesis:physics", role="physics")
         for key in ("pbd", "sph", "mpm"):
             if len(radii[key]) > 1 and "particle_size" not in configs[key]:
                 raise ValueError(f"genesis: {key} needs one particle diameter per scene; set options['{key}']['particle_size']")

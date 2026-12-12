@@ -13,7 +13,7 @@ import numpy as np
 from .alternatives import Alternative, Alternatives
 from .dist import Choice, Dist, Fixed, Normal, PlanarPose, Uniform
 from .native import NativeElement
-from .spec import ObjectSpec, RobotSpec
+from .spec import DeformableMaterial, ObjectSpec, RobotSpec
 
 _DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice, PlanarPose)}
 _UNIONS = (Union, UnionType)
@@ -111,6 +111,8 @@ def _encode(value, annotation, Asset):
             if get_args(dist):
                 hints = _dist_hints(cls, get_args(dist)[0], hints)
         data = {f.name: _encode(getattr(value, f.name), hints[f.name], Asset) for f in fields(value)}
+        if isinstance(value, DeformableMaterial) and value.contact_thickness is None:
+            del data["contact_thickness"]
         if isinstance(value, (RobotSpec, ObjectSpec)):
             for key in ('visual_quality', 'collision_quality', 'min_visual_quality', 'min_collision_quality'):
                 if data[key] is None:

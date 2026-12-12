@@ -190,6 +190,9 @@ class DeformableMaterial:
     overrides: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     #: Reference cases, native fitted values and measured residuals, keyed by backend.
     calibration: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    #: Cloth only: full collision thickness (m). A rigid surface is one half-thickness
+    #: away from the midsurface. Independent of mass/elastic thickness; replaces radius.
+    contact_thickness: Optional[float] = None
 
 
 @dataclass

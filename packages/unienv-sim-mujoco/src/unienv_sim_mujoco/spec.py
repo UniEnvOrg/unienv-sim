@@ -45,7 +45,7 @@ BACKEND = BackendSpec(
                                 ("slot", "park", "slot.park.filtered",
                                             "Freeze inactive choices with row-local collision filtering."),
                             ),
-                            native_checkpoint=True, masked_reload=True, derived_sensors=frozenset((*_SENSORS, "Tactile", "JointForce")),
+                            native_checkpoint=True, masked_reload=True, derived_sensors=frozenset((*_SENSORS, "Tactile", "JointForce", "ClothContact")),
                             joint_force_quantities=frozenset({"smooth", "constraint"}),
                             deformables=frozenset({"rod", "cloth", "volume"}),
                             deformable_attachments=frozenset({"rod", "cloth", "volume"}),

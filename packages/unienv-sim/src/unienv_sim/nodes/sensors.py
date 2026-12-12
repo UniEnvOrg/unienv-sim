@@ -327,6 +327,39 @@ class RangeNode(_Mounted):
         return {"range": self.cast_sensor_reading("range", self._rays.cast(self.sensor_world_pose(self.mount_link_pose())))}
 
 
+class ClothContactNode(_Mounted):
+    """Last solved cloth load on one named rigid link, in newtons.
+
+    ``force`` is the world-frame resultant. ``normal_load`` sums individual
+    compressive loads, so opposing forces don't hide loaded contact. Both
+    are NaN before the first solve after build, reset or state write.
+    """
+
+    _sensor_kind = "ClothContact"
+
+    def __init__(self, world, name, *, cloth, mount):
+        super().__init__(world, name, mount=mount)
+        self.cloth = cloth
+        self._register(cloth=cloth, mount=list(self.mount))
+
+    def validate_sensor_scene(self, scene, assets):
+        super().validate_sensor_scene(scene, assets)
+        if not any(d.name == self.cloth and d.representation == "cloth" for d in scene.deformables):
+            raise ValueError(f"Sensor {self.name!r}: expected a cloth, got {self.cloth!r}")
+
+    def after_reload(self, *, priority=0, mask=None):
+        self._read_contact = self.world.bind_cloth_contact_reader(self.cloth, *self.mount)
+        self.observation_space = self._dict({
+            "force": self._scalar_space((3,), signal="contact_force", frame="world", units=["N"]*3),
+            "normal_load": self._scalar_space((1,), signal="normal_load", low=0., units="N"),
+        })
+
+    def get_observation(self):
+        loads = self._read_contact()
+        return {"force": self.cast_sensor_reading("force", loads[:, :3]),
+                "normal_load": self.cast_sensor_reading("normal_load", loads[:, 3:])}
+
+
 class TactileNode(_Mounted):
     """Projected normal contact load per area on a rectangular planar taxel grid (Pa)."""
 
@@ -367,7 +400,8 @@ def native_sensor_prefix(name):
 
 
 def _sensor_factory(record):
-    factories = {cls._sensor_kind: cls for cls in (IMUNode, ForceTorqueNode, JointTorqueNode, JointForceNode, RangeNode, TactileNode)}
+    factories = {cls._sensor_kind: cls for cls in (
+        IMUNode, ForceTorqueNode, JointTorqueNode, JointForceNode, RangeNode, TactileNode, ClothContactNode)}
     config = dict(record["config"])
     if "pose" in config:
         config["pose"] = Pose(**config["pose"])

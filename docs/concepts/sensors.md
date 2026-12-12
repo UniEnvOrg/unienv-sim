@@ -26,6 +26,19 @@ All arrays start with the batch dimension. Mounts name an ordinary rigid `(entit
 | `JointForceNode` | `force (N,J)` | Solver generalized force, separate from `effort`. Uses the same scalar joint selectors, canonical order, units and axis sign as `JointTorqueNode`. Choose `quantity="smooth"` (default), `"constraint"` or `"projected"` as supported below. |
 | `RangeNode` | `range (N,R)` | Distance in metres along each sensor-local ray in caller order, from the sensor origin against collision geometry (not the visual asset and not the mounting link). Directions are normalized. `+inf` denotes a miss or a distance above `max_range`. |
 | `TactileNode` | `pressure (N,ny,nx)` | Positive compressive pressure in Pa, defined by the planar taxel grid below. |
+| `ClothContactNode` | `force (N,3)`, `normal_load (N,1)` | Resultant world-frame contact force on one rigid link from one cloth, and sum of compressive normal loads (both N). |
+
+### Cloth contact
+
+`ClothContactNode(world, "grip", cloth="towel", mount=("hand", "finger"))`
+selects a cloth and a rigid link. Use one node per finger. `normal_load > 0` detects
+loaded contact even when opposing forces cancel. This is a whole-link measurement,
+not a taxel, proximity estimate or attachment force. Both readings are NaN until
+the first physics step after build, reset or a portable state write; no contact
+after a solve gives zero. **MuJoCo CPU only**: the adapter filters the last
+solved flex–geom contacts and sums their forces. Other backends, including
+Genesis PBD and Isaac Lab's coupled Newton solver, raise `UnsupportedError`
+rather than reporting unfiltered rigid forces.
 
 ### Taxel region
 

@@ -484,3 +484,15 @@ def test_nyx_refuses_flat_deformable_shading(world_factory):
     scene = SceneSpec(.01, deformables=[patch], cameras=[camera])
     with pytest.raises(ValueError, match="flat deformable shading is only supported by raster"):
         initialize(world_factory(scene, render="genesis", render_options={"genesis": {"deformable_shading": "flat"}}))
+
+
+def test_pbd_cloth_contact_thickness(world_factory):
+    from unienv_sim.errors import UnsupportedError
+
+    cloth = DeformableSpec('sheet', 'cloth', ClothGrid((.1, .1), (3, 3)),
+                           material=DeformableMaterial(thickness=.001, contact_thickness=.008))
+    scene = SceneSpec(.002, deformables=[cloth])
+    with pytest.raises(UnsupportedError, match='contact_thickness'):
+        world_factory(scene, options={'pbd': {'particle_size': .02}}).reload()
+    world = initialize(world_factory(scene))
+    assert world.native.options.pbd.particle_size == pytest.approx(.008)

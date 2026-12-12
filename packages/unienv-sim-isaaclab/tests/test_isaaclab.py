@@ -2423,3 +2423,24 @@ def test_fr3_hand_usd_composition(isaac_backend, isaac_world, tmp_path, supplied
     assert eligible_pairs(actual) == eligible_pairs(handle.ir) and len(eligible_pairs(actual)) == 45
     world.step()
     assert np.isfinite(host(world.state()["arm_hand"]["joint_pos"])).all()
+
+
+def test_deformable_contact_thickness_maps_to_full_vbd_interaction_distance():
+    from dataclasses import replace
+    from unienv_sim import ClothGrid, DeformableMaterial, DeformableSpec
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab._deformables import material_parameters, newton_contact_settings, physx_contact_radius
+
+    cloth = DeformableSpec('sheet', 'cloth', ClothGrid((.1, .1), (3, 3)), self_collision=True,
+                           material=DeformableMaterial(thickness=.001, contact_thickness=.008))
+    params = material_parameters('isaaclab-newton', cloth)
+    assert params['particle_radius'] == physx_contact_radius(cloth) == .004
+    assert params['density'] == 1.
+    assert newton_contact_settings([cloth]) == (None, .008)
+    legacy = replace(cloth, name='old', material=DeformableMaterial(radius=.004))
+    assert newton_contact_settings([legacy]) == (None, .004)
+    with pytest.raises(UnsupportedError, match='uniform'):
+        newton_contact_settings([cloth, legacy])
+    with pytest.raises(UnsupportedError, match='particle_radius'):
+        conflict = replace(cloth.material, overrides={'isaaclab-newton': {'particle_radius': .002}})
+        material_parameters('isaaclab-newton', replace(cloth, material=conflict))

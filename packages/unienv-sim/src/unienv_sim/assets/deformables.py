@@ -395,6 +395,12 @@ def validate_deformable_spec(spec):
     if np.asarray(spec.color).shape != (4,) or not np.all((np.asarray(spec.color) >= 0) & (np.asarray(spec.color) <= 1)):
         raise ValueError(f"{prefix}: color must be finite RGBA in [0, 1]")
     material = spec.material
+    if material.contact_thickness is not None:
+        if spec.representation != "cloth" or material.radius is not None:
+            raise ValueError(f"{prefix}: contact_thickness requires cloth without a separate radius")
+        size = material.contact_thickness
+        if type(size) not in (int, float) or not np.isfinite(size) or size <= 0.:
+            raise ValueError(f"{prefix}: contact_thickness must be finite and positive")
     for field in ("density", "youngs_modulus", "thickness", "radius", "damping", "stretch_stiffness",
                   "shear_stiffness", "bend_stiffness", "viscosity", "surface_tension", "cohesion"):
         value = getattr(material, field)

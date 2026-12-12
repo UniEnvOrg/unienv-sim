@@ -37,7 +37,7 @@ from .bindings import (
 )
 from .checkpoint import Checkpoint
 from .components import BodyProperties, object_property
-from .flex import attach_flexes, configure_flex
+from .flex import attach_flexes, cloth_contact, configure_flex
 from .model import Part, mj
 from .options import apply_physics_options, new_spec, observe, physics_options
 from .overrides import (
@@ -793,6 +793,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     bind_mount_wrench_reader = wrench
     bind_tactile_reader = tactile
+    bind_cloth_contact_reader = cloth_contact
 
     def step(self):
         clamp = self._speed_clamp

@@ -55,6 +55,10 @@ def material_parameters(backend, spec):
         params = dict(density=m.density * thickness if cloth else m.density,
                       particle_radius=m.radius if m.radius is not None else .004)
         if cloth:
+            if m.contact_thickness is not None:
+                params["particle_radius"] = .5 * m.contact_thickness
+                if "particle_radius" in m.overrides.get(backend, {}):
+                    refuse(backend, spec, "material", "cannot combine contact_thickness with a particle_radius override")
             # Independent membrane and area terms are not identical to a
             # stretch/shear constitutive law. Report this approximation.
             params.update(tri_ke=shear, tri_ka=stretch, tri_kd=m.damping, edge_ke=bend, edge_kd=0.)
@@ -79,14 +83,18 @@ def newton_contact_settings(deformables):
     friction = first.friction
     if any(d.friction != friction for d in deformables):
         refuse("isaaclab-newton", first, "material", "requires a shared friction coefficient (VBD contact is scene-wide)")
-    radii = {material_parameters("isaaclab-newton", d)["particle_radius"]
+    # SolverVBD's legacy self-contact "radius" is the full interaction
+    # distance, unlike the particle radius for rigid contact. Preserve the
+    # old mapping unless the author opts into a full contact thickness.
+    radii = {(material_parameters("isaaclab-newton", d)["particle_radius"], d.material.contact_thickness)
              for d in deformables if d.representation != "rod"}
     if not radii:  # Cable capsules use the VBD rigid-body contact path.
         return friction, None
     self_contact = any(d.self_collision for d in deformables)
     if self_contact and (not all(d.self_collision for d in deformables) or len(radii) != 1):
         refuse("isaaclab-newton", first, "self_collision", "requires uniform self-contact flags and radii in a VBD scene")
-    return friction, next(iter(radii)) if self_contact else None
+    radius, thickness = next(iter(radii))
+    return friction, (thickness or radius) if self_contact else None
 
 
 def newton_config(scene, options, proxy_bodies):
@@ -98,10 +106,10 @@ def newton_config(scene, options, proxy_bodies):
     deformables = scene.deformables
     cable = any(d.representation == "rod" for d in deformables)
     mixed = bool(scene.robots or scene.objects or scene.slots)
-    friction, radius = newton_contact_settings(deformables)
-    settings = {} if radius is None else dict(particle_enable_self_contact=True,
-                                              particle_self_contact_radius=radius,
-                                              particle_self_contact_margin=2 * radius)
+    friction, distance = newton_contact_settings(deformables)
+    settings = {} if distance is None else dict(particle_enable_self_contact=True,
+                                                particle_self_contact_radius=distance,
+                                                particle_self_contact_margin=2 * distance)
     vbd = VBDSolverCfg(iterations=10, rigid_body_particle_contact_buffer_size=1024, **settings)
     solver = vbd
     if mixed:
@@ -126,6 +134,8 @@ def newton_config(scene, options, proxy_bodies):
 
 def physx_contact_radius(spec):
     """Keep the native automatic offsets unless a radius or self-contact was requested."""
+    if spec.material.contact_thickness is not None:
+        return .5 * spec.material.contact_thickness
     radius = spec.material.radius
     return .002 if radius is None and spec.self_collision else radius
 

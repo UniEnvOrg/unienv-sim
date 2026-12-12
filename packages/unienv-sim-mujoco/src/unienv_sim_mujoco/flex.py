@@ -38,6 +38,9 @@ def _material(d, rest, backend):
     kind, m = d.representation, d.material
     radius = m.radius if m.radius is not None else (.5 * m.thickness if kind == "cloth" and m.thickness else .005)
     thickness = m.thickness if m.thickness is not None else 2 * radius
+    if m.contact_thickness is not None:
+        # Do not change the physical thickness (including its legacy default).
+        radius = .5 * m.contact_thickness
     young = m.youngs_modulus if m.youngs_modulus is not None else 1e4
     poisson = m.poisson_ratio if m.poisson_ratio is not None else .25
     if kind == 'cloth' and m.stretch_stiffness is not None:
@@ -52,6 +55,13 @@ def _material(d, rest, backend):
         poisson = derived
     options = dict(radius=radius, young=young, poisson=poisson, shear=0., thickness=thickness, damping=m.damping)
     override = {**m.overrides.get("mujoco", {}), **m.overrides.get(backend, {})}
+    if m.contact_thickness is not None and "radius" in override:
+        from unienv_sim.errors import unsupported
+        from unienv_sim.world.build_report import DEFORMABLE_RULES
+
+        raise unsupported(DEFORMABLE_RULES, "deformable.material.unsupported", f"deformable/{d.name}",
+                          f"{backend}: cannot combine contact_thickness with a native radius override",
+                          subject=d.name, consumer=f"{backend}:physics", role="physics")
     # The soft contact constraint has its own response, separate from bulk E
     # and Rayleigh damping. MuJoCo mixes this solref with the opposing geom.
     contact = (override.pop("contact_time_constant", None), override.pop("contact_damping_ratio", None))
@@ -131,7 +141,11 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, fl
         rest = rest_geometry(assets[d.name].ir, d.representation)
         origin = initial_deformable_state(d, rest, sample.values[d.name]["pose"][:1])[f.VERTEX_POS][0]
         name = f"__unienv_flex{i}"
-        options, masses = _material(d, rest, backend) if not render_only else ({"radius": d.material.radius or .005}, np.ones(len(origin)))
+        if render_only:
+            radius = .5 * d.material.contact_thickness if d.material.contact_thickness else d.material.radius or .005
+            options, masses = {"radius": radius}, np.ones(len(origin))
+        else:
+            options, masses = _material(d, rest, backend)
         vertbody = []
         for j, (xyz, mass) in enumerate(zip(origin, masses)):
             body = mjs.worldbody.add_body(name=f"{name}:{j}", pos=xyz, mass=float(mass),
@@ -180,3 +194,38 @@ def configure_flex(spec, flexes, options):
         spec.option.solver = mj.mjtSolver.mjSOL_CG
         if "solver" in values and solver != spec.option.solver:
             raise ValueError("option.solver: native anchored flexes and rods require CG")
+
+
+def cloth_contact(world, cloth, entity, link):
+    """Aggregate only solved flex-geom contacts for this pair; exclude flex-flex."""
+    from ._checkpoint_sensor import SolvedSensor
+
+    world._enable_contacts()
+    flex = world._flexes[cloth].id
+    body = world._ordinary[entity].body_id(world._host, link)
+    key = f"cloth_contact:{flex}:{body}"
+    if key in world._checkpoint_sensors:
+        return world._checkpoint_sensors[key]
+
+    def read():
+        out = np.zeros((world.batch_size, 4))
+        out[~world._contact_valid] = np.nan
+        wrench = np.empty(6)
+        for row in np.flatnonzero(world._contact_valid):
+            data = world._sim.snapshot(row)
+            model = world._host if world.native_batch is not None else world._sim.model_at(row)
+            for i, c in enumerate(data.contact):
+                if c.efc_address < 0:
+                    continue
+                for side in (0, 1):
+                    geom = c.geom[side]
+                    if geom < 0 or c.flex[1-side] != flex or model.geom_bodyid[geom] != body:
+                        continue
+                    mj.mj_contactForce(model, data, i, wrench)
+                    # The contact frame points from side zero towards side one.
+                    force = c.frame.reshape(3, 3).T @ wrench[:3]
+                    out[row, :3] += force if side else -force
+                    out[row, 3] += wrench[0]
+        return out
+
+    return SolvedSensor(world, key, (4,), read, dtype=np.float64)

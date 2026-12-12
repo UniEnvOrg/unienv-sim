@@ -173,3 +173,40 @@ def test_deformable_render_capabilities_are_per_representation_and_route():
     assert not renderer.draws_deformable("cloth", "seg_visual")
     assert not renderer.draws_deformable("rod", "rgb", split=True)
     assert not renderer.draws_deformable("volume", "rgb")
+
+
+def test_contact_thickness_is_cloth_only_and_does_not_resample():
+    from unienv_sim import DeformableMaterial
+    from unienv_sim.assets.deformables import validate_deformable_spec
+
+    panel = DeformableSpec('panel', 'cloth', ClothGrid((.1, .1), (3, 3)))
+    padded = replace(panel, material=DeformableMaterial(contact_thickness=.008))
+    assert "contact_thickness" not in SceneSpec(.01, deformables=[panel]).to_dict()["deformables"][0]["material"]
+    validate_deformable_spec(padded)
+    saved = SceneSpec(.01, deformables=[padded]).to_dict()
+    assert SceneSpec.from_dict(saved).deformables[0].material == padded.material
+    assert prepare_deformable_asset(panel).ir.deformable_rest == prepare_deformable_asset(padded).ir.deformable_rest
+    for size in (0., -.1, np.nan, np.inf, True):
+        with pytest.raises(ValueError, match='contact_thickness'):
+            validate_deformable_spec(replace(panel, material=DeformableMaterial(contact_thickness=size)))
+    with pytest.raises(ValueError, match='contact_thickness'):
+        validate_deformable_spec(replace(padded, representation='rod', asset=Rod(.1, 3)))
+    with pytest.raises(ValueError, match='contact_thickness'):
+        validate_deformable_spec(replace(padded, material=replace(padded.material, radius=.004)))
+
+
+def test_cloth_sensor_refusal_and_config():
+    from types import SimpleNamespace
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.nodes import ClothContactNode, sensor_from_config
+
+    world = SimpleNamespace(backend_name='fake', capabilities=PhysicsCapabilities(), scene_frozen=False,
+                            _sensor_choices={}, _scene_checks=[], scene=SceneSpec(.01))
+    with pytest.raises(UnsupportedError, match='ClothContact'):
+        ClothContactNode(world, 'load', cloth='panel', mount=('robot', 'finger'))
+    world.capabilities = PhysicsCapabilities(derived_sensors=frozenset({'ClothContact'}))
+    ClothContactNode(world, 'load', cloth='panel', mount=('robot', 'finger'))
+    row = world._sensor_choices.pop('load')
+    restored = sensor_from_config(world, 'load', row)
+    assert (restored.cloth, restored.mount) == ('panel', ('robot', 'finger'))
+    assert row == world._sensor_choices['load']
