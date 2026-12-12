@@ -563,6 +563,10 @@ def test_optix_sibling_parity(sim_backend, render_role):
     for variant in (sibling, "optix"):
         route = f"{sim_backend}.{variant}"
         scene = projection_scene(route, ("rgb", "depth", "seg_visual"))
+        # Keep silhouettes off pixel centres. In the unshifted projection fixture
+        # the left edge of the second box is exactly at u=19.5, a traversal tie.
+        camera, = scene.cameras
+        scene.cameras = [replace(camera, intrinsics=replace(camera.intrinsics, cx=42.2, cy=34.1))]
         world = make_world(scene, physics=sim_backend, render=sim_backend, num_envs=len(mask))
         try:
             initialize(world, seed=42)

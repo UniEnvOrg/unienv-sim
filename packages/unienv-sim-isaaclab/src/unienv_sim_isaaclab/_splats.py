@@ -110,6 +110,8 @@ def _gaussian(prim, path):
 
 
 def author(stage, base, spec, pose):
+    from isaaclab.sim.utils.semantics import add_labels
+
     path = Path(spec.file).expanduser().resolve()
     if path.suffix.lower() not in {".ply", ".usd", ".usda", ".usdc"} or not path.is_file():
         raise ValueError(f"Newton Warp expected a 3DGS PLY or Gaussian field USD for {spec.name!r}: {path}")
@@ -123,3 +125,4 @@ def author(stage, base, spec, pose):
     inertia.CreateDiagonalInertiaAttr(Gf.Vec3f(1., 1., 1.))
     prim = stage.DefinePrim(root.GetPath().AppendChild("Field"), "ParticleField3DGaussianSplat")
     _gaussian(prim, path)
+    add_labels(prim, ["gaussian"], "unienv_splat")

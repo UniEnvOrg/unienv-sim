@@ -9,7 +9,7 @@ share the portable scene and state contracts but use different runtimes:
 | --- | --- | --- | --- |
 | `isaaclab` | PhysX | `isaaclab.rtx` | Isaac Sim / Omniverse Kit |
 | `ovphysx` | OvPhysX | `ovphysx.ovrtx` | Kit-less |
-| `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.ovrtx` | Kit-less; `isaaclab-newton.warp` is opt-in |
+| `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.ovrtx` | Kit-less; Warp and experimental OptiX are opt-in |
 
 Install Isaac Lab 3 in its own Python 3.12 environment. The Kit wheel and
 its dependency resolver options differ from the kit-less install; see the
@@ -46,10 +46,11 @@ pass. This check does not verify cooked PhysX collision geometry or filters.
 ```python
 world = make_world(scene, physics="isaaclab-newton")  # OVRTX
 world = make_world(scene, physics="isaaclab-newton", renderer="warp")
+world = make_world(scene, physics="isaaclab-newton", renderer="optix")  # separate Lab 3.1 environment
 ```
 
-A camera output can also name `isaaclab-newton.ovrtx` or `isaaclab-newton.warp`
-explicitly. OVRTX draws in an RTX process without Kit; host Kit and Newton
+A camera output can also name `isaaclab-newton.ovrtx`, `isaaclab-newton.warp`
+or `isaaclab-newton.optix` explicitly. OVRTX draws in an RTX process without Kit; host Kit and Newton
 separately when pairing them. Missing wheels and unavailable hardware are typed
 errors; there is no silent fallback. Physics-only scenes do not load OVRTX.
 
@@ -91,6 +92,47 @@ still run natively. The source HDRI is not modified, even when another renderer
 uses it in the same scene. The Kit and OVRTX installation extras include
 `unienv-sim[hdr]` for the conversion. This change does not alter cubemap handling.
 
+### Experimental: `isaaclab-newton.optix`
+
+Use a separate Python 3.12 environment, an RTX GPU and an OptiX-capable driver
+(tested on Linux with 595.99). Lab 3.0.0 does not ship `NewtonOptixRendererCfg`.
+Do not combine `[optix]` with `[newton]`, `[newton-warp]`, `[ovphysx]` or `[kit]`.
+From the unienv-sim checkout root, build the aggregate Lab wheel from the
+`release/3.1.0` branch (tested at `2a1c47fc2b8c2e34247431cdf4b1fa9924fc577e`):
+
+```bash
+micromamba create -y -n unienv-sim-newton-optix -c conda-forge python=3.12 pip
+micromamba activate unienv-sim-newton-optix
+lab=$(mktemp -d)
+git clone --filter=blob:none --depth 1 --sparse --branch release/3.1.0 \
+  https://github.com/isaac-sim/IsaacLab.git "$lab/IsaacLab"
+git -C "$lab/IsaacLab" sparse-checkout set source tools apps examples scripts
+python -m pip wheel --no-deps "$lab/IsaacLab/tools/wheel_builder" -w "$lab"
+python -m pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu130
+python -m pip install "$lab/isaaclab-3.1.0-py3-none-any.whl" -e packages/unienv-sim \
+  -e 'packages/unienv-sim-isaaclab[optix]'
+python -m pip check
+```
+
+The stack uses Newton 1.9.0, MuJoCo Warp 4.1.0, Warp 1.20.0 and warp-optix
+0.3.2. Neither Kit nor OVRTX is needed. Select the route explicitly; the
+Newton default is still OVRTX. An unavailable OptiX runtime or an unexpected
+Warp backend raises `UnsupportedError`. For the optional nightly MuJoCo split
+pairing, pass `--python isaaclab-newton.optix=/absolute/path/to/optix/python`
+or quote `"isaaclab-newton.optix"` as a `[python]` key. This does not replace
+the normal `isaaclab-newton` interpreter.
+
+The [Newton OptiX renderer](https://isaac-sim.github.io/IsaacLab/main/source/concepts/renderers.html)
+runs camera queries eagerly. It supports rigid geometry only: no particles,
+deformables or Gaussian splats. It shares Warp's calibrated, unshadowed RGB,
+metric depth and label palette. Geometric normals are derived from depth.
+Large clone offsets and rays exactly on silhouettes can change edge hits
+between the two implementations. In a 256-environment box scene, maximum
+depth disagreement on shared hits fell from 1.52 mm to 0.52 mm or less with
+`options={"env_spacing": 1.0}`; only reduce spacing if the scene fits.
+The 3.1 setup is for renderer evaluation. Native option schemas still target
+3.0 and issue a version warning; use the pinned 3.0 stack for full native
+checkpoint and speed-clamp support.
 
 ## Kit-less PhysX
 

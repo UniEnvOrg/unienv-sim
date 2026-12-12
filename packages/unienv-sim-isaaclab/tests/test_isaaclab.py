@@ -15,7 +15,7 @@ for name, variant in [('isaaclab', 'rtx'), ('isaaclab-newton', 'warp'), ('ovphys
     spec = get_backend(name)
     assert spec.families == ('isaac',)
     assert spec.hosting.python == '==3.12.*'
-    assert spec.render.capabilities.renderers == ((variant,) if name != 'isaaclab-newton' else ('ovrtx', 'warp'))
+    assert spec.render.capabilities.renderers == ((variant,) if name != 'isaaclab-newton' else ('ovrtx', 'warp', 'optix'))
     caps = spec.render.capabilities.for_variant(variant)
     assert caps.output_devices == ('cuda',)
     path, = caps.graphics
@@ -24,7 +24,7 @@ for name, variant in [('isaaclab', 'rtx'), ('isaaclab-newton', 'warp'), ('ovphys
     assert spec.physics.capabilities.slot_modes == frozenset({'park', 'reload'})
     assert spec.physics.capabilities.seeding == 'none'
     assert spec.physics.capabilities.worlds_per_process == 1
-assert not ({'isaaclab', 'omni', 'torch', 'newton', 'pxr', 'ovphysx', 'ovrtx'}.intersection(sys.modules) - before)
+assert not ({'isaaclab', 'omni', 'torch', 'newton', 'pxr', 'ovphysx', 'ovrtx', 'warp_optix'}.intersection(sys.modules) - before)
 """
     subprocess.run([sys.executable, "-c", code], check=True)
 
@@ -2474,3 +2474,33 @@ def test_deformable_contact_thickness_maps_to_full_vbd_interaction_distance():
     with pytest.raises(UnsupportedError, match='particle_radius'):
         conflict = replace(cloth.material, overrides={'isaaclab-newton': {'particle_radius': .002}})
         material_parameters('isaaclab-newton', replace(cloth, material=conflict))
+
+
+def test_newton_optix_missing_is_typed(monkeypatch):
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab._runtime import require_optix
+
+    monkeypatch.setitem(sys.modules, "warp_optix", None)
+    with pytest.raises(UnsupportedError, match=r"isaaclab\[optix\]") as error:
+        require_optix("cuda:0")
+    assert error.value.items[0].consumer == "isaaclab-newton.optix"
+
+
+@pytest.mark.parametrize("geometry", ["cloth", "particles", "splats"])
+def test_newton_optix_refuses_unsupported_geometry(geometry):
+    from unienv_sim import ClothGrid, DeformableSpec, ParticleBlock, SplatSpec
+    from unienv_sim.conformance.helpers import projection_scene
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.world._routes import plan_routes
+
+    scene = projection_scene("isaaclab-newton.optix", ["rgb"])
+    if geometry == "splats":
+        scene.splats = [SplatSpec("cloud", "unused.ply")]
+    else:
+        shape = ClothGrid((.5, .5), (4, 4)) if geometry == "cloth" else ParticleBlock((.1, .1, .1))
+        scene.deformables = [DeformableSpec("soft", geometry, shape)]
+    backend = "isaaclab-newton"
+    with pytest.raises(UnsupportedError) as error:
+        plan_routes(scene, {backend: get_backend(backend).render.capabilities}, backend, 1)
+    assert error.value.items[0].consumer == "isaaclab-newton.optix"

@@ -49,7 +49,11 @@ def _renderers(caps, rtx):
                     material_channels=RTX_CHANNELS, material_alpha_test=True,
                     depth_normals=True, deformable_surfaces=True, deformable_outputs={kind: caps.outputs for kind in caps.deformable_outputs},
                     splat_outputs=frozenset())
-    return replace(ovrtx, renderers=("ovrtx", "warp"), variants={"ovrtx": ovrtx, "warp": caps})
+    optix = replace(caps, renderers=("optix",), deformable_surfaces=False, deformable_outputs={},
+                    depth_normals=True, splat_outputs=frozenset(), rigid_segmentation_with_splats=False,
+                    graphics=(Graphics("optix", ("nvidia:cuda",), ("nvidia:cuda",)),))
+    return replace(ovrtx, renderers=("ovrtx", "warp", "optix"),
+                   variants={"ovrtx": ovrtx, "warp": caps, "optix": optix})
 
 
 def _backend(name, world, extra, renderer, lighting, *, validate, prepare):

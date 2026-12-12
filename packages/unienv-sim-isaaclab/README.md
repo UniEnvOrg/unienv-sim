@@ -8,7 +8,7 @@ USD, Newton, or Kit.
 |---|---|---|---|
 | `isaaclab` | Isaac Sim PhysX, CUDA | `isaaclab.rtx` | Omniverse Kit, Isaac Sim 6.2 |
 | `ovphysx` | OvPhysX, CUDA | `ovphysx.ovrtx` | Kit-less |
-| `isaaclab-newton` | Isaac Lab Newton, CUDA, MuJoCo Warp solver | `isaaclab-newton.ovrtx` (default) or `isaaclab-newton.warp` | Kit-less |
+| `isaaclab-newton` | Isaac Lab Newton, CUDA, MuJoCo Warp solver | `isaaclab-newton.ovrtx` (default), `isaaclab-newton.warp`, or experimental `isaaclab-newton.optix` | Kit-less |
 
 ## Install into dedicated environments
 
@@ -18,6 +18,10 @@ Do not install these stacks into an existing UniEnv environment. Follow the
 [Isaac Lab 3 wheel instructions][lab-install]; in particular the Kit extra
 needs NVIDIA's resolver overrides. Isaac Lab pins Newton and MuJoCo Warp;
 do not upgrade those dependencies independently.
+
+The experimental `[optix]` extra requires **another** environment with Isaac Lab
+3.1.0 and Newton 1.9.0, not the 3.0.0 environments below. See the
+[OptiX setup](../../docs/backends/isaac-lab.md#experimental-isaaclab-newtonoptix).
 
 From the unienv-sim checkout root:
 

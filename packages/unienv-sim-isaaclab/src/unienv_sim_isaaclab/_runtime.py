@@ -29,6 +29,28 @@ def prepare_kit_assets(*, device=None):
     launch(uses_kit=True, device=cuda_device(device))
 
 
+def optix_unavailable(reason):
+    from unienv_sim.errors import unsupported
+    from unienv_sim.world.build_report import OUTPUT_RULES
+
+    route = "isaaclab-newton.optix"
+    return unsupported(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{route}",
+                       f"{route} unavailable: {reason}", role="render", consumer=route)
+
+
+def require_optix(device):
+    """Check the selected device and optional Lab renderer before launching a world."""
+    try:
+        import warp as wp
+        import warp_optix
+        from isaaclab_newton.renderers import NewtonOptixRendererCfg  # noqa: F401
+
+        warp_optix.get_context(wp.get_device(str(device)))
+    except Exception as exc:
+        raise optix_unavailable("requires unienv-sim-isaaclab[optix], Isaac Lab 3.1.0 "
+                                f"and an RTX GPU ({exc})") from exc
+
+
 def prepare_newton_assets(*, device=None):
     # The first USD stage can initialize the schema registry. Register the
     # Newton schemas before eager ranked conversion opens that stage.

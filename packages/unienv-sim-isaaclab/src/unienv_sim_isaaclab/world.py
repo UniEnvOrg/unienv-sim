@@ -27,7 +27,7 @@ from ._deformables import (NodalBinding, author as author_deformable, author_att
                            author_render_mesh, write_render_meshes)
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
-from ._runtime import cuda_device, launch
+from ._runtime import cuda_device, launch, optix_unavailable, require_optix
 from ._state import checked_state, pack_slots, plan_slot_writes
 from ._scale import ScaledAsset, scaled, scene_scales
 from ._visual_mirror import ENV as _ENV, ENV0 as _ENV0, REGEX as _REGEX, VisualMirror
@@ -266,6 +266,10 @@ class IsaacWorld(SimWorld, Renderer):
         self._drop()
         self._built_visual_assets = visual_assets
         routes = self.render_plan.routes if "render" in roles else {}
+        if any(variant == "optix" for outputs in routes.values() for _, variant in outputs):
+            if scene.splats:
+                raise optix_unavailable("Newton OptiX cannot share a model with Gaussian splats")
+            require_optix(self.device)
         ovrtx_outputs = {key for outputs in routes.values() for key, variant in outputs if variant == "ovrtx"}
         if "rgb" in ovrtx_outputs:
             from ._ovrtx import require_rgb
@@ -625,6 +629,8 @@ class IsaacWorld(SimWorld, Renderer):
         try:
             self._sim.reset()
         except RuntimeError as exc:
+            if self._cameras and "optix" in self._cameras.passes and "optix" in str(exc).lower():
+                raise optix_unavailable(exc) from exc
             if (self.uses_kit and self._soft_cfgs
                     and "PhysX deformable view does not cover the declared clone-plan entries" in str(exc)):
                 from ._kit_capacity import PAIR_OPTION, refuse_capacity
@@ -639,6 +645,12 @@ class IsaacWorld(SimWorld, Renderer):
 
                 raise unavailable(f"renderer initialization failed: {exc}", self.backend_name) from exc
             raise
+        if self._cameras and "optix" in self._cameras.passes:
+            # Verify every registered camera backend, including distinct semantic filters.
+            for _, cfg in self._cameras.passes["optix"].configs:
+                renderer = self._sim.get_or_create_backend(cfg.renderer_cfg)
+                if renderer.newton_sensor.backend != "optix":
+                    raise optix_unavailable("Newton did not select OptiX; refusing Warp fallback")
         if self._cameras and "ovrtx" in self._cameras.passes:
             from unienv_sim.world.native_options import publish
 

@@ -41,7 +41,12 @@ def probed_variants(caps):
     Discovery must advertise the route even on hosts that only orchestrate it.
     Explicit --graphics-path probes are never filtered.
     """
-    return tuple(v for v in caps.renderers if v != "optix" or find_spec("warp_optix") is not None)
+    if "optix" not in caps.renderers:
+        return caps.renderers
+    if find_spec("warp_optix") is None:
+        return tuple(v for v in caps.renderers if v != "optix")
+    # Kit-less Newton OptiX installs do not require the separate RTX runtime.
+    return tuple(v for v in caps.renderers if v != "ovrtx" or find_spec("ovrtx") is not None)
 
 
 def graphics_cases(metafunc):

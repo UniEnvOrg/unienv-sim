@@ -160,6 +160,8 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
     predicate = f"{_label_type(seg_level)}:*" if seg_level is not None else "*:*"
+    if splats:
+        predicate = f"{predicate};unienv_splat:*" if seg_level else "unienv_splat:*"
     if variant == "rtx":
         from isaaclab_physx.renderers import IsaacRtxRendererCfg
         from isaaclab_physx.renderers.isaac_rtx_renderer_cfg import IsaacRtxRendererGlobalSettingsCfg
@@ -181,10 +183,15 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
 
         renderer = renderer_cfg(options or {}, backend)
     else:
-        from isaaclab_newton.renderers import NewtonWarpRendererCfg
+        # Lab Camera registers renderer_cfg via sim_ctx.get_or_create_backend.
+        # Newton's calibrated RGB path shades albedo without shadow visibility.
+        if variant == "optix":
+            from isaaclab_newton.renderers import NewtonOptixRendererCfg as RendererCfg
+        else:
+            from isaaclab_newton.renderers import NewtonWarpRendererCfg as RendererCfg
 
-        renderer = NewtonWarpRendererCfg(colorize_semantic_segmentation=False, semantic_filter=predicate, create_default_light=False,
-                                         enable_ambient_lighting=False)
+        renderer = RendererCfg(colorize_semantic_segmentation=False, semantic_filter=predicate,
+                               create_default_light=False, enable_ambient_lighting=False, enable_shadows=False)
     if isinstance(spec.intrinsics, str):
         raise ValueError(f"Camera {spec.name!r} requires explicit Intrinsics")
     w, h = spec.resolution
@@ -201,9 +208,9 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
         types.append("rgb")
     if variant == "ovrtx" and "rgb" in outputs:
         types[types.index("rgb")] = "rgb_hdr"
-    if variant == "warp" and "rgb" in outputs:
+    if variant in {"warp", "optix"} and "rgb" in outputs:
         if splats and _SEG not in types:
-            types.append(_SEG)  # Allocate a native shape-index image for Gaussian hits.
+            types.append(_SEG)  # Identify Gaussian hits via the public label image.
         if not splats:
             types.remove("rgb")
         types.append("albedo")
@@ -226,7 +233,7 @@ def _packed(image):
 class CameraPass:
     def __init__(self, owner, scene, sample, prefix, variant):
         self.variant = variant
-        self.is_rtx = variant != "warp"
+        self.is_rtx = variant in {"rtx", "ovrtx"}
         self.ovrtx_async = bool(owner.render_plan.requested_options.get("ovrtx", {}).get("ovrtx", {}).get("async_rendering", False))
         self.world = owner
         self.cameras = {}
@@ -429,14 +436,7 @@ class CameraPass:
             # on products whose poses have not been refreshed yet.
             Camera.update_batch([self.cameras[name] for name in chosen], w._sim.get_physics_dt())
             self._has_capture = True
-        gaussian_shapes = None
-        if self.splats and len(rows):
-            from newton import GeoType
-            import warp as wp
-
-            model = w.native.physics_manager.get_model()
-            gaussian_shapes = wp.to_torch(model.shape_type) == int(GeoType.GAUSSIAN)
-        result = {name: self._gather(name, spec, requests[name], rows, select, rotations.get(name), gaussian_shapes)
+        result = {name: self._gather(name, spec, requests[name], rows, select, rotations.get(name))
                   for name, spec in chosen.items()}
         self._frame_cache = (requests, rows, result)
         return result
@@ -476,7 +476,7 @@ class CameraPass:
                 w._sim.render()
         return rotations
 
-    def _gather(self, name, spec, outputs, rows, select, rotation, gaussian_shapes):
+    def _gather(self, name, spec, outputs, rows, select, rotation):
         w, camera = self.world, self.cameras[name]
         cam = {}
         if not len(rows):
@@ -491,12 +491,12 @@ class CameraPass:
         data = camera.data
         gaussian_hit = None
         if self.splats and "rgb" in outputs:
-            import warp as wp
-
-            # Signed storage avoids take's per-frame normalization and preserves the -1 miss sentinel.
-            index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[select, 0].long()
-            gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
-            gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]
+            # Lab 3.1 no longer preserves the raw shape index after semantic
+            # remapping. Both releases expose the semantic image and its labels.
+            labels = data.info[_SEG]["idToLabels"]
+            splat_id = next(int(i) for i, tags in labels.items()
+                            if isinstance(tags, dict) and tags.get("unienv_splat") == "gaussian")
+            gaussian_hit = data.output[_SEG].torch[select, ..., 0] == splat_id
         valid = depth = None
         if {"rgb", "depth", "normals"}.intersection(outputs):
             depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
@@ -512,7 +512,7 @@ class CameraPass:
                 image = data.output[native].torch[rows]
             if key.startswith("seg_"):
                 image = self._seg(name, key[4:], image, data.info[native] or {})
-            if key == "normals" and self.variant == "warp":
+            if key == "normals" and not self.is_rtx:
                 inverse = rotation.clone()
                 inverse[:, 1:] *= -1
                 image = rotate(inverse[:, None, None], image, w.backend)
