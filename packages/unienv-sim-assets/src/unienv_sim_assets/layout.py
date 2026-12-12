@@ -242,6 +242,21 @@ class RoomLayoutV2(RoomLayout):
         return {**super().parts, **self.media}
 
     def validate_asset(self, placement, kind, ir):
+        # Check the baked assignment against the actual pinned payload, both
+        # on publish and at replay. A non-empty but partial table is not a bake.
+        entity = self.physics[placement.name]
+        masses = {link.name: link.inertial for link in ir.links if link.inertial}
+        contacts = {f'{link.name}/{g.name}': g.contact for link in ir.links for g in link.collisions}
+        if entity['mass'].keys() != masses.keys() or entity['contacts'].keys() != contacts.keys():
+            raise ValueError(f'{placement.name}: baked physics does not match links and colliders')
+        for link, inertial in masses.items():
+            if inertial.source == 'file' and entity['mass'][link]['kg'] != inertial.mass:
+                raise ValueError(f'{placement.name}: cannot override authored mass of {link}')
+        for key, contact in contacts.items():
+            for field, row in entity['contacts'][key].items():
+                actual = getattr(contact, field)
+                if actual is not None and row['value'] != actual:
+                    raise ValueError(f'{placement.name}: cannot override authored {field} of {key}')
         if placement not in self.objects:
             return super().validate_asset(placement, kind, ir)
         if kind != 'object' or ir.deformable_rest or ir.movable_joints:
@@ -388,6 +403,8 @@ def decode_layout(data, *, pinned=False):
         if min(size) <= 0.:
             raise ValueError(f'{name}.size must be positive')
         link = _label(row['link'], name + '.link') if 'link' in row else None
+        if procedural and entity == 'shell' and link not in (None, 'base'):
+            raise ValueError(f'{name}: invalid procedural shell link')
         receptacles[name] = Receptacle(entity, link, _pose(row.get('pose', {}), name + '.pose'), size)
     if v2:
         generator, materials, lighting, physics = _bake(data, names, pinned, procedural)

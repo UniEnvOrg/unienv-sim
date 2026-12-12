@@ -125,6 +125,16 @@ def test_bake_and_pin(catalog, tmp_path, monkeypatch):
     for p in first['objects'].values():
         assert p['pose']['position'][2] == pytest.approx(0.05, abs=0.001)
     recipe = decode_layout(first, pinned=True)
+    assert recipe.validate_asset(recipe.objects[0], 'object', block.ir) == {}
+    assignment = recipe.physics['block_0']
+    assignment['mass']['base']['kg'] = 2.0
+    with pytest.raises(ValueError, match='authored mass'):
+        recipe.validate_asset(recipe.objects[0], 'object', block.ir)
+    assignment['mass']['base']['kg'] = 1.0
+    assignment['contacts']['wrong'] = assignment['contacts']['base/box']
+    with pytest.raises(ValueError, match='links and colliders'):
+        recipe.validate_asset(recipe.objects[0], 'object', block.ir)
+    assignment['contacts'].pop('wrong')
     pins = {name: pin('objects/replacement') for name in recipe.parts}
     assert decode_layout(pin_layout(first, pins), pinned=True).parts == pins
     assert len(list(shell_boxes(recipe.shell))) > 10

@@ -327,16 +327,23 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                         raise ValueError("Layout refs do not match their package lock")
                     assets = {}
                     for slot, ref in getattr(layout, 'media', {}).items():
-                        _, media = catalog.locate(ref, work)
+                        root, media = catalog.locate(ref, work)
+                        if media['tier'] == 'nc' and sidecar['tier'] == 'public':
+                            raise LicensePolicyError(f'Public layout cannot use NC part {ref}')
                         if media['kind'] != ('hdri' if slot == 'dome' else 'material'):
                             raise ValueError(f'{slot}: unexpected media kind')
+                        if slot.startswith('material.'):
+                            surface = slot.removeprefix('material.')
+                            metadata = store.read_json(root / 'package.json')['metadata']
+                            if metadata['physical_class'] != layout.physics['shell'][surface]['class']:
+                                raise ValueError(f'{slot}: physical class does not match baked assignment')
                     for placement in layout.placements:
                         if placement.ref not in assets:
                             root, part = catalog.locate(placement.ref, work)
                             if part["tier"] == "nc" and sidecar["tier"] == "public":
                                 raise LicensePolicyError(f"Public layout cannot use NC part {placement.ref}")
                             if part["kind"] not in {"scene", "fixture", "object"}:
-                                raise ValueError(f"{placement.name}: layout can only reference scene and fixture packages")
+                                raise ValueError(f"{placement.name}: layout requires a scene, fixture or object package")
                             assets[placement.ref] = part["kind"], Asset.load(catalog.recipe_tree(root, part, work)).ir
                         layout.validate_asset(placement, *assets[placement.ref])
                     return tree
