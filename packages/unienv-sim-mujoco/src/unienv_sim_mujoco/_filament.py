@@ -218,7 +218,13 @@ class Filament:
                 native.set_bulb_radius(light.radius)
             if isinstance(light, SpotLight):
                 native.set_cutoff(light.cone_angle)
-                native.set_softness(light.cone_softness)
+                # Filament uses a squared inner/outer ramp. A 90° cosine
+                # panel (the rect/disk fallback) otherwise becomes cos²,
+                # losing almost half the wall illuminance at 60°.
+                softness = light.cone_softness
+                if light.cone_angle == 90. and softness == 1.:
+                    softness = .5
+                native.set_softness(softness)
             native.set_active(True)
 
     def set_base_colors(self, colors):
