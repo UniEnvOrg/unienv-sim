@@ -1,0 +1,50 @@
+id = "objects/abo/b073p12pk4"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p12pk4/model.obj"
+"material.mtl" = "intake:objects/abo/b073p12pk4/material.mtl"
+"texture.png" = "intake:objects/abo/b073p12pk4/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p12pk4/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["wall art", "amazon brand – rivet pop art print of new york city map in primary colors", "cosmopolitan meets artsy in this stained glass-look interpretation of a map of new york city. this mostly white canvas print with accents of primary colors of red, yellow and blue will liven up a", "modern art cartography", "printed on wood with satin finish, in black floater frame."]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.33017161], [0.01317652, 0.4595708, 0.66034322], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.22987982778614482
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P12PK4: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B073P12PK4.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B073P12PK4.glb"
+"source_id" = "B073P12PK4"
+"source_sha256" = "952246a3be3d65df7de395631dd3676c23d91de0978fc831829c2f9502724237"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
