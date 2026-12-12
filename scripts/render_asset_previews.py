@@ -2784,7 +2784,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     if support_only:
         if not live:
             raise SystemExit("export-docs: --support-only requires a live catalogue")
-        if refresh_previous_frame or refresh_gl_stills or refresh_motion:
+        if refresh_previous_frame or refresh_motion or (refresh_gl_stills and historic_gl_cards):
             raise SystemExit("export-docs: use --support-only on a separate export from media refreshes")
         previous = catalogue.load_previous(api, repo, head, remote)
         already_live = {(c["id"], c["version"]): c["digest"] for c in previous
@@ -2798,6 +2798,9 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     or not already_live.get(key) or _own_digest(*entry) != already_live[key]
                     or frozen.get(key) != already_live[key]):
                 raise SystemExit(f"export-docs: not an exact published dependency with a live card: {ref}")
+            # With static GL, a closure-only ref must be explicitly held outside refresh.
+            if refresh_gl_stills and key[0] not in hold:
+                raise SystemExit("export-docs: GL requires explicit hold on each support-only ID")
             supporting.add(key)
     defaults = {pid: catalogue.default_version(row["version"] for row in rows) for pid, rows in versions.items()}
     latest = {}
@@ -3038,7 +3041,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         for card in [*latest_cards.values(), *historic_gl_cards]:
             check_source(card)
             pid, version, kind = (card[k] for k in ("id", "version", "kind"))
-            if (not card.get("media", {}).get(klass) or card.get("correction_pending")
+            if ((pid, version) in supporting or not card.get("media", {}).get(klass) or card.get("correction_pending")
                     or any(fnmatch(pid, p) for p in (*hold, *exclude))):
                 continue
             folder = f"{MEDIA}/{pid}/{version}/{klass}"
@@ -3294,7 +3297,8 @@ def main(argv=None):
     parser.add_argument("--hold", action="append", default=[], metavar="GLOB",
                         help="with --export-docs: list matching packages without media for now (repeatable)")
     parser.add_argument("--support-only", action="append", default=[], metavar="PINNED_REF",
-                        help="with --export-docs: use an exact already-catalogued dependency for closure only")
+                        help="with --export-docs: use an exact already-catalogued dependency for closure only; "
+                             "with --refresh-gl-stills also --hold its exact ID (no historic refresh)")
     parser.add_argument("--published", help="A4 repos (dir://PATH, os.pathsep-separated; default: $UNIENV_SIM_ASSETS_PUBLISHED)")
     parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
                                          "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")

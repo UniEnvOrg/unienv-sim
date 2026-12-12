@@ -1109,6 +1109,17 @@ def test_catalogue_support_only_keeps_exact_live_dependency_and_closure(tmp_path
     monkeypatch.setattr(catalogue, 'documents', lambda *a, **k: {})
     result = rap.export_docs(None, live=True, dry_run=True, support_only=[ref])
     assert result['catalogue_cards'] == 2 and result['packages'] == 1
+    # A static GL refresh can share this closure only with an explicit ID hold, not a glob.
+    prior['kind'] = 'arm'
+    refresh = dict(live=True, dry_run=True, support_only=[ref], refresh_gl_stills=True)
+    for hold in ([], ['robots/parts/*'], [robot]):
+        with pytest.raises(SystemExit, match='explicit hold'):
+            rap.export_docs(tmp_path, hold=hold, **refresh)
+    result = rap.export_docs(tmp_path, hold=[dep], **refresh)
+    assert result['catalogue_cards'] == 2 and result['packages'] == 1 and not result['replaced']
+    for extra in (dict(refresh_previous_frame=True), dict(refresh_motion=[OVRTX]), dict(historic_gl_cards=[prior])):
+        with pytest.raises(SystemExit, match='separate export'):
+            rap.export_docs(tmp_path, hold=[dep], **refresh, **extra)
     with pytest.raises(SystemExit, match='not an exact published dependency'):
         rap.export_docs(None, live=True, dry_run=True, support_only=[packages[robot, version][0].ref])
     prior['digest'] = own
