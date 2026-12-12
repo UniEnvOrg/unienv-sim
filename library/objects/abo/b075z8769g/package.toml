@@ -1,0 +1,78 @@
+id = "objects/abo/b075z8769g"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075z8769g/model.obj"
+"material.mtl" = "intake:objects/abo/b075z8769g/material.mtl"
+"texture.png" = "intake:objects/abo/b075z8769g/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075z8769g/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b075z8769g/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b075z8769g/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b075z8769g/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b075z8769g/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b075z8769g/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b075z8769g/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b075z8769g/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b075z8769g/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b075z8769g/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b075z8769g/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b075z8769g/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b075z8769g/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b075z8769g/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b075z8769g/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b075z8769g/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b075z8769g/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b075z8769g/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b075z8769g/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b075z8769g/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b075z8769g/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b075z8769g/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b075z8769g/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b075z8769g/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b075z8769g/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b075z8769g/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b075z8769g/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b075z8769g/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b075z8769g/collision/hull_27.obj"
+
+[metadata]
+"language_annotations" = ["chair", "home office desk chairs", "amazon brand – rivet mid-century swope curved arm swivel office chair, felt grey", "fabric is durable 100% polyester. metal swivel base and legs.", "a swivel chair ideal for a desk but attractive enough for any room", "no assembly required. vacuum or wipe with a soft dry cloth."]
+"tags" = ["chair", "home_office_desk_chairs"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.436978905], [0.6766840199999999, 0.64169026, 0.87395781], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.4662798657196737
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075Z8769G: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B075Z8769G.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B075Z8769G.glb"
+"source_id" = "B075Z8769G"
+"source_sha256" = "d90d60698c882092d33684b3cb84cdbdf481dfca27803aee5a39a4b29de93c28"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 28 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."

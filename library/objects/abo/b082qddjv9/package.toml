@@ -1,0 +1,88 @@
+id = "objects/abo/b082qddjv9"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b082qddjv9/model.obj"
+"material.mtl" = "intake:objects/abo/b082qddjv9/material.mtl"
+"texture.png" = "intake:objects/abo/b082qddjv9/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b082qddjv9/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b082qddjv9/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b082qddjv9/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b082qddjv9/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b082qddjv9/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b082qddjv9/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b082qddjv9/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b082qddjv9/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b082qddjv9/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b082qddjv9/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b082qddjv9/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b082qddjv9/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b082qddjv9/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b082qddjv9/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b082qddjv9/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b082qddjv9/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b082qddjv9/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b082qddjv9/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b082qddjv9/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b082qddjv9/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b082qddjv9/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b082qddjv9/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b082qddjv9/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b082qddjv9/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b082qddjv9/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b082qddjv9/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b082qddjv9/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b082qddjv9/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b082qddjv9/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b082qddjv9/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b082qddjv9/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b082qddjv9/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b082qddjv9/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b082qddjv9/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b082qddjv9/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b082qddjv9/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b082qddjv9/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b082qddjv9/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b082qddjv9/collision/hull_37.obj"
+
+[metadata]
+"language_annotations" = ["chair", "chairs", "amazon brand – rivet bayard contemporary leather living room chair with curved back and armrests, cognac", "this living room chair is a stylish way to add extra seating wherever you need it. cognac leather upholstery and tapered legs form a piece that combines modern design elements with a classic", "solid wood frame, leather upholstery", "this chair combines chic, contemporary design elements in a classic structure, making it the perfect fit wherever you need seating."]
+"tags" = ["chair", "chairs"]
+"category" = "floor_furniture"
+"material_class" = "leather"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.415177015], [0.8519170800000001, 0.87077004, 0.83035403], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.6090983446368345
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B082QDDJV9: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/9/B082QDDJV9.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/9/B082QDDJV9.glb"
+"source_id" = "B082QDDJV9"
+"source_sha256" = "2ed08ce5f962485b99b751e18110f8c23e2b4f64b7337035f42ca8a778cc7ad0"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 38 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
