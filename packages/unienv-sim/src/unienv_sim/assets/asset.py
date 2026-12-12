@@ -112,6 +112,23 @@ def _read(path, *, cached=False, mesh=None, manifest=None):
     return importer.load(path)
 
 
+def _package_physics(ir, physics, source, mesh):
+    """Distinguish missing mass from authored mass with a computed tensor."""
+    from ..physics.materials import apply_physics
+
+    # USD explicitly identifies default-density inference by prim; a prim with
+    # authored mass/density but no inertia also has source='computed', with a
+    # different diagnostic. glTF can report a scene path rather than a link.
+    missing = {d.element for d in source.diagnostics if d.code == 'COLLISION_INERTIA_DERIVED'}
+    fmt = ir.provenance.source_format if ir.provenance else None
+    loose = (any(d.code in ('MESH_INERTIA_DERIVED', 'MESH_INERTIA_CONVEX_HULL') for d in source.diagnostics)
+             and (mesh is None or mesh.mass is None and mesh.density is None))
+    implicit = {l.name for l in ir.links if l.inertial and l.inertial.source == 'computed' and (
+        fmt in ('urdf', 'mjcf') or loose or (fmt in ('glb', 'gltf') and missing)
+        or (fmt == 'usd' and l.source and l.source.element_path in missing))}
+    return apply_physics(ir, physics, implicit_mass=implicit)
+
+
 def _missing_native_texture(source):
     # A portable reader can recover a missing map as base color. A native
     # loader need not recover the same way, so don't return the broken file.
@@ -385,10 +402,7 @@ class Asset:
         ir = _package_ir(ir, manifest)
         provenance = {}
         if manifest and manifest.physics:
-            from ..physics.materials import apply_physics
-            implicit = {l.name for l in ir.links if l.inertial and l.inertial.source == 'computed'
-                        and ir.provenance and ir.provenance.source_format in ('urdf', 'mjcf')}
-            ir, provenance = apply_physics(ir, manifest.physics, implicit_mass=implicit)
+            ir, provenance = _package_physics(ir, manifest.physics, imported, mesh)
         canonical_ir, repairs = ir, ()
         if repair == "inertia":
             from .repair import repair_inertia
@@ -1341,8 +1355,7 @@ class AssetHandle:
                                                render_only=self.role == "render")
         ir = rename_ir(actual, joints, bodies)
         if self.role != 'render' and self._asset.manifest and self._asset.manifest.physics:
-            from ..physics.materials import apply_physics
-            ir, _ = apply_physics(ir, self._asset.manifest.physics)
+            ir, _ = _package_physics(ir, self._asset.manifest.physics, source, self._asset._mesh)
         ir = replace_ir(ir, controllers=self._asset._canonical_ir.controllers)
         if collision_variant and not native:
             ir = self._collision_representation(ir)

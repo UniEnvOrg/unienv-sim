@@ -78,3 +78,28 @@ def test_authored_mjcf(tmp_path):
     c, d = a.ir.links[0].collisions
     assert c.contact.friction == 1 and d.contact.friction == MATERIALS['steel'].dynamic_friction
     assert 'item/main/friction' not in a.physics_provenance
+
+
+@pytest.mark.parametrize('authored,expected', [('', 7850), ('float physics:mass = 4', 4),
+                                               ('float physics:density = 300', 300)])
+def test_usd_computed_tensor_is_not_always_missing_mass(tmp_path, authored, expected):
+    pytest.importorskip('pxr.UsdPhysics')
+    (tmp_path/'manifest.json').write_text(json.dumps({'version': 1, 'sources': {'*': 'a.usda'},
+        'physics': {'material_class': 'steel'}}))
+    (tmp_path/'a.usda').write_text('''#usda 1.0
+(
+    metersPerUnit = 1
+    upAxis = "Z"
+    defaultPrim = "Box"
+)
+def Cube "Box" (
+    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsCollisionAPI", "PhysicsMassAPI"]
+)
+{
+    double size = 1
+    ''' + authored + '''
+}
+''')
+    asset = Asset.load(tmp_path)
+    assert asset.ir.links[0].inertial.mass == expected
+    assert ('Box/mass' in asset.physics_provenance) == (not authored)
