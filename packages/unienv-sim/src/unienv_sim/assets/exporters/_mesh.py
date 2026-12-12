@@ -9,7 +9,7 @@ import numpy as np
 from ...scene.spec import Pose
 from .._kinematics import inverse, matrix
 from ..convert import native_exception
-from .._resources import resolve
+from .._resources import gltf_header, resolve
 from .._texture_sampling import baked_samples
 from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere, TriangleMesh
 
@@ -65,6 +65,36 @@ def _mesh_bytes(mesh):
     return size
 
 
+def _gltf_wraps(source, scene):
+    """Recover per-texture samplers discarded by trimesh, before instancing.
+
+    Use primitive order, not material names (optional and not unique). With
+    merge_primitives=False trimesh creates one geometry per triangle primitive.
+    """
+    import trimesh as t
+
+    header = gltf_header(source)
+    samplers = header.get("samplers", [])
+    if not any(s.get(axis, 10497) != 10497 for s in samplers for axis in ("wrapS", "wrapT")):
+        return
+    modes = {10497: "repeat", 33071: "clamp", 33648: "mirror"}
+    primitives = [p for m in header.get("meshes", []) for p in m["primitives"] if p.get("mode", 4) in (4, 5)]
+    meshes = [m for m in scene.geometry.values() if isinstance(m, t.Trimesh)]
+    for mesh, prim in zip(meshes, primitives, strict=True):
+        if "material" not in prim:
+            continue
+        mat = header["materials"][prim["material"]]
+        fields = {**mat, **mat.get("pbrMetallicRoughness", {})}
+        wraps = {}
+        for name in ("baseColorTexture", "metallicRoughnessTexture", "normalTexture", "occlusionTexture", "emissiveTexture"):
+            if name in fields:
+                texture = header["textures"][fields[name]["index"]]
+                if "sampler" in texture:
+                    sampler = samplers[texture["sampler"]]
+                    wraps[name] = tuple(modes[sampler.get(axis, 10497)] for axis in ("wrapS", "wrapT"))
+        mesh.metadata["gltf_wraps"] = wraps
+
+
 def geometry(out, shape):
     """List of trimesh primitives in the geom frame, retaining per-primitive materials."""
     import trimesh as t
@@ -84,6 +114,8 @@ def geometry(out, shape):
                 transform = np.diag((*shape.scale, 1)) @ matrix(inverse(reference))
                 if source.suffix.lower() in (".glb", ".gltf"):
                     transform = transform @ Y_TO_Z
+                    if getattr(out, "target", None) == "usd" and out.visual:
+                        _gltf_wraps(source, scene)
                 meshes = []
                 for node in scene.graph.nodes_geometry:
                     placement, name = scene.graph[node]

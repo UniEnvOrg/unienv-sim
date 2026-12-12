@@ -18,7 +18,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "17"  # author scalar joint armature via the PhysX schema
+    version = "18"  # author sampler addressing on all UsdUVTexture nodes
 
     @quality_export
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
@@ -533,9 +533,19 @@ def bind_material(stage, out, geo, geom, mesh):
         if mode == "mask":
             shader.CreateInput("opacityThreshold", types.Float).Set(float(mat.alphaCutoff if mat.alphaCutoff is not None else .5))
 
-    def texture(name, img, color_space, scale=(1.,)*4, bias=None):
+    # A portable override on a glTF mesh replaces its embedded textures.
+    source_material = not pbr or (pbr.source and (pbr.source.element_path or "").startswith("glTF/"))
+    wraps = mesh.metadata.get("gltf_wraps", {}) if source_material else {}
+
+    def texture(name, field, color_space, scale=(1.,)*4, bias=None):
+        img = getattr(mat, field)
         tex = s.Shader.Define(stage, path + "/" + name)
         tex.CreateIdAttr("UsdUVTexture")
+        # UsdUVTexture's useMetadata falls back to black outside the tile.
+        # OBJ and glTF default to repeating, as do portable PBR materials.
+        wrap_s, wrap_t = wraps.get(field, ("repeat", "repeat"))
+        tex.CreateInput("wrapS", types.Token).Set(wrap_s)
+        tex.CreateInput("wrapT", types.Token).Set(wrap_t)
         png = out.png(img, "RGBA" if "A" in img.getbands() else "RGB")
         tex.CreateInput("file", types.Asset).Set(Sdf.AssetPath("./" + png.relative_to(out.root).as_posix()))
         tex.CreateInput("sourceColorSpace", types.Token).Set(color_space)
@@ -549,22 +559,22 @@ def bind_material(stage, out, geo, geom, mesh):
         return tex.ConnectableAPI()
 
     if mat.baseColorTexture is not None:
-        tex = texture("BaseColor", mat.baseColorTexture, "sRGB", rgba)
+        tex = texture("BaseColor", "baseColorTexture", "sRGB", rgba)
         shader.CreateInput("diffuseColor", types.Color3f).ConnectToSource(tex, "rgb")
         if mode != "opaque" and "A" in mat.baseColorTexture.getbands():
             shader.CreateInput("opacity", types.Float).ConnectToSource(tex, "a")
     if mat.metallicRoughnessTexture is not None:
-        tex = texture("MetalRough", mat.metallicRoughnessTexture, "raw", (1., rough, metal, 1.))
+        tex = texture("MetalRough", "metallicRoughnessTexture", "raw", (1., rough, metal, 1.))
         shader.CreateInput("metallic", types.Float).ConnectToSource(tex, "b")
         shader.CreateInput("roughness", types.Float).ConnectToSource(tex, "g")
     if mat.normalTexture is not None:
-        tex = texture("Normal", mat.normalTexture, "raw", (2., 2., 2., 1.), (-1., -1., -1., 0.))
+        tex = texture("Normal", "normalTexture", "raw", (2., 2., 2., 1.), (-1., -1., -1., 0.))
         shader.CreateInput("normal", types.Normal3f).ConnectToSource(tex, "rgb")
     if mat.occlusionTexture is not None:
-        tex = texture("Occlusion", mat.occlusionTexture, "raw")
+        tex = texture("Occlusion", "occlusionTexture", "raw")
         shader.CreateInput("occlusion", types.Float).ConnectToSource(tex, "r")
     if mat.emissiveTexture is not None:
-        tex = texture("Emissive", mat.emissiveTexture, "sRGB", (*emissive, 1.))
+        tex = texture("Emissive", "emissiveTexture", "sRGB", (*emissive, 1.))
         shader.CreateInput("emissiveColor", types.Color3f).ConnectToSource(tex, "rgb")
     if mat.doubleSided:
         geo.CreateDoubleSidedAttr(True)

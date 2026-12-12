@@ -53,19 +53,23 @@ def references(ir):
     return paths
 
 
+def gltf_header(path):
+    """Read only the JSON chunk, not a GLB's potentially large binary payload."""
+    if path.suffix.lower() == ".gltf":
+        return json.loads(path.read_text())
+    with path.open("rb") as f:
+        magic, version, _ = struct.unpack("<4sII", f.read(12))
+        if magic != b"glTF" or version != 2:
+            return {}
+        length, kind = struct.unpack("<II", f.read(8))
+        return json.loads(f.read(length)) if kind == 0x4E4F534A else {}
+
+
 def dependencies(path):
     """Local side files, including composition dependencies for MJCF and USD."""
     suffix = path.suffix.lower()
     if suffix in (".gltf", ".glb"):
-        if suffix == ".gltf":
-            header = json.loads(path.read_text())
-        else:
-            with path.open("rb") as f:
-                magic, version, _ = struct.unpack("<4sII", f.read(12))
-                if magic != b"glTF" or version != 2:
-                    return
-                length, kind = struct.unpack("<II", f.read(8))
-                header = json.loads(f.read(length)) if kind == 0x4E4F534A else {}
+        header = gltf_header(path)
         for item in (*header.get("images", ()), *header.get("buffers", ())):
             if uri := item.get("uri"):
                 parts = urlsplit(uri)

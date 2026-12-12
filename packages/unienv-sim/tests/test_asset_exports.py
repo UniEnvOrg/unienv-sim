@@ -353,7 +353,10 @@ def test_textured_glb(target, textured_box, tmp_path):
         shaders = [UsdShade.Shader(p) for p in stage.Traverse() if p.IsA(UsdShade.Shader)]
         inputs = next(s for s in shaders if s.GetIdAttr().Get() == "UsdPreviewSurface")
         assert inputs.GetInput("occlusion").GetConnectedSource()
-        assert sum(s.GetIdAttr().Get() == "UsdUVTexture" for s in shaders) == 5
+        textures = [s for s in shaders if s.GetIdAttr().Get() == "UsdUVTexture"]
+        assert len(textures) == 5
+        for texture in textures:
+            assert [texture.GetInput(k).Get() for k in ("wrapS", "wrapT")] == ["repeat", "repeat"]
     else:
         g = pytest.importorskip("pygltflib")
         result = Asset(textured_box).export(target, tmp_path / target)
@@ -362,6 +365,26 @@ def test_textured_glb(target, textured_box, tmp_path):
         assert mat.pbrMetallicRoughness.metallicRoughnessTexture is not None
         assert mat.normalTexture is not None and mat.occlusionTexture is not None
         assert mat.emissiveTexture is not None
+
+
+def test_usd_keeps_gltf_texture_wrap_modes(textured_box, tmp_path):
+    pytest.importorskip("pxr")
+    g = pytest.importorskip("pygltflib")
+    from pxr import Usd, UsdShade
+
+    result = Asset(textured_box).export("gltf", tmp_path / "gltf")
+    glb = g.GLTF2().load(str(next(p for p in result.files if p.suffix == ".glb")))
+    glb.samplers = [g.Sampler(wrapS=33071, wrapT=33648)]
+    glb.textures[glb.materials[0].pbrMetallicRoughness.baseColorTexture.index].sampler = 0
+    source = tmp_path / "wrapped.glb"
+    glb.save_binary(str(source))
+    usd = Asset.load(source).export("usd", tmp_path / "usd", role="render")
+    stage = Usd.Stage.Open(str(usd.path))
+    shaders = [UsdShade.Shader(p) for p in stage.Traverse() if p.IsA(UsdShade.Shader)]
+    wraps = {s.GetPrim().GetName(): tuple(s.GetInput(k).Get() for k in ("wrapS", "wrapT"))
+             for s in shaders if s.GetIdAttr().Get() == "UsdUVTexture"}
+    assert wraps["BaseColor"] == ("clamp", "mirror")
+    assert wraps["Normal"] == ("repeat", "repeat")
 
 
 def test_urdf_audit_compares_embedded_glb_texture_pixels(textured_box, tmp_path):
