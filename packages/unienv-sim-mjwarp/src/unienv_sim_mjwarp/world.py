@@ -84,6 +84,24 @@ _INTEGRATION = ("time", "qpos", "qvel", "act", "history", "plastic", "qacc_warms
 _CAPACITY = {"nconmax", "nccdmax", "njmax", "njmax_nnz"}
 
 
+def _solver_capacity(model, data, options):
+    explicit = {key: options[key] for key in _CAPACITY & options.keys()}
+    if explicit or model.nflex or model.nhfield or np.any(model.geom_type == mj.mjtGeom.mjGEOM_SDF):
+        return explicit
+    # For ordinary rigid scenes Warp 4.1 can allocate just 48 contacts,
+    # even when hundreds of moving shapes generate broadphase candidates.
+    # The host's initial manifold also misses constraints formed after reset.
+    collidable = (model.geom_contype | model.geom_conaffinity) != 0
+    moving = model.body_dofnum[model.body_weldid[model.geom_bodyid]] > 0
+    count = int(np.count_nonzero(collidable & moving))
+    if count < 48:
+        return {}
+    # Bound the heuristic per row; this is headroom, not a worst-case bound.
+    # Leave explicit sizing (including sparse or CCD budgets) to the caller.
+    contacts = min(256, max(128, count))
+    return {"nconmax": max(contacts, data.ncon), "njmax": max(4 * contacts, data.nefc)}
+
+
 class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     backend = PyTorchComputeBackend
     family_name = "mjwarp"
@@ -342,9 +360,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 # Select upstream's public flag before allocating data and capturing graphs.
                 self._model.opt.deterministic = mjw.DeterminismType.ALL
             observe(self, mj, m.opt, "mjwarp", self._model.opt)
-        self._data = mjw.put_data(m, d, nworld=self.batch_size,
-                                      **{key: self.options[key] for key in _CAPACITY & self.options.keys()}
-                                      if not self._render_only else {})
+        capacity = {} if self._render_only else _solver_capacity(m, d, self.options)
+        self._data = mjw.put_data(m, d, nworld=self.batch_size, **capacity)
         if any(role == "physics" and element.kind == "sensor" and element.data.get("type") == "partner_net_contact"
                for element, _, role, _, _ in self.native_inputs.bindings):
             # Size the match buffer from both solver allocations. This is

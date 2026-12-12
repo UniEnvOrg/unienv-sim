@@ -475,3 +475,25 @@ def test_mjwarp_debug_state_checks_are_opt_in(debug):
 
     suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
     runpy.run_path(str(suite))['check_debug_state']('mjwarp', debug)
+
+
+def test_large_rigid_scene_keeps_headroom_beyond_initial_manifold():
+    pytest.importorskip("mujoco_warp")
+    import mujoco as mj
+    from unienv_sim_mjwarp.world import _solver_capacity
+
+    def build(n, fixed):
+        shapes = '<geom size=".01"/>' * n
+        joint = '' if fixed else '<freejoint/>'
+        model = mj.MjModel.from_xml_string(
+            f'<mujoco><worldbody><body>{joint}<body>{shapes}</body></body></worldbody></mujoco>')
+        return model, mj.MjData(model)
+
+    assert _solver_capacity(*build(1, False), {}) == {}
+    assert _solver_capacity(*build(500, True), {}) == {}
+    model, data = build(500, False)
+    capacity = _solver_capacity(model, data, {})
+    assert capacity["nconmax"] > 48 and capacity["njmax"] > 96
+    assert all(isinstance(x, int) for x in _solver_capacity(*build(217, False), {}).values())
+    explicit = {"nconmax": 64, "njmax": 256}
+    assert _solver_capacity(model, data, explicit) == explicit
