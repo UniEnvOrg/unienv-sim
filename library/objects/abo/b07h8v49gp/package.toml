@@ -1,0 +1,50 @@
+id = "objects/abo/b07h8v49gp"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07h8v49gp/model.obj"
+"material.mtl" = "intake:objects/abo/b07h8v49gp/material.mtl"
+"texture.png" = "intake:objects/abo/b07h8v49gp/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07h8v49gp/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["table", "bedside tables", "amazon brand - movian desna nightstand, high gloss white colour", "bright and modern design", "sturdy mdf handles", "perfect for storing all your bedtime essentials"]
+"tags" = ["bedside_tables", "table"]
+"category" = "floor_furniture"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.175274475], [0.4081479600000001, 0.4697677600000001, 0.35054895], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.31115370220663424
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07H8V49GP: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B07H8V49GP.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B07H8V49GP.glb"
+"source_id" = "B07H8V49GP"
+"source_sha256" = "4c3db476b601e2f73b5efd6a173d921295e20bd3dc1c0bd7a8cf1833cde6a5b4"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Fitted boxes for the closed body and major fittings. Any lids or drawers stay closed and static; fine recesses and handle openings are omitted."
