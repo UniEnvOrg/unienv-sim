@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Intake the checksum-pinned MolmoSpaces Isaac THOR fixture pilot from Ai2.
+"""Intake checksum-pinned MolmoSpaces Isaac THOR fixtures from Ai2.
 
-Fetch only the four selected compressed tar members (about 15 MB total),
+Fetch only explicitly selected compressed tar members,
 never the full shard or the Objaverse subset. No credentials are used.
 """
 import argparse
@@ -28,6 +28,12 @@ PILOT = {
     'Microwave_1': (822_195_712, 436_165, 'ead729068479f55cf83fe43b1591e19eecc3fe0aa915eab7ba700e07a0f8e413'),
     'Toaster_1': (1_035_077_632, 278_615, '9ba9612744180e00f5e510a1248e5847e229a4726507a9f7fc0fcd621e5b407e'),
 }
+APPLIANCES = {
+    'Fridge_21': (729_644_032, 820_131, '63fd76e27e7992fcd7be7804e3c2a9cd6c58f62a0e66016ec03d75ad7e86a3bb'),
+    'Microwave_2': (826_053_120, 240_484, 'e6a10a7236c93448bcf7e68c6704c8229c88e50245dbcedb48abb0fb737152ad'),
+    'Toaster_2': (1_041_356_288, 327_859, '35608a35cc82e332d195801f05ef789782192ce02362e5270c99198a6146ba18'),
+}
+ASSETS = PILOT | APPLIANCES
 _LAYER_DOC = re.compile(rb'^    doc = """[^\n]*\n"""\n', re.MULTILINE)
 
 
@@ -122,7 +128,7 @@ def prepare(out, names):
         for index, name in enumerate(names):
             if index:
                 sleep(2.)
-            files = read_mesh_variant(fetch_member(*PILOT[name]), name)
+            files = read_mesh_variant(fetch_member(*ASSETS[name]), name)
             target = Path(scratch) / 'fixtures' / 'molmospaces' / name.lower() / 'source'
             for relative, data in files.items():
                 path = target / relative
@@ -139,7 +145,7 @@ def prepare(out, names):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path, help='new intake directory')
-    parser.add_argument('--asset', action='append', choices=PILOT, help='repeatable; defaults to all four pilot assets')
+    parser.add_argument('--asset', action='append', choices=ASSETS, help='repeatable; defaults to all four pilot assets')
     args = parser.parse_args()
     try:
         prepare(args.out, sorted(set(args.asset or PILOT)))

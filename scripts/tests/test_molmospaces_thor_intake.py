@@ -3,6 +3,7 @@ import os
 from pathlib import Path, PurePosixPath
 import runpy
 import tarfile
+import tomllib
 
 import numpy as np
 from types import SimpleNamespace
@@ -75,7 +76,7 @@ def test_thor_fetch_requires_exact_range_and_digest(monkeypatch):
         fetch(5, 3, sha256(b'tar').hexdigest())
 
 
-@pytest.mark.parametrize('name', list(INTAKE['PILOT']))
+@pytest.mark.parametrize('name', list(INTAKE['ASSETS']))
 def test_thor_pilot_stage_preserves_geometry_and_inverts_joint_coordinates(name, tmp_path):
     from shutil import copyfile, copytree
 
@@ -87,6 +88,8 @@ def test_thor_pilot_stage_preserves_geometry_and_inverts_joint_coordinates(name,
 
     id = Path('fixtures/molmospaces') / name.lower()
     source = tmp_path / 'source'
+    if not (Path(intake) / id / 'source').is_dir():
+        pytest.skip('asset not selected for this intake')
     copytree(Path(intake) / id / 'source', source)
     copyfile(REPO / 'library' / id / 'asset.usda', tmp_path / 'asset.usda')
     if name == 'IKEACabinet_1':
@@ -142,8 +145,10 @@ def test_thor_pilot_stage_preserves_geometry_and_inverts_joint_coordinates(name,
     assert all(j.limits.lower < 0. and j.limits.upper == 0. for j in moving)
 
     assert removed == 1 and not wrapped.GetPrimAtPath(dummy).IsActive()
-    mass = {'Fridge_26': 65., 'IKEACabinet_1': 49., 'Microwave_1': 14.5, 'Toaster_1': 2.4}[name]
-    dry_friction = {'Fridge_26': .32, 'IKEACabinet_1': .38, 'Microwave_1': .32, 'Toaster_1': .35}[name]
+    with (REPO / 'library' / id / 'package.toml').open('rb') as package:
+        physics = tomllib.load(package)['attribution']['physics']
+    assert physics['mass_basis'] and physics['mass_reference'].startswith('https://')
+    mass, dry_friction = physics['mass_kg'], physics['friction']
     parts = SHELL_MASS['estimate'](model, mass)
     assert sum(link.inertial.mass for link in model.links if link.inertial) == pytest.approx(mass)
     for link in model.links:

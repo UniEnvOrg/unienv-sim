@@ -43,3 +43,11 @@ unienv-sim-assets verify "$WORK/stage" --backends release \
   --target "dir://$WORK/empty-public" --peer-target "dir://$WORK/empty-nc"
 UNIENV_SIM_THOR_INTAKE="$WORK/intake" python -m pytest -q scripts/tests/test_molmospaces_thor_intake.py
 ```
+
+The additional appliance variants `fridge_21`, `microwave_2` and `toaster_2`
+are available from the same pinned shard. Select them explicitly with
+`--asset Fridge_21 --asset Microwave_2 --asset Toaster_2` when preparing their
+intake. Like the first group, they retain their source geometry and textures;
+assembly mass estimates and their product-specification references are in the
+individual recipes. To reproduce the placement and physics tests for both
+sets, prepare a single fresh intake with all seven `--asset` selections.

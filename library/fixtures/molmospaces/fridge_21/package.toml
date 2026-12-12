@@ -1,0 +1,42 @@
+id = "fixtures/molmospaces/fridge_21"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "rotated upstream actor datum"
+reason = "Keeps the upstream actor datum; floor placement uses bounds. The root USD rotates the source geometry to +Z up and +X front."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"source/Fridge_21_mesh.usda" = "intake:fixtures/molmospaces/fridge_21/source/Fridge_21_mesh.usda"
+"source/Textures/BrushedAluminum_AlbedoTransparency.png" = "intake:fixtures/molmospaces/fridge_21/source/Textures/BrushedAluminum_AlbedoTransparency.png"
+"source/Textures/HammeredMetal_AlbedoTransparency.png" = "intake:fixtures/molmospaces/fridge_21/source/Textures/HammeredMetal_AlbedoTransparency.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR fridge_21. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. UniEnv orients the original stage, normalizes joint ordering and coordinates, and collapses the empty exporter frame without moving the source joint anchors. A converter filesystem path was removed from source metadata. Visual and collision topology and textures are unchanged. Link masses, inertia and dry contact values are estimates."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md#license"
+notices = ["NOTICE"]
+modified = ["asset.usda", "source/Fridge_21_mesh.usda"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 72.0
+mass_basis = "Samsung RT38HG5A23S8 lists 62 kg net at 350 L; 72 kg estimated for a wider 0.83 m, 1.86 m tall two-door model."
+mass_reference = "https://www.samsung.com/in/refrigerators/double-door/rt6300dh-top-mount-freezer-twin-cooling-plus-double-door-refrigerator-with-bespoke-ai-350l-silver-rt38hg5a23s8hl/"
+mass_distribution = "Constant areal density within the asset; sum non-coincident visual triangle areas and analytically integrate their centroid and inertia per rigid link. No solid-volume assumption."
+material_class = "painted appliance shell"
+friction = 0.32
+contact_basis = "Nominal dry rigid contact estimate for this material class; scalar static and dynamic friction are set equal for portability, with zero restitution. Not a measured material pair."
+
+[metadata]
+language_annotations = ["articulated fixture", "kitchen", "refrigerator"]
