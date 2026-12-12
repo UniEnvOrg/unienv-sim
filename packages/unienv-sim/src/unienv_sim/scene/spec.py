@@ -47,6 +47,9 @@ class RobotSpec:
     name: str
     asset: AssetSource
     base_pose: Value[Pose] = field(default_factory=Pose)
+    #: Weld a standalone actor's root at ``base_pose``. For a scene asset
+    #: with anchored content plus a floating actor (``scene_base``), anchor
+    #: the outer scene only; the contained actor keeps its authored DoFs.
     fixed_base: bool = True
     #: A scalar or the full generalized position of a named joint (wxyz for spherical joints).
     #: Unnamed joints start at the asset's default, or the identity for multi-DOF joints.

@@ -168,10 +168,12 @@ def test_ovphysx_lowers_implicit_free_usd_root_to_the_actor(tmp_path, monkeypatc
     links, joints, *_ = spawn_physics(stage, '/Tool', handle, (0., 0., 0., 1., 0., 0., 0.), True, consumer='ovphysx')
     assert handle.native is native
     assert set(joints) == {'Hinge'}
-    assert links['Handle'].HasAPI(physics.ArticulationRootAPI)
+    assert stage.GetPrimAtPath('/Tool').HasAPI(physics.ArticulationRootAPI)
     assert links['Handle'].HasAPI(physics.RigidBodyAPI)
     assert not links['world'].HasAPI(physics.RigidBodyAPI)
-    assert not any(p.IsA(physics.FixedJoint) for p in stage.Traverse())
+    anchor, = (physics.FixedJoint(p) for p in stage.Traverse() if p.IsA(physics.FixedJoint))
+    assert not anchor.GetBody0Rel().GetTargets()
+    assert anchor.GetBody1Rel().GetTargets() == [links['Handle'].GetPath()]
 
 
 def test_ovphysx_refuses_native_scalar_excluded_from_articulation(tmp_path, monkeypatch):

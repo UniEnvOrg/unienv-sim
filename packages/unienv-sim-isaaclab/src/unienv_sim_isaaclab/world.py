@@ -459,7 +459,8 @@ class IsaacWorld(SimWorld, Renderer):
         # Newton consumes the actuator-config field directly. PhysX uses
         # the absolute tensor friction channels when the simulation binds.
         friction = {joints[j.name]: j.friction for j in scalar if j.friction} if self.uses_newton else {}
-        if base is not None:
+        pinned_base = ir.standalone_scene_base if fixed else None
+        if base is not None and pinned_base is None:
             regex = str(links[native_root].GetPath()).replace(_ENV0, _REGEX, 1)
         groups = {}
         if articulated:
@@ -485,7 +486,9 @@ class IsaacWorld(SimWorld, Renderer):
                if articulated else
                RigidObjectCfg(prim_path=regex, spawn=None))
         bodies = {key: (p if articulated else links[native_root]).GetName() for key, p in links.items()}
-        self._entries[name] = NativeEntry(cfg, ir, fixed, poses, joints, bodies, empty_frames)
+        if pinned_base is not None:
+            self.record_built_asset_ir(name, ir.with_pinned_scene_base())
+        self._entries[name] = NativeEntry(cfg, ir, fixed, poses, joints, bodies, empty_frames, pinned_base is not None)
         sensor_links = (links if articulated or base is not None else {ir.root: links[ir.root]})
         self._sensor_paths[name] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in sensor_links.items()}
 
@@ -708,7 +711,7 @@ class IsaacWorld(SimWorld, Renderer):
                         joint_friction_coeff=friction, joint_dynamic_friction_coeff=friction,
                         joint_ids=self._ids_tensor(indices))
             if name not in self._slot_sources:
-                self._index[name], spaces[name] = bind.index, schema(ir)
+                self._index[name], spaces[name] = bind.index, schema(bind.ir)
         if self._speed_clamp is not None:
             self._speed_clamp.bind(self, self._rigids)
         for slot in self.scene.slots:

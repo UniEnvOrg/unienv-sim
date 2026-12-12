@@ -55,19 +55,22 @@ class NativeEntry(NamedTuple):
     joints: dict[str, str | tuple[str, ...]]
     bodies: dict[str, str]
     empty_frames: frozenset[str]
+    pinned_base: bool = False
 
 
 class Binding:
     def __init__(self, world, entry: NativeEntry, native, *, overrides=()):
-        _, ir, fixed, pose, joints, bodies, self.empty_frames = entry
+        _, authored, fixed, pose, joints, bodies, self.empty_frames, self.pinned_base = entry
+        ir = authored.with_pinned_scene_base() if self.pinned_base else authored
         self.world, self.ir, self.native, self.fixed = world, ir, native, fixed
         self.pose = world._array(pose).clone()
         self.targets = {key: world._zeros(world.batch_size, len(ir.actuators)) for key in TARGET.values()} if ir.actuators else {}
         self.scene_base = base = ir.scene_base_joint
-        self.root = base.child if base else ir.root
-        self.anchored = ir.anchored_links if base else frozenset()
-        self.scene_origin = world._array((*base.origin.position, *base.origin.quat)) if base else None
-        self.scene_poses = link_pose_map(ir) if base else None
+        placement = authored.scene_base_joint
+        self.root = placement.child if placement else ir.root
+        self.anchored = authored.anchored_links if placement else frozenset()
+        self.scene_origin = world._array((*placement.origin.position, *placement.origin.quat)) if placement else None
+        self.scene_poses = link_pose_map(ir) if placement else None
         names = tuple(j.name for j in ir.movable_joints)
         self.slices = joint_slices(ir)
         if base:
@@ -264,7 +267,7 @@ class Binding:
     def read(self, rows):
         full = rows is self.world._all_rows
         selected = slice(None) if full else rows
-        pose = self.pose[selected].clone() if self.scene_base else self._root_pose(selected)
+        pose = self.pose[selected].clone() if (self.scene_base or self.pinned_base) else self._root_pose(selected)
         velocity = self.world._zeros(len(rows), 6) if self.fixed else (
             self.native.data.root_link_vel_w.torch.clone() if full else self.native.data.root_link_vel_w.torch[rows])
         out = {f.ROOT_POSE: pose, f.ROOT_TWIST: velocity,
@@ -314,7 +317,8 @@ class Binding:
         if f.ROOT_POSE in patch:
             pose = patch[f.ROOT_POSE]
             self.pose[rows] = pose
-            native = torch.cat((pose[:, :3] + self.world._origins[rows], xyzw(pose[:, 3:])), dim=1)
+            actor = self._base_reference(rows) if self.pinned_base else pose
+            native = torch.cat((actor[:, :3] + self.world._origins[rows], xyzw(actor[:, 3:])), dim=1)
             self.native.write_root_link_pose_to_sim_index(root_pose=native.contiguous(), env_ids=rows)
         if not self.fixed and f.ROOT_TWIST in patch:
             self.native.write_root_link_velocity_to_sim_index(root_velocity=patch[f.ROOT_TWIST].contiguous(), env_ids=rows)

@@ -229,7 +229,7 @@ def _kinematics(a, world, entity, state, samples, seed, observe, model, *, joint
         for name, i in links.items():
             if i in poses:
                 rows.append((name, expected[:, i], poses[i], joint_poses.get(name)))
-            elif (ir.scene_base and name == ir.root and name in model.get('static_links', ())
+            elif (name == ir.root and name in model.get('static_links', ())
                   and (link := ir.links[i]).source and link.source.element_path == '/'
                   and not (link.visuals or link.collisions or link.inertial)):
                 # The synthetic USD scene origin is not a native actor. Its
@@ -557,6 +557,9 @@ def _publication_evidence(a, handle, model, seed, *, assembled, transport_losses
             a.evidence['part_selections'] = list(_publication_part_selections(handle, {link.name: link.name for link in a.ir.links}))
 
     selected = handle.selected_part_ir()
+    if a.ir.scene_base is None and (base := selected.standalone_scene_base) is not None and any(
+            joint.name == base.name and joint.type == 'fixed' for joint in a.ir.joints):
+        selected = selected.with_pinned_scene_base()
     if _same_representation(a.ir, selected):
         return
     row = a.evidence['selected_representation'] = {'source_key': handle.source_key, 'different': True}
@@ -2029,6 +2032,12 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                                          if key != 'materials' and 'asset' in values}
         adapter = world._composed_world
         handle = world.physics_assets['asset']
+        # A fixed standalone actor keeps the source frames and physical
+        # links, but has no runtime placement DoFs. Compare the loaded model
+        # to the *expected* weld, not to the adapter's realized topology.
+        if not free_base and a.ir.standalone_scene_base is not None and backend in (
+                'mujoco', 'mjwarp', 'mjx', 'isaaclab', 'isaaclab-newton', 'ovphysx'):
+            a.ir = a.ir.with_pinned_scene_base()
         from ._probe_configurations import _blocks_collision_reference, _canonical_source_losses
 
         # The reference itself may already be inexact before backend selection.
@@ -2172,6 +2181,24 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             world.close()
             note('world.close.end')
     note('report.finalize.begin')
+    if loaded and backend in ('mujoco', 'ovphysx', 'isaaclab-newton') and asset.manifest is not None:
+        from .manifest import read_local_package
+
+        root = asset.manifest.path.parent
+        if ((root / 'package.json').is_file() or (root / 'package.toml').is_file()) and read_local_package(root)[1].get('kind') == 'fixture':
+            from ._fixed_root_probe import fixed_root_drop
+
+            note('fixed_root_drop.begin')
+            try:
+                finding = fixed_root_drop(asset, backend, device=device, host=host, seed=seed)
+            except HostCallUncertain:
+                raise
+            except Exception as exc:
+                finding = {'status': 'unavailable', 'detail': f'{type(exc).__name__}: {exc}'}
+            a.evidence['fixed_root_drop'] = finding
+            a.item('fixed_root_drop', finding.get('link', asset.name), finding['status'],
+                   detail=finding.get('detail', 'physical root drift under gravity with the scene entity fixed'))
+            note('fixed_root_drop.end')
     if pin and loaded:
         a.item('actuator_response', 'asset', 'unavailable', cause='coverage',
                detail='no verified native pin of the selected model; a diagnostic surrogate cannot establish parity')

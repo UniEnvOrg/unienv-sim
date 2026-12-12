@@ -38,7 +38,8 @@ class FamilyWorldMixin:
 
     def _record_built_assets(self) -> None:
         scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
-        self.record_built_assets({key: self._parts[key].ir for key in scales}, scales)
+        irs = {key: part.ir for key, part in self._parts.items() if part.scale != 1. or part.pinned_scene_base}
+        self.record_built_assets(irs, scales)
 
     def reload_envs(self, sample: SceneSample, mask) -> None:
         # The masked sampler retains reload-mode choices and compiled scales.

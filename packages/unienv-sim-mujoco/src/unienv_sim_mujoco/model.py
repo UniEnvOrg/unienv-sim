@@ -74,6 +74,7 @@ class Part:
     control_addresses: tuple[int, ...] = ()
     allow_packed_control = False
     floating: dict = field(default_factory=dict)
+    pinned_scene_base: bool = False
     body_map: dict = field(default_factory=dict)
     joint_map: dict = field(default_factory=dict)
     values: dict = field(default_factory=dict)
@@ -549,6 +550,16 @@ def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity
     else:
         for key in list(child.keys):
             child.delete(key)  # canonical initial state, not asset-global keyframes
+    if part.fixed and (base := part.ir.standalone_scene_base) is not None:
+        # A standalone USD actor can reach MJCF through a transient free
+        # joint below a massless scene origin. Weld that placement edge,
+        # but leave any true internal joints and multi-actor scenes alone.
+        joint = child.joint(part.joint_map.get(base.name, base.name))
+        if joint is None or joint.type != int(mj.mjtJoint.mjJNT_FREE):
+            raise ValueError(f"mujoco: missing native free placement joint for {part.key}/{base.name}")
+        child.delete(joint)
+        part.ir = part.ir.with_pinned_scene_base()
+        part.pinned_scene_base = True
     _rewrite_free_joints(child, part, root)
     _restore_virtual_inertials(child, part)
     wrapper = parent.worldbody.add_body(name=part.wrapper, mocap=part.fixed, pos=pose[:3], quat=pose[3:])

@@ -829,6 +829,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
                f"{consumer}: cannot preserve native USD collision groups ({reason}); "
                "use one environment or express the exclusions in portable IR")
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
+    pinned_base = fixed and ir.standalone_scene_base is not None
     if articulated:
         if consumer == "ovphysx":
             _require_articulation_dofs(prims, handle)
@@ -842,8 +843,15 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
                 from unienv_sim.assets.composition import CompositionMismatch
 
                 raise CompositionMismatch(f"{consumer}: {handle.ir.name!r}: {'; '.join(differences)}")
-        _author_articulation(stage, base, root, canonical_root, roots, prims, pose,
-                             fixed and scene_base is None,
+        anchor_pose = pose
+        if pinned_base:
+            # The native weld needs the actor's existing world transform,
+            # not the outer scene datum, which may differ from the root link.
+            matrix = UsdGeom.XformCache().GetLocalToWorldTransform(canonical_root)
+            q = matrix.ExtractRotationQuat().GetNormalized()
+            anchor_pose = (*matrix.ExtractTranslation(), q.GetReal(), *q.GetImaginary())
+        _author_articulation(stage, base, root, canonical_root, roots, prims, anchor_pose,
+                             fixed and (scene_base is None or pinned_base),
                              explicit_root=scene_base is not None or (consumer == 'isaaclab' and not handle.native),
                              ovphysx=consumer == "ovphysx")
         joints = _author_drives(stage, root, prims, handle, newton, overrides, consumer)

@@ -522,6 +522,15 @@ class AssetIR:
     def anchored_links(self) -> frozenset[str]:
         return frozenset(link.name for link in self.links) - self.mobile_links
 
+    @property
+    def standalone_scene_base(self) -> Optional[Joint]:
+        """Placement edge of a single actor behind an empty scene origin, if any."""
+        base = self.scene_base_joint
+        if base is None or self.anchored_links != {self.root}:
+            return None
+        root = next(link for link in self.links if link.name == self.root)
+        return base if not (root.inertial or root.visuals or root.collisions) else None
+
     def with_pinned_scene_base(self) -> "AssetIR":
         """Audit fixture: keep all reference frames but replace free motion by a weld."""
         from dataclasses import replace

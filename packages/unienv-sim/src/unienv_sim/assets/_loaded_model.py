@@ -492,7 +492,7 @@ def _isaac(world, entity):
                 break
             fixed_links.update(added)
         result['fixed_links'] = sorted(fixed_links)
-    if binding.scene_base:
+    if binding.anchored:
         result['static_links'] = sorted(binding.anchored)
     if not world.uses_kit and not world.uses_newton:
         unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
