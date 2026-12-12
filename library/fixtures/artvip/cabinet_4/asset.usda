@@ -1,0 +1,487 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    doc = "UniEnv portable ArtVIP cabinet_4 wrapper, Apache-2.0"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/cabinet_4.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (1, 0, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:orient:uniEnvStanding"]
+
+    over "E_body_5" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.20495391, 0.19500294, 0.35792312)
+        float3 physics:diagonalInertia = (0.26434937, 0.29026037, 0.30816105)
+        float physics:mass = 5.406364
+        quatf physics:principalAxes = (0.9583756, 0.0013934523, -0.28550583, -0.0008313608)
+
+        over "FixedJoint" (
+            active = false
+        )
+        {
+        }
+
+        over "E_Com4_6"
+        {
+            over "P_441e30ebc2200b42" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "E_Com3_7"
+        {
+            over "P_902d88fa959c87c2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        def Cube "UniEnvCollider_top" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.526, 0.39, 0.029799999999999993)
+            double3 xformOp:translate = (0.2629763, 0.1950289, 0.540084)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_base" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.504, 0.39, 0.005680000000000001)
+            double3 xformOp:translate = (0.2529763, 0.1950289, 0.065844)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rear" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.01100000000000001, 0.39, 0.4565)
+            double3 xformOp:translate = (0.00647629999999999, 0.1950289, 0.29693400000000003)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_side_left" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.504, 0.006599999999999995, 0.4565)
+            double3 xformOp:translate = (0.2529763, 0.0033288999999999958, 0.29693400000000003)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_side_right" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.504, 0.005899999999999989, 0.4565)
+            double3 xformOp:translate = (0.2529763, 0.3870789, 0.29693400000000003)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.38
+        float physics:restitution = 0
+        float physics:staticFriction = 0.38
+    }
+
+    over "E_drawer_1" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.2282165, 0.008427897, -0.009108733)
+        float3 physics:diagonalInertia = (0.039193735, 0.05919215, 0.093046255)
+        float physics:mass = 2.148409
+        quatf physics:principalAxes = (0.9999314, -0.00017775876, -0.011386383, -0.0027466442)
+
+        over "P_7b614f8bbcce8e3f" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            bool physics:collisionEnabled = 0
+        }
+
+        def Cube "UniEnvCollider_front" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.01789999999999997, 0.38996, 0.10999999999999999)
+            double3 xformOp:translate = (-0.009000299999999961, 0.007107500000000008, 0.016300399999999993)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_pan" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.45080000000000003, 0.359, 0.0040000000000000036)
+            double3 xformOp:translate = (-0.2433503, 0.0092775, -0.0366996)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_rear" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.0068000000000000005, 0.359, 0.08700000000000002)
+            double3 xformOp:translate = (-0.4653503, 0.0092775, 0.008800400000000042)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_left" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.44400000000000006, 0.006000000000000005, 0.08700000000000002)
+            double3 xformOp:translate = (-0.2399503, -0.1672225, 0.008800400000000042)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_right" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.44400000000000006, 0.006000000000000005, 0.08700000000000002)
+            double3 xformOp:translate = (-0.2399503, 0.18577749999999998, 0.008800400000000042)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+    }
+
+    over "E_drawer_2" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.2282165, 0.008427897, -0.009108733)
+        float3 physics:diagonalInertia = (0.039193735, 0.05919215, 0.093046255)
+        float physics:mass = 2.148409
+        quatf physics:principalAxes = (0.9999314, -0.00017775876, -0.011386383, -0.0027466442)
+
+        over "P_9bcc03dc5d9a0142" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            bool physics:collisionEnabled = 0
+        }
+
+        def Cube "UniEnvCollider_front" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.01789999999999997, 0.38996, 0.10999999999999999)
+            double3 xformOp:translate = (-0.009000299999999961, 0.007107500000000008, 0.016300399999999993)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_pan" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.45080000000000003, 0.359, 0.0040000000000000036)
+            double3 xformOp:translate = (-0.2433503, 0.0092775, -0.0366996)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_rear" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.0068000000000000005, 0.359, 0.08700000000000002)
+            double3 xformOp:translate = (-0.4653503, 0.0092775, 0.008800400000000042)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_left" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.44400000000000006, 0.006000000000000005, 0.08700000000000002)
+            double3 xformOp:translate = (-0.2399503, -0.1672225, 0.008800400000000042)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_right" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.44400000000000006, 0.006000000000000005, 0.08700000000000002)
+            double3 xformOp:translate = (-0.2399503, 0.18577749999999998, 0.008800400000000042)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+    }
+
+    over "E_drawer_3" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.2282165, 0.008427897, -0.009108733)
+        float3 physics:diagonalInertia = (0.039193735, 0.05919215, 0.093046255)
+        float physics:mass = 2.148409
+        quatf physics:principalAxes = (0.9999314, -0.00017775876, -0.011386383, -0.0027466442)
+
+        over "P_a758c7b408560b42" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            bool physics:collisionEnabled = 0
+        }
+
+        def Cube "UniEnvCollider_front" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.01789999999999997, 0.38996, 0.11000000000000001)
+            double3 xformOp:translate = (-0.009000299999999961, 0.007107500000000008, 0.01630040000000002)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_pan" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.45080000000000003, 0.359, 0.0040000000000000036)
+            double3 xformOp:translate = (-0.2433503, 0.0092775, -0.0366996)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_rear" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.0068000000000000005, 0.359, 0.087)
+            double3 xformOp:translate = (-0.4653503, 0.0092775, 0.008800400000000014)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_left" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.44400000000000006, 0.006000000000000005, 0.087)
+            double3 xformOp:translate = (-0.2399503, -0.1672225, 0.008800400000000014)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_right" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.44400000000000006, 0.006000000000000005, 0.087)
+            double3 xformOp:translate = (-0.2399503, 0.18577749999999998, 0.008800400000000014)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+    }
+
+    over "E_drawer_4" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.2282165, 0.008427897, -0.009108733)
+        float3 physics:diagonalInertia = (0.039193735, 0.05919215, 0.093046255)
+        float physics:mass = 2.148409
+        quatf physics:principalAxes = (0.9999314, -0.00017775876, -0.011386383, -0.0027466442)
+
+        over "P_d90f719ae6e0c5e2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            bool physics:collisionEnabled = 0
+        }
+
+        def Cube "UniEnvCollider_front" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.01789999999999997, 0.38996, 0.11)
+            double3 xformOp:translate = (-0.009000299999999961, 0.007107500000000008, 0.01630039999999998)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_pan" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.45080000000000003, 0.359, 0.004)
+            double3 xformOp:translate = (-0.2433503, 0.0092775, -0.03669960000000001)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_rear" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.0068000000000000005, 0.359, 0.087)
+            double3 xformOp:translate = (-0.4653503, 0.0092775, 0.008800399999999986)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_left" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.44400000000000006, 0.006000000000000005, 0.087)
+            double3 xformOp:translate = (-0.2399503, -0.1672225, 0.008800399999999986)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "UniEnvCollider_rim_right" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (0.44400000000000006, 0.006000000000000005, 0.087)
+            double3 xformOp:translate = (-0.2399503, 0.18577749999999998, 0.008800399999999986)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+    }
+}
+

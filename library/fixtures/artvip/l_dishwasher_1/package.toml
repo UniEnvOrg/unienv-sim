@@ -1,0 +1,44 @@
+id = "fixtures/artvip/l_dishwasher_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream model datum"
+reason = "Source model datum retained; the ArtVIP prismatic opening direction is aligned to +X."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"LICENSE" = "repo:LICENSE"
+"source/model_l_dishwasher_1.usd" = "intake:fixtures/artvip/l_dishwasher_1/source/model_l_dishwasher_1.usd"
+"source/resource/img/1735d74bc2a9c15c57ab75648107f73c.png" = "intake:fixtures/artvip/l_dishwasher_1/source/resource/img/1735d74bc2a9c15c57ab75648107f73c.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/l_dishwasher_1/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/l_dishwasher_1/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP articulated dishwasher, X-Humanoid (Beijing Innovation Center of Humanoid Robotics), Apache-2.0. UniEnv removed Omniverse behavior hooks and demonstration acceleration drives. Visual meshes and kinematic limits are unchanged. Base fixation is controlled by the fixture placement rather than a USD weld to world. The appliance is reoriented into the canonical frame. Link masses, inertia and dry contact are estimates. The upstream SDF collision is replaced with invisible analytic boxes for the open-front carcass and drawer pans, rims and fronts; visual geometry and shading are unchanged."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/dishwasher/l_dishwasher_1"
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+notices = ["NOTICE", "LICENSE"]
+modified = ["asset.usda", "source/model_l_dishwasher_1.usd"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 13.0
+mass_basis = "HAVA R01 is 0.43 x 0.43 x 0.46 m and 13 kg; use its net mass as a proxy for this compact two-drawer appliance."
+mass_reference = "https://havalab.com/products/r01-dishwasher"
+mass_distribution = "Analytic thin-shell integration by unique visual triangle area; no solid-volume assumption."
+material_class = "brushed appliance shell"
+friction = 0.32
+contact_basis = "Nominal dry contact estimate, static equals dynamic, zero restitution; not measured."
+
+[metadata]
+language_annotations = ["articulated fixture", "dishwasher"]

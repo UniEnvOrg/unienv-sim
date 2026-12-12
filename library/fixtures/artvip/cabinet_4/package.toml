@@ -1,0 +1,43 @@
+id = "fixtures/artvip/cabinet_4"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream model datum"
+reason = "Source model datum retained; the ArtVIP prismatic opening direction is aligned to +X."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"LICENSE" = "repo:LICENSE"
+"source/cabinet_4.usd" = "intake:fixtures/artvip/cabinet_4/source/cabinet_4.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/cabinet_4/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/cabinet_4/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP articulated cabinet, X-Humanoid (Beijing Innovation Center of Humanoid Robotics), Apache-2.0. UniEnv removed Omniverse behavior hooks and demonstration acceleration drives. Visual meshes and kinematic limits are unchanged. Base fixation is controlled by the fixture placement rather than a USD weld to world. The appliance is reoriented into the canonical frame. Link masses, inertia and dry contact are estimates. The upstream SDF collision is replaced with invisible analytic boxes for the open-front carcass and drawer pans, rims and fronts; visual geometry and shading are unchanged."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/cabinet/cabinet_4"
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+notices = ["NOTICE", "LICENSE"]
+modified = ["asset.usda", "source/cabinet_4.usd"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 14.0
+mass_basis = "Estimated for 0.53 x 0.39 x 0.49 m four-drawer chest using approximately 2.1 square metres of 10 mm board at 650 kg per cubic metre (with refinements for slides and hardware)."
+mass_reference = "https://www.wood-database.com/wood-articles/wood-composites-plywood-mdf-and-particle-board/"
+mass_distribution = "Analytic thin-shell integration by unique visual triangle area; no solid-volume assumption."
+material_class = "painted/laminated board"
+friction = 0.38
+contact_basis = "Nominal dry contact estimate, static equals dynamic, zero restitution; not measured."
+
+[metadata]
+language_annotations = ["articulated fixture", "cabinet"]
