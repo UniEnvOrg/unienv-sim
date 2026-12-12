@@ -222,6 +222,16 @@ _USD_PRIM_SELECTOR = re.compile(
     r'(?:/[^\W\d]\w*)*"'
 )
 
+# Exact SimReady/Omniverse metadata literals, not general path prefixes. The
+# settings key must be a double dictionary entry and the camera a string
+# selector. Leave trailing text in place and scan identity on the original line.
+_USD_NON_FILE_METADATA = re.compile(
+    r'^\s*(?:double[ \t]+"/physics/pickingForce"[ \t]*=[ \t]*'
+    r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?'
+    r'|string[ \t]+boundCamera[ \t]*=[ \t]*"/OmniverseKit_Persp")'
+    r'(?=[ \t]*(?:#|$))'
+)
+
 
 def scrub(text, *extra):
     for value in (*extra, str(Path.home()), str(Path.cwd())):
@@ -260,6 +270,7 @@ def privacy(tree, paths, *, external=()):
                         # asset path. Exempt only the quoted selector under a
                         # known exporter root; still scan the rest of the line.
                         candidate = _USD_PRIM_SELECTOR.sub("", candidate)
+                        candidate = _USD_NON_FILE_METADATA.sub("", candidate)
                     candidate = _URI.sub("", candidate)
                     if locked_mdl:
                         candidate = re.sub(r"/\*+(?=\s|$)", "", candidate)  # MDL comment opener.

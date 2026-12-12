@@ -54,3 +54,38 @@ def test_g10_exemption_does_not_hide_other_text(tmp_path, assignment, suffix):
     name = write_usd(tmp_path, assignment, suffix)
     with pytest.raises(ValueError, match="Private path"):
         privacy(tmp_path, [name], external=[name])
+
+
+@pytest.mark.parametrize("entry", ['double "/physics/pickingForce" = 7.62',
+                                  'string boundCamera = "/OmniverseKit_Persp"'])
+@pytest.mark.parametrize("suffix", ["usd", "usda"])
+def test_g10_accepts_exact_omniverse_metadata(tmp_path, entry, suffix):
+    name = write_usd(tmp_path, entry, suffix)
+    privacy(tmp_path, [name], external=[name])
+
+
+@pytest.mark.parametrize(("entry", "suffix"), [
+    ('double "/physics/local/review" = 2', 'usda'),
+    ('string key = "/physics/pickingForce"', 'usda'),
+    ('string boundCamera = "/home/artist/camera.usda"', 'usda'),
+    ('string other = "/OmniverseKit_Persp"', 'usda'),
+    ('string boundCamera = "/OmniverseKit_Persp/private.usda"', 'usda'),
+    ('string boundCamera = "/OmniverseKit_Persp" # /tmp/scene.usda', 'usda'),
+    ('double "/physics/pickingForce" = 7.62 # file:///home/artist/scene', 'usda'),
+    ('double "/physics/pickingForce" = 7.62', 'txt'),
+])
+def test_g10_still_scans_paths_near_omniverse_metadata(tmp_path, entry, suffix):
+    name = write_usd(tmp_path, entry, suffix)
+    with pytest.raises(ValueError, match="Private path"):
+        privacy(tmp_path, [name], external=[name])
+
+
+@pytest.mark.parametrize("identity", ["testartista", "testrenderhosta"])
+def test_g10_still_scans_identity_next_to_omniverse_metadata(tmp_path, monkeypatch, identity):
+    from unienv_sim_assets.publish import checks
+
+    monkeypatch.setattr(checks.getpass, "getuser", lambda: "testartista")
+    monkeypatch.setattr(checks.socket, "gethostname", lambda: "testrenderhosta")
+    name = write_usd(tmp_path, 'string boundCamera = "/OmniverseKit_Persp" # ' + identity)
+    with pytest.raises(ValueError, match="Private path"):
+        privacy(tmp_path, [name], external=[name])
