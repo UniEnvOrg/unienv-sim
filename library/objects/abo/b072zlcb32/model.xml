@@ -1,0 +1,31 @@
+<mujoco model="abo_b072zlcb32">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.66" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0 -0 -0" quat="1 0 0 0" />
+      <geom name="body_0" type="box" pos="2.00000000034e-08 -2.99999999981e-08 0.4443029" size="0.18157325 0.18157326 0.12498756" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="body_2" type="box" pos="-2.55000000005e-07 3.50000000093e-08 0.585398405" size="0.182428855 0.182428905 0.021205635" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="post_0_0" type="box" pos="-0.19029485 -0.19029485 0.28387901" size="0.008 0.008 0.28387901" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="post_0_1" type="box" pos="-0.19029485 0.19029485 0.28387901" size="0.008 0.008 0.28387901" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="post_1_0" type="box" pos="0.19029485 -0.19029485 0.28387901" size="0.008 0.008 0.28387901" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="post_1_1" type="box" pos="0.19029485 0.19029485 0.28387901" size="0.008 0.008 0.28387901" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_x_0_0" type="box" pos="0 -0.19029485 0.0085" size="0.18229485 0.008 0.0085" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_x_0_1" type="box" pos="0 0.19029485 0.0085" size="0.18229485 0.008 0.0085" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_y_0_0" type="box" pos="-0.19029485 0 0.0085" size="0.008 0.18229485 0.0085" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_y_0_1" type="box" pos="0.19029485 0 0.0085" size="0.008 0.18229485 0.0085" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_x_1_0" type="box" pos="0 -0.19029485 0.31585" size="0.18229485 0.008 0.00815" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_x_1_1" type="box" pos="0 0.19029485 0.31585" size="0.18229485 0.008 0.00815" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_y_1_0" type="box" pos="-0.19029485 0 0.31585" size="0.008 0.18229485 0.00815" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_y_1_1" type="box" pos="0.19029485 0 0.31585" size="0.008 0.18229485 0.00815" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_x_2_0" type="box" pos="0 -0.19029485 0.55982901" size="0.18229485 0.008 0.00792901" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_x_2_1" type="box" pos="0 0.19029485 0.55982901" size="0.18229485 0.008 0.00792901" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_y_2_0" type="box" pos="-0.19029485 0 0.55982901" size="0.008 0.18229485 0.00792901" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="rail_y_2_1" type="box" pos="0.19029485 0 0.55982901" size="0.008 0.18229485 0.00792901" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+    </body>
+  </worldbody>
+</mujoco>

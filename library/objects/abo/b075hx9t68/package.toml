@@ -1,0 +1,67 @@
+id = "objects/abo/b075hx9t68"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075hx9t68/model.obj"
+"material.mtl" = "intake:objects/abo/b075hx9t68/material.mtl"
+"texture.png" = "intake:objects/abo/b075hx9t68/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075hx9t68/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b075hx9t68/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b075hx9t68/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b075hx9t68/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b075hx9t68/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b075hx9t68/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b075hx9t68/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b075hx9t68/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b075hx9t68/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b075hx9t68/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b075hx9t68/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b075hx9t68/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b075hx9t68/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b075hx9t68/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b075hx9t68/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b075hx9t68/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b075hx9t68/collision/hull_15.obj"
+
+[metadata]
+"language_annotations" = ["planter", "planters", "amazon brand – stone & beam modern ceramic floral embossed decorative planter flower pot; h, blue", "this stoneware planter is ready to hold flowers or plants, or just stand alone as a beautiful display piece. the vivid, solid blue glaze finish and floral embossing make this a perfect accent for any", "timeless pattern, color and ceramic material", "100% stoneware with solid color glaze", "4.9 diameter; interior diameter"]
+"tags" = ["planter", "planters"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.055865115], [0.1092496, 0.10924962, 0.11173023], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.07725114007298597
+"mass" = 0.22378377175436795
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075HX9T68: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/8/B075HX9T68.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/8/B075HX9T68.glb"
+"source_id" = "B075HX9T68"
+"source_sha256" = "956622be81ab58ff7b721da887270cd3f0ba39a2412943c18a49e2576bde39d6"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Dynamic: 0.223784 kg from 1900 kg/m³ and uniform effective density integrated over the closed visual shell (not overlapping collision hulls). Explicit COM and inertia tensor are estimates, not measurements. 16 packaged CoACD convex hulls (threshold 0.045, max 16, max 48 vertices, seed 42; watertight welded input, no voxel preprocessing). Small rim details can be smoothed. These are an approximation; not a guarantee of grasp or insertion clearance."

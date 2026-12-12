@@ -1,0 +1,25 @@
+<mujoco model="abo_b07q2mhjcg">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.66" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="9.4375e-05 0.000130825 -0" quat="0.707106781187 0 0 0.707106781187" />
+      <geom name="component_00" type="box" pos="-0.00433022 0.000130825 0.309731275" size="0.165464665 0.20956135 0.309731275" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_01" type="box" pos="0 0 0.627569525" size="0.190468855 0.239971555 0.008091955" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_02" type="box" pos="0.001048445 0.0001308 0.07652828" size="0.160086 0.196478405 0.00651874" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_03" type="box" pos="0.163560115 -0.000174655 0.249605975" size="0.00600688 0.17880749 0.148610215" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_04" type="box" pos="0.163560115 -0.000174655 0.51022305" size="0.00600688 0.17880749 0.07893823" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_05" type="box" pos="0.16555904 -0.200092905 0.309731275" size="0.004424595 0.01987027 0.309731275" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_06" type="box" pos="0.16555904 0.200354515 0.309731275" size="0.004424595 0.01987026 0.309731275" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_07" type="box" pos="0.16369769 0.00013081 0.08487032" size="0.005793965 0.180353445 0.014835" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_08" type="box" pos="0.16369769 0.00013081 0.605328325" size="0.005793965 0.180353445 0.014805675" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_09" type="box" pos="0.16369769 0.00013081 0.414709195" size="0.005793965 0.180353445 0.014730405" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_10" type="box" pos="0.16896854 0.000130815 0.510475755" size="0.006239435 0.01303556 0.013029155" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="component_11" type="box" pos="0.175703865 -0.16200356 0.250022925" size="0.00623945 0.013035555 0.013029185" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+    </body>
+  </worldbody>
+</mujoco>
