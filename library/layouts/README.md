@@ -12,13 +12,16 @@ license audit](../scenes/replicacad/README.md).
 
 ## Room recipe version 2
 
-Public examples at `0.1.0` use three seeds (suffixes `_0`, `_1`, `_2`) for
+Public examples at `0.2.0` use three seeds (suffixes `_0`, `_1`, `_2`) for
 [kitchen](kitchen_0/layout.json), [living room](living_room_0/layout.json)
-and [office](office_0/layout.json). Pass e.g. `"layouts/kitchen_0@0.1.0"` to
+and [office](office_0/layout.json). Pass e.g. `"layouts/kitchen_0@0.2.0"` to
 `build_room` before reload. Each recipe pins furniture, objects, materials and
 sky by digest, and contains the shell dimensions, physical lighting and settled
 poses. Loading needs neither the [generator](../../packages/unienv-sim-procgen)
 nor a settling step. All third-party content stays in its original package.
+The `0.2.0` rooms add an inward-swinging door with explicit joint position
+and fitted L-shaped kitchens. The original `0.1.0` samples with empty
+doorways remain available by exact version.
 
 ## Room recipe version 1
 
