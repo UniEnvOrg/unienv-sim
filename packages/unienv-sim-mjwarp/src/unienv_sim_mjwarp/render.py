@@ -433,7 +433,7 @@ class RayRenderer:
     def output_metadata(self, camera: str, output: str, renderer: str) -> dict:
         from unienv_sim.plugins.torch_cuda import cuda_metadata
 
-        return cuda_metadata("warp", self.device)
+        return cuda_metadata("optix" if renderer == "optix" else "warp", self.device)
 
     def _set_visual_base_color(self, variant, ids, gids, color):
         if variant not in self._ray_variants:

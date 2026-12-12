@@ -60,6 +60,7 @@ def _renderers():
                                rigid_segmentation_with_splats=False, backdrop_mesh=True, backdrop_splats=frozenset({".ply"}), deformable_surfaces=True, depth_normals=True)
     # 4.1 OptiX supports smooth triangle and tetrahedral flex surfaces, not 1-D flexes.
     optix = replace(raytrace, renderers=("optix",), splat_outputs=frozenset(), backdrop_splats=frozenset(),
+                    graphics=(Graphics("optix", ("nvidia:cuda",), ("nvidia:cuda",)),),
                     deformable_outputs={kind: raytrace.outputs for kind in ("cloth", "volume")})
     return replace(raytrace, renderers=("raytrace", "optix"), variants={"raytrace": raytrace, "optix": optix})
 
