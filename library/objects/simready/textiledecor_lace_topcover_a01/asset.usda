@@ -1,0 +1,48 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady textiledecor_lace_topcover_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_textileDecor_lace_topCover_a01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "base_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.0019535606, 0.0104105845, 0.00857032)
+            float3 physics:diagonalInertia = (0.007105655, 0.060129926, 0.06719828)
+            float physics:mass = 0.525604
+            quatf physics:principalAxes = (0.99999994, -0.000045836605, 0.00013084656, 0.00032514372)
+
+            over "base_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__fabric__ltextileDecor_lace_topCover_base_a01>
+                }
+            }
+        }
+    }
+}
+

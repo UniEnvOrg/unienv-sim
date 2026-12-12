@@ -1,0 +1,79 @@
+id = "objects/simready/barrier_wall_plastic_orange_a03"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "barrier_wall_plastic_orange_a03"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Albedo.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Normal.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_ORM.png",
+  "simready_usd/Textures/T_PlasticWallBarrier_A01_Fabric_Albedo.png",
+  "simready_usd/Textures/T_PlasticWallBarrier_A01_Fabric_Normal.png",
+  "simready_usd/Textures/T_PlasticWallBarrier_A01_Fabric_ORM.png",
+  "simready_usd/Textures/T_Plastic_Black_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Black_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Black_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Glossy_White_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Glossy_White_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Glossy_White_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Orange_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Orange_A_ORM.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_barrier_wall_plastic_orange_a03_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "barrier_wall_plastic_orange_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/barrier_wall_plastic_orange_a03"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/barrier_wall_plastic_orange_a03"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 737.7
+mass_basis = "Estimate for barrier_wall_plastic_orange_a03: 737.7 kg from 182.88 × 47.16 × 203.65 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³. pinned USD mass outside type range 80–2400 kg/m³: collider 6.8035 kg (10 kg/m³). COM and inertia from convex pieces."
+collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }

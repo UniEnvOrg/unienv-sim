@@ -1,0 +1,59 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady factory_bolt_m4_loose; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_factory_bolt_m4_loose_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "factory_bolt_m4_loose_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.00001132667, -0.00001282916, 0.00027279314)
+            float3 physics:diagonalInertia = (2.9643246e-8, 2.9642049e-8, 3.2126612e-9)
+            float physics:mass = 0.00062806683
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            over "factory_bolt_m4_loose_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "factory_bolt_m4_loose_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__factory_bolt_m4_loose>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__factory_bolt_m4_loose>
+                }
+            }
+        }
+    }
+}
+

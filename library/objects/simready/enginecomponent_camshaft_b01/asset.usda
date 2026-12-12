@@ -1,0 +1,118 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady enginecomponent_camshaft_b01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_engineComponent_camshaft_b01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "camshaft_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.071721226, 0.000046387675, 0.15210237)
+            float3 physics:diagonalInertia = (0.08837953, 4.007125, 4.009952)
+            float physics:mass = 25.9333
+            quatf physics:principalAxes = (0.71962845, 0.6943592, -0.00033597887, -0.00036787122)
+
+            over "camshaft_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/camshaft_01_obj_00/VisualMaterials/m_opaque__metal__steel_stailness_camshaft_b01>
+                }
+            }
+        }
+    }
+}
+
