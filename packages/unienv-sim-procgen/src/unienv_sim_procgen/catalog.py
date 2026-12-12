@@ -56,6 +56,13 @@ ANNOTATIONS = {
     'objects/abo/b075ynl763': ('wall_mounted', 'wall_art', 'paper'),
     'objects/abo/b075yl2rqn': ('wall_mounted', 'wall_art', 'paper'),
     'objects/abo/b075yl5lcl': ('wall_mounted', 'wall_art', 'paper'),
+    'fixtures/molmospaces/doorway_4': ('floor_furniture', 'door', 'laminate'),
+    'fixtures/molmospaces/doorway_10': ('floor_furniture', 'door', 'laminate'),
+    'fixtures/molmospaces/cabinet_corner_120': ('floor_furniture', 'corner_120', 'laminate'),
+    'fixtures/molmospaces/cabinet_base_60': ('floor_furniture', 'base_60', 'laminate'),
+    'fixtures/molmospaces/cabinet_drawers_60': ('floor_furniture', 'drawers_60', 'laminate'),
+    'fixtures/molmospaces/cabinet_sink_80': ('floor_furniture', 'sink_80', 'laminate'),
+    'fixtures/molmospaces/cabinet_wall_60': ('wall_mounted', 'wall_60', 'laminate'),
     'fixtures/molmospaces/ikeacabinet_1': ('floor_furniture', 'cabinet', 'laminate'),
     'fixtures/molmospaces/fridge_21': ('appliance', 'refrigerator', 'steel'),
     'fixtures/molmospaces/fridge_26': ('appliance', 'refrigerator', 'steel'),
@@ -159,6 +166,7 @@ class Item:
     standing: list
     obb: list | None
     physics: dict
+    door_joint: str | None = None
 
 
 def inspect(ref, path, sidecar):
@@ -207,6 +215,26 @@ def inspect(ref, path, sidecar):
     # pick-up object into a fixed fixture to get it through the settle pass.
     if ir.deformable_rest or (package['kind'] == 'object' and ir.movable_joints):
         return None
+    door_joint = None
+    if 'door' in tags:
+        # Public prehung THOR @0.1.0: -Y jamb, leaf swings into -X;
+        # viewed from the room on a south wall this is the west jamb.
+        if pid not in ANNOTATIONS or package['version'] != '0.1.0' or frame['front'] != '+x':
+            return None
+        hinges = [j for j in ir.movable_joints if j.type == 'revolute']
+        if len(hinges) != 2:
+            return None
+        leaf, handle = hinges
+        if not (
+            leaf.limits
+            and leaf.limits.upper == 0
+            and np.isclose(leaf.limits.lower, -pi / 2)
+            and handle.limits
+            and handle.limits.lower == 0
+        ):
+            return None
+        tags.append('hinge_west')
+        door_joint = leaf.name
     swept = swept_bounds(ir, bounds)
     if swept is None:
         return None
@@ -255,6 +283,7 @@ def inspect(ref, path, sidecar):
         standing,
         obb,
         {'mass': masses, 'contacts': contacts},
+        door_joint,
     )
 
 
@@ -274,7 +303,7 @@ class RoomCatalog:
         if index.get('tier') != 'public' or index.get('schema') != 1:
             raise ValueError('Expected public index schema 1')
         selection = sorted(set(ids if ids is not None else index['packages']))
-        key = sha256(canonical([index, selection, 3]).encode()).hexdigest()
+        key = sha256(canonical([index, selection, 4]).encode()).hexdigest()
         cache = Path(cache)
         cache.mkdir(parents=True, exist_ok=True)
         path = cache / f'{key}.json'

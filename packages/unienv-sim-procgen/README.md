@@ -29,6 +29,18 @@ its reference. All lengths are metres; the origin is at the floor centre.
 The south door and east window are centred, specified as `[width, height]`
 and `[width, height, sill]`. `shell.hallway_depth` optionally adds an enclosed
 transverse hall outside the south wall, using the same finishes as the room.
+When the public prehung THOR doors are in the catalogue, the opening fits
+the casing, with the west hinge opening inward. `RoomProgram.door_ajar_deg`
+sets the initial angle (32° by default); the baked fixture stores `initial_open`
+as the fraction from the fully open lower stop to the closed upper stop. The
+handle is independent. Full travel is reserved even for a closed initial pose.
+A catalogue without door fixtures still gives an open passage.
+
+The kitchen program uses the matched THOR 120 cm corner, 60 cm bases, drawers
+and wall cabinets and 80 cm sink. The 90.1 cm worktop wraps the north-west
+corner. Upper cabinets start 1.45 m above the floor. The sink is excluded
+from tabletop scatter; the adjoining west units support the microwave.
+
 The daylight sky is Kloofendal; the sun points into the east window from the
 HDRI's measured sun position. Object `mode` is `fixed` or `dynamic`. Each
 surface records both dry friction coefficients (the portable sliding scalar

@@ -336,3 +336,89 @@ def test_door_and_window_clear_with_trim():
             lo, hi = np.array(center) - np.array(size) / 2, np.array(center) + np.array(size) / 2
             for low, high in openings:
                 assert np.any(np.minimum(hi, high) - np.maximum(lo, low) < 1e-9)
+
+
+def test_prehung_door_fit_hinge_and_full_sweep(catalog):
+    from unienv_sim_procgen.placement import entry_door
+
+    frame = replace(
+        catalog.items[-1],
+        kind='fixture',
+        tags=['door', 'hinge_west'],
+        door_joint='leaf',
+        bounds=[[-0.10, -0.5207, -1.052], [0.10, 0.5207, 1.051]],
+        swept=[[-0.916, -0.56, -1.052], [0.10, 0.5207, 1.051]],
+    )
+    catalog = replace(catalog, items=(*catalog.items, frame))
+    program = replace(PROGRAMS['office'], furniture=(('cabinet', 3),), door_ajar_deg=27.0)
+    for seed in range(8):
+        rng = Random(seed)
+        scene = shell(program, rng, catalog)
+        assert scene['door'] == [1.042, 2.104]
+        south = -scene['size'][1] / 2
+        door, *others = furniture(program, scene, catalog, rng)
+        assert door.row()['initial_open'] == {'leaf': pytest.approx(0.7)}
+        np.testing.assert_allclose(door.bounds[:, 0], [-0.5207, 0.5207])
+        assert door.bounds[0, 2] == 0.0
+        assert door.clearance[1, 1] == pytest.approx(south - 0.031 + 0.916)
+        assert all(separated(door.clearance, p.clearance, program.walkway) for p in others)
+        beyond_old_threshold = np.array([[-0.50, south + 0.78, 0.0], [-0.42, south + 0.82, 1.0]])
+        assert separated(door.bounds, beyond_old_threshold, 0.0)
+        assert not separated(door.clearance, beyond_old_threshold, 0.0)
+    with pytest.raises(ValueError, match='hinge'):
+        shell(replace(program, door_hinge='east'), rng, catalog)
+    with pytest.raises(ValueError, match='casing'):
+        entry_door(program, {**scene, 'door': [0.94, 2.15]}, catalog, rng)
+    assert not entry_door(program, {'size': scene['size']}, catalog, rng)
+
+
+def test_fitted_l_kitchen_with_wall_cabinets(catalog):
+    from unienv_sim_procgen.placement import supports
+
+    def module(tag, depth, width, height, travel):
+        box = [[-depth / 2, -width / 2, 0.0], [depth / 2, width / 2, height]]
+        return replace(
+            catalog.items[-1],
+            tags=[tag],
+            kind='fixture',
+            bounds=box,
+            swept=[box[0], [depth / 2 + travel, width / 2, height]],
+        )
+
+    modules = (
+        module('corner_120', 1.2, 1.2, 0.901, 0.0),
+        module('base_60', 0.682, 0.60, 0.901, 0.25),
+        module('drawers_60', 0.682, 0.6, 0.901, 0.44),
+        module('sink_80', 0.682, 0.80, 0.909, 0.35),
+        module('wall_60', 0.364, 0.60, 0.85, 0.26),
+        module('refrigerator', 0.695, 0.93, 1.8, 0.72),
+    )
+    catalog = replace(catalog, items=modules)
+    kitchen = PROGRAMS['kitchen']
+    program = replace(kitchen, furniture=tuple(x for x in kitchen.furniture if x[0] != 'wall_art'))
+    for seed in range(8):
+        rng = Random(seed)
+        scene = shell(program, rng, catalog)
+        row = furniture(program, scene, catalog, rng)
+        assert len(row) == 12
+        for a, b in combinations(row, 2):
+            assert separated(a.clearance, b.clearance, 0.0)
+        for p in row:
+            assert_backed(p, scene)
+        corner, fridge = row[0], next(p for p in row if 'refrigerator' in p.item.tags)
+        uppers = [p for p in row if 'wall_60' in p.item.tags]
+        assert len(uppers) == 4 and all(p.bounds[0, 2] == 1.45 for p in uppers)
+        bases = [p for p in row if p.position[2] == 0 and p is not corner]
+        west = [p for p in bases if p.quat == corner.quat]
+        north = [p for p in bases if p.quat != corner.quat]
+        assert west[-1] is fridge and len(north) == 4
+        for a, b in pairwise([corner, *west]):
+            assert a.bounds[0, 1] - b.bounds[1, 1] == pytest.approx(0.002)
+        for a, b in pairwise([corner, *north]):
+            assert b.bounds[0, 0] - a.bounds[1, 0] == pytest.approx(0.002)
+        surfaces = supports(row, scene)
+        assert 'sink_80_0' not in surfaces
+        center, size, _ = surfaces['base_60_0']
+        assert center[2] == 0.901 and size[1] > 1.1
+    with pytest.raises(ValueError, match='clearance'):
+        furniture(program, {'size': [3.0, 3.0, 2.8]}, catalog, rng)

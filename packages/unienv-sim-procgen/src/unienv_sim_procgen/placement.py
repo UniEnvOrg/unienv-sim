@@ -20,9 +20,12 @@ class Placed:
     quat: tuple
     bounds: np.ndarray
     clearance: np.ndarray
+    initial_open: dict[str, float] | None = None
 
     def row(self):
         result = {'ref': self.item.ref, 'pose': {'position': self.position.tolist(), 'quat': list(self.quat)}}
+        if self.initial_open:
+            result['initial_open'] = self.initial_open
         if self.item.kind == 'object':
             result['mode'] = 'fixed' if self.item.fixed else 'dynamic'
         return result
@@ -43,13 +46,26 @@ def separated(a, b, margin):
     return np.any(np.maximum(a[0, :2] - b[1, :2], b[0, :2] - a[1, :2]) >= margin)
 
 
-def shell(program, rng):
+def shell(program, rng, catalog=None):
     result = {
         'size': [round(rng.uniform(*span), 3) for span in (program.width, program.depth, program.height)],
         'baseboard': 0.095,
     }
     if program.door:
-        result['door'] = [0.94, 2.15]
+        # The 36 inch leaf ships prehung. Fit the rough opening to the
+        # casing, rounding G13 dimensions up to an even millimetre.
+        doors = [i for i in catalog.items if i.door_joint] if catalog else []
+        if doors:
+            sizes = {
+                tuple(np.ceil(np.ptp(i.bounds, axis=0)[1:] * 500) / 500)
+                for i in doors
+                if 'hinge_' + program.door_hinge in i.tags
+            }
+            if not sizes:
+                raise ValueError(f'No inward door with {program.door_hinge} hinge')
+            result['door'] = list(min(sizes))
+        else:
+            result['door'] = [0.94, 2.15]
         result['hallway_depth'] = 1.35
     if program.window:
         result['window'] = [1.65, 1.3, 0.96]
@@ -64,6 +80,71 @@ def project(box, axis):
     return corners(box)[:, :2] @ axis
 
 
+def corner_run(quotas, scene, catalog, rng, blocked):
+    """Grow two THOR returns from the north-west corner into the aisle.
+
+    The refrigerator's door projects beyond its -Y side, so that side faces
+    the free end of the west return. Neighbouring modules share an aisle.
+    """
+    w, d, h = scene['size']
+    origin = np.array([-w / 2 + WALL_GAP, d / 2 - WALL_GAP])
+    seam = 0.002
+    pieces, counts = [], {}
+
+    def module(tag):
+        pool = [i for i in catalog.items if tag in i.tags and i.fixed and i.front == '+x']
+        if not pool:
+            raise ValueError(f'Missing fitted kitchen module {tag}')
+        return rng.choice(pool)
+
+    def install(tag, item, q, xy, bottom=0.0):
+        box = bounds(item.bounds, q)
+        pos = np.array([*xy, bottom - box[0, 2]])
+        space = bounds(item.swept, q) + pos
+        if (
+            space[1, 2] >= h
+            or (np.abs(space[:, :2]) > np.array([w, d]) / 2 - 0.018).any()
+            or any(not separated(space, b, 0.02) for b in blocked)
+            or any(not separated(space, p.clearance, 0.0) for p in pieces)
+        ):
+            raise ValueError(f'Cannot fit {tag} in L-run with full swing clearance')
+        n = counts.get(tag, 0)
+        counts[tag] = n + 1
+        pieces.append(Placed(f'{tag}_{n}', item, pos, q, box + pos, space))
+
+    corner = module('corner_120')
+    corner_size = np.ptp(corner.bounds, axis=0)
+    install('corner_120', corner, yaw(0), origin + [-corner.bounds[0][0], -corner.bounds[1][1]])
+    # Keep the sink clear of uppers and put the microwave across the seam
+    # of the two west bases. The east and south walls carry the openings.
+    north = ['base_60', 'sink_80', 'drawers_60', 'base_60']
+    if rng.choice([False, True]):
+        north.reverse()
+    west = ['base_60', 'drawers_60', 'refrigerator']
+    for angle, run, along, span in [
+        (0.0, west, [0.0, -1.0], corner_size[1]),
+        (-pi / 2, north, [1.0, 0.0], corner_size[0]),
+    ]:
+        q = yaw(angle)
+        normal = np.round(rotation(q)[:2, 0])
+        along = np.array(along)
+        cursor = span + seam
+        for idx, tag in enumerate(run):
+            item = module(tag)
+            box = bounds(item.bounds, q)
+            offset = cursor - project(box, along).min()
+            xy = origin + along * offset - normal * project(box, normal).min()
+            install(tag, item, q, xy)
+            cursor += np.ptp(project(box, along)) + seam
+            if tag in ('base_60', 'drawers_60') and (run is west or idx in (0, len(run) - 1)):
+                upper = module('wall_60')
+                xy = origin + along * offset - normal * upper.bounds[0][0]
+                install('wall_60', upper, q, xy, 1.45)
+    if any(quotas.get(tag) != n for tag, n in counts.items()):
+        raise ValueError('Fitted kitchen quotas do not match the L-run')
+    return pieces
+
+
 def counter_run(quotas, scene, catalog, rng, blocked):
     """Tangent +Y in the cabinets' front frame runs along the wall.
 
@@ -71,6 +152,8 @@ def counter_run(quotas, scene, catalog, rng, blocked):
     laterally by their full swings, not by the pedestrian walkway width.
     The fridge hinge and pantry swing face away from the adjacent counter.
     """
+    if quotas.get('corner_120'):
+        return corner_run(quotas, scene, catalog, rng, blocked)
     run = ('refrigerator', 'pantry', 'sink_base')
     if not all(quotas.get(tag) for tag in run):
         return []
@@ -139,17 +222,54 @@ def candidates(tag, rng):
             yield rng.choice((0.0, pi / 2, pi, -pi / 2)), None, (x, y)
 
 
+def entry_door(program, scene, catalog, rng):
+    """Fit the prehung assembly without mirroring or scaling its colliders."""
+    choices = [i for i in catalog.items if i.door_joint and i.kind == 'fixture' and i.fixed]
+    if not choices or 'door' not in scene:
+        return None
+    w, d, h = scene['size']
+    width, height = scene['door']
+    if not 0 <= program.door_ajar_deg <= 90 or width >= w or height >= h:
+        raise ValueError('Invalid door angle or cutout')
+    matches = [
+        i
+        for i in choices
+        if 'hinge_' + program.door_hinge in i.tags
+        and np.allclose(np.ptp(i.bounds, axis=0)[1:], [width, height], rtol=0, atol=0.002)
+        and np.all(np.ptp(i.bounds, axis=0)[1:] <= [width, height])
+    ]
+    if not matches:
+        raise ValueError('No matching inward door for casing and hinge side')
+    # Rotate -X toward +Y. The casing spans [-.033, .071] in local X;
+    # centre that profile, not the handle bounds, in the 10 cm wall.
+    item = rng.choice(matches)
+    q = yaw(-pi / 2)
+    box = bounds(item.bounds, q)
+    pos = np.array([-box.mean(0)[0], -d / 2 - 0.05 + 0.019, -box[0, 2]])
+    sweep = bounds(item.swept, q) + pos
+    if (np.abs(sweep[:, 0]) > w / 2 - WALL_GAP).any() or sweep[1, 1] > d / 2 - WALL_GAP:
+        raise ValueError('Door swing does not fit room')
+    # v2 fractions interpolate from the lower stop (fully open) to upper (closed).
+    initial = {item.door_joint: 1.0 - program.door_ajar_deg / 90.0}
+    return Placed('door_0', item, pos, q, box + pos, sweep, initial)
+
+
 def furniture(program, scene, catalog, rng):
     w, d, h = scene['size']
     limit = np.array([w / 2, d / 2]) - WALL_GAP
     blocked = []
-    if 'door' in scene:
+    door = entry_door(program, scene, catalog, rng)
+    if door:
+        blocked.append(door.clearance)
+    elif 'door' in scene:
         width, height = scene['door']
         blocked.append(np.array([[-width / 2, -d / 2, 0], [width / 2, -d / 2 + 0.75, height]]))
     if 'window' in scene:
         width, height, sill = scene['window']
         blocked.append(np.array([[w / 2 - 0.08, -width / 2, sill], [w / 2, width / 2, sill + height]]))
     placed = counter_run(dict(program.furniture), scene, catalog, rng, blocked)
+    if door:
+        placed.append(door)
     for tag, count in program.furniture:
         pool = [
             i
@@ -247,6 +367,17 @@ def furniture(program, scene, catalog, rng):
 def supports(placed, scene):
     result = {}
     for p in placed:
+        if p.name == 'base_60_0' and any(q.name == 'corner_120_0' for q in placed):
+            # The 61 cm microwave won't safely fit a single 60 cm cabinet.
+            # Treat the continuous level worktop on the west return as one
+            # support in the base's frame, inset on all four outside edges.
+            neighbour = next(q for q in placed if q.name == 'drawers_60_0')
+            lo = np.minimum(p.bounds[0], neighbour.bounds[0])
+            hi = np.maximum(p.bounds[1], neighbour.bounds[1])
+            result[p.name] = (np.array([*((lo + hi)[:2] / 2), hi[2]]), hi[:2] - lo[:2] - 0.05, p)
+            continue
+        if p.name == 'drawers_60_0' and any(q.name == 'corner_120_0' for q in placed):
+            continue
         if 'sink_base' in p.item.tags:
             # Leave the recessed centre of the SimReady sink empty. Usable
             # side strips measured from the base hulls, in the fixture frame.
@@ -256,7 +387,7 @@ def supports(placed, scene):
                 size = abs(rotation(p.quat)[:2, :2]) @ [0.535, 0.315]
                 result[p.name + '_' + side] = (center, size, p)
             continue
-        if not set(p.item.tags) & {'table', 'cabinet', 'desk', 'countertop'}:
+        if not set(p.item.tags) & {'table', 'cabinet', 'desk', 'countertop', 'base_60', 'drawers_60'}:
             continue
         size = np.ptp(p.bounds, axis=0)
         center = p.bounds.mean(0)
@@ -311,11 +442,17 @@ def scatter(program, scene, placed, catalog, rng):
                 tags = set(owner.item.tags) if owner else set()
                 if tag in ('monitor', 'keyboard') and 'desk' not in tags:
                     continue
-                if tag in ('microwave', 'toaster', 'kettle') and not tags & {'pantry', 'cabinet', 'sink_base'}:
+                if tag in ('microwave', 'toaster', 'kettle') and not tags & {
+                    'pantry',
+                    'cabinet',
+                    'sink_base',
+                    'base_60',
+                    'drawers_60',
+                }:
                     continue
                 if tag == 'kettle' and 'cabinet' in tags:
                     continue
-                if tag == 'microwave' and 'pantry' not in tags:
+                if tag == 'microwave' and 'pantry' not in tags and name != 'base_60_0':
                     continue
                 if tag == 'lamp' and 'coffee_tables' in tags:
                     continue

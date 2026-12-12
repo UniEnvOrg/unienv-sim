@@ -89,7 +89,7 @@ def physics(placements, materials):
 
 def room(program, catalog, seed):
     rng = Random(seed)
-    scene = shell(program, rng)
+    scene = shell(program, rng, catalog)
     fixed = furniture(program, scene, catalog, rng)
     objects, receptacles = scatter(program, scene, fixed, catalog, rng)
     placements, version = settle(scene, fixed + objects)

@@ -20,6 +20,8 @@ class RoomProgram:
     exposure: float = 7.25
     walkway: float = 0.48
     door: bool = True
+    door_hinge: str = 'west'
+    door_ajar_deg: float = 32.0
     window: bool = True
     paints: tuple[tuple[float, float, float], ...] = (
         (0.48, 0.58, 0.51),
@@ -34,7 +36,15 @@ PROGRAMS = {
         (4.6, 5.2),
         (3.9, 4.6),
         (2.7, 3.0),
-        (('refrigerator', 1), ('pantry', 1), ('sink_base', 1), ('cabinet', 1), ('wall_art', 2)),
+        (
+            ('corner_120', 1),
+            ('base_60', 3),
+            ('drawers_60', 2),
+            ('sink_80', 1),
+            ('wall_60', 4),
+            ('refrigerator', 1),
+            ('wall_art', 2),
+        ),
         (
             ('microwave', 1),
             ('toaster', 1),

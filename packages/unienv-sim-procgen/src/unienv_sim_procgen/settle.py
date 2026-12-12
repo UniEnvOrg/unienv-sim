@@ -9,6 +9,7 @@ from unienv_sim.assets import Asset, AssetIR, Box, CollisionGeom, Link
 from unienv_sim.scene import ObjectSpec, RobotSpec
 from unienv_sim.state.fields import ROOT_POSE, ROOT_TWIST
 from unienv_sim_assets import load
+from unienv_sim_assets.layout import Placement
 from unienv_sim_collection.scenes.rooms import baked_asset
 
 
@@ -42,7 +43,10 @@ def settle(scene, placements):
         asset = assets[p.item.ref]
         pose = Pose(tuple(p.position), p.quat)
         if asset.ir.movable_joints:
-            robots.append(RobotSpec(p.name, asset, base_pose=pose, fixed_base=True))
+            joints = Placement(p.name, p.item.ref, pose, 0.0, p.initial_open or {}).initial_positions(asset.ir)
+            robots.append(
+                RobotSpec(p.name, asset, base_pose=pose, fixed_base=True, initial_joint_positions=joints)
+            )
         else:
             objects.append(ObjectSpec(p.name, asset, pose=pose, fixed=p.item.fixed))
         if not p.item.fixed:
