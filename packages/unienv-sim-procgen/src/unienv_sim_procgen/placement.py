@@ -6,6 +6,7 @@ from math import cos, pi, sin
 
 import numpy as np
 from unienv_sim.assets.importers.primitives import quat_product, rotation
+from unienv_sim_assets.ref import parse_ref
 
 from .catalog import Item, corners
 
@@ -136,9 +137,13 @@ def corner_run(quotas, scene, catalog, rng, blocked):
             xy = origin + along * offset - normal * project(box, normal).min()
             install(tag, item, q, xy)
             cursor += np.ptp(project(box, along)) + seam
-            if tag in ('base_60', 'drawers_60') and (run is west or idx in (0, len(run) - 1)):
+            # One continuous pair on each return; the 80 cm sink breaks
+            # the north run, so use the adjacent drawer and base there.
+            if tag in ('base_60', 'drawers_60') and abs(idx - run.index('drawers_60')) <= 1:
                 upper = module('wall_60')
-                xy = origin + along * offset - normal * upper.bounds[0][0]
+                upper_box = bounds(upper.bounds, q)
+                centered = offset + project(box, along).mean() - project(upper_box, along).mean()
+                xy = origin + along * centered - normal * project(upper_box, normal).min()
                 install('wall_60', upper, q, xy, 1.45)
     if any(quotas.get(tag) != n for tag, n in counts.items()):
         raise ValueError('Fitted kitchen quotas do not match the L-run')
@@ -254,6 +259,79 @@ def entry_door(program, scene, catalog, rng):
     return Placed('door_0', item, pos, q, box + pos, sweep, initial)
 
 
+def floor_piece(name, item, facing, center):
+    q = yaw(facing - FRONT[item.front])
+    box = bounds(item.bounds, q)
+    pos = np.array([*(center - box.mean(0)[:2]), -box[0, 2]])
+    return Placed(name, item, pos, q, box + pos, bounds(item.swept, q) + pos)
+
+
+# Only these two audited THOR pairs have a known clear tuck volume.
+DINING_SETS = {'dining_table_203_1': 'chair_203_1', 'dining_table_204_1': 'chair_203_3'}
+
+
+def dining_group(program, scene, catalog, rng, blocked):
+    """Centre a matched set; four side places and one at each end."""
+    quotas = dict(program.furniture)
+    if (quotas.get('dining_table'), quotas.get('dining_chair')) != (1, 6):
+        raise ValueError('Expected one dining table with six chairs')
+    fixtures = {}
+    for item in catalog.items:
+        if not item.fixed or item.front != '+x' or not {'dining_table', 'dining_chair'} & set(item.tags):
+            continue
+        ref = parse_ref(item.ref)
+        if ref.spec == '0.1.0' and ref.id.startswith('fixtures/molmospaces/'):
+            fixtures[ref.id.removeprefix('fixtures/molmospaces/')] = item
+    pairs = [(fixtures[t], fixtures[c]) for t, c in DINING_SETS.items() if t in fixtures and c in fixtures]
+    rng.shuffle(pairs)
+    limit = np.array(scene['size'][:2]) / 2 - WALL_GAP
+    for table, chair in pairs:
+        top = floor_piece('dining_table_0', table, pi / 2, np.zeros(2))
+        half = np.ptp(top.bounds[:, :2], axis=0) / 2
+        # The seats top out at 507 mm, below both aprons (655 mm).
+        # At quarter points the seat edges clear the inner legs by >=6 cm.
+        # Only the forward 14 cm may overlap the table footprint.
+        reach = np.ptp(chair.bounds, axis=0)[0] / 2 - 0.14
+        chairs = []
+        for side in (-1, 1):
+            for offset in (-0.5, 0.5):
+                center = np.array([offset * half[0], side * (half[1] + reach)])
+                chairs.append(floor_piece(f'dining_chair_{len(chairs)}', chair, -side * pi / 2, center))
+            center = np.array([side * (half[0] + reach), 0.0])
+            chairs.append(floor_piece(f'dining_chair_{len(chairs)}', chair, pi if side > 0 else 0.0, center))
+        group = [top, *chairs]
+        if any(
+            (abs(p.clearance[:, :2]) + program.walkway > limit).any()
+            or p.clearance[1, 2] > scene['size'][2]
+            or any(not separated(p.clearance, b, program.walkway) for b in blocked)
+            for p in group
+        ):
+            continue
+        return group
+    raise ValueError('Cannot fit a matched dining set with door and aisle clearance')
+
+
+def paired_position(tag, anchor, front, side, box, sweep, edge, walkway):
+    """Use closed faces for alignment, and swept faces to size shared aisles."""
+    if tag == 'coffee_tables':
+        delta = (np.ptp(anchor.clearance[:, :2], axis=0) + np.ptp(sweep[:, :2], axis=0)) / 2
+        return anchor.clearance.mean(0)[:2] + front * (delta + walkway + 0.04) - sweep.mean(0)[:2]
+    xy = anchor.bounds.mean(0)[:2] - box.mean(0)[:2]
+    spans = (np.ptp(anchor.bounds[:, :2], axis=0) + np.ptp(box[:, :2], axis=0)) / 2
+    if tag in ('chair', 'rug'):
+        # A desk chair faces the work surface. A rug lies across the foot of the bed.
+        return xy + front * (spans + (0.15 if tag == 'chair' else 0.10))
+    axis = np.argmax(abs(front))
+    wall = np.sign(front[axis])
+    if tag == 'nightstand':
+        # Same backing wall as the bed; reserve a gap either side of the frame.
+        xy += side * np.array([-front[1], front[0]]) * (spans + 0.08)
+        wall = -wall
+    # The TV stand belongs on the opposite wall, centred on the sofa.
+    xy[axis] = wall * edge[axis] - box[int(wall > 0), axis]
+    return xy
+
+
 def furniture(program, scene, catalog, rng):
     w, d, h = scene['size']
     limit = np.array([w / 2, d / 2]) - WALL_GAP
@@ -267,10 +345,14 @@ def furniture(program, scene, catalog, rng):
     if 'window' in scene:
         width, height, sill = scene['window']
         blocked.append(np.array([[w / 2 - 0.08, -width / 2, sill], [w / 2, width / 2, sill + height]]))
-    placed = counter_run(dict(program.furniture), scene, catalog, rng, blocked)
+    quotas = dict(program.furniture)
+    placed = counter_run(quotas, scene, catalog, rng, blocked)
+    if quotas.get('dining_chair'):
+        placed.extend(dining_group(program, scene, catalog, rng, blocked))
     if door:
         placed.append(door)
     for tag, count in program.furniture:
+        optional = tag in ('shelving_unit', 'tv_stand')
         pool = [
             i
             for i in catalog.items
@@ -280,7 +362,7 @@ def furniture(program, scene, catalog, rng):
             # This release's cushion requires repeat wrapping outside the unit tile.
             and '/objects/abo/b07hyy8zgy@0.1.0#' not in i.ref
         ]
-        if not pool:
+        if not pool and not optional:
             raise ValueError(f'{program.name}: no eligible furniture for {tag}')
         for n in range(count):
             if any(p.name == f'{tag}_{n}' for p in placed):
@@ -292,19 +374,29 @@ def furniture(program, scene, catalog, rng):
                     p
                     for p in placed
                     if (tag == 'chair' and {'desk', 'dining_table'} & set(p.item.tags))
-                    or (tag == 'coffee_tables' and 'sofa' in p.item.tags)
+                    or (tag in ('coffee_tables', 'tv_stand') and 'sofa' in p.item.tags)
+                    or (tag in ('nightstand', 'rug') and 'bed' in p.item.tags)
                 ),
                 None,
             )
             options = list(candidates(tag, rng))
+            if tag == 'sofa' and quotas.get('tv_stand'):
+                # The south wall has the entry. Place the TV below the east window.
+                options.sort(key=lambda o: o[1] != 1)
+            if tag == 'bed':
+                options.sort(key=lambda o: o[1] != 0)
             if anchor:
                 f = rotation(anchor.quat)[:2, :2] @ rotation(yaw(FRONT[anchor.item.front]))[:2, 0]
                 facing = np.arctan2(-f[1], -f[0])
-                if tag == 'chair':
+                if tag in ('nightstand', 'rug'):
+                    sides = (-1, 1) if tag == 'nightstand' else (0,)
+                    options = [(np.arctan2(f[1], f[0]), 'paired', side) for side in sides]
+                elif tag in ('chair', 'tv_stand'):
                     # No fallback to an unrelated wall or arbitrary grid point.
                     options = [(facing, 'paired', None)]
                 else:
                     options.insert(0, (facing, 'paired', None))
+            pair_gap = {'nightstand': 0.05, 'rug': 0.05, 'chair': 0.10}.get(tag, program.walkway)
             for angle, wall, frac in options:
                 for item in pool:
                     front = FRONT[item.front] if item.front != 'none' else pi / 2
@@ -314,20 +406,8 @@ def furniture(program, scene, catalog, rng):
                     lo, hi = -edge - sweep[0, :2], edge - sweep[1, :2]
                     if (lo > hi).any():
                         continue
-                    if wall == 'paired' and tag == 'chair':
-                        # The knee space is centred under the desktop. The gap
-                        # between the two front faces isn't a pedestrian aisle.
-                        xy = anchor.bounds.mean(0)[:2] - box.mean(0)[:2]
-                        xy += f * (
-                            np.ptp(anchor.bounds[:, :2], axis=0) / 2 + np.ptp(box[:, :2], axis=0) / 2 + 0.15
-                        )
-                    elif wall == 'paired':
-                        delta = np.ptp(anchor.clearance[:, :2], axis=0) / 2 + np.ptp(sweep[:, :2], axis=0) / 2
-                        xy = (
-                            anchor.clearance.mean(0)[:2]
-                            + f * (delta + program.walkway + 0.04)
-                            - sweep.mean(0)[:2]
-                        )
+                    if wall == 'paired':
+                        xy = paired_position(tag, anchor, f, frac, box, sweep, edge, program.walkway)
                     elif wall is None:
                         xy = lo + (hi - lo) * frac
                     else:
@@ -347,9 +427,7 @@ def furniture(program, scene, catalog, rng):
                         or z + box[0, 2] < 0
                         or any(not separated(space, b, 0.02) for b in blocked)
                         or any(
-                            not separated(
-                                space, p.clearance, 0.1 if tag == 'chair' and p is anchor else program.walkway
-                            )
+                            not separated(space, p.clearance, pair_gap if p is anchor else program.walkway)
                             for p in placed
                         )
                     ):
@@ -360,6 +438,8 @@ def furniture(program, scene, catalog, rng):
                     continue
                 break
             else:
+                if optional:
+                    continue
                 raise ValueError(f'{program.name}: cannot fit {tag} #{n + 1} with {program.walkway}m walkway')
     return placed
 
@@ -417,6 +497,14 @@ def intersects(a, b, margin=0.025):
 
 def scatter(program, scene, placed, catalog, rng):
     surfaces = supports(placed, scene)
+    # A low cabinet fits under the window, but its contents must also
+    # clear the projecting sill (60 mm into the room, 55 mm deep).
+    sill_box = None
+    if scene.get('window') and scene.get('baseboard'):
+        width, _, sill = scene['window']
+        x, y = scene['size'][0] / 2, width / 2 + 0.055
+        sill_box = np.array([[x - 0.06, -y, sill - 0.055], [x, y, sill]])
+    quotas = dict(program.furniture)
     result, boxes, receptacles = [], [], {}
     for name, (center, size, owner) in surfaces.items():
         local = rotation(owner.quat).T @ (center - owner.position) if owner else center
@@ -440,6 +528,10 @@ def scatter(program, scene, placed, catalog, rng):
                 if not owner and placed:
                     continue  # tabletop props must never fall back to the floor
                 tags = set(owner.item.tags) if owner else set()
+                if quotas.get('nightstand') and tag == 'lamp' and 'nightstand' not in tags:
+                    continue
+                if quotas.get('dining_chair') and tag in ('plate', 'vase') and 'dining_table' not in tags:
+                    continue
                 if tag in ('monitor', 'keyboard') and 'desk' not in tags:
                     continue
                 if tag in ('microwave', 'toaster', 'kettle') and not tags & {
@@ -501,14 +593,30 @@ def scatter(program, scene, placed, catalog, rng):
                             offset = np.zeros(2)
                         if tag == 'microwave' and attempt == 0:
                             offset = rotation(owner.quat)[:2, 1] * freedom * 0.40
+                        if quotas.get('dining_chair') and tag in ('plate', 'vase'):
+                            offset = np.zeros(2)
+                            if tag == 'plate':
+                                seat = next((p for p in placed if p.name == f'dining_chair_{n}'), None)
+                                if seat is None:
+                                    continue
+                                facing = rotation(seat.quat)[:2, 0]
+                                offset = seat.bounds.mean(0)[:2] - center[:2]
+                                offset = np.where(abs(facing) > 0.5, -facing * (size / 2 - 0.15), offset)
+                        if 'nightstand' in tags and tag == 'lamp':
+                            offset = np.zeros(2)
                         xy = center[:2] + offset - box.mean(0)[:2]
                         pos = np.array([*xy, center[2] - box[0, 2] + (0.001 if item.fixed else 0.003)])
                         space = pos + sweep
                         if (
                             space[1, 2] >= scene['size'][2]
+                            or (sill_box is not None and not separated(space, sill_box, 0.002))
                             or (abs(space[:, :2]) >= np.array(scene['size'][:2]) / 2 - 0.02).any()
                             or any(
-                                p is not owner and not separated(space, p.clearance, 0.035)
+                                p is not owner
+                                # Only seat pads and legs project under the
+                                # supported tabletop; the backs are outside.
+                                and not ('dining_table' in tags and 'dining_chair' in p.item.tags)
+                                and not separated(space, p.clearance, 0.035)
                                 for p in placed + result
                             )
                         ):

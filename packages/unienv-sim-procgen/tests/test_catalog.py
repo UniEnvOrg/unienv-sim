@@ -56,3 +56,20 @@ def test_skip_articulated_objects(tmp_path, monkeypatch):
         'frame_check': {'bounds_m': [[0, 0, 0], [0.2, 0.2, 0.2]]},
     }
     assert catalog.inspect('kettle', tmp_path, sidecar) is None
+
+
+def test_drawer_and_bypass_door_sweeps():
+    links = (
+        Link('frame'),
+        Link('drawer', collisions=(CollisionGeom('pull', Box((0.04, 0.10, 0.03)), Pose((0.24, 0, 0.3))),)),
+        Link('panel', collisions=(CollisionGeom('door', Box((0.02, 0.80, 1.8)), Pose((0.2, 0, 1.6))),)),
+    )
+    joints = (
+        Joint('slide', 'prismatic', 'frame', 'drawer', axis=(1, 0, 0), limits=JointLimits(0, 0.35)),
+        Joint('bypass', 'prismatic', 'frame', 'panel', axis=(0, 1, 0), limits=JointLimits(-0.45, 0.40)),
+    )
+    low, high = catalog.swept_bounds(
+        AssetIR('storage', 'frame', links, joints), [[-0.24, -0.48, 0], [0.26, 0.48, 2.5]]
+    )
+    assert low == pytest.approx([-0.24, -0.85, 0])
+    assert high == pytest.approx([0.61, 0.80, 2.5])

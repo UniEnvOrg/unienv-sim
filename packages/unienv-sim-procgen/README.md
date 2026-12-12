@@ -8,7 +8,7 @@ matching UniEnv Sim packages. Save an immutable copy of the public dataset's
 unienv-sim-procgen room kitchen --index index.json --cache ./catalog --seed 7 --out layout.json
 ```
 
-Other programs: `living_room`, `office`. `--fetch` allows paced downloads;
+Other programs: `bedroom`, `dining`, `living_room`, `office`. `--fetch` allows paced downloads;
 `--ids subset.json` selects an explicit JSON list of placement package IDs
 instead of the default working set. That set, index contents and catalogue
 schema identify the JSON cache. Missing metadata excludes a placement; missing
@@ -38,8 +38,18 @@ A catalogue without door fixtures still gives an open passage.
 
 The kitchen program uses the matched THOR 120 cm corner, 60 cm bases, drawers
 and wall cabinets and 80 cm sink. The 90.1 cm worktop wraps the north-west
-corner. Upper cabinets start 1.45 m above the floor. The sink is excluded
-from tabletop scatter; the adjoining west units support the microwave.
+corner. Upper cabinets form a continuous pair on each wall, aligned over the
+60 cm bases and starting 1.45 m above the floor. The sink is excluded from
+tabletop scatter; the adjoining west units support the microwave.
+
+In `bedroom`, the headboard and both nightstands share a wall. A fixed ABO
+rug lies at the foot of the bed. The nightstands support lamps; the dresser
+and the sliding wardrobe face into the room. The `dining` program centres a
+six-place THOR set. It pairs `dining_table_203_1` with `chair_203_1` or
+`dining_table_204_1` with `chair_203_3`. Only these audited 0.1.0 pairs allow
+14 cm of seat under the top, clear of aprons and legs. Each plate lines up
+with a chair. In `living_room`, the sofa faces the opposite wall, with a
+TV stand on its centreline and a wall-backed shelf where space permits.
 
 The daylight sky is Kloofendal; the sun points into the east window from the
 HDRI's measured sun position. Object `mode` is `fixed` or `dynamic`. Each

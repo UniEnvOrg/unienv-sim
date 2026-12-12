@@ -396,6 +396,7 @@ def test_fitted_l_kitchen_with_wall_cabinets(catalog):
     catalog = replace(catalog, items=modules)
     kitchen = PROGRAMS['kitchen']
     program = replace(kitchen, furniture=tuple(x for x in kitchen.furniture if x[0] != 'wall_art'))
+    assert_repeatable(replace(program, scatter=()), catalog)
     for seed in range(8):
         rng = Random(seed)
         scene = shell(program, rng, catalog)
@@ -412,6 +413,12 @@ def test_fitted_l_kitchen_with_wall_cabinets(catalog):
         west = [p for p in bases if p.quat == corner.quat]
         north = [p for p in bases if p.quat != corner.quat]
         assert west[-1] is fridge and len(north) == 4
+        for run, along in ((west, 1), (north, 0)):
+            # Each return has a continuous pair directly over two matching bases.
+            a, b = [p for p in uppers if p.quat == run[0].quat]
+            assert abs(a.bounds.mean(0)[along] - b.bounds.mean(0)[along]) == pytest.approx(0.602)
+            for upper in (a, b):
+                assert any(np.allclose(upper.bounds[:, along], base.bounds[:, along]) for base in run)
         for a, b in pairwise([corner, *west]):
             assert a.bounds[0, 1] - b.bounds[1, 1] == pytest.approx(0.002)
         for a, b in pairwise([corner, *north]):
@@ -422,3 +429,151 @@ def test_fitted_l_kitchen_with_wall_cabinets(catalog):
         assert center[2] == 0.901 and size[1] > 1.1
     with pytest.raises(ValueError, match='clearance'):
         furniture(program, {'size': [3.0, 3.0, 2.8]}, catalog, rng)
+
+
+def assert_repeatable(program, catalog):
+    from unienv_sim_procgen.placement import scatter
+
+    def generate():
+        rng = Random(42)
+        scene = shell(program, rng, catalog)
+        pieces = furniture(program, scene, catalog, rng)
+        props, supports = scatter(program, scene, pieces, catalog, rng)
+        return canonical([scene, {p.name: p.row() for p in pieces + props}, supports]).encode()
+
+    assert generate() == generate()
+
+
+def furnishing(catalog, tag, size, *, pid=None, travel=0, table=False):
+    x, y, z = size
+    box = [[-x / 2, -y / 2, 0], [x / 2, y / 2, z]]
+    return replace(
+        catalog.items[-1],
+        ref=pin('fixtures/molmospaces/' + (pid or tag)),
+        kind='fixture',
+        tags=[tag, 'table'] if table else [tag],
+        bounds=box,
+        swept=[box[0], [x / 2 + travel, y / 2, z]],
+    )
+
+
+def test_bedside_alignment_and_drawer_sweeps(catalog):
+    from unienv_sim_procgen.placement import scatter
+
+    bed = furnishing(catalog, 'bed', (2.09, 1.44, 0.72))
+    nightstand = furnishing(catalog, 'nightstand', (0.43, 0.46, 0.54), travel=0.285, table=True)
+    dresser = furnishing(catalog, 'dresser', (0.51, 0.96, 0.88), travel=0.35, table=True)
+    wardrobe = furnishing(catalog, 'wardrobe', (0.57, 1.74, 2.29))
+    rug = replace(furnishing(catalog, 'rug', (1.49, 0.50, 0.01)), front='none')
+    lamp = replace(catalog.items[0], tags=['lamp'], fixed=True)
+    door = replace(
+        furnishing(catalog, 'door', (0.20, 1.04, 2.10)),
+        tags=['door', 'hinge_west'],
+        door_joint='leaf',
+        swept=[[-0.92, -0.56, 0], [0.1, 0.52, 2.1]],
+    )
+    catalog = replace(catalog, items=(bed, nightstand, dresser, wardrobe, rug, lamp, door))
+    bedroom = PROGRAMS['bedroom']
+    program = replace(bedroom, furniture=bedroom.furniture[:-1], scatter=(('lamp', 2),))
+    assert_repeatable(program, catalog)
+    for seed in range(8):
+        rng = Random(seed)
+        scene = shell(program, rng, catalog)
+        pieces = furniture(program, scene, catalog, rng)
+        entry, frame, left, right, closet, chest, mat = pieces
+        assert assert_backed(frame, scene) == assert_backed(left, scene) == assert_backed(right, scene)
+        assert_backed(closet, scene)
+        assert_backed(chest, scene)
+        assert left.bounds[1, 0] == pytest.approx(frame.bounds[0, 0] - 0.08)
+        assert right.bounds[0, 0] == pytest.approx(frame.bounds[1, 0] + 0.08)
+        assert mat.bounds[1, 1] < frame.bounds[0, 1]
+        assert left.bounds[0, 1] - left.clearance[0, 1] == pytest.approx(0.285)
+        assert all(separated(a.clearance, b.clearance, 0) for a, b in combinations(pieces, 2))
+        assert all(separated(entry.clearance, p.clearance, program.walkway) for p in pieces[1:])
+        lamps, _ = scatter(program, scene, pieces, catalog, rng)
+        for side in (left, right):
+            assert any(np.allclose(obj.bounds.mean(0)[:2], side.bounds.mean(0)[:2]) for obj in lamps)
+    # Closed boxes fit, but opening this drawer would cross the rug and door.
+    long_slide = replace(nightstand, swept=[nightstand.bounds[0], [4.5, 0.23, 0.54]])
+    impossible = replace(catalog, items=(bed, long_slide, dresser, wardrobe, rug, lamp, door))
+    with pytest.raises(ValueError, match='cannot fit'):
+        furniture(program, scene, impossible, Random(0))
+
+
+@pytest.mark.parametrize('table_id,chair_id', [('203_1', '203_1'), ('204_1', '203_3')])
+def test_centred_matched_dining_set_and_settings(catalog, table_id, chair_id):
+    from unienv_sim.assets.importers.primitives import rotation
+    from unienv_sim_procgen.placement import scatter
+
+    length = 1.47 if table_id == '203_1' else 1.82
+    table = furnishing(catalog, 'dining_table', (1, length, 0.75), pid='dining_table_' + table_id, table=True)
+    chair = furnishing(catalog, 'dining_chair', (0.46, 0.40, 1.03), pid='chair_' + chair_id)
+    other_id = '203_3' if chair_id == '203_1' else '203_1'
+    other = replace(chair, ref=pin('fixtures/molmospaces/chair_' + other_id))
+    plate = replace(catalog.items[0], tags=['plate'])
+    catalog = replace(catalog, items=(table, other, chair, plate))
+    dining = PROGRAMS['dining']
+    program = replace(dining, furniture=dining.furniture[:2], scatter=(('plate', 6),))
+    assert_repeatable(program, catalog)
+    rng = Random(1)
+    scene = shell(program, rng)
+    pieces = furniture(program, scene, catalog, rng)
+    top, *seats = pieces
+    np.testing.assert_allclose(top.bounds.mean(0)[:2], 0.0)
+    assert len(seats) == 6 and all(s.item == chair for s in seats)
+    assert all(separated(a.clearance, b.clearance, 0.05) for a, b in combinations(seats, 2))
+    props, _ = scatter(program, scene, pieces, catalog, rng)
+    assert len(props) == len(seats)
+    for seat, setting in zip(seats, props):
+        facing = rotation(seat.quat)[:2, 0]
+        centre = seat.bounds.mean(0)[:2]
+        axis = np.argmax(abs(facing))
+        assert facing @ centre < 0
+        assert abs(centre[1 - axis]) == pytest.approx(length / 4 if axis == 1 else 0)
+        tuck = (seat.bounds[:, :2] @ facing).max() - (top.bounds[:, :2] @ facing).min()
+        assert tuck == pytest.approx(0.14)
+        assert setting.bounds.mean(0)[1 - axis] == pytest.approx(centre[1 - axis])
+        assert setting.bounds[0, 2] == pytest.approx(top.bounds[1, 2] + 0.003)
+        assert np.all(abs(setting.bounds[:, :2]) < top.bounds[1, :2])
+    with pytest.raises(ValueError, match='matched'):
+        furniture(program, scene, replace(catalog, items=(table, other)), rng)
+    with pytest.raises(ValueError, match='clearance'):
+        furniture(program, {**scene, 'size': [5, 3, 3]}, catalog, rng)
+
+
+def test_tv_opposes_sofa_and_shelving_fits(catalog):
+    sofa = furnishing(catalog, 'sofa', (0.94, 2.28, 0.85))
+    tv = furnishing(catalog, 'tv_stand', (0.35, 1.02, 0.715))
+    shelves = furnishing(catalog, 'shelving_unit', (0.24, 1.10, 1.00))
+    catalog = replace(catalog, items=(sofa, tv, shelves))
+    program = replace(PROGRAMS['living_room'], furniture=(('sofa', 1), ('tv_stand', 1), ('shelving_unit', 1)))
+    assert_repeatable(replace(program, scatter=()), catalog)
+    rng = Random(2)
+    scene = shell(program, rng)
+    seat, stand, shelf = furniture(program, scene, catalog, rng)
+    front = np.array(assert_backed(seat, scene))
+    np.testing.assert_allclose(assert_backed(stand, scene), -front)
+    diff = (stand.bounds.mean(0) - seat.bounds.mean(0))[:2]
+    np.testing.assert_allclose(diff, front * np.linalg.norm(diff), atol=1e-10)
+    assert_backed(shelf, scene)
+    assert all(separated(p.clearance, shelf.clearance, program.walkway) for p in (seat, stand))
+    # Missing optional pieces never force an unrelated fallback facing.
+    assert len(furniture(program, scene, replace(catalog, items=(sofa,)), rng)) == 1
+
+
+def test_dresser_props_clear_projecting_window_sill(catalog):
+    from math import pi
+
+    from unienv_sim_procgen.placement import floor_piece, scatter
+
+    # The low sideboard fits under the window. A large prop in a rear
+    # corner of its top would clip the sill, even with the support inset.
+    dresser = furnishing(catalog, 'dresser', (0.508, 0.96, 0.88), table=True)
+    cabinet = floor_piece('dresser_0', dresser, pi, np.array([2.5 - 0.024 - 0.254, 0]))
+    planter = furnishing(catalog, 'planter', (0.29, 0.20, 0.2))
+    catalog = replace(catalog, items=(dresser, planter))
+    program = replace(PROGRAMS['bedroom'], scatter=(('planter', 1),))
+    scene = {'size': [5, 5, 3], 'window': [1.65, 1.3, 0.96], 'baseboard': 0.095}
+    for seed in range(12):
+        (prop,), _ = scatter(program, scene, [cabinet], catalog, Random(seed))
+        assert prop.bounds[1, 0] < 2.5 - 0.06

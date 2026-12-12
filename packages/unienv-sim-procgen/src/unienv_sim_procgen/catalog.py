@@ -56,6 +56,18 @@ ANNOTATIONS = {
     'objects/abo/b075ynl763': ('wall_mounted', 'wall_art', 'paper'),
     'objects/abo/b075yl2rqn': ('wall_mounted', 'wall_art', 'paper'),
     'objects/abo/b075yl5lcl': ('wall_mounted', 'wall_art', 'paper'),
+    'fixtures/molmospaces/bed_3': ('floor_furniture', 'bed', 'hardwood'),
+    'fixtures/molmospaces/bed_17': ('floor_furniture', 'bed', 'hardwood'),
+    'fixtures/molmospaces/nightstand_46': ('floor_furniture', 'nightstand', 'laminate'),
+    'fixtures/molmospaces/dresser_96': ('floor_furniture', 'dresser', 'laminate'),
+    'fixtures/molmospaces/dining_table_203_1': ('floor_furniture', 'dining_table', 'hardwood'),
+    'fixtures/molmospaces/dining_table_204_1': ('floor_furniture', 'dining_table', 'hardwood'),
+    'fixtures/molmospaces/chair_203_1': ('floor_furniture', 'dining_chair', 'hardwood'),
+    'fixtures/molmospaces/chair_203_3': ('floor_furniture', 'dining_chair', 'hardwood'),
+    'fixtures/molmospaces/tv_stand_223_1': ('floor_furniture', 'tv_stand', 'hardwood'),
+    'fixtures/molmospaces/shelving_unit_319_1': ('floor_furniture', 'shelving_unit', 'hardwood'),
+    'fixtures/artvip/wardrobe_4': ('floor_furniture', 'wardrobe', 'laminate'),
+    'fixtures/artvip/wardrobe_8': ('floor_furniture', 'wardrobe', 'laminate'),
     'fixtures/molmospaces/doorway_4': ('floor_furniture', 'door', 'laminate'),
     'fixtures/molmospaces/doorway_10': ('floor_furniture', 'door', 'laminate'),
     'fixtures/molmospaces/cabinet_corner_120': ('floor_furniture', 'corner_120', 'laminate'),
@@ -178,9 +190,11 @@ def inspect(ref, path, sidecar):
     if package['version'] == '0.1.0' and pid in ANNOTATIONS:
         category, tag, material = ANNOTATIONS[pid]
         tags, fixed = [tag], tag not in {'mug', 'plate', 'bowl', 'book', 'kettle'}
-        if tag in ('pantry', 'sink_base', 'end_tables'):
+        if tag in ('pantry', 'sink_base', 'end_tables', 'nightstand', 'dresser', 'dining_table'):
             tags.append('table')
     if pid.startswith('objects/abo/'):
+        if category == 'rug':
+            category = 'floor_furniture'
         if material == 'wood':
             material = WOOD.get(pid.split('/')[-1])
         elif material == 'ceramic':
@@ -303,7 +317,7 @@ class RoomCatalog:
         if index.get('tier') != 'public' or index.get('schema') != 1:
             raise ValueError('Expected public index schema 1')
         selection = sorted(set(ids if ids is not None else index['packages']))
-        key = sha256(canonical([index, selection, 4]).encode()).hexdigest()
+        key = sha256(canonical([index, selection, 5]).encode()).hexdigest()
         cache = Path(cache)
         cache.mkdir(parents=True, exist_ok=True)
         path = cache / f'{key}.json'
