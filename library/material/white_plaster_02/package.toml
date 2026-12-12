@@ -1,0 +1,41 @@
+id = "material/white_plaster_02"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "white_plaster_02_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven-base_color"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_diff_1k.jpg"
+path = "white_plaster_02_diff_1k.jpg"
+sha256 = "a1ebbe091bd1ae93d2abd5de8d69f9003a8d0ee6532bcf9a87c2492c97051f23"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_nor_gl_1k.jpg"
+path = "white_plaster_02_nor_gl_1k.jpg"
+sha256 = "eb572ca3630d5bfde72e2601b1f02412da23ca005cd19384dced8690be4cb783"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_arm_1k.jpg"
+path = "white_plaster_02_arm_1k.jpg"
+sha256 = "2bb1115821715dfd8bbd1c5a294a5bb43b97d5c46b1aa8aa8f744bcaf5eeeb10"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "White Plaster 02 by Rob Tuytel, Poly Haven (CC0 1.0). Unchanged 1K diffuse, OpenGL normal and packed ambient occlusion / roughness / metallic JPEG maps. Tile width from Poly Haven dimensions; physical class is a UniEnv contact approximation."
+source = "https://polyhaven.com/a/white_plaster_02"
+
+[metadata]
+name = "White Plaster 02"
+physical_class = "painted_drywall"
+tile_size_m = 1.0
+
+[metadata.maps]
+base_color = "white_plaster_02_diff_1k.jpg"
+normal = "white_plaster_02_nor_gl_1k.jpg"
+orm = "white_plaster_02_arm_1k.jpg"

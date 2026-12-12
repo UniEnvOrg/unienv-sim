@@ -1,0 +1,41 @@
+id = "material/kitchen_wood"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "kitchen_wood_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven-base_color"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/kitchen_wood/kitchen_wood_diff_1k.jpg"
+path = "kitchen_wood_diff_1k.jpg"
+sha256 = "6d0170f1ab1b9353aab6f0382a7753026e32a5b58f779651cd05a91618dfcdab"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/kitchen_wood/kitchen_wood_nor_gl_1k.jpg"
+path = "kitchen_wood_nor_gl_1k.jpg"
+sha256 = "30d6c1f3f7ad9e6a0e216393d9ee9a489f3b8a6efd9d85237f639e9bfde4cae5"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/kitchen_wood/kitchen_wood_arm_1k.jpg"
+path = "kitchen_wood_arm_1k.jpg"
+sha256 = "fab4a32dc9e08eb307a6d613f2e78ba2c66903c65eec23fa20e41c8796d206fd"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Kitchen Wood by Rob Tuytel, Poly Haven (CC0 1.0). Unchanged 1K diffuse, OpenGL normal and packed ambient occlusion / roughness / metallic JPEG maps. Tile width from Poly Haven dimensions; physical class is a UniEnv contact approximation."
+source = "https://polyhaven.com/a/kitchen_wood"
+
+[metadata]
+name = "Kitchen Wood"
+physical_class = "softwood"
+tile_size_m = 0.6
+
+[metadata.maps]
+base_color = "kitchen_wood_diff_1k.jpg"
+normal = "kitchen_wood_nor_gl_1k.jpg"
+orm = "kitchen_wood_arm_1k.jpg"

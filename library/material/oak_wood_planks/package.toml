@@ -1,0 +1,41 @@
+id = "material/oak_wood_planks"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "oak_wood_planks_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven-base_color"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_wood_planks/oak_wood_planks_diff_1k.jpg"
+path = "oak_wood_planks_diff_1k.jpg"
+sha256 = "f715ed3e4346e94f971ef8dd61221ff6cc774886c20f65381e01e1dc0bb0a634"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_wood_planks/oak_wood_planks_nor_gl_1k.jpg"
+path = "oak_wood_planks_nor_gl_1k.jpg"
+sha256 = "b4272cb2818f8f33f2620a2dc093c962f34920e9d485a4e132eb6d69de1ba950"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_wood_planks/oak_wood_planks_arm_1k.jpg"
+path = "oak_wood_planks_arm_1k.jpg"
+sha256 = "7786fe98ea2824ca90072fca069996429c56469acd96a80166d3780a13be70ce"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Oak Wood Planks by Dimitrios Savva, Poly Haven (CC0 1.0). Unchanged 1K diffuse, OpenGL normal and packed ambient occlusion / roughness / metallic JPEG maps. Tile width from Poly Haven dimensions; physical class is a UniEnv contact approximation."
+source = "https://polyhaven.com/a/oak_wood_planks"
+
+[metadata]
+name = "Oak Wood Planks"
+physical_class = "hardwood"
+tile_size_m = 1.2
+
+[metadata.maps]
+base_color = "oak_wood_planks_diff_1k.jpg"
+normal = "oak_wood_planks_nor_gl_1k.jpg"
+orm = "oak_wood_planks_arm_1k.jpg"
