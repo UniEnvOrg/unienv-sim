@@ -20,7 +20,7 @@ from unienv_sim.components.contracts import (
     contact_partner,
     validate_contact_endpoints,
 )
-from unienv_sim.errors import SelectionError, UnienvSimError
+from unienv_sim.errors import SelectionError, UnienvSimError, unsupported
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import entity_state_space
@@ -76,7 +76,7 @@ from .sensors import (
     tactile,
     wrench,
 )
-from .spec import BACKEND, JOINT_SPRING_RULES, RESTITUTION_RULES, physics_speed
+from .spec import BACKEND, JOINT_SPRING_RULES, MODEL_RULES, RESTITUTION_RULES, physics_speed
 
 _CONSTANT_OUTPUTS = {"body_invweight0", "body_subtreemass", "dof_invweight0", "tendon_invweight0"}
 _CHANGED_INERTIA = {"body_mass", "mass_only", "body_inertia", "body_ipos", "body_iquat", "dof_armature"}
@@ -325,7 +325,13 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         try:
             model = (put_checked_model(host, self.device) if self.impl == "jax" else
                      mjx.put_model(host, device=self.device, impl=self.impl))
-        except (NotImplementedError, ValueError) as exc:
+        except NotImplementedError as exc:
+            # An unsupported collision pair (e.g. cylinder/mesh on JAX) is a
+            # capability refusal, not a malformed scene. Never switch impls.
+            raise unsupported(MODEL_RULES, "physics.mjx.model.unsupported", f"model/{self.impl}",
+                              f"mjx: cannot lower composed scene to impl={self.impl!r}: {exc}",
+                              consumer="mjx:physics", role="physics") from exc
+        except ValueError as exc:
             raise ValueError(f"mjx: cannot lower composed scene to impl={self.impl!r}: {exc}") from exc
         self._dtype = model.qpos0.dtype
         params = {k: jax.device_put(jnp.broadcast_to(getattr(model, k), (self.batch_size, *getattr(model, k).shape)), self.device)

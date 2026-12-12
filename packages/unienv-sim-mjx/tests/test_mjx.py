@@ -491,6 +491,24 @@ def test_mjx_warp_steps_static_only_world():
         world.close()
 
 
+def test_jax_unimplemented_collision_pair_is_a_typed_refusal(tmp_path):
+    from unienv_sim.errors import UnsupportedError
+
+    model = tmp_path / "cylinder.xml"
+    model.write_text("""<mujoco><worldbody><body name="prop"><freejoint/>
+        <geom type="cylinder" size=".08 .1" mass="1"/></body></worldbody></mujoco>""")
+    scene = SceneSpec(.005, objects=[ObjectSpec("table", asset("box.urdf"), fixed=True),
+                                     ObjectSpec("mug", model, pose=Pose((0., 0., .3)))])
+    world = make_world(scene, physics="mjx", device="cpu")
+    try:
+        with pytest.raises(UnsupportedError, match="impl='jax'.*CYLINDER.*collisions") as error:
+            initialize(world)
+        assert error.value.items[0].rule_id == "physics.mjx.model.unsupported"
+        assert isinstance(error.value.__cause__, NotImplementedError)
+    finally:
+        world.close()
+
+
 @pytest.mark.parametrize('base', ['box', 'mesh', 'hfield'])
 @pytest.mark.parametrize('moving', ['cylinder', 'ellipsoid'])
 def test_mjx_warp_collision_pairs_denied_by_jax(base, moving):
