@@ -16,7 +16,7 @@ from unienv_sim.world.graphics import GraphicsUnavailable
 from .helpers import physics_for_render, renderer_for_pairing, write_gaussian_ply, projection_scene
 from .render_probes import check_box_projection
 from .parity_evidence import claim
-from .pytest_plugin import requested_backends
+from .pytest_plugin import probed_variants, requested_backends
 from .scenes import asset, grey_card, host, initialize
 
 
@@ -96,10 +96,10 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_p
 
 def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role, record_property):
     caps = render_role.capabilities
-    if not any(caps.for_variant(v).debug_draw_separate_pass for v in caps.renderers):
+    if not any(caps.for_variant(v).debug_draw_separate_pass for v in probed_variants(caps)):
         pytest.skip("separate debug pass not declared")
     verified = []
-    for variant in caps.renderers:
+    for variant in probed_variants(caps):
         if not caps.variants.get(variant, caps).debug_draw_separate_pass:
             continue
         scene = projection_scene(f"{sim_backend}.{variant}", ("rgb", "rgb_debug"))
@@ -127,7 +127,7 @@ def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role, record_pr
 
 def test_depth_tested_debug_overlay(sim_backend, render_role):
     caps = render_role.capabilities
-    variants = [variant for variant in caps.renderers if {"rgb", "depth"} <= caps.for_variant(variant).outputs]
+    variants = [variant for variant in probed_variants(caps) if {"rgb", "depth"} <= caps.for_variant(variant).outputs]
     if not variants:
         pytest.skip("overlay probe requires a variant with both RGB and optical-axis depth")
     for variant in variants:
@@ -170,7 +170,7 @@ def test_geometric_normals(sim_backend, render_role):
     quat = (np.cos(theta/2), 0., np.sin(theta/2), 0.)
     k = Intrinsics(145., 113., 47.5, 39.5)
     physics = physics_for_render(sim_backend)
-    for variant in caps.renderers:
+    for variant in probed_variants(caps):
         if "normals" not in caps.for_variant(variant).outputs:
             continue
         scene = SceneSpec(.02, objects=[ObjectSpec("tilted", asset("box.urdf"), fixed=True, pose=Pose((0,0,1), quat))],
@@ -192,7 +192,7 @@ def test_env_map_illuminates_geometry(sim_backend, render_role, tmp_path):
     from unienv_sim import DomeLight, Lighting
 
     caps = render_role.capabilities
-    variants = {v: caps.for_variant(v).lighting for v in caps.renderers
+    variants = {v: caps.for_variant(v).lighting for v in probed_variants(caps)
                 if "texture" in caps.for_variant(v).lighting.dome}
     if not variants:
         pytest.skip("image-based lighting not advertised")
@@ -228,7 +228,7 @@ def test_env_map_illuminates_geometry(sim_backend, render_role, tmp_path):
 def test_debug_arrow_projection(sim_backend, render_role, pass_kind):
     caps = render_role.capabilities
     variants = []
-    for variant in caps.renderers:
+    for variant in probed_variants(caps):
         variant_caps = caps.for_variant(variant)
         if (pass_kind == "native" and variant_caps.debug_draw_separate_pass or
                 pass_kind == "overlay" and {"rgb", "depth"} <= variant_caps.outputs):
@@ -335,12 +335,12 @@ def _check_segmentation(world, levels, *, native_singles=False):
 @pytest.mark.parametrize("pairing", ["default", "split"])
 def test_segmentation_native_and_derived(sim_backend, render_role, pairing, record_property):
     caps = render_role.capabilities
-    if not any(caps.for_variant(v).seg_levels for v in caps.renderers):
+    if not any(caps.for_variant(v).seg_levels for v in probed_variants(caps)):
         pytest.skip("renderer declares no segmentation levels")
     render = renderer_for_pairing(sim_backend, split=pairing == "split")
     physics = physics_for_render(sim_backend, split=pairing == "split")
     claims = []
-    for variant in caps.renderers:
+    for variant in probed_variants(caps):
         vcaps = caps.for_variant(variant)
         levels = _seg_levels(vcaps)
         if not levels:
@@ -386,7 +386,7 @@ def test_segmentation_agrees_across_renderers(pytestconfig):
         role = get_backend(backend).render
         if role is None:
             continue
-        for variant in role.capabilities.renderers:
+        for variant in probed_variants(role.capabilities):
             caps = role.capabilities.for_variant(variant)
             levels = _seg_levels(caps)
             if not levels:
@@ -431,7 +431,7 @@ def test_gaussian_splats(sim_backend, render_role, tmp_path, record_property):
     from unienv_sim.scene import Lighting
 
     caps = render_role.capabilities
-    variants = [name for name in caps.renderers if caps.for_variant(name).splat_outputs != frozenset()]
+    variants = [name for name in probed_variants(caps) if caps.for_variant(name).splat_outputs != frozenset()]
     if not variants:
         pytest.skip("Gaussian splats not claimed")
     path = tmp_path / "asymmetric.ply"
@@ -550,3 +550,33 @@ def test_mounted_camera_position_only_tracks_physics(sim_backend, create_world):
         np.testing.assert_allclose(after[1, 24, 32], [.025, 0., 1.11], atol=5e-4, rtol=0)
     finally:
         env.close()
+
+
+def test_optix_sibling_parity(sim_backend, render_role):
+    """Compare the same camera, including a non-contiguous row selection."""
+    caps = render_role.capabilities
+    if "optix" not in probed_variants(caps):
+        pytest.skip("requires an OptiX runtime")
+    sibling = "raytrace" if sim_backend == "mjwarp" else "warp"
+    mask = np.array([True, False, False, True, True, False])
+    pairs = []
+    for variant in (sibling, "optix"):
+        route = f"{sim_backend}.{variant}"
+        scene = projection_scene(route, ("rgb", "depth", "seg_visual"))
+        world = make_world(scene, physics=sim_backend, render=sim_backend, num_envs=len(mask))
+        try:
+            initialize(world, seed=42)
+            poses = np.array([[.18, y, 1.8, *scene.objects[0].pose.quat] for y in (.1, .2, .3)])
+            world.write_state({"marker": {"root_pose": poses}}, mask)
+            pipeline = world.render_pipeline
+            assert pipeline.output_metadata("camera", "rgb")["renderer"] == route
+            frames = pipeline.render(["camera"], mask)["camera"]
+            pairs.append({key: host(value).copy() for key, value in frames.items()})
+        finally:
+            world.close()
+    first, second = pairs
+    assert first["seg_visual"].shape == (3, 80, 112)
+    assert len(np.unique(first["seg_visual"])) == 3
+    np.testing.assert_array_equal(first["seg_visual"], second["seg_visual"])
+    np.testing.assert_allclose(first["depth"], second["depth"], atol=.001, rtol=0)
+    np.testing.assert_allclose(first["rgb"], second["rgb"], atol=2, rtol=0)

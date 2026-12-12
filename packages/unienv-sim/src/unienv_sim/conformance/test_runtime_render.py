@@ -21,12 +21,13 @@ from unienv_sim.world.light_texture import linear_to_srgb, srgb_to_linear
 from unienv_sim.world.lighting import saturation_luminance
 
 from .helpers import physics_for_render
+from .pytest_plugin import probed_variants
 from .scenes import asset, grey_card, host, initialize
 
 
 def _cameras(backend):
     caps = get_backend(backend).render.capabilities
-    return {v: caps.for_variant(v) for v in caps.renderers}
+    return {v: caps.for_variant(v) for v in probed_variants(caps)}
 
 
 @pytest.mark.parametrize("split", [False, True], ids=["fused", "split"])

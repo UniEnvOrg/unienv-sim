@@ -439,3 +439,22 @@ def test_legacy_coverage_keeps_exact_scope_and_backend():
         cooked = {**item, "check": check, "ledger_key": "asset_parity.cooked_collision_readback"}
         assert nightly.documented_coverage([{**row, "items": [cooked]}], "isaaclab") == [
             {"source": "fixture.xml", "ledger_keys": [cooked["ledger_key"]]}]
+
+
+@pytest.mark.parametrize("physics,route", nightly.EXPERIMENTAL_PAIRS)
+def test_experimental_pairing_uses_its_own_interpreter(physics, route, capsys, tmp_path, monkeypatch):
+    backend, variant = route.split(".")
+    assert nightly.main(["--plan"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert [physics, route] in plan["experimental_pairings"]
+    assert [physics, route] not in plan["pairings"]
+    python = tmp_path / "optix-python"
+    python.symlink_to(sys.executable)
+    args = nightly.parse_args(["--python", f"{route}={python}"])
+    assert (physics, route) in args.pairs
+    args.pairs = [(physics, route)]
+    specs = {physics: {"physics": True}, backend: {"renderers": [variant]}}
+    monkeypatch.setattr(nightly, "execute", lambda label, command, *a, **kw: {"status": "deferred", "command": command})
+    job, = nightly.run_pairings(tmp_path, args, {}, specs, specs)
+    assert job["tier"] == "experimental"
+    assert job["command"][job["command"].index("--renderer-python") + 1] == python

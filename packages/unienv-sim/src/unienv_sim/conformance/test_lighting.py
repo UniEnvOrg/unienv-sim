@@ -28,6 +28,7 @@ from unienv_sim.world.lighting import evaluate, saturation_luminance, spot_solid
 
 from .helpers import lighting_camera, physics_for_render
 from .parity_evidence import claim
+from .pytest_plugin import probed_variants
 from .scenes import grey_card, host, initialize
 
 
@@ -37,7 +38,7 @@ def variants(sim_backend):
     if not backend.render:
         pytest.skip("requires a renderer")
     caps = backend.render.capabilities
-    return {v: caps.for_variant(v).lighting for v in caps.renderers if "rgb" in caps.for_variant(v).outputs}
+    return {v: caps.for_variant(v).lighting for v in probed_variants(caps) if "rgb" in caps.for_variant(v).outputs}
 
 
 def _make_world(scene, backend, **kwargs):

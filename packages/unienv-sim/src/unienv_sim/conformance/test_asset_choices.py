@@ -6,6 +6,7 @@ from unienv_sim import (Alternative, Alternatives, Asset, CameraSpec, Intrinsics
                         ObjectSpec, Pose, SceneSpec, make_world)
 
 from .helpers import physics_for_render, solid_texture
+from .pytest_plugin import probed_variants
 from .scenes import initialize
 
 
@@ -49,7 +50,7 @@ def test_ranked_material_reaches_the_render_role(sim_backend, tmp_path, record_p
     if spec.render is None:
         pytest.skip("No renderer")
     base = spec.render.capabilities
-    variants = {v: base.for_variant(v) for v in base.renderers}
+    variants = {v: base.for_variant(v) for v in probed_variants(base)}
     variants = {v: c for v, c in variants.items() if "rgb" in c.outputs and "base_color" in c.material_channels}
     if not variants:
         pytest.skip("No declared base-color renderer variant")
@@ -103,7 +104,7 @@ def test_imported_material_channels_reach_routed_renderers(sim_backend, tmp_path
     if not spec.render or not spec.render.capabilities.resolve_authored_materials:
         pytest.skip("renderer does not resolve unranked authored materials")
     caps = spec.render.capabilities
-    variants = {v: caps.for_variant(v) for v in caps.renderers}
+    variants = {v: caps.for_variant(v) for v in probed_variants(caps)}
     variants = {v: c for v, c in variants.items() if "rgb" in c.outputs}
     if not variants:
         pytest.skip("no RGB renderer")

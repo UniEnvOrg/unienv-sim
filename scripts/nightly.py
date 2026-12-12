@@ -42,6 +42,11 @@ DEFAULT_PAIRS = (
     ("mujoco", "isaaclab-newton.warp"), ("mujoco", "mjwarp.raytrace"),
     ("mjx", "mujoco.gl"), ("genesis", "mujoco.filament"), ("isaaclab-newton", "isaaclab.rtx"),
 )
+# Experimental renderers need their own interpreter, not the sibling backend's.
+# List them in --plan even on installations that have not opted in.
+EXPERIMENTAL_PAIRS = (("mujoco", "mjwarp.optix"),)
+EXPERIMENTAL_ROUTES = {route for _, route in EXPERIMENTAL_PAIRS}
+
 sys.path.insert(0, str(ROOT / "packages/unienv-sim/src"))
 try:
     from unienv_sim import _coverage_ledger
@@ -418,7 +423,7 @@ def parse_args(argv=None):
             if not sep or not value:
                 raise ValueError(f"invalid --python {spec!r}; expected BACKEND=/ABS/PYTHON")
             sources[backend] = value
-        if unknown := sources.keys() - set(BACKENDS):
+        if unknown := sources.keys() - set(BACKENDS) - EXPERIMENTAL_ROUTES:
             raise ValueError(f"Unknown backends in interpreter map: {', '.join(sorted(unknown))}")
         required = set(args.backend or BACKENDS) | {"mujoco"}
         unconfigured = required - sources.keys()
@@ -426,16 +431,21 @@ def parse_args(argv=None):
             raise ValueError(f"Missing Python interpreters for {', '.join(sorted(missing))}; "
                              f"set [python] in {args.config} or pass --python BACKEND=/ABS/PYTHON")
         args.interpreters = {name: python_path(sources[name]) for name in BACKENDS if name in required and name in sources}
+        args.interpreters.update({route: python_path(sources[route]) for route in EXPERIMENTAL_ROUTES
+                                  if route in sources and route.partition(".")[0] in required})
         args.unconfigured = {name: f"no [python].{name} interpreter configured; pass --python {name}=/ABS/PYTHON"
                              for name in sorted(unconfigured)}
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     pairs = list(DEFAULT_PAIRS)
+    pairs.extend(pair for pair in EXPERIMENTAL_PAIRS if pair[1] in args.interpreters)
     for spec in args.pair or ():
         physics, sep, renderer = spec.partition("=")
         match = re.fullmatch(r"([a-z][a-z0-9-]*)\.([a-z][a-z0-9_-]*)", renderer)
         if not sep or physics not in BACKENDS or not match or match[1] not in BACKENDS or physics == match[1]:
             parser.error(f"invalid --pair {spec!r}")
+        if renderer in EXPERIMENTAL_ROUTES and renderer not in args.interpreters:
+            parser.error(f"experimental renderer requires --python {renderer}=/ABS/PYTHON")
         pairs.append((physics, renderer))
     args.pairs = tuple(dict.fromkeys(pairs))
     return args
@@ -653,12 +663,16 @@ def run_pairings(directory, args, env, selected, specs):
             raise ValueError(f"Invalid physics/render pairing {physics}+{renderer}")
         label = f"pair-{physics}+{renderer}"
         path = directory / f"{label}.json"
-        job = unconfigured_job(directory, label, args, physics, backend)
+        experimental = renderer in EXPERIMENTAL_ROUTES
+        runtime = renderer if experimental else backend
+        job = unconfigured_job(directory, label, args, physics, runtime)
         if job is None:
             job = execute(label, [interpreters[physics], ROOT / "scripts/nightly_pairing.py", physics, renderer,
-                                  "--renderer-python", interpreters[backend], "--report", path], directory,
+                                  "--renderer-python", interpreters[runtime], "--report", path], directory,
                           {**env, "JAX_PLATFORMS": "cuda"} if physics == "mjx" else env, args, gpu=need(physics, backend))
         job.update(physics=physics, renderer=renderer, report=path.name)
+        if experimental:
+            job["tier"] = "experimental"
         if job["status"] == "passed":
             try:
                 evidence = load_json(path)
@@ -798,7 +812,7 @@ def main(argv=None):
     if args.plan:
         print(json.dumps({"interpreters": {k: str(v) for k, v in args.interpreters.items()},
                           "backends": args.backend or list(BACKENDS), "pairings": args.pairs,
-                          "unconfigured": args.unconfigured,
+                          "experimental_pairings": EXPERIMENTAL_PAIRS, "unconfigured": args.unconfigured,
                           "gpu": {"preferred": args.preferred_gpu, "fallback": args.fallback_gpu,
                                   "max_utilization": args.max_gpu_utilization, "wait_s": args.gpu_wait,
                                   "needs_mib": {k: v.free_mib for k, v in NEEDS.items()},

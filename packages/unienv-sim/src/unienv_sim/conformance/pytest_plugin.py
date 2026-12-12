@@ -5,6 +5,7 @@ import platform
 import re
 from collections import Counter, defaultdict
 from dataclasses import asdict
+from importlib.util import find_spec
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
@@ -34,6 +35,15 @@ def requested_backends(config):
 
 
 
+def probed_variants(caps):
+    """Leave optional OptiX draws to the dedicated conformance environments.
+
+    Discovery must advertise the route even on hosts that only orchestrate it.
+    Explicit --graphics-path probes are never filtered.
+    """
+    return tuple(v for v in caps.renderers if v != "optix" or find_spec("warp_optix") is not None)
+
+
 def graphics_cases(metafunc):
     import pytest
 
@@ -48,7 +58,7 @@ def graphics_cases(metafunc):
                 cases.append(pytest.param(backend, None, id=backend))
             continue
         caps = role.capabilities
-        for variant in caps.renderers:
+        for variant in caps.renderers if force else probed_variants(caps):
             paths = caps.for_variant(variant).graphics
             for g in paths:
                 for device in g.devices:

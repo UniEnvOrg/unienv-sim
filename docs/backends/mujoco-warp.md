@@ -59,13 +59,27 @@ Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.
 
 ## Rendering
 
-One variant, `mjwarp.raytrace` (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:
+The default variant is `mjwarp.raytrace` (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:
 
 - HWC `uint8` RGB, optical-axis `float32` depth in metres (the camera's `far` on a miss), and `int32` entity, link, visual or semantic-class segmentation (0 for background). Masked ray batches compact rows for rigid and flex scenes. Camera-facing normals are derived from depth. `VisualMaterials` supports row-local base RGBA on ordinary rigid entities. Pinhole cameras may be mounted on links or sites. The ray tracer clips at the authored near and far planes; cameras with different planes are grouped into separate native render contexts.
 - Native Phong shading with base color plus one texture, not PBR; texture opacity is not used. Native procedural textures need a verbatim MJCF source (`Asset.load({"mujoco": path}, canonical="mujoco")`), since the IR cannot round-trip them.
 - **Lighting.** Distant, point and spot lights with hard shadows, and a uniform dome, can vary per environment. A color or texture `Background` uses a shared skybox and never illuminates geometry. Textured domes and area lights use [reported fallbacks](../concepts/lighting-and-alternatives.md).
 - **Gaussian splats.** `SplatSpec` accepts standard 3DGS PLY files (positions, log-scales, wxyz rotations, opacity logits and DC color; not USD or higher-order spherical harmonics). RGB compositing and occlusion use the full batch; depth is reported at the opacity cutoff. Composition refuses segmentation on a splat route; native IDs cannot label splats. RGB metadata reports higher-order SH reduction to DC color as `approximated`. Splat transforms and skyboxes are fixed at full reload.
 - Debug drawing uses the core's depth-tested overlay; there is no native debug pass.
+
+### Experimental: `mjwarp.optix`
+
+Use a separate Python 3.12 environment on an OptiX-capable NVIDIA GPU (tested with driver 595.99).
+With the core and MuJoCo adapter installed in that environment:
+
+```bash
+micromamba create -y -n unienv-sim-mjwarp-optix --clone unienv-sim-mujoco-next
+micromamba run -n unienv-sim-mjwarp-optix python -m pip install -e packages/unienv-sim -e packages/unienv-sim-mujoco -e 'packages/unienv-sim-mjwarp[sim,optix]'
+```
+
+The extras pin Warp 1.19.0 and warp-optix 0.3.2. If the environment manager only clones conda packages, install the same CUDA PyTorch wheel and core dependencies as in the original environment. For nightly's optional MuJoCo split pairing, pass `--python mjwarp.optix=/absolute/path/to/optix/python` (or quote `"mjwarp.optix"` as a `[python]` key). This does not replace the usual `mjwarp` interpreter.
+
+Set camera `outputs=dict.fromkeys(("rgb", "depth", "seg_visual"), "mjwarp.optix")`. This uses the same lighting, depth-derived normals, label palette and device-side packing. Rendering runs eagerly; physics graphs are unchanged. Masks gather the selected rows from a full draw to preserve native world-cell coordinates. The packed cells have finite extent: keep geometry in the initial workspace. Large offsets can change hits at silhouette boundaries. Smooth cloth and volume flexes are supported, but 1-D flexes, particles and splats are not. An absent OptiX runtime or a rejected native backend raises `UnsupportedError`, never an implicit switch to `raytrace`.
 
 ## Measurements
 

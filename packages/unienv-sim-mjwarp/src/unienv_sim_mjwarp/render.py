@@ -1,13 +1,17 @@
 """MJWarp ray tracing for fused physics and externally supplied link poses."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from copy import copy
+from functools import partial
 from dataclasses import dataclass
 
 import numpy as np
 import torch
 import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
+from unienv_sim.errors import unsupported
+from unienv_sim.world.build_report import OUTPUT_RULES
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SpotLight
 from unienv_sim.state import fields as f
@@ -49,9 +53,14 @@ def _matrix(q):
 
 @dataclass
 class RayBatch:
-    graph: object
+    launch: Callable[[], None]
     context: object
     packed: dict
+
+
+def _optix_error(reason):
+    return unsupported(OUTPUT_RULES, "output.instance.unsupported", "mjwarp.optix",
+                       f"mjwarp.optix unavailable: {reason}", role="render", consumer="mjwarp.optix")
 
 
 class RayRenderer:
@@ -78,6 +87,15 @@ class RayRenderer:
                              "or render a scene without splats.")
 
     def _build_render(self, sample):
+        self._ray_variants = {v for routes in self.render_plan.routes.values() for _, v in routes}
+        if "optix" in self._ray_variants:
+            try:
+                import warp_optix
+                warp_optix.get_context(self._wp_device)
+            except Exception as exc:
+                raise _optix_error(f"install unienv-sim-mjwarp[optix] and use an OptiX-capable GPU ({exc})") from exc
+            if self.scene.splats or self.render_plan.backdrop_geometry.get("splat"):
+                raise _optix_error("MuJoCo Warp 4.1 cannot render Gaussian splats with OptiX")
         self._cameras = {c.name: c for c in self.scene.cameras}
         for i, c in enumerate(self._cameras.values()):
             if any(key in SEG_OUTPUTS for key, _ in self.render_plan.routes.get(c.name, ())):
@@ -86,7 +104,9 @@ class RayRenderer:
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
             light.active = False
-        plan = self.render_plan.lighting.get("raytrace")
+        # Both variants use the same MuJoCo light rig and material buffers.
+        self._rig_variant = next(iter(self.render_plan.lighting), None)
+        plan = self.render_plan.lighting.get(self._rig_variant)
         self._rigs = plan.batch(sample) if plan is not None else ()
         self._light_names = {}
         self._shadows = False
@@ -234,7 +254,7 @@ class RayRenderer:
                     self._camera_matrices[name][rows] = _matrix(value[:, 3:]) * self._axes
 
     def update_render_lighting(self, sample):
-        rigs = self.lighting("raytrace").batch(sample)
+        rigs = self.lighting(self._rig_variant).batch(sample)
         first = rigs[0]
         if first.background != self._rigs[0].background:
             # The sky is a shared texture embedded in captured ray contexts.
@@ -335,8 +355,8 @@ class RayRenderer:
         for field, values in self._light_values.items():
             out[field][rows] = values[rows]
 
-    def _batch(self, count, signature, full):
-        key = count, signature, full
+    def _batch(self, count, signature, full, backend):
+        key = backend, count, signature, full
         hit = self._contexts.pop(key, None)
         if hit is not None:
             self._contexts[key] = hit
@@ -363,28 +383,46 @@ class RayRenderer:
         host = self._host
         clip = host.vis.map
         saved = clip.znear, clip.zfar
-        extent = host.stat.extent
+        saved_extent = extent = host.stat.extent
+        if backend == "optix":
+            # MJWarp packs worlds into origin-centred cells scaled by stat.extent.
+            # A split host compiles the visuals at the origin, before pose sync.
+            # Include the sampled workspace, not just the largest local mesh.
+            for values in self._render_sample.values.values():
+                for field in ("pose", "base_pose"):
+                    if field in values:
+                        extent = max(extent, float(np.abs(values[field][..., :3]).max()))
         try:
+            host.stat.extent = extent
             clip.znear, clip.zfar = cameras[0].near / extent, cameras[0].far / extent
             # BVH/texture creation requires a Warp-owned stream (not Torch stream 0).
             with wp.ScopedStream(self._capture_stream, sync_enter=False):
-                rc = mjw.create_render_context(host, nworld=count,
+                rc = mjw.create_render_context(host, nworld=count, backend=backend,
                     cam_active=[self._camera_ids[c.name] for c in cameras], enabled_geom_groups=[0],
                     render_rgb=["rgb" in keys for _, keys in signature], render_depth=[True]*len(cameras),
                     render_seg=[bool(SEG_OUTPUTS.intersection(keys)) for _, keys in signature], render_skybox=self._has_skybox,
                     # Smooths shell extrusion, not the geometric normal returned at a ray hit.
                     flex_render_smooth=True, use_shadows=self._shadows, **params)
         finally:
+            host.stat.extent = saved_extent
             clip.znear, clip.zfar = saved
         wp.synchronize_stream(self._capture_stream)
+
+        # Upstream can warn and silently switch to Warp (device, model, instance limit).
+        if backend == "optix" and rc.backend != "optix":
+            raise _optix_error("MuJoCo Warp rejected this model or device; refusing Warp fallback")
 
         def trace():
             if rc.bvh_ngeom or rc.bvh_nflexgeom:
                 mjw.refit_bvh(m, d, rc)
             mjw.render(m, d, rc)
 
-        graph = self._capture(trace)
-        hit = RayBatch(graph, rc, packed)
+        if backend == "optix":
+            launch = trace  # OptiX refits and launches are not CUDA-graph capturable.
+        else:
+            launch = partial(self._launch, self._capture(trace))
+
+        hit = RayBatch(launch, rc, packed)
         if len(self._contexts) >= 4:
             # Retired contexts must remain alive until in-flight rays finish.
             torch.cuda.current_stream(self.device).synchronize()
@@ -398,7 +436,7 @@ class RayRenderer:
         return cuda_metadata("warp", self.device)
 
     def _set_visual_base_color(self, variant, ids, gids, color):
-        if variant != "raytrace":
+        if variant not in self._ray_variants:
             raise ValueError(f"mjwarp: unknown material renderer {variant!r}")
         rows = self._tensor(ids, torch.long)
         cols = self._tensor(gids, torch.long)
@@ -429,7 +467,7 @@ class RayRenderer:
             c = self._cameras[name]
             w, h = c.resolution
             for key, variant in outputs.items():
-                if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs or key == "normals":
+                if variant not in self._ray_variants or key not in self.render_capabilities.outputs or key == "normals":
                     raise ValueError(f"mjwarp: unsupported camera output {variant}.{key}")
                 if not n:
                     shape, dtype = ((h, w), torch.int32) if key in SEG_OUTPUTS else {
@@ -445,25 +483,33 @@ class RayRenderer:
             ranges = {}
             for name, keys in signature:
                 c = self._cameras[name]
-                ranges.setdefault((c.near, c.far), []).append((name, keys))
-            for group in ranges.values():
-                self._render_group(tuple(group), full, rows, n, result)
+                by_backend = {}
+                for key in keys:
+                    backend = "optix" if requests[name][key] == "optix" else "warp"
+                    by_backend.setdefault(backend, []).append(key)
+                for backend, subset in by_backend.items():
+                    ranges.setdefault((backend, c.near, c.far), []).append((name, tuple(subset)))
+            for (backend, _, _), group in ranges.items():
+                self._render_group(backend, tuple(group), full, rows, n, result)
         return result
 
-    def _render_group(self, signature, full, rows, n, result):
+    def _render_group(self, backend, signature, full, rows, n, result):
+        # OptiX translates each world to a different floating-point cell.
+        # Preserve row IDs even for masks so hit tests and depth are unchanged.
+        full = full or backend == "optix"
         # Power-of-two capacities amortize BVH creation and graph capture over
         # nearby mask sizes, while tracing fewer than 2x their actual rays.
         capacity = self.batch_size if full else min(self.batch_size, 1 << (n - 1).bit_length())
         # If the bucket already traces the whole batch, use the full graph
         # and gather the selected pixels rather than duplicating its buffers.
         full = capacity == self.batch_size
-        batch = self._batch(capacity, signature, full)
+        batch = self._batch(capacity, signature, full, backend)
         if not full:
             if capacity != n:
                 rows = torch.cat((rows, rows[-1:].expand(capacity - n)))
             for field, out in batch.packed.items():
                 torch.index_select(self._render_views[field], 0, rows, out=out)
-        self._launch(batch.graph)
+        batch.launch()
         rc = batch.context
         dr, rr, sr = 0, 0, 0
         selected = wp.from_torch(rows.to(torch.int32)) if full and not isinstance(rows, slice) else self._empty_rows

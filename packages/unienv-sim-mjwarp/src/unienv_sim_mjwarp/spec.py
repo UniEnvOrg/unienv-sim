@@ -47,6 +47,23 @@ SPATIAL_TENDON_RULES = ParityRules("physics.mjwarp", (
 register_verbatim_asset("mjwarp", "physics", "mjcf")
 register_verbatim_composition("mjwarp", "physics", "mjcf")
 
+
+def _renderers():
+    raytrace = RenderCapabilities(renderers=("raytrace",), output_devices=("cuda",), batched=True,
+                               graphics=(Graphics("warp", ("nvidia:cuda",), ("nvidia:cuda",)),),
+                               material_channels=BASE_COLOR_CHANNELS, classic_material=True, classic_reflectance=False,
+                               base_color_emission=True, linear_baked_base_color=True, resolve_authored_materials=True,
+                               preserve_native_material_formats=frozenset({"mjcf"}), outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
+                               seg_levels=frozenset({"entity", "link", "visual"}),
+                               lighting=LightingCapabilities(maps_exposure=True, background=frozenset({"color", "texture"}),
+                                   per_env=frozenset({"lights", "dome"})), splat_outputs=frozenset({"rgb", "depth", "normals"}),
+                               rigid_segmentation_with_splats=False, backdrop_mesh=True, backdrop_splats=frozenset({".ply"}), deformable_surfaces=True, depth_normals=True)
+    # 4.1 OptiX supports smooth triangle and tetrahedral flex surfaces, not 1-D flexes.
+    optix = replace(raytrace, renderers=("optix",), splat_outputs=frozenset(), backdrop_splats=frozenset(),
+                    deformable_outputs={kind: raytrace.outputs for kind in ("cloth", "volume")})
+    return replace(raytrace, renderers=("raytrace", "optix"), variants={"raytrace": raytrace, "optix": optix})
+
+
 BACKEND = BackendSpec(
     "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
@@ -76,15 +93,7 @@ BACKEND = BackendSpec(
     ),
     render=RenderRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
-        RenderCapabilities(renderers=("raytrace",), output_devices=("cuda",), batched=True,
-                           graphics=(Graphics("warp", ("nvidia:cuda",), ("nvidia:cuda",)),),
-                           material_channels=BASE_COLOR_CHANNELS, classic_material=True, classic_reflectance=False,
-                           base_color_emission=True, linear_baked_base_color=True, resolve_authored_materials=True,
-                           preserve_native_material_formats=frozenset({"mjcf"}), outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
-                           seg_levels=frozenset({"entity", "link", "visual"}),
-                           lighting=LightingCapabilities(maps_exposure=True, background=frozenset({"color", "texture"}),
-                               per_env=frozenset({"lights", "dome"})), splat_outputs=frozenset({"rgb", "depth", "normals"}),
-                           rigid_segmentation_with_splats=False, backdrop_mesh=True, backdrop_splats=frozenset({".ply"}), deformable_surfaces=True, depth_normals=True),
+        _renderers(),
         ("mjcf",), components={"VisualMaterials": "unienv_sim_mjwarp.render:VisualMaterials"},
         graphics_setup="unienv_sim.plugins.torch_cuda:configure_cuda_graphics",
     ),

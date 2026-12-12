@@ -106,9 +106,9 @@ class RuntimeRenderControl:
                 elif route == "mujoco.gl" and sky:
                     fields = ("color", "intensity") + (("rotation",) if textured else ())
                     cost = "projects and uploads a cubemap (textured yaw costs ~0.12 s at one row)"
-                elif route == "mjwarp.raytrace" and sky:
+                elif route in {"mjwarp.raytrace", "mjwarp.optix"} and sky:
                     fields = ("color", "intensity") + (("rotation",) if textured else ())
-                    cost = "projects a cubemap and rebuilds the ray context (~0.17 s for textured yaw)"
+                    cost = "projects a cubemap and rebuilds the ray context (~0.17 s for textured yaw on raytrace)"
                 if not fields:
                     continue
                 note = warnings.setdefault(route, (cost, set(), set()))

@@ -8,6 +8,7 @@ from unienv_sim.assets import initial_deformable_state
 from unienv_sim.state import fields as f
 
 from .render_probes import check_cloth_pixel, offset_cloth
+from .pytest_plugin import probed_variants
 from .scenes import asset, assert_close, assert_equal, host, initialize
 
 
@@ -115,7 +116,7 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
     d = DeformableSpec("soft", "cloth", ClothGrid((.5, .5), (4, 4)), pose=Pose((0., 0., 1.)), semantic="cloth")
     caps = role.capabilities
     cams = []
-    for variant in caps.renderers:
+    for variant in probed_variants(caps):
         cfg = caps.for_variant(variant)
         outputs = [key for key in ("rgb", "depth", "seg_visual", "seg_entity", "seg_class")
                    if cfg.draws_deformable("cloth", key, split=pairing == "split")]

@@ -8,6 +8,7 @@ import pytest
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.plugins import get_backend, resolve_component
 
+from .pytest_plugin import probed_variants
 from .scenes import asset, host, initialize
 
 
@@ -44,7 +45,7 @@ def test_scaled_object_rendered_size(sim_backend, create_world):
     if not role or get_backend(sim_backend).purpose == "testing":
         pytest.skip("requires a simulator renderer")
     variants = {v: role.capabilities.for_variant(v).seg_levels
-                for v in role.capabilities.renderers}
+                for v in probed_variants(role.capabilities)}
     if not any(variants.values()):
         pytest.skip("silhouette probe needs a renderer with segmentation")
     k = Intrinsics(100., 100., 72., 64.)
