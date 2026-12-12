@@ -39,6 +39,15 @@ def data_field(data, key):
     return getattr(data, key) if key in type(data).__annotations__ else derived_data(data, key)
 
 
+def _check_normal_shape(mesh, field, shape):
+    if field == "edge_face_normal" and shape == (0,):
+        # MJX cannot construct the edge axes needed for convex collision.
+        # This isn't an unknown storage layout or a malformed scene.
+        raise NotImplementedError(f"MJX mesh cooker produced no edge face normals for {mesh!r}")
+    if len(shape) < 2 or shape[-1] != 3:
+        raise ValueError(f"unknown normal shape for {field}: {shape}")
+
+
 # UPSTREAM(asset_parity.convex_cooker_nonfinite_normals)
 def put_checked_model(host, device):
     """Refuse invalid JAX-cooked convex normals even when no warning is emitted."""
@@ -61,8 +70,7 @@ def put_checked_model(host, device):
         invalid = {}
         for i, entry in enumerate(normals):
             for field, values in zip(fields, entry):
-                if values.ndim < 2 or values.shape[-1] != 3:
-                    raise ValueError(f"unknown normal shape for {field}: {values.shape}")
+                _check_normal_shape(host.mesh(i).name, field, values.shape)
                 count = int(np.count_nonzero(~np.isfinite(values).all(axis=-1)))
                 if count:
                     invalid.setdefault(host.mesh(i).name, {})[field] = count

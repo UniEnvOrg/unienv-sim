@@ -843,3 +843,13 @@ def test_mjx_derived_data_rejects_unverified_wheels(monkeypatch):
             _upstream.derived_data(object(), 'contact')
     finally:
         _upstream._supported_data_layout.cache_clear()
+
+
+def test_jax_missing_convex_edges_are_distinct_from_unknown_layout():
+    from unienv_sim_mjx._upstream import _check_normal_shape
+
+    _check_normal_shape('mug', 'edge_face_normal', (12, 2, 3))
+    with pytest.raises(NotImplementedError, match="no edge face normals for 'mug'"):
+        _check_normal_shape('mug', 'edge_face_normal', (0,))
+    with pytest.raises(ValueError, match='unknown normal shape'):
+        _check_normal_shape('mug', 'edge_face_normal', (12, 2, 4))
