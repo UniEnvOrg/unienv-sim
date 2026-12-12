@@ -14,17 +14,18 @@ license audit](../scenes/replicacad/README.md).
 
 The public examples use three seeds (suffixes `_0`, `_1`, `_2`). Choose
 [bedroom](bedroom_0/layout.json) and [dining](dining_0/layout.json) at
-`0.1.0` or [kitchen](kitchen_0/layout.json), [living room](living_room_0/layout.json)
-and [office](office_0/layout.json) at `0.3.0`. Pass e.g. `"layouts/kitchen_0@0.3.0"` to
+`0.2.0` or [kitchen](kitchen_0/layout.json), [living room](living_room_0/layout.json)
+and [office](office_0/layout.json) at `0.4.0`. Pass e.g. `"layouts/kitchen_0@0.4.0"` to
 `build_room` before reload. Each recipe pins furniture, objects, materials and
 sky by digest, and contains the shell dimensions, physical lighting and settled
 poses. Loading needs neither the [generator](../../packages/unienv-sim-procgen)
 nor a settling step. All third-party content stays in its original package.
 All five programs use inward-swinging doors with explicit joint positions.
-The fitted kitchens now group the upper cabinets above adjoining bases; the
-living rooms have a TV stand opposite the sofa and open shelving. For the
-three original programs, earlier `0.1.0` samples with empty doorways and
-`0.2.0` samples with fitted doors remain available by exact version.
+These samples use the optional v2 wall and offset fields for doors and windows.
+The kitchens show U, L and galley runs respectively; the living rooms have a
+TV stand opposite the sofa. Older clients with fixed south/east openings can
+still use bedroom and dining `0.1.0` or kitchen, living room and office `0.3.0`
+by exact version.
 
 ## Room recipe version 1
 
