@@ -1,0 +1,67 @@
+id = "objects/abo/b075hwdthp"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075hwdthp/model.obj"
+"material.mtl" = "intake:objects/abo/b075hwdthp/material.mtl"
+"texture.png" = "intake:objects/abo/b075hwdthp/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075hwdthp/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b075hwdthp/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b075hwdthp/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b075hwdthp/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b075hwdthp/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b075hwdthp/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b075hwdthp/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b075hwdthp/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b075hwdthp/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b075hwdthp/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b075hwdthp/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b075hwdthp/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b075hwdthp/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b075hwdthp/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b075hwdthp/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b075hwdthp/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b075hwdthp/collision/hull_15.obj"
+
+[metadata]
+"language_annotations" = ["planter", "planters", "amazon brand – rivet geometric ceramic planter, white and grey", "with or without a plant, this beautiful stoneware pot will add a stylish touch to your office or any room in your home. its compact size makes it fit a window sill or desk top. white geometric", "neutral colors allow this planter to fit any style.", "planter is 100% stoneware.", "diameter; interior diameter"]
+"tags" = ["planter", "planters"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.072013275], [0.18619146, 0.18619152, 0.14402655], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.13165726517822895
+"mass" = 2.938116232059681
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075HWDTHP: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B075HWDTHP.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B075HWDTHP.glb"
+"source_id" = "B075HWDTHP"
+"source_sha256" = "b5641620ab8b317d72da3b84d71526cad5326569134b76462fad3c3d94c689a5"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Dynamic: 2.938116 kg from 1900 kg/m³ and uniform effective density integrated over the closed visual shell (not overlapping collision hulls). Explicit COM and inertia tensor are estimates, not measurements. 16 packaged CoACD convex hulls (threshold 0.045, max 16, max 48 vertices, seed 42; watertight welded input, no voxel preprocessing). Small rim details can be smoothed. These are an approximation; not a guarantee of grasp or insertion clearance."

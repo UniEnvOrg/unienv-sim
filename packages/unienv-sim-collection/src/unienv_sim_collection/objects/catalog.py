@@ -16,6 +16,20 @@ from .affordances import OrientedBounds, functional_poses, oriented_bounds, stan
 
 GRASPABLE = "box_gripper_graspable"
 _COLLECTION = re.compile(r"[a-z0-9_]+")
+_AXES = frozenset(sign + axis for sign in "+-" for axis in "xyz")
+
+
+def _room_label(value, field):
+    if value is not None and (not isinstance(value, str) or not _COLLECTION.fullmatch(value)):
+        raise ValueError(f"Object {field} must be a lower-case label")
+    return value
+
+
+def _axis(value, field):
+    if value is not None and (not isinstance(value, str) or value not in _AXES and
+                              not (field == "front" and value == "none")):
+        raise ValueError(f"Object {field} must be a signed axis" + (" or 'none'" if field == "front" else ""))
+    return value
 
 
 def _number(value, label, *, zero=False):
@@ -49,20 +63,32 @@ class ObjectEntry:
     graspable: bool = False
     functional: Mapping[str, Pose] = field(default_factory=dict)
     language_annotations: tuple[str, ...] = ()
+    category: str | None = None
+    material_class: str | None = None
+    front: str | None = None
+    up: str | None = None
+    fixed: bool = False
 
     @classmethod
-    def from_metadata(cls, id: str, ref: str, metadata: Mapping) -> "ObjectEntry":
-        """Read canonical metadata, including legacy upright and graspability hints."""
+    def from_metadata(cls, id: str, ref: str, metadata: Mapping, *, frame: Mapping | None = None) -> "ObjectEntry":
+        """Read placement, affordance and room-classification metadata."""
         tags = frozenset(_strings(metadata.get("tags", ())))
         graspable = metadata.get("graspable", GRASPABLE in tags)
-        if type(graspable) is not bool:
-            raise ValueError("Object graspable must be a boolean")
+        fixed = metadata.get("fixed", False)
+        for name, value in (("graspable", graspable), ("fixed", fixed)):
+            if type(value) is not bool:
+                raise ValueError(f"Object {name} must be a boolean")
+        frame = frame or {}
         mass, radius = metadata.get("mass"), metadata.get("radius")
         return cls(id=id, ref=ref, scale=_number(metadata.get("scale", 1.), "scale"),
                    mass=None if mass is None else _number(mass, "mass"), standing=standing_poses(metadata),
                    obb=oriented_bounds(metadata), radius=None if radius is None else _number(radius, "radius", zero=True),
                    tags=tags, graspable=graspable, functional=functional_poses(metadata),
-                   language_annotations=_strings(metadata.get("language_annotations", ())))
+                   language_annotations=_strings(metadata.get("language_annotations", ())),
+                   category=_room_label(metadata.get("category"), "category"),
+                   material_class=_room_label(metadata.get("material_class"), "material_class"),
+                   front=_axis(frame.get("front", metadata.get("front")), "front"),
+                   up=_axis(frame.get("up", metadata.get("up")), "up"), fixed=fixed)
 
     def to_metadata(self) -> dict:
         """JSON/TOML-compatible metadata; unknown geometry is omitted, never guessed."""
@@ -72,9 +98,11 @@ class ObjectEntry:
                   "language_annotations": list(self.language_annotations)}
         if self.obb is not None:
             result["obb"] = [list(vector) for vector in self.obb]
-        for key in ("mass", "radius"):
+        for key in ("mass", "radius", "category", "material_class", "front", "up"):
             if (value := getattr(self, key)) is not None:
                 result[key] = value
+        if self.fixed:
+            result["fixed"] = True
         return result
 
 
@@ -101,14 +129,16 @@ def load_catalog(collection: str, *, tier: Tier | None = "public") -> dict[str, 
             if (path / "package.toml").is_file():
                 doc = read_spec(path / "package.toml")
                 package_id, version, licenses, metadata = doc.id, doc.version, doc.licenses, doc.metadata
+                frame = doc.frame
             else:
                 doc = json.loads((path / "package.json").read_text(encoding="utf-8"))
                 package_id, version = doc["id"], Version.parse(doc["version"])
                 licenses, metadata = doc.get("licenses", {}), doc.get("metadata", {})
+                frame = doc.get("frame")
             if package_id != id:
                 raise ValueError(f"Package {path} declares {package_id!r}, expected {id!r}")
             if not version.prerelease and (path.name not in found or version.precedence > found[path.name][0].precedence):
-                found[path.name] = (version, package_tier(licenses.values()), metadata)
-    return {name: ObjectEntry.from_metadata(name, f"local://objects/{collection}/{name}@{version}", metadata)
-            for name, (version, license_tier, metadata) in sorted(found.items())
+                found[path.name] = (version, package_tier(licenses.values()), metadata, frame)
+    return {name: ObjectEntry.from_metadata(name, f"local://objects/{collection}/{name}@{version}", metadata, frame=frame)
+            for name, (version, license_tier, metadata, frame) in sorted(found.items())
             if (not public_only or license_tier == "public") and (tier is None or license_tier == tier)}

@@ -42,7 +42,8 @@ class ObjectSet:
     def spec(self, i: int, name: str, **kw) -> ObjectSpec:
         """Describe the selected object; its local ref is resolved at scene build."""
         entry = self.entries[i]
-        params = dict(scale=entry.scale, mass=entry.mass, pose=entry.standing[0] if entry.standing else Pose())
+        params = dict(scale=entry.scale, mass=entry.mass, fixed=entry.fixed,
+                      pose=entry.standing[0] if entry.standing else Pose())
         params.update(kw)
         return ObjectSpec(name, entry.ref, **params)
 

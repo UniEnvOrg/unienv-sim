@@ -71,6 +71,39 @@ def test_catalogue_filters_and_round_trips(catalogue, monkeypatch):
         assert ObjectEntry.from_metadata(entry.id, entry.ref, doc) == entry
 
 
+def test_room_catalogue_metadata_and_fixed_defaults(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", str(tmp_path))
+    monkeypatch.setenv("UNIENV_SIM_ASSETS_POLICY", "public-only")
+    for name, meta, frame in (
+        ("chair", {"category": "floor_furniture", "material_class": "wood", "fixed": True},
+         {"up": "+z", "front": "-y"}),
+        ("planter", {"category": "tabletop_object", "material_class": "ceramic", "mass": .9},
+         {"up": "+z", "front": "none"}),
+        ("uncategorized", {}, {}),
+    ):
+        path = tmp_path / "objects" / "abo" / name
+        path.mkdir(parents=True)
+        (path / "manifest.json").write_text("{}")
+        (path / "package.json").write_text(json.dumps({"id": f"objects/abo/{name}", "version": "0.1.0",
+            "licenses": {"model.xml": "MIT", "model.obj": "CC-BY-4.0"}, "metadata": meta, "frame": frame}))
+    objects = ObjectSet.from_catalog("abo")
+    chair, planter, uncategorized = objects
+    assert (chair.category, chair.material_class, chair.front, chair.up) == ("floor_furniture", "wood", "-y", "+z")
+    assert chair.fixed and chair.mass is None and objects.spec(0, chair.id).fixed
+    assert not objects.spec(0, chair.id, fixed=False).fixed
+    assert not planter.fixed and planter.front == "none" and objects.spec(1, planter.id).mass == .9
+    assert not uncategorized.fixed and uncategorized.front is None and uncategorized.up is None
+    for entry in objects:
+        assert ObjectEntry.from_metadata(entry.id, entry.ref, entry.to_metadata()) == entry
+
+
+@pytest.mark.parametrize("metadata", [{"fixed": "true"}, {"category": "Wall art"}, {"up": "none"}, {"front": "+v"}])
+def test_invalid_room_catalogue_metadata(metadata):
+    with pytest.raises(ValueError):
+        ObjectEntry.from_metadata("invalid", "local://objects/abo/invalid@0.1.0", metadata)
+
+
 @pytest.mark.b7
 def test_catalogue_slot_builds(catalogue, collection_backend, record_property):
     # Exercise the real YCB mesh packages, including the drill's upright pose.

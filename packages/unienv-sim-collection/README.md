@@ -166,8 +166,15 @@ wxyz and the legacy graspability labels. The geometry fields describe native
 metre units before per-scene scale: the legacy local AABB is stored as an OBB
 with identity orientation, and radius is half its local XY diagonal. A `tool`
 tag is not a functional frame; only authored named poses appear in `functional`.
-Backend slot restrictions still apply (e.g. MJX selects one choice for the
-whole batch in reload mode).
+When authored, public ABO packages expose a room `category` (such as
+`floor_furniture`, `wall_mounted`, `tabletop_object`, `decor`, or `rug`), a
+`material_class`, and signed `front` and `up` axes from the package frame.
+`front="none"` means there is no useful or verified front. Material class is a
+semantic hint, not a measured optical or friction property. `fixed=true`
+marks an object intended to stay in place; `ObjectSet.spec()` carries it into
+the scene unless the caller explicitly overrides it. Older entries without a
+`fixed` declaration retain their dynamic default. Backend slot restrictions
+still apply (e.g. MJX selects one choice for the whole batch in reload mode).
 
 To stage the local acceptance inputs without contacting the Hub, run the
 following against the legacy `e8d0530` checkout:
@@ -179,8 +186,13 @@ export UNIENV_SIM_ASSETS_LOCAL=/tmp/object-pkgs
 
 The same staging utility supports available GSO and ABO objects by their
 case-sensitive legacy IDs. YCB retains its MIT source licence, GSO models carry
-CC BY 4.0 for the meshes/textures and MIT for the MJCF, and ABO entries carry
-a local CC BY-NC 4.0 hold (never public). GSO staging keeps the legacy mass
+CC BY 4.0 for the meshes/textures and MIT for the MJCF. This historical ABO
+stager retains the local CC BY-NC hold for reproducing the monitor stand;
+new ABO releases re-derived from the official CC BY 4.0 data use the public
+repo, with MIT UniEnv simulation wrappers and per-package Amazon attribution.
+Use the staged/installed public package trees in `UNIENV_SIM_ASSETS_LOCAL`
+with `ObjectSet.from_catalog("abo")`; local filtering never contacts the Hub.
+GSO staging keeps the legacy mass
 table and measures bounds from the MJCF-referenced collision hulls. Generic
 GSO and ABO stages preserve the scan's UVs and base-colour textures. UniEnv
 records the finish rule in `attribution.materials`: the default is a dielectric
