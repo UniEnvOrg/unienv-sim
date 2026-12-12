@@ -1,0 +1,58 @@
+id = "objects/abo/b07dbgj3tf"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07dbgj3tf/model.obj"
+"material.mtl" = "intake:objects/abo/b07dbgj3tf/material.mtl"
+"texture.png" = "intake:objects/abo/b07dbgj3tf/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07dbgj3tf/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07dbgj3tf/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07dbgj3tf/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07dbgj3tf/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07dbgj3tf/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07dbgj3tf/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07dbgj3tf/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07dbgj3tf/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07dbgj3tf/collision/hull_07.obj"
+
+[metadata]
+"language_annotations" = ["table", "end tables", "amazon brand – ravenna home jessica rustic open storage side end table, grey pine", "hardwood with grey pine laminate; black painted metal frame", "top and lower shelf provide display space as well as room for remotes and snack trays", "wood veneer and metal combine for modern rustic appeal", "15-30 minutes assembly required"]
+"tags" = ["end_tables", "table"]
+"category" = "floor_furniture"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.19988531], [0.69631654, 0.69649392, 0.39977062], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.4924328645801725
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07DBGJ3TF: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/F/B07DBGJ3TF.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/F/B07DBGJ3TF.glb"
+"source_id" = "B07DBGJ3TF"
+"source_sha256" = "1dfdab5fc1e79862593368cd2e2f74eccef0e51c84cc22df94983193ce781009"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 8 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."

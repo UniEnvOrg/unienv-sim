@@ -1,0 +1,57 @@
+id = "objects/abo/b072zk885d"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b072zk885d/model.obj"
+"material.mtl" = "intake:objects/abo/b072zk885d/material.mtl"
+"texture.png" = "intake:objects/abo/b072zk885d/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b072zk885d/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b072zk885d/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b072zk885d/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b072zk885d/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b072zk885d/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b072zk885d/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b072zk885d/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b072zk885d/collision/hull_06.obj"
+
+[metadata]
+"language_annotations" = ["table", "coffee tables", "amazon brand – rivet allyson mid-century modern two-shelf adjustable coffee table, walnut", "you get two tables in one with this multi-tiered piece. in addition to being a great mid-century modern design, it provides double the space for games, kindles, and trays of snacks for your guests.", "engineered wood with walnut veneer and solid beech legs", "mid-century modern style"]
+"tags" = ["coffee_tables", "table"]
+"category" = "floor_furniture"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.21444073], [1.0841698100000001, 0.5269634400000001, 0.42888146], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.6027260248263862
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B072ZK885D: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B072ZK885D.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B072ZK885D.glb"
+"source_id" = "B072ZK885D"
+"source_sha256" = "47b2ae45fc697b43bd8577a3724307e4f5de0fcbb2c4770cf3c6a54a170360df"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 7 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."

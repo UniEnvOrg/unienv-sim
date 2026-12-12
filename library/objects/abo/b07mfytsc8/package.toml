@@ -1,0 +1,62 @@
+id = "objects/abo/b07mfytsc8"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07mfytsc8/model.obj"
+"material.mtl" = "intake:objects/abo/b07mfytsc8/material.mtl"
+"texture.png" = "intake:objects/abo/b07mfytsc8/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07mfytsc8/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07mfytsc8/collision/hull_11.obj"
+
+[metadata]
+"language_annotations" = ["table", "coffee tables", "ravenna home classic plank-top coffee table, black wood", "solid wood", "classic planked top adds to the traditional design.", "1 large drawer"]
+"tags" = ["coffee_tables", "table"]
+"category" = "floor_furniture"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.246977595], [1.06213212, 0.6002194599999999, 0.49395519], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.6099975492775331
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07MFYTSC8: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/8/B07MFYTSC8.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/8/B07MFYTSC8.glb"
+"source_id" = "B07MFYTSC8"
+"source_sha256" = "0381a28e6a995f1e6ffed02309d9d9953aae8866cc60753a6bac4a0a3737e33b"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 12 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
