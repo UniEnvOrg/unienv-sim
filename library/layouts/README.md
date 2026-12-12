@@ -10,6 +10,16 @@ The legacy [`replicacad_apt_0`](replicacad_apt_0/layout.json) room and its
 pinned parts are non-commercial only; see the [ReplicaCAD inventory and
 license audit](../scenes/replicacad/README.md).
 
+## Room recipe version 2
+
+Public examples at `0.1.0` use three seeds (suffixes `_0`, `_1`, `_2`) for
+[kitchen](kitchen_0/layout.json), [living room](living_room_0/layout.json)
+and [office](office_0/layout.json). Pass e.g. `"layouts/kitchen_0@0.1.0"` to
+`build_room` before reload. Each recipe pins furniture, objects, materials and
+sky by digest, and contains the shell dimensions, physical lighting and settled
+poses. Loading needs neither the [generator](../../packages/unienv-sim-procgen)
+nor a settling step. All third-party content stays in its original package.
+
 ## Room recipe version 1
 
 A layout ships only `layout.json`, generated `manifest.json` and `package.json`,

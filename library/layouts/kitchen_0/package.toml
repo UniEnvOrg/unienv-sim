@@ -1,0 +1,17 @@
+id = "layouts/kitchen_0"
+version = "0.1.0"
+kind = "layout"
+
+[sources]
+"*" = "layout.json"
+
+[files]
+"layout.json" = "repo:layout.json"
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Original UniEnv baked room recipe. Geometry and textures are referenced by digest and remain under their source licences."
+notices = ["LICENSE"]
