@@ -6554,6 +6554,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.generic.ActuatorTargetNode.gravity_compensation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;gravity_compensation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.nodes.generic.ActuatorTargetNode.max_joint_speed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10698,6 +10709,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.generic.ActuatorTargetNode.gravity_compensation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;gravity_compensation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.nodes.generic.ActuatorTargetNode.max_joint_speed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12283,7 +12305,8 @@
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="o">*</span><span class="p">,</span>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">actuators</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">max_joint_speed</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">gravity_compensation</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -12303,6 +12326,9 @@ normalized deltas map symmetrically over ± the physical target span.
 For position targets, <code>max_joint_speed</code> limits the change from the last
 commanded target each control step, in rad/s or m/s. A map caps only the
 named joints. <code>None</code> leaves targets unchanged by the rate limiter.</p>
+<p><code>gravity_compensation</code> adds this fraction of the current gravity load
+before effort clipping, once per control interval. Zero (default) leaves
+the drive unchanged. Requires direct scalar position or velocity servos.</p>
 
 
 
@@ -12404,6 +12430,21 @@ named joints. <code>None</code> leaves targets unchanged by the rate limiter.</p
       class-attribute
       instance-attribute
    (unienv_sim.nodes.generic.ActuatorTargetNode.reset_priorities)" href="#unienv_sim.nodes.generic.ActuatorTargetNode.reset_priorities">reset_priorities</a></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            gravity_compensation
+
+
+  
+      instance-attribute
+   (unienv_sim.nodes.generic.ActuatorTargetNode.gravity_compensation)" href="#unienv_sim.nodes.generic.ActuatorTargetNode.gravity_compensation">gravity_compensation</a></code></td>
             <td>
             </td>
             <td>
@@ -12585,6 +12626,28 @@ named joints. <code>None</code> leaves targets unchanged by the rate limiter.</p
 
 <a href="#unienv_sim.nodes.generic.ActuatorTargetNode.reset_priorities" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">reset_priorities</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">}</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.nodes.generic.ActuatorTargetNode.gravity_compensation" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">gravity_compensation</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.nodes.generic.ActuatorTargetNode.gravity_compensation" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">gravity_compensation</span> <span class="o">=</span> <span class="n"><span title="float">float</span></span><span class="p">(</span><span class="n"><span title="unienv_sim.nodes.generic.ActuatorTargetNode(gravity_compensation)">gravity_compensation</span></span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

@@ -981,6 +981,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#gravity-feedforward-for-joint-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gravity feedforward for joint targets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-standard-end-effector-controller" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9714,6 +9725,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#gravity-feedforward-for-joint-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gravity feedforward for joint targets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-standard-end-effector-controller" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9790,10 +9812,17 @@
 
 <h1 id="controllers">Controllers<a class="headerlink" href="#controllers" title="Permanent link">&para;</a></h1>
 <p>Every physics backend implements <strong>joint targets</strong> (position, velocity, effort) through actuators with the IR's physical gains: that is <code>world.set_actuator_targets(entity, kind, values, actuator_ids, mask)</code>, and the <code>ActuatorTargetNode</code> action. Above that, a <strong>controller node</strong> turns a higher-level action into joint targets every control step.</p>
+<h2 id="gravity-feedforward-for-joint-targets">Gravity feedforward for joint targets<a class="headerlink" href="#gravity-feedforward-for-joint-targets" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">arm</span> <span class="o">=</span> <span class="n">ActuatorTargetNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"robot"</span><span class="p">,</span> <span class="n">joints</span><span class="o">=</span><span class="p">[</span><span class="s2">"shoulder"</span><span class="p">,</span> <span class="s2">"elbow"</span><span class="p">],</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                         <span class="n">kind</span><span class="o">=</span><span class="s2">"position"</span><span class="p">,</span> <span class="n">gravity_compensation</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+</code></pre></div>
+<p><code>gravity_compensation</code> is a finite nonnegative scale. The default <code>0.</code> leaves the servo unchanged. At <code>1.</code> the controller counters the gravity load of the selected joints' articulated subtrees, including attached tools but not grasped objects. A smaller or larger scale models under- or over-compensation. Each control interval samples the current configuration and masses per environment and adds that effort to the servo <strong>before</strong> force limits. The target and its limits are unchanged. Gravity remains active elsewhere; this is not <code>RobotSpec.disable_gravity</code>.</p>
+<p>Local MuJoCo CPU uses inverse dynamics at zero velocity and acceleration, then writes the actuator's affine bias. Body <code>gravcomp</code> routed through <code>actuatorgravcomp</code> would affect unselected ancestors and bypass individual actuator force limits. Genesis projects link weights onto the joint axes and updates the constant term of the native PD bias. For velocity commands it uses PD mode with zero position gain because Genesis 1.5 velocity-only mode ignores that term.</p>
+<p>Use one direct scalar position or velocity servo per selected joint. Unsupported adapters and transmissions (including named <code>actuators=</code>, effort commands, PID or tendon drives and non-native Genesis servos), slots and entities with body gravity cancellation raise <code>UnsupportedError</code> when compensation is requested.</p>
 <h2 id="the-standard-end-effector-controller">The standard end-effector controller<a class="headerlink" href="#the-standard-end-effector-controller" title="Permanent link">&para;</a></h2>
 <p><code>EEFPoseController</code> (in <code>unienv_sim.controllers</code>) is the one standard definition of an end-effector action. Every implementation, portable or native, must meet it, and the conformance kit checks it by tracking reference trajectories.</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>EEFPoseController(world, name, entity, links, joints=None, *, mode="delta", frame="base",
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                  rotation="axis_angle", solver=None, gripper_joints=None)
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>EEFPoseController(world, name, entity, links, joints=None, *, mode="delta", frame="base",
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>                  rotation="axis_angle", solver=None, gripper_joints=None)
 </code></pre></div>
 <table>
 <thead>
@@ -9883,10 +9912,10 @@
 <h2 id="defaults-from-a-robot-package">Defaults from a robot package<a class="headerlink" href="#defaults-from-a-robot-package" title="Permanent link">&para;</a></h2>
 <p>A part can supply a named table in <code>package.toml</code>. For example, an arm may
 export an interface frame named <code>flange</code> and declare:</p>
-<div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[controllers.arm]</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">links</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"flange"</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">joints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"joint1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint2"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint3"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint4"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint5"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint6"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint7"</span><span class="p">]</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">max_joint_speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.4</span>
+<div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[controllers.arm]</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">links</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"flange"</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">joints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"joint1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint2"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint3"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint4"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint5"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint6"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint7"</span><span class="p">]</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">max_joint_speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.4</span>
 </code></pre></div>
 <p>Use <code>EEFPoseController.from_asset(world, "arm", "robot", frame="world")</code> to
 create a controller from the table. Explicit arguments win, including <code>None</code>
