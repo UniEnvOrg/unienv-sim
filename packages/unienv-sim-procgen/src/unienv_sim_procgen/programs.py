@@ -14,7 +14,7 @@ class RoomProgram:
     floors: tuple[str, ...]
     walls: tuple[str, ...] = ('white_plaster_02',)
     ceilings: tuple[str, ...] = ('white_plaster_02',)
-    sky: tuple[str, ...] = ('school_quad',)
+    sky: tuple[str, ...] = ('kloofendal_48d_partly_cloudy',)
     temperature: int = 3500
     lux: int = 280
     exposure: float = 7.25

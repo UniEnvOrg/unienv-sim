@@ -89,6 +89,18 @@ def shell_boxes(shell):
     t = 0.10
     yield 'floor', (w, d, t), (0.0, 0.0, -t / 2)
     yield 'ceiling', (w, d, t), (0.0, 0.0, h + t / 2)
+    if depth := shell.hallway_depth:
+        # Short transverse hall behind the south wall. Bridge the threshold
+        # and enclose the ends so the exterior sky is only visible out east.
+        back = -d / 2 - t - depth
+        center = back + (depth + t) / 2
+        yield 'floor', (w, depth + t, t), (0.0, center, -t / 2)
+        yield 'ceiling', (w, depth + t, t), (0.0, center, h + t / 2)
+        yield 'wall', (w, t, h), (0.0, back - t / 2, h / 2)
+        for sign in (-1, 1):
+            yield 'wall', (t, depth, h), (sign * (w + t) / 2, back + depth / 2, h / 2)
+        if shell.baseboard:
+            yield 'baseboard', (w, 0.018, shell.baseboard), (0.0, back + 0.009, shell.baseboard / 2)
     for axis, sign, opening in ((0, 1, None), (0, -1, shell.door), (1, -1, None), (1, 1, shell.window)):
         length, span = (w, d) if axis == 0 else (d, w)
 

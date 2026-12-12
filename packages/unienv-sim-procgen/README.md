@@ -27,7 +27,10 @@ with open('layout.json') as f:
 Alternatively stage `layout.json` as a normal `layouts/...` package and pass
 its reference. All lengths are metres; the origin is at the floor centre.
 The south door and east window are centred, specified as `[width, height]`
-and `[width, height, sill]`. Object `mode` is `fixed` or `dynamic`. Each
+and `[width, height, sill]`. `shell.hallway_depth` optionally adds an enclosed
+transverse hall outside the south wall, using the same finishes as the room.
+The daylight sky is Kloofendal; the sun points into the east window from the
+HDRI's measured sun position. Object `mode` is `fixed` or `dynamic`. Each
 surface records both dry friction coefficients (the portable sliding scalar
 is dynamic friction); each collider and mass records source information.
 Material packages use `[metadata] physical_class`, `tile_size_m` and

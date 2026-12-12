@@ -218,6 +218,7 @@ class ProceduralShell:
     baseboard: float
     name: str = 'shell'
     paint: dict = field(default_factory=dict)
+    hallway_depth: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -283,7 +284,7 @@ def _positive(value, field):
 
 
 def _procedural(row):
-    _fields(row, 'shell', required=('size', 'baseboard'), optional=('door', 'window', 'paint'))
+    _fields(row, 'shell', required=('size', 'baseboard'), optional=('door', 'window', 'paint', 'hallway_depth'))
     w, d, h = size = _vec(row['size'], 3, 'shell.size')
     base = _number(row['baseboard'], 'baseboard')
     door = _vec(row['door'], 2, 'door') if 'door' in row else None
@@ -298,7 +299,10 @@ def _procedural(row):
     colors = {slot: _vec(rgb, 3, f'shell.paint.{slot}') for slot, rgb in paint.items()}
     if any(not 0 <= channel <= 1 for rgb in colors.values() for channel in rgb):
         raise ValueError('Paint must be linear RGB in [0, 1]')
-    return ProceduralShell(size, door, window, base, paint=colors)
+    depth = _positive(row['hallway_depth'], 'hallway depth') if 'hallway_depth' in row else 0.0
+    if depth and not door:
+        raise ValueError('A hallway requires a door')
+    return ProceduralShell(size, door, window, base, paint=colors, hallway_depth=depth)
 
 
 def _bake(data, names, pinned, procedural):

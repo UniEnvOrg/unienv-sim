@@ -1,7 +1,7 @@
 """Generate one digest-pinned, simulator-independent room recipe."""
 
 import json
-from math import cos, sin
+from math import cos, radians, sin, tan
 from random import Random
 
 from unienv_sim.assets.manifest import read_local_package
@@ -43,14 +43,25 @@ def look(program, scene, catalog, rng, seed):
         for x in range(nx)
         for y in range(ny)
     ]
-    angle = rng.uniform(0.34, 0.52)
+    # Match the sun disk in Kloofendal (pixel 614, 119 of the 1024x512
+    # lat-long sky). Distant lights emit along local -Z into the east window.
+    azimuth, elevation = radians(36.03515625), radians(47.98828125)
+    yaw, tilt = azimuth / 2, (radians(90) - elevation) / 2
     lights = {
         'ceiling': lamps,
         'dome': pick('hdri/', program.sky),
-        'dome_intensity': 14.0,
+        'dome_intensity': 60.0,
         'exposure_ev100': program.exposure,
         'sun': {
-            'pose': {'position': [w, 0.0, h], 'quat': [cos(angle), 0.0, sin(angle), 0.0]},
+            'pose': {
+                'position': [w * cos(azimuth), w * sin(azimuth), w * tan(elevation)],
+                'quat': [
+                    cos(yaw) * cos(tilt),
+                    -sin(yaw) * sin(tilt),
+                    cos(yaw) * sin(tilt),
+                    sin(yaw) * cos(tilt),
+                ],
+            },
             'temperature_k': 5500.0,
             'illuminance': rng.randint(180, 350),
         },

@@ -50,6 +50,7 @@ def shell(program, rng):
     }
     if program.door:
         result['door'] = [0.94, 2.15]
+        result['hallway_depth'] = 1.35
     if program.window:
         result['window'] = [1.65, 1.3, 0.96]
     return result

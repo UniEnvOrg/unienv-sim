@@ -65,7 +65,8 @@ def catalog():
         swept=[[-0.3, -0.35, 0.0], [1.0, 0.35, 1.0]],
     )
     media = {
-        key: pin(key) for key in ('material/white_plaster_02', 'material/interior_tiles', 'hdri/school_quad')
+        key: pin(key)
+        for key in ('material/white_plaster_02', 'material/interior_tiles', 'hdri/kloofendal_48d_partly_cloudy')
     }
     return RoomCatalog('sha256:' + 'b' * 64, (block, cabinet), media)
 
@@ -130,6 +131,15 @@ def test_bake_and_pin(catalog, tmp_path, monkeypatch):
     unpainted = {**first, 'shell': dict(first['shell'])}
     unpainted['shell'].pop('paint')
     assert not decode_layout(unpainted).shell.paint
+    unpainted['shell'].pop('hallway_depth')
+    assert decode_layout(unpainted).shell.hallway_depth == 0.0
+    for depth in (0.0, -1.0):
+        with pytest.raises(ValueError, match='hallway depth'):
+            decode_layout({**first, 'shell': {**first['shell'], 'hallway_depth': depth}})
+    no_door = {**first, 'shell': dict(first['shell'])}
+    no_door['shell'].pop('door')
+    with pytest.raises(ValueError, match='requires a door'):
+        decode_layout(no_door)
     invalid = {**first, 'shell': {**first['shell'], 'paint': {'wall': [-0.1, 0.2, 1.0]}}}
     with pytest.raises(ValueError, match='linear RGB'):
         decode_layout(invalid)
@@ -246,6 +256,7 @@ def test_continuous_counter_and_fridge(catalog):
 
 
 def test_palette_and_panel_flux(catalog):
+    from unienv_sim.assets.importers.primitives import rotation
     from unienv_sim_procgen.room import look
 
     for key in ('material/oak_wood_planks', 'material/kitchen_wood'):
@@ -259,6 +270,12 @@ def test_palette_and_panel_flux(catalog):
             rooms.add(tuple(scene['size']))
             floors.add(materials['floor'])
             walls.add((materials['wall'], tuple(paint.get('wall', ()))))
+            assert lights['dome'] == pin('hdri/kloofendal_48d_partly_cloudy')
+            np.testing.assert_allclose(
+                rotation(lights['sun']['pose']['quat'])[:, 2],
+                [0.5412195, 0.3937266, 0.74300795],
+                atol=1e-6,
+            )
             lamps = lights['ceiling']
             assert 1 <= len(lamps) <= 2
             w, d, _ = scene['size']
@@ -307,6 +324,13 @@ def test_door_and_window_clear_with_trim():
             np.array([[w / 2 - 0.1, -width / 2, sill], [w / 2 + 0.1, width / 2, sill + height]]),
         ]
         boxes = list(shell_boxes(room))
+        # South-facing rays through the door meet an interior wall, not the sky.
+        back = -d / 2 - 0.1 - room.hallway_depth
+        assert room.hallway_depth > 1.0
+        assert any(
+            role == 'wall' and size[0] == w and pos[1] + size[1] / 2 == pytest.approx(back)
+            for role, size, pos in boxes
+        )
         assert sum(role == 'baseboard' for role, _, _ in boxes) >= 12
         for _, size, center in boxes:
             lo, hi = np.array(center) - np.array(size) / 2, np.array(center) + np.array(size) / 2
