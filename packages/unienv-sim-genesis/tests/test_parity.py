@@ -1073,3 +1073,40 @@ def test_fused_checkpoint_retains_full_solver_arrays(genesis_device):
             assert expected.tobytes() == value.tobytes(), name
     finally:
         world.close()
+
+
+@pytest.mark.parametrize('route', ['genesis.raster', 'mujoco.filament'])
+def test_optical_depth_unprojects_to_tilted_plate(route, world_factory):
+    """Both native draw modes must use the same integer-centred OpenCV rays."""
+    backend = route.split('.')[0]
+    if backend == 'mujoco':
+        pytest.importorskip('unienv_sim_mujoco')
+        pytest.importorskip('mujoco', minversion='4.1.0')
+    plate = Asset(AssetIR('plate', 'base', (box_link('base', (3., 3., .05)),)))
+    obj = ObjectSpec('plate', plate, pose=Pose((0., 0., -.025)), fixed=True)
+    cameras, rays_z = [], []
+    y, x = np.mgrid[100:260, 230:410]
+    for angle in (-.45, .45):
+        c, s = np.cos(angle / 2), np.sin(angle / 2)
+        # Tilt the camera about either axis: both components of the sample
+        # position must be observable. Its origin is one metre above z=0.
+        for k in (Intrinsics(266.86, 266.86, 320., 180.), Intrinsics(290., 271., 309.3, 195.6)):
+            for quat, ray in (((s, c, 0., 0.), (y - k.cy) / k.fy), ((0., c, 0., s), (x - k.cx) / k.fx)):
+                cameras.append(CameraSpec(f'cam{len(cameras)}', (640, 360), k, Pose((0., 0., 1.), quat),
+                                          near=.01, far=20., outputs=dict.fromkeys(('depth', 'rgb', 'seg_link'), route)))
+                rays_z.append(ray * np.sin(angle) - np.cos(angle))
+    world = initialize(world_factory(SceneSpec(.02, objects=[obj], cameras=cameras), physics=backend))
+    pipe = world.render_pipeline
+    for camera, ray_z in zip(cameras, rays_z):
+        labels = None
+        for keys in (('depth',), ('depth', 'seg_link'), ('rgb', 'depth', 'seg_link')):
+            frames, _ = pipe.render_with_rows({camera.name: keys})
+            data = frames[camera.name]
+            depth = host(data['depth'])[0, y, x]
+            np.testing.assert_allclose(1. + depth * ray_z, 0., atol=.0001, rtol=0)
+            if 'seg_link' in keys:
+                ids = host(data['seg_link'])[0]
+                assert (ids[y, x] > 0).all()
+                if labels is not None:
+                    np.testing.assert_array_equal(ids, labels)
+                labels = ids.copy()

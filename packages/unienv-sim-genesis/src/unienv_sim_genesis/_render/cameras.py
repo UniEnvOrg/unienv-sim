@@ -118,17 +118,18 @@ class Cameras:
     def _rays(self, name, variant, ww, hh, focal):
         spec = self.cameras[name]
         w, h = spec.resolution
-        xc = torch.arange(w, dtype=torch.float32, device=self.world.device) + .5
-        yc = torch.arange(h, dtype=torch.float32, device=self.world.device) + .5
+        xc = torch.arange(w, dtype=torch.float32, device=self.world.device)
+        yc = torch.arange(h, dtype=torch.float32, device=self.world.device)
         if not self._adapters[variant].needs_calibration:
             k = spec.intrinsics
+            # Calibrated raster depth uses integer pixel centres.
             x, y = (xc - k.cx) / k.fx, (yc - k.cy) / k.fy
         else:
             pixels = self._pixel_maps.get((name, variant))
             if pixels is not None:
                 iy, ix = pixels
-                xc, yc = ix.to(torch.float32) + .5, iy.to(torch.float32) + .5
-            x, y = (xc - ww / 2) / focal, (yc - hh / 2) / focal
+                xc, yc = ix.to(torch.float32), iy.to(torch.float32)
+            x, y = (xc + .5 - ww / 2) / focal, (yc + .5 - hh / 2) / focal
         rx, ry = torch.broadcast_tensors(x[None, :], y[:, None])
         return torch.stack((rx, ry, torch.ones_like(rx)), dim=-1)
 

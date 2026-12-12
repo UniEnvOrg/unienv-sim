@@ -70,6 +70,9 @@ class Pinhole(CameraAdapter):
     def invalidate_pose(self, name):
         self.uploaded_poses.discard(name)
 
+    def pose_targets(self, name):
+        yield self.native[name]
+
     def upload(self, group, rows):
         cameras = self.cameras
         for name, _ in group:
@@ -78,16 +81,19 @@ class Pinhole(CameraAdapter):
                 continue
             # A sparse first draw can still cause the native renderer to draw every row.
             upload_rows = cameras.world._rows(None) if static else rows
-            transform = cameras.transform(name, upload_rows)
-            self.native[name].set_pose(transform=transform.cpu().numpy(), envs_idx=None if static else rows.cpu().numpy())
+            transform = cameras.transform(name, upload_rows).cpu().numpy()
+            indices = None if static else rows.cpu().numpy()
+            for camera in self.pose_targets(name):
+                camera.set_pose(transform=transform, envs_idx=indices)
             if static:
                 self.uploaded_poses.add(name)
 
-    def capture(self, name, want, passes, seg, level, rows, data, *, force, mixed=False, host_rows=None):
+    def capture(self, name, want, passes, seg, level, rows, data, *, force, mixed=False, host_rows=None, camera=None):
         cameras = self.cameras
         with cameras.segmentation.use(self.name, level):
-            rgb, depth, ids, _ = self.native[name].render(rgb="rgb" in passes, depth=bool({"depth", "normals"} & passes),
-                                                        segmentation=bool(passes & SEG_OUTPUTS), force_render=force)
+            camera = self.native[name] if camera is None else camera
+            rgb, depth, ids, _ = camera.render(rgb="rgb" in passes, depth=bool({"depth", "normals"} & passes),
+                                              segmentation=bool(passes & SEG_OUTPUTS), force_render=force)
         for key, image in (("rgb", rgb), ("depth", depth), (seg, ids)):
             if key in want:
                 data[key] = cameras.pack(name, key, self.name, image, rows, host_rows=host_rows, mixed=mixed)

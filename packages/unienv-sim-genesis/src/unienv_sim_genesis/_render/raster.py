@@ -1,5 +1,6 @@
 """Genesis offscreen raster adapter."""
 
+from dataclasses import replace
 from weakref import WeakSet
 
 import genesis as gs
@@ -68,11 +69,21 @@ class Raster(Pinhole):
     def __init__(self, cameras, scene, sample):
         super().__init__(cameras, scene, sample)
         self.debug_cameras = {}
+        self.rgb_depth_cameras = {}
 
     def add_camera(self, name, scene, options):
-        self.native[name] = scene.add_camera(**options, debug="batch" in self.cameras.variants)
+        debug = "batch" in self.cameras.variants
+        self.native[name] = scene.add_camera(**options, debug=debug)
+        outputs = {key for key, variant in self.cameras.routes[name] if variant == self.name}
+        if "rgb" in outputs and outputs & {"depth", "normals"}:
+            self.rgb_depth_cameras[name] = scene.add_camera(**options, debug=debug)
         if ("rgb_debug", self.name) in self.cameras.routes[name]:
             self.debug_cameras[name] = scene.add_camera(**options, debug=True)
+
+    def pose_targets(self, name):
+        yield self.native[name]
+        if name in self.rgb_depth_cameras:
+            yield self.rgb_depth_cameras[name]
 
     def graphics_metadata(self, scene):
         return {**raster_metadata(scene, self.cameras.world.graphics_paths[self.name][0]),
@@ -82,11 +93,22 @@ class Raster(Pinhole):
         if self.cameras.world.graphics_paths[self.name][0] == "opengl-egl" and LIVE_MUTABLE_BATCH:
             refuse_mutable_batch_with_egl()
 
+    def _intrinsics(self, name, rgb_depth=False):
+        # OpenCV integer coordinates are pixel centres. Genesis 1.5 raster
+        # reads a single sample for depth when rendering multisampled RGB,
+        # but uses pixel centres on depth-only and segmentation passes. The
+        # public antialiasing flag only controls BatchRenderer.
+        dx, dy = (.375, .875) if rgb_depth else (.5, .5)
+        k = self.cameras.cameras[name].intrinsics
+        return replace(k, cx=k.cx + dx, cy=k.cy + dy)
+
     def finalize(self, scene):
         fix_raster_materials(scene)
         for group in (self.native, self.debug_cameras):
             for name, camera in group.items():
-                set_raster_intrinsics(scene, camera, self.cameras.cameras[name].intrinsics)
+                set_raster_intrinsics(scene, camera, self._intrinsics(name))
+        for name, camera in self.rgb_depth_cameras.items():
+            set_raster_intrinsics(scene, camera, self._intrinsics(name, rgb_depth=True))
 
     def register(self, metadata):
         if metadata.get("render_api") == "opengl-egl":
@@ -113,7 +135,17 @@ class Raster(Pinhole):
             if not want:
                 continue
             seg = next(iter(want & SEG_OUTPUTS), None)
-            self.capture(name, want, want, seg, seg[4:] if seg else None, rows, data[name], force=True, host_rows=host_rows)
+            combined = "rgb" in want and bool(want & {"depth", "normals"})
+            if combined:
+                # IDs are already a separate single-sample draw in Genesis.
+                # Keep that pass on its own projection; never draw depth twice.
+                color = want - SEG_OUTPUTS
+                self.capture(name, color, color, None, None, rows, data[name], force=True,
+                             host_rows=host_rows, camera=self.rgb_depth_cameras[name])
+                want = want & SEG_OUTPUTS
+            if want:
+                self.capture(name, want, want, seg, seg[4:] if seg else None, rows, data[name],
+                             force=not combined, host_rows=host_rows)
 
     def _render_debug(self, name, rows):
         cameras = self.cameras
