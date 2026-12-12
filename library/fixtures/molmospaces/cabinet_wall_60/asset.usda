@@ -1,0 +1,459 @@
+#usda 1.0
+(
+    defaultPrim = "Unit"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "Unit"
+{
+    def Xform "carcass" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.05886511, 0, 0.42424226)
+        float3 physics:diagonalInertia = (0.9343509, 1.4285522, 2.0669017)
+        float physics:mass = 16.52004
+        quatf physics:principalAxes = (0, 0.7070194, 0, 0.70719415)
+
+        def Cube "contact_back" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.010000000000000009, 0.6, 0.85)
+            double3 xformOp:translate = (-0.177, 0, 0.425)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Mesh "back" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23]
+            rel material:binding = </Unit/wood>
+            normal3f[] normals = [(-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+                interpolation = "vertex"
+            )
+            point3f[] points = [(-0.182, -0.3, 0.85), (-0.182, 0.3, 0.85), (-0.182, 0.3, 0), (-0.182, -0.3, 0), (-0.172, -0.3, 0), (-0.172, 0.3, 0), (-0.172, 0.3, 0.85), (-0.172, -0.3, 0.85), (-0.172, -0.3, 0), (-0.172, -0.3, 0.85), (-0.182, -0.3, 0.85), (-0.182, -0.3, 0), (-0.182, 0.3, 0), (-0.182, 0.3, 0.85), (-0.172, 0.3, 0.85), (-0.172, 0.3, 0), (-0.182, 0.3, 0), (-0.172, 0.3, 0), (-0.172, -0.3, 0), (-0.182, -0.3, 0), (-0.182, -0.3, 0.85), (-0.172, -0.3, 0.85), (-0.172, 0.3, 0.85), (-0.182, 0.3, 0.85)]
+            texCoord2f[] primvars:st = [(-0.46875, 1.328125), (0.46875, 1.328125), (0.46875, 0), (-0.46875, 0), (-0.46875, 0), (0.46875, 0), (0.46875, 1.328125), (-0.46875, 1.328125), (0, -0.26875), (1.328125, -0.26875), (1.328125, -0.284375), (0, -0.284375), (0, -0.284375), (1.328125, -0.284375), (1.328125, -0.26875), (0, -0.26875), (-0.284375, 0.46875), (-0.26875, 0.46875), (-0.26875, -0.46875), (-0.284375, -0.46875), (-0.284375, -0.46875), (-0.26875, -0.46875), (-0.26875, 0.46875), (-0.284375, 0.46875)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Cube "contact_left" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.291, 0.018000000000000016, 0.85)
+            double3 xformOp:translate = (-0.026499999999999996, -0.291, 0.425)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Mesh "left" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23]
+            rel material:binding = </Unit/wood>
+            normal3f[] normals = [(-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+                interpolation = "vertex"
+            )
+            point3f[] points = [(-0.172, -0.3, 0.85), (-0.172, -0.282, 0.85), (-0.172, -0.282, 0), (-0.172, -0.3, 0), (0.119, -0.3, 0), (0.119, -0.282, 0), (0.119, -0.282, 0.85), (0.119, -0.3, 0.85), (0.119, -0.3, 0), (0.119, -0.3, 0.85), (-0.172, -0.3, 0.85), (-0.172, -0.3, 0), (-0.172, -0.282, 0), (-0.172, -0.282, 0.85), (0.119, -0.282, 0.85), (0.119, -0.282, 0), (-0.172, -0.282, 0), (0.119, -0.282, 0), (0.119, -0.3, 0), (-0.172, -0.3, 0), (-0.172, -0.3, 0.85), (0.119, -0.3, 0.85), (0.119, -0.282, 0.85), (-0.172, -0.282, 0.85)]
+            texCoord2f[] primvars:st = [(-0.46875, 1.328125), (-0.440625, 1.328125), (-0.440625, 0), (-0.46875, 0), (-0.46875, 0), (-0.440625, 0), (-0.440625, 1.328125), (-0.46875, 1.328125), (0, 0.1859375), (1.328125, 0.1859375), (1.328125, -0.26875), (0, -0.26875), (0, -0.26875), (1.328125, -0.26875), (1.328125, 0.1859375), (0, 0.1859375), (-0.26875, -0.440625), (0.1859375, -0.440625), (0.1859375, -0.46875), (-0.26875, -0.46875), (-0.26875, -0.46875), (0.1859375, -0.46875), (0.1859375, -0.440625), (-0.26875, -0.440625)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Cube "contact_right" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.291, 0.018000000000000016, 0.85)
+            double3 xformOp:translate = (-0.026499999999999996, 0.291, 0.425)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Mesh "right" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23]
+            rel material:binding = </Unit/wood>
+            normal3f[] normals = [(-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+                interpolation = "vertex"
+            )
+            point3f[] points = [(-0.172, 0.282, 0.85), (-0.172, 0.3, 0.85), (-0.172, 0.3, 0), (-0.172, 0.282, 0), (0.119, 0.282, 0), (0.119, 0.3, 0), (0.119, 0.3, 0.85), (0.119, 0.282, 0.85), (0.119, 0.282, 0), (0.119, 0.282, 0.85), (-0.172, 0.282, 0.85), (-0.172, 0.282, 0), (-0.172, 0.3, 0), (-0.172, 0.3, 0.85), (0.119, 0.3, 0.85), (0.119, 0.3, 0), (-0.172, 0.3, 0), (0.119, 0.3, 0), (0.119, 0.282, 0), (-0.172, 0.282, 0), (-0.172, 0.282, 0.85), (0.119, 0.282, 0.85), (0.119, 0.3, 0.85), (-0.172, 0.3, 0.85)]
+            texCoord2f[] primvars:st = [(0.440625, 1.328125), (0.46875, 1.328125), (0.46875, 0), (0.440625, 0), (0.440625, 0), (0.46875, 0), (0.46875, 1.328125), (0.440625, 1.328125), (0, 0.1859375), (1.328125, 0.1859375), (1.328125, -0.26875), (0, -0.26875), (0, -0.26875), (1.328125, -0.26875), (1.328125, 0.1859375), (0, 0.1859375), (-0.26875, 0.46875), (0.1859375, 0.46875), (0.1859375, 0.440625), (-0.26875, 0.440625), (-0.26875, 0.440625), (0.1859375, 0.440625), (0.1859375, 0.46875), (-0.26875, 0.46875)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Cube "contact_bottom" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.291, 0.564, 0.018)
+            double3 xformOp:translate = (-0.026499999999999996, 0, 0.009)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Mesh "bottom" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23]
+            rel material:binding = </Unit/wood>
+            normal3f[] normals = [(-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+                interpolation = "vertex"
+            )
+            point3f[] points = [(-0.172, -0.282, 0.018), (-0.172, 0.282, 0.018), (-0.172, 0.282, 0), (-0.172, -0.282, 0), (0.119, -0.282, 0), (0.119, 0.282, 0), (0.119, 0.282, 0.018), (0.119, -0.282, 0.018), (0.119, -0.282, 0), (0.119, -0.282, 0.018), (-0.172, -0.282, 0.018), (-0.172, -0.282, 0), (-0.172, 0.282, 0), (-0.172, 0.282, 0.018), (0.119, 0.282, 0.018), (0.119, 0.282, 0), (-0.172, 0.282, 0), (0.119, 0.282, 0), (0.119, -0.282, 0), (-0.172, -0.282, 0), (-0.172, -0.282, 0.018), (0.119, -0.282, 0.018), (0.119, 0.282, 0.018), (-0.172, 0.282, 0.018)]
+            texCoord2f[] primvars:st = [(-0.440625, 0.028125), (0.440625, 0.028125), (0.440625, 0), (-0.440625, 0), (-0.440625, 0), (0.440625, 0), (0.440625, 0.028125), (-0.440625, 0.028125), (0, 0.1859375), (0.028125, 0.1859375), (0.028125, -0.26875), (0, -0.26875), (0, -0.26875), (0.028125, -0.26875), (0.028125, 0.1859375), (0, 0.1859375), (-0.26875, 0.440625), (0.1859375, 0.440625), (0.1859375, -0.440625), (-0.26875, -0.440625), (-0.26875, -0.440625), (0.1859375, -0.440625), (0.1859375, 0.440625), (-0.26875, 0.440625)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Cube "contact_cap" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.291, 0.564, 0.018000000000000016)
+            double3 xformOp:translate = (-0.026499999999999996, 0, 0.841)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Mesh "cap" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23]
+            rel material:binding = </Unit/wood>
+            normal3f[] normals = [(-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+                interpolation = "vertex"
+            )
+            point3f[] points = [(-0.172, -0.282, 0.85), (-0.172, 0.282, 0.85), (-0.172, 0.282, 0.832), (-0.172, -0.282, 0.832), (0.119, -0.282, 0.832), (0.119, 0.282, 0.832), (0.119, 0.282, 0.85), (0.119, -0.282, 0.85), (0.119, -0.282, 0.832), (0.119, -0.282, 0.85), (-0.172, -0.282, 0.85), (-0.172, -0.282, 0.832), (-0.172, 0.282, 0.832), (-0.172, 0.282, 0.85), (0.119, 0.282, 0.85), (0.119, 0.282, 0.832), (-0.172, 0.282, 0.832), (0.119, 0.282, 0.832), (0.119, -0.282, 0.832), (-0.172, -0.282, 0.832), (-0.172, -0.282, 0.85), (0.119, -0.282, 0.85), (0.119, 0.282, 0.85), (-0.172, 0.282, 0.85)]
+            texCoord2f[] primvars:st = [(-0.440625, 1.328125), (0.440625, 1.328125), (0.440625, 1.3), (-0.440625, 1.3), (-0.440625, 1.3), (0.440625, 1.3), (0.440625, 1.328125), (-0.440625, 1.328125), (1.3, 0.1859375), (1.328125, 0.1859375), (1.328125, -0.26875), (1.3, -0.26875), (1.3, -0.26875), (1.328125, -0.26875), (1.328125, 0.1859375), (1.3, 0.1859375), (-0.26875, 0.440625), (0.1859375, 0.440625), (0.1859375, -0.440625), (-0.26875, -0.440625), (-0.26875, -0.440625), (0.1859375, -0.440625), (0.1859375, 0.440625), (-0.26875, 0.440625)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Cube "contact_shelf0" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.27099999999999996, 0.564, 0.018000000000000016)
+            double3 xformOp:translate = (-0.0365, 0, 0.28400000000000003)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Mesh "shelf0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23]
+            rel material:binding = </Unit/wood>
+            normal3f[] normals = [(-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+                interpolation = "vertex"
+            )
+            point3f[] points = [(-0.172, -0.282, 0.293), (-0.172, 0.282, 0.293), (-0.172, 0.282, 0.275), (-0.172, -0.282, 0.275), (0.099, -0.282, 0.275), (0.099, 0.282, 0.275), (0.099, 0.282, 0.293), (0.099, -0.282, 0.293), (0.099, -0.282, 0.275), (0.099, -0.282, 0.293), (-0.172, -0.282, 0.293), (-0.172, -0.282, 0.275), (-0.172, 0.282, 0.275), (-0.172, 0.282, 0.293), (0.099, 0.282, 0.293), (0.099, 0.282, 0.275), (-0.172, 0.282, 0.275), (0.099, 0.282, 0.275), (0.099, -0.282, 0.275), (-0.172, -0.282, 0.275), (-0.172, -0.282, 0.293), (0.099, -0.282, 0.293), (0.099, 0.282, 0.293), (-0.172, 0.282, 0.293)]
+            texCoord2f[] primvars:st = [(-0.440625, 0.4578125), (0.440625, 0.4578125), (0.440625, 0.4296875), (-0.440625, 0.4296875), (-0.440625, 0.4296875), (0.440625, 0.4296875), (0.440625, 0.4578125), (-0.440625, 0.4578125), (0.4296875, 0.1546875), (0.4578125, 0.1546875), (0.4578125, -0.26875), (0.4296875, -0.26875), (0.4296875, -0.26875), (0.4578125, -0.26875), (0.4578125, 0.1546875), (0.4296875, 0.1546875), (-0.26875, 0.440625), (0.1546875, 0.440625), (0.1546875, -0.440625), (-0.26875, -0.440625), (-0.26875, -0.440625), (0.1546875, -0.440625), (0.1546875, 0.440625), (-0.26875, 0.440625)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Cube "contact_shelf1" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.27099999999999996, 0.564, 0.018000000000000016)
+            double3 xformOp:translate = (-0.0365, 0, 0.559)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Mesh "shelf1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23]
+            rel material:binding = </Unit/wood>
+            normal3f[] normals = [(-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+                interpolation = "vertex"
+            )
+            point3f[] points = [(-0.172, -0.282, 0.568), (-0.172, 0.282, 0.568), (-0.172, 0.282, 0.55), (-0.172, -0.282, 0.55), (0.099, -0.282, 0.55), (0.099, 0.282, 0.55), (0.099, 0.282, 0.568), (0.099, -0.282, 0.568), (0.099, -0.282, 0.55), (0.099, -0.282, 0.568), (-0.172, -0.282, 0.568), (-0.172, -0.282, 0.55), (-0.172, 0.282, 0.55), (-0.172, 0.282, 0.568), (0.099, 0.282, 0.568), (0.099, 0.282, 0.55), (-0.172, 0.282, 0.55), (0.099, 0.282, 0.55), (0.099, -0.282, 0.55), (-0.172, -0.282, 0.55), (-0.172, -0.282, 0.568), (0.099, -0.282, 0.568), (0.099, 0.282, 0.568), (-0.172, 0.282, 0.568)]
+            texCoord2f[] primvars:st = [(-0.440625, 0.8875), (0.440625, 0.8875), (0.440625, 0.859375), (-0.440625, 0.859375), (-0.440625, 0.859375), (0.440625, 0.859375), (0.440625, 0.8875), (-0.440625, 0.8875), (0.859375, 0.1546875), (0.8875, 0.1546875), (0.8875, -0.26875), (0.859375, -0.26875), (0.859375, -0.26875), (0.8875, -0.26875), (0.8875, 0.1546875), (0.859375, 0.1546875), (-0.26875, 0.440625), (0.1546875, 0.440625), (0.1546875, -0.440625), (-0.26875, -0.440625), (-0.26875, -0.440625), (0.1546875, -0.440625), (0.1546875, 0.440625), (-0.26875, 0.440625)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+    }
+
+    def Material "DryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.38
+        float physics:restitution = 0
+        float physics:staticFriction = 0.38
+    }
+
+    def Material "wood" (
+        prepend references = @./source/Cabinet_Straight_02_mesh.usda@</Cabinet_Straight_02/Materials/material_DarkWood2>
+    )
+    {
+    }
+
+    def Material "metal" (
+        prepend references = @./source/Cabinet_Straight_02_mesh.usda@</Cabinet_Straight_02/Materials/material_HammeredMetal_AlbedoTransparency>
+    )
+    {
+    }
+
+    def Xform "door_left" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.13321187, -0.14548421, 0.41416264)
+        float3 physics:diagonalInertia = (0.022589711, 0.18320589, 0.20540138)
+        float physics:mass = 3.0189476
+        quatf physics:principalAxes = (0.7090912, 0.0140527645, 0.7049741, 0.0019118988)
+
+        def Cube "contact_panel" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.018000000000000002, 0.295, 0.844)
+            double3 xformOp:translate = (0.13199999999999998, -0.1495, 0.425)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Mesh "panel" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23]
+            rel material:binding = </Unit/wood>
+            normal3f[] normals = [(-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+                interpolation = "vertex"
+            )
+            point3f[] points = [(0.123, -0.297, 0.847), (0.123, -0.002, 0.847), (0.123, -0.002, 0.003), (0.123, -0.297, 0.003), (0.141, -0.297, 0.003), (0.141, -0.002, 0.003), (0.141, -0.002, 0.847), (0.141, -0.297, 0.847), (0.141, -0.297, 0.003), (0.141, -0.297, 0.847), (0.123, -0.297, 0.847), (0.123, -0.297, 0.003), (0.123, -0.002, 0.003), (0.123, -0.002, 0.847), (0.141, -0.002, 0.847), (0.141, -0.002, 0.003), (0.123, -0.002, 0.003), (0.141, -0.002, 0.003), (0.141, -0.297, 0.003), (0.123, -0.297, 0.003), (0.123, -0.297, 0.847), (0.141, -0.297, 0.847), (0.141, -0.002, 0.847), (0.123, -0.002, 0.847)]
+            texCoord2f[] primvars:st = [(-0.4640625, 1.3234375), (-0.003125, 1.3234375), (-0.003125, 0.0046875), (-0.4640625, 0.0046875), (-0.4640625, 0.0046875), (-0.003125, 0.0046875), (-0.003125, 1.3234375), (-0.4640625, 1.3234375), (0.0046875, 0.2203125), (1.3234375, 0.2203125), (1.3234375, 0.1921875), (0.0046875, 0.1921875), (0.0046875, 0.1921875), (1.3234375, 0.1921875), (1.3234375, 0.2203125), (0.0046875, 0.2203125), (0.1921875, -0.003125), (0.2203125, -0.003125), (0.2203125, -0.4640625), (0.1921875, -0.4640625), (0.1921875, -0.4640625), (0.2203125, -0.4640625), (0.2203125, -0.003125), (0.1921875, -0.003125)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Mesh "pull" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            prepend references = @./source/Cabinet_Straight_02_mesh.usda@</Cabinet_Straight_02/Geometry/Cabinet_Straight_02/Cabinet_Straight_02_cabinet_straight_02_0>
+        )
+        {
+            rel material:binding = </Unit/metal>
+            quatd xformOp:orient:fit = (0.5, 0.5, 0.5, 0.5)
+            double3 xformOp:scale:fit = (1.000910910364014, 1.0000013494882318, 1.0008467754836579)
+            double3 xformOp:translate:fit = (-0.18658541590130537, -0.06908352507932843, 0.02051409940523151)
+            uniform token[] xformOpOrder = ["xformOp:translate:fit", "xformOp:scale:fit", "xformOp:orient:fit"]
+        }
+
+        def Cube "contact_grip" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.016000000000000014, 0.016, 0.144)
+            double3 xformOp:translate = (0.17099999999999999, -0.035, 0.116)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_stem0" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.021999999999999992, 0.016, 0.016)
+            double3 xformOp:translate = (0.15199999999999997, -0.035, 0.052000000000000005)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_stem1" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.021999999999999992, 0.016, 0.016000000000000014)
+            double3 xformOp:translate = (0.15199999999999997, -0.035, 0.18)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def PhysicsRevoluteJoint "open_door_left"
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </Unit/carcass>
+            rel physics:body1 = </Unit/door_left>
+            point3f physics:localPos0 = (0.141, -0.297, 0)
+            point3f physics:localPos1 = (0.141, -0.297, 0)
+            quatf physics:localRot0 = (0, 1, 0, 0)
+            quatf physics:localRot1 = (0, 1, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 80
+        }
+    }
+
+    def Xform "door_right" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.13321187, 0.14548421, 0.41416264)
+        float3 physics:diagonalInertia = (0.022589711, 0.18320589, 0.20540138)
+        float physics:mass = 3.0189476
+        quatf physics:principalAxes = (0.0019118988, 0.7049741, 0.0140527645, 0.7090912)
+
+        def Cube "contact_panel" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.018000000000000002, 0.295, 0.844)
+            double3 xformOp:translate = (0.13199999999999998, 0.1495, 0.425)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Mesh "panel" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23]
+            rel material:binding = </Unit/wood>
+            normal3f[] normals = [(-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (-1, -0, -0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (-0, -1, -0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (-0, -0, -1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+                interpolation = "vertex"
+            )
+            point3f[] points = [(0.123, 0.002, 0.847), (0.123, 0.297, 0.847), (0.123, 0.297, 0.003), (0.123, 0.002, 0.003), (0.141, 0.002, 0.003), (0.141, 0.297, 0.003), (0.141, 0.297, 0.847), (0.141, 0.002, 0.847), (0.141, 0.002, 0.003), (0.141, 0.002, 0.847), (0.123, 0.002, 0.847), (0.123, 0.002, 0.003), (0.123, 0.297, 0.003), (0.123, 0.297, 0.847), (0.141, 0.297, 0.847), (0.141, 0.297, 0.003), (0.123, 0.297, 0.003), (0.141, 0.297, 0.003), (0.141, 0.002, 0.003), (0.123, 0.002, 0.003), (0.123, 0.002, 0.847), (0.141, 0.002, 0.847), (0.141, 0.297, 0.847), (0.123, 0.297, 0.847)]
+            texCoord2f[] primvars:st = [(0.003125, 1.3234375), (0.4640625, 1.3234375), (0.4640625, 0.0046875), (0.003125, 0.0046875), (0.003125, 0.0046875), (0.4640625, 0.0046875), (0.4640625, 1.3234375), (0.003125, 1.3234375), (0.0046875, 0.2203125), (1.3234375, 0.2203125), (1.3234375, 0.1921875), (0.0046875, 0.1921875), (0.0046875, 0.1921875), (1.3234375, 0.1921875), (1.3234375, 0.2203125), (0.0046875, 0.2203125), (0.1921875, 0.4640625), (0.2203125, 0.4640625), (0.2203125, 0.003125), (0.1921875, 0.003125), (0.1921875, 0.003125), (0.2203125, 0.003125), (0.2203125, 0.4640625), (0.1921875, 0.4640625)] (
+                interpolation = "vertex"
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Mesh "pull" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            prepend references = @./source/Cabinet_Straight_02_mesh.usda@</Cabinet_Straight_02/Geometry/Cabinet_Straight_02/Cabinet_Straight_02_cabinet_straight_02_0>
+        )
+        {
+            rel material:binding = </Unit/metal>
+            quatd xformOp:orient:fit = (0.5, 0.5, 0.5, 0.5)
+            double3 xformOp:scale:fit = (1.000910910364014, 1.0000013494882318, 1.0008467754836579)
+            double3 xformOp:translate:fit = (-0.18658541590130537, 0.0009164749206715846, 0.02051409940523151)
+            uniform token[] xformOpOrder = ["xformOp:translate:fit", "xformOp:scale:fit", "xformOp:orient:fit"]
+        }
+
+        def Cube "contact_grip" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.016000000000000014, 0.016, 0.144)
+            double3 xformOp:translate = (0.17099999999999999, 0.035, 0.116)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_stem0" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.021999999999999992, 0.016, 0.016)
+            double3 xformOp:translate = (0.15199999999999997, 0.035, 0.052000000000000005)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_stem1" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.021999999999999992, 0.016, 0.016000000000000014)
+            double3 xformOp:translate = (0.15199999999999997, 0.035, 0.18)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def PhysicsRevoluteJoint "open_door_right"
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </Unit/carcass>
+            rel physics:body1 = </Unit/door_right>
+            point3f physics:localPos0 = (0.141, 0.297, 0)
+            point3f physics:localPos1 = (0.141, 0.297, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 80
+        }
+    }
+}

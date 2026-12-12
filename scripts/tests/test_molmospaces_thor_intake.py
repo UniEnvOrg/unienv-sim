@@ -235,3 +235,87 @@ def _check_door_clearance(model, hinge, handle):
         separation = np.einsum('nvi,ni->nv', grip - panel.mean(1, keepdims=True), normal)
         clearance = np.linalg.norm(panel[0, 4] - panel[0, 0]) / 2 + .001
         assert separation.min() > clearance or separation.max() < -clearance
+
+
+@pytest.mark.parametrize('name', list(INTAKE['KITCHEN']))
+def test_thor_kitchen_modules(name, tmp_path):
+    """Check the usable worktop envelope and swept clearances, not just q=0."""
+    from itertools import combinations, product
+    from shutil import copyfile, copytree
+    from unienv_interface.backends import NumpyComputeBackend
+    from unienv_sim.assets import Asset
+    from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose, rotate
+    from unienv_sim.state.layout import joint_reference_position, joint_slices
+
+    intake = os.environ.get('UNIENV_SIM_THOR_INTAKE')
+    id = Path('fixtures/molmospaces') / name.lower()
+    if not intake or not (Path(intake) / id / 'source').is_dir():
+        pytest.skip('select this module in UNIENV_SIM_THOR_INTAKE')
+    copytree(Path(intake) / id / 'source', tmp_path / 'source')
+    copyfile(REPO / 'library' / id / 'asset.usda', tmp_path / 'asset.usda')
+    model = Asset.load(tmp_path / 'asset.usda').ir
+    with (REPO / 'library' / id / 'package.toml').open('rb') as f:
+        physics = tomllib.load(f)['attribution']['physics']
+    assert sum(l.inertial.mass for l in model.links if l.inertial) == pytest.approx(physics['mass_kg'])
+    joints = [j for j in model.movable_joints if j.name != model.scene_base]
+    drawers = name == 'Cabinet_Drawers_60'
+    corner = name == 'Cabinet_Corner_120'
+    wall = name == 'Cabinet_Wall_60'
+    assert len(joints) == (0 if corner else 3 if drawers else 2)
+    count = 441 if drawers else 81
+    q = np.tile([a for j in model.movable_joints for a in joint_reference_position(j)], (count, 1))
+    for j in joints:
+        assert j.type == ('prismatic' if drawers else 'revolute')
+        assert j.limits.lower == 0.
+        assert j.limits.upper == pytest.approx(.44 if drawers else np.deg2rad(80.))
+        q[:, joint_slices(model)[j.name][0]] = np.linspace(0., j.limits.upper, count)
+    poses = body_poses_from_joints(model, np.tile([0., 0., 0., 1., 0., 0., 0.], (count, 1)), q)
+    width = int(name.rsplit('_', 1)[1]) / 100
+    shapes = []
+    tops = []
+    for i, link in enumerate(model.links):
+        for geom in link.collisions:
+            local = np.array((*geom.origin.position, *geom.origin.quat))
+            xf = compose_pose(poses[:, i], np.broadcast_to(local, poses[:, i].shape))
+            points = np.array(list(product((-.5, .5), repeat=3))) * geom.geometry.size
+            v = rotate(xf[:, None, 3:], points, NumpyComputeBackend) + xf[:, None, :3]
+            lo, hi = v.min((0, 1)), v.max((0, 1))
+            assert max(abs(lo[1]), abs(hi[1])) <= width / 2 + 1e-7
+            shapes.append((link.name, geom.name, lo, hi))
+            if geom.name.startswith('contact_top'):
+                assert hi[2] == pytest.approx(.901)
+                tops.append((lo, hi))
+    if not wall:
+        depth = 1.2 if corner else .682
+        np.testing.assert_allclose(np.min(tops, axis=(0, 1)), [-depth/2, -width/2, .871], atol=1e-7)
+        np.testing.assert_allclose(np.max(tops, axis=(0, 1)), [depth/2, width/2, .901], atol=1e-7)
+    # Each moving link has just one independent joint. Disjoint full-stroke
+    # box envelopes also cover mixed configurations, not just synchronous ones.
+    for (a, ga, lo, hi), (b, gb, low, high) in combinations(shapes, 2):
+        if a != b:
+            assert np.maximum(low - hi, lo - high).max() > .001, (ga, gb)
+
+
+def test_kitchen_intake_reuses_pins_and_rejects_texture_collisions(monkeypatch, tmp_path):
+    prepare = INTAKE['prepare']
+    calls = []
+
+    def fetch(*pin):
+        calls.append(pin)
+        return pin
+
+    def read(member, name):
+        return {PurePosixPath(name + '.usda'): b'usd', PurePosixPath('Textures/grain.png'): b'wood'}
+
+    monkeypatch.setitem(prepare.__globals__, 'sleep', lambda _: None)
+    monkeypatch.setitem(prepare.__globals__, 'fetch_member', fetch)
+    monkeypatch.setitem(prepare.__globals__, 'read_mesh_variant', read)
+    prepare(tmp_path / 'ok', INTAKE['KITCHEN'])
+    assert len(calls) == len(set(calls)) == 3
+    wall = tmp_path / 'ok/fixtures/molmospaces/cabinet_wall_60/source'
+    assert [p.name for p in wall.glob('*.usda')] == ['Cabinet_Straight_02.usda']
+    monkeypatch.setitem(prepare.__globals__, 'read_mesh_variant',
+                        lambda _, name: {PurePosixPath('Textures/grain.png'): name.encode()})
+    with pytest.raises(ValueError, match='Conflicting intake path'):
+        prepare(tmp_path / 'bad', ['Cabinet_Base_60'])
+    assert not (tmp_path / 'bad').exists()

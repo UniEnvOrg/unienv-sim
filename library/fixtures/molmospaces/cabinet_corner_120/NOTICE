@@ -1,0 +1,5 @@
+MolmoSpaces THOR: Cabinet_Straight_02, Countertop_I_2x2. Models by the Allen Institute for AI (Ai2), CC BY 4.0.
+Original dataset: https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128
+https://creativecommons.org/licenses/by/4.0/legalcode.en
+UniEnv adapted the THOR wood finish and slab mesh to a fixed L-shaped open shelf corner. New board geometry, UVs, collision boxes and mass/contact estimates. Converter filesystem metadata removed from source USD.
+Board-aligned boxes; decorative edges simplified.

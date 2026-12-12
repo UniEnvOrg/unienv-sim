@@ -37,6 +37,19 @@ APPLIANCES = {
 _DOORWAY = (665_200_128, 4_444_375, '690b6fae250e2b3b0514a6f8755be6743f17433bc3a79c51f64cda2b32cfa666')
 DOORS = {'Doorway_4': _DOORWAY, 'Doorway_10': _DOORWAY}
 ASSETS = PILOT | APPLIANCES | DOORS
+_KITCHEN_MEMBERS = {
+    'Cabinet_Straight_02': (617_164_288, 232_726, 'f399c07b5b8d357504d542024f581c3f3ca6f3b3fe7cbb3837dd5a90639f3e85'),
+    'Countertop_I_2x2': (644_896_768, 1_120_506, '7a2315862de82735f90318a980ddefef1aa8276f89e76f7d447e3f5b695f8975'),
+    'Sink_7': (993_829_888, 4_455_635, '65fd5fc77a270eedd01ce2df3a629dcd36f58e58c2741433208b629df6afd1ba'),
+}
+_BASE = ('Cabinet_Straight_02', 'Countertop_I_2x2')
+KITCHEN = {
+    'Cabinet_Base_60': _BASE,
+    'Cabinet_Drawers_60': _BASE,
+    'Cabinet_Corner_120': _BASE,
+    'Cabinet_Sink_80': (*_BASE, 'Sink_7'),
+    'Cabinet_Wall_60': ('Cabinet_Straight_02',),
+}
 _LAYER_DOC = re.compile(rb'^    doc = """[^\n]*\n"""\n', re.MULTILINE)
 
 
@@ -129,13 +142,19 @@ def prepare(out, names):
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as scratch:
         members = {}
+        pins = ASSETS | _KITCHEN_MEMBERS
         for name in names:
-            pin = ASSETS[name]
-            if pin not in members:
-                if members:
-                    sleep(2.)
-                members[pin] = fetch_member(*pin)
-            files = read_mesh_variant(members[pin], name)
+            files = {}
+            for source in KITCHEN.get(name, (name,)):
+                pin = pins[source]
+                if pin not in members:
+                    if members:
+                        sleep(2.)
+                    members[pin] = fetch_member(*pin)
+                for path, data in read_mesh_variant(members[pin], source).items():
+                    if path in files and files[path] != data:
+                        raise ValueError(f'Conflicting intake path for {name}: {path}')
+                    files[path] = data
             target = Path(scratch) / 'fixtures' / 'molmospaces' / name.lower() / 'source'
             for relative, data in files.items():
                 path = target / relative
@@ -152,7 +171,7 @@ def prepare(out, names):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path, help='new intake directory')
-    parser.add_argument('--asset', action='append', choices=ASSETS, help='repeatable; defaults to all four pilot assets')
+    parser.add_argument('--asset', action='append', choices=ASSETS | KITCHEN, help='repeatable; defaults to all four pilot assets')
     args = parser.parse_args()
     try:
         prepare(args.out, sorted(set(args.asset or PILOT)))

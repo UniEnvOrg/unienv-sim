@@ -6,17 +6,18 @@ Models by the Allen Institute for AI (Ai2), [CC BY 4.0](https://huggingface.co/d
 No Objaverse content or alternate dataset subsets are inputs. Each recipe has a
 NOTICE and records the source, modifications and physics estimates.
 
-`asset.usda` retains the selected `_mesh` variant's visual geometry, textures
-and (for the original pilot) collision shapes. It orients the asset to +Z up and +X front, swaps the USD
-joint endpoints and local frames, and negates scalar coordinates and stops.
+For the original fixtures and interior doors, `asset.usda` retains the selected
+`_mesh` variant's visuals and textures. Original collision shapes are retained
+except on the doors. The wrapper orients the asset to +Z up and +X front,
+swaps USD joint endpoints and local frames, and negates coordinates and stops.
 The empty exporter datum body is removed and any affected parent anchor is
 re-expressed in the physical base frame. The world pose and physical contact
-geometry are not recentered at the floor. For these fixtures the reference
+geometry are not recentered at the floor. For the original pilot the reference
 pose is near the upper stop, so in a room `initial_open: 1` means closed; the
 fraction is defined in canonical limit order, not according to the door state.
 
-The source specifies no physical-link masses. Category totals are estimated
-from the cited product specifications. Mass, COM and inertia are integrated
+The source specifies no physical-link masses. The pilot category totals are
+estimated from the cited product specifications. Mass, COM and inertia are integrated
 per link from its visual shell, counting coincident triangles once, with a
 uniform areal density within each fixture. Dry friction and zero restitution
 are explicit nominal simulation estimates, not measured material-pair values.
@@ -69,3 +70,41 @@ physical. The opt-in intake test samples both joint ranges together at one
 degree intervals, including the end stops, and checks box separation.
 The 32 kg assembly estimates are based on component dimensions and assumed
 wood and board densities; see each recipe for the calculation.
+
+## Kitchen run adaptations
+
+These are adaptations, not the static THOR cabinets with inferred joints.
+The source `Cabinet_Straight_02` supplies the wood finish and pull, the
+`Countertop_I_2x2` slab is fitted to each worktop section, and `Sink_7`
+supplies the basin. The recipes re-panel the boxes, add usable interiors and
+supply new passive joints. Only selected Ai2 USD layers and textures are
+needed, fetched from the same pinned THOR shard. For example:
+
+```sh
+python scripts/prepare_molmospaces_thor_intake.py "$WORK/kitchen-intake" \
+  --asset Cabinet_Base_60 --asset Cabinet_Drawers_60 --asset Cabinet_Sink_80 \
+  --asset Cabinet_Corner_120 --asset Cabinet_Wall_60
+UNIENV_SIM_THOR_INTAKE="$WORK/kitchen-intake" python -m pytest -q scripts/tests/test_molmospaces_thor_intake.py
+```
+
+Place with the bottom of the unit at local Z=0, +X towards the aisle, +Y along
+its width. The three straight floor units have their backs at X=-0.341 m and
+worktop front edges at X=+0.341 m. Worktops are integrated, 30 mm thick and
+level at Z=0.901 m. Align units by this surface, **not** the sink rim (about
+8 mm higher). Nominal dimensions in metres:
+
+| Package under `fixtures/molmospaces` | Width | Depth | Travel and placement |
+| --- | ---: | ---: | --- |
+| `cabinet_base_60` | 0.60 | 0.682 | Two 80° doors, one interior shelf |
+| `cabinet_drawers_60` | 0.60 | 0.682 | Three independent 0.44 m pulls |
+| `cabinet_sink_80` | 0.80 | 0.682 | Two 80° doors, open basin, no faucet or plumbing |
+| `cabinet_corner_120` | 1.20 | 1.20 | Rigid L, 0.682 m deep on each return; open shelves on +X and -Y, wall corner at (-0.60,+0.60) |
+| `cabinet_wall_60` | 0.60 | 0.364 | Mount above countertop; 0.85 m tall, two 80° doors |
+
+All joints are closed at zero. The 80° stop keeps the grips inside the unit
+width even with neighbours. The opt-in tests compare swept collider envelopes
+for every pair of links, including the pull stems and tray walls. Portable
+boxes represent individual panels, not filled cabinet interiors. The basin is
+approximated by an open rectangular pan and rim. Component density estimates
+and collision details are in each package. These adaptations use summed
+component mass and inertia, not the appliance pilot's thin-shell rule.

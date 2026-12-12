@@ -1,0 +1,42 @@
+id = "fixtures/molmospaces/cabinet_drawers_60"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"source/Cabinet_Straight_02_mesh.usda" = "intake:fixtures/molmospaces/cabinet_drawers_60/source/Cabinet_Straight_02_mesh.usda"
+"source/Countertop_I_2x2_mesh.usda" = "intake:fixtures/molmospaces/cabinet_drawers_60/source/Countertop_I_2x2_mesh.usda"
+"source/Textures/DarkWood2.png" = "intake:fixtures/molmospaces/cabinet_drawers_60/source/Textures/DarkWood2.png"
+"source/Textures/HammeredMetal_AlbedoTransparency.png" = "intake:fixtures/molmospaces/cabinet_drawers_60/source/Textures/HammeredMetal_AlbedoTransparency.png"
+"source/Textures/marbleBase2.png" = "intake:fixtures/molmospaces/cabinet_drawers_60/source/Textures/marbleBase2.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR: Cabinet_Straight_02, Countertop_I_2x2. Models by the Allen Institute for AI (Ai2), CC BY 4.0. UniEnv adapted the THOR wood finish and pull mesh to a new panelled carcass with passive drawers. THOR slab mesh fitted to the counter envelope. New board geometry, UVs, collision boxes and mass/contact estimates. Converter filesystem metadata removed from source USD."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md#license"
+notices = ["NOTICE"]
+modified = ["asset.usda", "source/Cabinet_Straight_02_mesh.usda", "source/Countertop_I_2x2_mesh.usda"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 55.0948872
+mass_basis = "Calculated at 650 kg/m3 for composite panels, 850 for marble-pattern laminate tops and 100 effective for hollow plinths, 2200 effective for metal pulls. Estimated densities, not measured."
+mass_distribution = "Sum component box masses and analytic centroidal tensors; parallel-axis theorem per rigid link."
+friction = 0.38
+contact_basis = "Nominal equal static and dynamic dry friction, zero restitution. Not a measured material pair."
+collision = "Board-aligned boxes; decorative edges simplified. Three boxes per pull, including the offset grip. Open-top trays with individual pans, side rails, backs and fronts. Passive 440 mm slides, no physical hardware."
+
+[metadata]
+language_annotations = ["kitchen", "drawer unit", "base cabinet", "countertop"]
