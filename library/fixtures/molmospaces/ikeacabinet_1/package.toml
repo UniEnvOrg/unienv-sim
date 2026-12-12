@@ -1,0 +1,42 @@
+id = "fixtures/molmospaces/ikeacabinet_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "rotated upstream actor datum"
+reason = "Keeps the upstream actor datum; floor placement uses bounds. The root USD rotates the source geometry to +Z up and +X front."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"board_normals.usda" = "intake:fixtures/molmospaces/ikeacabinet_1/board_normals.usda"
+"NOTICE" = "repo:NOTICE"
+"source/IKEACabinet_1_mesh.usda" = "intake:fixtures/molmospaces/ikeacabinet_1/source/IKEACabinet_1_mesh.usda"
+"source/Textures/skruvby_sideboard_base_color.png" = "intake:fixtures/molmospaces/ikeacabinet_1/source/Textures/skruvby_sideboard_base_color.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR ikeacabinet_1. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. UniEnv orients the original stage, normalizes joint ordering and coordinates, and collapses the empty exporter frame without moving the source joint anchors. A converter filesystem path was removed from source metadata. Visual and collision topology and textures are unchanged. Link masses, inertia and dry contact values are estimates. For the board cabinet, the source metallic factor is replaced by a non-metallic matte finish. A generated layer replaces the overly smoothed source normals on the cabinet, doors and drawer with geometric panel face normals. Positions, topology, UVs, textures and handles are unchanged."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md#license"
+notices = ["NOTICE"]
+modified = ["asset.usda", "board_normals.usda", "source/IKEACabinet_1_mesh.usda"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 49.0
+mass_basis = "IKEA SKRUVBY white 120.1 x 37.5 x 89.9 cm: foil-faced particleboard/fibreboard and 51.58 kg combined packaged; estimate 49 kg net (not a measured product mass)."
+mass_reference = "https://www.ikea.com/se/en/p/skruvby-sideboard-white-60568725/"
+mass_distribution = "Constant areal density within the asset; sum non-coincident visual triangle areas and analytically integrate their centroid and inertia per rigid link. No solid-volume assumption."
+material_class = "laminated particleboard / fibreboard"
+friction = 0.38
+contact_basis = "Nominal dry rigid contact estimate for this material class; scalar static and dynamic friction are set equal for portability, with zero restitution. Not a measured material pair."
+
+[metadata]
+language_annotations = ["articulated fixture", "kitchen", "cabinet"]

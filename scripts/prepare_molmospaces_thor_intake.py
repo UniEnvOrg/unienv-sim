@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Intake the checksum-pinned MolmoSpaces Isaac THOR fixture pilot from Ai2.
+
+Fetch only the four selected compressed tar members (about 15 MB total),
+never the full shard or the Objaverse subset. No credentials are used.
+"""
+import argparse
+from hashlib import sha256
+import io
+from pathlib import Path, PurePosixPath
+import re
+import tarfile
+from tempfile import TemporaryDirectory
+from time import sleep
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+
+REVISION = '5f802a46816ffc3520e59b5ef49fa8dafee8eeca'
+SHARD = (f'https://huggingface.co/datasets/allenai/molmospaces/resolve/{REVISION}'
+         '/isaac/objects/thor/20260128/shards/00000.tar')
+SHARD_SIZE = 1_097_823_744
+# Offsets/sizes from the corresponding pinned arrow_table.json; SHA-256
+# covers exactly the original Zstandard-compressed THOR member bytes.
+PILOT = {
+    'Fridge_26': (744_343_040, 677_750, '0dfc2f72983712d7edca7186391e54ce2b1f5af2507d6662301e596b46fc5430'),
+    'IKEACabinet_1': (797_102_592, 13_689_556, 'b88fd6929b4073131a035ba9f919327745fb237f0edb74883a8196bb90c54a09'),
+    'Microwave_1': (822_195_712, 436_165, 'ead729068479f55cf83fe43b1591e19eecc3fe0aa915eab7ba700e07a0f8e413'),
+    'Toaster_1': (1_035_077_632, 278_615, '9ba9612744180e00f5e510a1248e5847e229a4726507a9f7fc0fcd621e5b407e'),
+}
+_LAYER_DOC = re.compile(rb'^    doc = """[^\n]*\n"""\n', re.MULTILINE)
+
+
+def fetch_member(offset, size, digest):
+    end = offset + size - 1
+    # Distinct range URLs prevent an intermediate response cache from serving
+    # a different slice of the same URL. Do not log redirected signed URLs.
+    request = Request(f'{SHARD}?download=true&part={offset}', headers={'Range': f'bytes={offset}-{end}'})
+    with urlopen(request, timeout=90) as stream:
+        expected = f'bytes {offset}-{end}/{SHARD_SIZE}'
+        if stream.status != 206 or stream.headers.get('Content-Range') != expected:
+            raise ValueError('THOR shard did not return the exact pinned member range')
+        data = stream.read(size + 1)
+    if len(data) != size or sha256(data).hexdigest() != digest:
+        raise ValueError('THOR member does not match the pinned size and SHA-256')
+    return data
+
+
+def read_mesh_variant(member, name):
+    """Extract only the selected source layer and its texture directory."""
+    import zstandard
+
+    variant = f'{name}_mesh'
+    payload = {}
+    with zstandard.ZstdDecompressor().stream_reader(io.BytesIO(member)) as reader:
+        with tarfile.open(fileobj=reader, mode='r|') as archive:
+            for entry in archive:
+                path = PurePosixPath(entry.name)
+                if not path.parts or path.parts[0] != variant or entry.isdir():
+                    continue
+                relative = path.relative_to(variant)
+                if ('..' in relative.parts or '\\' in entry.name or not entry.isfile() or
+                        relative in payload or not (relative.as_posix() == f'{variant}.usda' or
+                        len(relative.parts) >= 2 and relative.parts[0] == 'Textures' and relative.suffix == '.png')):
+                    raise ValueError(f'Unexpected member in the THOR mesh variant {variant}')
+                payload[relative] = archive.extractfile(entry).read()
+    root = PurePosixPath(f'{variant}.usda')
+    if root not in payload:
+        raise ValueError(f'Missing source layer for {variant}')
+    data, count = _LAYER_DOC.subn(b'', payload[root])
+    if count != 1:
+        raise ValueError(f'Expected one converter documentation field for {variant}')
+    payload[root] = data
+    return payload
+
+
+_BOARD_MESHES = ('skruvby_sideboard_cabinet', 'skruvby_sideboard_door_1',
+                 'skruvby_sideboard_door_2', 'skruvby_sideboard_drawer_mesh')
+
+
+def author_board_normals(source, output):
+    """Replace only cabinet panel shading normals in a separate USD layer."""
+    import numpy as np
+    from pxr import Sdf, Usd, UsdGeom, Vt
+
+    layer = Sdf.Layer.CreateAnonymous('board_normals.usda')
+    stage = Usd.Stage.Open(Sdf.Layer.FindOrOpen(str(source)), layer)
+    matches = {p.GetName(): p for p in stage.Traverse() if p.GetName() in _BOARD_MESHES and p.IsA(UsdGeom.Mesh)}
+    if matches.keys() != set(_BOARD_MESHES):
+        raise ValueError('Missing reviewed SKRUVBY panel meshes')
+    stage.SetEditTarget(layer)
+    for name in _BOARD_MESHES:
+        prim = matches[name]
+        mesh = UsdGeom.Mesh(prim)
+        if set(mesh.GetFaceVertexCountsAttr().Get()) != {3} or mesh.GetOrientationAttr().Get() != 'rightHanded':
+            raise ValueError(f'{name}: expected right-handed triangulated geometry')
+        corners = np.asarray(mesh.GetPointsAttr().Get(), dtype=np.float64)[np.asarray(mesh.GetFaceVertexIndicesAttr().Get())]
+        a, b, c = corners.reshape(-1, 3, 3).transpose(1, 0, 2)
+        normals = np.cross(b - a, c - a)
+        norm = np.linalg.norm(normals, axis=1)
+        # A zero-area face has no visible surface. Give it a finite unit normal.
+        valid = norm > 1e-15
+        normals[valid] /= norm[valid, None]
+        normals[~valid] = (0., 0., 1.)
+        primvar = UsdGeom.PrimvarsAPI(prim).GetPrimvar('normals')
+        if not primvar or not primvar.IsIndexed():
+            raise ValueError(f'{name}: expected the source indexed normals')
+        primvar.GetAttr().Block()
+        primvar.GetIndicesAttr().Block()
+        mesh.GetNormalsAttr().Set(Vt.Vec3fArray.FromNumpy(normals.astype(np.float32)))
+        mesh.SetNormalsInterpolation('uniform')
+    layer.documentation = 'UniEnv: hard board face normals for SKRUVBY panels; original points, faces and UVs unchanged.'
+    if not layer.Export(str(output)):
+        raise ValueError('Could not write the board normals layer')
+
+
+def prepare(out, names):
+    if out.exists() or out.is_symlink():
+        raise FileExistsError('Intake output must not exist')
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as scratch:
+        for index, name in enumerate(names):
+            if index:
+                sleep(2.)
+            files = read_mesh_variant(fetch_member(*PILOT[name]), name)
+            target = Path(scratch) / 'fixtures' / 'molmospaces' / name.lower() / 'source'
+            for relative, data in files.items():
+                path = target / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            if name == 'IKEACabinet_1':
+                author_board_normals(target / f'{name}_mesh.usda', target.parent / 'board_normals.usda')
+            print(f'{name}: {len(files)} pinned source files', flush=True)
+        if out.exists() or out.is_symlink():
+            raise FileExistsError('Intake output must not exist')
+        Path(scratch).rename(out)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('out', type=Path, help='new intake directory')
+    parser.add_argument('--asset', action='append', choices=PILOT, help='repeatable; defaults to all four pilot assets')
+    args = parser.parse_args()
+    try:
+        prepare(args.out, sorted(set(args.asset or PILOT)))
+    except URLError:
+        parser.exit(1, 'MolmoSpaces THOR HTTPS request failed\n')
+    except (ImportError, OSError, ValueError, tarfile.TarError) as exc:
+        parser.exit(1, f'{exc}\n')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,774 @@
+#usda 1.0
+(
+    defaultPrim = "IKEACabinet_1"
+    doc = "UniEnv: standing frame and parent-first joint coordinates for MolmoSpaces THOR IKEACabinet_1."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./board_normals.usda@,
+        @./source/IKEACabinet_1_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "IKEACabinet_1"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.7071067811865476, 0, 0, 0.7071067811865476)
+    uniform token[] xformOpOrder = ["xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "IKEACabinet_1_cabinet" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.006475695, 0.05479086, 0.45421022)
+            float3 physics:diagonalInertia = (3.979092, 6.3924217, 9.304552)
+            float physics:mass = 38.826103
+            quatf physics:principalAxes = (0.70929205, 0.70485723, 0.0053762663, -0.0072219623)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+                rel physics:body0 = </IKEACabinet_1/Geometry/IKEACabinet_1>
+                rel physics:body1 = </IKEACabinet_1/Geometry/IKEACabinet_1_cabinet>
+                point3f physics:localPos0 = (0, 0, 0)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "skruvby_sideboard_cabinet_collision_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_31" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_32" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_33" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_34" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_35" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_36" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_37" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_38" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_cabinet_collision_39" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+        }
+
+        over "IKEACabinet_1_door_1" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.17190105, -0.0079084765, 0.00068997423)
+            float3 physics:diagonalInertia = (0.034581915, 0.19855794, 0.23275833)
+            float physics:mass = 3.1807816
+            quatf physics:principalAxes = (0.50009024, -0.49994135, -0.5000609, -0.4999075)
+
+            over "door_1"
+            {
+                rel physics:body0 = </IKEACabinet_1/Geometry/IKEACabinet_1_cabinet>
+                rel physics:body1 = </IKEACabinet_1/Geometry/IKEACabinet_1_door_1>
+                point3f physics:localPos0 = (-0.596091, -0.160938, 0.457014)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -89.95438
+                float physics:upperLimit = -0
+            }
+
+            over "skruvby_sideboard_door_1_collision_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+        }
+
+        over "IKEACabinet_1_door_1_handle" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0001145198, 0.012380864, -0.00048938836)
+            float3 physics:diagonalInertia = (0.0000035088187, 0.000055780245, 0.000058607457)
+            float physics:mass = 0.023734596
+            quatf physics:principalAxes = (0.7070738, 0.00008710112, -0.70713884, -0.0011362453)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </IKEACabinet_1/Geometry/IKEACabinet_1_door_1>
+                rel physics:body1 = </IKEACabinet_1/Geometry/IKEACabinet_1_door_1_handle>
+                point3f physics:localPos0 = (0.62598, -0.080214, -0.000442)
+                point3f physics:localPos1 = (0.31299, -0.040107, -0.000221)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "skruvby_sideboard_door_1_handle_collision_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_1_handle_collision_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_1_handle_collision_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_1_handle_collision_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_1_handle_collision_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_1_handle_collision_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_1_handle_collision_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_1_handle_collision_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_1_handle_collision_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+        }
+
+        over "IKEACabinet_1_door_2" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.17366931, -0.007909039, 0.0006950303)
+            float3 physics:diagonalInertia = (0.03458263, 0.19857182, 0.23277289)
+            float physics:mass = 3.1810367
+            quatf physics:principalAxes = (0.4999078, -0.5000567, -0.49994507, -0.5000904)
+
+            over "door_2"
+            {
+                rel physics:body0 = </IKEACabinet_1/Geometry/IKEACabinet_1_cabinet>
+                rel physics:body1 = </IKEACabinet_1/Geometry/IKEACabinet_1_door_2>
+                point3f physics:localPos0 = (0.098696, -0.160938, 0.457014)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -89.95438
+                float physics:upperLimit = -0
+            }
+
+            over "skruvby_sideboard_door_2_collision_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+        }
+
+        over "IKEACabinet_1_door_2_handle" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.00014776862, 0.012400359, 0.00016936686)
+            float3 physics:diagonalInertia = (0.0000035095243, 0.000055865632, 0.00005869345)
+            float physics:mass = 0.02377757
+            quatf physics:principalAxes = (0.7069196, -0.0006822817, -0.7072929, -0.0009554209)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </IKEACabinet_1/Geometry/IKEACabinet_1_door_2>
+                rel physics:body1 = </IKEACabinet_1/Geometry/IKEACabinet_1_door_2_handle>
+                point3f physics:localPos0 = (-0.628616, -0.080214, -0.000442)
+                point3f physics:localPos1 = (-0.314308, -0.040107, -0.000221)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "skruvby_sideboard_door_2_handle_collision_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_2_handle_collision_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_2_handle_collision_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_2_handle_collision_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_2_handle_collision_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_2_handle_collision_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_2_handle_collision_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_2_handle_collision_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_door_2_handle_collision_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+        }
+
+        over "IKEACabinet_1_drawer" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (2.100438e-18, 0.14215481, -0.077785425)
+            float3 physics:diagonalInertia = (0.05598516, 0.107152686, 0.14548163)
+            float physics:mass = 3.7407901
+            quatf physics:principalAxes = (0.99976975, -0.021457123, 0, 0)
+
+            over "drawer_1"
+            {
+                rel physics:body0 = </IKEACabinet_1/Geometry/IKEACabinet_1_cabinet>
+                rel physics:body1 = </IKEACabinet_1/Geometry/IKEACabinet_1_drawer>
+                point3f physics:localPos0 = (0.349822, -0.176782, 0.849899)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -0.2
+                float physics:upperLimit = -0
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_mesh_collision_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+        }
+
+        over "IKEACabinet_1_drawer_handle" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.00016947182, 0.012400311, 0.00014776396)
+            float3 physics:diagonalInertia = (0.0000035095122, 0.000055865454, 0.000058693266)
+            float physics:mass = 0.023777533
+            quatf physics:principalAxes = (0.9999993, -0.0011584965, -0.00026403213, -0.00019247535)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </IKEACabinet_1/Geometry/IKEACabinet_1_drawer>
+                rel physics:body1 = </IKEACabinet_1/Geometry/IKEACabinet_1_drawer_handle>
+                point3f physics:localPos0 = (0, -0.048524, -0.000442)
+                point3f physics:localPos1 = (0, -0.024262, -0.000221)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "skruvby_sideboard_drawer_handle_collision_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_handle_collision_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_handle_collision_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_handle_collision_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_handle_collision_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_handle_collision_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+
+            over "skruvby_sideboard_drawer_handle_collision_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </IKEACabinet_1/UniEnvDryContact>
+            }
+        }
+
+        over "IKEACabinet_1" (
+            active = false
+        )
+        {
+            point3f physics:centerOfMass = (0, 0, 0)
+            float3 physics:diagonalInertia = (1e-12, 1e-12, 1e-12)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+        }
+    }
+
+    over "Materials"
+    {
+        over "skruvby_sideboard"
+        {
+            over "PreviewSurface"
+            {
+                float inputs:metallic = 0
+                float inputs:roughness = 0.65
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.38
+        float physics:restitution = 0
+        float physics:staticFriction = 0.38
+    }
+}
+

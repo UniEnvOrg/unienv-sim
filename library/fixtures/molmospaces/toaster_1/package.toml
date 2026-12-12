@@ -1,0 +1,43 @@
+id = "fixtures/molmospaces/toaster_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "rotated upstream actor datum"
+reason = "Keeps the upstream actor datum; floor placement uses bounds. The root USD rotates the source geometry to +Z up and +X front."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"source/Textures/HammeredMetal_AlbedoTransparency.png" = "intake:fixtures/molmospaces/toaster_1/source/Textures/HammeredMetal_AlbedoTransparency.png"
+"source/Textures/MetalBumpy_AlbedoTransparency.png" = "intake:fixtures/molmospaces/toaster_1/source/Textures/MetalBumpy_AlbedoTransparency.png"
+"source/Textures/Toaster_Decal_AlbedoTransparency.png" = "intake:fixtures/molmospaces/toaster_1/source/Textures/Toaster_Decal_AlbedoTransparency.png"
+"source/Toaster_1_mesh.usda" = "intake:fixtures/molmospaces/toaster_1/source/Toaster_1_mesh.usda"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR toaster_1. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. UniEnv orients the original stage, normalizes joint ordering and coordinates, and collapses the empty exporter frame without moving the source joint anchors. A converter filesystem path was removed from source metadata. Visual and collision topology and textures are unchanged. Link masses, inertia and dry contact values are estimates."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md#license"
+notices = ["NOTICE"]
+modified = ["asset.usda", "source/Toaster_1_mesh.usda"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 2.4
+mass_basis = "Smeg TSF01 two-slot lever toaster lists 2.4 kg net for a similarly sized unit."
+mass_reference = "https://www.smeg.com/products/TSF01WHEU"
+mass_distribution = "Constant areal density within the asset; sum non-coincident visual triangle areas and analytically integrate their centroid and inertia per rigid link. No solid-volume assumption."
+material_class = "coated appliance shell"
+friction = 0.35
+contact_basis = "Nominal dry rigid contact estimate for this material class; scalar static and dynamic friction are set equal for portability, with zero restitution. Not a measured material pair."
+
+[metadata]
+language_annotations = ["articulated fixture", "kitchen", "toaster"]

@@ -1,0 +1,44 @@
+id = "fixtures/molmospaces/microwave_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "rotated upstream actor datum"
+reason = "Keeps the upstream actor datum; floor placement uses bounds. The root USD rotates the source geometry to +Z up and +X front."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"source/Microwave_1_mesh.usda" = "intake:fixtures/molmospaces/microwave_1/source/Microwave_1_mesh.usda"
+"source/Textures/BrushedIron_AlbedoTransparency.png" = "intake:fixtures/molmospaces/microwave_1/source/Textures/BrushedIron_AlbedoTransparency.png"
+"source/Textures/HammeredMetal_AlbedoTransparency.png" = "intake:fixtures/molmospaces/microwave_1/source/Textures/HammeredMetal_AlbedoTransparency.png"
+"source/Textures/Microwave_Decal_AlbedoTransparency.png" = "intake:fixtures/molmospaces/microwave_1/source/Textures/Microwave_Decal_AlbedoTransparency.png"
+"source/Textures/Microwave_Window_AlbedoTransparency.png" = "intake:fixtures/molmospaces/microwave_1/source/Textures/Microwave_Window_AlbedoTransparency.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR microwave_1. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. UniEnv orients the original stage, normalizes joint ordering and coordinates, and collapses the empty exporter frame without moving the source joint anchors. A converter filesystem path was removed from source metadata. Visual and collision topology and textures are unchanged. Link masses, inertia and dry contact values are estimates."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md#license"
+notices = ["NOTICE"]
+modified = ["asset.usda", "source/Microwave_1_mesh.usda"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 14.5
+mass_basis = "Panasonic NN-SC73LS lists 13 kg net; estimate 14.5 kg for the slightly larger THOR shell."
+mass_reference = "https://help.na.panasonic.com/wp-content/uploads/2023/02/NNSC73_ENG.pdf"
+mass_distribution = "Constant areal density within the asset; sum non-coincident visual triangle areas and analytically integrate their centroid and inertia per rigid link. No solid-volume assumption."
+material_class = "painted appliance shell"
+friction = 0.32
+contact_basis = "Nominal dry rigid contact estimate for this material class; scalar static and dynamic friction are set equal for portability, with zero restitution. Not a measured material pair."
+
+[metadata]
+language_annotations = ["articulated fixture", "kitchen", "microwave oven"]

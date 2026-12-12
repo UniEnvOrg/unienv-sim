@@ -1,0 +1,13 @@
+MolmoSpaces THOR object IKEACabinet_1. Model(s) by the Allen Institute for AI (Ai2).
+Original dataset: https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/legalcode.en
+Texture files are unchanged. The source USD differs only by the removal of the
+converter's private filesystem path in layer documentation. UniEnv authored
+asset.usda for canonical standing placement and equivalent parent-first joint
+coordinates. The empty exporter anchor is collapsed without moving the joint
+anchors or editing visual or collision geometry. Link masses and inertias are
+estimated by thin-shell area integration. Dry contact is a simulation estimate,
+not a measurement. For the board cabinet, the source metallic factor is replaced by a non-metallic matte finish. The separate board_normals.usda layer restores hard
+panel normals on the cabinet, doors and drawer only; visual points, topology,
+UVs, textures, handles and collision geometry are unchanged.
