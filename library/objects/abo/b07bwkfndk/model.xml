@@ -1,0 +1,29 @@
+<mujoco model="abo_b07bwkfndk">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.66" />
+    <mesh name="hull_00" file="collision/hull_00.obj" />
+    <mesh name="hull_01" file="collision/hull_01.obj" />
+    <mesh name="hull_02" file="collision/hull_02.obj" />
+    <mesh name="hull_03" file="collision/hull_03.obj" />
+    <mesh name="hull_04" file="collision/hull_04.obj" />
+    <mesh name="hull_05" file="collision/hull_05.obj" />
+    <mesh name="hull_06" file="collision/hull_06.obj" />
+    <mesh name="hull_07" file="collision/hull_07.obj" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="0.020043285 -0.00066419 -0" quat="0.707106781187 0 0 0.707106781187" />
+      <geom name="hull_00" type="mesh" mesh="hull_00" pos="0.020043285 -0.00066419 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_01" type="mesh" mesh="hull_01" pos="0.020043285 -0.00066419 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_02" type="mesh" mesh="hull_02" pos="0.020043285 -0.00066419 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_03" type="mesh" mesh="hull_03" pos="0.020043285 -0.00066419 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_04" type="mesh" mesh="hull_04" pos="0.020043285 -0.00066419 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_05" type="mesh" mesh="hull_05" pos="0.020043285 -0.00066419 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_06" type="mesh" mesh="hull_06" pos="0.020043285 -0.00066419 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_07" type="mesh" mesh="hull_07" pos="0.020043285 -0.00066419 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+    </body>
+  </worldbody>
+</mujoco>
