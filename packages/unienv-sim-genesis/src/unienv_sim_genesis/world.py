@@ -312,13 +312,17 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             scale = self.built_asset_scales[key]
             pose = values.get("base_pose", values.get("pose"))[0]
             fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
+            pinned_base = ir.standalone_scene_base if fixed else None
+            if pinned_base is not None:
+                ir = ir.with_pinned_scene_base()
+                self.record_built_asset_ir(key, self.asset_ir(key).with_pinned_scene_base())
             name = slot_entity(owner, spec.name) if owner else key
             native = add_plane(self._scene, name, ir, visual.ir if visual is not None else None,
                                pose, scale, fixed, self.batch_size > 1)
             joint_names = {}
             path = None
             if native is None:
-                path = physics_file(handle, visual, folder / f"physics-{i}.urdf")
+                path = physics_file(handle, visual, folder / f"physics-{i}.urdf", pinned_base=pinned_base)
                 for item in handle.loss("urdf+glb").entries:
                     if item.action == "dropped" and item.feature in {"spatial_tendon", "tendon_actuator", "tendon_passive_force", "tendon_equality"}:
                         raise ValueError(f"Genesis {name!r}: {item.item}: {item.detail}")

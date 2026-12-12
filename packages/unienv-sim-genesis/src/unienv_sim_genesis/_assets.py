@@ -57,8 +57,15 @@ def _visual_axes(link):
         origin(vis, Pose(tuple(pose[:3]), tuple(pose[3:])))
 
 
-def physics_file(physics, visual, path):
+def physics_file(physics, visual, path, *, pinned_base=None):
     robot = _read(physics)
+    if pinned_base is not None:
+        # Genesis fixes the URDF root, not the free placement edge below it.
+        # Keep that edge's authored frame on the private working copy.
+        joint = next((j for j in robot.findall("joint") if j.get("name") == pinned_base.name), None)
+        if joint is None or joint.get("type") != "floating":
+            raise ValueError(f"Genesis: missing floating placement joint {pinned_base.name!r}")
+        joint.set("type", "fixed")
     visual_root = None if visual is None else _read(visual)
     visuals = {} if visual_root is None else {link.attrib["name"]: link for link in visual_root.findall("link")}
     if visual_root is not None:

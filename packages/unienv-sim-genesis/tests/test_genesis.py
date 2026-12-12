@@ -491,3 +491,23 @@ def test_genesis_graphics_probe_propagates_adapter_environment_and_caches_it(mon
     assert calls == [("4", "egl", "egl"), ("4", "osmesa", "osmesa")]
     assert gl.gl_unavailable("opengl-egl", probe, egl_device="4", environment=(("MUJOCO_GL", "other"),)) is None
     assert calls[-1] == ("4", "other", "egl") and len(calls) == 3
+
+
+def test_fixed_fixture_pins_only_the_standalone_placement_edge(world_factory):
+    from unienv_sim.conformance.scenes import host, initialize
+
+    links = (Link("world"), _link("frame"), _link("leaf"))
+    joints = (Joint("placement", "floating", "world", "frame", origin=Pose((0., 0., .7))),
+              Joint("hinge", "revolute", "frame", "leaf", origin=Pose((.5, 0., 0.)),
+                    axis=(0., 0., 1.), limits=JointLimits(-1., 1.)))
+    ir = AssetIR("fixture", "world", links, joints, scene_base="placement")
+    fixture = RobotSpec("door", Asset(ir), fixed_base=True, base_pose=Pose((1., 0., .2)),
+                        initial_joint_positions={"hinge": -.55})
+    world = initialize(world_factory(SceneSpec(.005, robots=[fixture]), num_envs=2, render=False))
+    assert world.index["door"].joint_names == ("hinge",)
+    assert world.asset_ir("door").scene_base is None
+    for _ in range(50):
+        world.step()
+    np.testing.assert_allclose(host(world.state()["door"]["joint_pos"]), -.55, atol=1e-5)
+    np.testing.assert_allclose(host(world.body_poses("door"))[:, 1, :3], [[1., 0., .9]] * 2, atol=1e-5)
+    assert ir.scene_base == "placement"
