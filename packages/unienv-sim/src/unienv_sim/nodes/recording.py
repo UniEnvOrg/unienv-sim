@@ -25,11 +25,13 @@ from ..recording.episode import (
 from ..state.arrays import to_numpy
 
 
-def _asset_record(handle, *, canonical=True):
+def _asset_record(handle, *, canonical=True, physics=False):
     from ..assets._resources import fingerprint
     from ..assets.ir import file_hash
 
-    ir = handle.ir
+    # Backend-specific collision variants (including composed part sources)
+    # describe a realization, not the portable identity of the physics asset.
+    ir = handle.canonical_ir if canonical and physics else handle.ir
     selection = getattr(handle, "provenance", None)
     # Native-only provenance does not hash the source, canonical geometry, or
     # exported model. Preserve these checks for portable playback.
@@ -45,6 +47,8 @@ def _asset_record(handle, *, canonical=True):
     hashes = {"ir_hash": ir.content_hash(), "content_hash": fingerprint(ir),
               "source_sha256": file_hash(source_path) if source_path is not None and source_path.is_file() else None
               } if canonical else {}
+    if canonical and physics:
+        hashes["hash_basis"] = "canonical"
     return {**hashes, "source": plain(ir.provenance.__dict__) if ir.provenance is not None else None,
             "source_key": getattr(handle, "source_key", None), "source_path": source_path,
             "verbatim": getattr(handle, "used_native", None), "artifacts": artifacts,
@@ -73,7 +77,8 @@ def _build_metadata(world, *, canonical):
     def record_asset(handle):
         return _asset_record(handle, canonical=canonical)
 
-    manifests = {"physics": {name: record_asset(handle) for name, handle in world.physics_assets.items()}}
+    manifests = {"physics": {name: _asset_record(handle, canonical=canonical, physics=True)
+                             for name, handle in world.physics_assets.items()}}
     if pipe is not None:
         manifests["render"] = pipe.asset_manifests(record_asset)
     build_report = world.build_report()

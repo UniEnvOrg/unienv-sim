@@ -26,6 +26,8 @@ Each completed row has its own on-disk buffer. Masked resets close only the sele
 
 The episode manifest records the versioned frozen `SceneSpec` and element ownership, selected asset sources and (for portable recordings only) asset content hashes, material/lighting/native-element/build provenance, backend and simulator versions, source env index, seed stream and phase counters, sampled scene values and outcome. References point to source files and cached artifacts; this is **not** a self-contained asset bundle. Keep the sources and licenses with the dataset if you need to move it. The recorder snapshots numeric camera and lighting values by default when cameras are present, so edits and sampled per-row poses survive replay. `include_render=False` opts out. Unsupported `info` objects must be made JSON-compatible; non-finite floats are tagged. Per-step `info` is limited to 16,384 JSON characters.
 
+Portable physics asset hashes cover the canonical IR and its resource bytes **before** backend-specific source selection. For example, a robot recorded with Genesis collision hulls can be rendered in MuJoCo without treating the hulls as part of its canonical geometry. Selected sources remain in the manifest. Older episodes that hashed a backend-specific representation still need its source files to reproduce and verify that hash.
+
 ## State replay and rendering without physics
 
 ```python

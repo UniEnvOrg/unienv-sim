@@ -3,6 +3,8 @@ from collections.abc import Mapping
 from dataclasses import replace
 
 from ..assets._resources import fingerprint, replace_ir
+from ..assets.convert import AssetError
+from ..errors import SelectionError
 
 
 def matches_recorded_asset(ir, record):
@@ -16,3 +18,19 @@ def matches_recorded_asset(ir, record):
             # resource closure must still match the original recorded hash.
             ir = replace_ir(ir, provenance=replace(ir.provenance, importer_version=version))
     return fingerprint(ir) == record["content_hash"]
+
+
+def matches_recorded_physics(handle, record, backend):
+    """Verify portable identity, or exactly reconstruct a legacy selected IR."""
+    if matches_recorded_asset(handle.canonical_ir, record):
+        return True
+    if "hash_basis" in record:
+        return False
+    # Older recordings hashed the recording backend's physics representation.
+    # A collision variant can even change resource numbering in a composition.
+    # Do not substitute this realization into the replay world or relax the hash.
+    try:
+        selected = handle.physics_ir_for(backend)
+    except (AssetError, SelectionError, OSError):
+        return False
+    return matches_recorded_asset(selected, record)

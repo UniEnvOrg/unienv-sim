@@ -562,3 +562,73 @@ def test_structural_consistency_cache_skips_mesh_payload_but_detects_changed_joi
     reasons = compare_cached(expected, changed)
     assert len(tuple((tmp_path / 'consistency').glob('*/*.json'))) == 2
     assert compare_cached(expected, changed) == reasons
+
+
+@pytest.mark.parametrize("physics", ["mujoco", "genesis"])
+def test_l0_composition_replays_across_collision_variants(tmp_path, physics, caplog):
+    pytest.importorskip("unienv_data.replay_buffer")
+    pytest.importorskip("h5py")
+    pytest.importorskip("mujoco")
+    pytest.importorskip("unienv_sim_mujoco")
+    if physics == "genesis":
+        pytest.importorskip("unienv_sim_genesis")
+        pytest.importorskip("genesis", minversion="1.5.0")
+    from unienv_sim import CameraSpec, Intrinsics, RobotSpec, make_env, make_world
+    from unienv_sim.assets._resources import fingerprint
+    from unienv_sim.nodes import RecordingNode
+    from unienv_sim.recording import Episode, EpisodeRenderer, StateReplay
+
+    root = tmp_path / "arm"
+    _part(root, "arm", "arm", {"flange": _frame("wrist", (0, 0, .25))}, '''
+      <worldbody><body name="base">
+        <geom name="seat" type="box" size=".1 .1 .1"/>
+        <body name="wrist" pos="0 0 .3"><joint name="turn" axis="0 0 1"/>
+          <inertial mass="1" diaginertia=".01 .01 .01" pos="0 0 0"/>
+          <geom name="surface" type="box" size=".1 .1 .1" contype="0" conaffinity="0"/>
+          <geom name="contact" type="box" size=".1 .1 .1" group="3"/>
+        </body>
+      </body></worldbody>''')
+    xml = (root / "model.xml").read_text()
+    (root / "variant.xml").write_text(xml.replace('name="contact" type="box" size=".1 .1 .1"',
+                                                 'name="proxy" type="sphere" size=".1"'))
+    path = root / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["sources"][physics] = {"file": "variant.xml", "strict": False}
+    path.write_text(json.dumps(manifest))
+    hand = _part(tmp_path / "hand", "hand", "eef", {"mount": _frame("palm"), "tcp": _frame("palm")}, '''
+      <worldbody><body name="palm"><geom name="tip" type="sphere" size=".05"/></body></worldbody>''')
+    recipe = Composition("arm", {"arm": Asset.load(root), "eef": hand},
+                         (Mount("eef", "arm", "flange", prefix="tool_"),))
+    robot = RobotSpec("robot", Asset.compose(recipe, name="assembled"))
+    camera = CameraSpec("front", (32, 24), Intrinsics(15, 15, 16, 12), Pose((0, 0, 2), (0, 1, 0, 0)), outputs={})
+    world = make_world(SceneSpec(.02, robots=[robot], cameras=[camera]), physics=physics)
+    recorder = RecordingNode(world, directory=tmp_path / "episodes", level="L0")
+    with make_env(world, [recorder], render_mode=None) as env:
+        env.reset()
+        env.step(None)
+        handle = world.physics_assets["robot"]
+        selected = fingerprint(handle.ir)
+        canonical = fingerprint(handle.canonical_ir)
+        assert selected != canonical
+        recorder.close_recordings()
+        with Episode(recorder.episodes[0]) as episode:
+            StateReplay(world, episode)
+            assert "differs from the recording (canonical content hash)" not in caplog.text
+
+    with Episode(recorder.episodes[0]) as episode:
+        record = episode.metadata["assets"]["physics"]["robot"]
+        assert record["content_hash"] == canonical
+        outputs = {"front": {"depth": None}}
+        with EpisodeRenderer(episode, "mujoco.gl", outputs=outputs) as renderer:
+            assert renderer.seek(0)["front"]["depth"].shape == (1, 24, 32)
+        # A new recording must never accept the selected hash instead. Only
+        # legacy manifests used that basis, and still require an exact match.
+        record["content_hash"] = selected
+        with pytest.raises(ValueError, match="recorded content hash"):
+            EpisodeRenderer(episode, "mujoco.gl", outputs=outputs)
+        del record["hash_basis"]
+        with EpisodeRenderer(episode, "mujoco.gl", outputs=outputs) as renderer:
+            assert renderer.seek(0)["front"]["depth"].shape == (1, 24, 32)
+        record["content_hash"] = "0" * 64
+        with pytest.raises(ValueError, match="recorded content hash"):
+            EpisodeRenderer(episode, "mujoco.gl", outputs=outputs)

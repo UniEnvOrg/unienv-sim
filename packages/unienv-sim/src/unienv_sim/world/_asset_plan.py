@@ -30,7 +30,7 @@ def _unique(names, what):
         raise ValueError(f"Duplicate {what} names: {names}")
 
 
-def _sources(scene, *, physics=None, simulate=True):
+def _sources(scene, *, physics=None):
     from ..assets.deformables import prepare_deformable_asset, validate_deformable
 
     entities = (*scene.robots, *scene.objects)
@@ -66,7 +66,9 @@ def _sources(scene, *, physics=None, simulate=True):
             # ObjectSpec.mass is a total mass after scene scaling (possibly
             # sampled). The adapter's existing mass override scales this
             # positive inertial baseline and its tensor together.
-            prepared[key] = authored._with_programmatic_inertia() if simulate else authored
+            # Finalize the same canonical IR for simulation and render-only
+            # playback, before backend selection or recording fingerprints.
+            prepared[key] = authored._with_programmatic_inertia()
         assets[name] = asset = prepared[key]
         if not getattr(entity, "fixed", getattr(entity, "fixed_base", False)):
             loose = asset.ir.provenance.mesh if asset.ir.provenance is not None else None
@@ -167,11 +169,11 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
     if preparation:
         token = _prepare_usd_import.set(prepare_usd)
         try:
-            assets = _sources(scene, physics=physics, simulate=simulate)
+            assets = _sources(scene, physics=physics)
         finally:
             _prepare_usd_import.reset(token)
     else:
-        assets = _sources(scene, physics=physics, simulate=simulate)
+        assets = _sources(scene, physics=physics)
     ranked = any(asset.needs_variant_resolution for asset in assets.values())
     composed = any(asset.composition is not None for asset in assets.values())
     for name in preparation:

@@ -13,6 +13,7 @@ from unienv_sim import (
     ObjectSpec,
     Pose,
     SceneSpec,
+    make_env,
     make_world,
 )
 from unienv_sim.assets.ir import (
@@ -29,8 +30,10 @@ from unienv_sim.scene import SceneSampler
 from unienv_sim.scene.intrinsics import resolve_intrinsics_presets
 from unienv_sim_collection.scenes import (
     Region,
+    TableRecipe,
     TabletopRecipe,
     hdri_lighting,
+    table,
     zed_camera,
 )
 
@@ -149,3 +152,33 @@ def test_table_builds_and_renders(collection_backend, pytestconfig, tmp_path, re
             Image.fromarray(depth_image).save(out / f"{stem.name}-depth.png")
             np.savez_compressed(out / f"{stem.name}.npz", rgb=rgb, depth=depth, ids=ids)
         record_property("lighting", pipeline.output_metadata(camera, "rgb").get("lighting"))
+
+
+def test_l0_table_and_scaled_primitive_replay(tmp_path):
+    pytest.importorskip("unienv_data.replay_buffer")
+    pytest.importorskip("h5py")
+    pytest.importorskip("mujoco")
+    from unienv_sim.nodes import RecordingNode
+    from unienv_sim.recording import Episode, EpisodeRenderer
+
+    shape = Box((0.1, 0.1, 0.1))
+    link = Link("base", visuals=(VisualGeom("cube", shape),), collisions=(CollisionGeom("cube", shape),))
+    cube = ObjectSpec("cube", Asset(AssetIR("cube", "base", (link,))), pose=Pose((0, 0, 0.85)), scale=1.5)
+    camera = CameraSpec("above", (64, 48), Intrinsics(48, 48, 32, 24),
+                        Pose((0, 0, 2), (0, 1, 0, 0)), outputs={})
+    world = make_world(SceneSpec(0.02, objects=[cube], cameras=[camera]), physics="mujoco")
+    table(world, "table", TableRecipe())
+    record = RecordingNode(world, directory=tmp_path, level="L0")
+    with make_env(world, [record], render_mode=None) as env:
+        env.reset()
+        env.step(None)
+    with Episode(record.episodes[0]) as episode:
+        assert all(obj.asset.ir.links[0].inertial is None for obj in episode.scene().objects)
+        for route in ("mujoco.filament", "mujoco.gl"):
+            with EpisodeRenderer(episode, route, outputs={"above": {"depth": None}}) as renderer:
+                depth = host(renderer.seek(0)["above"]["depth"])[0]
+                assert depth[24, 32] < depth[24, 44] == pytest.approx(1.25, abs=0.01)
+                for name in ("table", "cube"):
+                    assert renderer.world.asset_ir(name).links[0].inertial.source == "computed"
+                np.testing.assert_allclose(renderer.world.asset_ir("cube").links[0].visuals[0].geometry.size,
+                                           [0.15] * 3)

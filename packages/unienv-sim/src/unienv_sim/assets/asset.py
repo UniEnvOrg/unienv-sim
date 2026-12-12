@@ -1185,6 +1185,17 @@ class AssetHandle:
             return self._converted_ir(source, path, native=True)[0] if variant else self._native_usd_ir(source)
         return self._converted_ir(source, path, collision_variant=variant)[0]
 
+    def physics_ir_for(self, backend: str) -> AssetIR:
+        """Resolve another physics consumer without changing this handle's selection."""
+        if self.role == "physics" and backend == self._backend:
+            return self.ir
+        handle = self._asset.handle(backend, "physics", **self.export_quality)
+        # Compositions resolve their own part handles lazily in .ir. Explicit
+        # source variants need selection first, but not a live simulator.
+        if self._asset.composition is None:
+            handle.prepare()
+        return handle.ir
+
     @property
     def canonical_source_path(self) -> Optional[Path]:
         """The original canonical file, not a derivative or a backend variant."""

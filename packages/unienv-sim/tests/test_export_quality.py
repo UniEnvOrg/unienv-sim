@@ -177,7 +177,7 @@ def test_cache_and_scene_override(tmp_path, opt):
     scene = SceneSpec(.01, objects=(ObjectSpec('a', a), ObjectSpec('b', a, visual_quality='lossless')),
                       robots=(RobotSpec('r', a, collision_quality='high'),), visual_quality='low')
     assert SceneSpec.from_dict(scene.to_dict()).objects[1].visual_quality == 'lossless'
-    handles = _assets(_sources(scene, simulate=False), 'reference', 'render', quality=_quality_options(scene))
+    handles = _assets(_sources(scene), 'reference', 'render', quality=_quality_options(scene))
     assert handles['a'].export_quality['visual_quality'] == 'low' and handles['b'].export_quality == {}
     assert handles['r'].export_quality['collision_quality'] == 'high'
     assert handles['a'] is not handles['b']
