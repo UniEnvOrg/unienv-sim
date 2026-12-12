@@ -12,6 +12,7 @@ from ..state.layout import joint_reference_position, joint_slices, quaternion_sl
 from ._actuator_probe import larger_command, measured_deadband, native_effort
 from ._loaded_model import (array, contact_evidence, link_poses, neutralize_unprobed_drives, snapshot,
                             stepped_contact_evidence)
+from ._release_joint_checks import JOINT_POSE_MISMATCH_M, JOINT_POSE_MISMATCH_RAD
 from .importers.primitives import rotation
 from .ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES, TriangleMesh
 
@@ -140,8 +141,55 @@ def _align_quaternion_signs(expected, observed, slices):
     return aligned
 
 
-def _kinematics(a, world, entity, state, samples, seed, observe, model):
+def _simready_joint_poses(asset):
+    """Identify source-authored hinge/slider children, not roots or arbitrary frames."""
+    ir = asset.ir
+    if (asset.manifest is None or asset.composition is not None or ir.provenance is None
+            or ir.provenance.source_format != 'usd'):
+        return {}
+    from .manifest import read_local_package
+
+    try:
+        _, package = read_local_package(asset.manifest.path.parent)
+    except FileNotFoundError:
+        return {}
+    package_id = package.get('id', '')
+    attribution = package.get('attribution', {})
+    source = attribution.get('original', '') if isinstance(attribution, dict) else ''
+    if not (isinstance(package_id, str) and package_id.startswith(('objects/simready/', 'fixtures/simready/'))
+            and isinstance(source, str) and source.startswith('https://huggingface.co/datasets/nvidia/simready-assets/')):
+        return {}
+    return {j.child: j for j in ir.joints if j.child != ir.root and j.source is not None
+            and j.type in ('revolute', 'continuous', 'prismatic')}
+
+
+def _kinematic_pose(a, name, want, got, configuration, joint=None, *, detail=None):
+    position = float(np.linalg.norm(want[:3] - got[:3]))
+    orientation = float(_angle(want[3:], got[3:]))
+    position_tol, angle_tol = a.tol.position_m, a.tol.rotation_rad
+    detail = detail or f'configuration {configuration}'
+    if joint is not None:
+        pivot = np.asarray(joint.pivot)
+        want_anchor = want[:3] + rotation(want[3:]) @ pivot
+        got_anchor = got[:3] + rotation(got[3:]) @ pivot
+        anchor = float(np.linalg.norm(want_anchor - got_anchor))
+        position_tol, angle_tol = JOINT_POSE_MISMATCH_M, JOINT_POSE_MISMATCH_RAD
+        detail += f'; SimReady joint {joint.name}'
+        a.compare('kinematics.joint_anchor', joint.name, 0., anchor, atol=position_tol, detail=f'{detail}; metres')
+        # Passing comparisons normally keep only counts. Retain the raw measured
+        # errors here, whether or not the release threshold was exceeded.
+        a.evidence.setdefault('simready_joint_poses', []).append({
+            'configuration': configuration, 'joint': joint.name, 'link': name,
+            'anchor_error_m': anchor, 'position_error_m': position, 'orientation_error_rad': orientation,
+            'position_tolerance_m': position_tol, 'orientation_tolerance_rad': angle_tol,
+        })
+    a.compare('kinematics.position', name, 0., position, atol=position_tol, detail=f'{detail}; metres')
+    a.compare('kinematics.orientation', name, 0., orientation, atol=angle_tol, detail=f'{detail}; radians')
+
+
+def _kinematics(a, world, entity, state, samples, seed, observe, model, *, joint_poses=None):
     sites = model.get('sites')
+    joint_poses = joint_poses or {}
     ir = a.ir
     orientations = tuple(quaternion_slices(ir))
     for n, config in enumerate(_configs(ir, samples, seed)):
@@ -180,7 +228,7 @@ def _kinematics(a, world, entity, state, samples, seed, observe, model):
         rows = []
         for name, i in links.items():
             if i in poses:
-                rows.append((name, expected[:, i], poses[i]))
+                rows.append((name, expected[:, i], poses[i], joint_poses.get(name)))
             elif (ir.scene_base and name == ir.root and name in model.get('static_links', ())
                   and (link := ir.links[i]).source and link.source.element_path == '/'
                   and not (link.visuals or link.collisions or link.inertial)):
@@ -208,12 +256,9 @@ def _kinematics(a, world, entity, state, samples, seed, observe, model):
                 a.item('kinematics.frame', fr.name, 'unavailable', cause='native_observation_unavailable',
                        detail=f'configuration {n}; parent link has no native pose readback')
                 continue
-            rows.append((fr.name, compose_pose(expected[:, i], local), compose_pose(poses[actual_link], actual_local)))
-        for name, want, got in rows:
-            a.compare('kinematics.position', name, 0., float(np.linalg.norm(want[0,:3]-got[0,:3])),
-                      atol=a.tol.position_m, detail=f'configuration {n}; metres')
-            a.compare('kinematics.orientation', name, 0., float(_angle(want[0,3:], got[0,3:])),
-                      atol=a.tol.rotation_rad, detail=f'configuration {n}; radians')
+            rows.append((fr.name, compose_pose(expected[:, i], local), compose_pose(poses[actual_link], actual_local), None))
+        for name, want, got, joint in rows:
+            _kinematic_pose(a, name, want[0], got[0], n, joint)
 
 
 def _massless_inertia(a, name, observed):
@@ -1856,8 +1901,9 @@ def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, to
 _OVPHYSX_REST_STEPS = 5
 
 
-def _ovphysx_rest(a, world, state, model, placement, observe):
+def _ovphysx_rest(a, world, state, model, placement, observe, *, joint_poses=None):
     """Read one native configuration, then step it at rest without a sweep."""
+    joint_poses = joint_poses or {}
     mass_checks = {'inertia', 'model'}
     _static(a, {**model, 'unavailable': {key: why for key, why in model.get('unavailable', {}).items()
                                         if key in mass_checks}}, placement, joints=False)
@@ -1884,11 +1930,8 @@ def _ovphysx_rest(a, world, state, model, placement, observe):
                 if link.name not in model.get('static_links', ()):
                     a.item('kinematics', link.name, 'unavailable', detail='no native link transform')
                 continue
-            got = np.asarray(actual)[0]
-            a.compare('kinematics.position', link.name, 0., np.linalg.norm(expected[0, index, :3] - got[:3]),
-                      atol=a.tol.position_m, detail=f'{label} rest pose')
-            a.compare('kinematics.orientation', link.name, 0., _angle(expected[0, index, 3:], got[3:]),
-                      atol=a.tol.rotation_rad, detail=f'{label} rest pose')
+            _kinematic_pose(a, link.name, expected[0, index], np.asarray(actual)[0], label,
+                            joint_poses.get(link.name), detail=f'{label} rest pose')
 
     check_pose(state, after=False)
     elapsed = 0.
@@ -1904,7 +1947,7 @@ def _ovphysx_rest(a, world, state, model, placement, observe):
             if key in state:
                 max_speed = max(max_speed, float(np.max(np.abs(state[key]), initial=0.)))
     # A generous bound catches a finite blow-up without testing joint servo
-    # response here. Position and orientation still use the normal G7 bounds.
+    # response here. Position and orientation are checked separately below.
     a.compare('rest.stability', a.ir.name, 0., max_speed, atol=100., detail='maximum absolute velocity in SI units')
     check_pose(state, after=True)
     a.evidence['ovphysx_rest'] = {'steps': _OVPHYSX_REST_STEPS, 'elapsed_s': elapsed, 'peak_speed_si': max_speed}
@@ -2029,8 +2072,10 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             model = {'unavailable': {'model': f'{type(exc).__name__}: {exc}'},
                      'unavailable_cause': {'model': 'unexplained'}}
         note('model.readback.end')
+        joint_poses = {} if 'welded_body' in model else _simready_joint_poses(asset)
         if ovphysx_smoke:
-            checks = [('rest', lambda: _ovphysx_rest(a, world, state, model, placement, observe))]
+            checks = [('rest', lambda: _ovphysx_rest(a, world, state, model, placement, observe,
+                                                      joint_poses=joint_poses))]
         else:
             a.evidence['frame_source'] = ('native attachment transforms' if 'sites' in model
                                           else 'IR attachment offsets on native link poses')
@@ -2041,7 +2086,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                       ('collision_geometry', lambda: _collisions(a, model, seed, losses=collision_losses, asset=asset,
                                                                 native_explicit_pairs=native_pairs))]
             if 'welded_body' not in model:
-                checks.insert(0, ('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model)))
+                checks.insert(0, ('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed,
+                                                                   observe, model, joint_poses=joint_poses)))
             if not pin:
                 checks.append(('actuator_response', lambda: _actuator_probe(
                     a, asset, world, state, host=host, seed=seed, contact_sensor=bool(sensors))))
