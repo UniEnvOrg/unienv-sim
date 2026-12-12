@@ -55,7 +55,7 @@ def _bound_bodies(world, entity, names, dtype):
 
     fk = bind(ir)
     variants = () if entity not in world.slot_modes or len(ir.links) == 1 else tuple(
-        bind(world.asset_ir(slot_asset_key(entity, choice.name))) for choice in world._slots_by_name[entity].choices[1:])
+        bind(world.asset_ir(slot_asset_key(entity, choice.name))) for choice in world.slot_specs[entity].choices[1:])
 
     def read(values):
         if (native := values.get(f.BODY_POSE)) is not None:

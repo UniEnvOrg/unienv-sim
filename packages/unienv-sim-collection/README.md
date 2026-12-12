@@ -758,32 +758,87 @@ action replay and no-op control. Asset licences are carried in the recording.
 
 ## Rigid keypoint tracking
 
-Install `unienv-sim-collection[keypoints]`. Route both `depth` and `seg_link`
-on a scene camera, then include a tracker in `make_env`:
+Install `unienv-sim-collection[keypoints]`. Route `depth` and `seg_link` on a
+camera for pixel proposals. Include the tracker in `make_env`, then seed or
+inspect it after the environment is built:
 
 ```python
-from unienv_sim_collection.sensors.keypoints import KeypointTrackerNode
+from unienv_sim import make_env
+from unienv_sim_collection.sensors.keypoints import KeypointBindings, KeypointTrackerNode
 
 tracks = KeypointTrackerNode(world, "tracks", "wrist", max_points=64,
-                             entities=("target", "object_slot"))
+                             entities=("target", "object_slot"), visibility="none")
+with make_env(world, [tracks], render_mode=None) as env:
+    _, obs, _ = env.reset()                    # one depth + seg_link draw
+    obs, *_ = env.step(None)                   # no camera scheduling or reads
+    tracks.propose(points=~obs["valid"])        # refill just the invalid slots
+    snapshot = tracks.bindings.to_dict()       # JSON-compatible names + anchors
+    tracks.load_bindings(KeypointBindings.from_dict(snapshot))
 ```
 
-The tracker samples eligible surface pixels on reset (only in reset rows),
-then follows those same points in their canonical link frames. It returns
-`points_2d` (`N × P × 2`, x/y pixels), `points_world` (`N × P × 3`, metres),
-and a boolean `visibility` mask (`N × P`). Visibility requires a matching
-link label and metric depth at the projection. A point hidden by another
-surface remains tracked; unused points and inactive slot choices are zero
-and invisible. Increase `depth_tolerance` from its default of 0.02 m if the
-renderer temporally reconstructs depth.
+All modes return `points_world` (N × P × 3 metres), `link_ids` (N × P int32)
+and `valid` (N × P bool) from device-resident rigid poses. Valid means bound to
+an active entity or slot choice, **not** visible. Inactive points keep their ID
+and anchor but return zero XYZ. `tracks.catalog.keys[id]` gives the canonical
+`entity/link` or `slot:choice/link` name. ID 0 (empty name) means unbound.
+IDs follow scene and canonical link order within the selected entities, including
+links without visuals and all slot choices. They are not segmentation IDs.
 
-The tracker requests a fresh camera frame at each control step. Tracking adds
-no host transfers of its own, but inherits the camera route's costs (for
-example, [MJX with split MuJoCo rendering](../../docs/backends/mjx.md#rendering-and-performance)).
-Fixed and link-mounted cameras are supported, including reset-sampled camera
-offsets. Do not write the tracked camera's offset during an episode; cameras
-marked `runtime_control=True` are refused at build. To change the reset pixel
-selection, pass a callable `proposer` (see `KeypointTrackerNode`'s docstring).
+- `seed="camera"` (default) proposes once on build and once per subsequent reset
+  for reset rows. Call `propose(mask=None, points=None, proposer=None)` to redraw
+  mid-episode. Each selected row has its own sampler stream.
+- `seed="anchors"` restores the last **explicit** `set_anchors` values for reset
+  rows, initially all unbound. Neither `propose` nor `load_bindings` changes
+  this template. For unseen surfaces, use `camera=None, seed="anchors"` without
+  any scene cameras or renderer, then e.g.
+  `tracks.set_anchors("target/base", [0., 0., .01])`. Links (names or IDs) and
+  link-local XYZ broadcast to (N,P) and (N,P,3). Use ID 0 to clear a point.
+- `seed="none"` clears reset rows. All three manual seeding methods accept
+  `mask=` (N bool) and `points=` (N × P bool); only their intersection changes.
+  `tracks.bindings` is an independent snapshot; loading remaps IDs by name.
+- `visibility="seg_depth"` (default) also returns `points_2d` (N × P × 2 xy)
+  and `visibility` (N × P bool), checking both link and depth each step.
+  `"depth"` needs only optical depth after proposal and uses the legacy test:
+  round xy to nearest pixel (ties to even), check bounds, require both z values
+  positive and `abs(rendered_z - projected_z) < depth_tolerance` (default .02 m).
+  `"none"` (implicit without a camera) omits both fields and does not request
+  frames on steps. Fixed and link-mounted cameras support reset-sampled offsets;
+  do not edit offsets mid-episode. Runtime-controlled cameras are refused.
+
+Custom proposers receive `(depth, seg_link, eligible, uniform, *, max_points,
+backend)` for packed rows and may additionally accept `context=`. Use
+`context.seg_lookup[seg_link]` for catalogue IDs, `context.catalog.keys` for
+names, `context.intrinsics`, `context.env_ids` and the optional packed point
+mask `context.points`. Return flattened pixel indices (rows × P, -1 for unused).
+The default samples uniformly without replacement.
+
+### Deferred visibility
+
+See [keypoint_replay.py](examples/keypoint_replay.py) for a runnable MuJoCo L0
+recording with a binding change and fresh depth rendered by `EpisodeRenderer`.
+Save a snapshot per frame or whenever bindings change. During replay, use
+`LinkCatalog.from_world(replay.world, entities)` and restore the applicable
+`b = KeypointBindings.from_dict(snapshot, catalog)` for the replay batch.
+After `frame = replay.seek(index)`, call
+`xyz, valid = update_keypoints(b, *catalog.pose_table(world, world.state()))`
+where `world = replay.world`. Alternatively, supply saved XYZ and validity
+directly; projection needs neither an episode nor a live renderer:
+
+```python
+from unienv_sim_collection.sensors.keypoints import project_keypoints
+
+xy, visible = project_keypoints(xyz, camera_pose, camera.intrinsics, valid=valid,
+                                 depth=depth, near=camera.near, far=camera.far,
+                                 tolerance=.02, mode="depth")
+```
+
+Use OpenCV axes (+x right, +y down, +z forward), optical z in metres (N,H,W),
+and (N,7) **world-from-camera** xyz/wxyz poses. For mounted cameras use
+`world.render_pipeline.camera_world_poses(camera, world.env_ids(None))`, not
+the mount-local offset. For `mode="seg_depth"` also supply `link_ids=b.link`,
+`seg_link` and `seg_lookup=catalog.seg_lookup(world.render_pipeline.segmentation_labels(camera.name, "link"))`.
+That mode keeps the original near/far clipping, half-up rounding and inclusive
+tolerance. `valid=` is required in every mode.
 
 ## Tianji Marvin CCS 696 dual arm (NC)
 
