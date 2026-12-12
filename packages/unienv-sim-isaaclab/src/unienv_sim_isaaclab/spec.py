@@ -53,6 +53,7 @@ def _renderers(caps, rtx):
                     depth_normals=True, splat_outputs=frozenset(), rigid_segmentation_with_splats=False,
                     graphics=(Graphics("optix", ("nvidia:cuda",), ("nvidia:cuda",)),))
     return replace(ovrtx, renderers=("ovrtx", "warp", "optix"),
+                   optional_renderer_dependencies={"optix": "warp_optix"},
                    variants={"ovrtx": ovrtx, "warp": caps, "optix": optix})
 
 

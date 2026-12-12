@@ -62,7 +62,8 @@ def _renderers():
     optix = replace(raytrace, renderers=("optix",), splat_outputs=frozenset(), backdrop_splats=frozenset(),
                     graphics=(Graphics("optix", ("nvidia:cuda",), ("nvidia:cuda",)),),
                     deformable_outputs={kind: raytrace.outputs for kind in ("cloth", "volume")})
-    return replace(raytrace, renderers=("raytrace", "optix"), variants={"raytrace": raytrace, "optix": optix})
+    return replace(raytrace, renderers=("raytrace", "optix"), optional_renderer_dependencies={"optix": "warp_optix"},
+                   variants={"raytrace": raytrace, "optix": optix})
 
 
 BACKEND = BackendSpec(

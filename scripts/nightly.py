@@ -281,11 +281,21 @@ def conformance_report(backend, report_path, job, *, require_gpu=False):
         if role:
             cap = role["capabilities"]
             expected = {f"{backend}.{v}" for v in cap["renderers"]}
-            exercised = {row["renderer"] for row in report.get("graphics_paths", []) if row.get("outcome") == "passed"}
+            probes = spec.get("renderer_probes", {})
+            optional = cap.get("optional_renderer_dependencies", {})
+            paths = report.get("graphics_paths", [])
+            for variant, exclusion in probes.get("excluded", {}).items():
+                route = f"{backend}.{variant}"
+                if (route not in expected or variant not in optional or not optional[variant]
+                        or exclusion != {"reason": "optional_dependency_unavailable", "dependency": optional[variant]}
+                        or variant in probes["probed"] or any(row["renderer"] == route for row in paths)):
+                    raise ValueError(f"unapproved projection exclusion for {route}")
+                expected.remove(route)
+            exercised = {row["renderer"] for row in paths if row.get("outcome") == "passed"}
             if missing := expected - exercised:
                 raise ValueError(f"no passing projection for {', '.join(sorted(missing))}")
             if require_gpu and not any(row.get("render_device") not in (None, "cpu") and row.get("outcome") == "passed"
-                                       for row in report.get("graphics_paths", [])):
+                                       for row in paths):
                 raise ValueError("no GPU drawing path passed")
     except (KeyError, TypeError, OSError, ValueError) as exc:
         # A blocked/timed-out child may not have written a report at all.

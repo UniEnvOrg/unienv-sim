@@ -204,6 +204,46 @@ def test_required_renderer_cannot_hide_in_skips(tmp_path):
     assert job["status"] == "failed" and "no passing projection" in job["reason"]
 
 
+@pytest.mark.parametrize("backend,required", [("mjwarp", ["raytrace"]), ("isaaclab-newton", ["ovrtx", "warp"])])
+@pytest.mark.parametrize("case", ["missing_dependency", "unapproved", "wrong_module", "no_reason", "omitted",
+                                  "probed_passed", "probed_skipped", "probed_and_excluded"])
+def test_optional_renderer_projection_gate(tmp_path, backend, required, case):
+    cap = {"renderers": [*required, "optix"], "optional_renderer_dependencies": {"optix": "warp_optix"}}
+    unavailable = {"reason": "optional_dependency_unavailable", "dependency": "warp_optix"}
+    excluded = {"optix": unavailable}
+    probed = required.copy()
+    if case == "unapproved":
+        excluded[probed.pop(0)] = unavailable  # neither raytrace nor OVRTX is optional
+    elif case == "wrong_module":
+        unavailable["dependency"] = "other_module"
+    elif case == "no_reason":
+        del unavailable["reason"]
+    elif case == "omitted":
+        excluded.clear()
+    elif case.startswith("probed_"):
+        probed.append("optix")
+        if case != "probed_and_excluded":
+            excluded.clear()
+    paths = [{"renderer": f"{backend}.{variant}", "render_device": "nvidia:cuda",
+              "outcome": "skipped" if variant == "optix" and case != "probed_passed" else "passed"}
+             for variant in probed]
+    entry = {"enabled": True, "spec": {"render": {"capabilities": cap}},
+             "renderer_probes": {"probed": probed, "excluded": excluded}}
+    report = {"schema_version": 1, "exit_code": 0, "results": [{"outcome": "passed", "id": "physics"}],
+              "counts": {"passed": 1}, "collection_errors": [], "discovery_error": None,
+              "backends": {backend: entry}, "graphics_paths": paths}
+    path = tmp_path / f"{backend}.json"
+    nightly.write_json(path, report)
+    job = {"status": "passed"}
+    nightly.conformance_report(backend, path, job, require_gpu=True)
+    if case in {"missing_dependency", "probed_passed"}:
+        assert job["status"] == "passed", job
+    else:
+        assert job["status"] == "failed"
+        reason = "no passing projection" if case in {"omitted", "probed_skipped"} else "unapproved projection exclusion"
+        assert reason in job["reason"]
+
+
 def test_relative_admission_prefers_primary_then_falls_back(monkeypatch):
     primary = nightly_gpu.GPU(0, "GPU-first", "RTX PRO 6000", "0x2BB410DE", 13312, 40)
     spare = nightly_gpu.GPU(1, "GPU-second", "RTX 3080", "0x220610DE", 16384, 2)

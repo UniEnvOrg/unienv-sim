@@ -205,6 +205,9 @@ class RenderCapabilities:
     graphics: Tuple[Graphics, ...] = ()
     #: Optional per-variant capability tables. Omitted variants inherit the backend table.
     variants: Mapping[str, RenderCapabilities] = field(default_factory=dict)
+    #: Variant → optional import required for conformance probes. Discovery always
+    #: advertises the renderer; an explicit request still has to work or fail loudly.
+    optional_renderer_dependencies: Mapping[str, str] = field(default_factory=dict, kw_only=True)
     #: Exact channels and passes this variant can draw.
     material_channels: FrozenSet[MaterialChannel] = BASE_COLOR_CHANNELS
     #: Empty disables ordinary splats; None draws them in all declared outputs.

@@ -34,19 +34,15 @@ def requested_backends(config):
                                for b in group.split(",") if b.strip()))
 
 
+def _excluded_variants(caps):
+    return {variant: {"reason": "optional_dependency_unavailable", "dependency": module}
+            for variant, module in caps.optional_renderer_dependencies.items() if find_spec(module) is None}
+
 
 def probed_variants(caps):
-    """Leave optional OptiX draws to the dedicated conformance environments.
-
-    Discovery must advertise the route even on hosts that only orchestrate it.
-    Explicit --graphics-path probes are never filtered.
-    """
-    if "optix" not in caps.renderers:
-        return caps.renderers
-    if find_spec("warp_optix") is None:
-        return tuple(v for v in caps.renderers if v != "optix")
-    # Kit-less Newton OptiX installs do not require the separate RTX runtime.
-    return tuple(v for v in caps.renderers if v != "ovrtx" or find_spec("ovrtx") is not None)
+    """Only omit declared optional imports. Explicit --graphics-path overrides this."""
+    excluded = _excluded_variants(caps)
+    return tuple(v for v in caps.renderers if v not in excluded)
 
 
 def graphics_cases(metafunc):
@@ -200,6 +196,15 @@ def pytest_sessionfinish(session, exitstatus):
     report["graphics_paths"] = [dict((row.get("render_devices") or [row["graphics_path"]])[0], outcome=row["outcome"],
                                      **({"skip_reason": row["skip_reason"]} if "skip_reason" in row else {}))
                                 for row in rows if "graphics_path" in row]
+    # Record actual projection attempts (including skipped/failed draws), not just
+    # the advertised capabilities. Forced probes must never double as exclusions.
+    for name in requested_backends(config):
+        if name not in backends or not (role := installed[name].spec.render):
+            continue
+        probed = {path["renderer"].split(".", 1)[1] for path in report["graphics_paths"]
+                  if path["renderer"].startswith(f"{name}.")}
+        excluded = {} if config.getoption("--graphics-path") else _excluded_variants(role.capabilities)
+        backends[name]["renderer_probes"] = {"probed": sorted(probed), "excluded": excluded}
     # A combined invocation reports ratios across backends too. Separate
     # invocations have a common analytic denominator for offline comparison.
     brightness = {variant: values for row in rows for variant, values in row.get("brightness", {}).items()}
