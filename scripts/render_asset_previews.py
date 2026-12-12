@@ -792,6 +792,23 @@ def _encode_motion(ffmpeg: str | None, frames, out: Path) -> None:
                    input=b"".join(f.tobytes() for f in frames), check=True)
 
 
+def _loaded_trajectory(trajectory, authored, loaded):
+    """Pack showcase poses against the loaded world, which can weld a scene base."""
+    from unienv_sim.state import joint_slices
+
+    source, runtime = joint_slices(authored), joint_slices(loaded)
+    missing = source.keys() - runtime.keys()
+    if missing - {authored.scene_base} or runtime.keys() - source.keys():
+        raise ValueError("Loaded showcase joint names differ from the authored asset")
+    columns = []
+    for name, (_, width, _, _) in runtime.items():
+        start, authored_width, _, _ = source[name]
+        if width != authored_width:
+            raise ValueError(f"Loaded showcase joint width differs for {name!r}")
+        columns.extend(range(start, start + width))
+    return trajectory[:, columns]
+
+
 def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics: str | None = None,
                hdri: str | None = None, *, still_only: bool = False) -> dict:
     """Render one asset with one renderer, writing only outputs not committed yet, all or none of them."""
@@ -873,6 +890,8 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
             entity = "asset"
             frames = []
             wanted = range(len(trajectory)) if "motion" in todo else range(1)
+            if trajectory.shape[1]:
+                trajectory = _loaded_trajectory(trajectory, asset.ir, world.asset_ir(entity))
             for i in wanted:
                 if trajectory.shape[1]:
                     q = world.backend.asarray(trajectory[i:i + 1], device=world.device)

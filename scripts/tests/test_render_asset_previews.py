@@ -475,12 +475,15 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
     import numpy as np
     import unienv_sim
     from unienv_sim.conformance import scenes
+    from unienv_sim.assets.ir import Joint
+
+    ir = types.SimpleNamespace(scene_base=None, movable_joints=(Joint("joint", "revolute", "base", "link"),))
 
     ref, key, route = "local://objects/test/cube@0.1.0", "c" * 64, "mujoco.gl"
     package = rap.Package(ref, tmp_path, {"id": "objects/test/cube", "version": "0.1.0"})
     pose = types.SimpleNamespace(position=(0., 0., 1.), quat=(1., 0., 0., 0.))
     for name, value in {"_find": lambda r: package, "content_hash": lambda r: key,
-                        "_load": lambda p: (types.SimpleNamespace(ir=None), None),
+                        "_load": lambda p: (types.SimpleNamespace(ir=ir), None),
                         "_motion_keys": lambda ir, p, e: (np.zeros(1), [("key", np.zeros(1), ("joint",))]),
                         "motion": lambda asset, p, e: (np.zeros((3, 1)), {"engine": "MuJoCo"}),
                         "studio": lambda h, **kwargs: (None, {}),
@@ -494,6 +497,9 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
         render_pipeline = types.SimpleNamespace(
             render=lambda names: {"preview": {"rgb": np.arange(48, dtype=np.uint8).reshape(1, 4, 4, 3)}},
             output_metadata=lambda *a: {})
+
+        def asset_ir(self, name):
+            return ir
 
         def write_state(self, state):
             pass
@@ -1278,3 +1284,19 @@ def test_published_mirrors_reject_cross_tier_and_immutable_conflicts_before_side
         rap._published([public, immutable_conflict])
     with pytest.raises(SystemExit, match='sidecar tier disagrees'):
         rap._published([mislabeled])
+
+
+def test_showcase_projects_out_welded_scene_base_and_respects_loaded_order():
+    from types import SimpleNamespace
+    import numpy as np
+    from unienv_sim.assets.ir import Joint
+
+    anchor = Joint('placement', 'floating', 'world', 'base')
+    swing = Joint('swing', 'revolute', 'base', 'door')
+    slide = Joint('slide', 'prismatic', 'base', 'bin')
+    source = SimpleNamespace(scene_base='placement', movable_joints=(anchor, swing, slide))
+    runtime = SimpleNamespace(movable_joints=(slide, swing))
+    authored = np.arange(18).reshape(2, 9)
+    np.testing.assert_array_equal(rap._loaded_trajectory(authored, source, runtime), authored[:, [8, 7]])
+    with pytest.raises(ValueError, match='joint names differ'):
+        rap._loaded_trajectory(authored, source, SimpleNamespace(movable_joints=(slide,)))
