@@ -1,0 +1,76 @@
+id = "fixtures/simready/cabinet_file_c01"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "cabinet_file_c01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_metal_chrome_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_chrome_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_chrome_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_glossy_white_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_glossy_white_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_glossy_white_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_cabinet_file_c01_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "cabinet_file_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cabinet_file_c01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cabinet_file_c01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 44.0
+mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+collider_repair = "UniEnv-authored, per-source-mesh convex pieces. Retuned CoACD only where the original decomposition exceeded its per-part cap; clipped its exterior overhang to the exact source convex support envelope, keeping the original part and material assignments and piece/vertex budgets."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }

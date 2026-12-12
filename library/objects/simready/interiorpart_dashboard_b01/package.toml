@@ -1,0 +1,82 @@
+id = "objects/simready/interiorpart_dashboard_b01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+description = "The source parts are rigidly joined and represented as one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "interiorPart_dashboard_b01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_dt_automotive_factory_dashboard_b_Albedo.png",
+  "simready_usd/Textures/T_dt_automotive_factory_dashboard_b_Emissive_.png",
+  "simready_usd/Textures/T_dt_automotive_factory_dashboard_b_Normal.png",
+  "simready_usd/Textures/T_dt_automotive_factory_dashboard_b_ORM.png",
+  "simready_usd/Textures/t_metal_chrome_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_chrome_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_chrome_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_painted_a05_tile_nor.png",
+  "simready_usd/Textures/t_metal_painted_a05_tile_orm.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_interiorPart_dashboard_b01_01.usd",
+  "simready_usd/source_assets/OmniGlass.mdl",
+  "simready_usd/source_assets/OmniGlass_Opacity.mdl",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "interiorPart_dashboard_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/interiorPart_dashboard_b01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/interiorPart_dashboard_b01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 1.9309181886825562
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_obj_00: 1.90813 kg pinned (authored COM and inertia); glass_01_mesh_00: 0.022791 kg estimated (glass oriented solid 9.30229e-06 m³ at 2450 kg/m³; rejected 0.76639 kg at 8.239e+04 kg/m³)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }

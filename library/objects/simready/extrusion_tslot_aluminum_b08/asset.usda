@@ -1,0 +1,48 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady extrusion_tslot_aluminum_b08; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_extrusion_tSlot_aluminum_b08_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_extrusion_tSlot_aluminum_b08_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.0037971733, 0.0040379055, 0.32349873)
+            float3 physics:diagonalInertia = (656.9322, 24183.188, 24302.703)
+            float physics:mass = 6382
+            quatf physics:principalAxes = (0.008073386, -0.70724493, -0.70688194, 0.0075760134)
+
+            over "sm_extrusion_tSlot_aluminum_b08_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_opaque__metal__gray_brushed_body_b>
+                }
+            }
+        }
+    }
+}
+
