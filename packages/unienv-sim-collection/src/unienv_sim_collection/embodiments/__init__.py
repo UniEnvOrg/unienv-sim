@@ -401,7 +401,7 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
             raise ValueError("Tianji Marvin CCS 696 requires a supported hand family name")
     if left is not None and left == right and left in _marvin.PARTS:
         try:
-            minimum = {"dex3": "0.1.3", "sharpa_wave": "0.1.2", "wuji2": "0.1.0"}.get(left, "0.1.1")
+            minimum = "0.1.3" if left in {"dex3", "sharpa_wave"} else "0.1.1"
             packed = _load_marvin_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
         except PackageNotFound:
             pass

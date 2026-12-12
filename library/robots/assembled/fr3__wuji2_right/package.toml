@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__wuji2_right"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [frame]
@@ -11,7 +11,7 @@ origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "robots/parts/arms/fr3@0.2.0", eef_arm = "robots/parts/eefs/wuji2_right@0.2.0" }
+parts = { body = "robots/parts/arms/fr3@0.2.0", eef_arm = "robots/parts/eefs/wuji2_right@0.2.1" }
 mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0, 0.0, 0.0], quat = [0, 0.9238795325112867, 0.3826834323650898, 0] }, keyframes = "source", exclude = [["fr3_link7", "g_mount"]] }]
 frames = [{ name = "tcp", link = "g_palm" }]
 

@@ -45,7 +45,7 @@ def _measure(mating_assets, asset, parent, flange_mesh, flange_plane, side, hand
 def test_fr3_wuji2_hardware_reference(mating_assets):
     from unienv_sim import Asset
 
-    asset = Asset.load('hf://UniEnvOrg/unienv-sim-assets/robots/assembled/fr3__wuji2_right@0.1.0')
+    asset = Asset.load('hf://UniEnvOrg/unienv-sim-assets/robots/assembled/fr3__wuji2_right@0.1.1')
     row = _measure(mating_assets, asset, 'fr3_link7', 'link7_1.obj', ((0, 0, .1068), (0, 0, 1)),
                    'right', 'g_', fr3=True)
     assert row['clock_correction_deg'] == pytest.approx(0., abs=.001)

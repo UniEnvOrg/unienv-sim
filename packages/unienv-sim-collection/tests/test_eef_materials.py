@@ -12,7 +12,8 @@ _EEFS = Path(__file__).resolve().parents[3] / "library/robots/parts/eefs"
 _HOSTED_MJCF = (
     "allegro_right", "aloha_gripper", "dex3_left", "dex3_right", "franka_hand", "leap_v1_right",
     "robotiq_2f85", "shadow_dexee", "shadow_dexee_pd", "shadow_hand_left", "shadow_hand_right",
-    "tetheria_aero_hand_open_left", "tetheria_aero_hand_open_right", "umi_gripper",
+    "sharpa_wave_left", "sharpa_wave_right", "tetheria_aero_hand_open_left",
+    "tetheria_aero_hand_open_right", "umi_gripper", "wuji2_left", "wuji2_right",
 )
 
 
@@ -47,5 +48,10 @@ def test_eef_materials_match_attribution(name):
             for geom in tree.iter("geom"):
                 attrs = defaults.get(geom.get("class"), {}) | geom.attrib
                 key = attrs.get("material")
+                if attrs.get("group") == "5" and attrs.get("rgba") == "0 0 0 0":
+                    # Sharpa retains two non-contact originals for their mass integrals.
+                    assert name.startswith("sharpa_wave_") and float(attrs["mass"]) > 0
+                    assert attrs["contype"] == attrs["conaffinity"] == "0"
+                    continue
                 if key in finishes and "rgba" in attrs:
                     assert list(map(float, attrs["rgba"].split())) == finishes[key]["base_color_linear"]

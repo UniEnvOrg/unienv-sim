@@ -21,9 +21,8 @@ def test_marvin_authored_pairing(family):
     path = _PACKAGE_ROOT / f"marvin_ccs_696_dual__{family}" / "package.toml"
     data = tomllib.loads(path.read_text())
     if family in {"dex3", "sharpa_wave"}:
-        assert data["version"] == ("0.1.3" if family == "dex3" else "0.1.2")
-        right_version = "0.1.1" if family == "dex3" else "0.1.0"
-        assert PARTS[family][1] == f"{family}_right@^{right_version}"
+        assert data["version"] == "0.1.3"
+        assert PARTS[family][1] == f"{family}_right@^0.1.1"
     assert data["licenses"]["**"] == "LicenseRef-Tianji-Marvin"
     recipe = data["composition"]
     assert recipe["parts"]["body"].endswith("-nc/robots/assembled/marvin_ccs_696_dual@0.1.1")

@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/sharpa_wave_right"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [frame]
@@ -26,16 +26,45 @@ mount = "."
 include = ["LICENSE", "assets/right/DP_HB1_4F.STL", "assets/right/DP_HB1_TH.STL", "assets/right/DP_Visual_HB1_TH.STL", "assets/right/DP_visual_HB1_4F.STL", "assets/right/MCP_VL.STL", "assets/right/elastomer_HB1_4F.STL", "assets/right/elastomer_HB1_TH.STL", "assets/right/palm/palm000.obj", "assets/right/palm/palm001.obj", "assets/right/palm/palm002.obj", "assets/right/palm/palm003.obj", "assets/right/palm/palm004.obj", "assets/right/palm/palm005.obj", "assets/right/palm/palm006.obj", "assets/right/palm/palm007.obj", "assets/right/palm/palm008.obj", "assets/right/palm/palm009.obj", "assets/right/palm/palm010.obj", "assets/right/palm/palm011.obj", "assets/right/palm/palm012.obj", "assets/right/palm/palm013.obj", "assets/right/palm/palm014.obj", "assets/right/palm/palm015.obj", "assets/right/palm/palm016.obj", "assets/right/palm/palm017.obj", "assets/right/palm/palm018.obj", "assets/right/palm/palm019.obj", "assets/right/palm/palm020.obj", "assets/right/palm/palm021.obj", "assets/right/palm/palm022.obj", "assets/right/palm/palm023.obj", "assets/right/palm/palm024.obj", "assets/right/palm/palm025.obj", "assets/right/palm/palm026.obj", "assets/right/palm/palm027.obj", "assets/right/palm/palm028.obj", "assets/right/palm/palm029.obj", "assets/right/palm/palm030.obj", "assets/right/palm/palm031.obj", "assets/right/right_MCP_VL_visual.STL", "assets/right/right_MP.STL", "assets/right/right_MP_visual.STL", "assets/right/right_PP.STL", "assets/right/right_PP_visual.STL", "assets/right/right_hand_C_MC.STL", "assets/right/right_hand_C_MC_visual.STL", "assets/right/right_pinky_MC.STL", "assets/right/right_pinky_MC_visual.STL", "assets/right/right_thumb_CMC_VL.STL", "assets/right/right_thumb_MC.STL", "assets/right/right_thumb_MCP_VL_visual.STL", "assets/right/right_thumb_MC_visual.STL", "assets/right/right_thumb_PP.STL", "assets/right/right_thumb_PP_visual.STL"]
 
 [files]
+"finishes/right_MP_visual_silver.stl" = "intake:sharpa_wave_right/right_MP_visual_silver.stl"
+"finishes/right_MP_visual_rubber.stl" = "intake:sharpa_wave_right/right_MP_visual_rubber.stl"
+"finishes/right_PP_visual_silver.stl" = "intake:sharpa_wave_right/right_PP_visual_silver.stl"
+"finishes/right_PP_visual_rubber.stl" = "intake:sharpa_wave_right/right_PP_visual_rubber.stl"
+"finishes/right_hand_C_MC_visual_silver.stl" = "intake:sharpa_wave_right/right_hand_C_MC_visual_silver.stl"
+"finishes/right_hand_C_MC_visual_rubber.stl" = "intake:sharpa_wave_right/right_hand_C_MC_visual_rubber.stl"
+"finishes/right_pinky_MC_visual_silver.stl" = "intake:sharpa_wave_right/right_pinky_MC_visual_silver.stl"
+"finishes/right_pinky_MC_visual_rubber.stl" = "intake:sharpa_wave_right/right_pinky_MC_visual_rubber.stl"
+"finishes/right_thumb_MC_visual_silver.stl" = "intake:sharpa_wave_right/right_thumb_MC_visual_silver.stl"
+"finishes/right_thumb_MC_visual_rubber.stl" = "intake:sharpa_wave_right/right_thumb_MC_visual_rubber.stl"
+"finishes/right_thumb_PP_visual_silver.stl" = "intake:sharpa_wave_right/right_thumb_PP_visual_silver.stl"
+"finishes/right_thumb_PP_visual_rubber.stl" = "intake:sharpa_wave_right/right_thumb_PP_visual_rubber.stl"
 "sharpa_wave.xml" = "repo:sharpa_wave.xml"
 
 [licenses]
 "**" = "Apache-2.0"
 
 [attribution]
+base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
+material_reference = "https://www.sharpa.com/cdn/shop/files/Codex_2026_8_17_17_57_19.jpg?v=1787034361&width=1200"
+material_note = "Vendor Wave 01 visual material_01 boundaries mapped to existing triangles only: palm insert, pinky metacarpal strip, thumb MC and PP wraps, and the four PP/MP wraps. Dorsal rails, joints and nail shells stay metal; five existing elastomer geoms are rubber. No donor geometry. Contact and mass properties unchanged."
+material_regions = "https://github.com/sharpa-robotics/sharpa-urdf-usd-xml/tree/87de65dc893569ea638a69853ef6340008898eb1/wave_01/sharpa_wave_high_fidelity"
+material_angles = [
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/9a835d3229104ab68b31c8cacdd70d52/9a835d3229104ab68b31c8cacdd70d52.HD-1080p-2.5Mbps-88499711.mp4?v=0", seconds = 11.55 },
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/057a74e11ed94ede9a8d1323c5be8116/057a74e11ed94ede9a8d1323c5be8116.HD-1080p-3.3Mbps-67754351.mp4?v=0", seconds = 3.35 },
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/057a74e11ed94ede9a8d1323c5be8116/057a74e11ed94ede9a8d1323c5be8116.HD-1080p-3.3Mbps-67754351.mp4?v=0", seconds = 4.9 },
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/a005d28491ea41e7b5b2393492a369ce/a005d28491ea41e7b5b2393492a369ce.HD-1080p-3.3Mbps-67754352.mp4?v=0", seconds = 8.67 },
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/0f618560e2144f1d9f5f7d9e3ab6e7ec/0f618560e2144f1d9f5f7d9e3ab6e7ec.HD-1080p-4.8Mbps-67754353.mp4?v=0", seconds = 1.7 },
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/646cf94d7c204c0eb2e770c70026c142/646cf94d7c204c0eb2e770c70026c142.HD-1080p-3.3Mbps-67757370.mp4?v=0", seconds = 10.8 },
+]
 text = "MuJoCo Menagerie sharpa_wave, unbundled immutable upstream model resources."
 url = "https://github.com/google-deepmind/mujoco_menagerie"
 rev = "526cc497b73413ecd990200b926be9357c6e6b26"
 source = "sharpa_wave/right_hand.xml"
 source_sha256 = "3b344f84c6a93485683610c7fa1a6226414d16458edde52a080369d810ff7a17"
-modified = ["sharpa_wave.xml"]
+modified = ["sharpa_wave.xml", "finishes/right_MP_visual_rubber.stl", "finishes/right_MP_visual_silver.stl", "finishes/right_PP_visual_rubber.stl", "finishes/right_PP_visual_silver.stl", "finishes/right_hand_C_MC_visual_rubber.stl", "finishes/right_hand_C_MC_visual_silver.stl", "finishes/right_pinky_MC_visual_rubber.stl", "finishes/right_pinky_MC_visual_silver.stl", "finishes/right_thumb_MC_visual_rubber.stl", "finishes/right_thumb_MC_visual_silver.stl", "finishes/right_thumb_PP_visual_rubber.stl", "finishes/right_thumb_PP_visual_silver.stl"]
 notices = ["LICENSE"]
+
+[attribution.materials]
+silver = { base_color_linear = [0.885, 0.885, 0.885, 1.0], metallic = 0.8, roughness = 0.42, rationale = "Fine satin silver shell." }
+wave_pad = { base_color_linear = [0.18, 0.18, 0.18, 1.0], metallic = 0, roughness = 0.8, rationale = "Mid-grey compliant grip inserts and fingertip elastomer." }
+wave_joint = { base_color_linear = [0.735, 0.735, 0.735, 1.0], metallic = 0.94, roughness = 0.36, rationale = "Polished joint barrels." }

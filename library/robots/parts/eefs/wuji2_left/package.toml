@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/wuji2_left"
-version = "0.2.0"
+version = "0.2.1"
 kind = "eef"
 
 [frame]
@@ -79,6 +79,11 @@ include = ["LICENSE"]
 "package.json" = "Apache-2.0"
 
 [attribution]
+base_color_source = "UniEnv linear colour and finish estimates from the vendor Bare USD preview; no image data included."
+material_reference = "https://raw.githubusercontent.com/wuji-technology/wuji-description/9d718e1f9cec3f2916094d2a53d4abc2240505d9/assets/readme/hand2-2-usd-bare.gif"
+material_variant = "Hand 2.2 Bare (unsuffixed vendor MJCF): silver finger hardware and a black palm. The default model matches these meshes and fingertip sensor frames."
+variant_reference = "https://github.com/wuji-technology/wuji-description/blob/9d718e1f9cec3f2916094d2a53d4abc2240505d9/README.md#choose-an-appearance"
+other_appearances = "Cover adds black finger covers; Glove has black hardware and silver nail surfaces. Both have extra links and mass compared with Bare."
 text = "Wuji Technology, Wuji Hand 2.2 left side, MIT, from https://github.com/wuji-technology/wuji-description/tree/4feaeb69bac8e06325b090abfbb3d784a5a9194a/hand2/hand2_2/body. UniEnv normalizes wrist and palm frames, mesh paths and names, authors the legacy controller gains and PBR estimates; the included Apache notice covers UniEnv contributions. The vendor mount has its original 69 g inertia and active collision."
 notices = ["LICENSE", "unienv/LICENSE", "NOTICE"]
 modified = ["wuji2_left.xml"]
@@ -89,13 +94,6 @@ legacy_model = "unienv_genesis_collection/assets/robots/eef/wuji2_left.xml"
 legacy_rev = "e8d053069f8bcec5f7e45d248f964576d9ae85f7"
 legacy_model_sha256 = "1a570905ae38547ace8f0227c74e896b74f40b28654551ace1470b0963bee650"
 
-[attribution.materials]
-matte_black = { source = "Base colour from hand2/hand2_2/body/mjcf/left.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Matte black plastic housing.", metallic = 0.0, roughness = 0.72 }
-metal_silver = { source = "Base colour from hand2/hand2_2/body/mjcf/left.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Satin aluminium finger links.", metallic = 0.92, roughness = 0.42 }
-mount_white = { source = "UniEnv scalar authoring for the white physical mount; no texture.", rationale = "Matte white plastic wrist mount.", metallic = 0.0, roughness = 0.72 }
-sensor_pad = { source = "Base colour from hand2/hand2_2/body/mjcf/left.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Matte sensor pad elastomer.", metallic = 0.0, roughness = 0.92 }
-
-# Exact canonical hulls over the PhysX GPU convex cook cap (64 vertices or 64 polygons).
 [attribution.kit_sdf]
 'index_distal/__mj_geom_21' = 'dc64c2a957139b864e9c42ca95152ee206fb7f4ff2b6cad73d5a7ead2c63a76c'
 'index_middle/__mj_geom_19' = '5cb7a4020ca456e60fb6a891729a98f2740c21bc19baa3b6fc3a389e535ee797'
@@ -124,3 +122,9 @@ sensor_pad = { source = "Base colour from hand2/hand2_2/body/mjcf/left.xml@4feae
 'thumb_proximal_abd/__mj_geom_7' = 'f5a0188fa262da4368bc23f09c143650dda87f50a56341d032f1aa26e2ba1e49'
 'thumb_tip_sensor_frame/__mj_geom_13' = 'e95c3fde145be4e11276088b1423d1753579b36ab0e5e0ac60da0344256134c9'
 'wrist/__mj_geom_3' = 'c7b6a0b686b710cd225f291379ff0f868872633bf94e1ec7122a8f95395cef5e'
+
+[attribution.materials]
+matte_black = { base_color_linear = [0.024, 0.025, 0.027, 1.0], metallic = 0, roughness = 0.49, rationale = "Dark wrist and housings." }
+metal_silver = { base_color_linear = [0.965, 0.965, 0.965, 1.0], metallic = 0.935, roughness = 0.3, rationale = "Bright polished aluminium finger links." }
+sensor_pad = { base_color_linear = [0.012, 0.013, 0.015, 1.0], metallic = 0, roughness = 0.82, rationale = "Black tactile pads." }
+mount_black = { base_color_linear = [0.036, 0.036, 0.036, 1.0], metallic = 0, roughness = 0.55, rationale = "Black mounting adapter in the vendor Bare reference." }

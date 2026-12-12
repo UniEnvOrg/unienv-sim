@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/sharpa_wave_left"
-version = "0.1.1"
+version = "0.1.2"
 kind = "eef"
 
 [frame]
@@ -38,16 +38,45 @@ mount = "."
 include = ["NOTICE.txt"]
 
 [files]
+"finishes/left_MP_visual_silver.stl" = "intake:sharpa_wave_left/left_MP_visual_silver.stl"
+"finishes/left_MP_visual_rubber.stl" = "intake:sharpa_wave_left/left_MP_visual_rubber.stl"
+"finishes/left_PP_visual_silver.stl" = "intake:sharpa_wave_left/left_PP_visual_silver.stl"
+"finishes/left_PP_visual_rubber.stl" = "intake:sharpa_wave_left/left_PP_visual_rubber.stl"
+"finishes/left_hand_C_MC_visual_silver.stl" = "intake:sharpa_wave_left/left_hand_C_MC_visual_silver.stl"
+"finishes/left_hand_C_MC_visual_rubber.stl" = "intake:sharpa_wave_left/left_hand_C_MC_visual_rubber.stl"
+"finishes/left_pinky_MC_visual_silver.stl" = "intake:sharpa_wave_left/left_pinky_MC_visual_silver.stl"
+"finishes/left_pinky_MC_visual_rubber.stl" = "intake:sharpa_wave_left/left_pinky_MC_visual_rubber.stl"
+"finishes/left_thumb_MC_visual_silver.stl" = "intake:sharpa_wave_left/left_thumb_MC_visual_silver.stl"
+"finishes/left_thumb_MC_visual_rubber.stl" = "intake:sharpa_wave_left/left_thumb_MC_visual_rubber.stl"
+"finishes/left_thumb_PP_visual_silver.stl" = "intake:sharpa_wave_left/left_thumb_PP_visual_silver.stl"
+"finishes/left_thumb_PP_visual_rubber.stl" = "intake:sharpa_wave_left/left_thumb_PP_visual_rubber.stl"
 "sharpa_wave_left.xml" = "repo:sharpa_wave_left.xml"
 
 [licenses]
 "**" = "Apache-2.0"
 
 [attribution]
+base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
+material_reference = "https://www.sharpa.com/cdn/shop/files/Codex_2026_8_17_17_57_19.jpg?v=1787034361&width=1200"
+material_note = "Vendor Wave 01 visual material_01 boundaries mapped to existing triangles only: palm insert, pinky metacarpal strip, thumb MC and PP wraps, and the four PP/MP wraps. Dorsal rails, joints and nail shells stay metal; five existing elastomer geoms are rubber. No donor geometry. Contact and mass properties unchanged."
+material_regions = "https://github.com/sharpa-robotics/sharpa-urdf-usd-xml/tree/87de65dc893569ea638a69853ef6340008898eb1/wave_01/sharpa_wave_high_fidelity"
+material_angles = [
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/9a835d3229104ab68b31c8cacdd70d52/9a835d3229104ab68b31c8cacdd70d52.HD-1080p-2.5Mbps-88499711.mp4?v=0", seconds = 11.55 },
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/057a74e11ed94ede9a8d1323c5be8116/057a74e11ed94ede9a8d1323c5be8116.HD-1080p-3.3Mbps-67754351.mp4?v=0", seconds = 3.35 },
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/057a74e11ed94ede9a8d1323c5be8116/057a74e11ed94ede9a8d1323c5be8116.HD-1080p-3.3Mbps-67754351.mp4?v=0", seconds = 4.9 },
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/a005d28491ea41e7b5b2393492a369ce/a005d28491ea41e7b5b2393492a369ce.HD-1080p-3.3Mbps-67754352.mp4?v=0", seconds = 8.67 },
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/0f618560e2144f1d9f5f7d9e3ab6e7ec/0f618560e2144f1d9f5f7d9e3ab6e7ec.HD-1080p-4.8Mbps-67754353.mp4?v=0", seconds = 1.7 },
+    { url = "https://www.sharpa.com/cdn/shop/videos/c/vp/646cf94d7c204c0eb2e770c70026c142/646cf94d7c204c0eb2e770c70026c142.HD-1080p-3.3Mbps-67757370.mp4?v=0", seconds = 10.8 },
+]
 text = "Sharpa Robotics and MuJoCo Menagerie: left-hand geometry, joints, inertias and collision hulls. UniEnv normalizes paths, adds semantic frames and a zero home, and makes the portable controller's damping and inherited control range explicit."
 url = "https://github.com/google-deepmind/mujoco_menagerie"
 rev = "526cc497b73413ecd990200b926be9357c6e6b26"
 source = "sharpa_wave/left_hand.xml"
 source_sha256 = "3ebba8cf18bd6c7ed31c257408e43d19eefcadb5cd253c286ba66350a5fd00cc"
-modified = ["sharpa_wave_left.xml"]
+modified = ["sharpa_wave_left.xml", "finishes/left_MP_visual_rubber.stl", "finishes/left_MP_visual_silver.stl", "finishes/left_PP_visual_rubber.stl", "finishes/left_PP_visual_silver.stl", "finishes/left_hand_C_MC_visual_rubber.stl", "finishes/left_hand_C_MC_visual_silver.stl", "finishes/left_pinky_MC_visual_rubber.stl", "finishes/left_pinky_MC_visual_silver.stl", "finishes/left_thumb_MC_visual_rubber.stl", "finishes/left_thumb_MC_visual_silver.stl", "finishes/left_thumb_PP_visual_rubber.stl", "finishes/left_thumb_PP_visual_silver.stl"]
 notices = ["LICENSE", "NOTICE.txt"]
+
+[attribution.materials]
+silver = { base_color_linear = [0.885, 0.885, 0.885, 1.0], metallic = 0.8, roughness = 0.42, rationale = "Fine satin silver shell." }
+wave_pad = { base_color_linear = [0.18, 0.18, 0.18, 1.0], metallic = 0, roughness = 0.8, rationale = "Mid-grey compliant grip inserts and fingertip elastomer." }
+wave_joint = { base_color_linear = [0.735, 0.735, 0.735, 1.0], metallic = 0.94, roughness = 0.36, rationale = "Polished joint barrels." }
