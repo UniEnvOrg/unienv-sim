@@ -1,5 +1,6 @@
 """Load-time construction of the baked v2 shell and light rig (no sampling)."""
 
+from dataclasses import replace
 from itertools import product
 from math import ceil, floor
 
@@ -123,6 +124,16 @@ def build_shell(shell, materials, physics):
         slot = 'wall' if role == 'baseboard' and role not in materials else role
         name = f'{role}_{index}'
         mat, tile = materials[slot]
+        if role in shell.paint:
+            # Opaque pigment replaces albedo, retaining plaster relief and roughness.
+            mat = replace(
+                mat,
+                name=role,
+                base_color=(*shell.paint[role], 1.0),
+                base_color_texture=None,
+                occlusion_texture=None,
+                metallic=0.0,
+            )
         row = physics[slot]
         visuals.append(VisualGeom(name + '_visual', tiled_box(size, pos, tile), Pose(pos), mat))
         collisions.append(

@@ -1,5 +1,5 @@
 """Validated, simulator-independent room recipe interchange (versions 1 and 2)."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from math import isfinite
 from pathlib import Path
@@ -217,6 +217,7 @@ class ProceduralShell:
     window: tuple[float, float, float] | None
     baseboard: float
     name: str = 'shell'
+    paint: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -282,7 +283,7 @@ def _positive(value, field):
 
 
 def _procedural(row):
-    _fields(row, 'shell', required=('size', 'baseboard'), optional=('door', 'window'))
+    _fields(row, 'shell', required=('size', 'baseboard'), optional=('door', 'window', 'paint'))
     w, d, h = size = _vec(row['size'], 3, 'shell.size')
     base = _number(row['baseboard'], 'baseboard')
     door = _vec(row['door'], 2, 'door') if 'door' in row else None
@@ -293,7 +294,11 @@ def _procedural(row):
         raise ValueError('Door does not fit south wall')
     if window and not (0 < window[0] < d and window[1] > 0 and base <= window[2] < h-window[1]):
         raise ValueError('Window does not fit east wall')
-    return ProceduralShell(size, door, window, base)
+    paint = _fields(row.get('paint', {}), 'shell.paint', required=(), optional=('wall', 'ceiling', 'baseboard'))
+    colors = {slot: _vec(rgb, 3, f'shell.paint.{slot}') for slot, rgb in paint.items()}
+    if any(not 0 <= channel <= 1 for rgb in colors.values() for channel in rgb):
+        raise ValueError('Paint must be linear RGB in [0, 1]')
+    return ProceduralShell(size, door, window, base, paint=colors)
 
 
 def _bake(data, names, pinned, procedural):

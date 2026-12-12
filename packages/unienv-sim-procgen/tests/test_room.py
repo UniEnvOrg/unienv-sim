@@ -1,6 +1,6 @@
 import json
 from dataclasses import replace
-from itertools import combinations
+from itertools import combinations, pairwise
 from random import Random
 from types import SimpleNamespace
 
@@ -126,6 +126,13 @@ def test_bake_and_pin(catalog, tmp_path, monkeypatch):
         assert p['pose']['position'][2] == pytest.approx(0.05, abs=0.001)
     recipe = decode_layout(first, pinned=True)
     assert recipe.validate_asset(recipe.objects[0], 'object', block.ir) == {}
+    assert recipe.shell.paint['wall'] == program.paints[0]
+    unpainted = {**first, 'shell': dict(first['shell'])}
+    unpainted['shell'].pop('paint')
+    assert not decode_layout(unpainted).shell.paint
+    invalid = {**first, 'shell': {**first['shell'], 'paint': {'wall': [-0.1, 0.2, 1.0]}}}
+    with pytest.raises(ValueError, match='linear RGB'):
+        decode_layout(invalid)
     assignment = recipe.physics['block_0']
     assignment['mass']['base']['kg'] = 2.0
     with pytest.raises(ValueError, match='authored mass'):
@@ -176,3 +183,84 @@ def test_scatter_uses_both_counters_before_floor(catalog):
             )
             == 1
         )
+
+
+def assert_backed(piece, scene):
+    """Measure the back face in room coordinates, not the asset pivot."""
+    from unienv_sim.assets.importers.primitives import rotation
+
+    front = {'+x': [1, 0], '-x': [-1, 0], '+y': [0, 1], '-y': [0, -1]}[piece.item.front]
+    facing = rotation(piece.quat)[:2, :2] @ front
+    axis = np.argmax(abs(facing))
+    side = np.sign(facing[axis])
+    np.testing.assert_allclose(facing, np.eye(2)[axis] * side, atol=1e-12)
+    wall = scene['size'][axis] / 2
+    gap = wall + side * piece.bounds[int(side < 0), axis]
+    assert 0.01 <= gap <= 0.03, (piece.name, facing, gap)
+    return tuple(np.round(facing).astype(int))
+
+
+@pytest.mark.parametrize('front', ('+x', '-x', '+y', '-y'))
+def test_wall_alignment_all_walls(catalog, front):
+    # Asymmetric G13 box with an off-centre pivot; a four-piece program
+    # forces use of both side walls as well as the south camera wall.
+    box = [[-0.2, -0.4, -0.03], [0.45, 0.23, 0.9]]
+    tags = ('desk', 'cabinet', 'refrigerator', 'shelf')
+    base = catalog.items[-1]
+    items = tuple(replace(base, tags=[tag], front=front, bounds=box, swept=box) for tag in tags)
+    program = replace(PROGRAMS['office'], furniture=tuple((tag, 1) for tag in tags), door=False, window=False)
+    rng = Random(1)
+    scene = shell(program, rng)
+    pieces = furniture(program, scene, replace(catalog, items=items), rng)
+    assert {assert_backed(p, scene) for p in pieces} == {(-1, 0), (1, 0), (0, -1), (0, 1)}
+    corner = replace(base, tags=['end_tables'], front=front, bounds=box, swept=box)
+    program = replace(program, furniture=(('end_tables', 4),))
+    for p in furniture(program, scene, replace(catalog, items=(corner,)), rng):
+        assert_backed(p, scene)
+        gaps = np.array(scene['size'][:2]) / 2 - abs(p.bounds[:, :2]).max(0)
+        assert np.all((0.01 <= gaps) & (gaps <= 0.03))
+
+
+def test_continuous_counter_and_fridge(catalog):
+    quotas = (('refrigerator', 1), ('pantry', 1), ('sink_base', 1))
+    program = replace(PROGRAMS['kitchen'], furniture=quotas)
+    pieces = []
+    for (tag, _), front in zip(quotas, ('+x', '-y', '-x')):
+        box = [[0.0, 0.0, 0.0], [0.65, 0.65, 1.8 if tag == 'refrigerator' else 0.9]]
+        pieces.append(replace(catalog.items[-1], tags=[tag], front=front, bounds=box, swept=box))
+    catalog = replace(catalog, items=tuple(pieces))
+    for seed in range(8):
+        rng = Random(seed)
+        scene = shell(program, rng)
+        row = furniture(program, scene, catalog, rng)
+        assert [p.name for p in row] == ['refrigerator_0', 'pantry_0', 'sink_base_0']
+        (facing,) = {assert_backed(p, scene) for p in row}
+        along = 1 if facing[0] else 0
+        for a, b in pairwise(row):
+            assert 0 <= b.bounds[0, along] - a.bounds[1, along] <= 0.01
+            assert separated(a.clearance, b.clearance, 0.0)
+        assert row[1].bounds[1, 2] == row[2].bounds[1, 2]
+    taller = replace(pieces[-1], bounds=[[0, 0, 0], [0.65, 0.65, 1.0]])
+    with pytest.raises(ValueError, match='continuous'):
+        furniture(program, scene, replace(catalog, items=(*pieces[:2], taller)), rng)
+
+
+def test_palette_and_panel_flux(catalog):
+    from unienv_sim_procgen.room import look
+
+    for key in ('material/oak_wood_planks', 'material/kitchen_wood'):
+        catalog.media[key] = pin(key)
+    for program in PROGRAMS.values():
+        rooms, floors, walls = set(), set(), set()
+        for seed in range(3):
+            rng = Random(seed)
+            scene = shell(program, rng)
+            paint, materials, lights = look(program, scene, catalog, rng, seed)
+            rooms.add(tuple(scene['size']))
+            floors.add(materials['floor'])
+            walls.add((materials['wall'], tuple(paint.get('wall', ()))))
+            lamps = lights['ceiling']
+            assert 1 <= len(lamps) <= 2
+            w, d, _ = scene['size']
+            assert sum(lamp['power'] for lamp in lamps) * 0.65 / (w * d) == pytest.approx(program.lux, abs=0.1)
+        assert len(rooms) == len(floors) == len(walls) == 3

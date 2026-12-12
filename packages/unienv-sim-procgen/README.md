@@ -42,3 +42,19 @@ Use `filament` for MuJoCo Filament or `ovrtx` for Isaac Lab Newton.
 UNIENV_TEST_BAKED_ROOM=layout.json UNIENV_TEST_ROOM_RENDERER=gl \
   UNIENV_TEST_ROOM_FRAME=room.png python -m pytest -q tests/test_replay.py
 ```
+
+Optional `shell.paint` contains linear RGB triplets for `wall`, `ceiling`
+and `baseboard`. A painted surface uses that pigment instead of the source
+colour map, retaining physical tile scale, normal and roughness maps. With
+no paint the original material is used. Counter units share an aisle; the
+cabinet seam still has to clear the complete door and drawer sweeps. An
+articulated appliance may be a fixed-base fixture, but pick-ups must be rigid.
+
+To compare grey-card luminance, run the test under MuJoCo with a separate
+Newton/OVRTX Python. The three processes use the same 18% grey room, 1 m²
+panel and exposure. No asset cache or Hub connection is needed.
+
+```sh
+UNIENV_TEST_OVRTX_PYTHON=/path/to/newton/bin/python \
+  python -m pytest -qs tests/test_room_photometry.py
+```

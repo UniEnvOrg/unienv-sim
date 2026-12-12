@@ -21,6 +21,11 @@ class RoomProgram:
     walkway: float = 0.48
     door: bool = True
     window: bool = True
+    paints: tuple[tuple[float, float, float], ...] = (
+        (0.48, 0.58, 0.51),
+        (0.68, 0.54, 0.42),
+        (0.42, 0.54, 0.66),
+    )
 
 
 PROGRAMS = {
@@ -29,10 +34,19 @@ PROGRAMS = {
         (4.6, 5.2),
         (3.9, 4.6),
         (2.7, 3.0),
-        (('refrigerator', 1), ('cabinet', 3), ('wall_art', 1)),
-        (('microwave', 1), ('toaster', 1), ('planter', 2), ('vase', 1)),
-        ('interior_tiles',),
-        temperature=4000,
+        (('refrigerator', 1), ('pantry', 1), ('sink_base', 1), ('cabinet', 1), ('wall_art', 2)),
+        (
+            ('microwave', 1),
+            ('toaster', 1),
+            ('kettle', 1),
+            ('plate', 1),
+            ('bowl', 1),
+            ('mug', 2),
+            ('planter', 1),
+        ),
+        ('interior_tiles', 'oak_wood_planks', 'kitchen_wood'),
+        walls=('white_plaster_02', 'interior_tiles'),
+        temperature=4600,
         lux=360,
     ),
     'living_room': RoomProgram(
@@ -40,11 +54,11 @@ PROGRAMS = {
         (4.3, 5.0),
         (3.9, 4.6),
         (2.7, 3.0),
-        (('sofa', 1), ('coffee_tables', 1), ('end_tables', 1), ('chair', 1), ('wall_art', 2)),
-        (('vase', 1), ('paper_product', 1), ('planter', 1)),
-        ('oak_wood_planks',),
-        temperature=3550,
-        lux=210,
+        (('sofa', 1), ('coffee_tables', 1), ('armchair', 1), ('end_tables', 2), ('wall_art', 3)),
+        (('lamp', 1), ('book', 1), ('paper_product', 1), ('vase', 1), ('planter', 1), ('mug', 1)),
+        ('oak_wood_planks', 'kitchen_wood', 'interior_tiles'),
+        temperature=4100,
+        lux=280,
         exposure=6.75,
     ),
     'office': RoomProgram(
@@ -53,9 +67,17 @@ PROGRAMS = {
         (3.6, 4.2),
         (2.65, 2.9),
         (('desk', 1), ('chair', 1), ('cabinet', 1), ('wall_art', 2)),
-        (('monitor', 1), ('paper_product', 2), ('planter', 1), ('vase', 1)),
-        ('oak_wood_planks',),
+        (
+            ('monitor', 1),
+            ('keyboard', 1),
+            ('lamp', 1),
+            ('paper_product', 2),
+            ('planter', 1),
+            ('vase', 1),
+            ('mug', 1),
+        ),
+        ('oak_wood_planks', 'kitchen_wood', 'interior_tiles'),
         temperature=4200,
-        lux=340,
+        lux=360,
     ),
 }

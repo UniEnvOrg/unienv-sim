@@ -1,7 +1,7 @@
 """Generate one digest-pinned, simulator-independent room recipe."""
 
 import json
-from math import ceil, cos, sin
+from math import cos, sin
 from random import Random
 
 from unienv_sim.assets.manifest import read_local_package
@@ -14,23 +14,29 @@ from .placement import furniture, scatter, shell
 from .settle import settle
 
 
-def look(program, scene, catalog, rng):
+def look(program, scene, catalog, rng, seed):
     def pick(prefix, palette):
         options = [catalog.media[prefix + name] for name in palette if prefix + name in catalog.media]
         if not options:
             raise ValueError(f'No pinned {prefix} in palette {palette}')
-        return rng.choice(options)
+        return options[seed % len(options)]
 
     materials = {
         slot: pick('material/', palette)
         for slot, palette in [('floor', program.floors), ('wall', program.walls), ('ceiling', program.ceilings)]
     }
     w, d, h = scene['size']
-    nx, ny = ceil(w / 2.65), ceil(d / 2.65)
+    paint = {'ceiling': [0.75, 0.75, 0.75], 'baseboard': [0.68, 0.68, 0.68]}
+    if materials['wall'] == catalog.media.get('material/white_plaster_02'):
+        paint['wall'] = list(program.paints[seed % len(program.paints)])
+    # Distribute the target task illuminance over the long axis, assuming
+    # 65% luminaire utilisation. Keep the sun a secondary window accent.
+    count = 2 if w * d >= 15 else 1
+    nx, ny = (count, 1) if w >= d else (1, count)
     lamps = [
         {
             'position': [w * ((x + 0.5) / nx - 0.5), d * ((y + 0.5) / ny - 0.5), h - 0.04],
-            'size': [0.5, 0.5],
+            'size': [0.9, 0.75],
             'power': round(program.lux * w * d / (nx * ny * 0.65)),
             'temperature_k': program.temperature,
         }
@@ -41,15 +47,15 @@ def look(program, scene, catalog, rng):
     lights = {
         'ceiling': lamps,
         'dome': pick('hdri/', program.sky),
-        'dome_intensity': 110.0,
+        'dome_intensity': 14.0,
         'exposure_ev100': program.exposure,
         'sun': {
             'pose': {'position': [w, 0.0, h], 'quat': [cos(angle), 0.0, sin(angle), 0.0]},
             'temperature_k': 5500.0,
-            'illuminance': rng.randint(1400, 2400),
+            'illuminance': rng.randint(180, 350),
         },
     }
-    return materials, lights
+    return paint, materials, lights
 
 
 def physics(placements, materials):
@@ -76,7 +82,7 @@ def room(program, catalog, seed):
     fixed = furniture(program, scene, catalog, rng)
     objects, receptacles = scatter(program, scene, fixed, catalog, rng)
     placements, version = settle(scene, fixed + objects)
-    materials, lighting = look(program, scene, catalog, rng)
+    paint, materials, lighting = look(program, scene, catalog, rng, seed)
     recipe = {
         'version': 2,
         'generator': {
@@ -86,7 +92,7 @@ def room(program, catalog, seed):
             'catalog_snapshot': catalog.snapshot,
             'mujoco_version': version,
         },
-        'shell': scene,
+        'shell': {**scene, 'paint': paint},
         'fixtures': {p.name: p.row() for p in placements if p.item.kind == 'fixture'},
         'objects': {p.name: p.row() for p in placements if p.item.kind == 'object'},
         'receptacles': receptacles,

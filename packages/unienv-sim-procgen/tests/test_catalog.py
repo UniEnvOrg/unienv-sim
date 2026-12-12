@@ -40,3 +40,19 @@ def test_cache_excludes_missing_frame_and_binds_digest(tmp_path, monkeypatch):
     assert catalog.RoomCatalog.build(index, tmp_path).snapshot != first.snapshot
     with pytest.raises(ValueError):
         catalog.RoomCatalog.build({**index, 'tier': 'nc'}, tmp_path)
+
+
+def test_skip_articulated_objects(tmp_path, monkeypatch):
+    # An articulated pick-up is not a stationary fixture. It cannot be
+    # represented by v2's rigid object placements and must not be welded.
+    (tmp_path / 'package.json').write_text(
+        '{"id":"objects/simready/kitchenware_kettle_i01","version":"0.1.0","kind":"object"}'
+    )
+    ir = AssetIR('pot', 'base', (Link('base'), Link('lid')), (Joint('hinge', 'revolute', 'base', 'lid'),))
+    monkeypatch.setattr(catalog.Asset, 'load', lambda path: SimpleNamespace(ir=ir))
+    sidecar = {
+        'tier': 'public',
+        'frame': {'up': '+z', 'front': '+x'},
+        'frame_check': {'bounds_m': [[0, 0, 0], [0.2, 0.2, 0.2]]},
+    }
+    assert catalog.inspect('kettle', tmp_path, sidecar) is None

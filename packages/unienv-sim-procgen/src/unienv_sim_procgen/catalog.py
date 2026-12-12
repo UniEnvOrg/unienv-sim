@@ -22,6 +22,37 @@ from unienv_sim_collection.objects.affordances import oriented_bounds, standing_
 # Explicit placement annotations for releases predating the ABO metadata schema.
 # These describe specific published packages, never prefixes or inferred names.
 ANNOTATIONS = {
+    **{
+        'objects/abo/' + sku: ('wall_mounted', 'wall_art', 'paper')
+        for sku in (
+            'b073p1hyfv',
+            'b075yltdwl',
+            'b073p1f2gp',
+            'b075ynhld5',
+            'b073p1wwts',
+            'b073p1bvjy',
+            'b073p54pyl',
+        )
+    },
+    'objects/abo/b07b4m6cn1': ('floor_furniture', 'sofa', 'fabric'),
+    'objects/abo/b075np5k3l': ('floor_furniture', 'sofa', 'fabric'),
+    'objects/abo/b07db92gsy': ('floor_furniture', 'armchair', 'fabric'),
+    'objects/abo/b07b83kvgk': ('floor_furniture', 'chair', 'hardwood'),
+    'objects/abo/b07hk3hj6p': ('decor', 'lamp', 'steel'),
+    'objects/abo/b07177355j': ('floor_furniture', 'end_tables', 'hardwood'),
+    'objects/abo/b07hsh278q': ('floor_furniture', 'end_tables', 'hardwood'),
+    'fixtures/simready/fixture_cabinet_pantry_a01': ('floor_furniture', 'pantry', 'laminate'),
+    'fixtures/simready/fixture_cabinet_undersink_a01': ('floor_furniture', 'sink_base', 'laminate'),
+    'fixtures/simready/appliance_toaster_b01': ('appliance', 'toaster', 'steel'),
+    'objects/simready/kitchenware_kettle_i01': ('appliance', 'kettle', 'steel'),
+    'objects/simready/dishware_mug_a01': ('tabletop_object', 'mug', 'ceramic_tile'),
+    'objects/simready/dishware_mug_b01': ('tabletop_object', 'mug', 'ceramic_tile'),
+    'objects/simready/dishware_plate_a02': ('tabletop_object', 'plate', 'ceramic_tile'),
+    'objects/simready/dishware_bowl_a01': ('tabletop_object', 'bowl', 'ceramic_tile'),
+    'objects/simready/decor_book_cooking_a03': ('tabletop_object', 'book', 'paper'),
+    'objects/simready/computer_keyboard_a01': ('tabletop_object', 'keyboard', 'abs'),
+    'objects/simready/chair_office_amf_black_a01': ('floor_furniture', 'chair', 'abs'),
+    'objects/simready/decor_wallclock_vintage_a01': ('wall_mounted', 'clock', 'steel'),
     'objects/abo/b075ynl763': ('wall_mounted', 'wall_art', 'paper'),
     'objects/abo/b075yl2rqn': ('wall_mounted', 'wall_art', 'paper'),
     'objects/abo/b075yl5lcl': ('wall_mounted', 'wall_art', 'paper'),
@@ -138,7 +169,9 @@ def inspect(ref, path, sidecar):
     tags, fixed = meta.get('tags'), meta.get('fixed')
     if package['version'] == '0.1.0' and pid in ANNOTATIONS:
         category, tag, material = ANNOTATIONS[pid]
-        tags, fixed = [tag], True
+        tags, fixed = [tag], tag not in {'mug', 'plate', 'bowl', 'book', 'kettle'}
+        if tag in ('pantry', 'sink_base', 'end_tables'):
+            tags.append('table')
     if pid.startswith('objects/abo/'):
         if material == 'wood':
             material = WOOD.get(pid.split('/')[-1])
@@ -161,10 +194,19 @@ def inspect(ref, path, sidecar):
         return None
     standing = [asdict(p) for p in standing_poses(meta)] if meta.get('standing') else []
     obb = oriented_bounds(meta)
+    # These individual SimReady releases stand on their base in the G13
+    # frame. Their upright bounding boxes are conservative local OBBs.
+    if pid in ANNOTATIONS and package['version'] == '0.1.0' and not fixed:
+        standing = [{'position': [0.0, 0.0, -bounds[0][2]], 'quat': [1.0, 0.0, 0.0, 0.0]}]
+        obb = [np.mean(bounds, axis=0).tolist(), np.ptp(bounds, axis=0).tolist(), [1.0, 0.0, 0.0, 0.0]]
     if not fixed and (not standing or not obb):
         return None
     asset = Asset.load(path)
     ir = asset.ir
+    # Layout v2 accepts rigid objects only. Never convert an articulated
+    # pick-up object into a fixed fixture to get it through the settle pass.
+    if ir.deformable_rest or (package['kind'] == 'object' and ir.movable_joints):
+        return None
     swept = swept_bounds(ir, bounds)
     if swept is None:
         return None
@@ -227,7 +269,7 @@ class RoomCatalog:
         if index.get('tier') != 'public' or index.get('schema') != 1:
             raise ValueError('Expected public index schema 1')
         selection = sorted(set(ids if ids is not None else index['packages']))
-        key = sha256(canonical([index, selection, 1]).encode()).hexdigest()
+        key = sha256(canonical([index, selection, 2]).encode()).hexdigest()
         cache = Path(cache)
         cache.mkdir(parents=True, exist_ok=True)
         path = cache / f'{key}.json'
