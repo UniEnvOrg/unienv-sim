@@ -1,0 +1,23 @@
+id = "hdri/kloofendal_48d_partly_cloudy"
+version = "0.1.0"
+kind = "hdri"
+
+[sources]
+"*" = "kloofendal_48d_partly_cloudy_1k.hdr"
+
+[[external]]
+name = "poly-haven"
+url = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_1k.hdr"
+path = "kloofendal_48d_partly_cloudy_1k.hdr"
+sha256 = "5477b7dbb2aea4a6947cb36b96339c119f90bf36a03b039af3254b5e6a22896d"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Kloofendal 48d Partly Cloudy by Greg Zaal, Poly Haven (CC0 1.0). Unchanged 1K Radiance HDRI."
+source = "https://polyhaven.com/a/kloofendal_48d_partly_cloudy"
+
+[metadata]
+name = "Kloofendal 48d Partly Cloudy"
+rotation_deg = 0.0
