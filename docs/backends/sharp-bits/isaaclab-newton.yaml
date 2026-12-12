@@ -26,7 +26,7 @@
   evidence: test_isaaclab.py::test_native_state_public_restore
 - route: isaaclab-newton.warp
   what: Warp's native triangle hits on cloth and volume are flat and do not carry the authored RGB colour.
-  impact: Cloth and volume keep depth and geometric normals, but render neutral in RGB; per-deformable IDs are unavailable for those surfaces.
+  impact: Cloth and volume keep depth and geometric normals but render neutral without per-deformable IDs. Back faces keep the winding normal, so a folded cloth can look dark.
   guidance: Choose OVRTX for coloured deformables and IDs, allowing for its documented curved-surface visibility approximation.
   status: default
   evidence: test_isaaclab.py::test_deformable_warp_rgb_depth

@@ -312,7 +312,14 @@ dynamics across solvers.
   labels for cloth, volume and rods; normals are approximated from depth.
   The USD Preview Surface retains the authored cloth and volume colour.
   Fused Warp draws RGB, metric depth and normals for cloth, volume and rods;
-  Warp drops cloth and volume colour and all deformable opacity. Native rod
+  Warp drops cloth and volume colour and all deformable opacity. With culling
+  off, Warp sees both sides of a sheet but keeps the winding normal on back
+  hits. With a single overhead light and no dome, a flipped patch stayed at
+  0.40 m depth but went from grey (181) to black (0). The fused Warp camera
+  uses Newton's solver triangles, not an independently authored USD skin.
+  Duplicating those triangles would change physics. Use OVRTX for two-sided
+  cloth lighting: its USD surface has `doubleSided` enabled and the same
+  flip changed the median colour by only one RGB level. Native rod
   capsules carry RGB colour and segmentation through their authored label prims.
   Cloth and volume hits have a
   single synthetic triangle ID, so they cannot expose per-object segmentation.

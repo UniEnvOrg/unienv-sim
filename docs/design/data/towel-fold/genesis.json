@@ -2,31 +2,32 @@
   "backend": "genesis",
   "envs": 2,
   "dt": 0.002,
-  "env_steps_s": 258.2277158522822,
+  "env_steps_s": 299.20266378950345,
   "rows": [
     {
-      "slip_mm": 156.02836184523278,
-      "lift_mm": 4.512019634246826,
+      "slip_mm": 155.3696308994182,
+      "lift_mm": 4.507236003875732,
       "held": false,
-      "peak_speed_m_s": 0.5938706994056702,
+      "peak_speed_m_s": 0.5938727855682373,
       "stable": true,
       "settled": false,
       "gap_mm": null,
       "penetration_mm": null,
-      "fold_rmse_m": 0.07987148314714432,
-      "rms_speed_m_s": 0.009733304381370544
+      "fold_rmse_m": 0.07994194328784943,
+      "rms_speed_m_s": 0.010223330929875374
     },
     {
-      "slip_mm": 156.02836184523278,
-      "lift_mm": 4.512019634246826,
+      "slip_mm": 155.3696308994182,
+      "lift_mm": 4.507236003875732,
       "held": false,
-      "peak_speed_m_s": 0.5938706994056702,
+      "peak_speed_m_s": 0.5938727855682373,
       "stable": true,
       "settled": false,
       "gap_mm": null,
       "penetration_mm": null,
-      "fold_rmse_m": 0.07987148314714432,
-      "rms_speed_m_s": 0.009733304381370544
+      "fold_rmse_m": 0.07994194328784943,
+      "rms_speed_m_s": 0.010223331861197948
     }
-  ]
+  ],
+  "renderer": "raster"
 }

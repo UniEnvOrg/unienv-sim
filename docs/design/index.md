@@ -649,6 +649,13 @@ keeping areal mass unchanged. MuJoCo uses half of it as flex radius, Genesis
 uses it as PBD particle diameter, and Newton uses the full spacing for
 self-contact but half for rigid contact.
 
+The frames use MuJoCo GL, Newton with OVRTX and Genesis raster. GL draws
+only the 2 mm material thickness, so the larger collision spacing leaves a
+visible gap between layers. OVRTX and Genesis draw a two-sided sheet.
+For Newton without OVRTX, pass `--newton-renderer warp`. Warp sees both
+sides but shades the back with the original triangle normal, making the
+folded panel appear dark under overhead lighting.
+
 From `packages/unienv-sim-collection/examples`, run
 `python benchmark_towel_fold.py mujoco --envs 2 --out results` (replace
 `mujoco` with `isaaclab-newton` or `genesis` in the corresponding environment).
@@ -660,9 +667,9 @@ load. These are not engine-only speed measurements.
 
 | Backend / raw rows | Held and folded | Peak slip (mm) | Lift (mm) | Fold RMSE (mm) | Penetration (mm) | Peak speed (m/s) | Env-steps/s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [MuJoCo 4.1 flex, CPU](data/towel-fold/mujoco.json) | 2/2 | 14.38 | 89.96 | 10.34 | 0.0099 | 0.70 | 61.9 |
-| [Isaac Lab 3.0 / Newton 1.6.1 VBD, CUDA](data/towel-fold/isaaclab-newton.json) | 2/2 | 7.31 | 88.64 | 10.71 | 0.0026 | 1.11 | 90.9 |
-| [Genesis 1.5 PBD, CUDA](data/towel-fold/genesis.json) | 0/2 | 156.03 | 4.51 | 79.87 | no overlap | 0.59 | 258.2 |
+| [MuJoCo 4.1 flex, CPU](data/towel-fold/mujoco.json) | 2/2 | 14.38 | 89.96 | 10.34 | 0.0099 | 0.70 | 62.1 |
+| [Isaac Lab 3.0 / Newton 1.6.1 VBD, CUDA](data/towel-fold/isaaclab-newton.json) | 2/2 | 7.64 | 88.74 | 11.15 | 0.0026 | 1.92 | 113.0 |
+| [Genesis 1.5 PBD, CUDA](data/towel-fold/genesis.json) | 0/2 | 155.37 | 4.51 | 79.94 | no overlap | 0.59 | 299.2 |
 
 - **Hold** is a geometric check, not a force reading. Peak RMS displacement
   of the nine hem vertices from the jaw centreline targets must stay below

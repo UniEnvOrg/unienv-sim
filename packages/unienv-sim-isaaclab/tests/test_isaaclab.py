@@ -1301,6 +1301,8 @@ def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
     rule = "deformable_warp_cable_color" if kind == "rod" else "deformable_warp_material"
     material, = [row for row in world.build_report()["isaac_parity"] if row["rule_id"] == f"output.isaac.{rule}"]
     assert material["category"] == ("mapped" if kind == "rod" else "dropped")
+    if kind == "cloth":
+        assert "two-sided shading" in material["detail"]
     assert any(row["rule_id"] == "output.isaac.deformable_warp_opacity" and row["category"] == "dropped"
                for row in world.build_report()["isaac_parity"])
     normals = host(images["normals"])
@@ -1374,6 +1376,34 @@ def test_ovrtx_deformable_passes(isaac_backend, isaac_world, kind, depth):
     assert np.isfinite(normals[0, y, x]).all()
     assert np.isnan(normals[0, y, 32]).all()
     assert np.linalg.norm(normals[0, y, x]) == pytest.approx(1., abs=.05)
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_ovrtx_cloth_flip_preserves_direct_lighting(isaac_backend, isaac_world):
+    from pxr import UsdGeom
+
+    from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, DistantLight, Intrinsics, Lighting, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import host, initialize
+
+    cloth = DeformableSpec("cloth", "cloth", ClothGrid((.10, .10), (5, 5)), pose=Pose((0., 0., .6)))
+    camera = CameraSpec("cam", (112, 100), Intrinsics(230., 230., 56., 50.),
+                        pose=Pose((0., 0., 1.), (0., 1., 0., 0.)), outputs=dict.fromkeys(("rgb", "depth")))
+    light = Lighting(dome=None, lights=[DistantLight("sun", illuminance=900., cast_shadows=False)])
+    scene = SceneSpec(.002, deformables=[cloth], cameras=[camera], lighting=light)
+    world = initialize(isaac_world(scene, physics=isaac_backend, renderer="ovrtx"))
+    mesh = UsdGeom.Mesh.Get(world.native.stage, "/World/envs/env_0/Deformable0/surface")
+    assert mesh.GetDoubleSidedAttr().Get()
+    positions = host(world.state()["cloth"]["vertex_pos"]).copy()
+    colors = []
+    for side in (1, -1):
+        positions[..., 0] *= side
+        world.write_state({"cloth": {"vertex_pos": positions}})
+        image = world.render_pipeline.render(["cam"])["cam"]
+        np.testing.assert_allclose(host(image["depth"])[0, 40:60, 46:66], .4, atol=1e-4)
+        colors.append(np.median(host(image["rgb"])[0, 40:60, 46:66], axis=(0, 1)))
+    assert colors[0].min() > 60
+    np.testing.assert_allclose(colors[0], colors[1], atol=10)
 
 
 @pytest.mark.gpu

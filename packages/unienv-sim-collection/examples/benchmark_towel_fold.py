@@ -97,6 +97,8 @@ def main():
     parser.add_argument('backend', choices=['mujoco', 'isaaclab-newton', 'genesis'])
     parser.add_argument('--envs', type=int, default=2)
     parser.add_argument('--out', type=Path, default=Path('towel-results'))
+    parser.add_argument('--newton-renderer', choices=['ovrtx', 'warp'], default='ovrtx',
+                        help='Use OVRTX for two-sided cloth lighting, or Warp for native flat triangle shading.')
     args = parser.parse_args()
     if args.envs < 1:
         parser.error("--envs must be positive")
@@ -108,11 +110,12 @@ def main():
     pose = Pose((.016 + .36*sin(yaw), -.36*cos(yaw), .320),
                 (cos(b)*cos(a), cos(b)*sin(a), sin(b)*sin(a), sin(b)*cos(a)))
     scene.cameras = [CameraSpec('view', (480, 320), Intrinsics(530, 530, 240, 160), pose=pose)]
-    renderer = {'mujoco': 'gl', 'isaaclab-newton': 'warp', 'genesis': 'raster'}[args.backend]
+    renderer = {'mujoco': 'gl', 'isaaclab-newton': args.newton_renderer, 'genesis': 'raster'}[args.backend]
     world = make_world(scene, physics=args.backend, renderer=renderer, num_envs=args.envs, seed=1,
                        device='cpu' if args.backend == 'mujoco' else 'cuda')
     try:
         report = run(world, TowelFoldTask(world), folder)
+        report['renderer'] = renderer
         text = json.dumps(report, indent=2, allow_nan=False)
         print(text)
         (folder / 'metrics.json').write_text(text + '\n')

@@ -71,4 +71,7 @@ python benchmark_towel_fold.py genesis --envs 2 --out results
 writes only the jaw poses and twists before each physics step. `TowelFoldTask`
 scores the settled cloth, not contact with the gripper. Each `results/<backend>/`
 contains `metrics.json` (one row per environment) and four camera frames for
-row zero. See [metrics and comparison](../../../docs/design/index.md#towel-fold).
+row zero. The Newton run uses OVRTX for two-sided cloth lighting. Pass
+`--newton-renderer warp` to run without OVRTX; Warp retains flat triangle
+normals even on the towel’s back, so the folded layer may look dark.
+See [metrics and comparison](../../../docs/design/index.md#towel-fold).
