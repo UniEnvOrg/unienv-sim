@@ -1,0 +1,31 @@
+id = "robots/assembled/fr3__wuji2_glove_left"
+version = "0.1.0"
+kind = "assembled"
+
+[frame]
+mount_face = "g_mount_face"
+mount_to = "flange"
+up = "+z"
+front = "+x"
+origin = "base"
+
+[composition]
+root = "body"
+parts = { body = "robots/parts/arms/fr3@0.2.0", eef_arm = "robots/parts/eefs/wuji2_glove_left@0.1.0" }
+mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0, 0.0, 0.0], quat = [0, 0.9238795325112867, 0.3826834323650898, 0] }, keyframes = "source", exclude = [["fr3_link7", "g_mount"]] }]
+frames = [{ name = "tcp", link = "g_palm" }]
+
+[composition.controllers.arm]
+links = "tcp"
+
+[files]
+"LICENSE" = "repo:LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+changes = "Mate the vendor four-slot adapter directly to the FR3 flange using the bolt-aligned clocking of the Bare right recipe. Retain the left palm TCP."
+text = "UniEnv FR3 × Wuji Hand 2.2 Glove left pairing: the coaxial OEM adapter face and left palm TCP on the Menagerie FR3 flange. Component model licences and attribution are pinned separately."
+notices = ["LICENSE", "NOTICE"]

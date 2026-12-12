@@ -42,12 +42,17 @@ def _measure(mating_assets, asset, parent, flange_mesh, flange_plane, side, hand
     return row
 
 
-def test_fr3_wuji2_hardware_reference(mating_assets):
+@pytest.mark.parametrize('hand,version', [
+    ('wuji2_right', '0.1.1'),
+    ('wuji2_cover_left', '0.1.0'), ('wuji2_cover_right', '0.1.0'),
+    ('wuji2_glove_left', '0.1.0'), ('wuji2_glove_right', '0.1.0'),
+])
+def test_fr3_wuji2_hardware_reference(mating_assets, hand, version):
     from unienv_sim import Asset
 
-    asset = Asset.load('hf://UniEnvOrg/unienv-sim-assets/robots/assembled/fr3__wuji2_right@0.1.1')
+    asset = Asset.load(f'hf://UniEnvOrg/unienv-sim-assets/robots/assembled/fr3__{hand}@{version}')
     row = _measure(mating_assets, asset, 'fr3_link7', 'link7_1.obj', ((0, 0, .1068), (0, 0, 1)),
-                   'right', 'g_', fr3=True)
+                   hand.rsplit('_', 1)[1], 'g_', fr3=True)
     assert row['clock_correction_deg'] == pytest.approx(0., abs=.001)
     assert row['axial_gap_m'] == pytest.approx(.0002, abs=5e-6)  # visual rim vs nominal flange datum
     assert row['min_fastener_clearance_m'] > 0.

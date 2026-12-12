@@ -1,0 +1,181 @@
+id = "robots/parts/eefs/wuji2_glove_left"
+version = "0.1.0"
+kind = "eef"
+
+[frame]
+mount_face = "mount_face"
+approach = "-z"
+open = "+x"
+palm = "palm_site"
+thumb = "thumb_tip"
+side = "left"
+mirror = "robots/parts/eefs/wuji2_glove_right@0.1.0"
+
+[controllers.hand]
+joints = ["thumb_cmc_flex", "thumb_cmc_abd", "thumb_mcp", "thumb_ip", "index_mcp_flex", "index_mcp_abd", "index_pip", "index_dip", "middle_mcp_flex", "middle_mcp_abd", "middle_pip", "middle_dip", "ring_mcp_flex", "ring_mcp_abd", "ring_pip", "ring_dip", "pinky_mcp_flex", "pinky_mcp_abd", "pinky_pip", "pinky_dip"]
+
+[sources]
+"*" = "wuji2_glove_left.xml"
+
+[interface]
+role = "eef"
+frames = { mount = { link = "mount" }, tcp = { link = "palm" }, mount_face = { link = "mount", pose = [0, 0, 0, 0, 0.9238795325112867, 0.3826834323650898, 0] } }
+
+[[external]]
+name = "wuji_meshes"
+url = "github:wuji-technology/wuji-description"
+rev = "9d718e1f9cec3f2916094d2a53d4abc2240505d9"
+path = "hand2/hand2_2/body"
+mount = "."
+include = [
+    "meshes/left/l_adductor_pollicis_cover.STL",
+    "meshes/left/l_hypothenar_cover.STL",
+    "meshes/left/l_index_finger_distal.STL",
+    "meshes/left/l_index_finger_middle.STL",
+    "meshes/left/l_index_finger_middle_cover.STL",
+    "meshes/left/l_index_finger_proximal.STL",
+    "meshes/left/l_index_finger_proximal_abd.STL",
+    "meshes/left/l_index_finger_proximal_abd_cover.STL",
+    "meshes/left/l_index_finger_tip_sensor_frame.STL",
+    "meshes/left/l_index_palm_cover.STL",
+    "meshes/left/l_middle_finger_distal.STL",
+    "meshes/left/l_middle_finger_middle.STL",
+    "meshes/left/l_middle_finger_middle_cover.STL",
+    "meshes/left/l_middle_finger_proximal.STL",
+    "meshes/left/l_middle_finger_proximal_abd.STL",
+    "meshes/left/l_middle_finger_proximal_abd_cover.STL",
+    "meshes/left/l_middle_finger_tip_sensor_frame.STL",
+    "meshes/left/l_middle_palm_cover.STL",
+    "meshes/left/l_midpalm_cover.STL",
+    "meshes/left/l_mount.STL",
+    "meshes/left/l_palm_index_cover.STL",
+    "meshes/left/l_palm_middle_cover.STL",
+    "meshes/left/l_palm_ring_cover.STL",
+    "meshes/left/l_pinky_distal.STL",
+    "meshes/left/l_pinky_middle.STL",
+    "meshes/left/l_pinky_middle_cover.STL",
+    "meshes/left/l_pinky_proximal.STL",
+    "meshes/left/l_pinky_proximal_abd.STL",
+    "meshes/left/l_pinky_proximal_abd_cover.STL",
+    "meshes/left/l_pinky_proximal_cover.STL",
+    "meshes/left/l_pinky_tip_sensor_frame.STL",
+    "meshes/left/l_ring_finger_distal.STL",
+    "meshes/left/l_ring_finger_middle.STL",
+    "meshes/left/l_ring_finger_middle_cover.STL",
+    "meshes/left/l_ring_finger_proximal.STL",
+    "meshes/left/l_ring_finger_proximal_abd.STL",
+    "meshes/left/l_ring_finger_proximal_abd_cover.STL",
+    "meshes/left/l_ring_finger_tip_sensor_frame.STL",
+    "meshes/left/l_ring_palm_cover.STL",
+    "meshes/left/l_thenar_cover.STL",
+    "meshes/left/l_thumb_distal.STL",
+    "meshes/left/l_thumb_middle.STL",
+    "meshes/left/l_thumb_middle_cover.STL",
+    "meshes/left/l_thumb_palm_cover.STL",
+    "meshes/left/l_thumb_proximal.STL",
+    "meshes/left/l_thumb_proximal_abd.STL",
+    "meshes/left/l_thumb_tip_sensor_frame.STL",
+    "meshes/left/l_wrist.STL",
+    "meshes/left/visual_nails/l_index_finger_distal_black_remainder.STL",
+    "meshes/left/visual_nails/l_index_finger_distal_nail_cap.STL",
+    "meshes/left/visual_nails/l_middle_finger_distal_black_remainder.STL",
+    "meshes/left/visual_nails/l_middle_finger_distal_nail_cap.STL",
+    "meshes/left/visual_nails/l_pinky_distal_black_remainder.STL",
+    "meshes/left/visual_nails/l_pinky_distal_nail_cap.STL",
+    "meshes/left/visual_nails/l_ring_finger_distal_black_remainder.STL",
+    "meshes/left/visual_nails/l_ring_finger_distal_nail_cap.STL",
+    "meshes/left/visual_nails/l_thumb_distal_black_remainder.STL",
+    "meshes/left/visual_nails/l_thumb_distal_nail_cap.STL",
+]
+
+[[external]]
+name = "wuji_license"
+url = "github:wuji-technology/wuji-description"
+rev = "9d718e1f9cec3f2916094d2a53d4abc2240505d9"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"wuji2_glove_left.xml" = "repo:wuji2_glove_left.xml"
+"unienv/LICENSE" = "repo:unienv/LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"wuji2_glove_left.xml" = "MIT"
+"meshes/**" = "MIT"
+"LICENSE" = "MIT"
+"unienv/LICENSE" = "Apache-2.0"
+"NOTICE" = "Apache-2.0"
+"manifest.json" = "Apache-2.0"
+"package.json" = "Apache-2.0"
+
+[attribution]
+base_color_source = "UniEnv linear colour and finish estimates from the vendor Glove USD preview; no image data included."
+material_reference = "https://raw.githubusercontent.com/wuji-technology/wuji-description/9d718e1f9cec3f2916094d2a53d4abc2240505d9/assets/readme/hand2-2-usd-glove.gif"
+material_variant = "Hand 2.2 Glove: black hardware with separate silver nail caps. The official MJCF adds 21 bodies and 95.8 g to Bare."
+variant_reference = "https://github.com/wuji-technology/wuji-description/blob/9d718e1f9cec3f2916094d2a53d4abc2240505d9/README.md#choose-an-appearance"
+text = "Wuji Technology, Wuji Hand 2.2 Glove left side, MIT, from https://github.com/wuji-technology/wuji-description/tree/9d718e1f9cec3f2916094d2a53d4abc2240505d9/hand2/hand2_2/body. UniEnv normalizes wrist and palm frames, mesh paths and names, adds home and PBR estimates and keeps the IMU frame but not the native telemetry channels; the included Apache notice covers UniEnv contributions. Original link inertias, joint limits, drive gains, collision meshes, masks and excludes retained."
+notices = ["LICENSE", "unienv/LICENSE", "NOTICE"]
+modified = ["wuji2_glove_left.xml"]
+frame_notes = "mount and tcp follow the physical wrist and palm with identity offsets. The right wrist-relative TCP basis is the left rotated 180° about z."
+upstream_model = "hand2/hand2_2/body/mjcf/left_with_glove.xml"
+upstream_model_sha256 = "7c7f015b1247b9b805df1e6eeb9932b3eb6abb2076f3b2f41e322c1b4eb08611"
+
+[attribution.kit_sdf]
+'adductor_pollicis_cover/__mj_geom_88' = '5a0dafeb64636b26134cea6439b97a2665e49577d2ed96e935183a52b7249011'
+'hypothenar_cover/__mj_geom_94' = '34b3d112348b3a68d3080e4232fe7cb8479183f3a4ec910c68bdca386bc855d6'
+'index_distal/__mj_geom_27' = 'dc64c2a957139b864e9c42ca95152ee206fb7f4ff2b6cad73d5a7ead2c63a76c'
+'index_middle/__mj_geom_24' = '5cb7a4020ca456e60fb6a891729a98f2740c21bc19baa3b6fc3a389e535ee797'
+'index_middle_cover/__mj_geom_31' = '20e1e8076eb8d14514fdce2ed83e9869ccd24ba6f0ee749b905dfd63dad2d12e'
+'index_palm_cover/__mj_geom_35' = '78810228cbfb390ca1791a07c9e906d9d5e276003cd04fa396416b9c5056856f'
+'index_proximal/__mj_geom_20' = '7511bf6cb466fcda80d697e466e9ed4fd86f7122b4efda1e3690caf835be06cb'
+'index_proximal_abd/__mj_geom_22' = '909416a46b31754dc86117c158e64d6046e9b43a4a3b61d5bc6417518e51df15'
+'index_proximal_abd_cover/__mj_geom_33' = 'b86f2f341ff2267b39ca2b1ed5696ea1ea824b37a5fb9a2b33f589dc79e58535'
+'index_tip_sensor_frame/__mj_geom_29' = 'f2107a8f958e804a7e99a95a098d53d9dcacee10c9d4545d1779727ff71beb44'
+'middle_distal/__mj_geom_44' = 'dc64c2a957139b864e9c42ca95152ee206fb7f4ff2b6cad73d5a7ead2c63a76c'
+'middle_middle/__mj_geom_41' = 'bee5c3b4023ec3f5e521b45132a0d8f7497347320c3ccb9bccc7dfbab04eac70'
+'middle_middle_cover/__mj_geom_48' = '20e1e8076eb8d14514fdce2ed83e9869ccd24ba6f0ee749b905dfd63dad2d12e'
+'middle_palm_cover/__mj_geom_52' = '3c4cfb852953d19947bcd7de92ab7c7ff9dbce46541cf0407651a62e4ef4f7eb'
+'middle_proximal/__mj_geom_37' = 'c76db2d2ace1a576929c0219af47c8ce5262d96bb58c52ad37e8c2bb85705089'
+'middle_proximal_abd/__mj_geom_39' = 'bc778a735976ddda2c1a847ad6d91a6186a93f53297728fd589280210eac522c'
+'middle_proximal_abd_cover/__mj_geom_50' = '87afe1786d905d98fed63b4d7ea21b7b1eafd9f77f951bc274ddf29d46cbcbb9'
+'middle_tip_sensor_frame/__mj_geom_46' = 'f2107a8f958e804a7e99a95a098d53d9dcacee10c9d4545d1779727ff71beb44'
+'midpalm_cover/__mj_geom_92' = '3f92c6b8b27f45ec5611ef035883f28316154261e88b03eff23d1be56f86182a'
+'mount/__mj_geom_1' = '4ef3d4ed5c9f8c5a32e7441b351b8be5b94259461573e00f93ba39cdc246b3d3'
+'palm_index_cover/__mj_geom_96' = 'aec3e768f81468edbf4e5bb0c1090754da2922961375b50e9dc9ef640a7488ce'
+'palm_middle_cover/__mj_geom_98' = '11328a99820bdd519fd505330f2cb58168be062fdf69b05626e96a8fe44cf336'
+'palm_ring_cover/__mj_geom_100' = 'a5138887b6e134970e46dcbc9ae3f0cebb0a2b07892b388df996fe20bdb59081'
+'pinky_distal/__mj_geom_78' = 'cb015449e31591c88a9450716be409db03e619b0b45c058932b496ab56dc73f6'
+'pinky_middle/__mj_geom_75' = '791b4845b02fcc202f2f40373dc8488fc454d7b48ca3af89ec16389d0283e480'
+'pinky_middle_cover/__mj_geom_82' = 'f3ae22e7626d3e45da48660691b8b882860cb29a80188de0701b2fa705e1d9a1'
+'pinky_proximal/__mj_geom_71' = '3fa5e66e25efeccc12329ade5505df949501f91760b1b06231116c299fe96aa5'
+'pinky_proximal_abd/__mj_geom_73' = '8a2d9ec3becb19c2a17e194c9f3aff32b1038e77ce7b2cc5925053c2a8aa8cdc'
+'pinky_proximal_abd_cover/__mj_geom_84' = '23ac8d3139aad7480dd750d51e32e0ec5a4f68d50334a2e826a5fd296697e088'
+'pinky_proximal_cover/__mj_geom_86' = '06a7dd27224e9531411a9d2cb41d5ad82a3d247827b06d220d5726e9b0e60900'
+'pinky_tip_sensor_frame/__mj_geom_80' = 'bd9d56becf62ac68e90a56449f13e52d845f5d8ef96ce6fe192c291cc6ba240e'
+'ring_distal/__mj_geom_61' = '1534ba3c3d8ccc856de9910c93e6015e30dc8a10ae9b3e41530b0a498ee962c6'
+'ring_middle/__mj_geom_58' = '6720266371980d093e54c0c070847c953ef2f7c04884864526963d640d508180'
+'ring_middle_cover/__mj_geom_65' = '20e1e8076eb8d14514fdce2ed83e9869ccd24ba6f0ee749b905dfd63dad2d12e'
+'ring_palm_cover/__mj_geom_69' = '09989c0ac9b652de25a7751ab1873a931cc1b90ad0e13b5bcbd6bd6656620419'
+'ring_proximal/__mj_geom_54' = '0740a95010fd6444b0d7a50273795ab904311be66bdc4a0d892faa0a726235b3'
+'ring_proximal_abd/__mj_geom_56' = '6cf36019fd5a5f4351251c1f335dd51fa97081bee794e54c6c8b839c9c48d01a'
+'ring_proximal_abd_cover/__mj_geom_67' = 'cf79a49abe1aad487e9569c0ae75900b6a3c0ed8bc25af9dc569dde46b588f62'
+'ring_tip_sensor_frame/__mj_geom_63' = '26c7ab3209f9e7a78852e4a6d973ad8a037938f5b60928f6159ca1ad3ec622fc'
+'thenar_cover/__mj_geom_90' = '3838e78943ac41936fb049eb1ba2d75a5f34494d5461449a684af637f4722c45'
+'thumb_distal/__mj_geom_12' = 'c1d7d9a623a6e963a2a01250de38854fc3c6f60716cb3754b51c49b939d37253'
+'thumb_middle/__mj_geom_9' = 'd0036a2d0549b006ae1251bf2cfd895ebfe85877b7e327726296aa66c027a5cc'
+'thumb_middle_cover/__mj_geom_16' = '072773811ccf3548cc69d28660bbfed0c61d4e0c60981550f2fa9bb7fb4bc848'
+'thumb_palm_cover/__mj_geom_18' = '1e775a8f8aee754ee0b7d62e3a90a0a1a44be6160d5a7333341854adba76bb0d'
+'thumb_proximal/__mj_geom_5' = '421500b1ba86a45ec5218c7600381a89fc0544d051924f38210d936099d51253'
+'thumb_proximal_abd/__mj_geom_7' = 'f5a0188fa262da4368bc23f09c143650dda87f50a56341d032f1aa26e2ba1e49'
+'thumb_tip_sensor_frame/__mj_geom_14' = 'e95c3fde145be4e11276088b1423d1753579b36ab0e5e0ac60da0344256134c9'
+'wrist/__mj_geom_3' = 'c7b6a0b686b710cd225f291379ff0f868872633bf94e1ec7122a8f95395cef5e'
+
+[attribution.materials]
+matte_black = { base_color_linear = [0.024, 0.025, 0.027, 1.0], metallic = 0, roughness = 0.49, rationale = "Dark wrist and housings." }
+metal_silver = { base_color_linear = [0.965, 0.965, 0.965, 1.0], metallic = 0.935, roughness = 0.3, rationale = "Polished silver nail caps." }
+sensor_pad = { base_color_linear = [0.012, 0.013, 0.015, 1.0], metallic = 0, roughness = 0.82, rationale = "Black tactile pads." }
+mount_black = { base_color_linear = [0.036, 0.036, 0.036, 1.0], metallic = 0, roughness = 0.55, rationale = "Black mounting adapter in the vendor Glove reference." }
+soft_rubber = { base_color_linear = [0.046, 0.046, 0.046, 1.0], metallic = 0, roughness = 0.79, rationale = "Compliant dark grey palm and finger pads." }
+visual_black_shell = { base_color_linear = [0.026, 0.026, 0.026, 1.0], metallic = 0, roughness = 0.53, rationale = "Black outer shell." }

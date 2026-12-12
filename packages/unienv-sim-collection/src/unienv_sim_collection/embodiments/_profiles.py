@@ -112,6 +112,10 @@ EEFS: Mapping[str, EefControl] = {
     # Wuji2 family selects by side: same frame names, mirrored palms (right wrist-relative TCP is left rotated 180° about z).
     "wuji2_right": _WUJI2,
     "wuji2_left": _WUJI2,
+    "wuji2_cover_left": _WUJI2,
+    "wuji2_cover_right": _WUJI2,
+    "wuji2_glove_left": _WUJI2,
+    "wuji2_glove_right": _WUJI2,
     "aloha_gripper": EefControl(gripper=GripperProfile(
         joints=("left_finger_joint", "right_finger_joint"), scale=(-.0175, -.0175), offset=(.0195, .0195),
         width=.074, depth=.04, finger_width=.0092, finger_thickness=.0012,

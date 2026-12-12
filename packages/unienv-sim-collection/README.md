@@ -618,6 +618,21 @@ are incomplete, not passes. The loaded Isaac palm is checked against the
 
 ### FR3 × Wuji Hand 2.2
 
+The [three official appearances](https://github.com/wuji-technology/wuji-description/blob/9d718e1f9cec3f2916094d2a53d4abc2240505d9/README.md#choose-an-appearance)
+are separate left/right packages, not colour presets:
+
+- **Bare** (`wuji2_left`, `wuji2_right`): exposed silver fingers and black palm.
+- **Cover** (`wuji2_cover_left`, `wuji2_cover_right`): black covers around exposed silver hardware.
+- **Glove** (`wuji2_glove_left`, `wuji2_glove_right`): black hardware with silver nail caps.
+
+Cover and Glove each add 21 bodies and 95.8 g to Bare (783.6 g vs 687.8 g
+including the mount). Both retain 20 controls and the IMU frame, but not the
+vendor telemetry channels. Pass the part name to `fr3`, e.g.
+`fr3("wuji2_glove_left")`. The packaged FR3 rigs support both sides of Cover
+and Glove and the right side of Bare.
+
+#### Legacy local Bare staging
+
 Stage both bare 2.2 hands and the right-hand FR3 assembly into a new local
 library. Use an existing audited FR3 stage, a local Wuji vendor Git object
 store containing `4feaeb69bac8e06325b090abfbb3d784a5a9194a`, and the legacy
@@ -870,8 +885,8 @@ frames `left_tcp` / `left_palm` and `right_tcp` / `right_palm`. The generic part
 TCP is still available as `left_g_tcp` / `right_g_tcp`. The frozen standard
 recipes pin the exact dual body and hand versions.
 
-**Wuji 2.2:** the gated `robots/assembled/marvin_ccs_696_dual__wuji2@0.1.0`
-recipe uses the existing `wuji2_left` and `wuji2_right` 0.2.0 parts. Its radial
+**Wuji 2.2:** the gated `robots/assembled/marvin_ccs_696_dual__wuji2@0.1.1`
+recipe uses the Bare `wuji2_left` and `wuji2_right` 0.2.1 parts. Its radial
 slots align to the four Ø50 flange bolts. Compared with the legacy wrist pose,
 the left tool rotates −45° and the right +45° about each outward Link7 −Y axis.
 The TCP origin is unchanged, but absolute orientation targets must be updated.

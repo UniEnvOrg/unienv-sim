@@ -9,11 +9,12 @@ from unienv_sim.assets._mujoco_material import classic_metal
 
 
 _EEFS = Path(__file__).resolve().parents[3] / "library/robots/parts/eefs"
+_WUJI2_VARIANTS = ("wuji2_cover_left", "wuji2_cover_right", "wuji2_glove_left", "wuji2_glove_right")
 _HOSTED_MJCF = (
     "allegro_right", "aloha_gripper", "dex3_left", "dex3_right", "franka_hand", "leap_v1_right",
     "robotiq_2f85", "shadow_dexee", "shadow_dexee_pd", "shadow_hand_left", "shadow_hand_right",
     "sharpa_wave_left", "sharpa_wave_right", "tetheria_aero_hand_open_left",
-    "tetheria_aero_hand_open_right", "umi_gripper", "wuji2_left", "wuji2_right",
+    "tetheria_aero_hand_open_right", "umi_gripper", "wuji2_left", "wuji2_right", *_WUJI2_VARIANTS,
 )
 
 
@@ -55,3 +56,13 @@ def test_eef_materials_match_attribution(name):
                     continue
                 if key in finishes and "rgba" in attrs:
                     assert list(map(float, attrs["rgba"].split())) == finishes[key]["base_color_linear"]
+
+
+@pytest.mark.parametrize("name", _WUJI2_VARIANTS)
+def test_wuji2_appearance_includes_vendor_bodies(name):
+    # Cover and Glove are distinct physical models, not repaints of Bare.
+    model = ET.parse(_EEFS / name / f"{name}.xml")
+    inertials = model.findall(".//body/inertial")
+    assert len(inertials) == 48
+    assert sum(float(i.attrib["mass"]) for i in inertials) == pytest.approx(0.7836)
+    assert len(model.findall("./actuator/position")) == 20
