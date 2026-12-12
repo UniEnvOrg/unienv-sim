@@ -13,7 +13,7 @@ from unienv_sim.state.kinematics import link_pose_map
 
 from . import camera
 
-NO_FRAME = {"hdri", "texture", "layout"}
+NO_FRAME = {"hdri", "texture", "material", "layout"}
 ROBOTS = {"arm", "assembled"}
 OBJECTS = {"object", "fixture"}
 # Broad sanity ranges (metres), not scale-calibration targets.

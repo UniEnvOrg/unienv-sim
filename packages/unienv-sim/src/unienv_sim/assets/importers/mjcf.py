@@ -86,13 +86,13 @@ class MJCFImporter:
     formats = ("mjcf", "xml")
     version = "33"  # discover supported native spatial tendon servos
 
-    def load(self, path: Path):
-        return self._load(path, track_inputs=False)[0]
+    def load(self, path: Path, *, material_defaults=False):
+        return self._load(path, track_inputs=False, material_defaults=material_defaults)[0]
 
     def _load_cacheable(self, path):
         return self._load(path, track_inputs=True)
 
-    def _load(self, path, *, track_inputs):
+    def _load(self, path, *, track_inputs, material_defaults=False):
         findings = Findings(path)
         try:
             from ...mujoco_gl import default_mujoco_gl
@@ -106,6 +106,7 @@ class MJCFImporter:
         # Snapshot the same native dependencies with or without the disk cache.
         reader = _Reader(findings, mujoco, track_inputs=True)
         try:
+            reader.material_defaults = material_defaults
             result = reader.load()
             inputs = reader.cache_inputs()
             files = reader.source_hashes(inputs, result.ir.provenance.source_hash)
@@ -147,6 +148,9 @@ class _Reader:
         self.equality_defaults = set()
         self.geom_mass_declarations = set()
         self.geom_mass_defaults = set()
+        self.material_defaults = False
+        self.friction_defaults = set()
+        self.friction_declarations = set()
         self.mass_authored_bodies = set()
         self.default_parents = {}
         self.geometry = {}
@@ -417,6 +421,11 @@ class _Reader:
                         self.equality_defaults.add(name)
                     if owner is not None and owner.tag == 'default' and item.get('class'):
                         self.default_parents[name] = owner.get('class', 'main')
+                if self.material_defaults and item.tag == 'geom' and 'friction' in item.attrib:
+                    if owner is not None and owner.tag == 'default':
+                        self.friction_defaults.add(owner.get('class', 'main'))
+                    else:
+                        self.friction_declarations.add(loc)
                 if item.tag == 'geom' and item.attrib.keys() & {'mass', 'density'}:
                     if owner is not None and owner.tag == 'default':
                         self.geom_mass_defaults.add(owner.get('class', 'main'))
@@ -531,9 +540,12 @@ class _Reader:
         # that have no unambiguous location in the XML.
         if np.isfinite(geom.mass) or geom.density != 1000.:
             return True
+        return self.has_default(geom, self.geom_mass_defaults)
+
+    def has_default(self, geom, defaults):
         name = geom.classname.name if geom.classname is not None else 'main'
         while name is not None:
-            if name in self.geom_mass_defaults:
+            if name in defaults:
                 return True
             name = self.default_parents.get(name)
         return False
@@ -575,6 +587,8 @@ class _Reader:
                 inertia_from_geom = int(self.spec.compiler.inertiafromgeom) == 1
                 inertial = Inertial(float(m.body_mass[i]), vec(m.body_ipos[i]), tensor_components(I),
                                     "file" if authored and not inertia_from_geom else "computed")
+                if self.material_defaults and any(self.geom_mass_authored(g) for g in geoms[i]):
+                    inertial = replace(inertial, source='file')
             elif authored or any(self.geom_mass_authored(g) for g in geoms[i]):
                 self.mass_authored_bodies.add(name)
             visuals, collisions = [], []
@@ -661,6 +675,12 @@ class _Reader:
                 "condim": int(m.geom_condim[i]), "margin": float(m.geom_margin[i]), "gap": float(m.geom_gap[i]),
                 "priority": int(m.geom_priority[i]),
             }})
+            if (self.material_defaults and self.current not in self.friction_declarations
+                    and (spec_geom := self.spec_by_id['geom'].get(i)) is not None
+                    and not self.has_default(spec_geom, self.friction_defaults)
+                    and m.geom_friction[i, 0] == 1.):
+                params.backends['mujoco'].pop('friction')
+                params = replace(params, friction=None)
             # MJCF mesh geoms collide as convex hulls, regardless of the mesh
             # surface or its inertia integration mode. Keep that authored intent.
             collisions.append(CollisionGeom(name, shape, pose, params, (group,),

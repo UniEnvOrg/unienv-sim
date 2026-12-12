@@ -15,7 +15,7 @@ from .ref import INITIAL_VERSION, Version, _package_id, _SHA256, _version_spec, 
 
 
 _ROBOT_PARTS = {"arms": "arm", "eefs": "eef", "mounts": "mount", "bases": "base", "cameras": "camera"}
-_KINDS = frozenset({*_ROBOT_PARTS.values(), "assembled", "object", "fixture", "scene", "layout", "hdri", "texture"})
+_KINDS = frozenset({*_ROBOT_PARTS.values(), "assembled", "object", "fixture", "scene", "layout", "hdri", "texture", "material"})
 _GIT_REV = re.compile(r"[0-9a-f]{40}")
 
 
@@ -96,6 +96,7 @@ class PackageSpec:
     frame: Mapping | None = None
     controllers: Mapping | None = None
     urdf_mesh_axes: str | None = None
+    physics: Mapping | None = None
 
 
 @dataclass(frozen=True)
@@ -255,6 +256,25 @@ def read_spec(path: Path) -> PackageSpec:
     return _parse_spec(data)
 
 
+def check_material(metadata, sources, external):
+    from math import isfinite
+    from unienv_sim.physics.materials import material_class
+
+    material_class(metadata.get('physical_class'))
+    tile = metadata.get('tile_size_m')
+    if type(tile) not in (float, int) or not isfinite(tile) or tile <= 0:
+        raise ValueError('tile_size_m must be positive and finite')
+    maps = _mapping(metadata.get('maps'), 'material maps')
+    channels = {'base_color', 'normal'} | ({'orm'} if 'orm' in maps else {'roughness', 'metallic', 'ao'})
+    if maps.keys() - {'height'} != channels or sources != {'*': maps.get('base_color')}:
+        raise ValueError('Expected base_color source, normal and ORM or separate maps (optional height)')
+    pinned = {(PurePosixPath(e.mount) / e.path).as_posix() for e in external if e.sha256}
+    if len(set(_path(v, 'material map') for v in maps.values())) != len(maps) or set(maps.values()) != pinned:
+        raise ValueError('Material maps must be distinct SHA-pinned external files')
+
+
+
+
 def _parse_spec(data) -> PackageSpec:
     id = _package_id(data.get("id"))
     version = Version.parse(_string(data["version"], "version")) if "version" in data else INITIAL_VERSION
@@ -295,9 +315,17 @@ def _parse_spec(data) -> PackageSpec:
         if tables["parity"] or tables["metadata"] or "frame" in data or controllers:
             raise ValueError("A layout cannot declare parity, extension metadata or a physical frame")
         check_layout_payload(files, tables["attribution"], external=external)
+    if kind == 'material':
+        check_material(tables['metadata'], tables['sources'], external)
+    physics = None
+    if 'physics' in data:
+        from unienv_sim.physics.materials import validate_physics
+        if kind in {'material', 'hdri', 'texture', 'layout'} or optional['composition'] is not None:
+            raise ValueError('physics requires a non-composite physical package')
+        physics = validate_physics(data['physics'])
     return PackageSpec(id, version, kind, variants=variants, external=external, files=files, licenses=licenses,
                        frame=_frame(data.get("frame")), controllers=controllers,
-                       urdf_mesh_axes=urdf_mesh_axes, **tables, **optional)
+                       urdf_mesh_axes=urdf_mesh_axes, physics=physics, **tables, **optional)
 
 
 def _json_bytes(data) -> bytes:
@@ -308,7 +336,8 @@ def package_json(spec: PackageSpec) -> bytes:
     """Canonical metadata bytes written by stage before hashing the package."""
     return _json_bytes({"id": spec.id, "version": str(spec.version), "kind": spec.kind, "variants": spec.variants,
                         "licenses": spec.licenses, "attribution": spec.attribution, "parity": spec.parity,
-                        "metadata": spec.metadata, **({"frame": spec.frame} if spec.frame is not None else {})})
+                        "metadata": spec.metadata, **({"physics": spec.physics} if spec.physics else {}),
+                        **({"frame": spec.frame} if spec.frame is not None else {})})
 
 
 def package_digest(files: Mapping[str, str]) -> str:

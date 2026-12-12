@@ -99,6 +99,8 @@ def _read(path, *, cached=False, mesh=None, manifest=None):
         from .importers.mjcf import MJCFImporter
 
         if type(importer) is MJCFImporter:
+            if manifest is not None and manifest.physics:
+                return importer.load(path, material_defaults=True)
             from ._import_cache import load_mjcf
 
             return load_mjcf(importer, path)
@@ -212,6 +214,7 @@ class Asset:
         self._known, self._families, self._backends = discovery
         self._explicit_backends = None
         self._strict_sources = {}
+        self.physics_provenance = MappingProxyType({})
         self._manifest = None
         self._interface = self._composition = None
         self._composition_names = MappingProxyType({})
@@ -380,6 +383,12 @@ class Asset:
         imported = _read(canonical_path, cached=True, mesh=mesh, manifest=manifest)
         ir = replace_ir(imported.ir, name=name) if name is not None else imported.ir
         ir = _package_ir(ir, manifest)
+        provenance = {}
+        if manifest and manifest.physics:
+            from ..physics.materials import apply_physics
+            implicit = {l.name for l in ir.links if l.inertial and l.inertial.source == 'computed'
+                        and ir.provenance and ir.provenance.source_format in ('urdf', 'mjcf')}
+            ir, provenance = apply_physics(ir, manifest.physics, implicit_mass=implicit)
         canonical_ir, repairs = ir, ()
         if repair == "inertia":
             from .repair import repair_inertia
@@ -392,6 +401,7 @@ class Asset:
             # Preserve the constructor hook for subclasses overriding it.
             asset = cls(canonical_ir, overrides=overrides)
             asset._known, asset._families, asset._backends = known, families, backends
+        asset.physics_provenance = MappingProxyType(provenance)
         asset._repair, asset._mesh = repair, mesh
         asset._manifest, asset._strict_sources = manifest, strict_sources
         if manifest is not None and manifest.interface is not None:
@@ -1275,6 +1285,8 @@ class AssetHandle:
         convert = self._material_forces_conversion or (
             self._resolve_authored_materials and target not in self._preserve_native_material_formats)
         manifest = self._asset.manifest
+        if self.role != 'render' and self._asset.physics_provenance:
+            convert = True
         if target == 'urdf+glb' and manifest is not None and manifest.urdf_mesh_axes == 'urdf':
             convert = True  # Native URDF loaders do not see the package's import option.
         source = self._asset._alternative_imports.get(path)
@@ -1317,6 +1329,9 @@ class AssetHandle:
             actual, joints = comparison_source(self._asset._imports[self._asset._canonical].ir, actual, joints, bodies,
                                                render_only=self.role == "render")
         ir = rename_ir(actual, joints, bodies)
+        if self.role != 'render' and self._asset.manifest and self._asset.manifest.physics:
+            from ..physics.materials import apply_physics
+            ir, _ = apply_physics(ir, self._asset.manifest.physics)
         ir = replace_ir(ir, controllers=self._asset._canonical_ir.controllers)
         if collision_variant and not native:
             ir = self._collision_representation(ir)

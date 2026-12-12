@@ -112,6 +112,7 @@ class AssetManifest:
     resolved_licenses: tuple[str, ...] = ()
     local_provenance: Mapping | None = None
     controllers: Mapping = field(default_factory=dict)
+    physics: Mapping | None = None
     urdf_mesh_axes: Literal["urdf"] | None = None
 
     def with_local_provenance(self):
@@ -148,7 +149,7 @@ def read_manifest(path):
         if not isinstance(data, dict) or data.get("version", 1) != 1:
             raise ValueError("expected a version 1 asset manifest")
         invalid = data.keys() - {"version", "name", "canonical", "canonical_option", "sources", "licenses", "hashes",
-                                 "package", "interface", "composition", "controllers", "urdf_mesh_axes"}
+                                 "package", "interface", "composition", "controllers", "urdf_mesh_axes", "physics"}
         if invalid:
             raise ValueError(f"unknown manifest fields: {sorted(invalid)}")
         package = data.get("package")
@@ -190,6 +191,10 @@ def read_manifest(path):
                     raise ValueError(f"SHA-256 mismatch for {file!r}")
 
         composition = resolve(data["composition"]) if "composition" in data else None
+        physics = None
+        if 'physics' in data:
+            from ..physics.materials import validate_physics
+            physics = validate_physics(data['physics'])
         urdf_mesh_axes = data.get("urdf_mesh_axes")
         if "urdf_mesh_axes" in data and (urdf_mesh_axes != "urdf" or composition is not None):
             raise ValueError('urdf_mesh_axes must be "urdf" on a non-composite package')
@@ -234,7 +239,7 @@ def read_manifest(path):
         return AssetManifest(path, canonical, MappingProxyType(sources), MappingProxyType(strict),
                              MappingProxyType(licenses), MappingProxyType(hashes), data.get("canonical_option"), data.get("name"),
                              MappingProxyType(package) if package is not None else None, interface, composition,
-                             controllers=controllers, urdf_mesh_axes=urdf_mesh_axes)
+                             controllers=controllers, physics=physics, urdf_mesh_axes=urdf_mesh_axes)
     except (OSError, ValueError, TypeError) as exc:
         raise ValueError(f"{path}: {exc}") from exc
 

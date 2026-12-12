@@ -7,7 +7,7 @@ from ..resolver import NC, PUBLIC
 from ..spec import _json_bytes, _package_id
 
 REPOS = {"public": PUBLIC, "nc": NC}
-NO_PHYSICS = {"hdri", "texture", "layout"}
+NO_PHYSICS = {"hdri", "texture", "material", "layout"}
 SIDECAR = "sidecar.json"
 REPORT = "verify-report.json"
 VERIFY_REPORT_SCHEMA = 6

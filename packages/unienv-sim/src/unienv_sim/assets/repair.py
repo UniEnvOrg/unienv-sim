@@ -85,7 +85,7 @@ def derive_missing_inertia(ir, findings, *, density=1000., mass=None, skip=()):
     return replace_ir(ir, links=tuple(links)) if any(a is not b for a, b in zip(ir.links, links)) else ir
 
 
-def inertia_from_collisions(collisions, base, *, mass=None, density=1000., mesh_cache=None, resource=None, notes=None):
+def inertia_from_collisions(collisions, base, *, mass=None, density=1000., densities=None, mesh_cache=None, resource=None, notes=None):
     """Integrate usable collision volumes in link coordinates, reporting approximations."""
     parts = []
     notes = [] if notes is None else notes
@@ -127,6 +127,9 @@ def inertia_from_collisions(collisions, base, *, mass=None, density=1000., mesh_
             notes.append(f"skipped collision {geom.name!r}: no usable positive volume")
             continue
         hull |= used_hull
+        if densities is not None:
+            factor = densities[geom.name] / 1000.
+            m, I = m * factor, I * factor
         R = rotation(geom.origin.quat)
         parts.append((m, R @ c + geom.origin.position, R @ I @ R.T))
     if not parts:

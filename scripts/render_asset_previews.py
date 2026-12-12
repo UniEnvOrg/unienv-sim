@@ -198,7 +198,7 @@ def render_epoch(route: str, kind: str | None = None, *, render_key: str | None 
 VIEWER = {name: renderer for name, renderer in RENDERERS.items() if renderer.tab}
 FRAME = "g13.frame"
 #: Kinds without geometry: their card shows the package's own image, from the PREVIEW route, not renders.
-MEDIA_KINDS = frozenset({"hdri", "texture"})
+MEDIA_KINDS = frozenset({"hdri", "texture", "material"})
 PREVIEW, PREVIEW_CLASS = "media.preview", "preview"
 KEYFRAME, KEYFRAME_RENDERER, KEYFRAME_CLASS = "mujoco.filament.keyframe", "mujoco.filament", "keyframe-"
 KEYFRAME_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")

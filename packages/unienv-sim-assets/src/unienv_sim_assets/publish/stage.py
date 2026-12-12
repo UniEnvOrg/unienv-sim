@@ -27,6 +27,7 @@ def manifest_document(spec, hashes, labels):
             **({"composition": "composition.json"} if spec.composition is not None else {}),
             **({"interface": spec.interface} if spec.interface is not None else {}),
             **({"controllers": spec.controllers} if spec.controllers else {}),
+            **({"physics": spec.physics} if spec.physics else {}),
             **({"urdf_mesh_axes": spec.urdf_mesh_axes} if spec.urdf_mesh_axes else {})}
 
 

@@ -125,7 +125,7 @@ def section(card):
     pid, kind = card["id"], card["kind"]
     if card.get("group") == "test":
         return "tests"
-    if kind in {"hdri", "texture"}:
+    if kind in {"hdri", "texture", "material"}:
         return "hdri" if kind == "hdri" else "textures"
     if pid.startswith("robots/"):
         return "robots"
@@ -236,7 +236,7 @@ def _check_card(card, repo, available, filament):
         if card["media"] or not card.get("license_complete"):
             raise ValueError(f"{pid}@{version}: pending correction cards must have licences and no media")
         return
-    want = {"preview"} if card["kind"] in {"hdri", "texture"} else GEOMETRY
+    want = {"preview"} if card["kind"] in {"hdri", "texture", "material"} else GEOMETRY
     missing = want - card["media"].keys() - set(card.get("preview_pending", ()))
     if "raster-pbr" in missing and card.get("render_key") in filament:
         missing -= {"raster-pbr"}
@@ -293,7 +293,7 @@ def _preview_pending(card, previous, approvals, filament):
     card.pop("preview_corrections", None)
     if approved is None and carried is None:
         return
-    if (card.get("tier") != "public" or card.get("nc") or card["kind"] in {"layout", "hdri", "texture"}
+    if (card.get("tier") != "public" or card.get("nc") or card["kind"] in {"layout", "hdri", "texture", "material"}
             or card.get("correction_pending") or "no_public_preview" in card or card["digest"] != card["render_key"]):
         raise ValueError(f"{key[0]}: preview pending requires an exact public geometry leaf")
     entry = card["media"].get("ray-traced-pbr", {})
