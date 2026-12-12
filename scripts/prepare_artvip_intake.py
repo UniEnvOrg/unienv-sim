@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch the audited ArtVIP appliance/cabinet closures, excluding behavior scripts."""
+"""Fetch the audited ArtVIP appliance and furniture closures, excluding behavior scripts."""
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -24,6 +24,20 @@ ASSETS = {'cabinet_4': {'source': 'Articulated_objects/small_furniture/cabinet/c
                               'resource/img/1735d74bc2a9c15c57ab75648107f73c.png': 'ad69d4a7605ed19b6fb2b3d796bb75800140406c1b6fe822a7264b3ddc5dba95'},
                     'omit_script': 'dishwasher_control.py',
                     'drive_count': 2}}
+
+ASSETS.update({'wardrobe_4': {'source': 'Articulated_objects/large_furniture/wardrobe/wardrobe_4/model_wardrobe_4.usd',
+                'files': {'model_wardrobe_4.usd': 'c2c29f190a6eaff50bc0b89e4063a559d93b318c4e792df4bfa47bf49f9ed182',
+                          'resource/material.usd': 'b7a7ab4969b21f6d35ef8bcd7f1bf5c5b31301cb923be7dfb76b515e536134a2',
+                          'resource/v_0/link_default_0.usd': '91535759ca9e3ef61366d2096b2ecff92244814d8c93c93f29e904701ca7d7ed',
+                          'resource/img/bb7c9b1df2fa5309018aaaf41882d33b.png': '58ea01e33242273022f2357184a176bf3987eb932d15edabcb1e5c0c6c31f6b8'},
+                'omit_script': None,
+                'drive_count': 2},
+ 'wardrobe_8': {'source': 'Articulated_objects/large_furniture/wardrobe/wardrobe_8/model_wardrobe_8.usd',
+                'files': {'model_wardrobe_8.usd': '55bc504c11771f93e59ec03d1be0127f2b18c3065f132029d0a9b9c4a4a61651',
+                          'resource/material.usd': '3c12d060fc25529f3dc0c5bbbf4089bb220cb881efa199da9079ca91c2bb9615',
+                          'resource/v_0/link_default_0.usd': '756b0e8b5d20855d211acb98e063c1c6b371ea56e55d6e08a35145f9936d0ecc'},
+                'omit_script': None,
+                'drive_count': 2}})
 
 
 def normalize(root, reviewed):
@@ -50,7 +64,8 @@ def normalize(root, reviewed):
             for attr in prim.GetAttributes():
                 if attr.GetName().startswith('drive:linear:'):
                     prim.RemoveProperty(attr.GetName())
-    if scripts != [f'./resource/{reviewed["omit_script"]}'] or drives != reviewed['drive_count']:
+    expected_scripts = [f'./resource/{reviewed["omit_script"]}'] if reviewed['omit_script'] else []
+    if scripts != expected_scripts or drives != reviewed['drive_count']:
         raise ValueError('ArtVIP script/drive differs from the audited source')
     if not stage.GetRootLayer().Save():
         raise ValueError('Could not save the normalized ArtVIP root layer')

@@ -1,0 +1,41 @@
+id = "fixtures/artvip/wardrobe_8"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"LICENSE" = "repo:LICENSE"
+"source/model_wardrobe_8.usd" = "intake:fixtures/artvip/wardrobe_8/source/model_wardrobe_8.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/wardrobe_8/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/wardrobe_8/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP wardrobe_8, X-Humanoid (Beijing Innovation Center of Humanoid Robotics), Apache-2.0. UniEnv removed demonstration drives, re-panelled the shell with a two-sided back, fitted the two original fronts to separate bypass tracks and added a divider and shelves. Adjusted board shaders to nonmetal matte and satin laminate, keeping the original colors and any grain. Passive prismatic joints preserve the travel distances; no world weld. Added component contact, mass and inertia estimates."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/wardrobe/wardrobe_8"
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+notices = ["NOTICE", "LICENSE"]
+modified = ["asset.usda", "source/model_wardrobe_8.usd"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 149.7398508
+mass_basis = "Nominal 600 kg/m3 board, effective 200 for hollow plinth and 340 for thin infill panels with perimeter frames."
+mass_distribution = "Sum component box masses and analytic centroidal tensors; parallel-axis theorem per rigid link."
+friction = 0.38
+contact_basis = "Nominal equal static and dynamic dry friction, zero restitution. Not a measured material pair."
+collision = "Portable boxes for sides, back, cap, hollow plinth, divider, shelves and each framed sliding panel. Ignores shallow trim and grooves. 18 mm clear between door tracks; 15 mm behind inner door to shelf edges."
+
+[metadata]
+language_annotations = ["furniture", "wardrobe", "sliding door wardrobe", "shelved wardrobe"]

@@ -12,3 +12,18 @@ unienv-sim-assets stage --repo public --out "$WORK/stage" --intake "$WORK/intake
   fixtures/artvip/cabinet_4 fixtures/artvip/l_dishwasher_1
 UNIENV_SIM_ARTVIP_INTAKE="$WORK/intake" python -m pytest -q scripts/tests/test_artvip_intake.py
 ```
+
+## Sliding wardrobes
+
+The intake also fetches `wardrobe_4` (wood with white bands) and `wardrobe_8`
+(light panels with dark trim). Both audited closures use USD preview materials;
+only the former needs an image (plain wood grain). No MDL or scripts are
+required. The drive-free root layers supply the original meshes and finishes.
+The wrappers re-panel the shell with a solid back and a matte finish, set a
+floor datum with the opening facing +X, fit the original door meshes to
+separate tracks, and add shelves and a divider. Zero is closed. The negative-Y
+panel moves toward +Y by 0.50 m or 0.30 m respectively; the other panel moves
+0.30 m toward -Y. Each door has a separate contact box with 18 mm between
+tracks. The opt-in tests check swept boxes and probe the supporting top.
+Panel masses and inertias are estimated from dimensions and board densities,
+not thin-shell area. See the individual manifests for the approximation.
