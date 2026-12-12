@@ -22,11 +22,16 @@ def _collision_sources(morph, patch, link_name, cols, assets):
 
     by_name = {geom.name: geom for geom in assets}
     names = [info['mesh'].metadata.get('name') for info in cols]
-    if all(name is None for name in names) and len(assets) == len(cols):
+    # Repeated collision names on sibling links (e.g. multiple drawers)
+    # can be returned as empty strings rather than missing metadata. Use
+    # link-local URDF order only for a one-to-one, consistent mapping.
+    if any(not name for name in names) and len(assets) == len(cols):
         source_name = patch.alias if patch.alias and link_name == patch.root else link_name
         link = next((node for node in ET.parse(morph.file).findall('link') if node.get('name') == source_name), None)
         if link is not None:
-            names = [collision.get('name') for collision in link.findall('collision')]
+            declared = [collision.get('name') for collision in link.findall('collision')]
+            if len(declared) == len(names) and all(not n or n == d for n, d in zip(names, declared)):
+                names = declared
     if len(names) != len(cols) or set(names) != by_name.keys():
         raise ValueError(f'Genesis {patch.name}/{link_name}: cannot map collision sources '
                          f'{names!r} to {list(by_name)!r}')

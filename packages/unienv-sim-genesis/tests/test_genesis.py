@@ -511,3 +511,22 @@ def test_fixed_fixture_pins_only_the_standalone_placement_edge(world_factory):
     np.testing.assert_allclose(host(world.state()["door"]["joint_pos"]), -.55, atol=1e-5)
     np.testing.assert_allclose(host(world.body_poses("door"))[:, 1, :3], [[1., 0., .9]] * 2, atol=1e-5)
     assert ir.scene_base == "placement"
+
+
+@pytest.mark.parametrize("labels", [("", ""), (None, ""), ("front", "")])
+def test_drawer_collision_names_fall_back_to_link_local_urdf(tmp_path, labels):
+    from types import SimpleNamespace
+    from unienv_sim_genesis._upstream import _collision_sources
+
+    path = tmp_path / "dresser.urdf"
+    path.write_text('''<robot name="dresser">
+        <link name="drawer_1"><collision name="tray"/><collision name="front"/></link>
+        <link name="drawer_2"><collision name="front"/><collision name="tray"/></link></robot>''')
+    morph = SimpleNamespace(file=path)
+    patch = SimpleNamespace(name="dresser", alias=None)
+    tray, front = (SimpleNamespace(name=n) for n in ("tray", "front"))
+    cols = [{"mesh": SimpleNamespace(metadata={"name": n})} for n in labels]
+    assert _collision_sources(morph, patch, "drawer_2", cols, [tray, front]) == [front, tray]
+    cols[0]["mesh"].metadata["name"] = "tray"
+    with pytest.raises(ValueError, match="cannot map collision sources"):
+        _collision_sources(morph, patch, "drawer_2", cols, [tray, front])
