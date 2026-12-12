@@ -1,0 +1,44 @@
+id = "fixtures/lightwheel_kitchen/toaster003"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream model datum"
+reason = "Preserve source datum and dimensions; orient directional models to the +X front convention."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"LICENSE.txt" = "repo:LICENSE.txt"
+"source/Toaster003.usd" = "intake:fixtures/lightwheel_kitchen/toaster003/source/Toaster003.usd"
+"source/textures/T_Toaster003_BC001.png" = "intake:fixtures/lightwheel_kitchen/toaster003/source/textures/T_Toaster003_BC001.png"
+
+[licenses]
+"**" = "CC-BY-NC-4.0"
+
+[attribution]
+text = "Lightwheel Kitchen v1.1, two-slot toaster (Toaster003), by Lightwheel AI, CC BY-NC 4.0. UniEnv removes source editor metadata, physics cache data and demonstration drives, keeps visual meshes and joint limits (joint prims given unique names and moved outside visual subtrees, articulation roots explicit), and authors dry-contact material and explicit link inertia. Convex hulls of individual upstream collider components replace the engine-specific SDF/decomposition recipe where used. Eleven existing guide volumes are re-authored as invisible analytic boxes for portability."
+source = "https://github.com/LightwheelAI/Lightwheel_Kitchen/releases/tag/v1.1"
+license_source = "https://github.com/LightwheelAI/Lightwheel_Kitchen/blob/fb210850c4919cbcc928197a1b2a49d331849138/LICENSE.txt"
+notices = ["NOTICE", "LICENSE.txt"]
+modified = ["asset.usda", "source/Toaster003.usd"]
+upstream_description = "Collected_KichenRoom/Toaster003/Toaster003.usd"
+upstream_description_sha256 = "b08d66168def455c974d8d1b806e4c39f5221588b7c91da53c8c0ef9f65435d2"
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 2.4
+mass_basis = "2.4 kg net mass of the comparable Smeg TSF01 two-slot lever toaster."
+mass_reference = "https://www.smeg.com/products/TSF01SSUS"
+mass_distribution = "Thin-shell inertia integrated over unique visible triangle area; authored masses retained where present."
+material_class = "brushed appliance shell"
+friction = 0.32
+contact_basis = "Nominal estimate; static and dynamic equal, zero restitution; unmeasured."
+
+[metadata]
+language_annotations = ["two-slot toaster"]

@@ -1,0 +1,43 @@
+id = "fixtures/lightwheel_kitchen/door012"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream model datum"
+reason = "Preserve source datum and dimensions; orient directional models to the +X front convention."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"LICENSE.txt" = "repo:LICENSE.txt"
+"source/Door012.usd" = "intake:fixtures/lightwheel_kitchen/door012/source/Door012.usd"
+
+[licenses]
+"**" = "CC-BY-NC-4.0"
+
+[attribution]
+text = "Lightwheel Kitchen v1.1, interior door (Door012), by Lightwheel AI, CC BY-NC 4.0. UniEnv removes source editor metadata, physics cache data and demonstration drives, keeps visual meshes and joint limits (joint prims given unique names and moved outside visual subtrees, articulation roots explicit), and authors dry-contact material and explicit link inertia. Convex hulls of individual upstream collider components replace the engine-specific SDF/decomposition recipe where used. The source leaf and frame masses are retained."
+source = "https://github.com/LightwheelAI/Lightwheel_Kitchen/releases/tag/v1.1"
+license_source = "https://github.com/LightwheelAI/Lightwheel_Kitchen/blob/fb210850c4919cbcc928197a1b2a49d331849138/LICENSE.txt"
+notices = ["NOTICE", "LICENSE.txt"]
+modified = ["asset.usda", "source/Door012.usd"]
+upstream_description = "Collected_KichenRoom/Door012/Door012.usd"
+upstream_description_sha256 = "90998e1824677d2db3b8231abd99547036f91e2cb62822a3ef18b57e2cac9fe4"
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 40.2
+mass_basis = "Preserves the upstream 20 kg frame and 20 kg door leaf; estimates each handle at 0.1 kg (metal handle)."
+
+mass_distribution = "Thin-shell inertia integrated over unique visible triangle area; authored masses retained where present."
+material_class = "painted metal and glass"
+friction = 0.32
+contact_basis = "Nominal estimate; static and dynamic equal, zero restitution; unmeasured."
+
+[metadata]
+language_annotations = ["interior door"]

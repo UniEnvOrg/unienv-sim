@@ -1,0 +1,121 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Door012.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.7071067811865476, 0, 0, 0.7071067811865475)
+    uniform token[] xformOpOrder = ["xformOp:orient:uniEnvStanding", "xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.32
+        float physics:restitution = 0
+        float physics:staticFriction = 0.32
+    }
+
+    over "Door012_Handle" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsMassAPI"]
+    )
+    {
+        rel material:binding:physics = </root/UniEnvDryContact>
+        uniform token physics:approximation = "convexHull"
+        point3f physics:centerOfMass = (0.036951214, 0.027862925, -0.000055821518)
+        float3 physics:diagonalInertia = (0.000027534461, 0.00021988137, 0.00023688994)
+        float physics:mass = 0.1
+        quatf physics:principalAxes = (0.99231625, 0.000069658236, 0.000017847793, 0.12372741)
+    }
+
+    over "Door012_Handle001" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsMassAPI"]
+    )
+    {
+        rel material:binding:physics = </root/UniEnvDryContact>
+        uniform token physics:approximation = "convexHull"
+        point3f physics:centerOfMass = (0.036951214, 0.027862925, -0.000055821518)
+        float3 physics:diagonalInertia = (0.000027534461, 0.00021988137, 0.00023688994)
+        float physics:mass = 0.1
+        quatf physics:principalAxes = (0.99231625, 0.000069658236, 0.000017847793, 0.12372741)
+    }
+
+    over "Door012_Body" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.0000014542478, -0.004242676, 0.14928031)
+        float3 physics:diagonalInertia = (2.7150245, 9.024589, 11.647323)
+        float physics:mass = 20
+        quatf physics:principalAxes = (0.500098, -0.49990162, -0.49990195, -0.50009835)
+
+        over "Collisions"
+        {
+            over "Cube" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+
+            over "Cube_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+    }
+
+    over "Door012_Door" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.00019883188, -0.01766689, -0.017246762)
+        float3 physics:diagonalInertia = (1.0509049, 7.4507313, 8.499749)
+        float physics:mass = 20
+        quatf physics:principalAxes = (0.50007993, -0.5000738, -0.49993315, -0.49991313)
+
+        over "Cube" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "UniEnvJoints"
+    {
+        over "HandleFront" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:maxForce = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            float drive:angular:physics:targetVelocity = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        over "HandleBack" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:maxForce = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            float drive:angular:physics:targetVelocity = None
+            uniform token drive:angular:physics:type = None
+        }
+    }
+}
+

@@ -1,0 +1,44 @@
+id = "fixtures/lightwheel_kitchen/range_hood015"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream model datum"
+reason = "Preserve source datum and dimensions; orient directional models to the +X front convention."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"LICENSE.txt" = "repo:LICENSE.txt"
+"source/RangeHood015.usd" = "intake:fixtures/lightwheel_kitchen/range_hood015/source/RangeHood015.usd"
+"source/textures/T_RangeHood015_BC001.png" = "intake:fixtures/lightwheel_kitchen/range_hood015/source/textures/T_RangeHood015_BC001.png"
+
+[licenses]
+"**" = "CC-BY-NC-4.0"
+
+[attribution]
+text = "Lightwheel Kitchen v1.1, wall range hood (RangeHood015), by Lightwheel AI, CC BY-NC 4.0. UniEnv removes source editor metadata, physics cache data and demonstration drives, keeps visual meshes and joint limits (joint prims given unique names and moved outside visual subtrees, articulation roots explicit), and authors dry-contact material and explicit link inertia. Convex hulls of individual upstream collider components replace the engine-specific SDF/decomposition recipe where used. The USD is converted from centimetres to metres without resizing the model; scene placement controls hood base fixation. OmniPBR is replaced with UsdPreviewSurface using the original base-color atlas and an estimated satin finish; no MDL is included."
+source = "https://github.com/LightwheelAI/Lightwheel_Kitchen/releases/tag/v1.1"
+license_source = "https://github.com/LightwheelAI/Lightwheel_Kitchen/blob/fb210850c4919cbcc928197a1b2a49d331849138/LICENSE.txt"
+notices = ["NOTICE", "LICENSE.txt"]
+modified = ["asset.usda", "source/RangeHood015.usd"]
+upstream_description = "Collected_KichenRoom/RangeHood015/RangeHood015.usd"
+upstream_description_sha256 = "acf43be175ab4d1c4e660807edecddc6da23bc8d4cd290590fe562919995b9d4"
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 17.0
+mass_basis = "Estimate for a thin formed-metal hood with integrated fan and filters, based on the comparable 90 cm Bosch DWB97IM50 (17 kg class)."
+mass_reference = "https://www.bosch-home.com/uk/en/mkt-product/cooking-baking/cooker-hoods/wall-mounted-cooker-hoods/DWB97IM50B"
+mass_distribution = "Thin-shell inertia integrated over unique visible triangle area; authored masses retained where present."
+material_class = "painted appliance shell"
+friction = 0.32
+contact_basis = "Nominal estimate; static and dynamic equal, zero restitution; unmeasured."
+
+[metadata]
+language_annotations = ["wall range hood"]

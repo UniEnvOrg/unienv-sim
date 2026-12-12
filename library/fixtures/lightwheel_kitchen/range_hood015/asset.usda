@@ -1,0 +1,137 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/RangeHood015.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.7071067811865476, 0, 0, 0.7071067811865475)
+    uniform token[] xformOpOrder = ["xformOp:orient:uniEnvStanding", "xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.32
+        float physics:restitution = 0
+        float physics:staticFriction = 0.32
+    }
+
+    over "RangeHood015_Button002" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsMassAPI"]
+    )
+    {
+        rel material:binding:physics = </root/UniEnvDryContact>
+        uniform token physics:approximation = "convexHull"
+        point3f physics:centerOfMass = (8.706466e-11, -1.1376383e-10, 9.428166e-11)
+        float3 physics:diagonalInertia = (4.811571e-8, 4.811571e-8, 7.0990566e-8)
+        float physics:mass = 0.0021400093
+        quatf physics:principalAxes = (0.6847359, 0.6847259, -0.17649508, 0.17645587)
+    }
+
+    over "RangeHood015_Button001" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsMassAPI"]
+    )
+    {
+        rel material:binding:physics = </root/UniEnvDryContact>
+        uniform token physics:approximation = "convexHull"
+        point3f physics:centerOfMass = (8.706466e-11, -1.1376383e-10, 9.428166e-11)
+        float3 physics:diagonalInertia = (4.811571e-8, 4.811571e-8, 7.0990566e-8)
+        float physics:mass = 0.0021400093
+        quatf physics:principalAxes = (0.6847359, 0.6847259, -0.17649508, 0.17645587)
+    }
+
+    over "RangeHood015_Button003" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsMassAPI"]
+    )
+    {
+        rel material:binding:physics = </root/UniEnvDryContact>
+        uniform token physics:approximation = "convexHull"
+        point3f physics:centerOfMass = (8.706466e-11, -1.1376383e-10, 9.428166e-11)
+        float3 physics:diagonalInertia = (4.811571e-8, 4.811571e-8, 7.0990566e-8)
+        float physics:mass = 0.0021400093
+        quatf physics:principalAxes = (0.6847359, 0.6847259, -0.17649508, 0.17645587)
+    }
+
+    over "RangeHood015_Button004" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsMassAPI"]
+    )
+    {
+        rel material:binding:physics = </root/UniEnvDryContact>
+        uniform token physics:approximation = "convexHull"
+        point3f physics:centerOfMass = (8.706466e-11, -1.1376383e-10, 9.428166e-11)
+        float3 physics:diagonalInertia = (4.811571e-8, 4.811571e-8, 7.0990566e-8)
+        float physics:mass = 0.0021400093
+        quatf physics:principalAxes = (0.6847359, 0.6847259, -0.17649508, 0.17645587)
+    }
+
+    over "RangeHood015_Body001_01" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsMassAPI"]
+    )
+    {
+        rel material:binding:physics = </root/UniEnvDryContact>
+        uniform token physics:approximation = "convexHull"
+        point3f physics:centerOfMass = (-0.00034817017, 0.0055462667, -0.08702762)
+        float3 physics:diagonalInertia = (1.0838975, 1.1188289, 1.8167118)
+        float physics:mass = 16.99144
+        quatf physics:principalAxes = (0.61323404, 0.78985274, 0.007169567, -0.005028694)
+    }
+
+    over "UniEnvJoints"
+    {
+        over "Button1" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = None
+            float drive:linear:physics:maxForce = None
+            float drive:linear:physics:stiffness = None
+            float drive:linear:physics:targetPosition = None
+            float drive:linear:physics:targetVelocity = None
+            uniform token drive:linear:physics:type = None
+        }
+
+        over "Button2" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = None
+            float drive:linear:physics:maxForce = None
+            float drive:linear:physics:stiffness = None
+            float drive:linear:physics:targetPosition = None
+            float drive:linear:physics:targetVelocity = None
+            uniform token drive:linear:physics:type = None
+        }
+
+        over "Button3" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = None
+            float drive:linear:physics:maxForce = None
+            float drive:linear:physics:stiffness = None
+            float drive:linear:physics:targetPosition = None
+            float drive:linear:physics:targetVelocity = None
+            uniform token drive:linear:physics:type = None
+        }
+
+        over "Button4" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = None
+            float drive:linear:physics:maxForce = None
+            float drive:linear:physics:stiffness = None
+            float drive:linear:physics:targetPosition = None
+            float drive:linear:physics:targetVelocity = None
+            uniform token drive:linear:physics:type = None
+        }
+    }
+}
+

@@ -1,0 +1,3 @@
+Lightwheel Kitchen v1.1, two-slot toaster (Toaster003), by Lightwheel AI, CC BY-NC 4.0. UniEnv removes source editor metadata, physics cache data and demonstration drives, keeps visual meshes and joint limits (joint prims given unique names and moved outside visual subtrees, articulation roots explicit), and authors dry-contact material and explicit link inertia. Convex hulls of individual upstream collider components replace the engine-specific SDF/decomposition recipe where used. Eleven existing guide volumes are re-authored as invisible analytic boxes for portability.
+Source: https://github.com/LightwheelAI/Lightwheel_Kitchen/releases/tag/v1.1
+License: https://github.com/LightwheelAI/Lightwheel_Kitchen/blob/fb210850c4919cbcc928197a1b2a49d331849138/LICENSE.txt

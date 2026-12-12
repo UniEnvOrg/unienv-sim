@@ -1,0 +1,43 @@
+id = "objects/lightwheel_kitchen/kitchen_disk001"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "none"
+origin = "upstream model datum"
+reason = "Preserve source datum and dimensions; orient directional models to the +X front convention."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"LICENSE.txt" = "repo:LICENSE.txt"
+"source/Kitchen_Disk001.usd" = "intake:objects/lightwheel_kitchen/kitchen_disk001/source/Kitchen_Disk001.usd"
+
+[licenses]
+"**" = "CC-BY-NC-4.0"
+
+[attribution]
+text = "Lightwheel Kitchen v1.1, small saucer (Kitchen_Disk001), by Lightwheel AI, CC BY-NC 4.0. UniEnv removes source editor metadata, physics cache data and demonstration drives, keeps visual meshes and joint limits (joint prims given unique names and moved outside visual subtrees, articulation roots explicit), and authors dry-contact material and explicit link inertia. Convex hulls of individual upstream collider components replace the engine-specific SDF/decomposition recipe where used."
+source = "https://github.com/LightwheelAI/Lightwheel_Kitchen/releases/tag/v1.1"
+license_source = "https://github.com/LightwheelAI/Lightwheel_Kitchen/blob/fb210850c4919cbcc928197a1b2a49d331849138/LICENSE.txt"
+notices = ["NOTICE", "LICENSE.txt"]
+modified = ["asset.usda", "source/Kitchen_Disk001.usd"]
+upstream_description = "Collected_KichenRoom/Kitchen_Other/Kitchen_Disk001.usd"
+upstream_description_sha256 = "822e16fe883f869398c75bde326ba06485c428d113c7891553a00ba32d6d6915"
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.18
+mass_basis = "Estimate for a 14 cm ceramic saucer: about 0.016 square metres of 5 mm ceramic at 2250 kg/m³."
+
+mass_distribution = "Thin-shell inertia integrated over unique visible triangle area; authored masses retained where present."
+material_class = "glazed ceramic"
+friction = 0.36
+contact_basis = "Nominal estimate; static and dynamic equal, zero restitution; unmeasured."
+
+[metadata]
+language_annotations = ["small saucer"]

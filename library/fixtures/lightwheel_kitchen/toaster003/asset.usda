@@ -1,0 +1,349 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Toaster003.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.7071067811865476, 0, 0, 0.7071067811865475)
+    uniform token[] xformOpOrder = ["xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.32
+        float physics:restitution = 0
+        float physics:staticFriction = 0.32
+    }
+
+    over "Toaster003_Body001" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.0000056508616, 0.021923633, 0.015165787)
+        float3 physics:diagonalInertia = (0.020831117, 0.027021885, 0.030906279)
+        float physics:mass = 2.3644805
+        quatf physics:principalAxes = (0.48550245, 0.5141027, 0.48544458, 0.5141297)
+
+        def Cube "PortableBox0" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (1, 0, 0, 0)
+            float3 xformOp:scale = (0.04376104, 0.16144192, 0.20920081)
+            double3 xformOp:translate = (-0.07212179154157639, 0.026389338076114655, 0.018105398863553987)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        over "Collider"
+        {
+            over "Toaster003_Body001_Collider9"
+            {
+                over "wBox_011" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            over "Toaster003_Body001_Collider8"
+            {
+                over "wBox_013" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            over "Toaster003_Body001_Collider7"
+            {
+                over "wBox_012" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            over "Toaster003_Body001_Collider6"
+            {
+                over "wBox_008" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            over "Toaster003_Body001_Collider5"
+            {
+                over "wBox_007" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            over "Toaster003_Body001_Collider4"
+            {
+                over "wBox_006" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            over "Toaster003_Body001_Collider3"
+            {
+                over "wBox_005" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            over "Toaster003_Body001_Collider2"
+            {
+                over "wBox_001" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            over "Toaster003_Body001_Collider1"
+            {
+                over "wBox" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+
+        def Cube "PortableBox1" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (1, 0, 0, 0)
+            float3 xformOp:scale = (0.041310947, 0.16144192, 0.20920326)
+            double3 xformOp:translate = (0.07012821733951569, 0.026389338076114655, 0.018105398863553987)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "PortableBox2" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (1, 0, 0, 0)
+            float3 xformOp:scale = (0.046730988, 0.16144331, 0.20920403)
+            double3 xformOp:translate = (0.0007232129573822021, 0.026389338076114655, 0.018105398863553987)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "PortableBox3" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (0, 1, 0, 0)
+            float3 xformOp:scale = (0.05991378, 0.04732254, 0.048601706)
+            double3 xformOp:translate = (0.003287307918071747, -0.10189920663833618, -0.09885264933109283)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "PortableBox4" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (0, 1, 0, 0)
+            float3 xformOp:scale = (0.064476825, 0.04732149, 0.24790159)
+            double3 xformOp:translate = (-0.054832007735967636, -0.10189920663833618, 0.0024007856845855644)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "PortableBox5" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (0, 1, 0, 0)
+            float3 xformOp:scale = (0.06674271, 0.04732149, 0.24790095)
+            double3 xformOp:translate = (0.0582001768052578, -0.10189920663833618, 0.0024007856845855644)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "PortableBox6" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (0, 1, 0, 0)
+            float3 xformOp:scale = (0.15777454, 0.21027626, 0.095904246)
+            double3 xformOp:translate = (0.00856953114271164, 0.03280769661068916, -0.038557104766368866)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "PortableBox7" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (0, 1, 0, 0)
+            float3 xformOp:scale = (0.1840794, 0.04236983, 0.24533002)
+            double3 xformOp:translate = (-0.0007909499108791351, -0.056758537888526917, 0.00011853128671646118)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Cube "PortableBox8" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (0, 1, 0, 0)
+            float3 xformOp:scale = (0.184079, 0.05309147, 0.24533002)
+            double3 xformOp:translate = (-0.0007909499108791351, 0.12519612908363342, 0.00011853128671646118)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+    }
+
+    over "Toaster003_Lever001" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.00024761097, 0.0076073958, -0.0001558169)
+        float3 physics:diagonalInertia = (0.0000032761902, 0.000009288116, 0.000010509025)
+        float physics:mass = 0.023140118
+        quatf physics:principalAxes = (0.0036448096, 0.6975202, 0.7165491, -0.0031118016)
+
+        def Cube "PortableBox9" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (1, 0, 0, 0)
+            float3 xformOp:scale = (0.015524299, 0.124504484, 0.0075078164)
+            double3 xformOp:translate = (-0.037114918013573556, 0.16007435625555985, -0.00343761341277779)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        over "Collider"
+        {
+            over "Cube" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 0
+            }
+
+            over "Cube_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        def Cube "PortableBox10" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            quatf xformOp:orient = (1, 0, 0, 0)
+            float3 xformOp:scale = (0.015524299, 0.124504484, 0.0075078164)
+            double3 xformOp:translate = (0.03742698651457542, 0.16007435625556002, -0.0034376134127776237)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        over "Toaster003_Lever001" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token physics:approximation = "convexHull"
+        }
+    }
+
+    over "Toaster003_Knob001"
+    {
+        over "Toaster003_Knob001" (
+            prepend apiSchemas = ["MaterialBindingAPI", "PhysicsMassAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+            point3f physics:centerOfMass = (-3.4802672e-9, -0.002731957, -1.2064981e-9)
+            float3 physics:diagonalInertia = (0.0000019765332, 0.0000019765332, 0.0000033805877)
+            float physics:mass = 0.012379281
+            quatf physics:principalAxes = (0.7005525, 0.7005526, -0.09605279, 0.09605279)
+        }
+    }
+
+    over "UniEnvJoints"
+    {
+        over "Lever" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = None
+            float drive:linear:physics:maxForce = None
+            float drive:linear:physics:stiffness = None
+            float drive:linear:physics:targetPosition = None
+            float drive:linear:physics:targetVelocity = None
+            uniform token drive:linear:physics:type = None
+        }
+    }
+}
+

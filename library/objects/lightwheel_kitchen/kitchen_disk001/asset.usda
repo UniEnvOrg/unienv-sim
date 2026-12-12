@@ -1,0 +1,35 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Kitchen_Disk001.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.36
+        float physics:restitution = 0
+        float physics:staticFriction = 0.36
+    }
+
+    over "Kitchen_Disk001_01" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsMassAPI"]
+    )
+    {
+        rel material:binding:physics = </root/UniEnvDryContact>
+        uniform token physics:approximation = "convexHull"
+        point3f physics:centerOfMass = (1.5605218e-9, 0.00015926031, -0.0009226979)
+        float3 physics:diagonalInertia = (0.00023625835, 0.00023625836, 0.000452465)
+        float physics:mass = 0.18
+        quatf physics:principalAxes = (0.9335462, -8.473581e-8, -3.8163638e-8, -0.35845712)
+    }
+}
+
