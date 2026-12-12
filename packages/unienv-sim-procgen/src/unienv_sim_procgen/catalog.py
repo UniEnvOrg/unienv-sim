@@ -235,6 +235,11 @@ def inspect(ref, path, sidecar):
     total = sum(m['kg'] for m in masses.values())
     if not contacts or total <= 0 or not isfinite(total):
         return None
+    # SimReady's source +X datum is not the functional facing axis here:
+    # the backrest lies on +Y, the sitter faces -Y.
+    front = frame['front']
+    if pid == 'objects/simready/chair_office_amf_black_a01' and package['version'] == '0.1.0':
+        front = '-y'
     return Item(
         ref,
         package['kind'],
@@ -242,7 +247,7 @@ def inspect(ref, path, sidecar):
         tags,
         bounds,
         swept,
-        frame['front'],
+        front,
         sidecar['tier'],
         fixed,
         material,
@@ -269,7 +274,7 @@ class RoomCatalog:
         if index.get('tier') != 'public' or index.get('schema') != 1:
             raise ValueError('Expected public index schema 1')
         selection = sorted(set(ids if ids is not None else index['packages']))
-        key = sha256(canonical([index, selection, 2]).encode()).hexdigest()
+        key = sha256(canonical([index, selection, 3]).encode()).hexdigest()
         cache = Path(cache)
         cache.mkdir(parents=True, exist_ok=True)
         path = cache / f'{key}.json'

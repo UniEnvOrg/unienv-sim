@@ -263,4 +263,52 @@ def test_palette_and_panel_flux(catalog):
             assert 1 <= len(lamps) <= 2
             w, d, _ = scene['size']
             assert sum(lamp['power'] for lamp in lamps) * 0.65 / (w * d) == pytest.approx(program.lux, abs=0.1)
-        assert len(rooms) == len(floors) == len(walls) == 3
+            assert materials['wall'] == pin('material/white_plaster_02') and 'wall' in paint
+            if program.name != 'kitchen':
+                assert materials['floor'] != pin('material/interior_tiles')
+        assert len(rooms) == len(walls) == 3
+        assert len(floors) == len(program.floors)
+
+
+@pytest.mark.parametrize('anchor', ('desk', 'dining_table'))
+@pytest.mark.parametrize('front', ('+x', '-y'))
+def test_chair_faces_and_centres_on_work_surface(catalog, anchor, front):
+    from unienv_sim.assets.importers.primitives import rotation
+
+    surface = [[-0.38, -0.9, 0.0], [0.4, 0.87, 0.78]]
+    seat = [[-0.25, -0.3, 0.0], [0.22, 0.22, 0.8]]
+    base = catalog.items[-1]
+    table = replace(base, tags=[anchor], bounds=surface, swept=surface)
+    chair = replace(base, tags=['chair'], bounds=seat, swept=seat, front=front)
+    catalog = replace(catalog, items=(table, chair))
+    program = replace(PROGRAMS['office'], furniture=((anchor, 1), ('chair', 1)))
+    for seed in range(6):
+        rng = Random(seed)
+        scene = shell(program, rng)
+        desk, chair = furniture(program, scene, catalog, rng)
+        normal = np.array(assert_backed(desk, scene))
+        chair_front = rotation(chair.quat)[:2, :2] @ ([1, 0] if front == '+x' else [0, -1])
+        np.testing.assert_allclose(chair_front, -normal, atol=1e-12)
+        between = (chair.bounds.mean(0) - desk.bounds.mean(0))[:2]
+        gap = between - normal * (np.ptp(chair.bounds, axis=0) + np.ptp(desk.bounds, axis=0))[:2] / 2
+        np.testing.assert_allclose(gap, normal * 0.15, atol=1e-12)
+
+
+def test_door_and_window_clear_with_trim():
+    from unienv_sim_assets.layout import ProceduralShell
+
+    for program in PROGRAMS.values():
+        room = ProceduralShell(**shell(program, Random(0)))
+        w, d, _ = room.size
+        door_width, door_height = room.door
+        width, height, sill = room.window
+        openings = [
+            np.array([[-door_width / 2, -d / 2 - 0.1, 0], [door_width / 2, -d / 2 + 0.1, door_height]]),
+            np.array([[w / 2 - 0.1, -width / 2, sill], [w / 2 + 0.1, width / 2, sill + height]]),
+        ]
+        boxes = list(shell_boxes(room))
+        assert sum(role == 'baseboard' for role, _, _ in boxes) >= 12
+        for _, size, center in boxes:
+            lo, hi = np.array(center) - np.array(size) / 2, np.array(center) + np.array(size) / 2
+            for low, high in openings:
+                assert np.any(np.minimum(hi, high) - np.maximum(lo, low) < 1e-9)

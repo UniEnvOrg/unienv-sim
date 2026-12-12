@@ -110,6 +110,17 @@ def shell_boxes(shell):
             if z:
                 yield segment(-width / 2, width / 2, 0, z)
             yield segment(-width / 2, width / 2, z + height, h)
+            # Painted casings fit around (not across) the clear opening.
+            # A deeper sill on the east wall catches the low window light.
+            if shell.baseboard:
+                band = min(0.055, (length - width) / 2, h - z - height)
+                for edge in (-width / 2 - band, width / 2):
+                    if z + height > shell.baseboard:
+                        yield segment(edge, edge + band, max(z, shell.baseboard), z + height, True)
+                yield segment(-width / 2 - band, width / 2 + band, z + height, z + height + band, True)
+                if z:
+                    sill = min(band, z)
+                    yield 'baseboard', (0.06, width + 2 * band, sill), (w / 2 - 0.03, 0.0, z - sill / 2)
         if shell.baseboard:
             if opening and axis == 0:
                 yield segment(-length / 2, -opening[0] / 2, 0, shell.baseboard, True)

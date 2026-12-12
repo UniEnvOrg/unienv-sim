@@ -170,7 +170,7 @@ def furniture(program, scene, catalog, rng):
                 (
                     p
                     for p in placed
-                    if (tag == 'chair' and 'desk' in p.item.tags)
+                    if (tag == 'chair' and {'desk', 'dining_table'} & set(p.item.tags))
                     or (tag == 'coffee_tables' and 'sofa' in p.item.tags)
                 ),
                 None,
@@ -179,7 +179,11 @@ def furniture(program, scene, catalog, rng):
             if anchor:
                 f = rotation(anchor.quat)[:2, :2] @ rotation(yaw(FRONT[anchor.item.front]))[:2, 0]
                 facing = np.arctan2(-f[1], -f[0])
-                options.insert(0, (facing, 'paired', None))
+                if tag == 'chair':
+                    # No fallback to an unrelated wall or arbitrary grid point.
+                    options = [(facing, 'paired', None)]
+                else:
+                    options.insert(0, (facing, 'paired', None))
             for angle, wall, frac in options:
                 for item in pool:
                     front = FRONT[item.front] if item.front != 'none' else pi / 2
@@ -189,7 +193,14 @@ def furniture(program, scene, catalog, rng):
                     lo, hi = -edge - sweep[0, :2], edge - sweep[1, :2]
                     if (lo > hi).any():
                         continue
-                    if wall == 'paired':
+                    if wall == 'paired' and tag == 'chair':
+                        # The knee space is centred under the desktop. The gap
+                        # between the two front faces isn't a pedestrian aisle.
+                        xy = anchor.bounds.mean(0)[:2] - box.mean(0)[:2]
+                        xy += f * (
+                            np.ptp(anchor.bounds[:, :2], axis=0) / 2 + np.ptp(box[:, :2], axis=0) / 2 + 0.15
+                        )
+                    elif wall == 'paired':
                         delta = np.ptp(anchor.clearance[:, :2], axis=0) / 2 + np.ptp(sweep[:, :2], axis=0) / 2
                         xy = (
                             anchor.clearance.mean(0)[:2]
@@ -214,7 +225,12 @@ def furniture(program, scene, catalog, rng):
                         or space[1, 2] > h
                         or z + box[0, 2] < 0
                         or any(not separated(space, b, 0.02) for b in blocked)
-                        or any(not separated(space, p.clearance, program.walkway) for p in placed)
+                        or any(
+                            not separated(
+                                space, p.clearance, 0.1 if tag == 'chair' and p is anchor else program.walkway
+                            )
+                            for p in placed
+                        )
                     ):
                         continue
                     placed.append(Placed(f'{tag}_{n}', item, pos, q, box + pos, space))
