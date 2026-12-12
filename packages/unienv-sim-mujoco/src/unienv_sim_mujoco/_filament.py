@@ -1,6 +1,5 @@
 """MuJoCo's Filament renderer using headless Vulkan (lazy, optional GPU context)."""
 
-import struct
 from math import radians, tan
 from collections import OrderedDict
 
@@ -10,7 +9,7 @@ from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, radiance_gain
 
-from ._ibl import cosine_panel, image_light, image_model
+from ._ibl import cosine_panel, cube_ktx, image_ktx, image_light
 from .gpu import filament_context
 from .lighting import skybox_radiance
 from .model import mj
@@ -22,17 +21,6 @@ _FILAMENT_DIRECT = 40000.
 _FILAMENT_IBL = 40000.
 _DEFAULT_SKY_INTENSITY = 40000.
 _SRGB8 = np.rint(linear_to_srgb(np.arange(256) / 255.) * 255.).astype(np.uint8)
-
-
-def _sky_ktx(rgb, gain):
-    """A linear RGBA16F cubemap, keeping HDR sky texels until camera exposure."""
-    _, size, _, _ = rgb.shape
-    rgba = np.ones((*rgb.shape[:-1], 4), dtype="<f2")
-    rgba[..., :3] = np.minimum(rgb * gain, np.finfo(np.float16).max)
-    # KTX1 little-endian; GL_HALF_FLOAT, GL_RGBA, GL_RGBA16F; one level, six faces.
-    header = bytes.fromhex("ab4b5458203131bb0d0a1a0a") + struct.pack(
-        "<13I", 0x04030201, 0x140B, 2, 0x1908, 0x881A, 0x1908, size, size, 0, 0, 6, 1, 0)
-    return header + struct.pack("<I", rgba[0].nbytes) + rgba.tobytes()
 
 
 def _flex_attributes(vertices, faces, two_sided, smooth):
@@ -134,17 +122,27 @@ class Filament:
             self.targets[key] = target, read, buffer
         return self.targets[key]
 
+    def _cube(self, payload, sampler):
+        api = self.api
+        # For KTX the public texture config takes the byte count, not dimensions.
+        texture = self.context.create_texture(api.TextureConfig(width=len(payload), height=0,
+            format=api.PixelFormat.PIXEL_FORMAT_KTX, color_space=api.ColorSpace.COLORSPACE_LINEAR,
+            sampler_type=sampler))
+        upload = api.TextureData()
+        upload.set_image(payload)
+        texture.upload(upload)
+        return texture
+
     def _image_light(self, key, nits, ev):
         entry = self._ibl.pop(key, None)
         if entry is None:
-            model, scale = image_model(key)
-            resources = self.api.ModelResources(self.context, model)
-            lights = self.api.ModelLights(self.scene, resources)
-            light = lights.get_light(0)
-            self.scene.remove_light(light)
-            entry = (model, resources, lights, light, scale)
+            payload, scale = image_ktx(key)
+            texture = self._cube(payload, self.api.SamplerType.TEXTURE_CUBE)
+            params = self.api.LightParams(type=self.api.LightType.LIGHT_IMAGE, texture=texture)
+            light = self.context.create_light(params)
+            entry = texture, light, scale
         self._ibl[key] = entry
-        _, _, _, light, scale = entry
+        _, light, scale = entry
         if self._active_ibl is not light:
             if self._active_ibl is not None:
                 self.scene.remove_light(self._active_ibl)
@@ -182,13 +180,7 @@ class Filament:
             token = (id(pixels), gain)
             entry = self._sky.pop(token, None)
             if entry is None:
-                api = self.api
-                texture = self.context.create_texture(api.TextureConfig(width=pixels.shape[2], height=pixels.shape[1],
-                    format=api.PixelFormat.PIXEL_FORMAT_KTX, color_space=api.ColorSpace.COLORSPACE_LINEAR,
-                    sampler_type=api.SamplerType.TEXTURE_SKYBOX))
-                data_upload = api.TextureData()
-                data_upload.set_image(_sky_ktx(pixels, gain))
-                texture.upload(data_upload)
+                texture = self._cube(cube_ktx([pixels * gain]), self.api.SamplerType.TEXTURE_SKYBOX)
                 entry = pixels, texture
             self._sky[token] = entry
             self.scene.set_skybox(entry[1])

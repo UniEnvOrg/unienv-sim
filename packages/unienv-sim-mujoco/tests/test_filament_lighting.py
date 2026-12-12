@@ -76,6 +76,35 @@ def test_filament_panel_fill_tracks_enclosure_and_power():
     assert image_light(model, data, groups, [panel], DomeLight(intensity=100.)) == (None, 0.)
 
 
+def test_filament_hdr_image_light_preserves_mirror_peak_and_filters_reflections():
+    import struct
+    from unienv_sim_mujoco._ibl import image_ktx, image_light
+
+    image = np.full((256, 512, 3), .25, np.float32)
+    image[:2] = 100000.  # Beyond the range of float16 without the light's intensity scale.
+    dome = DomeLight(texture=generated_texture(image, exr=False))
+    key, _ = image_light(None, None, None, [], dome)
+    payload, scale = image_ktx(key)
+    header = struct.unpack_from('<13I', payload, 12)
+    assert header[4] == 0x881A  # GL_RGBA16F
+    faces, levels, metadata = header[-3:]
+    assert (faces, levels) == (6, 5)
+    assert payload[68:71] == b'sh\0'
+    offset = 64 + metadata
+    peaks = []
+    for level in range(levels):
+        face_bytes, = struct.unpack_from('<I', payload, offset)
+        pixels = np.frombuffer(payload, '<f2', count=faces*face_bytes//2, offset=offset+4)
+        rgb = pixels.reshape(-1, 4)[:, :3].astype(np.float32) * scale
+        assert np.isfinite(rgb).all()
+        if level == 0:
+            assert np.median(rgb) == pytest.approx(.25, rel=.001)
+        peaks.append(rgb.max())
+        offset += 4 + faces*face_bytes
+    assert peaks[0] == pytest.approx(100000., rel=.001)
+    assert .25 < peaks[-1] < peaks[0] / 100
+
+
 def test_filament_hdr_dome_lights_unlit_side_of_panel():
     # A small sun at the zenith must not quantize the rest of the IBL
     # to zero. The camera sees the face pointing away from the sun.

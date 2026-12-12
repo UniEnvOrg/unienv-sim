@@ -113,8 +113,8 @@ RENDERERS = {
     # Epoch 3 already holds animated GL stills from the previous lighting rig.
     "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 4,
                           "classic lighting: MuJoCo's legacy shading with approximate metal highlights, without the studio HDRI"),
-    # Preserve ambient HDRI radiance and approximate enclosed panel bounce.
-    "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 2),
+    # Direct HDR image light with diffuse SH and prefiltered reflections.
+    "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 3),
     "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 3),
     # Still-only fallback for the Newton tab, not a separate rendering class.
     OVPHYSX_STILL: Renderer("OVRTX (OvPhysX)", None, "ovphysx", OVPHYSX_STILL_EPOCH),

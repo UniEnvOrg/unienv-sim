@@ -81,9 +81,11 @@ divide the control period. Put these settings under `adapter`, for example
   Classic has a uniform ambient dome and 7 direct light slots (the 8th is
   reserved for ambient); point lights do not cast classic shadows. Filament
   also provides textured image-based lighting and uses a conservative
-  4-light limit. Very bright HDRI peaks are widened for the native 8-bit
-  cubemap to retain the ambient sky. For enclosed cosine panels (including
-  rect/disk fallbacks), Filament estimates the illuminated area and sky
+  4-light limit. The adapter uploads a linear RGBA16F KTX image light with
+  diffuse spherical harmonics and GGX-filtered reflection mip levels. Its
+  mirror level retains bright HDRI peaks without quantizing the ambient sky
+  to black. For enclosed cosine panels (including rect/disk fallbacks),
+  Filament estimates the illuminated area and sky
   visibility with MuJoCo rays, and adds a diffuse return to the image light
   assuming 18% mean reflectance. This is a scene-wide approximation, not
   per-surface global illumination. Explicit `dome.cast_shadows=False` keeps

@@ -1,12 +1,12 @@
-"""Encode normalized image-light resources for Filament's native cubemap."""
+"""HDR sky and prefiltered image-light resources for MuJoCo Filament."""
+import struct
 from functools import lru_cache
-from io import BytesIO
 from typing import NamedTuple
 
 import numpy as np
 from PIL import Image
 from unienv_sim.scene.spec import SpotLight
-from unienv_sim.world.light_texture import cube_directions, linear_texture, linear_to_srgb
+from unienv_sim.world.light_texture import cube_directions, linear_texture
 from unienv_sim.world.lighting import direction
 
 from .lighting import cube_rgb
@@ -95,61 +95,99 @@ def image_light(model, data, groups, lights, dome):
     return _ImageKey(dome.texture, dome.layout, dome.rotation, color, tuple(bounce)), 1.
 
 
-def _spread_peaks(rgb):
-    # A sun texel can be >100,000x the ambient sky. Normalizing by that
-    # peak for the native sRGB8 input rounds the entire sky down to black.
-    # Keep the mean at least ~4 sRGB bits above black. Pool only the excess
-    # in progressively larger blocks, preserving each face's RGB sum.
-    limit = 32 * rgb.mean()
-    if rgb.max() <= limit:
+def _directions(size):
+    """Unit vectors and relative solid angles in Filament's Y-up cube space."""
+    a = (np.arange(size) + .5) * (2 / size) - 1
+    dirs = cube_directions(*np.meshgrid(a, a)).transpose(0, 2, 3, 1)
+    inv = 1. / np.linalg.norm(dirs, axis=-1)
+    return dirs * inv[..., None], inv**3
+
+
+def _irradiance(rgb, dirs, weights):
+    """Filament IndirectLight.Builder.irradiance: 3 bands, pre-scaled for evaluation."""
+    x, y, z = np.moveaxis(dirs, -1, 0)
+    # Approximate the clamped cosine with a positive, unit-mean kernel:
+    # 3/4 (1 + N.L)^2 = 1 + 1.5 P1(N.L) + .5 P2(N.L). Simply truncating
+    # the cosine SH rings and leaks light opposite a small, bright sun.
+    # Expand in Filament's real SH order, including reconstruction factors.
+    basis = (np.ones_like(x), 1.5*y, 1.5*z, 1.5*x, 1.5*x*y, 1.5*y*z,
+             .125*(3*z*z-1), 1.5*z*x, .375*(x*x-y*y))
+    weighted = rgb * (weights / weights.sum())[..., None]
+    return np.array([np.einsum("ijk,ijkc->c", term, weighted) for term in basis])
+
+
+def _resize(rgb, size):
+    if rgb.shape[1] == size:
         return rgb
-    size = rgb.shape[1]
-    result = np.minimum(rgb, limit)
-    for i in np.flatnonzero(np.max(rgb, axis=(1, 2, 3)) > limit):
-        excess = rgb[i] - result[i]
-        step = 2
-        while True:
-            starts = np.arange(0, size, step)
-            widths = np.diff(np.append(starts, size))
-            pooled = np.add.reduceat(np.add.reduceat(excess, starts, axis=0), starts, axis=1)
-            pooled /= (widths[:, None] * widths[None, :])[..., None]
-            if pooled.max() <= limit or step >= size:
-                result[i] += pooled.repeat(widths, axis=0).repeat(widths, axis=1)
-                break
-            step *= 2
-    return result
+    # Pillow's float mode preserves HDR but operates on one channel at a time.
+    resized = np.empty((6, size, size, 3), np.float32)
+    for i, face in enumerate(rgb):
+        for j, channel in enumerate(face.transpose(2, 0, 1)):
+            image = Image.fromarray(channel.astype(np.float32))
+            resized[i, :, :, j] = image.resize((size, size), Image.Resampling.BILINEAR)
+    return resized
 
 
-@lru_cache(maxsize=16)
-def dome_pixels(key):
+def _reflections(rgb):
+    """Keep the mirror level intact. Integrate rougher GGX lobes over all six faces."""
+    # Bound the CPU quadrature cost independently of the HDR image size.
+    dirs, omega = _directions(16)
+    dirs = dirs.reshape(-1, 3).astype(np.float32)
+    samples = _resize(rgb, 16).reshape(-1, 3)
+    cosine = np.einsum("ik,jk->ij", dirs, dirs)
+    projected = np.maximum(cosine, 0.) * omega.ravel().astype(np.float32)
+    # For V = N, (N.H)^2 = (1 + N.L)/2. Constant GGX factors cancel.
+    nh2 = (1 + cosine) * .5
+    levels = [rgb]
+    for i in range(1, 5):
+        roughness = i / 4
+        kernel = projected / (1 + (roughness**4 - 1) * nh2)**2
+        kernel /= kernel.sum(axis=1, keepdims=True)
+        filtered = np.einsum("ij,jc->ic", kernel, samples).reshape(6, 16, 16, 3)
+        levels.append(_resize(filtered, rgb.shape[1] >> i))
+    return levels
+
+
+def cube_ktx(levels, sh=None):
+    """Linear RGBA16F KTX1, optionally with Filament's `sh` irradiance metadata."""
+    meta = b""
+    if sh is not None:
+        # Ktx1Bundle.getSphericalHarmonics reads nine ASCII RGB triplets.
+        value = b"sh\0" + "".join("%.9g %.9g %.9g\n" % tuple(row) for row in sh).encode("ascii")
+        meta = struct.pack("<I", len(value)) + value + bytes(-len(value) % 4)
+    size = levels[0].shape[1]
+    header = bytes.fromhex("ab4b5458203131bb0d0a1a0a") + struct.pack(
+        "<13I", 0x04030201, 0x140B, 2, 0x1908, 0x881A, 0x1908, size, size, 0, 0, 6, len(levels), len(meta))
+    chunks = [header, meta]
+    for rgb in levels:
+        rgba = np.ones((*rgb.shape[:-1], 4), dtype="<f2")
+        rgba[..., :3] = np.minimum(rgb, np.finfo(np.float16).max)
+        chunks.extend([struct.pack("<I", rgba[0].nbytes), rgba.tobytes()])
+    return b"".join(chunks)
+
+
+@lru_cache(maxsize=8)
+def image_ktx(key):
     if key is None:
-        return np.zeros((6, 16, 16, 3), dtype=np.uint8), 0.
+        key = _ImageKey(None, "latlong", 0., (0., 0., 0.))
     path, layout, rotation, color, bounce = key
     size = 16 if path is None else int(np.clip(linear_texture(path, layout).shape[0]//2, 16, 512))
     rgb = np.broadcast_to(color, (6, size, size, 3)) if path is None else (
         cube_rgb(path, layout, rotation, size, classic_axes=True) * color)
+    if path is None and not bounce:
+        sh = np.zeros((9, 3))
+        sh[0] = color
+        return cube_ktx([rgb], sh), 1.
+    dirs, weights = _directions(size)
     if bounce:
-        a = (np.arange(size) + .5) * (2 / size) - 1
-        dirs = cube_directions(*np.meshgrid(a, a)).transpose(0, 2, 3, 1)
-        dirs = dirs[..., (0, 2, 1)] * (1, -1, 1)
-        dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
-        # Light returns from the illuminated hemisphere. The mean of
-        # 2 cos(theta) over that hemisphere is one.
+        world_dirs = dirs[..., (0, 2, 1)] * (1, -1, 1)
+        # Light returns from the illuminated hemisphere. Normalize for a
+        # receiver facing the lobe: integral of 1.5 cos²(theta) dΩ / pi = 1.
         for axis, radiance in bounce:
-            rgb = rgb + 2 * np.maximum(dirs @ axis, 0.)[..., None] * radiance
-    rgb = _spread_peaks(rgb)
-    scale = max(float(rgb.max()), 1e-12)
-    return np.rint(np.clip(linear_to_srgb(rgb / scale), 0., 1.) * 255.).astype(np.uint8), scale
-
-
-def image_model(key):
-    """Use ModelResources' cubemap orientation and prefiltered image-light path."""
-    rgb, scale = dome_pixels(key)
-    output = BytesIO()
-    Image.fromarray(np.concatenate(rgb, axis=1)).save(output, format="PNG")
-    spec = mj.MjSpec()
-    spec.assets = {"dome.png": output.getvalue()}
-    spec.add_texture(name="dome", type=mj.mjtTexture.mjTEXTURE_CUBE, colorspace=mj.mjtColorSpace.mjCOLORSPACE_SRGB,
-                     file="dome.png", gridsize=(1, 6), gridlayout="RLUDFB......")
-    spec.worldbody.add_light(name="dome", type=mj.mjtLightType.mjLIGHT_IMAGE, texture="dome", intensity=1.)
-    return spec.compile(), scale
+            rgb = rgb + 1.5 * np.maximum(world_dirs @ axis, 0.)[..., None] * radiance
+    # Keep even very bright emitters finite in half precision. Return the
+    # same factor to the light's linear intensity; no tone map or peak pooling.
+    scale = max(1., float(rgb.max()) / 32768.)
+    rgb = rgb / scale
+    sh = _irradiance(rgb, dirs, weights)
+    return cube_ktx(_reflections(rgb), sh), scale
