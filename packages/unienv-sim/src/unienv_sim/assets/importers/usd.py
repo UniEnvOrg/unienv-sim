@@ -57,7 +57,8 @@ class _MeshArrays:
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "29"  # preserve extended static USD texture sampling
+    version = "30"  # recognize material subset families without a mesh-level binding API
+    _with_extended_textures = "29"
     _with_zero_area_subset_face = "28"
     _with_armature = "27"
     _with_warped_fan_quad = "26"
@@ -293,6 +294,7 @@ class _Reader:
     def load(self, version, file_backed, root):
         self.portable = file_backed
         self.has_face_materials = False
+        self.has_subset_only_bindings = False
         self.has_collapsed_quads = False
         self.has_zero_packed_scalar = False
         self.has_zero_area_render_quads = False
@@ -401,7 +403,9 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if not self.has_extended_textures:
+        if not self.has_subset_only_bindings and self.has_extended_textures:
+            version = USDImporter._with_extended_textures
+        elif not self.has_subset_only_bindings:
             version = (USDImporter._with_zero_area_subset_face if self.has_zero_area_subset_face else
                        USDImporter._with_armature if self.has_armature else
                        USDImporter._with_warped_fan_quad if self.has_warped_fan_quad else
@@ -523,8 +527,12 @@ class _Reader:
         pose = self.pose(local)
         mesh = prim.IsA(g.Mesh)
         binding = self.s.MaterialBindingAPI(prim) if mesh and visible else None
-        subsets = binding.GetMaterialBindSubsets() if binding else ()
+        # A mesh can have only face bindings. Each subset applies the API,
+        # while the mesh itself has no MaterialBindingAPI (bool(binding) is false).
+        subsets = binding.GetMaterialBindSubsets() if binding is not None else ()
         face_materials = bool(subsets and self.portable)
+        if face_materials and not binding:
+            self.has_subset_only_bindings = True
         if mesh:
             if face_materials:
                 visual_shape, visual_ids = self.triangle_mesh(prim, residual, collision_exact=None, face_materials=True)

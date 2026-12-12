@@ -24,7 +24,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "27"  # classic properties for metallic PBR materials
+    version = "28"  # tint nearly clear Preview Surface panes for alpha-blended renderers
 
     def cache_tags(self, ir, role):
         if role != "render" and any(g.mesh_approximation == "convex_decomposition" for link in ir.links for g in link.collisions):
@@ -833,6 +833,14 @@ def add_material(spec, out, geom, embedded):
         rgba = (*rgba[:3], 1.)
     elif mode == "mask":
         out.loss("alpha_mode", geom.name, "alpha cutoff is not encoded; using alpha blending", "approximated")
+    elif (pbr and pbr.source and (pbr.source.file or "").lower().endswith((".usd", ".usda", ".usdc", ".usdz"))
+          and pbr.roughness <= .1 and pbr.metallic <= .05 and 0. < rgba[3] < .2
+          and not (pbr.base_color_texture or pbr.opacity_texture or pbr.texture_samples)):
+        # Approximate a nearly clear, smooth dielectric pane. MJCF has no
+        # optical transmission; a slight tint keeps it readable in GL and
+        # Filament. Preserve stronger authored tints and other blend materials.
+        rgba = (*(max(color, tint) for color, tint in zip(rgba, (.34, .47, .52))), .25)
+        out.loss("alpha_mode", geom.name, "approximated clear USD glass with a tinted alpha-blended surface", "approximated")
     base = tex("base_color_texture", "baseColorTexture")
     if base and mode == "opaque" and base.convert("RGBA").getchannel("A").getextrema() != (255, 255):
         out.loss("texture_alpha_unused", geom.name, "opaque base-color texture drops the unused alpha channel", "approximated")

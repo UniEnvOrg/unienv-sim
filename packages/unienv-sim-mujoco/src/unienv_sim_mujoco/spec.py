@@ -21,7 +21,7 @@ _FILAMENT_LIGHTING = replace(_GL_LIGHTING, max_lights=4, shadow_lights=None, sof
                              screen_space_dome_shadows=frozenset({"uniform", "texture"}))
 
 _WORLD = "unienv_sim_mujoco.world:MujocoWorld"
-_RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu",), batched=True, material_channels=BASE_COLOR_CHANNELS,
+_RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu",), batched=True, material_channels=BASE_COLOR_CHANNELS | {"alpha_mode"},
                              outputs=frozenset({"rgb", "depth", "rgb_debug", "normals"}) | SEG_OUTPUTS,
                              seg_levels=frozenset({"entity", "link", "visual"}),
                              debug_draw_separate_pass=True, deformable_surfaces=True, backdrop_mesh=True, lighting=_GL_LIGHTING)
@@ -66,7 +66,7 @@ BACKEND = BackendSpec(
         replace(_RENDER, variants={"gl": replace(_RENDER, renderers=("gl",), graphics=GL_PATHS,
                                                  classic_material=True, classic_pbr_factors=True),
                                    "filament": replace(_RENDER, renderers=("filament",), lighting=_FILAMENT_LIGHTING, graphics=FILAMENT_PATHS,
-                                                       material_channels=SCALAR_CHANNELS | {"normal_texture", "metallic_roughness_texture",
+                                                       material_channels=SCALAR_CHANNELS | {"alpha_mode", "normal_texture", "metallic_roughness_texture",
                                                                                              "occlusion_texture", "emissive", "emissive_texture"})}),
         ("mjcf",), components={"VisualMaterials": "unienv_sim_mujoco.visual_materials:VisualMaterials"},
         graphics_setup="unienv_sim_mujoco._graphics:setup",

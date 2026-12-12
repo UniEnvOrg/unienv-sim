@@ -26,6 +26,7 @@ _TRANSFORMS = {
     'emission': ('baked', 'add emission to albedo'),
     'opacity': ('baked', 'multiply base-color alpha'),
     'mask': ('baked', 'bake threshold into base-color alpha'),
+    'blend': ('approximated', 'blend alpha without a cutoff'),
     'color_mean': ('baked', 'average base color in linear light'),
     'drop': ('dropped', 'leave out unsupported channel'),
 }
@@ -110,6 +111,11 @@ class MaterialResolver:
 
         def clear(channel):
             updates[channel] = getattr(_DEFAULT, channel)
+
+        if 'alpha_mode' in caps and material.alpha_mode == 'mask' and not self.alpha_test:
+            # Some raster adapters can blend, but do not implement a true
+            # threshold. Keep the alpha data; conversion reports the fallback.
+            report('alpha_mode', 'blend')
 
         separate = ('roughness_texture', 'metallic_texture')
         packed = 'metallic_roughness_texture'
