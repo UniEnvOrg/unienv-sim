@@ -68,3 +68,22 @@ def test_variant_materials_keep_same_physics_and_report(tmp_path):
         assert world.render_pipeline.output_metadata("gl", "rgb")["materials"] == report["mujoco.gl"]
     finally:
         world.close()
+
+
+def test_single_variant_resolves_materials_without_hashing_for_comparison(tmp_path, monkeypatch):
+    pytest.importorskip("mujoco")
+    from unienv_sim.assets.asset import AssetHandle
+
+    path = tmp_path / "box.urdf"
+    path.write_text('''<robot name="box"><link name="base"><visual name="draw"><geometry><box size="1 1 1"/>
+        </geometry></visual><collision><geometry><box size="1 1 1"/></geometry></collision></link></robot>''')
+    options = Alternatives(Alternative(0, PBRMaterial(), "flat"))
+    source = Asset.load(path, overrides=AssetOverrides(geoms={"base/draw": GeomOverride(material=options)}))
+    camera = CameraSpec("view", (16, 16), Intrinsics(12, 12, 8, 8))
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", source)], cameras=[camera]), physics="mujoco")
+    monkeypatch.setattr(AssetHandle, "representation_key", lambda self: pytest.fail("no other variant to compare"))
+    try:
+        world.freeze_scene()
+        assert world.asset_report()["materials"]["mujoco.gl"]["box"]["base/draw"]["option"] == "flat"
+    finally:
+        world.close()
