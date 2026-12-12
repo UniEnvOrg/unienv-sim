@@ -463,6 +463,7 @@ class CameraPass:
                     self._dirty_poses.discard(name)
                 rotations[name] = pose[:, 3:]
             if w.uses_kit:
+                w._mirror.sync_fixtures()
                 if w._deformables:
                     from ._deformables import write_render_meshes
 

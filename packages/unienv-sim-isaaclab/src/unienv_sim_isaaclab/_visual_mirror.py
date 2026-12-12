@@ -22,6 +22,7 @@ class VisualMirror:
 
     def reset(self):
         self.configs, self.visuals, self.paths, self.irs, self.fixed_paths = {}, {}, {}, {}, {}
+        self.fixture_paths = {}
         self.state = self.rows = None
         self.choices = {}
 
@@ -43,6 +44,17 @@ class VisualMirror:
         if self.writer is None:
             self.writer = VisualPoseWriter(self.world._sim.stage)
         self.writer.write_rows(ENV, rows, updates)
+
+    def sync_fixtures(self):
+        if not self.fixture_paths:
+            return
+        # A Kit draw publishes all clones, even for a masked observation.
+        state = self.world.state()
+        updates = []
+        for name, paths in self.fixture_paths.items():
+            poses = self.world.body_poses(name, state)
+            updates.extend((suffix, poses[:, j]) for j, suffix in paths)
+        self.write_xforms(self.world._rows(None), updates)
 
     def spawn(self, scene, assets):
         from isaaclab.assets import AssetBaseCfg, RigidObjectCfg

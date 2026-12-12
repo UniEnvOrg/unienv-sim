@@ -2504,3 +2504,29 @@ def test_newton_optix_refuses_unsupported_geometry(geometry):
     with pytest.raises(UnsupportedError) as error:
         plan_routes(scene, {backend: get_backend(backend).render.capabilities}, backend, 1)
     assert error.value.items[0].consumer == "isaaclab-newton.optix"
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_kit_first_frame_tracks_fixed_fixture_joint(isaac_backend, isaac_world):
+    from dataclasses import replace
+    from unienv_sim import Asset, CameraSpec, Intrinsics, Pose, RobotSpec, SceneSpec
+    from unienv_sim.assets.ir import Box, VisualGeom
+    from unienv_sim.conformance.scenes import host, initialize
+
+    ir = _scalar_joint_asset('fixture', 'prismatic').ir
+    panel = VisualGeom('panel', Box((.16, .16, .1)))
+    slider = Asset(replace(ir, links=(ir.links[0], replace(ir.links[1], visuals=(panel,)))))
+    robot = RobotSpec('drawer', slider, initial_joint_positions={'joint': .25})
+    camera = CameraSpec('view', (64, 64), Intrinsics(64, 64, 31.5, 31.5),
+                        pose=Pose((0, 0, 1.3), (0, 1, 0, 0)), outputs={'depth': None})
+    world = initialize(isaac_world(SceneSpec(.005, robots=[robot], cameras=[camera]), physics=isaac_backend))
+
+    def check(col):
+        depth = host(world.render_pipeline.render(['view'])['view']['depth'])[0]
+        np.testing.assert_allclose(depth[32, col], .95, atol=.002)
+        assert not np.isfinite(depth[32, 32])
+
+    check(48)
+    world.write_state({'drawer': {'joint_pos': [[-.25]]}})
+    check(15)

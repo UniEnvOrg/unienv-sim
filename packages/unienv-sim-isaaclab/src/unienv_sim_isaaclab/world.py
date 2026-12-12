@@ -418,6 +418,19 @@ class IsaacWorld(SimWorld, Renderer):
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
             destinations = links
+            if (self.uses_kit and fixed and articulated and isinstance(spec, RobotSpec)
+                    and (base is None or ir.standalone_scene_base is not None)):
+                # Kit's Fabric transforms can still show the USD rest pose
+                # after a joint write, even after forward(). Use render-only
+                # Xforms as for welded roots; leave the physics tree intact.
+                destinations = {}
+                for j, link in enumerate(ir.links):
+                    if link.name in links:
+                        suffix = f"/FixedVisual{index}_{j}"
+                        prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
+                        set_pose(prim, poses[0])
+                        destinations[link.name] = prim
+                        self._mirror.fixture_paths.setdefault(name, []).append((j, suffix))
             if fixed and not articulated and base is None:
                 prim = links[ir.root]
                 if self.uses_kit:
