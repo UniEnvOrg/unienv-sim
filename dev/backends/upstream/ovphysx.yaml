@@ -56,17 +56,17 @@
   recheck_when: The public OvPhysX SDK exposes a batched device-safe path for per-shape friction and restitution reads and writes.
   probe: test_components.py::test_body_restitution_changes_bounce
 - feature: render.ovrtx.rgb_rtx3080
-  rung: mapped
-  fallback: Isolate the target GPU by physical UUID or use a single-GPU host; match OVRTX active_cuda_gpus and USD deviceIds to its visible CUDA ordinal.
+  rung: refused
+  fallback: Select Blackwell or isolate the RTX 3080 by physical UUID (e.g. NVIDIA CDI); match OVRTX active_cuda_gpus and USD deviceIds to its visible CUDA ordinal.
   reason: >-
-    The initial dual-GPU probe returned black RGB on an RTX 3080 despite valid depth and link labels.
-    On the same card, driver 595.99.02 and OVRTX wheel, single-device isolation produced RGB max 192
-    both with and without requested depth and segmentation. Both render products used RealTimePathTracing.
-    Native logs confirmed the CUDA-to-Vulkan mapping and physical GPU. CUDA_VISIBLE_DEVICES alone is not a verified isolation mechanism.
-    See the OVRTX RGB on RTX 3080 section of isaac-lab.md for reproduction and matching controls.
+    OVRTX 0.5.1.385782 on Linux driver 595.99.02 returned black RGB on the RTX 3080 with the RTX PRO 6000 Blackwell Max-Q still accessible.
+    A standalone RealTimePathTracing SDK render also returned black LDR and near-zero HDR with correct depth and albedo, both with and without CUDA ordinal masking.
+    Blackwell and standalone PathTracing on the 3080 rendered correctly. Earlier single-device isolation produced RGB max 192 with the same wheel and driver using RealTimePathTracing.
+    Only RGB on the measured multi-GPU configuration is refused; CUDA_VISIBLE_DEVICES alone is not sufficient isolation.
+    See the OVRTX RGB on RTX 3080 section of isaac-lab.md for reproduction and controls.
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovphysx: '0.6.4.72118723'}
-  recheck_when: Repeat the stock grey-card probe on any new device-selection or driver configuration before treating it as supported.
-  probe: null
+  recheck_when: Repeat the stock grey-card probe when the OVRTX wheel, driver or graphics device selection changes.
+  probe: test_isaaclab.py::test_ovrtx_deformable_native_shading
 - feature: render.ovrtx.normals
   rung: approximated
   fallback: Compute camera-space geometric normals from metric depth, keeping invalid pixels NaN; discontinuity footprints depend on resolution.

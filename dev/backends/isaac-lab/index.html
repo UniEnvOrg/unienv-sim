@@ -10433,7 +10433,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>RGB capture needs additional GPU frames. Depth and segmentation are unaffected. Render targets with an atlas dimension below 64 pixels do not use DLAA.</td>
 <td>Use separate depth or segmentation outputs if photometric RGB is not needed. Check the BuildReport for small tiled RGB targets.</td>
 <td>default</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2053">test_isaaclab.py::test_rtx_rgb_denoising_after_camera_teleport</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2082">test_isaaclab.py::test_rtx_rgb_denoising_after_camera_teleport</a></td>
 </tr>
 </tbody>
 </table>
@@ -10454,14 +10454,14 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The unchanged solver pays no writer work for unedited shapes.<br><code>isaaclab-newton.contact</code> · reset all: 4.901 ms / 4.955 ms / 5.921 ms<br><code>isaaclab-newton.contact</code> · reset masked: 4.883 ms / 5.126 ms / 6.003 ms<br><code>isaaclab-newton.contact</code> · setter all: 0.8233 ms / 0.858 ms / 0.9305 ms<br><code>isaaclab-newton.contact</code> · setter masked: 0.8355 ms / 0.8688 ms / 1.026 ms<br><code>isaaclab-newton.contact</code> · step ms: 0.3162 ms / 0.345 ms / 0.386 ms</td>
 <td>Author restitution once unless it needs to change. Keep resample_on="reset" only when new draws are required every episode.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1864">test_isaaclab.py::test_newton_solref_restitution_rebound</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1871">test_isaaclab.py::test_newton_solref_restitution_rebound</a></td>
 </tr>
 <tr>
 <td>Replacing the rigid topology builds fresh Newton solver buffers. A native checkpoint instead restores into an existing matching build.</td>
 <td>The warm build and whole-batch native restore are separate operations; restoring a checkpoint does not change topology.<br><code>isaaclab-newton.rebuild</code> · reload all: 576.4 ms / 524.3 ms / 1328 ms<br><code>isaaclab-newton.rebuild</code> · step ms: 0.3148 ms / 0.3489 ms / 0.3868 ms<br><code>isaaclab-newton.checkpoint</code> · restore all: 2.525 ms / 1.914 ms / 2.53 ms<br><code>isaaclab-newton.checkpoint</code> · step ms: 0.3393 ms / 0.3496 ms / 0.4048 ms</td>
 <td>Keep topology fixed when resuming native state. Use portable state for cross-backend transfer.</td>
 <td>default</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1702">test_isaaclab.py::test_native_state_public_restore</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1709">test_isaaclab.py::test_native_state_public_restore</a></td>
 </tr>
 </tbody>
 </table>
@@ -10512,7 +10512,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The fixture uses a 32×32 depth product on both synchronous and asynchronous routes.<br><code>isaaclab-newton.camera-reset-sync</code> · reset all: 5.325 ms / 4.915 ms / 5.058 ms<br><code>isaaclab-newton.camera-reset-sync</code> · reset masked: 4.685 ms / 5.034 ms / 5.107 ms<br><code>isaaclab-newton.camera-reset-sync</code> · step ms: 0.3229 ms / 0.4185 ms / 0.5107 ms<br><code>isaaclab-newton.camera-reset-async</code> · reset all: 7.144 ms / 5.069 ms / 5.391 ms<br><code>isaaclab-newton.camera-reset-async</code> · reset masked: 5.772 ms / 5.133 ms / 5.576 ms<br><code>isaaclab-newton.camera-reset-async</code> · step ms: 0.3904 ms / 0.4215 ms / 0.4058 ms</td>
 <td>Keep synchronous capture for immediate frames. Async is opt-in; its reset cannot preserve a queued frame from before reset.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2252">test_isaaclab.py::test_ovrtx_async_latency</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2281">test_isaaclab.py::test_ovrtx_async_latency</a></td>
 </tr>
 </tbody>
 </table>
@@ -10566,7 +10566,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The fixture uses a 32×32 depth product on both synchronous and asynchronous routes.<br><code>ovphysx.camera-reset-sync</code> · reset all: 7.394 ms / 5.338 ms / 5.946 ms<br><code>ovphysx.camera-reset-sync</code> · reset masked: 5.619 ms / 6.501 ms / 5.978 ms<br><code>ovphysx.camera-reset-sync</code> · step ms: 7.84 ms / 7.504 ms / 7.957 ms<br><code>ovphysx.camera-reset-async</code> · reset all: 5.371 ms / 5.636 ms / 6.243 ms<br><code>ovphysx.camera-reset-async</code> · reset masked: 5.4 ms / 5.692 ms / 6.268 ms<br><code>ovphysx.camera-reset-async</code> · step ms: 6.969 ms / 7.812 ms / 8.769 ms</td>
 <td>Use synchronous capture for immediate frames and to avoid queue drains. The async reset is required for a fresh first observation.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2252">test_isaaclab.py::test_ovrtx_async_latency</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2281">test_isaaclab.py::test_ovrtx_async_latency</a></td>
 </tr>
 </tbody>
 </table>
@@ -10668,6 +10668,14 @@ were correct. The same 3080, driver, and wheel produced color when the process
 could access only the 3080. This is not an Ampere RGB limitation. The verified
 workaround is single-device visibility and consistent device selection; the
 original failing condition has not been isolated to one driver or SDK setting.</p>
+<p>Both <code>ovphysx.ovrtx</code> and <code>isaaclab-newton.ovrtx</code> refuse RGB with a typed
+<code>UnsupportedError</code> on the measured Linux configuration (OVRTX 0.5.1.385782,
+driver 595.99.02, RTX 3080 selected with an RTX PRO 6000 Blackwell Max-Q still
+visible to graphics). Geometry-only outputs are not refused. A standalone
+OVRTX SDK probe with no physics or Lab also returned black LDR and near-zero
+HDR from <code>RealTimePathTracing</code>, with correct depth and albedo. The same scene
+rendered correctly on Blackwell, and in standalone <code>PathTracing</code> on the 3080.
+The adapter does not silently switch render modes.</p>
 <p>Reproduce with <code>unienv_sim.conformance.scenes.grey_card(path)</code> at the origin,
 a camera at <code>(0, 0, 2)</code> with wxyz <code>(0, 1, 0, 0)</code>, and <code>Intrinsics(160, 160, 80, 80)</code>.
 Use a downward distant light at 1,800 lux and a solid RGB background
@@ -11593,7 +11601,7 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td>The Newton 1.6.1 joint reference and installed SolverMuJoCo restrict FREE to a root. Spherical USD joints import as native ball joints; the installed Isaac Lab 3.0.0 Articulation preserves native quaternions via its rotation-vector tensor interface. The chain adds inertial links but passes the 90-degree state probe without a chart singularity. Torque-free energy drift over 2 s was 0.34 percent near the old chart lock.</td>
 <td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code>, <code>mujoco-warp 3.12.0</code></td>
 <td>SolverMuJoCo supports an internal quaternion-based free joint without intermediary inertial links.</td>
-<td><code>test_isaaclab.py::test_newton_internal_floating_torque_free_energy</code></td>
+<td><code>test_isaaclab.py::test_newton_floating_torque_free_energy</code></td>
 </tr>
 <tr>
 <td><code>joint.velocity_limit</code></td>
@@ -11876,6 +11884,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>test_render.py::test_geometric_normals</code></td>
 </tr>
 <tr>
+<td><code>render.ovrtx.rgb_rtx3080</code></td>
+<td><strong>refused</strong>: Select Blackwell, isolate the RTX 3080 by physical UUID, or explicitly select Warp if its output capabilities suffice.</td>
+<td>The shared OVRTX SDK path returns black RGB on driver 595.99.02 with the RTX 3080 selected and an RTX PRO 6000 Blackwell Max-Q also accessible. The OvPhysX ledger records the standalone SDK and isolated GPU controls. Depth and labels are not refused.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code>, <code>newton 1.6.1</code></td>
+<td>Repeat the stock grey-card probe when the OVRTX wheel, driver or graphics device selection changes.</td>
+<td><code>test_isaaclab.py::test_ovrtx_deformable_native_shading</code></td>
+</tr>
+<tr>
 <td><code>render.ovrtx.deformable_shading</code></td>
 <td><strong>mapped</strong>: OVRTX uses native Catmull–Clark smooth shading at zero refinement; set deformable_shading="flat" to display the facets.</td>
 <td>The Isaac Lab 3.0.0 renderer guide and release notes document OVRTX camera surfaces. The installed OVRTXRenderer binds live USD points from the Scene Data Provider rather than uploading author-computed normals. The curved cloth and volume probe checks RGB shading and colour while depth, labels and the original triangles are retained.</td>
@@ -11981,11 +11997,11 @@ its 30% native visibility floor has not been calibrated to the portable contract
 </tr>
 <tr>
 <td><code>render.ovrtx.rgb_rtx3080</code></td>
-<td><strong>mapped</strong>: Isolate the target GPU by physical UUID or use a single-GPU host; match OVRTX active_cuda_gpus and USD deviceIds to its visible CUDA ordinal.</td>
-<td>The initial dual-GPU probe returned black RGB on an RTX 3080 despite valid depth and link labels. On the same card, driver 595.99.02 and OVRTX wheel, single-device isolation produced RGB max 192 both with and without requested depth and segmentation. Both render products used RealTimePathTracing. Native logs confirmed the CUDA-to-Vulkan mapping and physical GPU. CUDA_VISIBLE_DEVICES alone is not a verified isolation mechanism. See the OVRTX RGB on RTX 3080 section of isaac-lab.md for reproduction and matching controls.</td>
+<td><strong>refused</strong>: Select Blackwell or isolate the RTX 3080 by physical UUID (e.g. NVIDIA CDI); match OVRTX active_cuda_gpus and USD deviceIds to its visible CUDA ordinal.</td>
+<td>OVRTX 0.5.1.385782 on Linux driver 595.99.02 returned black RGB on the RTX 3080 with the RTX PRO 6000 Blackwell Max-Q still accessible. A standalone RealTimePathTracing SDK render also returned black LDR and near-zero HDR with correct depth and albedo, both with and without CUDA ordinal masking. Blackwell and standalone PathTracing on the 3080 rendered correctly. Earlier single-device isolation produced RGB max 192 with the same wheel and driver using RealTimePathTracing. Only RGB on the measured multi-GPU configuration is refused; CUDA_VISIBLE_DEVICES alone is not sufficient isolation. See the OVRTX RGB on RTX 3080 section of isaac-lab.md for reproduction and controls.</td>
 <td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code>, <code>ovphysx 0.6.4.72118723</code></td>
-<td>Repeat the stock grey-card probe on any new device-selection or driver configuration before treating it as supported.</td>
-<td>—</td>
+<td>Repeat the stock grey-card probe when the OVRTX wheel, driver or graphics device selection changes.</td>
+<td><code>test_isaaclab.py::test_ovrtx_deformable_native_shading</code></td>
 </tr>
 <tr>
 <td><code>render.ovrtx.normals</code></td>
