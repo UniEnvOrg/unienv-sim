@@ -80,8 +80,14 @@ divide the control period. Put these settings under `adapter`, for example
   or texture skybox, and per-environment light, dome and background draws.
   Classic has a uniform ambient dome and 7 direct light slots (the 8th is
   reserved for ambient); point lights do not cast classic shadows. Filament
-  also provides textured image-based lighting (without dome occlusion) and
-  uses a conservative 4-light limit. A `Background` never lights geometry.
+  also provides textured image-based lighting and uses a conservative
+  4-light limit. Very bright HDRI peaks are widened for the native 8-bit
+  cubemap to retain the ambient sky. For enclosed cosine panels (including
+  rect/disk fallbacks), Filament estimates the illuminated area and sky
+  visibility with MuJoCo rays, and adds a diffuse return to the image light
+  assuming 18% mean reflectance. This is a scene-wide approximation, not
+  per-surface global illumination. Explicit `dome.cast_shadows=False` keeps
+  the dome unoccluded. A `Background` never lights geometry.
   Use `Alternatives[Lighting]` to choose per variant; inspect the pipeline's
   `lighting_report()` or RGB metadata for any fallback.
   Runtime camera poses and per-environment light and dome values apply on the

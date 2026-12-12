@@ -1,5 +1,6 @@
 """Opt-in grey-card comparison. Renderer runtimes use separate processes."""
 
+import json
 import os
 import subprocess
 import sys
@@ -10,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 
-def wall_luminance(renderer):
+def room_luminance(renderer):
     from unienv_sim import Lighting, ObjectSpec, Pose, RectLight, SceneSpec, make_world
     from unienv_sim.assets import PBRMaterial
     from unienv_sim.conformance.scenes import host
@@ -33,9 +34,12 @@ def wall_luminance(renderer):
         near=0.03,
         far=40.0,
     )
+    # Look straight up off axis: even the cropped image edges see only
+    # the ceiling, not the emitter or the walls.
+    ceiling = CameraSpec('ceiling', (320, 240), camera.intrinsics, pose=Pose((0.0, 1.2, 1.4)), near=0.03, far=40.0)
     panel = RectLight('panel', pose=Pose((0.0, 0.0, 2.68)), power=15000.0, size=(1.0, 1.0))
     rig = Lighting(dome=None, lights=[panel], exposure_ev100=6.5)
-    scene = SceneSpec(0.01, objects=[ObjectSpec('shell', wall, fixed=True)], cameras=[camera], lighting=rig)
+    scene = SceneSpec(0.01, objects=[ObjectSpec('shell', wall, fixed=True)], cameras=[camera, ceiling], lighting=rig)
     newton = renderer == 'ovrtx'
     with closing(
         make_world(
@@ -50,12 +54,16 @@ def wall_luminance(renderer):
         world.reload(seed=1)
         world.reload_stage2()
         world.after_reload()
-        rgb = host(world.render_pipeline.render(['view'])['view']['rgb'])[0, 20:-20, 20:-20, :3]
-        # The entire crop sees the opposite wall. Compare linear Rec.709 Y,
-        # not display-encoded channel averages or a single central pixel.
-        srgb = rgb.astype(float) / 255
-        linear = np.where(srgb > 0.04045, ((srgb + 0.055) / 1.055) ** 2.4, srgb / 12.92)
-        return float(np.mean(linear @ [0.2126, 0.7152, 0.0722]))
+        frames = world.render_pipeline.render(['view', 'ceiling'])
+        wall_y = _luminance(host(frames['view']['rgb']))
+        return {'wall': wall_y, 'ceiling_wall': _luminance(host(frames['ceiling']['rgb'])) / wall_y}
+
+
+def _luminance(rgb):
+    # Compare linear Rec.709 Y, not display-encoded channel averages.
+    srgb = rgb[0, 20:-20, 20:-20, :3].astype(float) / 255
+    linear = np.where(srgb > 0.04045, ((srgb + 0.055) / 1.055) ** 2.4, srgb / 12.92)
+    return float(np.mean(linear @ [0.2126, 0.7152, 0.0722]))
 
 
 def test_cross_renderer_grey_room(tmp_path):
@@ -70,12 +78,15 @@ def test_cross_renderer_grey_room(tmp_path):
         out = tmp_path / renderer
         python = newton if renderer == 'ovrtx' else sys.executable
         subprocess.run([python, __file__, renderer, str(out)], env=env, check=True, timeout=300)
-        measurements[renderer] = float(out.read_text())
+        measurements[renderer] = json.loads(out.read_text())
     print(measurements)
-    assert measurements['ovrtx'] == pytest.approx(0.18, rel=0.15)
+    assert measurements['ovrtx']['wall'] == pytest.approx(0.18, rel=0.15)
     for renderer in ('filament', 'gl'):
-        assert measurements[renderer] == pytest.approx(measurements['ovrtx'], rel=0.25), measurements
+        assert measurements[renderer]['wall'] == pytest.approx(measurements['ovrtx']['wall'], rel=0.25), measurements
+    reference = measurements['ovrtx']['ceiling_wall']
+    assert reference > 0
+    assert measurements['filament']['ceiling_wall'] == pytest.approx(reference, rel=0.30), measurements
 
 
 if __name__ == '__main__':
-    Path(sys.argv[2]).write_text(str(wall_luminance(sys.argv[1])))
+    Path(sys.argv[2]).write_text(json.dumps(room_luminance(sys.argv[1])))

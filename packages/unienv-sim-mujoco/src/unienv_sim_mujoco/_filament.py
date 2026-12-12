@@ -10,7 +10,7 @@ from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, radiance_gain
 
-from ._ibl import image_model
+from ._ibl import cosine_panel, image_light, image_model
 from .gpu import filament_context
 from .lighting import skybox_radiance
 from .model import mj
@@ -134,8 +134,7 @@ class Filament:
             self.targets[key] = target, read, buffer
         return self.targets[key]
 
-    def _image_light(self, dome, ev):
-        key = (dome.texture, dome.layout, dome.rotation, dome.color) if dome else None
+    def _image_light(self, key, nits, ev):
         entry = self._ibl.pop(key, None)
         if entry is None:
             model, scale = image_model(key)
@@ -154,8 +153,7 @@ class Filament:
         if len(self._ibl) > 16:
             self._ibl.popitem(last=False)
         # Keep sky intensity defined when there is no emitting dome.
-        nits = dome.intensity * scale if dome else 0.
-        ibl = radiance_gain(nits, ev) * _FILAMENT_IBL if nits else _DEFAULT_SKY_INTENSITY
+        ibl = radiance_gain(nits * scale, ev) * _FILAMENT_IBL if nits else _DEFAULT_SKY_INTENSITY
         light.set_intensity(ibl)
         return ibl
 
@@ -167,12 +165,14 @@ class Filament:
             if native is not None:
                 native.set_active(False)
         dome = rig.dome if rig.dome is not None and rig.dome.intensity else None
-        occlusion = bool(dome is not None and dome.cast_shadows)
+        key, nits = image_light(model, data, self.option.geomgroup, rig.lights, dome)
+        # Apply contact occlusion to indirect light unless explicitly disabled.
+        occlusion = bool(key and key.bounce) if dome is None or dome.cast_shadows is None else dome.cast_shadows
         if occlusion != self._ao:
             self._ao_option[0] = occlusion
             self.scene.configure_from_model(model)
             self._ao = occlusion
-        ibl = self._image_light(dome, rig.exposure_ev100)
+        ibl = self._image_light(key, nits, rig.exposure_ev100)
         self.has_background = rig.background is not None
         if self.has_background:
             pixels = skybox_radiance(rig.background, rig.exposure_ev100, size=256, classic_axes=True)
@@ -222,7 +222,7 @@ class Filament:
                 # panel (the rect/disk fallback) otherwise becomes cos²,
                 # losing almost half the wall illuminance at 60°.
                 softness = light.cone_softness
-                if light.cone_angle == 90. and softness == 1.:
+                if cosine_panel(light):
                     softness = .5
                 native.set_softness(softness)
             native.set_active(True)

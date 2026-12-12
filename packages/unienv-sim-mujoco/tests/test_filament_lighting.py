@@ -53,6 +53,50 @@ def _draw(lighting, caster):
         return frame, world.build_report()['decisions']
 
 
+def test_filament_panel_fill_tracks_enclosure_and_power():
+    import mujoco as mj
+    from unienv_sim_mujoco._ibl import image_light
+
+    # A floor alone is not a room. Add the other five faces via group 1.
+    spec = mj.MjSpec()
+    for normal in np.vstack((np.eye(3), -np.eye(3))):
+        spec.worldbody.add_geom(type=mj.mjtGeom.mjGEOM_BOX, pos=normal * 2.05,
+                                size=np.where(normal, .05, 2.), group=int(normal[2] != -1))
+    model = spec.compile()
+    data = mj.MjData(model)
+    mj.mj_forward(model, data)
+    panel = SpotLight('panel', pose=Pose((0., 0., 1.9)), cone_angle=90., cone_softness=1., power=5000.)
+    groups = mj.MjvOption().geomgroup.copy()
+    groups[1] = 0
+    assert image_light(model, data, groups, [panel], None) == (None, 0.)
+    groups[1] = 1
+    key, _ = image_light(model, data, groups, [panel], None)
+    assert key.bounce[0][1][0] > 0.
+    panel.power = 0.
+    assert image_light(model, data, groups, [panel], DomeLight(intensity=100.)) == (None, 0.)
+
+
+def test_filament_hdr_dome_lights_unlit_side_of_panel():
+    # A small sun at the zenith must not quantize the rest of the IBL
+    # to zero. The camera sees the face pointing away from the sun.
+    image = np.full((256, 512, 3), .25, np.float32)
+    image[:2] = 50000.
+    dome = DomeLight(texture=generated_texture(image, exr=False), intensity=120., visible=False)
+    panel = _object('panel', Box((1., 1., .04)), (0., 0., 1.))
+    camera = CameraSpec('camera', (64, 64), Intrinsics(64, 64, 32, 32))
+    lighting = Lighting(dome=dome, lights=[DistantLight('sun', illuminance=1000.)])
+    with _gpu_world(SceneSpec(.02, objects=[panel], cameras=[camera], lighting=lighting), renderer='filament') as world:
+        pipe = world.render_pipeline
+
+        def brightness():
+            pixels = pipe.render(['camera'])['camera']['rgb'][0, 24:40, 24:40]
+            return srgb_to_linear(pixels / 255.).mean()
+
+        assert brightness() == pytest.approx(.6 * .25 * 120. / (1.2 * 2**9), rel=.35)
+        pipe.set_dome(intensity=0.)
+        assert brightness() < .002
+
+
 def test_filament_screen_space_dome_occlusion_vulkan():
     texture = generated_texture(np.ones((24, 48, 3), np.float32), exr=False)
     caster = _object('sphere', Sphere(.33), (0., 0., .34))
