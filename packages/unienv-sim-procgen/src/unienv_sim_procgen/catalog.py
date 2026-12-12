@@ -1,8 +1,9 @@
 """Snapshot-bound placement data. No Hub access is required with a primed cache."""
+
+import json
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 from itertools import product
-import json
 from math import ceil, isfinite, pi
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -18,10 +19,12 @@ from unienv_sim_assets.ref import AssetRef, Version
 from unienv_sim_assets.resolver import PUBLIC
 from unienv_sim_collection.objects.affordances import oriented_bounds, standing_poses
 
-
 # Explicit placement annotations for releases predating the ABO metadata schema.
 # These describe specific published packages, never prefixes or inferred names.
 ANNOTATIONS = {
+    'objects/abo/b075ynl763': ('wall_mounted', 'wall_art', 'paper'),
+    'objects/abo/b075yl2rqn': ('wall_mounted', 'wall_art', 'paper'),
+    'objects/abo/b075yl5lcl': ('wall_mounted', 'wall_art', 'paper'),
     'fixtures/molmospaces/ikeacabinet_1': ('floor_furniture', 'cabinet', 'laminate'),
     'fixtures/molmospaces/fridge_21': ('appliance', 'refrigerator', 'steel'),
     'fixtures/molmospaces/fridge_26': ('appliance', 'refrigerator', 'steel'),
@@ -34,8 +37,14 @@ ANNOTATIONS = {
     'objects/simready/fixture_countertop_laminatedbrown_a01': ('floor_furniture', 'countertop', 'laminate'),
 }
 # The wood ABO releases below describe individual solid wood pieces in their listings.
-WOOD = {'b07mbfdx7l': 'softwood', 'b07mbfdl34': 'softwood', 'b07dbffg9z': 'hardwood',
-        'b07qc876z6': 'hardwood', 'b07q2mhlh1': 'hardwood', 'b01d3c7z4a': 'hardwood'}
+WOOD = {
+    'b07mbfdx7l': 'softwood',
+    'b07mbfdl34': 'softwood',
+    'b07dbffg9z': 'hardwood',
+    'b07qc876z6': 'hardwood',
+    'b07q2mhlh1': 'hardwood',
+    'b01d3c7z4a': 'hardwood',
+}
 
 
 def canonical(value):
@@ -66,7 +75,7 @@ def swept_bounds(ir, home):
             if isinstance(shape, TriangleMesh):
                 points = shape.vertices
             elif isinstance(shape, Box):
-                points = corners(np.outer([-.5, .5], shape.size))
+                points = corners(np.outer([-0.5, 0.5], shape.size))
             else:
                 return None
             clouds[link.name].append(transform(points, geom.origin))
@@ -74,7 +83,7 @@ def swept_bounds(ir, home):
         if not clouds[joint.child]:
             continue
         points = np.concatenate(clouds[joint.child])
-        pad = 0.
+        pad = 0.0
         if joint.type == 'fixed':
             swept = transform(points, joint.origin)
         else:
@@ -86,17 +95,19 @@ def swept_bounds(ir, home):
             if joint.type == 'prismatic':
                 swept = transform(np.vstack([points + axis * t for t in (lo, hi)]), joint.origin)
             elif joint.type == 'revolute':
-                n = ceil(min(hi - lo, 2*pi) / .08)
+                n = ceil(min(hi - lo, 2 * pi) / 0.08)
                 offsets = points - joint.pivot
                 radial = offsets - np.outer(offsets @ axis, axis)
                 tangent = np.cross(axis, radial)
-                pad = np.linalg.norm(radial, axis=1).max() * .08**2 / 8
-                angles = np.linspace(lo, min(hi, lo + 2*pi), n + 1)
-                swept = transform(np.vstack([points + (np.cos(t)-1)*radial + np.sin(t)*tangent
-                                             for t in angles]), joint.origin)
+                pad = np.linalg.norm(radial, axis=1).max() * 0.08**2 / 8
+                angles = np.linspace(lo, min(hi, lo + 2 * pi), n + 1)
+                swept = transform(
+                    np.vstack([points + (np.cos(t) - 1) * radial + np.sin(t) * tangent for t in angles]),
+                    joint.origin,
+                )
             else:
                 return None
-        clouds[joint.parent].append(corners([swept.min(0)-pad, swept.max(0)+pad]))
+        clouds[joint.parent].append(corners([swept.min(0) - pad, swept.max(0) + pad]))
     points = np.vstack([*clouds[ir.root], home])
     return [points.min(0).tolist(), points.max(0).tolist()]
 
@@ -135,11 +146,18 @@ def inspect(ref, path, sidecar):
             material = 'ceramic_tile'
     frame = sidecar.get('frame') or {}
     bounds = (sidecar.get('frame_check') or {}).get('bounds_m')
-    if (not tags or not isinstance(fixed, bool) or material not in MATERIALS
-            or category not in {'floor_furniture', 'appliance', 'wall_mounted', 'tabletop_object', 'decor'}
-            or frame.get('up') != '+z' or frame.get('front') not in {'+x','+y','-x','-y','none'}
-            or np.shape(bounds) != (2, 3) or not np.isfinite(bounds).all()
-            or np.any(np.subtract(*bounds) >= 0) or sidecar.get('tier') != 'public'):
+    if (
+        not tags
+        or not isinstance(fixed, bool)
+        or material not in MATERIALS
+        or category not in {'floor_furniture', 'appliance', 'wall_mounted', 'tabletop_object', 'decor'}
+        or frame.get('up') != '+z'
+        or frame.get('front') not in {'+x', '+y', '-x', '-y', 'none'}
+        or np.shape(bounds) != (2, 3)
+        or not np.isfinite(bounds).all()
+        or np.any(np.subtract(*bounds) >= 0)
+        or sidecar.get('tier') != 'public'
+    ):
         return None
     standing = [asdict(p) for p in standing_poses(meta)] if meta.get('standing') else []
     obb = oriented_bounds(meta)
@@ -150,8 +168,15 @@ def inspect(ref, path, sidecar):
     swept = swept_bounds(ir, bounds)
     if swept is None:
         return None
-    implicit = [l.name for l in ir.links if l.inertial and l.inertial.source == 'computed'
-                and pid.startswith('objects/abo/') and fixed and not asset.physics_provenance]
+    implicit = [
+        l.name
+        for l in ir.links
+        if l.inertial
+        and l.inertial.source == 'computed'
+        and pid.startswith('objects/abo/')
+        and fixed
+        and not asset.physics_provenance
+    ]
     ir, derived = apply_physics(ir, {'material_class': material}, implicit_mass=implicit)
     origins = {**asset.physics_provenance, **derived}
     masses, contacts = {}, {}
@@ -161,14 +186,29 @@ def inspect(ref, path, sidecar):
             masses[link.name] = {'kg': link.inertial.mass, 'source': origins.get(key, [link.inertial.source])}
         for geom in link.collisions:
             key = f'{link.name}/{geom.name}'
-            contacts[key] = {field: {'value': getattr(geom.contact, field),
-                                     'source': origins.get(f'{key}/{field}', 'file')}
-                             for field in ('friction', 'restitution')}
+            contacts[key] = {
+                field: {'value': getattr(geom.contact, field), 'source': origins.get(f'{key}/{field}', 'file')}
+                for field in ('friction', 'restitution')
+            }
     total = sum(m['kg'] for m in masses.values())
     if not contacts or total <= 0 or not isfinite(total):
         return None
-    return Item(ref, package['kind'], category, tags, bounds, swept, frame['front'], sidecar['tier'], fixed,
-                material, total, standing, obb, {'mass': masses, 'contacts': contacts})
+    return Item(
+        ref,
+        package['kind'],
+        category,
+        tags,
+        bounds,
+        swept,
+        frame['front'],
+        sidecar['tier'],
+        fixed,
+        material,
+        total,
+        standing,
+        obb,
+        {'mass': masses, 'contacts': contacts},
+    )
 
 
 @dataclass(frozen=True)
@@ -178,7 +218,7 @@ class RoomCatalog:
     media: dict
 
     @classmethod
-    def build(cls, index, cache, *, ids=None, offline=True, pause=2.):
+    def build(cls, index, cache, *, ids=None, offline=True, pause=2.0):
         """Resolve selected snapshot entries by exact digest; cache compact JSON.
 
         ``ids`` pins an explicit working set. Never turn network errors into a
@@ -195,8 +235,11 @@ class RoomCatalog:
             items, media = [], {}
             for pid in selection:
                 versions = index['packages'][pid]
-                eligible = [v for v, r in versions.items() if r.get('yanked') is None
-                            and r['kind'] in ('object', 'fixture', 'hdri', 'material')]
+                eligible = [
+                    v
+                    for v, r in versions.items()
+                    if r.get('yanked') is None and r['kind'] in ('object', 'fixture', 'hdri', 'material')
+                ]
                 if not eligible:
                     continue
                 version = max(eligible, key=lambda v: (Version.parse(v).precedence, v))
@@ -213,9 +256,9 @@ class RoomCatalog:
                 if item:
                     items.append(asdict(item))
             with NamedTemporaryFile('w', dir=cache, delete=False) as f:
-                f.write(canonical({'snapshot': 'sha256:'+key, 'items': items, 'media': media}))
+                f.write(canonical({'snapshot': 'sha256:' + key, 'items': items, 'media': media}))
             Path(f.name).replace(path)
         data = json.loads(path.read_text())
-        if data['snapshot'] != 'sha256:'+key:
+        if data['snapshot'] != 'sha256:' + key:
             raise ValueError('Catalogue snapshot mismatch')
         return cls(data['snapshot'], tuple(Item(**i) for i in data['items']), data['media'])

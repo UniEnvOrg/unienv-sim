@@ -1,5 +1,5 @@
 """Build fixed room shells and articulated fixtures from pinned layout packages."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from math import cos, sin
 from types import MappingProxyType
 from typing import Mapping
@@ -27,6 +27,8 @@ class RoomHandle:
     fixtures: Mapping[str, str]
     receptacles: Mapping[str, RoomReceptacle]
 
+    objects: Mapping[str, str] = field(default_factory=dict)
+
     def receptacle_pose(self, name, state=None):
         """World pose of the receptacle per environment, in packed XYZ/WXYZ order."""
         region = self.receptacles[name]
@@ -38,6 +40,36 @@ class RoomHandle:
         return batched_compose_pose(body, local, xp)
 
 
+def baked_asset(asset, physics):
+    """Apply only the baked missing values; never resample or consult density tables."""
+    from unienv_sim.assets import Asset
+
+    links = []
+    for link in asset.ir.links:
+        inertial = link.inertial
+        if inertial:
+            mass = physics['mass'][link.name]['kg']
+            if mass != inertial.mass:
+                if inertial.source != 'computed' or inertial.mass <= 0:
+                    raise ValueError(f'{link.name}: cannot override authored mass')
+                inertial = replace(inertial, mass=mass, inertia=tuple(v * mass/inertial.mass for v in inertial.inertia))
+        geoms = []
+        for geom in link.collisions:
+            values = physics['contacts'][f'{link.name}/{geom.name}']
+            params = geom.contact
+            for key, row in values.items():
+                current = getattr(params, key)
+                if current is None:
+                    params = replace(params, **{key: row['value']})
+                elif current != row['value']:
+                    raise ValueError(f'{geom.name}: cannot override authored {key}')
+            geoms.append(replace(geom, contact=params))
+        links.append(replace(link, inertial=inertial, collisions=tuple(geoms)))
+    if links == list(asset.ir.links):
+        return asset
+    return Asset(replace(asset.ir, links=tuple(links)))
+
+
 def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
     """Contribute a versioned room before freeze, using SI units and Z-up.
 
@@ -47,20 +79,33 @@ def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
     on the reset rows; no separate room step or reset hook is needed.
     """
     from unienv_sim_assets import load, resolve
-    from unienv_sim_assets.layout import LAYOUT_FILE, read_layout
+    from unienv_sim_assets.layout import LAYOUT_FILE, ProceduralShell, RoomLayoutV2, decode_layout, read_layout
 
     if world.scene.frozen:
         raise RuntimeError('Cannot contribute a room after the scene is frozen')
-    package = resolve(layout_ref)
-    # The resolver has validated the package identity and metadata. The only
-    # layout input interpreted by the room builder is the recipe itself.
-    if not package.id.startswith('layouts/'):
-        raise ValueError(f'{layout_ref!r} is not a layout package')
-    recipe = read_layout(package.path / LAYOUT_FILE, pinned=True)
-    # Do not partially mutate the scene if a name, pinned part or joint is bad.
-    if duplicates := set(recipe.parts) & world.scene.owners.keys():
+    if isinstance(layout_ref, dict):
+        recipe = decode_layout(layout_ref, pinned=True)
+        if not isinstance(recipe, RoomLayoutV2):
+            raise ValueError('Inline recipes require a pinned v2 layout')
+        ref = recipe.generator['catalog_snapshot']
+        owner = 'room:shell'
+    else:
+        package = resolve(layout_ref)
+        if not package.id.startswith('layouts/'):
+            raise ValueError(f'{layout_ref!r} is not a layout package')
+        recipe = read_layout(package.path / LAYOUT_FILE, pinned=True)
+        ref, owner = package.ref, f'room:{package.id}'
+    if duplicates := ({'shell'} | {p.name for p in recipe.placements}) & world.scene.owners.keys():
         raise ValueError(f'Room entity names already in use: {sorted(duplicates)}')
     assets, specs = {}, []
+    rig = None
+    if isinstance(recipe, RoomLayoutV2):
+        from .shell import build_shell, lighting, surface
+        rig = lighting(recipe.lighting, offset)
+        if isinstance(recipe.shell, ProceduralShell):
+            phys = recipe.physics['shell']
+            materials = {k: surface(v, k, phys[k]['class']) for k,v in recipe.materials.items()}
+            specs.append(ObjectSpec('shell', build_shell(recipe.shell, materials, phys), pose=offset, fixed=True))
     for placement in recipe.placements:
         if placement.ref not in assets:
             part = resolve(placement.ref)
@@ -68,15 +113,20 @@ def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
             assets[placement.ref] = metadata.get('kind'), load(part.ref)
         kind, asset = assets[placement.ref]
         q = recipe.validate_asset(placement, kind, asset.ir)
+        if isinstance(recipe, RoomLayoutV2):
+            asset = baked_asset(asset, recipe.physics[placement.name])
         yaw = placement.yaw * .5
         rotation = quat_product((cos(yaw), 0., 0., sin(yaw)), placement.pose.quat)
         pose = compose_pose(offset, Pose(placement.pose.position, rotation))
         specs.append(RobotSpec(placement.name, asset, base_pose=pose, fixed_base=True, initial_joint_positions=q)
-                     if asset.ir.movable_joints else ObjectSpec(placement.name, asset, pose=pose, fixed=True))
+                     if asset.ir.movable_joints else ObjectSpec(placement.name, asset, pose=pose, fixed=not placement.dynamic))
     roots = {spec.name: spec.asset.ir.root for spec in specs}
     receptacles = {name: RoomReceptacle(r.entity, r.link or roots[r.entity], r.pose, r.size)
                    for name, r in recipe.receptacles.items()}
+    if rig is not None:
+        world.scene.set_lighting(rig, owner=owner)
     for spec in specs:
-        world.scene.add(spec, owner=f'room:{package.id}')
-    return RoomHandle(world, package.ref, recipe.shell.name,
-                      MappingProxyType({p.name: p.name for p in recipe.fixtures}), MappingProxyType(receptacles))
+        world.scene.add(spec, owner=owner)
+    return RoomHandle(world, ref, recipe.shell.name,
+                      MappingProxyType({p.name: p.name for p in recipe.fixtures}), MappingProxyType(receptacles),
+                      MappingProxyType({p.name:p.name for p in getattr(recipe, 'objects', ())}))

@@ -1,4 +1,4 @@
-"""Validated, simulator-independent room recipe interchange (version 1)."""
+"""Validated, simulator-independent room recipe interchange (versions 1 and 2)."""
 from dataclasses import dataclass
 import json
 from math import isfinite
@@ -157,6 +157,7 @@ class Placement:
     pose: Pose
     yaw: float
     initial_open: dict[str, float]
+    dynamic: bool = False
 
     def initial_positions(self, ir):
         """Interpolate from the lower to upper canonical stop, as in legacy rooms."""
@@ -209,18 +210,153 @@ class RoomLayout:
         return placement.initial_positions(ir)
 
 
-def decode_layout(data, *, pinned=False):
-    _fields(data, 'layout', required=('version', 'shell', 'fixtures'), optional=('receptacles',))
-    if type(data['version']) != int or data['version'] != 1:
-        raise ValueError('Expected layout version 1')
+@dataclass(frozen=True)
+class ProceduralShell:
+    size: tuple[float, float, float]
+    door: tuple[float, float] | None
+    window: tuple[float, float, float] | None
+    baseboard: float
+    name: str = 'shell'
 
-    def placement(name, row, *, shell=False):
+
+@dataclass(frozen=True)
+class RoomLayoutV2(RoomLayout):
+    shell: Placement | ProceduralShell
+    generator: dict
+    objects: tuple[Placement, ...]
+    materials: dict
+    lighting: dict
+    physics: dict
+
+    @property
+    def placements(self):
+        shell = () if isinstance(self.shell, ProceduralShell) else (self.shell,)
+        return (*shell, *self.fixtures, *self.objects)
+
+    @property
+    def media(self):
+        return {**{f'material.{slot}': ref for slot, ref in self.materials.items()}, 'dome': self.lighting['dome']}
+
+    @property
+    def parts(self):
+        return {**super().parts, **self.media}
+
+    def validate_asset(self, placement, kind, ir):
+        if placement not in self.objects:
+            return super().validate_asset(placement, kind, ir)
+        if kind != 'object' or ir.deformable_rest or ir.movable_joints:
+            raise ValueError(f'{placement.name}: expected a rigid object')
+        for name, r in self.receptacles.items():
+            if r.entity == placement.name and r.link and not any(l.name == r.link for l in ir.links):
+                raise ValueError(f'{name}: invalid object link')
+        return {}
+
+
+def _ref(text, pinned):
+    ref = parse_ref(text)
+    if ref.local or (pinned and (ref.repo is None or ref.digest is None or ref.spec is None
+                                 or _version_spec(ref.spec)[0] != 'exact')):
+        raise ValueError(f'Expected a {"digest-pinned hf://" if pinned else "publishable"} package ref')
+    return text
+
+
+def _positive(value, field):
+    if _number(value, field) <= 0:
+        raise ValueError(f'{field} must be positive')
+    return value
+
+
+def _procedural(row):
+    _fields(row, 'shell', required=('size', 'baseboard'), optional=('door', 'window'))
+    w, d, h = size = _vec(row['size'], 3, 'shell.size')
+    base = _number(row['baseboard'], 'baseboard')
+    door = _vec(row['door'], 2, 'door') if 'door' in row else None
+    window = _vec(row['window'], 3, 'window') if 'window' in row else None
+    if min(size) <= 0 or not 0 <= base < h:
+        raise ValueError('Invalid shell dimensions')
+    if door and not (0 < door[0] < w and 0 < door[1] < h):
+        raise ValueError('Door does not fit south wall')
+    if window and not (0 < window[0] < d and window[1] > 0 and base <= window[2] < h-window[1]):
+        raise ValueError('Window does not fit east wall')
+    return ProceduralShell(size, door, window, base)
+
+
+def _bake(data, names, pinned, procedural):
+    from unienv_sim.physics.materials import material_class
+
+    g = _fields(data['generator'], 'generator', required=('name','version','seed','catalog_snapshot'),
+                optional=('mujoco_version',))
+    for key in g.keys() - {'seed'}:
+        _string(g[key], 'generator.'+key)
+    if type(g['seed']) is not int or not re.fullmatch(r'sha256:[0-9a-f]{64}', g['catalog_snapshot']):
+        raise ValueError('Expected integer seed and catalog_snapshot digest')
+    materials = _fields(data['materials'], 'materials', required=('floor','wall','ceiling') if procedural else (),
+                        optional=('baseboard','counter'))
+    for ref in materials.values():
+        _ref(ref, pinned)
+    lights = _fields(data['lighting'], 'lighting', required=('ceiling','sun','dome','dome_intensity','exposure_ev100'))
+    _ref(lights['dome'], pinned)
+    _number(lights['exposure_ev100'], 'EV')
+    _positive(lights['dome_intensity'], 'dome intensity')
+    if not isinstance(lights['ceiling'], list) or not lights['ceiling']:
+        raise ValueError('Expected ceiling lights')
+    for light in lights['ceiling']:
+        _fields(light, 'light', required=('position','size','power','temperature_k'))
+        _vec(light['position'], 3, 'position')
+        if min(_vec(light['size'], 2, 'light.size')) <= 0:
+            raise ValueError('Invalid light dimensions')
+        _positive(light['power'], 'power')
+        _positive(light['temperature_k'], 'temperature')
+    sun = _fields(lights['sun'], 'sun', required=('pose','illuminance','temperature_k'))
+    _pose(sun['pose'], 'sun.pose')
+    _positive(sun['illuminance'], 'illuminance')
+    _positive(sun['temperature_k'], 'temperature')
+    physics = _fields(data['physics'], 'physics', required=names | {'shell'})
+    if procedural:
+        for slot, row in _fields(physics['shell'], 'shell physics', required=materials).items():
+            _fields(row, slot, required=('class','static_friction','dynamic_friction','restitution','source'))
+            material_class(row['class'])
+            if row['source'] != 'derived:material_class:'+row['class'] or not (
+                    _number(row['static_friction'], slot) >= _number(row['dynamic_friction'], slot) >= 0
+                    and 0 <= _number(row['restitution'], slot) <= 1):
+                raise ValueError('Invalid shell material properties')
+    for name in names if procedural else names | {'shell'}:
+        entity = _fields(physics[name], name, required=('mass','contacts'))
+        if not entity['mass'] or not entity['contacts']:
+            raise ValueError(f'{name}: missing physics')
+        for link, mass in _mapping(entity['mass'], 'mass').items():
+            _fields(mass, link, required=('kg','source'))
+            _positive(mass['kg'], 'mass')
+            if not isinstance(mass['source'], list) or not mass['source']:
+                raise ValueError('Missing mass provenance')
+            for value in mass['source']:
+                _string(value, 'mass source')
+        for key, contact in _mapping(entity['contacts'], 'contacts').items():
+            for field, record in _fields(contact, key, required=('friction','restitution')).items():
+                _fields(record, field, required=('value','source'))
+                _string(record['source'], 'contact source')
+                v = _number(record['value'], field)
+                if v < 0 or (field == 'restitution' and v > 1):
+                    raise ValueError('Invalid contact physics')
+    return g, materials, lights, physics
+
+
+def decode_layout(data, *, pinned=False):
+    v2 = _mapping(data, 'layout').get('version') == 2
+    extra = ('generator', 'objects', 'materials', 'lighting', 'physics') if v2 else ()
+    _fields(data, 'layout', required=('version', 'shell', 'fixtures', *extra), optional=('receptacles',))
+    if type(data['version']) is not int or data['version'] not in (1, 2):
+        raise ValueError('Expected layout version 1 or 2')
+
+    def placement(name, row, *, shell=False, obj=False):
         optional = ('pose', 'yaw') if shell else ('pose', 'yaw', 'initial_open')
-        _fields(row, f'placement {name}', required=('ref',), optional=optional)
-        ref = parse_ref(row['ref'])
-        if ref.local or (pinned and (ref.repo is None or ref.digest is None or ref.spec is None
-                                     or _version_spec(ref.spec)[0] != 'exact')):
-            raise ValueError(f'{name}: expected a {"digest-pinned hf://" if pinned else "publishable"} package ref')
+        if obj:
+            _fields(row, name, required=('pose', 'ref', 'mode'), optional=('yaw',))
+            if row['mode'] not in ('fixed', 'dynamic'):
+                raise ValueError(f'{name}: expected fixed or dynamic')
+        else:
+            _fields(row, f'placement {name}', required=('ref',), optional=optional)
+        _ref(row['ref'], pinned)
         openings = {}
         for joint, fraction in _mapping(row.get('initial_open', {}), f'{name}.initial_open').items():
             f = _number(fraction, f'{name}.{joint} open fraction')
@@ -228,12 +364,17 @@ def decode_layout(data, *, pinned=False):
                 raise ValueError(f'{name}.{joint}: open fraction must be in [0, 1]')
             openings[_label(joint, 'joint name')] = f
         return Placement(name, row['ref'], _pose(row.get('pose', {}), name + '.pose'),
-                         _number(row.get('yaw', 0.), name + '.yaw'), openings)
+                         _number(row.get('yaw', 0.), name + '.yaw'), openings, row.get('mode') == 'dynamic')
 
-    shell = placement('shell', data['shell'], shell=True)
+    procedural = v2 and 'ref' not in _mapping(data['shell'], 'shell')
+    shell = _procedural(data['shell']) if procedural else placement('shell', data['shell'], shell=True)
     fixtures = tuple(placement(_label(name, 'fixture name'), row)
                      for name, row in _mapping(data['fixtures'], 'fixtures').items())
-    names = {p.name for p in fixtures}
+    objects = tuple(placement(_label(name, 'object name'), row, obj=True)
+                    for name, row in _mapping(data.get('objects', {}), 'objects').items())
+    names = {p.name for p in (*fixtures, *objects)}
+    if len(names) != len(fixtures) + len(objects) or v2 and any(n == 'dome' or n.startswith('material.') for n in names):
+        raise ValueError('Duplicate or reserved room name')
     if 'shell' in names:
         raise ValueError("Fixture name 'shell' is reserved")
     receptacles = {}
@@ -248,6 +389,11 @@ def decode_layout(data, *, pinned=False):
             raise ValueError(f'{name}.size must be positive')
         link = _label(row['link'], name + '.link') if 'link' in row else None
         receptacles[name] = Receptacle(entity, link, _pose(row.get('pose', {}), name + '.pose'), size)
+    if v2:
+        generator, materials, lighting, physics = _bake(data, names, pinned, procedural)
+        if any(o.dynamic for o in objects) and 'mujoco_version' not in generator:
+            raise ValueError('Dynamic objects require a recorded MuJoCo version')
+        return RoomLayoutV2(shell, fixtures, receptacles, generator, objects, materials, lighting, physics)
     return RoomLayout(shell, fixtures, receptacles)
 
 
@@ -268,5 +414,13 @@ def read_layout(path, *, pinned=False):
 
 def pin_layout(data, pins):
     """Keep authored placement data, replacing only the asset selectors."""
-    return {**data, 'shell': {**data['shell'], 'ref': pins['shell']},
-            'fixtures': {name: {**row, 'ref': pins[name]} for name, row in data['fixtures'].items()}}
+    result = {**data}
+    if 'ref' in data['shell']:
+        result['shell'] = {**data['shell'], 'ref': pins['shell']}
+    for section in ('fixtures', 'objects'):
+        if section in data:
+            result[section] = {name: {**row, 'ref': pins[name]} for name, row in data[section].items()}
+    if data['version'] == 2:
+        result['materials'] = {slot: pins[f'material.{slot}'] for slot in data['materials']}
+        result['lighting'] = {**data['lighting'], 'dome': pins['dome']}
+    return result

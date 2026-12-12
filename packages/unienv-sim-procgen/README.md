@@ -1,0 +1,35 @@
+# Offline room generation
+
+Install this package with `[settle]` in a CPU MuJoCo environment with the
+matching UniEnv Sim packages. Save an immutable copy of the public dataset's
+`index.json`. From a primed asset cache:
+
+```sh
+unienv-sim-procgen room kitchen --index index.json --cache ./catalog --seed 7 --out layout.json
+```
+
+Other programs: `living_room`, `office`. `--fetch` allows paced downloads;
+`--ids subset.json` selects an explicit JSON list of placement package IDs
+instead of the default working set. That set, index contents and catalogue
+schema identify the JSON cache. Missing metadata excludes a placement; missing
+package bytes are an error. Use the same catalogue, generator and MuJoCo versions
+to reproduce a bake. The bake records the actual settled poses, not a recipe
+for resampling or settling on load.
+
+```python
+import json
+from unienv_sim_collection.scenes import build_room
+
+with open('layout.json') as f:
+    room = build_room(world, json.load(f))  # before reload; no procgen dependency
+```
+
+Alternatively stage `layout.json` as a normal `layouts/...` package and pass
+its reference. All lengths are metres; the origin is at the floor centre.
+The south door and east window are centred, specified as `[width, height]`
+and `[width, height, sill]`. Object `mode` is `fixed` or `dynamic`. Each
+surface records both dry friction coefficients (the portable sliding scalar
+is dynamic friction); each collider and mass records source information.
+Material packages use `[metadata] physical_class`, `tile_size_m` and
+`[metadata.maps] base_color`, `normal`, `orm` (or `ao`, `roughness`,
+`metallic`) and optional `height`. The current renderer uses glTF channels.

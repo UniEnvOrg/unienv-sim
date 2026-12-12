@@ -10,6 +10,9 @@ license = "Apache-2.0"
 requires-python = ">=3.10"
 dependencies = ["unienv-sim==0.0.1", "unienv-sim-assets==0.0.1", "unienv-sim-collection==0.0.1", "numpy"]
 
+[project.scripts]
+unienv-sim-procgen = "unienv_sim_procgen.cli:main"
+
 [project.optional-dependencies]
 settle = ["unienv-sim-mujoco[sim]==0.0.1"]
 dev = ["pytest"]

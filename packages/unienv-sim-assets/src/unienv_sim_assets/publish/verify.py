@@ -326,12 +326,16 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                     if layout.parts != inventory.parts or sidecar["composition"] is not None:
                         raise ValueError("Layout refs do not match their package lock")
                     assets = {}
+                    for slot, ref in getattr(layout, 'media', {}).items():
+                        _, media = catalog.locate(ref, work)
+                        if media['kind'] != ('hdri' if slot == 'dome' else 'material'):
+                            raise ValueError(f'{slot}: unexpected media kind')
                     for placement in layout.placements:
                         if placement.ref not in assets:
                             root, part = catalog.locate(placement.ref, work)
                             if part["tier"] == "nc" and sidecar["tier"] == "public":
                                 raise LicensePolicyError(f"Public layout cannot use NC part {placement.ref}")
-                            if part["kind"] not in {"scene", "fixture"}:
+                            if part["kind"] not in {"scene", "fixture", "object"}:
                                 raise ValueError(f"{placement.name}: layout can only reference scene and fixture packages")
                             assets[placement.ref] = part["kind"], Asset.load(catalog.recipe_tree(root, part, work)).ir
                         layout.validate_asset(placement, *assets[placement.ref])

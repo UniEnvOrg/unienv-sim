@@ -1,0 +1,99 @@
+"""Generate one digest-pinned, simulator-independent room recipe."""
+
+import json
+from math import ceil, cos, sin
+from random import Random
+
+from unienv_sim.assets.manifest import read_local_package
+from unienv_sim.physics.materials import material_class
+from unienv_sim_assets import resolve
+from unienv_sim_assets.layout import decode_layout
+
+from .catalog import canonical
+from .placement import furniture, scatter, shell
+from .settle import settle
+
+
+def look(program, scene, catalog, rng):
+    def pick(prefix, palette):
+        options = [catalog.media[prefix + name] for name in palette if prefix + name in catalog.media]
+        if not options:
+            raise ValueError(f'No pinned {prefix} in palette {palette}')
+        return rng.choice(options)
+
+    materials = {
+        slot: pick('material/', palette)
+        for slot, palette in [('floor', program.floors), ('wall', program.walls), ('ceiling', program.ceilings)]
+    }
+    w, d, h = scene['size']
+    nx, ny = ceil(w / 2.65), ceil(d / 2.65)
+    lamps = [
+        {
+            'position': [w * ((x + 0.5) / nx - 0.5), d * ((y + 0.5) / ny - 0.5), h - 0.04],
+            'size': [0.5, 0.5],
+            'power': round(program.lux * w * d / (nx * ny * 0.65)),
+            'temperature_k': program.temperature,
+        }
+        for x in range(nx)
+        for y in range(ny)
+    ]
+    angle = rng.uniform(0.34, 0.52)
+    lights = {
+        'ceiling': lamps,
+        'dome': pick('hdri/', program.sky),
+        'dome_intensity': 110.0,
+        'exposure_ev100': program.exposure,
+        'sun': {
+            'pose': {'position': [w, 0.0, h], 'quat': [cos(angle), 0.0, sin(angle), 0.0]},
+            'temperature_k': 5500.0,
+            'illuminance': rng.randint(1400, 2400),
+        },
+    }
+    return materials, lights
+
+
+def physics(placements, materials):
+    surfaces = {}
+    for slot, ref in materials.items():
+        _, package = read_local_package(resolve(ref, offline=True).path)
+        if package['kind'] != 'material':
+            raise ValueError(f'{slot}: not a material package')
+        name = package['metadata']['physical_class']
+        mat = material_class(name)
+        surfaces[slot] = {
+            'class': name,
+            'static_friction': mat.static_friction,
+            'dynamic_friction': mat.dynamic_friction,
+            'restitution': mat.restitution,
+            'source': 'derived:material_class:' + name,
+        }
+    return {'shell': surfaces, **{p.name: p.item.physics for p in placements}}
+
+
+def room(program, catalog, seed):
+    rng = Random(seed)
+    scene = shell(program, rng)
+    fixed = furniture(program, scene, catalog, rng)
+    objects, receptacles = scatter(program, scene, fixed, catalog, rng)
+    placements, version = settle(scene, fixed + objects)
+    materials, lighting = look(program, scene, catalog, rng)
+    recipe = {
+        'version': 2,
+        'generator': {
+            'name': 'unienv-sim-procgen/' + program.name,
+            'version': '0.0.1',
+            'seed': seed,
+            'catalog_snapshot': catalog.snapshot,
+            'mujoco_version': version,
+        },
+        'shell': scene,
+        'fixtures': {p.name: p.row() for p in placements if p.item.kind == 'fixture'},
+        'objects': {p.name: p.row() for p in placements if p.item.kind == 'object'},
+        'receptacles': receptacles,
+        'materials': materials,
+        'lighting': lighting,
+        'physics': physics(placements, materials),
+    }
+    result = json.loads(canonical(recipe))
+    decode_layout(result, pinned=True)
+    return result
