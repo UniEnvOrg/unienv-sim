@@ -9895,6 +9895,17 @@ is not covered by an explicit disposition. The raw loaded matrix is bound to
 its verification report for dispositions and inspection notes; the sidecar
 hash binds ordinary verdicts. See the <a href="https://github.com/UniEnvOrg/unienv-sim/tree/main/packages/unienv-sim-assets#readme">asset publisher guide</a>
 for the verification and publication commands.</p>
+<p>For NVIDIA SimReady intake and motion review, the 2026-12-11 release decision
+accepts joint anchor/pose discrepancies up to 2 mm and 2° and measured stop-push
+overshoot (both peak and final) up to 2 mm for sliders or 2° for hinges. The
+source-frame and stop-push reports retain the measurements on passes as well as
+failures. This does not change the check of the authored limit values, the
+source rest coordinate, or rest penetration.</p>
+<p>In loaded G7 for SimReady USD packages, the pose bounds apply to the anchor and
+pose of each source-authored hinge/slider child, not to root placement, fixed
+links, attachment frames, or other assets. The <code>simready_joint_poses</code> evidence
+contains the measured residuals even when they pass. Joint-state readback and
+other loaded checks retain their existing tolerances.</p>
 
 
 
