@@ -1,0 +1,5 @@
+MolmoSpaces THOR: TV_Stand_223_1. Models by the Allen Institute for AI (Ai2), CC BY 4.0.
+Original dataset: https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128
+https://creativecommons.org/licenses/by/4.0/legalcode.en
+Reframed THOR visuals upright at floor level with board-aligned contact boxes and new mass estimates. Converter filesystem metadata removed from source USD.
+One box per component board or post; omits edge rounding and preserves open bays.

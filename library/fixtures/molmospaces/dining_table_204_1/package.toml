@@ -1,0 +1,40 @@
+id = "fixtures/molmospaces/dining_table_204_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"source/Dining_Table_204_1_mesh.usda" = "intake:fixtures/molmospaces/dining_table_204_1/source/Dining_Table_204_1_mesh.usda"
+"source/Textures/DarkWoodFloors.png" = "intake:fixtures/molmospaces/dining_table_204_1/source/Textures/DarkWoodFloors.png"
+"source/Textures/WoodGrains1.png" = "intake:fixtures/molmospaces/dining_table_204_1/source/Textures/WoodGrains1.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR: Dining_Table_204_1. Models by the Allen Institute for AI (Ai2), CC BY 4.0. Reframed THOR visuals upright at floor level with board-aligned contact boxes and new mass estimates. Raised the original low table by vertical scaling to 750 mm for standard dining chairs. Converter filesystem metadata removed from source USD."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md#license"
+notices = ["NOTICE"]
+modified = ["asset.usda", "source/Dining_Table_204_1_mesh.usda"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 45.4640629
+mass_basis = "Nominal 600 kg/m3 wood, with 24 mm apron boards."
+mass_distribution = "Sum component box masses and analytic centroidal tensors; parallel-axis theorem per rigid link."
+friction = 0.38
+contact_basis = "Nominal equal static and dynamic dry friction, zero restitution. Not a measured material pair."
+collision = "Separate tabletop, four apron rails and four legs. Square edges in place of bevels; open knee space."
+
+[metadata]
+language_annotations = ["furniture", "dining table", "rectangular table"]

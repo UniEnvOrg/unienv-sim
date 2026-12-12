@@ -108,3 +108,20 @@ boxes represent individual panels, not filled cabinet interiors. The basin is
 approximated by an open rectangular pan and rim. Component density estimates
 and collision details are in each package. These adaptations use summed
 component mass and inertia, not the appliance pilot's thin-shell rule.
+
+## Dining and living room
+
+```sh
+python scripts/prepare_molmospaces_thor_intake.py "$WORK/dining-intake" \
+  --asset Dining_Table_203_1 --asset Chair_203_1 \
+  --asset Dining_Table_204_1 --asset Chair_203_3 \
+  --asset Shelving_Unit_319_1 --asset TV_Stand_223_1
+```
+
+Pair the first table with the padded light chair and the second with the
+all-wood dark chair. Tables are long along Y; chairs face +X. Table heights
+are 748 and 750 mm (the second is raised from its low source height); the
+chair seat tops are 507 mm. The rigid fixtures have floor origins. Individual
+contact boxes preserve the open spaces under the aprons, on the asymmetric
+bookshelf and between the two levels of the TV stand. The recipe masses
+come from those components, not the volume of the enclosing box.

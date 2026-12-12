@@ -319,3 +319,30 @@ def test_kitchen_intake_reuses_pins_and_rejects_texture_collisions(monkeypatch, 
     with pytest.raises(ValueError, match='Conflicting intake path'):
         prepare(tmp_path / 'bad', ['Cabinet_Base_60'])
     assert not (tmp_path / 'bad').exists()
+
+
+@pytest.mark.parametrize('name', list(INTAKE['FURNITURE']))
+def test_thor_furniture(name, tmp_path):
+    from shutil import copyfile, copytree
+
+    intake = os.environ.get('UNIENV_SIM_THOR_INTAKE')
+    id = Path('fixtures/molmospaces') / name.lower()
+    if not intake or not (Path(intake) / id / 'source').is_dir():
+        pytest.skip('select this furniture in UNIENV_SIM_THOR_INTAKE')
+    from unienv_sim.assets import Asset
+
+    copytree(Path(intake) / id / 'source', tmp_path / 'source')
+    copyfile(REPO / 'library' / id / 'asset.usda', tmp_path / 'asset.usda')
+    model = Asset.load(tmp_path / 'asset.usda').ir
+    with (REPO / 'library' / id / 'package.toml').open('rb') as f:
+        physics = tomllib.load(f)['attribution']['physics']
+    assert sum(l.inertial.mass for l in model.links if l.inertial) == pytest.approx(physics['mass_kg'])
+    boxes = [(np.array(g.origin.position), np.array(g.geometry.size) / 2)
+             for link in model.links for g in link.collisions]
+    assert min(c[2] - r[2] for c, r in boxes) == pytest.approx(0., abs=1e-6)
+    if name.startswith('Dining_Table'):
+        assert 0.74 < max(c[2] + r[2] for c, r in boxes) < 0.76
+        # Open knee space and a continuous supporting surface.
+        for c, r in boxes:
+            assert (c[2] - r[2] >= .65 or abs(c[0]) - r[0] > .35 or abs(c[1]) - r[1] > .55)
+        assert any(r[0] > .49 and r[1] > .73 for c, r in boxes)

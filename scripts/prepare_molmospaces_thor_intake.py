@@ -50,6 +50,28 @@ KITCHEN = {
     'Cabinet_Sink_80': (*_BASE, 'Sink_7'),
     'Cabinet_Wall_60': ('Cabinet_Straight_02',),
 }
+_FURNITURE_MEMBERS = {
+    'Dining_Table': (656_263_680, 6_526_827, '3b1b792067d5e33d7bfa93364fd7d235a284c1c4a1274031ede05399a5e71054'),
+    'Chair': (618_195_456, 10_508_423, '05013b60d03702e9e06ad6f2f049bd6ac12f2ee433619526abb98e728c629862'),
+    'Shelving_Unit': (981_583_872, 1_616_087, 'e81909f834fda9efa5aca4f2fea3359ef201bfc537c548302f7ad94727487146'),
+    'TV_Stand_2': (1_031_235_584, 932_540, 'ac098569b3be655e453c524cac31191b330d5804dafc78ab92b5fafe82119e87'),
+}
+_FURNITURE_VARIANTS = {
+    'Chair_203_1': _FURNITURE_MEMBERS['Chair'],
+    'Chair_203_3': _FURNITURE_MEMBERS['Chair'],
+    'Dining_Table_203_1': _FURNITURE_MEMBERS['Dining_Table'],
+    'Dining_Table_204_1': _FURNITURE_MEMBERS['Dining_Table'],
+    'Shelving_Unit_319_1': _FURNITURE_MEMBERS['Shelving_Unit'],
+    'TV_Stand_223_1': _FURNITURE_MEMBERS['TV_Stand_2'],
+}
+FURNITURE = {
+    'Dining_Table_203_1': ('Dining_Table_203_1',),
+    'Chair_203_1': ('Chair_203_1',),
+    'Dining_Table_204_1': ('Dining_Table_204_1',),
+    'Chair_203_3': ('Chair_203_3',),
+    'TV_Stand_223_1': ('TV_Stand_223_1',),
+    'Shelving_Unit_319_1': ('Shelving_Unit_319_1',),
+}
 _LAYER_DOC = re.compile(rb'^    doc = """[^\n]*\n"""\n', re.MULTILINE)
 
 
@@ -142,10 +164,11 @@ def prepare(out, names):
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as scratch:
         members = {}
-        pins = ASSETS | _KITCHEN_MEMBERS
+        pins = ASSETS | _KITCHEN_MEMBERS | _FURNITURE_VARIANTS
+        recipes = KITCHEN | FURNITURE
         for name in names:
             files = {}
-            for source in KITCHEN.get(name, (name,)):
+            for source in recipes.get(name, (name,)):
                 pin = pins[source]
                 if pin not in members:
                     if members:
@@ -171,7 +194,7 @@ def prepare(out, names):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path, help='new intake directory')
-    parser.add_argument('--asset', action='append', choices=ASSETS | KITCHEN, help='repeatable; defaults to all four pilot assets')
+    parser.add_argument('--asset', action='append', choices=ASSETS | KITCHEN | FURNITURE, help='repeatable; defaults to all four pilot assets')
     args = parser.parse_args()
     try:
         prepare(args.out, sorted(set(args.asset or PILOT)))
