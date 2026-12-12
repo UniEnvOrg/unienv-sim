@@ -1,0 +1,67 @@
+id = "objects/abo/b017dorx3m"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b017dorx3m/model.obj"
+"material.mtl" = "intake:objects/abo/b017dorx3m/material.mtl"
+"texture.png" = "intake:objects/abo/b017dorx3m/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b017dorx3m/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b017dorx3m/collision/piece_00.obj"
+"collision/piece_01.obj" = "intake:objects/abo/b017dorx3m/collision/piece_01.obj"
+"collision/piece_02.obj" = "intake:objects/abo/b017dorx3m/collision/piece_02.obj"
+"collision/piece_03.obj" = "intake:objects/abo/b017dorx3m/collision/piece_03.obj"
+"collision/piece_04.obj" = "intake:objects/abo/b017dorx3m/collision/piece_04.obj"
+"collision/piece_05.obj" = "intake:objects/abo/b017dorx3m/collision/piece_05.obj"
+"collision/piece_06.obj" = "intake:objects/abo/b017dorx3m/collision/piece_06.obj"
+"collision/piece_07.obj" = "intake:objects/abo/b017dorx3m/collision/piece_07.obj"
+"collision/piece_08.obj" = "intake:objects/abo/b017dorx3m/collision/piece_08.obj"
+"collision/piece_09.obj" = "intake:objects/abo/b017dorx3m/collision/piece_09.obj"
+"collision/piece_10.obj" = "intake:objects/abo/b017dorx3m/collision/piece_10.obj"
+"collision/piece_11.obj" = "intake:objects/abo/b017dorx3m/collision/piece_11.obj"
+"collision/piece_12.obj" = "intake:objects/abo/b017dorx3m/collision/piece_12.obj"
+"collision/piece_13.obj" = "intake:objects/abo/b017dorx3m/collision/piece_13.obj"
+"collision/piece_14.obj" = "intake:objects/abo/b017dorx3m/collision/piece_14.obj"
+"collision/piece_15.obj" = "intake:objects/abo/b017dorx3m/collision/piece_15.obj"
+
+[metadata]
+"language_annotations" = ["computer add on", "monitor arms & stands", "amazonbasics metal monitor stand - silver", "monitor stand raises monitor up, improving ergonomics", "made of durable metal with silver enamel coating", "holds up to 18 kg to hold even the largest monitors", "store game consoles, laptops or other items underneath"]
+"tags" = ["computer_add_on", "monitor_arms_stands"]
+"category" = "tabletop_object"
+"material_class" = "metal"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.054], [0.37, 0.27999999, 0.108], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.2320021521451903
+"mass" = 1.238307
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B017DORX3M: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B017DORX3M.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B017DORX3M.glb"
+"source_id" = "B017DORX3M"
+"source_sha256" = "b88d4d93856e2c323e9f652716e7e80eb3625f4224612c05dcbf9c361937b3ff"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj", "collision/piece_01.obj", "collision/piece_02.obj", "collision/piece_03.obj", "collision/piece_04.obj", "collision/piece_05.obj", "collision/piece_06.obj", "collision/piece_07.obj", "collision/piece_08.obj", "collision/piece_09.obj", "collision/piece_10.obj", "collision/piece_11.obj", "collision/piece_12.obj", "collision/piece_13.obj", "collision/piece_14.obj", "collision/piece_15.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Dynamic: 1.238307 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from compound proxy (uniform effective density; overlap may bias the estimate), normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.38 / 0.003 / 0.0001 estimated for metal; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B017DORX3M). 16 convex parts, components decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified."

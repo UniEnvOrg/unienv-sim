@@ -1,0 +1,29 @@
+<mujoco model="abo_b075hx7jb2">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.66" />
+    <mesh name="piece_00" file="collision/piece_00.obj" />
+    <mesh name="piece_01" file="collision/piece_01.obj" />
+    <mesh name="piece_02" file="collision/piece_02.obj" />
+    <mesh name="piece_03" file="collision/piece_03.obj" />
+    <mesh name="piece_04" file="collision/piece_04.obj" />
+    <mesh name="piece_05" file="collision/piece_05.obj" />
+    <mesh name="piece_06" file="collision/piece_06.obj" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <freejoint name="free" />
+      <inertial pos="-1.08912769563e-08 1.07456461208e-09 0.0818574346094" mass="0.866361" fullinertia="0.00412918441385 0.00412918453678 0.000397363325125 1.11996045142e-11 7.19332586666e-12 -2.29720962966e-11" />
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0 -0 -0" quat="1 0 0 0" />
+      <geom name="piece_00" type="mesh" mesh="piece_00" group="3" contype="1" conaffinity="1" friction="0.5 0.002193958 0.0001" />
+      <geom name="piece_01" type="mesh" mesh="piece_01" group="3" contype="1" conaffinity="1" friction="0.5 0.002193958 0.0001" />
+      <geom name="piece_02" type="mesh" mesh="piece_02" group="3" contype="1" conaffinity="1" friction="0.5 0.002193958 0.0001" />
+      <geom name="piece_03" type="mesh" mesh="piece_03" group="3" contype="1" conaffinity="1" friction="0.5 0.002193958 0.0001" />
+      <geom name="piece_04" type="mesh" mesh="piece_04" group="3" contype="1" conaffinity="1" friction="0.5 0.002193958 0.0001" />
+      <geom name="piece_05" type="mesh" mesh="piece_05" group="3" contype="1" conaffinity="1" friction="0.5 0.002193958 0.0001" />
+      <geom name="piece_06" type="mesh" mesh="piece_06" group="3" contype="1" conaffinity="1" friction="0.5 0.002193958 0.0001" />
+    </body>
+  </worldbody>
+</mujoco>

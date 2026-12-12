@@ -1,0 +1,52 @@
+id = "objects/abo/b076yflyfr"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b076yflyfr/model.obj"
+"material.mtl" = "intake:objects/abo/b076yflyfr/material.mtl"
+"texture.png" = "intake:objects/abo/b076yflyfr/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b076yflyfr/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b076yflyfr/collision/piece_00.obj"
+
+[metadata]
+"language_annotations" = ["multiport hub", "usb hubs", "amazonbasics usb-c 3,1 10-port hub with power adapter, black", "10-port hub turns 1 usb-c 3,1 port into 10 usb-a 3,1 ports; ideal for charging and syncing smartphones and tablets; supports apple charging", "consists of 7 usb 3,1 ports with data transfer speeds up to 5 gbps, plus 3 additional fast-charging ports that can also be used to transfer data", "includes power adapter for safe, high-speed syncing; compact size for convenient portability; available in black or silver", "works with usb 3,1, 3,0, and 2,0; compatible with mac os and windows 10; no software or installation needed"]
+"tags" = ["box_gripper_graspable", "multiport_hub", "usb_hubs"]
+"category" = "tabletop_object"
+"material_class" = "plastic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.01154698], [0.04418598, 0.14479803, 0.02309396], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.07569489797939043
+"mass" = 0.103476
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B076YFLYFR: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/R/B076YFLYFR.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/R/B076YFLYFR.glb"
+"source_id" = "B076YFLYFR"
+"source_sha256" = "177b1d82751b06a86d0ea26356cbc5fb0fbc305dc960c8500078e63711aebba5"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Dynamic: 0.103476 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from visual convex envelope, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.42 / 0.00110465 / 0.0001 estimated for plastic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B076YFLYFR). Single fitted solid for the closed body. Small fittings and ports are visual only."

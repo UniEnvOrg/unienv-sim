@@ -1,0 +1,84 @@
+id = "objects/abo/b075hwdszy"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075hwdszy/model.obj"
+"material.mtl" = "intake:objects/abo/b075hwdszy/material.mtl"
+"texture.png" = "intake:objects/abo/b075hwdszy/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075hwdszy/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b075hwdszy/collision/piece_00.obj"
+"collision/piece_01.obj" = "intake:objects/abo/b075hwdszy/collision/piece_01.obj"
+"collision/piece_02.obj" = "intake:objects/abo/b075hwdszy/collision/piece_02.obj"
+"collision/piece_03.obj" = "intake:objects/abo/b075hwdszy/collision/piece_03.obj"
+"collision/piece_04.obj" = "intake:objects/abo/b075hwdszy/collision/piece_04.obj"
+"collision/piece_05.obj" = "intake:objects/abo/b075hwdszy/collision/piece_05.obj"
+"collision/piece_06.obj" = "intake:objects/abo/b075hwdszy/collision/piece_06.obj"
+"collision/piece_07.obj" = "intake:objects/abo/b075hwdszy/collision/piece_07.obj"
+"collision/piece_08.obj" = "intake:objects/abo/b075hwdszy/collision/piece_08.obj"
+"collision/piece_09.obj" = "intake:objects/abo/b075hwdszy/collision/piece_09.obj"
+"collision/piece_10.obj" = "intake:objects/abo/b075hwdszy/collision/piece_10.obj"
+"collision/piece_11.obj" = "intake:objects/abo/b075hwdszy/collision/piece_11.obj"
+"collision/piece_12.obj" = "intake:objects/abo/b075hwdszy/collision/piece_12.obj"
+"collision/piece_13.obj" = "intake:objects/abo/b075hwdszy/collision/piece_13.obj"
+"collision/piece_14.obj" = "intake:objects/abo/b075hwdszy/collision/piece_14.obj"
+"collision/piece_15.obj" = "intake:objects/abo/b075hwdszy/collision/piece_15.obj"
+"collision/piece_16.obj" = "intake:objects/abo/b075hwdszy/collision/piece_16.obj"
+"collision/piece_17.obj" = "intake:objects/abo/b075hwdszy/collision/piece_17.obj"
+"collision/piece_18.obj" = "intake:objects/abo/b075hwdszy/collision/piece_18.obj"
+"collision/piece_19.obj" = "intake:objects/abo/b075hwdszy/collision/piece_19.obj"
+"collision/piece_20.obj" = "intake:objects/abo/b075hwdszy/collision/piece_20.obj"
+"collision/piece_21.obj" = "intake:objects/abo/b075hwdszy/collision/piece_21.obj"
+"collision/piece_22.obj" = "intake:objects/abo/b075hwdszy/collision/piece_22.obj"
+"collision/piece_23.obj" = "intake:objects/abo/b075hwdszy/collision/piece_23.obj"
+"collision/piece_24.obj" = "intake:objects/abo/b075hwdszy/collision/piece_24.obj"
+"collision/piece_25.obj" = "intake:objects/abo/b075hwdszy/collision/piece_25.obj"
+"collision/piece_26.obj" = "intake:objects/abo/b075hwdszy/collision/piece_26.obj"
+"collision/piece_27.obj" = "intake:objects/abo/b075hwdszy/collision/piece_27.obj"
+"collision/piece_28.obj" = "intake:objects/abo/b075hwdszy/collision/piece_28.obj"
+"collision/piece_29.obj" = "intake:objects/abo/b075hwdszy/collision/piece_29.obj"
+"collision/piece_30.obj" = "intake:objects/abo/b075hwdszy/collision/piece_30.obj"
+"collision/piece_31.obj" = "intake:objects/abo/b075hwdszy/collision/piece_31.obj"
+"collision/piece_32.obj" = "intake:objects/abo/b075hwdszy/collision/piece_32.obj"
+
+[metadata]
+"language_annotations" = ["planter", "planters", "amazon brand – rivet rustic stoneware indoor outdoor flower plant home decor tall cylinder vase, bronze", "with or without flowers, this vase will add class and sophistication to any room. the exterior is white with an electroplated bronze finish, and the interior is a darker bronze. this piece will", "clean, simple design and neutral colors will blend anywhere", "vase is 100% stoneware with electroplated bronze finish", "diameter"]
+"tags" = ["planter", "planters"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.13888404], [0.09896788, 0.09896788, 0.27776808], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.06998085906765648
+"mass" = 0.8097865775047683
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075HWDSZY: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Y/B075HWDSZY.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Y/B075HWDSZY.glb"
+"source_id" = "B075HWDSZY"
+"source_sha256" = "07df3e8615bf354ec977324ed5d0e5d14ea0c5bf4c6b3858e7caf525425ddd72"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj", "collision/piece_01.obj", "collision/piece_02.obj", "collision/piece_03.obj", "collision/piece_04.obj", "collision/piece_05.obj", "collision/piece_06.obj", "collision/piece_07.obj", "collision/piece_08.obj", "collision/piece_09.obj", "collision/piece_10.obj", "collision/piece_11.obj", "collision/piece_12.obj", "collision/piece_13.obj", "collision/piece_14.obj", "collision/piece_15.obj", "collision/piece_16.obj", "collision/piece_17.obj", "collision/piece_18.obj", "collision/piece_19.obj", "collision/piece_20.obj", "collision/piece_21.obj", "collision/piece_22.obj", "collision/piece_23.obj", "collision/piece_24.obj", "collision/piece_25.obj", "collision/piece_26.obj", "collision/piece_27.obj", "collision/piece_28.obj", "collision/piece_29.obj", "collision/piece_30.obj", "collision/piece_31.obj", "collision/piece_32.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Dynamic: 0.809787 kg. Listing weight absent or inconsistent with scan dimensions. Empty stoneware vessel estimated at 380 kg/m³ effective convex-envelope density including air, based on comparable ABO pottery. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.0024742 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B075HWDSZY). Scan-fitted base and 16 convex wall sectors in each of two height bands; radii sampled across 39 elevations. Polygonal approximation, no fluid model."
