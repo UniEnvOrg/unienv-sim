@@ -78,3 +78,10 @@ are not the current prepared rigid-object packages.
 
 [usd]: https://huggingface.co/datasets/nvidia/simready-assets
 [glb]: https://huggingface.co/datasets/codepawl/simready-glb
+
+### Articulated intake sizing
+
+The articulated batch inspector uses `articulation_intake.body_budget_issue`
+with the composed rigid-body count before contracting fixed groups or fitting
+colliders. The 128-body resource cap replaces the 32-body pilot cap; it does
+not relax joint, collider, or backend parity checks.
