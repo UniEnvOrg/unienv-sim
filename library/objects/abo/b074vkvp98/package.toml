@@ -1,0 +1,52 @@
+id = "objects/abo/b074vkvp98"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b074vkvp98/model.obj"
+"material.mtl" = "intake:objects/abo/b074vkvp98/material.mtl"
+"texture.png" = "intake:objects/abo/b074vkvp98/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b074vkvp98/LICENSE-ABO.txt"
+"collision/pillow_hull.obj" = "intake:objects/abo/b074vkvp98/collision/pillow_hull.obj"
+
+[metadata]
+"language_annotations" = ["pillow", "amazon brand – rivet mudcloth-inspired decorative throw pillow, onyx black", "this throw pillow's bold color and mudcloth-inspired pattern will give your room a global modern twist. skillfully sewn, high quality fabric and a plush pillow insert make this a cozy, resilient", "mudcloth-inspired patterns create a modern, global style", "sewn in u.s. of durable cotton/polyester blend fabric", "pillow cover: 74% cotton,26% polyester. insert shell: 100% cotton. stuffing: 100% polyester"]
+"tags" = ["pillow"]
+"category" = "decor"
+"material_class" = "fabric"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.067654745], [0.66711408, 0.32175481, 0.13530949], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3703266644100795
+"mass" = 0.9973648692321864
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B074VKVP98: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/8/B074VKVP98.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/8/B074VKVP98.glb"
+"source_id" = "B074VKVP98"
+"source_sha256" = "51d0b99c7ba81eec0e076a758d71aa6ea9b99ce27d70e6ebb8301dd45ef15c90"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/pillow_hull.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Dynamic: 0.997365 kg from 65 kg/m³ and uniform effective density integrated over the exact convex hull of the visual volume (independent of the circumscribed collision proxy). Explicit COM and inertia tensor are estimates, not measurements. One circumscribed 60-vertex collision envelope, using support planes with extra directions along the underside. The pillow may settle at a slant; no designed upright pose or soft deformation is implied."
