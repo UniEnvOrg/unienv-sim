@@ -10591,8 +10591,10 @@
 <th><a href="../isaac-lab/"><code>isaaclab.rtx</code></a></th>
 <th><a href="../isaac-lab/"><code>isaaclab-newton.ovrtx</code></a></th>
 <th><a href="../isaac-lab/"><code>isaaclab-newton.warp</code></a></th>
+<th><a href="../isaac-lab/"><code>isaaclab-newton.optix</code></a></th>
 <th><a href="../isaac-lab/"><code>ovphysx.ovrtx</code></a></th>
 <th><a href="../mujoco-warp/"><code>mjwarp.raytrace</code></a></th>
+<th><a href="../mujoco-warp/"><code>mjwarp.optix</code></a></th>
 <th><a href="../mujoco/"><code>mujoco.gl</code></a></th>
 <th><a href="../mujoco/"><code>mujoco.filament</code></a></th>
 </tr>
@@ -10605,6 +10607,8 @@
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>rgb_debug</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>rgb</code></td>
+<td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
+<td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
@@ -10625,6 +10629,8 @@
 <td>❌ no</td>
 <td>✅ yes</td>
 <td>✅ yes</td>
+<td>✅ yes</td>
+<td>✅ yes</td>
 <td>❌ no</td>
 <td>❌ no</td>
 </tr>
@@ -10642,9 +10648,13 @@
 <td><code>entity</code>, <code>link</code>, <code>visual</code></td>
 <td><code>entity</code>, <code>link</code>, <code>visual</code></td>
 <td><code>entity</code>, <code>link</code>, <code>visual</code></td>
+<td><code>entity</code>, <code>link</code>, <code>visual</code></td>
+<td><code>entity</code>, <code>link</code>, <code>visual</code></td>
 </tr>
 <tr>
 <td>Batched cameras</td>
+<td>✅ yes</td>
+<td>✅ yes</td>
 <td>✅ yes</td>
 <td>✅ yes</td>
 <td>✅ yes</td>
@@ -10668,7 +10678,9 @@
 <td><code>scalar</code></td>
 <td><code>scalar</code></td>
 <td><code>base_color</code></td>
+<td><code>base_color</code></td>
 <td><code>scalar</code></td>
+<td><code>base_color</code></td>
 <td><code>base_color</code></td>
 <td><code>base_color</code></td>
 <td><code>scalar</code></td>
@@ -10683,7 +10695,9 @@
 <td><code>alpha_mode</code>, <code>base_color</code>, <code>base_color_texture</code>, <code>emissive</code>, <code>emissive_texture</code>, <code>metallic</code>, <code>normal_texture</code>, <code>opacity_texture</code>, <code>roughness</code></td>
 <td><code>alpha_mode</code>, <code>base_color</code>, <code>base_color_texture</code>, <code>emissive</code>, <code>emissive_texture</code>, <code>metallic</code>, <code>normal_texture</code>, <code>opacity_texture</code>, <code>roughness</code></td>
 <td><code>base_color</code>, <code>base_color_texture</code></td>
+<td><code>base_color</code>, <code>base_color_texture</code></td>
 <td><code>alpha_mode</code>, <code>base_color</code>, <code>base_color_texture</code>, <code>emissive</code>, <code>emissive_texture</code>, <code>metallic</code>, <code>normal_texture</code>, <code>opacity_texture</code>, <code>roughness</code></td>
+<td><code>base_color</code>, <code>base_color_texture</code></td>
 <td><code>base_color</code>, <code>base_color_texture</code></td>
 <td><code>alpha_mode</code>, <code>base_color</code>, <code>base_color_texture</code></td>
 <td><code>alpha_mode</code>, <code>base_color</code>, <code>base_color_texture</code>, <code>emissive</code>, <code>emissive_texture</code>, <code>metallic</code>, <code>metallic_roughness_texture</code>, <code>normal_texture</code>, <code>occlusion_texture</code>, <code>roughness</code></td>
@@ -10699,7 +10713,9 @@
 <td>none</td>
 <td><code>rgb</code></td>
 <td>none</td>
+<td>none</td>
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code></td>
+<td>none</td>
 <td>none</td>
 <td>none</td>
 </tr>
@@ -10712,6 +10728,8 @@
 <td>✅ yes</td>
 <td>✅ yes</td>
 <td>✅ yes</td>
+<td>✅ yes</td>
+<td>❌ no</td>
 <td>✅ yes</td>
 <td>✅ yes</td>
 <td>✅ yes</td>
@@ -10728,8 +10746,10 @@
 <td>cloth: <code>depth</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code>; volume: <code>depth</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td>cloth: <code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code>; rod: <code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code>; volume: <code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code> (fused only)</td>
 <td>cloth: <code>depth</code>, <code>normals</code>, <code>rgb</code>; rod: <code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code>; volume: <code>depth</code>, <code>normals</code>, <code>rgb</code> (fused only)</td>
+<td>—</td>
 <td>cloth: <code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code>; volume: <code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code> (fused only)</td>
 <td>All declared outputs</td>
+<td>cloth: <code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code>; volume: <code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td>All declared outputs</td>
 <td>All declared outputs</td>
 </tr>
@@ -10747,12 +10767,16 @@
 <td>❌ no</td>
 <td>❌ no</td>
 <td>❌ no</td>
+<td>❌ no</td>
+<td>❌ no</td>
 </tr>
 <tr>
 <td>Separate debug pass</td>
 <td>❌ no</td>
 <td>❌ no</td>
 <td>✅ yes</td>
+<td>❌ no</td>
+<td>❌ no</td>
 <td>❌ no</td>
 <td>❌ no</td>
 <td>❌ no</td>
@@ -10775,6 +10799,8 @@
 <td><code>cuda</code></td>
 <td><code>cuda</code></td>
 <td><code>cuda</code></td>
+<td><code>cuda</code></td>
+<td><code>cuda</code></td>
 <td><code>cpu</code></td>
 <td><code>cpu</code></td>
 </tr>
@@ -10788,8 +10814,10 @@
 <td><code>rtx</code>: <code>nvidia:rtx</code></td>
 <td><code>ovrtx</code>: <code>nvidia:rtx</code></td>
 <td><code>warp</code>: <code>nvidia:cuda</code></td>
+<td><code>optix</code>: <code>nvidia:cuda</code></td>
 <td><code>ovrtx</code>: <code>nvidia:rtx</code></td>
 <td><code>warp</code>: <code>nvidia:cuda</code> ✓†</td>
+<td><code>optix</code>: <code>nvidia:cuda</code></td>
 <td><code>opengl-egl</code>: <code>gpu:opengl</code> ✓†<br><code>opengl-osmesa</code>: <code>cpu</code></td>
 <td><code>vulkan</code>: <code>gpu:vulkan</code> ✓†, <code>cpu</code> ✓†</td>
 </tr>
@@ -10809,8 +10837,10 @@
 <th><a href="../isaac-lab/"><code>isaaclab.rtx</code></a></th>
 <th><a href="../isaac-lab/"><code>isaaclab-newton.ovrtx</code></a></th>
 <th><a href="../isaac-lab/"><code>isaaclab-newton.warp</code></a></th>
+<th><a href="../isaac-lab/"><code>isaaclab-newton.optix</code></a></th>
 <th><a href="../isaac-lab/"><code>ovphysx.ovrtx</code></a></th>
 <th><a href="../mujoco-warp/"><code>mjwarp.raytrace</code></a></th>
+<th><a href="../mujoco-warp/"><code>mjwarp.optix</code></a></th>
 <th><a href="../mujoco/"><code>mujoco.gl</code></a></th>
 <th><a href="../mujoco/"><code>mujoco.filament</code></a></th>
 </tr>
@@ -10826,7 +10856,9 @@
 <td><code>disk</code>, <code>distant</code>, <code>point</code>, <code>rect</code>, <code>spot</code></td>
 <td><code>disk</code>, <code>distant</code>, <code>point</code>, <code>rect</code>, <code>spot</code></td>
 <td><code>distant</code></td>
+<td><code>distant</code></td>
 <td><code>disk</code>, <code>distant</code>, <code>point</code>, <code>rect</code>, <code>spot</code></td>
+<td><code>distant</code>, <code>point</code>, <code>spot</code></td>
 <td><code>distant</code>, <code>point</code>, <code>spot</code></td>
 <td><code>distant</code>, <code>point</code>, <code>spot</code></td>
 <td><code>distant</code>, <code>point</code>, <code>spot</code></td>
@@ -10836,6 +10868,8 @@
 <td>No fixed limit declared</td>
 <td>No fixed limit declared</td>
 <td><code>4</code></td>
+<td>No fixed limit declared</td>
+<td>No fixed limit declared</td>
 <td>No fixed limit declared</td>
 <td>No fixed limit declared</td>
 <td>No fixed limit declared</td>
@@ -10856,6 +10890,8 @@
 <td>✅ yes</td>
 <td>✅ yes</td>
 <td>❌ no</td>
+<td>❌ no</td>
+<td>✅ yes</td>
 <td>✅ yes</td>
 <td>✅ yes</td>
 <td>✅ yes</td>
@@ -10871,7 +10907,9 @@
 <td><code>disk</code>, <code>distant</code>, <code>point</code>, <code>rect</code>, <code>spot</code></td>
 <td><code>disk</code>, <code>distant</code>, <code>point</code>, <code>rect</code>, <code>spot</code></td>
 <td>none</td>
+<td>none</td>
 <td><code>disk</code>, <code>distant</code>, <code>point</code>, <code>rect</code>, <code>spot</code></td>
+<td><code>distant</code>, <code>point</code>, <code>spot</code></td>
 <td><code>distant</code>, <code>point</code>, <code>spot</code></td>
 <td><code>distant</code>, <code>spot</code></td>
 <td><code>distant</code>, <code>point</code>, <code>spot</code></td>
@@ -10886,13 +10924,17 @@
 <td>✅ yes</td>
 <td>✅ yes</td>
 <td>❌ no</td>
+<td>❌ no</td>
 <td>✅ yes</td>
+<td>❌ no</td>
 <td>❌ no</td>
 <td>❌ no</td>
 <td>✅ yes</td>
 </tr>
 <tr>
 <td>Emitter types with soft shadows</td>
+<td>—</td>
+<td>—</td>
 <td>—</td>
 <td>—</td>
 <td>—</td>
@@ -10919,6 +10961,8 @@
 <td>none</td>
 <td>none</td>
 <td>none</td>
+<td>none</td>
+<td>none</td>
 <td><code>texture</code>, <code>uniform</code></td>
 </tr>
 <tr>
@@ -10931,7 +10975,9 @@
 <td><code>texture</code>, <code>uniform</code></td>
 <td><code>texture</code>, <code>uniform</code></td>
 <td><code>uniform</code></td>
+<td><code>uniform</code></td>
 <td><code>texture</code>, <code>uniform</code></td>
+<td><code>uniform</code></td>
 <td><code>uniform</code></td>
 <td><code>uniform</code></td>
 <td><code>texture</code>, <code>uniform</code></td>
@@ -10946,7 +10992,9 @@
 <td><code>always</code></td>
 <td><code>always</code></td>
 <td>—</td>
+<td>—</td>
 <td><code>always</code></td>
+<td>—</td>
 <td>—</td>
 <td>—</td>
 <td><code>toggle</code></td>
@@ -10965,6 +11013,8 @@
 <td>❌ no</td>
 <td>❌ no</td>
 <td>❌ no</td>
+<td>❌ no</td>
+<td>❌ no</td>
 </tr>
 <tr>
 <td>Native dome sky with independent override</td>
@@ -10976,7 +11026,9 @@
 <td>❌ no</td>
 <td>✅ yes</td>
 <td>❌ no</td>
+<td>❌ no</td>
 <td>✅ yes</td>
+<td>❌ no</td>
 <td>❌ no</td>
 <td>❌ no</td>
 <td>❌ no</td>
@@ -10992,6 +11044,8 @@
 <td><code>color</code></td>
 <td><code>color</code></td>
 <td><code>color</code></td>
+<td><code>color</code></td>
+<td><code>color</code>, <code>texture</code></td>
 <td><code>color</code>, <code>texture</code></td>
 <td><code>color</code>, <code>texture</code></td>
 <td><code>color</code>, <code>texture</code></td>
@@ -11006,7 +11060,9 @@
 <td><code>lights</code></td>
 <td>none</td>
 <td><code>background</code>, <code>dome</code>, <code>lights</code></td>
+<td><code>background</code>, <code>dome</code>, <code>lights</code></td>
 <td>none</td>
+<td><code>dome</code>, <code>lights</code></td>
 <td><code>dome</code>, <code>lights</code></td>
 <td><code>background</code>, <code>dome</code>, <code>lights</code></td>
 <td><code>background</code>, <code>dome</code>, <code>lights</code></td>
@@ -11027,8 +11083,10 @@
 <th><a href="../isaac-lab/"><code>isaaclab.rtx</code></a></th>
 <th><a href="../isaac-lab/"><code>isaaclab-newton.ovrtx</code></a></th>
 <th><a href="../isaac-lab/"><code>isaaclab-newton.warp</code></a></th>
+<th><a href="../isaac-lab/"><code>isaaclab-newton.optix</code></a></th>
 <th><a href="../isaac-lab/"><code>ovphysx.ovrtx</code></a></th>
 <th><a href="../mujoco-warp/"><code>mjwarp.raytrace</code></a></th>
+<th><a href="../mujoco-warp/"><code>mjwarp.optix</code></a></th>
 <th><a href="../mujoco/"><code>mujoco.gl</code></a></th>
 <th><a href="../mujoco/"><code>mujoco.filament</code></a></th>
 </tr>
@@ -11044,8 +11102,10 @@
 <td><code>native</code></td>
 <td><code>mapped</code></td>
 <td><code>native</code></td>
+<td><code>native</code></td>
 <td><code>mapped</code></td>
 <td><code>mapped</code> ✓†</td>
+<td><code>mapped</code></td>
 <td><code>mapped</code> ✓†</td>
 <td><code>mapped</code> ✓†</td>
 </tr>
@@ -11059,8 +11119,10 @@
 <td><code>native</code></td>
 <td><code>mapped</code></td>
 <td><code>dropped</code></td>
+<td><code>dropped</code></td>
 <td><code>mapped</code></td>
 <td><code>mapped</code> ✓†</td>
+<td><code>mapped</code></td>
 <td><code>mapped</code> ✓†</td>
 <td><code>mapped</code> ✓†</td>
 </tr>
@@ -11074,6 +11136,8 @@
 <td><code>native</code></td>
 <td><code>mapped</code></td>
 <td><code>dropped</code></td>
+<td><code>dropped</code></td>
+<td><code>mapped</code></td>
 <td><code>mapped</code></td>
 <td><code>mapped</code></td>
 <td><code>mapped</code></td>
@@ -11089,7 +11153,9 @@
 <td><code>native</code></td>
 <td><code>mapped</code></td>
 <td><code>dropped</code></td>
+<td><code>dropped</code></td>
 <td><code>mapped</code></td>
+<td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
@@ -11104,7 +11170,9 @@
 <td><code>native</code></td>
 <td><code>mapped</code></td>
 <td><code>dropped</code></td>
+<td><code>dropped</code></td>
 <td><code>mapped</code></td>
+<td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
@@ -11120,6 +11188,8 @@
 <td><code>baked</code></td>
 <td><code>baked</code></td>
 <td><code>baked</code></td>
+<td><code>baked</code></td>
+<td><code>exact</code></td>
 <td><code>exact</code></td>
 <td><code>exact</code></td>
 <td><code>exact</code></td>
@@ -11134,7 +11204,9 @@
 <td><code>approximated</code></td>
 <td><code>native</code></td>
 <td><code>baked</code></td>
+<td><code>baked</code></td>
 <td><code>native</code></td>
+<td><code>baked</code></td>
 <td><code>baked</code></td>
 <td><code>baked</code></td>
 <td><code>native</code></td>
@@ -11150,7 +11222,9 @@
 <td><code>native</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
+<td><code>native</code></td>
 <td><code>native</code> ✓†</td>
+<td><code>native</code></td>
 <td><code>native</code> ✓†</td>
 <td><code>native</code> ✓†</td>
 </tr>
@@ -11165,7 +11239,9 @@
 <td><code>native</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
+<td><code>native</code></td>
 <td><code>native</code> ✓†</td>
+<td><code>native</code></td>
 <td><code>native</code> ✓†</td>
 <td><code>native</code> ✓†</td>
 </tr>
@@ -11180,7 +11256,9 @@
 <td><code>native</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
+<td><code>native</code></td>
 <td><code>native</code> ✓†</td>
+<td><code>native</code></td>
 <td><code>native</code> ✓†</td>
 <td><code>native</code> ✓†</td>
 </tr>
@@ -11195,7 +11273,9 @@
 <td><code>exact</code></td>
 <td><code>exact</code></td>
 <td><code>exact</code></td>
+<td><code>exact</code></td>
 <td><code>exact</code> ✓†</td>
+<td><code>exact</code></td>
 <td><code>exact</code> ✓†</td>
 <td><code>exact</code> ✓†</td>
 </tr>
@@ -11204,6 +11284,8 @@
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>native</code> ✓†</td>
+<td><code>refused</code></td>
+<td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
@@ -11225,7 +11307,9 @@
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>refused</code></td>
+<td><code>refused</code></td>
 <td><code>native</code> ✓†</td>
+<td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 </tr>
@@ -11240,7 +11324,9 @@
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
+<td><code>refused</code></td>
 <td><code>native</code></td>
+<td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 </tr>
@@ -11254,7 +11340,9 @@
 <td><code>native</code></td>
 <td><code>native</code></td>
 <td><code>dropped</code></td>
+<td><code>dropped</code></td>
 <td><code>native</code></td>
+<td><code>mapped</code></td>
 <td><code>mapped</code></td>
 <td><code>mapped</code></td>
 <td><code>native</code></td>
@@ -11269,7 +11357,9 @@
 <td><code>native</code></td>
 <td><code>native</code></td>
 <td><code>dropped</code></td>
+<td><code>dropped</code></td>
 <td><code>native</code></td>
+<td><code>dropped</code></td>
 <td><code>dropped</code></td>
 <td><code>dropped</code></td>
 <td><code>native</code> ✓†</td>
@@ -11279,6 +11369,8 @@
 <td><code>baked</code></td>
 <td><code>baked</code></td>
 <td><code>native</code></td>
+<td><code>baked</code></td>
+<td><code>baked</code></td>
 <td><code>baked</code></td>
 <td><code>baked</code></td>
 <td><code>baked</code></td>
@@ -11299,6 +11391,8 @@
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>dropped</code></td>
+<td><code>dropped</code></td>
+<td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
@@ -11314,7 +11408,9 @@
 <td><code>native</code></td>
 <td><code>native</code></td>
 <td><code>baked</code></td>
+<td><code>baked</code></td>
 <td><code>native</code></td>
+<td><code>baked</code></td>
 <td><code>baked</code></td>
 <td><code>baked</code></td>
 <td><code>native</code></td>

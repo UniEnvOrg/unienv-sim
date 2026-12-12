@@ -1850,6 +1850,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Rendering">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#experimental-mjwarpoptix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental: mjwarp.optix
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9878,6 +9895,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Rendering">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#experimental-mjwarpoptix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental: mjwarp.optix
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -10004,7 +10038,7 @@
 <td>A full reload recompiles the model and rebuilds CUDA data; prebuilt park choices instead store each geometry once.<br><code>mjwarp.rebuild</code> · reload all: 76.33 ms / 76.98 ms / 88.34 ms<br><code>mjwarp.rebuild</code> · step ms: 0.1968 ms / 0.2193 ms / 0.243 ms</td>
 <td>Use a fixed build scale or pre-scaled park choices. Do not randomize scale.</td>
 <td>refused</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_scale.py#L14">test_scale.py::test_uniform_object_scale_collision_and_mass</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_scale.py#L15">test_scale.py::test_uniform_object_scale_collision_and_mass</a></td>
 </tr>
 <tr>
 <td>Switching a prebuilt park choice or restoring a native checkpoint updates native batch buffers.</td>
@@ -10032,7 +10066,7 @@
 <td>A fixed sky reuses its ray contexts. A textured sky edit incurs projection and a CUDA wait at capture.<br><code>mjwarp.dome-mjwarp.raytrace</code> · edit and capture all: 168.6 ms / 170.9 ms / 167.5 ms<br><code>mjwarp.dome-mjwarp.raytrace</code> · step and capture all: 3.125 ms / 3.176 ms / 3.218 ms<br><code>mjwarp.dome-mjwarp.raytrace</code> · step ms: 0.329 ms / 0.395 ms / 0.383 ms</td>
 <td>Declare runtime_control=True before editing a visible dome. An authored distribution opts in to this cost on masked reload. Use a separate fixed background for live lighting without a sky rebuild.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py#L244">test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py#L245">test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key</a></td>
 </tr>
 </tbody>
 </table>
@@ -10128,7 +10162,7 @@ bitwise guarantee.</p>
 (<code>springlength="0 L"</code>) with damping or stiffness that can push is refused during model build on the standalone 4.1.0 wheel.
 Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
-<p>One variant, <code>mjwarp.raytrace</code> (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:</p>
+<p>The default variant is <code>mjwarp.raytrace</code> (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:</p>
 <ul>
 <li>HWC <code>uint8</code> RGB, optical-axis <code>float32</code> depth in metres (the camera's <code>far</code> on a miss), and <code>int32</code> entity, link, visual or semantic-class segmentation (0 for background). Masked ray batches compact rows for rigid and flex scenes. Camera-facing normals are derived from depth. <code>VisualMaterials</code> supports row-local base RGBA on ordinary rigid entities. Pinhole cameras may be mounted on links or sites. The ray tracer clips at the authored near and far planes; cameras with different planes are grouped into separate native render contexts.</li>
 <li>Native Phong shading with base color plus one texture, not PBR; texture opacity is not used. Native procedural textures need a verbatim MJCF source (<code>Asset.load({"mujoco": path}, canonical="mujoco")</code>), since the IR cannot round-trip them.</li>
@@ -10136,6 +10170,14 @@ Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.<
 <li><strong>Gaussian splats.</strong> <code>SplatSpec</code> accepts standard 3DGS PLY files (positions, log-scales, wxyz rotations, opacity logits and DC color; not USD or higher-order spherical harmonics). RGB compositing and occlusion use the full batch; depth is reported at the opacity cutoff. Composition refuses segmentation on a splat route; native IDs cannot label splats. RGB metadata reports higher-order SH reduction to DC color as <code>approximated</code>. Splat transforms and skyboxes are fixed at full reload.</li>
 <li>Debug drawing uses the core's depth-tested overlay; there is no native debug pass.</li>
 </ul>
+<h3 id="experimental-mjwarpoptix">Experimental: <code>mjwarp.optix</code><a class="headerlink" href="#experimental-mjwarpoptix" title="Permanent link">&para;</a></h3>
+<p>Use a separate Python 3.12 environment on an OptiX-capable NVIDIA GPU (tested with driver 595.99).
+With the core and MuJoCo adapter installed in that environment:</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>micromamba<span class="w"> </span>create<span class="w"> </span>-y<span class="w"> </span>-n<span class="w"> </span>unienv-sim-mjwarp-optix<span class="w"> </span>--clone<span class="w"> </span>unienv-sim-mujoco-next
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>micromamba<span class="w"> </span>run<span class="w"> </span>-n<span class="w"> </span>unienv-sim-mjwarp-optix<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>packages/unienv-sim<span class="w"> </span>-e<span class="w"> </span>packages/unienv-sim-mujoco<span class="w"> </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-mjwarp[sim,optix]'</span>
+</code></pre></div>
+<p>The extras pin Warp 1.19.0 and warp-optix 0.3.2. If the environment manager only clones conda packages, install the same CUDA PyTorch wheel and core dependencies as in the original environment. For nightly's optional MuJoCo split pairing, pass <code>--python mjwarp.optix=/absolute/path/to/optix/python</code> (or quote <code>"mjwarp.optix"</code> as a <code>[python]</code> key). This does not replace the usual <code>mjwarp</code> interpreter.</p>
+<p>Set camera <code>outputs=dict.fromkeys(("rgb", "depth", "seg_visual"), "mjwarp.optix")</code>. This uses the same lighting, depth-derived normals, label palette and device-side packing. Rendering runs eagerly; physics graphs are unchanged. Masks gather the selected rows from a full draw to preserve native world-cell coordinates. The packed cells have finite extent: keep geometry in the initial workspace. Large offsets can change hits at silhouette boundaries. Smooth cloth and volume flexes are supported, but 1-D flexes, particles and splats are not. An absent OptiX runtime or a rejected native backend raises <code>UnsupportedError</code>, never an implicit switch to <code>raytrace</code>.</p>
 <h2 id="measurements">Measurements<a class="headerlink" href="#measurements" title="Permanent link">&para;</a></h2>
 <p>From the package's <code>VALIDATION.md</code>, on an RTX PRO 6000 Blackwell (GPU 0), Python 3.12, PyTorch 2.14, MuJoCo / MuJoCo Warp 4.1.0, Warp 1.19.0.</p>
 <p><strong>Drift from CPU MuJoCo</strong>, both with a 2 ms physics step and a 20 ms control interval, from identical L1 state and actuator targets:</p>
@@ -10294,9 +10336,9 @@ Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.<
 </table>
 <p>The workstation is shared; these are observations, not guarantees. <code>VALIDATION.md</code> lists the commands, including <code>packages/unienv-sim-mjwarp/tools/validate.py</code> for the corpus and the benchmarks.</p>
 <h2 id="conformance">Conformance<a class="headerlink" href="#conformance" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>packages/unienv-sim-mjwarp/tests<span class="w">        </span><span class="c1"># backend-specific tests</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>mjwarp<span class="w"> </span>--drift-anchor<span class="w"> </span>mujoco<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>--report<span class="w"> </span>mjwarp.json
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>packages/unienv-sim-mjwarp/tests<span class="w">        </span><span class="c1"># backend-specific tests</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>mjwarp<span class="w"> </span>--drift-anchor<span class="w"> </span>mujoco<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>--report<span class="w"> </span>mjwarp.json
 </code></pre></div>
 <p>See the <a href="../support-matrix/#mjwarp">support matrix</a> for the latest committed report.</p>
 <h3 id="deformable-throughput">Deformable throughput<a class="headerlink" href="#deformable-throughput" title="Permanent link">&para;</a></h3>
@@ -10384,9 +10426,9 @@ run-to-run noise. Reproduce with <code>python scripts/benchmark_deformables.py -
 <p>The cloth fit used <code>young ≈ 19,999.63</code> Pa and native <code>damping ≈ 0.0029895</code>; the rod fit
 used <code>young ≈ 18,190.46</code> Pa; the volume smoke fit used <code>young ≈ 16,680.87</code> Pa. These fits apply to the measured fixtures only. The starting
 candidate used 18,000 Pa, not the backend's defaults. Example:</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python<span class="w"> </span>scripts/calibrate_deformables.py<span class="w"> </span>mjwarp<span class="w"> </span>cloth_sag<span class="w"> </span>cloth_drape<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">young</span><span class="o">=</span><span class="m">18000</span>,10000,30000<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">damping</span><span class="o">=</span>.003,.001,.008<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>--report<span class="w"> </span>build/calibration-cloth.json
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>python<span class="w"> </span>scripts/calibrate_deformables.py<span class="w"> </span>mjwarp<span class="w"> </span>cloth_sag<span class="w"> </span>cloth_drape<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">young</span><span class="o">=</span><span class="m">18000</span>,10000,30000<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">damping</span><span class="o">=</span>.003,.001,.008<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>--report<span class="w"> </span>build/calibration-cloth.json
 </code></pre></div>
 <p>Use <code>CalibrationResult.apply(material)</code> to install a fit explicitly. The report stores the
 reference and residual and does not change authored SI values. Volume and particle fixtures do
