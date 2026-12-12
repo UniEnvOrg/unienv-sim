@@ -1,0 +1,9 @@
+MolmoSpaces THOR object Doorway_10. Model(s) by the Allen Institute for AI (Ai2).
+Original dataset: https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/legalcode.en
+UniEnv removed a converter path from source metadata. Visual geometry and
+textures are unchanged. The wrapper sets the upright frame, removes an empty
+datum body, reverses joint endpoint order and coordinates, estimates mass and
+contact properties, and replaces collision geometry with portable boxes.
+Open-bottom casing: two jambs and a lintel; inset hinge jamb, relieved header and raised panel bottom for sweep clearance. One box for the leaf, separate boxes for spindles and grips. Decorative profiles and rosettes omitted. Independent passive handle; no latch or spring.

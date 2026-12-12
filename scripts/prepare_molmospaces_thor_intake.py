@@ -33,7 +33,10 @@ APPLIANCES = {
     'Microwave_2': (826_053_120, 240_484, 'e6a10a7236c93448bcf7e68c6704c8229c88e50245dbcedb48abb0fb737152ad'),
     'Toaster_2': (1_041_356_288, 327_859, '35608a35cc82e332d195801f05ef789782192ce02362e5270c99198a6146ba18'),
 }
-ASSETS = PILOT | APPLIANCES
+# Numbered doorway variants share one compressed member.
+_DOORWAY = (665_200_128, 4_444_375, '690b6fae250e2b3b0514a6f8755be6743f17433bc3a79c51f64cda2b32cfa666')
+DOORS = {'Doorway_4': _DOORWAY, 'Doorway_10': _DOORWAY}
+ASSETS = PILOT | APPLIANCES | DOORS
 _LAYER_DOC = re.compile(rb'^    doc = """[^\n]*\n"""\n', re.MULTILINE)
 
 
@@ -125,10 +128,14 @@ def prepare(out, names):
         raise FileExistsError('Intake output must not exist')
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as scratch:
-        for index, name in enumerate(names):
-            if index:
-                sleep(2.)
-            files = read_mesh_variant(fetch_member(*ASSETS[name]), name)
+        members = {}
+        for name in names:
+            pin = ASSETS[name]
+            if pin not in members:
+                if members:
+                    sleep(2.)
+                members[pin] = fetch_member(*pin)
+            files = read_mesh_variant(members[pin], name)
             target = Path(scratch) / 'fixtures' / 'molmospaces' / name.lower() / 'source'
             for relative, data in files.items():
                 path = target / relative

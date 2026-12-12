@@ -109,6 +109,9 @@ def test_thor_pilot_stage_preserves_geometry_and_inverts_joint_coordinates(name,
     for p in original.Traverse():
         q = wrapped.GetPrimAtPath(p.GetPath())
         if p.IsA(UsdGeom.Mesh):
+            if name in INTAKE['DOORS'] and p.HasAPI(UsdPhysics.CollisionAPI):
+                assert not q.IsActive()
+                continue
             assert UsdGeom.Mesh(p).GetPointsAttr().Get() == UsdGeom.Mesh(q).GetPointsAttr().Get()
         if not p.IsA(UsdPhysics.Joint):
             continue
@@ -142,7 +145,14 @@ def test_thor_pilot_stage_preserves_geometry_and_inverts_joint_coordinates(name,
     model = Asset.load(tmp_path / 'asset.usda').ir
     moving = [j for j in model.movable_joints if j.name != model.scene_base]
     assert expected > 0 and len(moving) == expected
-    assert all(j.limits.lower < 0. and j.limits.upper == 0. for j in moving)
+    if name in INTAKE['DOORS']:
+        assert len(moving) == 2
+        hinge, handle = moving
+        assert (hinge.limits.lower, hinge.limits.upper) == pytest.approx((-np.pi/2, 0.), abs=1e-5)
+        assert (handle.limits.lower, handle.limits.upper) == pytest.approx((0., np.pi/2), abs=1e-5)
+        _check_door_clearance(model, hinge, handle)
+    else:
+        assert all(j.limits.lower < 0. and j.limits.upper == 0. for j in moving)
 
     assert removed == 1 and not wrapped.GetPrimAtPath(dummy).IsActive()
     with (REPO / 'library' / id / 'package.toml').open('rb') as package:
@@ -187,3 +197,41 @@ def test_shell_integration_matches_square_lamina():
     assert area == pytest.approx(4.)
     np.testing.assert_allclose(center, delta)
     np.testing.assert_allclose(inertia, np.diag((1/3, 1/3, 2/3)), atol=1e-12)
+
+
+def _check_door_clearance(model, hinge, handle):
+    """Check separating axes of the jamb and panel through both full strokes."""
+    from itertools import product
+    from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose, rotate
+    from unienv_sim.state.layout import joint_reference_position, joint_slices
+    from unienv_interface.backends import NumpyComputeBackend
+
+    angles = [np.linspace(j.limits.lower, j.limits.upper, 91) for j in (hinge, handle)]
+    pairs = np.array(list(product(*angles)))
+    q = np.tile(np.concatenate([joint_reference_position(j) for j in model.movable_joints]), (len(pairs), 1))
+    slices = joint_slices(model)
+    q[:, [slices[j.name][0] for j in (hinge, handle)]] = pairs
+    root = np.tile([0., 0., 0., 1., 0., 0., 0.], (len(q), 1))
+    poses = body_poses_from_joints(model, root, q)
+    corners = np.array(list(product((-.5, .5), repeat=3)))
+    boxes = {}
+    for i, link in enumerate(model.links):
+        boxes[link.name] = []
+        for geom in link.collisions:
+            local = np.array((*geom.origin.position, *geom.origin.quat))
+            xf = compose_pose(poses[:, i], np.broadcast_to(local, poses[:, i].shape))
+            vertices = rotate(xf[:, None, 3:], corners * geom.geometry.size, NumpyComputeBackend) + xf[:, None, :3]
+            boxes[link.name].append(vertices)
+    frame, (panel,), grips = (boxes[n] for n in (hinge.parent, hinge.child, handle.child))
+    assert len(frame) == 3 and len(grips) == 4
+    for fixed in frame:
+        for moving in (panel, *grips):
+            gap = np.maximum(moving.min(1) - fixed.max(1), fixed.min(1) - moving.max(1))
+            assert gap.max(1).min() > .001
+    # Spindle and grip boxes stay outside the slab along the rotating normal.
+    normal = panel[:, 4] - panel[:, 0]
+    normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+    for grip in grips:
+        separation = np.einsum('nvi,ni->nv', grip - panel.mean(1, keepdims=True), normal)
+        clearance = np.linalg.norm(panel[0, 4] - panel[0, 0]) / 2 + .001
+        assert separation.min() > clearance or separation.max() < -clearance

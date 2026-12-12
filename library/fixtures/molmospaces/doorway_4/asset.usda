@@ -1,0 +1,412 @@
+#usda 1.0
+(
+    defaultPrim = "Doorway_4"
+    doc = "UniEnv: standing frame and parent-first joint coordinates for MolmoSpaces THOR Doorway_4."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Doorway_4_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Doorway_4"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    uniform token[] xformOpOrder = ["xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Doorway_4_doorway_4" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (1.0545562e-7, 1.2334785, -0.02218957)
+            float3 physics:diagonalInertia = (2.0933864, 4.7600393, 6.8236566)
+            float physics:mass = 10.259453
+            quatf physics:principalAxes = (0.000162808, -0.7071067, -0.70710677, -0.00016296108)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+                rel physics:body0 = </Doorway_4/Geometry/Doorway_4>
+                rel physics:body1 = </Doorway_4/Geometry/Doorway_4_doorway_4>
+                point3f physics:localPos0 = (5.467617e-20, -2.10478, 0)
+                point3f physics:localPos1 = (0, -1.05239, -0.00017)
+                quatf physics:localRot0 = (1, 0, 1.6081226e-16, 0)
+                quatf physics:localRot1 = (0, 0, -1, 0)
+            }
+
+            over "Doorway_4_doorway_4_Doorway_4_doorway_4_MeshCollider_0" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_4_Doorway_4_doorway_4_MeshCollider_1" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_4_Doorway_4_doorway_4_MeshCollider_2" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_4_Doorway_4_doorway_4_MeshCollider_3" (
+                active = false
+            )
+            {
+            }
+
+            def Cube "UniEnvCollider_jamb_hinge" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_4/UniEnvDryContact>
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                quatd xformOp:orient = (-0.5000000000000001, 0.5000000000000001, -0.49999999999999956, -0.5)
+                double3 xformOp:scale = (0.104, 0.04370000000000007, 2.037)
+                double3 xformOp:translate = (0.4988499999999999, 1.01889, -0.019169999999999618)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Cube "UniEnvCollider_jamb_latch" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_4/UniEnvDryContact>
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                quatd xformOp:orient = (-0.5000000000000001, 0.5000000000000001, -0.49999999999999956, -0.5)
+                double3 xformOp:scale = (0.104, 0.05670000000000003, 2.037)
+                double3 xformOp:translate = (-0.49234999999999995, 1.0188899999999999, -0.019170000000000378)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Cube "UniEnvCollider_lintel" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_4/UniEnvDryContact>
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                quatd xformOp:orient = (-0.5000000000000001, 0.5000000000000001, -0.49999999999999956, -0.5)
+                double3 xformOp:scale = (0.104, 1.0414, 0.06599999999999995)
+                double3 xformOp:translate = (-4.4169842589492774e-16, 2.0703899999999997, -0.019169999999999767)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+        }
+
+        over "Doorway_4_doorway_door_4" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.45970255, -0.000991218, -0.00041569842)
+            float3 physics:diagonalInertia = (1.6196554, 7.5396566, 9.150975)
+            float physics:mass = 21.57066
+            quatf physics:principalAxes = (0.00009722498, -0.70743626, -0.70677716, -0.00008876132)
+
+            over "Doorway_4_doorway_door_4_joint_0"
+            {
+                rel physics:body0 = </Doorway_4/Geometry/Doorway_4_doorway_4>
+                rel physics:body1 = </Doorway_4/Geometry/Doorway_4_doorway_door_4>
+                point3f physics:localPos0 = (0.4572, 1.016, 0)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_0" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_1" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_2" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_3" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_4" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_5" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_6" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_7" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_8" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_9" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_10" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_11" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_12" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_13" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_14" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_15" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_16" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_17" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_18" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_19" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_20" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_21" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_22" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_23" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_0_MeshCollider_24" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_door_4_Doorway_4_doorway_door_4_1_MeshCollider_0" (
+                active = false
+            )
+            {
+            }
+
+            def Cube "UniEnvCollider_panel" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_4/UniEnvDryContact>
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                quatd xformOp:orient = (-0.5000000000000001, 0.5000000000000001, -0.49999999999999956, -0.5)
+                double3 xformOp:scale = (0.03, 0.916, 2.024)
+                double3 xformOp:translate = (-0.45720000000000005, 0.002389999999999899, -0.00017000000000000755)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+        }
+
+        over "Doorway_4_doorway_handle_4" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (7.459654e-8, -1.2756214e-8, 4.391019e-18)
+            float3 physics:diagonalInertia = (0.00009738776, 0.0009558686, 0.0009558688)
+            float physics:mass = 0.16988692
+            quatf physics:principalAxes = (0.7071036, -0.002109398, -0.7071036, -0.002109398)
+
+            over "Doorway_4_doorway_handle_4_joint_0"
+            {
+                rel physics:body0 = </Doorway_4/Geometry/Doorway_4_doorway_door_4>
+                rel physics:body1 = </Doorway_4/Geometry/Doorway_4_doorway_handle_4>
+                point3f physics:localPos0 = (-0.85163, -0.101268, 0)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0
+                float physics:upperLimit = 90.00021
+            }
+
+            over "Doorway_4_doorway_handle_4_Doorway_4_doorway_handle_4_MeshCollider_0" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_handle_4_Doorway_4_doorway_handle_4_MeshCollider_1" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_4_doorway_handle_4_Doorway_4_doorway_handle_4_MeshCollider_2" (
+                active = false
+            )
+            {
+            }
+
+            def Cube "UniEnvCollider_knob0" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_4/UniEnvDryContact>
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                quatd xformOp:orient = (-0.5000000000000001, 0.5000000000000001, -0.49999999999999956, -0.5)
+                double3 xformOp:scale = (0.05, 0.04899999999999999, 0.049)
+                double3 xformOp:translate = (-0.00006999999999979245, 0.00015799999999982495, 0.07282999999999966)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Cube "UniEnvCollider_knob1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_4/UniEnvDryContact>
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                quatd xformOp:orient = (-0.5000000000000001, 0.5000000000000001, -0.49999999999999956, -0.5)
+                double3 xformOp:scale = (0.05, 0.04899999999999999, 0.049)
+                double3 xformOp:translate = (-0.00006999999999968143, 0.00015799999999988046, -0.07317000000000033)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Cube "UniEnvCollider_spindle_a" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_4/UniEnvDryContact>
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                quatd xformOp:orient = (-0.5000000000000001, 0.5000000000000001, -0.49999999999999956, -0.5)
+                double3 xformOp:scale = (0.028, 0.02699999999999997, 0.026999999999999996)
+                double3 xformOp:translate = (-0.00006999999999973694, 0.00015799999999982495, 0.033829999999999666)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Cube "UniEnvCollider_spindle_b" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_4/UniEnvDryContact>
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                quatd xformOp:orient = (-0.5000000000000001, 0.5000000000000001, -0.49999999999999956, -0.5)
+                double3 xformOp:scale = (0.028, 0.02699999999999997, 0.026999999999999996)
+                double3 xformOp:translate = (-0.00006999999999973694, 0.0001579999999998527, -0.034170000000000325)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+        }
+
+        over "Doorway_4" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.38
+        float physics:restitution = 0
+        float physics:staticFriction = 0.38
+    }
+}
+

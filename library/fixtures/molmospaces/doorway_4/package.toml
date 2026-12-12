@@ -1,0 +1,43 @@
+id = "fixtures/molmospaces/doorway_4"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "rotated upstream actor datum"
+reason = "Keeps the upstream actor datum; floor placement uses bounds. The root USD rotates the source geometry to +Z up and +X front."
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"source/Doorway_4_mesh.usda" = "intake:fixtures/molmospaces/doorway_4/source/Doorway_4_mesh.usda"
+"source/Textures/LightWoodCounters.png" = "intake:fixtures/molmospaces/doorway_4/source/Textures/LightWoodCounters.png"
+"source/Textures/WoodGrains1.png" = "intake:fixtures/molmospaces/doorway_4/source/Textures/WoodGrains1.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR doorway_4. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. UniEnv orients the original stage, normalizes joint ordering and coordinates, and collapses the empty exporter frame without moving the source joint anchors. A converter filesystem path was removed from source metadata. Original visuals and textures retained. Portable box colliders replace source mesh collision. Link masses, inertia and dry contact values are estimates."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md#license"
+notices = ["NOTICE"]
+modified = ["asset.usda", "source/Doorway_4_mesh.usda"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 32.0
+mass_basis = "Nominal hollow-core prehung assembly estimate. Two 4 mm skins at 700 kg/m3 over 0.915 x 2.03 m, 0.026 m3 rails/stiles at 450 kg/m3, 0.020 m3 jamb and trim at 450 kg/m3, ~1 kg hardware. Assumed densities consistent with wood/board classes in USDA Wood Handbook; not measured."
+mass_reference = "https://doi.org/10.2737/FPL-GTR-282"
+material_class = "wood composite"
+friction = 0.38
+mass_distribution = "Uniform areal density over unique visual triangles, integrated per link for mass, centroid and inertia."
+contact_basis = "Nominal dry contact, equal static and dynamic friction, zero restitution. Not a measured material pair."
+collision = "Open-bottom casing: two jambs and a lintel; inset hinge jamb, relieved header and raised panel bottom for sweep clearance. One box for the leaf, separate boxes for spindles and grips. Decorative profiles and rosettes omitted. Independent passive handle; no latch or spring."
+
+[metadata]
+language_annotations = ["articulated fixture", "interior door", "hinged door", "doorknob"]

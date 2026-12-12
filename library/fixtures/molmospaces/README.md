@@ -7,7 +7,7 @@ No Objaverse content or alternate dataset subsets are inputs. Each recipe has a
 NOTICE and records the source, modifications and physics estimates.
 
 `asset.usda` retains the selected `_mesh` variant's visual geometry, textures
-and collision shapes. It orients the asset to +Z up and +X front, swaps the USD
+and (for the original pilot) collision shapes. It orients the asset to +Z up and +X front, swaps the USD
 joint endpoints and local frames, and negates scalar coordinates and stops.
 The empty exporter datum body is removed and any affected parent anchor is
 re-expressed in the physical base frame. The world pose and physical contact
@@ -51,3 +51,21 @@ intake. Like the first group, they retain their source geometry and textures;
 assembly mass estimates and their product-specification references are in the
 individual recipes. To reproduce the placement and physics tests for both
 sets, prepare a single fresh intake with all seven `--asset` selections.
+
+## Interior doors
+
+Select `--asset Doorway_4 --asset Doorway_10` for the knob and lever variants.
+Both are nominal 36-inch leaves with the original frame and two independent
+passive hinges. The closed, unturned state is **zero for both joints**, the
+upper stop for the door and the lower stop for the handle. The door opens
+90 degrees towards -X about the -Y jamb. There is no latch or return spring.
+Allow for the casing when sizing a wall cutout: about 1.042 m wide by 2.104 m
+high overall, not just the 0.916 m leaf width. Use bounds for floor placement.
+
+The render meshes, source anchors and stops are preserved. Instead of mesh
+colliders, the wrappers use box jambs, lintel, panel, spindles and grips, with
+relief for the hinge sweep, header and floor. Mouldings and rosettes are not
+physical. The opt-in intake test samples both joint ranges together at one
+degree intervals, including the end stops, and checks box separation.
+The 32 kg assembly estimates are based on component dimensions and assumed
+wood and board densities; see each recipe for the calculation.
