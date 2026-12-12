@@ -58,6 +58,33 @@ include that digest in its manifest metadata. Resolved Hub assets and their
 parts serialize the verified digest pins without modifying the original manifest.
 Published compositions require exact `hf://` part refs, not short selectors.
 
+## Auditing a bolted mount
+
+`unienv_sim_assets.publish.mating` measures an assembly's **visual triangle
+meshes**, not the advertised attachment frames or collision hulls. Select each
+mating face by link and visual geometry name, a seed point and outward normal
+in the visual's local coordinates, an inward slice depth, and a radius range
+that separates the intended fasteners from other apertures. For a slotted
+plate, select `profile="slot"` (straight capsule) rather than `"circle"`.
+The diagnostic finds the seating facets and fits the internal mesh contours;
+it raises `ValueError` for missing evidence or unmatched hole counts.
+
+```python
+from unienv_sim_assets.publish.mating import Face, compare, extract
+
+arm = extract(asset.ir, Face(arm_link, arm_visual, arm_plane, 0.0005, (0.002, 0.003)))
+tool = extract(asset.ir, Face(tool_link, tool_visual, tool_plane, 0.0005, (0.002, 0.004), "slot"))
+measurements = compare(arm, tool, fastener_radius=0.003)
+```
+
+The report separates lateral offset, signed seating gap, tilt, equivalent
+clock corrections, and signed fastener clearance. Slot midpoint diameter need
+not equal the flange bolt circle: clearance is measured against the actual
+section contours. Choose a section below the chamfer and repeat at any other
+constraining depths. This is a diagnostic, not a release gate or a physical fit
+certificate; it does not establish thread engagement, dowel/pilot fit, access
+for bolt heads or tools, or strength.
+
 ## Version bumps
 
 `unienv_sim_assets.bump.required_bump(old, new)` takes two materialized
