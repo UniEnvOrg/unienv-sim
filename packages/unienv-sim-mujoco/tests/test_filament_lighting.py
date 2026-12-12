@@ -5,8 +5,9 @@ from os import environ
 import numpy as np
 import pytest
 
-from unienv_sim import (Asset, Background, CameraSpec, ClothGrid, DeformableSpec, DistantLight, DomeLight, Intrinsics,
-                        Lighting, ObjectSpec, PhysicsSpec, PointLight, Pose, SceneSpec, SpotLight, make_world)
+from unienv_sim import (Asset, Background, CameraSpec, ClothGrid, DeformableMaterial, DeformableSpec, DistantLight,
+                        DomeLight, Intrinsics, Lighting, ObjectSpec, PhysicsSpec, PointLight, Pose, SceneSpec,
+                        SpotLight, make_world)
 from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, Sphere, VisualGeom
 from unienv_sim.conformance.scenes import initialize
 from unienv_sim.world.graphics import GraphicsUnavailable
@@ -106,6 +107,30 @@ def test_filament_local_bulb_softens_shadow_vulkan(light_type):
         np.testing.assert_array_equal(hard[key], soft[key])
     delta = np.abs(hard['rgb'].astype(np.int16) - soft['rgb'].astype(np.int16)).max(axis=-1)
     assert np.count_nonzero(delta[hard['seg_link'] == 1] > 3) > 100
+
+
+@pytest.mark.parametrize('variant,depth', [('gl', .399), ('filament', .400)])
+def test_cloth_front_and_back_do_not_render_the_contact_envelope(variant, depth):
+    cloth = DeformableSpec('cloth', 'cloth', ClothGrid((.10, .10), (5, 5)), pose=Pose((0., 0., .6)),
+                           material=DeformableMaterial(thickness=.002, contact_thickness=.008))
+    camera = CameraSpec('cam', (112, 100), Intrinsics(230., 230., 56., 50.),
+                        pose=Pose((0., 0., 1.), (0., 1., 0., 0.)), outputs=dict.fromkeys(('rgb', 'depth')))
+    light = Lighting(dome=None, lights=[DistantLight('sun', illuminance=900., cast_shadows=False)])
+    scene = SceneSpec(.002, deformables=[cloth], cameras=[camera], lighting=light)
+    with _gpu_world(scene, renderer=variant) as world:
+        model, _ = world.native
+        vertices = world.state()['cloth']['vertex_pos'].copy()
+        colors = []
+        for side in (1, -1):
+            vertices[..., 0] *= side
+            world.write_state({'cloth': {'vertex_pos': vertices}})
+            frame = world.render_pipeline.render(['cam'])['cam']
+            # GL extrudes a 1 mm half-skin; Filament draws the mid-surface.
+            np.testing.assert_allclose(frame['depth'][0, 40:60, 46:66], depth, atol=1e-4)
+            np.testing.assert_allclose(model.flex_radius, [.004])
+            colors.append(frame['rgb'][0, 50, 56].copy())
+        assert colors[0].min() > 60
+        np.testing.assert_allclose(colors[0], colors[1], atol=2)
 
 
 @pytest.mark.parametrize('variant', ['gl', 'filament'])

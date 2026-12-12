@@ -151,6 +151,9 @@ class ClassicGL:
         if "gl" in self._rigs:
             self._ambient_id = native_id(m, "light", "__unienv_ambient")
             self._gl_metals = _gl_metal_parameters(m)
+            self._gl_cloth_radii = {flex.id: .5 * flex.spec.material.thickness
+                                    for flex in self._flexes.values()
+                                    if flex.spec.representation == "cloth" and flex.spec.material.thickness is not None}
             self._skybox_id = native_id(m, "texture", "__unienv_skybox")
             # The classic renderer uses the first skybox in the model.
             m.tex_type[(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX) & (np.arange(m.ntex) != self._skybox_id)] = (
@@ -410,9 +413,17 @@ class ClassicGL:
         rig = self._activate_lights(d, "gl", row)
         if row_edits:
             m.geom_rgba[list(row_edits)] = list(row_edits.values())
+        # mjv_updateScene extrudes both sides of a flex by flex_radius.
+        # Build only the draw scene at physical thickness; never step or
+        # recompute collisions with the visual radii.
+        radii = {idx: m.flex_radius[idx] for idx in self._gl_cloth_radii}
         try:
+            for idx, radius in self._gl_cloth_radii.items():
+                m.flex_radius[idx] = radius
             renderer.update_scene(d, camera=cid, scene_option=self._vis_option)
         finally:
+            for idx, radius in radii.items():
+                m.flex_radius[idx] = radius
             if row_edits:
                 m.geom_rgba[gl_color_ids] = original_rgba
         self._patch_gl_lights(renderer, rig)

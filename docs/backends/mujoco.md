@@ -130,8 +130,13 @@ MUJOCO_GL=egl python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.con
 
 ### Deformable display normals
 
-Classic GL uses MuJoCo's native smooth flex skin for cloth and volume. Rods
-rendered as native capsules already have smooth curved normals. Filament
+Classic GL uses MuJoCo's native smooth flex skin for cloth and volume.
+For cloth with an explicit material `thickness`, GL builds the draw scene
+with half that thickness on each side, independently of the flex collision
+radius. For example, a 2 mm towel with 8 mm `contact_thickness` is drawn
+2 mm thick while its contact radius stays 4 mm. Without `thickness`, GL
+retains the native radius. Filament draws both sides of the mid-surface.
+Rods rendered as native capsules already have smooth curved normals. Filament
 keeps flat shading by default: its custom flex draw consumes normals supplied
 by the adapter, so smoothing requires accumulating new normals from the live
 vertices at every draw. Set `render_options={"mujoco": {"deformable_shading": "smooth"}}`
