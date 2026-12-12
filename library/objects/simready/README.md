@@ -85,3 +85,8 @@ The articulated batch inspector uses `articulation_intake.body_budget_issue`
 with the composed rigid-body count before contracting fixed groups or fitting
 colliders. The 128-body resource cap replaces the 32-body pilot cap; it does
 not relax joint, collider, or backend parity checks.
+
+The articulated collider budget retains the usual 28-piece frame allowance
+and adds one slot per independent moving body after fixed groups are
+contracted. It still requires coverage of each exposed source part within its
+own rigid group. Fixed-only intake and the per-hull vertex limit are unchanged.
