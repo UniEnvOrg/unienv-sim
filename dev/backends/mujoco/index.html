@@ -10158,8 +10158,13 @@ implementations support the new behavior. Standalone Warp 4.1.0 does not.</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">MUJOCO_GL</span><span class="o">=</span>egl<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-p<span class="w"> </span>unienv_sim_conformance<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>mujoco<span class="w"> </span>--report<span class="w"> </span>mujoco.json
 </code></pre></div>
 <h3 id="deformable-display-normals">Deformable display normals<a class="headerlink" href="#deformable-display-normals" title="Permanent link">&para;</a></h3>
-<p>Classic GL uses MuJoCo's native smooth flex skin for cloth and volume. Rods
-rendered as native capsules already have smooth curved normals. Filament
+<p>Classic GL uses MuJoCo's native smooth flex skin for cloth and volume.
+For cloth with an explicit material <code>thickness</code>, GL builds the draw scene
+with half that thickness on each side, independently of the flex collision
+radius. For example, a 2 mm towel with 8 mm <code>contact_thickness</code> is drawn
+2 mm thick while its contact radius stays 4 mm. Without <code>thickness</code>, GL
+retains the native radius. Filament draws both sides of the mid-surface.
+Rods rendered as native capsules already have smooth curved normals. Filament
 keeps flat shading by default: its custom flex draw consumes normals supplied
 by the adapter, so smoothing requires accumulating new normals from the live
 vertices at every draw. Set <code>render_options={"mujoco": {"deformable_shading": "smooth"}}</code>

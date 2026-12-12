@@ -11783,6 +11783,12 @@ hem in VBD. Material <code>contact_thickness</code> sets the full layer spacing 
 keeping areal mass unchanged. MuJoCo uses half of it as flex radius, Genesis
 uses it as PBD particle diameter, and Newton uses the full spacing for
 self-contact but half for rigid contact.</p>
+<p>The frames use MuJoCo GL, Newton with OVRTX and Genesis raster. GL draws
+only the 2 mm material thickness, so the larger collision spacing leaves a
+visible gap between layers. OVRTX and Genesis draw a two-sided sheet.
+For Newton without OVRTX, pass <code>--newton-renderer warp</code>. Warp sees both
+sides but shades the back with the original triangle normal, making the
+folded panel appear dark under overhead lighting.</p>
 <p>From <code>packages/unienv-sim-collection/examples</code>, run
 <code>python benchmark_towel_fold.py mujoco --envs 2 --out results</code> (replace
 <code>mujoco</code> with <code>isaaclab-newton</code> or <code>genesis</code> in the corresponding environment).
@@ -11813,27 +11819,27 @@ load. These are not engine-only speed measurements.</p>
 <td style="text-align: right;">10.34</td>
 <td style="text-align: right;">0.0099</td>
 <td style="text-align: right;">0.70</td>
-<td style="text-align: right;">61.9</td>
+<td style="text-align: right;">62.1</td>
 </tr>
 <tr>
 <td><a href="data/towel-fold/isaaclab-newton.json">Isaac Lab 3.0 / Newton 1.6.1 VBD, CUDA</a></td>
 <td style="text-align: right;">2/2</td>
-<td style="text-align: right;">7.31</td>
-<td style="text-align: right;">88.64</td>
-<td style="text-align: right;">10.71</td>
+<td style="text-align: right;">7.64</td>
+<td style="text-align: right;">88.74</td>
+<td style="text-align: right;">11.15</td>
 <td style="text-align: right;">0.0026</td>
-<td style="text-align: right;">1.11</td>
-<td style="text-align: right;">90.9</td>
+<td style="text-align: right;">1.92</td>
+<td style="text-align: right;">113.0</td>
 </tr>
 <tr>
 <td><a href="data/towel-fold/genesis.json">Genesis 1.5 PBD, CUDA</a></td>
 <td style="text-align: right;">0/2</td>
-<td style="text-align: right;">156.03</td>
+<td style="text-align: right;">155.37</td>
 <td style="text-align: right;">4.51</td>
-<td style="text-align: right;">79.87</td>
+<td style="text-align: right;">79.94</td>
 <td style="text-align: right;">no overlap</td>
 <td style="text-align: right;">0.59</td>
-<td style="text-align: right;">258.2</td>
+<td style="text-align: right;">299.2</td>
 </tr>
 </tbody>
 </table>
