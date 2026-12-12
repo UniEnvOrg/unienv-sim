@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/franka_hand"
-version = "0.2.0"
+version = "0.2.1"
 kind = "eef"
 
 [controllers.gripper]
@@ -37,13 +37,13 @@ include = ["LICENSE", "assets/hand.stl", "assets/hand_*.obj", "assets/finger_0.o
 "**" = "Apache-2.0"
 
 [attribution]
+base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
+material_reference = "https://franka.de/hs-fs/hubfs/Franka%20Hand.png?width=1454&name=Franka%20Hand.png"
 "text" = "Franka Hand from MuJoCo Menagerie at https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/franka_emika_panda (Apache-2.0). UniEnv normalizes the mounting orientation and paths, retains the finger equality, and authors E1 dual position drives and open home. The authored MTL only closes OBJ dependencies not supplied by upstream."
 "notices" = ["LICENSE"]
 "modified" = ["hand.xml"]
 "source_sha256" = "d2a6539d0fd7c55c75c14f11c78f04505ee33f31d93e6112e3ad7120e5ee786a"
 
-material_factors_author = "UniEnv, original visual estimates of the physical finishes"
-base_color_source = "Retained colours from the respective pinned MuJoCo Menagerie model (Apache-2.0)."
 
 [attribution.kit_sdf]
 'hand/__mj_geom_5' = '8baa37249cd0cfa2e8f547ad06ecc04b7a13d30551540a691af567d4514dc2eb'
@@ -51,6 +51,7 @@ base_color_source = "Retained colours from the respective pinned MuJoCo Menageri
 'right_finger/__mj_geom_16' = '7977643e3c88b04783b3867071e44972db6c5fa3b1d3f4b4e8977ac9829716df'
 
 [attribution.materials]
-off_white = { metallic = 0, roughness = 0.43, rationale = "Satin moulded white shell." }
-white = { metallic = 0, roughness = 0.4, rationale = "Coated outer shell." }
-black = { metallic = 0, roughness = 0.63, rationale = "Dark polymer and grippy finger pads share this material." }
+white = { base_color_linear = [0.84, 0.84, 0.845, 1.0], metallic = 0, roughness = 0.37, rationale = "Bright trim." }
+off_white = { base_color_linear = [0.773, 0.782, 0.798, 1.0], metallic = 0, roughness = 0.43, rationale = "Ivory polymer shell." }
+black = { base_color_linear = [0.026, 0.027, 0.03, 1.0], metallic = 0, roughness = 0.68, rationale = "Soft dark pads and inserts." }
+jaw_alloy = { base_color_linear = [0.57, 0.575, 0.584, 1.0], metallic = 0.87, roughness = 0.37, rationale = "Satin finger carriers." }

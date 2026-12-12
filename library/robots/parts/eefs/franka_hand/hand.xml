@@ -33,9 +33,10 @@
     </default>
   </default>
   <asset>
-    <material class="panda" name="white" rgba="1 1 1 1" metallic="0" roughness="0.4" />
-    <material class="panda" name="off_white" rgba="0.901961 0.921569 0.929412 1" metallic="0" roughness="0.43" />
-    <material class="panda" name="black" rgba="0.25 0.25 0.25 1" metallic="0" roughness="0.63" />
+    <material name="jaw_alloy" rgba="0.57 0.575 0.584 1" metallic="0.87" roughness="0.37" specular="0.62366" shininess="0.106162" reflectance="0.10962" />
+    <material class="panda" name="white" rgba="0.84 0.84 0.845 1" metallic="0" roughness="0.37" specular="0.1069" shininess="0.167516" reflectance="0" />
+    <material class="panda" name="off_white" rgba="0.773 0.782 0.798 1" metallic="0" roughness="0.43" specular="0.0991" shininess="0.144818" reflectance="0" />
+    <material class="panda" name="black" rgba="0.026 0.027 0.03 1" metallic="0" roughness="0.68" specular="0.0666" shininess="0.0914688" reflectance="0" />
     <mesh name="hand_c" file="assets/hand.stl" />
     <mesh file="assets/hand_0.obj" />
     <mesh file="assets/hand_1.obj" />
@@ -57,7 +58,7 @@
       <body name="left_finger" pos="0 0 0.0584">
         <inertial mass="0.015" pos="0 0 0" diaginertia="2.375e-6 2.375e-6 7.5e-7" />
         <joint name="finger_joint1" class="finger" />
-        <geom mesh="finger_0" material="off_white" class="visual" />
+        <geom mesh="finger_0" class="visual" material="jaw_alloy" />
         <geom mesh="finger_1" material="black" class="visual" />
         <geom mesh="finger_0" class="collision" />
         <geom class="fingertip_pad_collision_1" />
@@ -69,7 +70,7 @@
       <body name="right_finger" pos="0 0 0.0584" quat="0 0 0 1">
         <inertial mass="0.015" pos="0 0 0" diaginertia="2.375e-6 2.375e-6 7.5e-7" />
         <joint name="finger_joint2" class="finger" />
-        <geom mesh="finger_0" material="off_white" class="visual" />
+        <geom mesh="finger_0" class="visual" material="jaw_alloy" />
         <geom mesh="finger_1" material="black" class="visual" />
         <geom mesh="finger_0" class="collision" />
         <geom class="fingertip_pad_collision_1" />

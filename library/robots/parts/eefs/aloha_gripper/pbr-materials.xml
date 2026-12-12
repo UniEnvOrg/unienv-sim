@@ -1,4 +1,5 @@
 <mujocoinclude>
-  <material name="aloha_black" rgba="0.046 0.052 0.061 1" metallic="0" roughness="0.47" />
-  <material name="aloha_finger" rgba="0.023 0.024 0.027 1" metallic="0" roughness="0.86" />
+  <material name="aloha_black" rgba="0.028 0.032 0.036 1" metallic="0.42" roughness="0.42" specular="0.290682" shininess="0.0875293" reflectance="0.04872" />
+  <material name="aloha_finger" rgba="0.017 0.019 0.021 1" metallic="0" roughness="0.74" specular="0.0588" shininess="0.0861516" reflectance="0" />
+  <material name="aloha_rail" rgba="0.28 0.295 0.31 1" metallic="0.88" roughness="0.35" specular="0.63954" shininess="0.114973" reflectance="0.1144" />
 </mujocoinclude>

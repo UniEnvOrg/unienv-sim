@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/robotiq_2f85"
-version = "0.2.0"
+version = "0.2.1"
 kind = "eef"
 
 [frame]
@@ -28,6 +28,9 @@ close_targets = {left_driver_joint = 0.8}
 "**" = "BSD-2-Clause"
 
 [attribution]
+base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
+material_reference = "https://blog.robotiq.com/hubfs/2F-85%20&%202F-140%20Adaptive%20Grippers.mp4"
+material_reference_seconds = 21
 "changes" = "UniEnv: modified from robotiq_2f85/2f85.xml@98a70c569c4c1b6da467a20012f766ee1f8dc521; root-relative mesh paths, named four-bar constraints, E2 implicitfast, explicit compiled mount inertia, and visual-only PBR finishes. Vendor mechanism and servo are unchanged."
 "copyright" = "Copyright (c) 2013, ROS-Industrial"
 "designer" = "Robotiq"
@@ -36,7 +39,6 @@ close_targets = {left_driver_joint = 0.8}
 "rev" = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
 "source_sha256" = { "2f85.xml" = "d48aca5f9151798ffd38111ce4e8b2081f3ec2d4f525161b33643451580010de", "LICENSE" = "3d5edd18d1e22a17666e9bb84270171ed5ac90b192d24e0177fd171708ea2316" }
 "url" = "https://github.com/google-deepmind/mujoco_menagerie"
-"visual_materials" = { "black" = { "base_color" = [0.149, 0.149, 0.149, 1.0], "finish" = "Matte black housing and linkage finish.", "metallic" = 0.0, "roughness" = 0.72, "source" = "Base colour from robotiq_2f85/2f85.xml@98a70c569c4c1b6da467a20012f766ee1f8dc521; UniEnv scalar finish estimate; no upstream texture." }, "gray" = { "base_color" = [0.4627, 0.4627, 0.4627, 1.0], "finish" = "Satin gray metal linkages and pad backing.", "metallic" = 0.9, "roughness" = 0.42, "source" = "Base colour from robotiq_2f85/2f85.xml@98a70c569c4c1b6da467a20012f766ee1f8dc521; UniEnv scalar finish estimate; no upstream texture." }, "metal" = { "base_color" = [0.58, 0.58, 0.58, 1.0], "finish" = "Satin metal.", "metallic" = 0.92, "roughness" = 0.4, "source" = "Base colour from robotiq_2f85/2f85.xml@98a70c569c4c1b6da467a20012f766ee1f8dc521; UniEnv scalar finish estimate; no upstream texture." }, "silicone" = { "base_color" = [0.1882, 0.1882, 0.1882, 1.0], "finish" = "Matte elastomer contact pads.", "metallic" = 0.0, "roughness" = 0.92, "source" = "Base colour from robotiq_2f85/2f85.xml@98a70c569c4c1b6da467a20012f766ee1f8dc521; UniEnv scalar finish estimate; no upstream texture." } }
 "text" = "Robotiq 2F-85 designed by Robotiq; Copyright (c) 2013 ROS-Industrial, BSD-2-Clause. Sources: https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/robotiq_2f85. UniEnv retains the vendor mechanism, names the loop constraints, and adds visual-only scalar PBR and an open home naming the unmodified all-zero qpos0."
 "modified" = ["model.xml"]
 
@@ -65,3 +67,9 @@ items = [
   { "check" = "closed_chain_sustained", "subject" = "asset", "cause" = "upstream", "reference" = "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md" },
   { "check" = "closed_chain_sustained", "subject" = "fingers_actuator", "cause" = "upstream", "reference" = "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md" },
 ]
+
+[attribution.materials]
+metal = { base_color_linear = [0.613, 0.626, 0.643, 1.0], metallic = 0.93, roughness = 0.34, rationale = "Bare metal finger plates." }
+silicone = { base_color_linear = [0.022, 0.023, 0.025, 1.0], metallic = 0, roughness = 0.87, rationale = "Soft grip pads." }
+gray = { base_color_linear = [0.077, 0.082, 0.09, 1.0], metallic = 0.79, roughness = 0.37, rationale = "Anodized drive links." }
+black = { base_color_linear = [0.031, 0.036, 0.043, 1.0], metallic = 0.46, roughness = 0.41, rationale = "Black satin housing and linkage." }

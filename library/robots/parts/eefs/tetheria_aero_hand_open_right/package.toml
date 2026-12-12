@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/tetheria_aero_hand_open_right"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [metadata]
@@ -39,6 +39,9 @@ include = ["LICENSE", "assets/base_link.STL", "assets/right_index_distal_link.ST
 "**" = "Apache-2.0"
 
 [attribution]
+base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
+material_reference = "https://chestnut-robotics.github.io/aero-hand-open/static/videos/m5_screw.mp4"
+material_reference_seconds = 0.5
 text = "Tetheria Aero Hand Open geometry and kinematics from MuJoCo Menagerie. UniEnv Genesis replaces the vendor spatial tendon and return-spring physics with eleven joint position drives and five unit-ratio joint couplings; this is not drive-equivalent to the OEM model. UniEnv Sim normalizes paths, adds a proximal mount frame and retains the legacy palm TCP."
 url = "https://github.com/google-deepmind/mujoco_menagerie"
 rev = "526cc497b73413ecd990200b926be9357c6e6b26"
@@ -49,3 +52,9 @@ legacy_model = "unienv_genesis_collection/assets/robots/eef/aero.xml"
 legacy_model_sha256 = "105afe24340e2487e7184ddbae8088875b8a191831836ffe88850d059d942d3a"
 modified = ["tetheria_aero_hand_open.xml"]
 notices = ["LICENSE"]
+
+[attribution.materials]
+aero_white = { base_color_linear = [0.797, 0.81, 0.826, 1.0], metallic = 0, roughness = 0.65, rationale = "Printed white nylon." }
+aero_tip = { base_color_linear = [0.795, 0.749, 0.553, 1.0], metallic = 0, roughness = 0.78, rationale = "Soft cream fingertip caps." }
+aero_pin = { base_color_linear = [0.247, 0.255, 0.261, 1.0], metallic = 0.89, roughness = 0.4, rationale = "Exposed guide hardware." }
+aero_mount = { base_color_linear = [0.029, 0.032, 0.036, 1.0], metallic = 0.36, roughness = 0.51, rationale = "Dark mount." }

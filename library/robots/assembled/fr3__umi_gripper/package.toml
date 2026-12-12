@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__umi_gripper"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [frame]
@@ -11,7 +11,7 @@ origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "robots/parts/arms/fr3@0.2.0", adapter = "robots/parts/mounts/umi_gripper_fr3_adapter@0.1.0", eef_arm = "robots/parts/eefs/umi_gripper@0.1.0" }
+parts = { body = "robots/parts/arms/fr3@0.2.0", adapter = "robots/parts/mounts/umi_gripper_fr3_adapter@0.1.0", eef_arm = "robots/parts/eefs/umi_gripper@0.1.1" }
 mounts = [{ parent = "body", child = "adapter", at = "flange", prefix = "a_" }, { parent = "adapter", child = "eef_arm", at = "child", prefix = "g_", keyframes = "source" }]
 frames = [{ name = "tcp", link = "g_palm" }]
 

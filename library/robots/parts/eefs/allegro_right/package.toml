@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/allegro_right"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [frame]
@@ -55,10 +55,9 @@ include = ["assets/base_link.stl", "assets/link_0.0.stl", "assets/link_1.0.stl",
 "manifest.json" = "Apache-2.0"
 
 [attribution]
-"base_color_source" = "UniEnv visual estimates of black anodized aluminium and warm white silicone using linear albedo; source meshes have no textures."
+base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
+material_reference = "https://www.allegrohand.com/upload/prod/product_img01_8be55.png"
 "changes" = { "allegro.xml" = "Root-relative mesh filenames, legacy palm orientation and home keyframe; visual RGBA fallback matches each PBR base colour.", "pbr-materials.xml" = "UniEnv linear albedo and metallic-roughness estimates for anodized aluminium and silicone." }
-"material_factors_author" = "UniEnv, original visual estimates of the physical finishes"
-"materials" = { "black" = { "base_color_linear" = [0.055, 0.060, 0.068, 1.0], "metallic" = 0.80, "roughness" = 0.40, "rationale" = "Black anodized aluminium housings and links, with a restrained cool tint." }, "white" = { "base_color_linear" = [0.82, 0.81, 0.77, 1.0], "metallic" = 0, "roughness" = 0.82, "rationale" = "Warm white matte silicone fingertip covers." } }
 "model" = "Wonik Allegro (right)"
 "path" = "wonik_allegro"
 "rev" = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
@@ -67,3 +66,7 @@ include = ["assets/base_link.stl", "assets/link_0.0.stl", "assets/link_1.0.stl",
 "text" = "SimLab / Wonik Robotics; redistributable source meshes from https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/wonik_allegro. UniEnv supplies the normalized hand description and visual-only PBR finish estimates. See the component notices for model and modification terms."
 "notices" = ["LICENSE", "unienv/LICENSE"]
 "modified" = ["allegro.xml", "pbr-materials.xml"]
+
+[attribution.materials]
+black = { base_color_linear = [0.041, 0.042, 0.047, 1.0], metallic = 0.77, roughness = 0.34, rationale = "Black anodized links." }
+white = { base_color_linear = [0.81, 0.785, 0.735, 1.0], metallic = 0, roughness = 0.77, rationale = "Warm white fingertip rubber." }

@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__robotiq_2f85"
-version = "0.2.0"
+version = "0.2.1"
 kind = "assembled"
 
 [frame]
@@ -17,7 +17,7 @@ kind = "assembled"
 [composition]
 "frames" = [{ "link" = "g_base", "name" = "tcp", "origin" = { "position" = [0, 0, 0.145], "quat" = [1, 0, 0, 0] } }]
 "mounts" = [{ "at" = "flange", "child" = "eef_arm", "exclude" = [["fr3_link7", "g_base_mount"], ["fr3_link7", "g_base"]], "keyframes" = "source", "parent" = "body", "pose" = { "position" = [0.0, 0.0, 0.007], "quat" = [0.38268343236508984, 0.0, 0.0, 0.9238795325112867] }, "prefix" = "g_" }]
-"parts" = { "body" = "robots/parts/arms/fr3@0.2.0", "eef_arm" = "robots/parts/eefs/robotiq_2f85@0.2.0" }
+"parts" = { "body" = "robots/parts/arms/fr3@0.2.0", "eef_arm" = "robots/parts/eefs/robotiq_2f85@0.2.1" }
 "root" = "body"
 
 [composition.controllers.arm]

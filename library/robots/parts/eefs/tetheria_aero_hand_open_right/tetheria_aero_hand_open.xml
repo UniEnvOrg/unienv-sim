@@ -61,7 +61,10 @@
     </default>
   </default>
   <asset>
-    <material name="aero_white" rgba="0.7 0.7 0.7 1" />
+    <material name="aero_tip" rgba="0.795 0.749 0.553 1" metallic="0" roughness="0.78" specular="0.0536" shininess="0.0837268" reflectance="0" />
+    <material name="aero_pin" rgba="0.247 0.255 0.261 1" metallic="0.89" roughness="0.4" specular="0.62478" shininess="0.094432" reflectance="0.1068" />
+    <material name="aero_mount" rgba="0.029 0.032 0.036 1" metallic="0.36" roughness="0.51" specular="0.233118" shininess="0.0642122" reflectance="0.03528" />
+    <material name="aero_white" rgba="0.797 0.81 0.826 1" metallic="0" roughness="0.65" specular="0.0705" shininess="0.0950063" reflectance="0" />
     <mesh name="aero_tetheria_mount" file="assets/right_palm_mount_link.STL" />
     <mesh name="aero_right_frame_link" content_type="model/stl" file="assets/base_link.STL" />
     <mesh name="aero_right_index_f_link" content_type="model/stl" file="assets/right_index_f_link.STL" />
@@ -92,7 +95,7 @@
   </asset>
   <worldbody>
     <body name="aero_hand" childclass="aero_tetheria_rh">
-      <geom name="tetheria_mount_visual" pos="0.04 0.01 -0.012" quat="0.4085 -0.5730 0.5730 -0.4085" class="aero_visual" mesh="aero_tetheria_mount" />
+      <geom name="tetheria_mount_visual" pos="0.04 0.01 -0.012" quat="0.4085 -0.5730 0.5730 -0.4085" class="aero_visual" mesh="aero_tetheria_mount" material="aero_mount" />
       <geom name="tetheria_mount_collision_0" size="0.002 0.025 0.005" pos="0.0405 0.02 0.009" quat="0.57346234 0 0.81923192 0" type="box" />
       <geom name="tetheria_mount_collision_1" size="0.005 0.010 0.005" pos="0.045 0.053 0.002" quat="0.4987168 0.64994038 -0.34910175 0.45495826" type="box" />
       <site name="grasp_site" pos="0.11 0.0 0.03" group="4" />
@@ -117,21 +120,21 @@
           <inertial pos="0 0 0.0017" mass="0.000169697" diaginertia="1.29009e-09 1.29009e-09 7.6801e-10" />
           <geom type="mesh" mesh="aero_right_index_f_link" class="aero_visual" />
           <site name="if_f_spring1_s1" pos="0 0.005 0.0" group="4" size="0.0005" />
-          <geom name="if_f_spring1_g0" rgba="0 1 0 1" size="0.003 0.005" pos="0 0 0.0029" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+          <geom name="if_f_spring1_g0" rgba="0.247 0.255 0.261 1" size="0.003 0.005" pos="0 0 0.0029" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
           <body name="index_proximal" pos="0 0 0.0034">
             <inertial pos="-6.14568e-08 -0.00357858 0.0205176" quat="0.706858 0.0179374 -0.0179385 0.7069" mass="0.00600337" diaginertia="8.89988e-07 8.65278e-07 2.05352e-07" />
             <joint name="index_mcp_flex" pos="0 0 0" axis="1 0 0" range="0 1.5708" class="aero_rot" />
             <geom type="mesh" mesh="aero_right_index_proximal_link" class="aero_visual" />
             <geom size="0.006 0.006 0.013" pos="0 -0.003 0.019" type="box" />
             <site name="if_proximal_tendon0_s0" pos="0 -0.0110 0.0095" group="4" size="0.0001" />
-            <geom name="if_proximal_tendon0_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0075 0.0095" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="if_proximal_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0075 0.0095" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="if_proximal_tendon0_s1" pos="0 -0.0063 0.0135" group="4" size="0.0001" />
-            <geom name="if_proximal_tendon2" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0057 0.0173" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="if_proximal_tendon2" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0057 0.0173" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="if_proximal_tendon0_s2" pos="0 -0.0022 0.0173" group="4" size="0.0001" />
-            <geom name="if_proximal_tendon3" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0057 0.0323" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="if_proximal_tendon3" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0057 0.0323" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="if_proximal_tendon0_s3" pos="0 -0.0025 0.03" group="4" size="0.0001" />
             <site name="if_proximal_tendon0_s4" pos="0 -0.0025 0.0333" group="4" size="0.0001" />
-            <geom name="if_proximal_tendon1_g0" rgba="0 1 0 1" size="0.003 0.005" pos="0 -0.0018 0.043" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="if_proximal_tendon1_g0" rgba="0.247 0.255 0.261 1" size="0.003 0.005" pos="0 -0.0018 0.043" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="if_proximal_tendon1_s0" pos="0 -0.0048 0.040" group="4" size="0.0001" />
             <site name="if_proximal_tendon1_s1" pos="0 0.0012 0.035" group="4" size="0.0001" />
             <site name="if_proximal_spring0_s0" pos="0 0.0012 0.011" group="4" size="0.0005" />
@@ -147,14 +150,14 @@
                 <inertial pos="-0.00184412 0.000358323 0.0107277" quat="0.696253 -0.184428 0.0500635 0.69189" mass="0.00309312" diaginertia="1.89064e-07 1.75544e-07 6.39413e-08" />
                 <joint name="index_dip" pos="0 0 0" axis="1 0 0" range="0 1.5708" class="aero_dip" />
                 <geom type="mesh" mesh="aero_right_index_distal_link" class="aero_visual" />
-                <geom pos="0 0.0033789 0.024944" quat="0.999999 -0.0015829 0 0" type="mesh" mesh="aero_right_index_tip_link" class="aero_visual" />
+                <geom pos="0 0.0033789 0.024944" quat="0.999999 -0.0015829 0 0" type="mesh" mesh="aero_right_index_tip_link" class="aero_visual" material="aero_tip" />
                 <geom name="if_tip" size="0.005 0.005 0.01" pos="0 -0.003 0.014" type="box" />
                 <site name="if_tip" pos="0 -0.003 0.023" group="4" />
                 <site name="if_dip_tendon0_s0" pos="0 -0.0086 0.003" group="4" size="0.0001" />
-                <geom name="if_dip_tendon0_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.006 0.002" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+                <geom name="if_dip_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.006 0.002" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
                 <site name="if_dip_tendon0_s2" pos="0 -0.0015 0.0075" group="4" size="0.0001" />
                 <site name="if_dip_tendon1_s0" pos="0 0.0025 0.015" group="4" size="0.0001" />
-                <geom name="if_dip_tendon1_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 0 0" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+                <geom name="if_dip_tendon1_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 0 0" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
                 <site name="if_dip_tendon1_s1" pos="0 0.0025 -0.002" group="4" size="0.0001" />
               </body>
             </body>
@@ -164,21 +167,21 @@
           <inertial pos="0 0 0.0017" mass="0.000169697" diaginertia="1.29009e-09 1.29009e-09 7.6801e-10" />
           <geom type="mesh" mesh="aero_right_middle_f_link" class="aero_visual" />
           <site name="mf_f_spring1_s1" pos="0 0.005 0.0" group="4" size="0.0005" />
-          <geom name="mf_f_spring1_g0" rgba="0 1 0 1" size="0.003 0.005" pos="0 0 0.0029" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+          <geom name="mf_f_spring1_g0" rgba="0.247 0.255 0.261 1" size="0.003 0.005" pos="0 0 0.0029" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
           <body name="middle_proximal" pos="0 0 0.0034">
             <inertial pos="-5.79907e-08 -0.00357858 0.0205176" quat="0.706861 0.0179374 -0.0179384 0.706897" mass="0.00600338" diaginertia="8.89988e-07 8.65279e-07 2.05352e-07" />
             <joint name="middle_mcp_flex" pos="0 0 0" axis="1 0 0" range="0 1.5708" class="aero_rot" />
             <geom type="mesh" mesh="aero_right_middle_proximal_link" class="aero_visual" />
             <geom size="0.006 0.006 0.013" pos="0 -0.003 0.019" type="box" />
             <site name="mf_proximal_tendon0_s0" pos="0 -0.0110 0.0125" group="4" size="0.0001" />
-            <geom name="mf_proximal_tendon0_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0075 0.0095" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="mf_proximal_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0075 0.0095" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="mf_proximal_tendon0_s1" pos="0 -0.0063 0.0135" group="4" size="0.0001" />
-            <geom name="mf_proximal_tendon2" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0057 0.0173" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="mf_proximal_tendon2" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0057 0.0173" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="mf_proximal_tendon0_s2" pos="0 -0.0022 0.0173" group="4" size="0.0001" />
-            <geom name="mf_proximal_tendon3" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0057 0.0323" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="mf_proximal_tendon3" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0057 0.0323" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="mf_proximal_tendon0_s3" pos="0 -0.0025 0.0333" group="4" size="0.0001" />
             <site name="mf_proximal_tendon0_s4" pos="0 -0.0025 0.0333" group="4" size="0.0001" />
-            <geom name="mf_proximal_tendon1_g0" rgba="0 1 0 1" size="0.003 0.005" pos="0 -0.0018 0.043" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="mf_proximal_tendon1_g0" rgba="0.247 0.255 0.261 1" size="0.003 0.005" pos="0 -0.0018 0.043" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="mf_proximal_tendon1_s0" pos="0 -0.0048 0.040" group="4" size="0.0001" />
             <site name="mf_proximal_tendon1_s1" pos="0 0.0012 0.035" group="4" size="0.0001" />
             <site name="mf_proximal_spring0_s0" pos="0 0.0012 0.011" group="4" size="0.0005" />
@@ -194,14 +197,14 @@
                 <inertial pos="-0.00184407 0.000358307 0.0107282" quat="0.696243 -0.184422 0.0500631 0.691902" mass="0.00309312" diaginertia="1.89075e-07 1.75556e-07 6.39407e-08" />
                 <joint name="middle_dip" pos="0 0 0" axis="1 0 0" range="0 1.5708" class="aero_dip" />
                 <geom type="mesh" mesh="aero_right_middle_distal_link" class="aero_visual" />
-                <geom pos="0 0.0033789 0.024944" quat="0.999999 -0.0015829 0 0" type="mesh" mesh="aero_right_middle_tip_link" class="aero_visual" />
+                <geom pos="0 0.0033789 0.024944" quat="0.999999 -0.0015829 0 0" type="mesh" mesh="aero_right_middle_tip_link" class="aero_visual" material="aero_tip" />
                 <geom name="mf_tip" size="0.005 0.005 0.01" pos="0 -0.003 0.014" type="box" />
                 <site name="mf_tip" pos="0 -0.003 0.023" group="4" />
                 <site name="mf_dip_tendon0_s0" pos="0 -0.0086 0.003" group="4" size="0.0001" />
-                <geom name="mf_dip_tendon0_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.006 0.002" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+                <geom name="mf_dip_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.006 0.002" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
                 <site name="mf_dip_tendon0_s2" pos="0 -0.0015 0.0075" group="4" size="0.0001" />
                 <site name="mf_dip_tendon1_s0" pos="0 0.0025 0.015" group="4" size="0.0001" />
-                <geom name="mf_dip_tendon1_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 0 0" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+                <geom name="mf_dip_tendon1_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 0 0" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
                 <site name="mf_dip_tendon1_s1" pos="0 0.0025 -0.002" group="4" size="0.0001" />
               </body>
             </body>
@@ -211,21 +214,21 @@
           <inertial pos="0 0 0.0017" mass="0.000169697" diaginertia="1.29009e-09 1.29009e-09 7.6801e-10" />
           <geom type="mesh" mesh="aero_right_ring_f_link" class="aero_visual" />
           <site name="rf_f_spring1_s1" pos="0 0.005 0.0" group="4" size="0.0005" />
-          <geom name="rf_f_spring1_g0" rgba="0 1 0 1" size="0.003 0.005" pos="0 0 0.0029" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+          <geom name="rf_f_spring1_g0" rgba="0.247 0.255 0.261 1" size="0.003 0.005" pos="0 0 0.0029" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
           <body name="ring_proximal" pos="0 0 0.0034">
             <inertial pos="-4.27735e-08 -0.00357857 0.0205176" quat="0.706879 0.0179383 -0.0179383 0.706879" mass="0.00600337" diaginertia="8.89987e-07 8.65277e-07 2.05351e-07" />
             <joint name="ring_mcp_flex" pos="0 0 0" axis="1 0 0" range="0 1.5708" class="aero_rot" />
             <geom type="mesh" mesh="aero_right_ring_proximal_link" class="aero_visual" />
             <geom size="0.006 0.006 0.013" pos="0 -0.003 0.019" type="box" />
             <site name="rf_proximal_tendon0_s0" pos="0 -0.0110 0.0095" group="4" size="0.0001" />
-            <geom name="rf_proximal_tendon0_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0075 0.0095" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="rf_proximal_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0075 0.0095" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="rf_proximal_tendon0_s1" pos="0 -0.0063 0.0135" group="4" size="0.0001" />
-            <geom name="rf_proximal_tendon2" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0057 0.0173" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="rf_proximal_tendon2" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0057 0.0173" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="rf_proximal_tendon0_s2" pos="0 -0.0022 0.0173" group="4" size="0.0001" />
-            <geom name="rf_proximal_tendon3" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0057 0.0323" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="rf_proximal_tendon3" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0057 0.0323" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="rf_proximal_tendon0_s3" pos="0 -0.0025 0.0333" group="4" size="0.0001" />
             <site name="rf_proximal_tendon0_s4" pos="0 -0.0025 0.0333" group="4" size="0.0001" />
-            <geom name="rf_proximal_tendon1_g0" rgba="0 1 0 1" size="0.003 0.005" pos="0 -0.0018 0.043" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="rf_proximal_tendon1_g0" rgba="0.247 0.255 0.261 1" size="0.003 0.005" pos="0 -0.0018 0.043" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="rf_proximal_tendon1_s0" pos="0 -0.0048 0.040" group="4" size="0.0001" />
             <site name="rf_proximal_tendon1_s1" pos="0 0.0012 0.035" group="4" size="0.0001" />
             <site name="rf_proximal_spring0_s0" pos="0 0.0012 0.011" group="4" size="0.0005" />
@@ -241,14 +244,14 @@
                 <inertial pos="-0.00184407 0.000358289 0.0107282" quat="0.696244 -0.184422 0.050064 0.691901" mass="0.00309314" diaginertia="1.89076e-07 1.75558e-07 6.39409e-08" />
                 <joint name="ring_dip" pos="0 0 0" axis="1 0 0" range="0 1.5708" class="aero_dip" />
                 <geom type="mesh" mesh="aero_right_ring_distal_link" class="aero_visual" />
-                <geom pos="0 0.0033789 0.024944" quat="0.999999 -0.0015829 0 0" type="mesh" mesh="aero_right_ring_tip_link" class="aero_visual" />
+                <geom pos="0 0.0033789 0.024944" quat="0.999999 -0.0015829 0 0" type="mesh" mesh="aero_right_ring_tip_link" class="aero_visual" material="aero_tip" />
                 <geom name="rf_tip" size="0.005 0.005 0.01" pos="0 -0.003 0.014" type="box" />
                 <site name="rf_tip" pos="0 -0.003 0.023" group="4" />
                 <site name="rf_dip_tendon0_s0" pos="0 -0.0086 0.003" group="4" size="0.0001" />
-                <geom name="rf_dip_tendon0_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.006 0.002" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+                <geom name="rf_dip_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.006 0.002" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
                 <site name="rf_dip_tendon0_s2" pos="0 -0.0015 0.0075" group="4" size="0.0001" />
                 <site name="rf_dip_tendon1_s0" pos="0 0.0025 0.015" group="4" size="0.0001" />
-                <geom name="rf_dip_tendon1_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 0 0" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+                <geom name="rf_dip_tendon1_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 0 0" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
                 <site name="rf_dip_tendon1_s1" pos="0 0.0025 -0.002" group="4" size="0.0001" />
               </body>
             </body>
@@ -258,21 +261,21 @@
           <inertial pos="0 0 0.0017" mass="0.000169697" diaginertia="1.29009e-09 1.29009e-09 7.6801e-10" />
           <geom type="mesh" mesh="aero_right_pinky_f_link" class="aero_visual" />
           <site name="pf_f_spring1_s1" pos="0 0.005 0.0" group="4" size="0.0001" />
-          <geom name="pf_f_spring1_g0" rgba="0 1 0 1" size="0.003 0.005" pos="0 0 0.0029" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+          <geom name="pf_f_spring1_g0" rgba="0.247 0.255 0.261 1" size="0.003 0.005" pos="0 0 0.0029" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
           <body name="pinky_proximal" pos="0 0 0.0034">
             <inertial pos="-4.24866e-08 -0.00357857 0.0205176" quat="0.706879 0.0179383 -0.0179383 0.706879" mass="0.00600337" diaginertia="8.89987e-07 8.65277e-07 2.05351e-07" />
             <joint name="pinky_mcp_flex" pos="0 0 0" axis="1 0 0" range="0 1.5708" class="aero_rot" />
             <geom type="mesh" mesh="aero_right_pinky_proximal_link" class="aero_visual" />
             <geom size="0.006 0.006 0.013" pos="0 -0.003 0.019" type="box" />
             <site name="pf_proximal_tendon0_s0" pos="0 -0.0110 0.0095" group="4" size="0.0001" />
-            <geom name="pf_proximal_tendon0_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0075 0.0095" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="pf_proximal_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0075 0.0095" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="pf_proximal_tendon0_s1" pos="0 -0.0063 0.0135" group="4" size="0.0001" />
-            <geom name="pf_proximal_tendon2" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0057 0.0173" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="pf_proximal_tendon2" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0057 0.0173" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="pf_proximal_tendon0_s2" pos="0 -0.0022 0.0173" group="4" size="0.0001" />
-            <geom name="pf_proximal_tendon3" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.0057 0.0323" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="pf_proximal_tendon3" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.0057 0.0323" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="pf_proximal_tendon0_s3" pos="0 -0.0025 0.0333" group="4" size="0.0001" />
             <site name="pf_proximal_tendon0_s4" pos="0 -0.0025 0.0333" group="4" size="0.0001" />
-            <geom name="pf_proximal_tendon1_g0" rgba="0 1 0 1" size="0.003 0.005" pos="0 -0.0018 0.043" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="pf_proximal_tendon1_g0" rgba="0.247 0.255 0.261 1" size="0.003 0.005" pos="0 -0.0018 0.043" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="pf_proximal_tendon1_s0" pos="0 -0.0048 0.040" group="4" size="0.0001" />
             <site name="pf_proximal_tendon1_s1" pos="0 0.0012 0.035" group="4" size="0.0001" />
             <site name="pf_proximal_spring0_s0" pos="0 0.0012 0.011" group="4" size="0.0005" />
@@ -288,14 +291,14 @@
                 <inertial pos="-0.00184407 0.000358264 0.0107282" quat="0.696242 -0.184421 0.0500633 0.691903" mass="0.00309314" diaginertia="1.89076e-07 1.75557e-07 6.3941e-08" />
                 <joint name="pinky_dip" pos="0 0 0" axis="1 0 0" range="0 1.5708" class="aero_dip" />
                 <geom type="mesh" mesh="aero_right_pinky_distal_link" class="aero_visual" />
-                <geom pos="0 0.0033789 0.024944" quat="0.999999 -0.0015829 0 0" type="mesh" mesh="aero_right_pinky_tip_link" class="aero_visual" />
+                <geom pos="0 0.0033789 0.024944" quat="0.999999 -0.0015829 0 0" type="mesh" mesh="aero_right_pinky_tip_link" class="aero_visual" material="aero_tip" />
                 <geom name="pf_tip" size="0.005 0.005 0.01" pos="0 -0.003 0.014" type="box" />
                 <site name="pf_tip" pos="0 -0.003 0.023" group="4" />
                 <site name="pf_dip_tendon0_s0" pos="0 -0.0086 0.003" group="4" size="0.002" />
-                <geom name="pf_dip_tendon0_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.006 0.002" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+                <geom name="pf_dip_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.006 0.002" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
                 <site name="pf_dip_tendon0_s2" pos="0 -0.0015 0.0075" group="4" size="0.0001" />
                 <site name="pf_dip_tendon1_s0" pos="0 0.0025 0.015" group="4" size="0.0001" />
-                <geom name="pf_dip_tendon1_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 0 0" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+                <geom name="pf_dip_tendon1_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 0 0" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
                 <site name="pf_dip_tendon1_s1" pos="0 0.0025 -0.002" group="4" size="0.0001" />
               </body>
             </body>
@@ -307,18 +310,18 @@
           <geom type="mesh" mesh="aero_right_t_link" class="aero_visual" />
           <geom name="th_mp_collision" size="0.015 0.008 0.008" pos="-0.01 0.015 0.005" type="box" />
           <site name="th_t_tendon0_s0" pos="0 0.0018 -0.0030" group="4" size="0.0001" />
-          <geom name="th_t_tendon0_g0" rgba="0 1 0 1" size="0.0025 0.0012" pos="0 0.0018 0" quat="0.707 -0.707 0 0" type="cylinder" class="aero_visual" group="2" />
+          <geom name="th_t_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.0012" pos="0 0.0018 0" quat="0.707 -0.707 0 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
           <site name="th_t_tendon0_s1" pos="0.00185 0.0018 0.00275" group="4" size="0.0001" />
-          <geom name="th_t_tendon0_g1" rgba="0 1 0 1" size="0.0025 0.0012" pos="0.0037 0.0018 0.0055" quat="0.707 -0.707 0 0" type="cylinder" class="aero_visual" group="2" />
+          <geom name="th_t_tendon0_g1" rgba="0.247 0.255 0.261 1" size="0.0025 0.0012" pos="0.0037 0.0018 0.0055" quat="0.707 -0.707 0 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
           <site name="th_t_tendon0_s2" pos="0.00185 0.0018 0.0083" group="4" size="0.0001" />
-          <geom name="th_t_tendon0_g2" rgba="0 1 0 1" size="0.0017 0.0015" pos="0.001 0.0004 0.0108" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+          <geom name="th_t_tendon0_g2" rgba="0.247 0.255 0.261 1" size="0.0017 0.0015" pos="0.001 0.0004 0.0108" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
           <site name="th_t_tendon0_s3" pos="0.00185 0.0018 0.0125" group="4" size="0.0001" />
           <site name="th_t_tendon1_s0" pos="0 0.0145 -0.0030" group="4" size="0.0001" />
-          <geom name="th_t_tendon1_g0" rgba="0 1 0 1" size="0.0025 0.0012" pos="0 0.0145 0" quat="0.707 -0.707 0 0" type="cylinder" class="aero_visual" group="2" />
+          <geom name="th_t_tendon1_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.0012" pos="0 0.0145 0" quat="0.707 -0.707 0 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
           <site name="th_t_tendon1_s1" pos="0.00085 0.0145 0.00345" group="4" size="0.0001" />
-          <geom name="th_t_tendon1_g1" rgba="0 1 0 1" size="0.0025 0.0012" pos="0.0017 0.0145 0.0069" quat="0.707 -0.707 0 0" type="cylinder" class="aero_visual" group="2" />
+          <geom name="th_t_tendon1_g1" rgba="0.247 0.255 0.261 1" size="0.0025 0.0012" pos="0.0017 0.0145 0.0069" quat="0.707 -0.707 0 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
           <site name="th_t_tendon1_s2" pos="0.00035 0.0145 0.011" group="4" size="0.0001" />
-          <geom name="th_t_tendon1_g2" rgba="0 1 0 1" size="0.0025 0.0025" pos="0.0017 0.0135 0.0203" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+          <geom name="th_t_tendon1_g2" rgba="0.247 0.255 0.261 1" size="0.0025 0.0025" pos="0.0017 0.0135 0.0203" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
           <site name="th_t_tendon1_s3" pos="0.0017 0.0165 0.0203" group="4" size="0.001" />
           <site name="th_t_spring0_s0" pos="-0.0038 0.021 0.0125" group="4" size="0.001" />
           <body name="thumb_mcp" pos="-0.0024625 0.011988 0.019805" quat="0.988119 0.0527639 -0.058289 0.132056">
@@ -327,7 +330,7 @@
             <geom type="mesh" mesh="aero_right_thumb_mcp_link" class="aero_visual" />
             <geom name="th_bs_collision_1" size="0.008 0.01 0.016" pos="0 0.0 00.014" type="box" />
             <site name="th_mcp_tendon0_s0" pos="0 -0.012 0.015" group="4" size="0.0001" />
-            <geom name="th_mcp_tendon1_g0" rgba="0 1 0 1" size="0.0025 0.0025" pos="0 -0.005 0.024" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+            <geom name="th_mcp_tendon1_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.0025" pos="0 -0.005 0.024" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
             <site name="th_mcp_tendon1_s0" pos="0 -0.002 0.028" group="4" size="0.002" />
             <site name="th_mcp_spring0_s0" pos="0 0.011 0.0045" group="4" size="0.001" />
             <site name="th_mcp_spring1_s0" pos="0 0.004 0.009" group="4" size="0.001" />
@@ -337,17 +340,17 @@
               <geom type="mesh" mesh="aero_right_thumb_proximal_link" class="aero_visual" />
               <geom name="th_px_collision_1" size="0.008 0.006 0.012" pos="0 -0.002 0.012" type="box" />
               <site name="th_proximal_spring1_s0" pos="0 0.005 -0.0015" group="4" size="0.0005" />
-              <geom name="th_proximal_spring1_g0" rgba="0 1 0 1" size="0.0045 0.005" pos="0 0 0" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+              <geom name="th_proximal_spring1_g0" rgba="0.247 0.255 0.261 1" size="0.0045 0.005" pos="0 0 0" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
               <site name="th_proximal_spring1_s1" pos="0 0.005 0.006" group="4" size="0.0005" />
               <body name="thumb_distal" pos="0 0.00052357 0.029995">
                 <inertial pos="-0.00113926 -0.00130909 0.0133464" quat="0.698666 -0.140008 0.0513212 0.699736" mass="0.00692863" diaginertia="6.65186e-07 5.66522e-07 2.78338e-07" />
                 <joint name="thumb_ip" pos="0 0 0" axis="1 0 0" range="0 1.5708" class="aero_thumb_ipl" />
                 <geom type="mesh" mesh="aero_right_thumb_distal_link" class="aero_visual" />
-                <geom pos="0 0.0024685 0.029987" quat="0.999982 0.00592597 0 0" type="mesh" mesh="aero_right_thumb_tip_link" class="aero_visual" />
+                <geom pos="0 0.0024685 0.029987" quat="0.999982 0.00592597 0 0" type="mesh" mesh="aero_right_thumb_tip_link" class="aero_visual" material="aero_tip" />
                 <geom name="th_tip" size="0.008 0.006 0.012" pos="0 -0.002 0.015" type="box" />
                 <site name="th_tip" pos="0 -0.005 0.027" group="4" />
                 <site name="th_tendon1_ip_s0" pos="0 -0.0106 0.002" group="4" size="0.001" />
-                <geom name="th_tendon1_ip_g0" rgba="0 1 0 1" size="0.0025 0.005" pos="0 -0.008 0.002" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" />
+                <geom name="th_tendon1_ip_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 -0.008 0.002" quat="0.707 0 -0.707 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
                 <site name="th_tendon1_ip_s1" pos="0 -0.0003 0.0115" group="4" size="0.0001" />
               </body>
             </body>

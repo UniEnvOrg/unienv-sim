@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/dex3_left"
-version = "0.1.1"
+version = "0.1.2"
 kind = "eef"
 
 [frame]
@@ -61,6 +61,9 @@ include = ["LICENSE"]
 "manifest.json" = "Apache-2.0"
 
 [attribution]
+base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
+material_reference = "https://www.unitree.com/images/6eb2888b59084fe5a8d0ac2f09856cb8.mp4"
+material_reference_seconds = 0.8
 text = "Unitree Dex3-1 left hand: OEM left URDF and meshes, BSD-3-Clause. UniEnv ports the URDF inertias, axes, ranges, and collision geometry through its legacy Dex3 conversion, with semantic frames, portable position drives and the same visual PBR estimates as the right hand."
 url = "https://github.com/unitreerobotics/unitree_ros"
 rev = "de7f712acbe0b9dde77ca4e1c35183396c2a9b82"
@@ -71,3 +74,8 @@ legacy_model = "unienv_genesis_collection/assets/robots/eef/dex3_left.xml"
 legacy_model_sha256 = "0de3e61373811204af7bfdd8fe159543335c726f995fe33403a98bb2a94fe810"
 notices = ["LICENSE", "unienv/LICENSE", "NOTICE"]
 modified = ["dex3_left.xml", "pbr-materials.xml"]
+
+[attribution.materials]
+dex3_charcoal_anodized = { base_color_linear = [0.083, 0.089, 0.106, 1.0], metallic = 0.76, roughness = 0.38, rationale = "Graphite palm and thumb base." }
+dex3_matte_black = { base_color_linear = [0.032, 0.036, 0.045, 1.0], metallic = 0.17, roughness = 0.52, rationale = "Dark finger shells." }
+dex3_rubber_pad = { base_color_linear = [0.017, 0.019, 0.024, 1.0], metallic = 0, roughness = 0.84, rationale = "Soft tactile ends." }

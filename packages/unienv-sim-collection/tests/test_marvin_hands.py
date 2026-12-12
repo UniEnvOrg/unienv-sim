@@ -21,8 +21,9 @@ def test_marvin_authored_pairing(family):
     path = _PACKAGE_ROOT / f"marvin_ccs_696_dual__{family}" / "package.toml"
     data = tomllib.loads(path.read_text())
     if family in {"dex3", "sharpa_wave"}:
-        assert data["version"] == "0.1.2"
-        assert PARTS[family][1] == f"{family}_right@^0.1.0"
+        assert data["version"] == ("0.1.3" if family == "dex3" else "0.1.2")
+        right_version = "0.1.1" if family == "dex3" else "0.1.0"
+        assert PARTS[family][1] == f"{family}_right@^{right_version}"
     assert data["licenses"]["**"] == "LicenseRef-Tianji-Marvin"
     recipe = data["composition"]
     assert recipe["parts"]["body"].endswith("-nc/robots/assembled/marvin_ccs_696_dual@0.1.1")
@@ -100,7 +101,8 @@ def test_marvin_public_hand_axes_match_canonical_geometry(part, approach, openin
     from unienv_sim_assets.publish.frame import inspect
 
     pid = f"robots/parts/eefs/{part}"
-    asset = load(f"hf://UniEnvOrg/unienv-sim-assets/{pid}@0.1.1")
+    version = tomllib.loads((_PACKAGE_ROOT.parent / "parts/eefs" / part / "package.toml").read_text())["version"]
+    asset = load(f"hf://UniEnvOrg/unienv-sim-assets/{pid}@{version}")
     _, package = read_local_package(asset.manifest.path.parent)
     findings = inspect(asset, "eef", package["frame"], package_id=pid)
     assert findings["checks"]["approach"]["status"] == "passed", findings

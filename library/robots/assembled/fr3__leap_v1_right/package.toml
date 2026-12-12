@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__leap_v1_right"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [frame]
@@ -12,7 +12,7 @@ origin = "base"
 [composition]
 "frames" = [{ "link" = "g_palm", "name" = "tcp", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }]
 "mounts" = [{ parent = "body", child = "adapter", at = "flange", prefix = "a_" }, { parent = "adapter", child = "eef_arm", at = "child", prefix = "g_", pose = { position = [-0.0117, 0.022, 0.100], quat = [0.7071067811865476, 0, -0.7071067811865476, 0] }, keyframes = "source" }]
-"parts" = { "body" = "robots/parts/arms/fr3@0.2.0", "eef_arm" = "robots/parts/eefs/leap_v1_right@0.1.0", adapter = "robots/parts/mounts/leap_v1_fr3_adapter@0.1.0" }
+"parts" = { "body" = "robots/parts/arms/fr3@0.2.0", "eef_arm" = "robots/parts/eefs/leap_v1_right@0.1.1", adapter = "robots/parts/mounts/leap_v1_fr3_adapter@0.1.0" }
 "root" = "body"
 
 [composition.controllers.arm]

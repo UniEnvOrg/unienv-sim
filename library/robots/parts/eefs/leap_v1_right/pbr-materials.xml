@@ -1,4 +1,4 @@
 <mujocoinclude>
-  <material name="leap1_black" rgba="0.2 0.2 0.2 1" metallic="0" roughness="0.72" />
-  <material name="leap1_white" rgba="1 1 1 1" metallic="0" roughness="0.9" />
+  <material name="leap1_black" rgba="0.026 0.025 0.03 1" metallic="0" roughness="0.56" specular="0.0822" shininess="0.109814" reflectance="0" />
+  <material name="leap1_white" rgba="0.765 0.733 0.682 1" metallic="0" roughness="0.81" specular="0.0497" shininess="0.0824007" reflectance="0" />
 </mujocoinclude>

@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/aloha_gripper"
-version = "0.3.0"
+version = "0.3.1"
 kind = "eef"
 
 [frame]
@@ -56,9 +56,9 @@ include = ["assets/vx300s_7_gripper_bar.stl", "assets/vx300s_7_gripper_prop.stl"
 "manifest.json" = "Apache-2.0"
 
 [attribution]
-"base_color_source" = "UniEnv visual estimates of dark gripper plastic and grippy fingers using linear albedo; source STL meshes have no textures."
-"material_factors_author" = "UniEnv, original visual estimates of the physical finishes"
-"materials" = { "aloha_black" = { "base_color_linear" = [0.046, 0.052, 0.061, 1.0], "metallic" = 0, "roughness" = 0.47, "rationale" = "Dark satin molded and coated body and wrist hardware." }, "aloha_finger" = { "base_color_linear" = [0.023, 0.024, 0.027, 1.0], "metallic" = 0, "roughness" = 0.86, "rationale" = "Grippy black finger surfaces represented by a single mesh per finger." } }
+base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
+material_reference = "https://aloha-2.github.io/assets/aloha2_video.mp4"
+material_reference_seconds = 31.5
 "menagerie" = { "files" = { "aloha/LICENSE" = "21868447315ac2b10e592d08958c1035b19a32cf39e9165b23033f68390098cb", "aloha/aloha.xml" = "e4810a8ada3aeb7c245d524327e803657e9c8c980386041a6fef2c2ed99fe5bf", "aloha/assets/vx300s_7_gripper_bar.stl" = "b76420544e84102b1cd30745f3c6c2675f9bf08a656808101f32b6466a33f2ee", "aloha/assets/vx300s_7_gripper_prop.stl" = "4536e8975278953841f25391dccef10907859e69c71b9f06f794fef6dfc5959c", "aloha/assets/vx300s_8_custom_finger_left.stl" = "5853af5b66dd9fc954b6705a883d8569c96536d86775d094f3670befaff67a93", "aloha/assets/vx300s_8_custom_finger_right.stl" = "9a1bbd942b887f27e2680b4c99dd3b3d2f73578fa9a87cc0f4dd1da3cf88b2e2" }, "path" = "aloha", "rev" = "98a70c569c4c1b6da467a20012f766ee1f8dc521", "url" = "https://github.com/google-deepmind/mujoco_menagerie" }
 "unienv" = { "builders" = ["scripts/build_fr3_aloha_mjcf.py", "scripts/build_eef_mjcf.py"], "changes" = "Right ViperX gripper extraction, legacy names and mount, rebased mesh paths; added base↔finger exclusions (not present upstream at 98a70c569c4c1b6da467a20012f766ee1f8dc521); see baseline evidence in collection-matrix.json E3_aloha_gripper.", "modifications_license" = "Apache-2.0", "rev" = "e8d053069f8bcec5f7e45d248f964576d9ae85f7", "source" = "unienv_genesis_collection/assets/robots/eef/aloha.xml", "source_sha256" = "17572ab28fb5db902502c9f835e16aa99a9359eb7fcbc774ea296e4fdbd116f8" }
 "text" = "Trossen Robotics; redistributable source meshes from https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/aloha. UniEnv supplies the normalized hand description and visual-only PBR finish estimates. 0.3.0 moves the camera and bracket out of both MJCF sources. The old root inertia is split using 58 g for the D405 and the bracket STL at 1240 kg/m³; attaching both fixed parts at the authored datums recovers the original combined spatial inertia. See the component notices for model and modification terms."
@@ -78,3 +78,8 @@ include = ["assets/vx300s_7_gripper_bar.stl", "assets/vx300s_7_gripper_prop.stl"
 frame = "camera_mount"
 package = "robots/parts/cameras/realsense_d405@0.1.0"
 sensor = "depth"
+
+[attribution.materials]
+aloha_black = { base_color_linear = [0.028, 0.032, 0.036, 1.0], metallic = 0.42, roughness = 0.42, rationale = "Dark satin gripper frame." }
+aloha_finger = { base_color_linear = [0.017, 0.019, 0.021, 1.0], metallic = 0, roughness = 0.74, rationale = "Matte printed fingers." }
+aloha_rail = { base_color_linear = [0.28, 0.295, 0.31, 1.0], metallic = 0.88, roughness = 0.35, rationale = "Exposed guide bar." }

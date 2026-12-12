@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__tetheria_aero_hand_open_left"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [metadata]
@@ -15,7 +15,7 @@ origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0", eef_arm = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/tetheria_aero_hand_open_left@0.1.0" }
+parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0", eef_arm = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/tetheria_aero_hand_open_left@0.1.1" }
 mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [-0.031202974439, 0, -0.000528989103], quat = [0.999964080881, 0, -0.008475667939, 0] }, keyframes = "source" }]
 frames = [{ name = "tcp", link = "g_palm", origin = { position = [0, 0, 0], quat = [1.0, 0, 0, 0] } }]
 

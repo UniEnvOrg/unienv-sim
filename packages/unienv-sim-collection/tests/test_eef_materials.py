@@ -1,0 +1,51 @@
+"""Keep the hosted scalar finishes consistent across native EEF sources."""
+from pathlib import Path
+import tomllib
+from xml.etree import ElementTree as ET
+
+import pytest
+
+from unienv_sim.assets._mujoco_material import classic_metal
+
+
+_EEFS = Path(__file__).resolve().parents[3] / "library/robots/parts/eefs"
+_HOSTED_MJCF = (
+    "allegro_right", "aloha_gripper", "dex3_left", "dex3_right", "franka_hand", "leap_v1_right",
+    "robotiq_2f85", "shadow_dexee", "shadow_dexee_pd", "shadow_hand_left", "shadow_hand_right",
+    "tetheria_aero_hand_open_left", "tetheria_aero_hand_open_right", "umi_gripper",
+)
+
+
+@pytest.mark.parametrize("name", _HOSTED_MJCF)
+def test_eef_materials_match_attribution(name):
+    root = _EEFS / name
+    spec = tomllib.loads((root / "package.toml").read_text())
+    attribution = spec["attribution"]
+    assert attribution["material_reference"].startswith("https://")
+    finishes = attribution["materials"]
+    for source in spec["sources"].values():
+        path = source if isinstance(source, str) else source["file"]
+        model = ET.parse(root / path)
+        trees = [model, *(ET.parse(root / node.attrib["file"]) for node in model.iter("include"))]
+        materials = {m.attrib["name"]: m for tree in trees for m in tree.iter("material") if "name" in m.attrib}
+        for key, finish in finishes.items():
+            mat = materials[key].attrib
+            assert list(map(float, mat["rgba"].split())) == finish["base_color_linear"]
+            metal, rough = float(mat["metallic"]), float(mat["roughness"])
+            assert (metal, rough) == (finish["metallic"], finish["roughness"])
+            if metal:
+                legacy = tuple(float(mat[attr]) for attr in ("specular", "shininess", "reflectance"))
+                assert legacy == pytest.approx(classic_metal(metal, rough)[1:], abs=1e-6)
+        # A geom RGBA can override the named material on import. In particular,
+        # ALOHA's rail must not inherit the black colour of its visual class.
+        defaults = {
+            node.attrib["class"]: geom.attrib
+            for tree in trees for node in tree.iter("default")
+            if "class" in node.attrib and (geom := node.find("geom")) is not None
+        }
+        for tree in trees:
+            for geom in tree.iter("geom"):
+                attrs = defaults.get(geom.get("class"), {}) | geom.attrib
+                key = attrs.get("material")
+                if key in finishes and "rgba" in attrs:
+                    assert list(map(float, attrs["rgba"].split())) == finishes[key]["base_color_linear"]

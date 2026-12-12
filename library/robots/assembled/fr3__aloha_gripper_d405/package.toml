@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__aloha_gripper_d405"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [frame]
@@ -11,7 +11,7 @@ origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0#sha256:c579927f13fc4ad55af75dd6da2095a8f529029694a32afcaa6746cba341b53b", eef_arm = "robots/parts/eefs/aloha_gripper@0.3.0", adapter = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/mounts/aloha_fr3_adapter@0.2.0#sha256:0781f9120989aa7ef04675b18e2ba104d49855732a42fe4447b3ea489be57538", mount = "robots/parts/mounts/aloha_wrist_camera_mount@0.1.0", camera = "robots/parts/cameras/realsense_d405@0.1.0" }
+parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0#sha256:c579927f13fc4ad55af75dd6da2095a8f529029694a32afcaa6746cba341b53b", eef_arm = "robots/parts/eefs/aloha_gripper@0.3.1", adapter = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/mounts/aloha_fr3_adapter@0.2.0#sha256:0781f9120989aa7ef04675b18e2ba104d49855732a42fe4447b3ea489be57538", mount = "robots/parts/mounts/aloha_wrist_camera_mount@0.1.0", camera = "robots/parts/cameras/realsense_d405@0.1.0" }
 mounts = [
   { parent = "body", child = "adapter", at = "flange", prefix = "a_", exclude = [["fr3_link7", "a_plate"]] },
   { parent = "adapter", child = "eef_arm", at = "child", prefix = "g_", pose = { position = [0.0, 0.0, 0.0387], quat = [0.7071067811865476, 0, 0, 0.7071067811865476] }, keyframes = "source", exclude = [["a_plate", "g_gripper_base"]] },

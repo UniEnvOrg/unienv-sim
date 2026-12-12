@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__shadow_hand_right"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [metadata]
@@ -15,7 +15,7 @@ origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0", eef_arm = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/shadow_hand_right@0.1.1" }
+parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0", eef_arm = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/shadow_hand_right@0.1.2" }
 mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0, 0, 0.019523], quat = [0.707106781187, 0, 0, 0.707106781187] }, keyframes = "source" }]
 frames = [{ name = "tcp", link = "g_palm", origin = { position = [0, 0, 0], quat = [1.0, 0, 0, 0] } }, { name = "wrist_seat", link = "g_hand_palm", origin = { position = [0, 0, -0.019523], quat = [1.0, 0, 0, 0] } }]
 

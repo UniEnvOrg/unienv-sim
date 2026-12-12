@@ -1,5 +1,5 @@
 <mujocoinclude>
-  <material name="dex3_charcoal_anodized" rgba="0.20 0.20 0.21 1" metallic="0.85" roughness="0.45" />
-  <material name="dex3_rubber_pad" rgba="0.03 0.03 0.032 1" metallic="0" roughness="0.75" />
-  <material name="dex3_matte_black" rgba="0.07 0.07 0.075 1" metallic="0" roughness="0.50" />
+  <material name="dex3_charcoal_anodized" rgba="0.083 0.089 0.106 1" metallic="0.76" roughness="0.38" specular="0.541044" shininess="0.102061" reflectance="0.09424" />
+  <material name="dex3_rubber_pad" rgba="0.017 0.019 0.024 1" metallic="0" roughness="0.84" specular="0.0458" shininess="0.0814336" reflectance="0" />
+  <material name="dex3_matte_black" rgba="0.032 0.036 0.045 1" metallic="0.17" roughness="0.52" specular="0.109242" shininess="0.0622953" reflectance="0.01632" />
 </mujocoinclude>

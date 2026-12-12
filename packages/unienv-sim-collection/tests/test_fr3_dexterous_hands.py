@@ -34,8 +34,8 @@ def test_recipe_tier_and_pins(hand):
     public = "hf://UniEnvOrg/unienv-sim-assets"
     assert parts["body"] == f"{public}/robots/parts/arms/fr3@0.2.0"
     tier = public + "-nc" if hand == "leap_v2_adv_right" else public
-    version = "0.1.1" if hand in {"shadow_hand_right", "shadow_hand_left", "sharpa_wave_left"} else "0.1.0"
     part = "shadow_dexee_pd" if hand == "shadow_dexee" else hand
+    version = tomllib.loads((_LIBRARY.parent / "parts/eefs" / part / "package.toml").read_text())["version"]
     assert parts["eef_arm"] == f"{tier}/robots/parts/eefs/{part}@{version}"
 
 
@@ -77,7 +77,7 @@ def test_renamed_right_hand_recipe_and_control(family):
     hand = f"{family}_right"
     recipe = _recipe(hand)
     assert recipe["id"] == f"robots/assembled/fr3__{hand}"
-    assert recipe["version"] == "0.1.0"
-    version = "0.2.0" if family == "wuji2" else "0.1.0"
+    assert recipe["version"] == ("0.1.0" if family == "wuji2" else "0.1.1")
+    version = "0.2.0" if family == "wuji2" else "0.1.1"
     assert recipe["composition"]["parts"]["eef_arm"] == f"robots/parts/eefs/{hand}@{version}"
     assert EEFS[hand].hand is not None and family not in EEFS

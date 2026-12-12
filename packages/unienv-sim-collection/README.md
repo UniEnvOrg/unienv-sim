@@ -405,8 +405,8 @@ for simulation-only placements and hardware-fit limitations.
 
 For `marvin_ccs_696()`, keep using family names such as `"dex3"` or
 `"sharpa_wave"`. The helper selects the left and right parts by station;
-matched pairs use the gated `0.1.2` or newer compatible recipes for these
-two families.
+matched pairs use the gated `0.1.3` recipe for Dex3 and `0.1.2` for Sharpa
+Wave, or newer compatible versions.
 
 ### FR3 × right Allegro from the audited Menagerie pin
 

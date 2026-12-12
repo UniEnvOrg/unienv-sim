@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/umi_gripper"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [frame]
@@ -50,6 +50,8 @@ include = ["LICENSE", "meshes/wsg_body.obj"]
 "**" = "MIT"
 
 [attribution]
+base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
+material_reference = "https://umi-gripper.github.io/images/UMI_hardware.jpg"
 text = "Universal Manipulation Interface robot deployment gripper, not the hand-held rig. The WSG 50-110 housing is the BSD-3-Clause TRI drawing-based model (no CADENAS or vendor mesh); the GoPro and fingers come from the MIT model carried in unienv-genesis. UniEnv authors the WSG jaw brackets, port details, textures-free finishes, and rigid mount."
 changes = "Keep the legacy dual 42 mm symmetric closing drives and open home, pad direction, and FR3 grasp TCP pose. Replace the hand-held housing, mirrors, trigger, and carriage models with robot-side WSG geometry. Place the GoPro beside the wrist per the UMI deployment. Retune two simulator-only slider terms for the WSG-50 model: remove the inherited 0.1 kg armature and reduce dry friction from 0.1 to 0.05 N. On MuJoCo, the stock 4 mm single-jaw retry rises from 0.897 to 2.204 mm/s. For a symmetric 42 mm open/close step, initial actuator effort stays 4.2 N, peak closing speed changes from 180.1 to 190.0 mm/s, and sampled travel changes by at most 0.9 mm from 50 to 1500 ms. Gains, viscous damping, force limits and travel are unchanged."
 modified = ["umi_gripper.xml", "gopro_collision.obj"]
@@ -58,3 +60,14 @@ notices = ["LICENSE", "LICENSE-UniEnv", "wsg50/LICENSE", "NOTICE"]
 wsg50 = { url = "https://github.com/RobotLocomotion/models", rev = "745547fbec8ec8cb10be6ef23f7f0cd5ba49d321", path = "wsg_50_description", files = { "LICENSE" = "9873a83dddefdf6d63f1c713a81eab1a5d3a3dd53cb9958de997cf9d254effa5", "meshes/wsg_body.obj" = "8c5c52d33f046bd6de03132fcf26fd6584261054e2048562f36415eb0288124b" } }
 menagerie = { url = "https://github.com/google-deepmind/mujoco_menagerie", rev = "98a70c569c4c1b6da467a20012f766ee1f8dc521", path = "umi_gripper", files = { "umi_gripper.xml" = "12b6bbd5e94758164141d54417cad9cde6acdc073311c7c9657dca1ae3fde6ec", "LICENSE" = "304e99a48271e10820f71a1b86ef395c06c100d7f68dd1d308790d1064fc4d41", "assets/gopro.stl" = "4fb4aff15691c6580c9f8fbdbbbc5bc18e1f9a610e220fa82dece62527e39e93", "assets/left_finger.stl" = "142a917051f92f449f12c58ce16299547459f2936d78acb2f723e640c1356301", "assets/right_finger.stl" = "720a15851c3e4110cc66f62341843e3a9c16b561717d2d4807611ab3f1a7dbaa" } }
 legacy = { repo = "unienv-genesis", source = "unienv_genesis_collection/assets/robots/eef/umi.xml", sha256 = "c761d4961e1ffd55fbf2a25abe6615546cf3cac7ad22bbfd7c69920c0408dda0", modifications_license = "Apache-2.0" }
+
+[attribution.materials]
+wsg_graphite = { base_color_linear = [0.086, 0.088, 0.091, 1.0], metallic = 0.66, roughness = 0.42, rationale = "Dark anodized WSG housing." }
+rail_metal = { base_color_linear = [0.41, 0.43, 0.45, 1.0], metallic = 0.88, roughness = 0.32, rationale = "Guide rail and sliders." }
+jaw_pale = { base_color_linear = [0.75, 0.737, 0.696, 1.0], metallic = 0, roughness = 0.59, rationale = "Pale jaw blocks." }
+grip_tape = { base_color_linear = [0.019, 0.018, 0.017, 1.0], metallic = 0, roughness = 0.9, rationale = "Black grip facing." }
+cap_orange = { base_color_linear = [0.94, 0.155, 0.017, 1.0], metallic = 0, roughness = 0.64, rationale = "Orange Fin Ray fingers." }
+black_oxide = { base_color_linear = [0.04, 0.043, 0.047, 1.0], metallic = 0.68, roughness = 0.39, rationale = "Oxide hardware." }
+camera_polymer = { base_color_linear = [0.023, 0.025, 0.028, 1.0], metallic = 0, roughness = 0.5, rationale = "Camera housing." }
+lens = { base_color_linear = [0.012, 0.029, 0.043, 1.0], metallic = 0.19, roughness = 0.135, rationale = "Coated lens." }
+connector_green = { base_color_linear = [0.05, 0.27, 0.125, 1.0], metallic = 0, roughness = 0.55, rationale = "Green terminal." }

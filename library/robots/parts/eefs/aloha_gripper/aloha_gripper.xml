@@ -53,7 +53,7 @@
         </default>
       </default>
       <default class="aloha_visual">
-        <geom type="mesh" mass="0" group="2" material="aloha_black" rgba="0.046 0.052 0.061 1" contype="0" conaffinity="0" />
+        <geom type="mesh" mass="0" group="2" material="aloha_black" rgba="0.028 0.032 0.036 1" contype="0" conaffinity="0" />
       </default>
       <default class="aloha_collision">
         <geom group="3" type="mesh" condim="6" friction="1 5e-3 5e-4" solref=".01 1" />
@@ -74,13 +74,13 @@
       <inertial pos="0.000120971298246274 -0.0225607482267834 -0.00801347891269723" quat="0.0903226995853651 -0.68566688137433 -0.716055421025038 -0.0946962076678237" mass="0.339628794892909" diaginertia="0.000448406089573098 0.000511130049310686 0.000822445191146814" />
       <geom class="aloha_visual" mesh="aloha_vx300s_7_gripper_prop" />
       <geom class="aloha_collision" mesh="aloha_vx300s_7_gripper_prop" />
-      <geom class="aloha_visual" mesh="aloha_vx300s_7_gripper_bar" />
+      <geom class="aloha_visual" mesh="aloha_vx300s_7_gripper_bar" material="aloha_rail" rgba="0.28 0.295 0.31 1" />
       <geom class="aloha_collision" mesh="aloha_vx300s_7_gripper_bar" />
       <site name="camera_mount" pos="0 -0.03525 -0.0227" quat="0 0.707106781186547 0 0.707106781186547" group="4" />
       <body name="left_finger" pos="0.0191 -0.0141637 0.0211727" quat="1 -1 -1 1">
         <inertial pos="0.0143478 -0.0284791 0.0122897" quat="0.535486 0.458766 -0.450407 0.547651" mass="0.0862937" diaginertia="5.86848e-05 4.46887e-05 1.8397e-05" />
         <joint name="left_finger_joint" class="aloha_left_finger" />
-        <geom pos="0.0141637 0.0211727 0.06" class="aloha_visual" quat="1 1 1 -1" type="mesh" mesh="aloha_vx300s_8_custom_finger_left" material="aloha_finger" rgba="0.023 0.024 0.027 1" />
+        <geom pos="0.0141637 0.0211727 0.06" class="aloha_visual" quat="1 1 1 -1" type="mesh" mesh="aloha_vx300s_8_custom_finger_left" material="aloha_finger" rgba="0.017 0.019 0.021 1" />
         <geom pos="0.0141637 0.0211727 0.06" class="aloha_collision" quat="1 1 1 -1" type="mesh" mesh="aloha_vx300s_8_custom_finger_left" />
         <geom name="right/left_g0" pos="0.013 -0.0892 0.0268" class="aloha_sphere_collision" />
         <geom name="right/left_g1" pos="0.0222 -0.0892 0.0268" class="aloha_sphere_collision" />
@@ -90,7 +90,7 @@
       <body name="right_finger" pos="-0.0191 -0.0141637 0.0211727" quat="1 1 1 1">
         <inertial pos="0.0143711 0.0284792 0.0121421" quat="0.461317 0.537615 -0.545478 0.447894" mass="0.0862932" diaginertia="5.86828e-05 4.46887e-05 1.83949e-05" />
         <joint name="right_finger_joint" class="aloha_right_finger" />
-        <geom pos="0.0141637 -0.0211727 0.0597067" class="aloha_visual" quat="1 -1 -1 -1" type="mesh" mesh="aloha_vx300s_8_custom_finger_right" material="aloha_finger" rgba="0.023 0.024 0.027 1" />
+        <geom pos="0.0141637 -0.0211727 0.0597067" class="aloha_visual" quat="1 -1 -1 -1" type="mesh" mesh="aloha_vx300s_8_custom_finger_right" material="aloha_finger" rgba="0.017 0.019 0.021 1" />
         <geom pos="0.0141637 -0.0211727 0.0597067" class="aloha_collision" quat="1 -1 -1 -1" type="mesh" mesh="aloha_vx300s_8_custom_finger_right" />
         <geom name="right/right_g0" pos="0.013 0.0892 0.0268" class="aloha_sphere_collision" />
         <geom name="right/right_g1" pos="0.0222 0.0892 0.0268" class="aloha_sphere_collision" />

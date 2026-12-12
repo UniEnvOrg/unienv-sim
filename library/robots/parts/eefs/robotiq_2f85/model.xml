@@ -4,10 +4,10 @@
   <option cone="elliptic" impratio="10" integrator="implicitfast" />
 
   <asset>
-    <material name="metal" rgba="0.58 0.58 0.58 1" metallic="0.92" roughness="0.4" />
-    <material name="silicone" rgba="0.1882 0.1882 0.1882 1" metallic="0.0" roughness="0.92" />
-    <material name="gray" rgba="0.4627 0.4627 0.4627 1" metallic="0.9" roughness="0.42" />
-    <material name="black" rgba="0.149 0.149 0.149 1" metallic="0.0" roughness="0.72" />
+    <material name="metal" rgba="0.613 0.626 0.643 1" metallic="0.93" roughness="0.34" specular="0.680481" shininess="0.119694" reflectance="0.12276" />
+    <material name="silicone" rgba="0.022 0.023 0.025 1" metallic="0" roughness="0.87" specular="0.0419" shininess="0.080769" reflectance="0" />
+    <material name="gray" rgba="0.077 0.082 0.09 1" metallic="0.79" roughness="0.37" specular="0.566312" shininess="0.106162" reflectance="0.09954" />
+    <material name="black" rgba="0.031 0.036 0.043 1" metallic="0.46" roughness="0.41" specular="0.320643" shininess="0.0908929" reflectance="0.05428" />
 
     <mesh class="2f85" file="assets/base_mount.stl" name="base_mount" />
     <mesh class="2f85" file="assets/base.stl" name="base" />
@@ -89,7 +89,7 @@
               <geom class="pad_box1" name="right_pad1" />
               <geom class="pad_box2" name="right_pad2" />
               <inertial mass="0.0035" pos="0 -0.0025 0.0185" quat="0.707107 0 0 0.707107" diaginertia="4.73958e-07 3.64583e-07 1.23958e-07" />
-              <geom class="visual" mesh="pad" material="gray" />
+              <geom class="visual" mesh="pad" material="metal" />
               <body name="right_silicone_pad">
                 <geom class="visual" mesh="silicone_pad" material="silicone" />
               </body>
@@ -123,7 +123,7 @@
               <geom class="pad_box1" name="left_pad1" />
               <geom class="pad_box2" name="left_pad2" />
               <inertial mass="0.0035" pos="0 -0.0025 0.0185" quat="1 0 0 1" diaginertia="4.73958e-07 3.64583e-07 1.23958e-07" />
-              <geom class="visual" mesh="pad" material="gray" />
+              <geom class="visual" mesh="pad" material="metal" />
               <body name="left_silicone_pad">
                 <geom class="visual" mesh="silicone_pad" material="silicone" />
               </body>

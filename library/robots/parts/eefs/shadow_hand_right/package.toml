@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/shadow_hand_right"
-version = "0.1.1"
+version = "0.1.2"
 kind = "eef"
 
 [metadata]
@@ -39,6 +39,8 @@ include = ["LICENSE", "assets/f_distal_pst.obj", "assets/f_knuckle.obj", "assets
 "**" = "Apache-2.0"
 
 [attribution]
+base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
+material_reference = "https://shadowrobot.com/wp-content/uploads/2022/04/Shadow-Robot-Co3721HR-copy-2-e1650536420490.png"
 text = "Shadow Robot Company E3M5 model from MuJoCo Menagerie. UniEnv's Genesis conversion removes the upstream wrist and forearm for a palm mount, and replaces the four summed tendon drives with unit-ratio joint equalities for the four distal fingers. UniEnv makes the gains explicit, orders actuators in legacy command order, keeps the adjacent finger base pivots out of palm self-contact, and bakes the vendor's reflected OBJ axes into left meshes."
 url = "https://github.com/google-deepmind/mujoco_menagerie"
 rev = "526cc497b73413ecd990200b926be9357c6e6b26"
@@ -49,3 +51,8 @@ legacy_model = "unienv_genesis_collection/assets/robots/eef/tianji_shadow_right.
 legacy_model_sha256 = "302aac2956f988c8484676fb130c2ccbd787a67fc1e9215c3bda9e3db5993073"
 notices = ["LICENSE"]
 modified = ["shadow_hand_right.xml"]
+
+[attribution.materials]
+shadow_black = { base_color_linear = [0.047, 0.048, 0.053, 1.0], metallic = 0.17, roughness = 0.38, rationale = "Black palm and link covers." }
+shadow_metallic = { base_color_linear = [0.584, 0.58, 0.57, 1.0], metallic = 0.93, roughness = 0.32, rationale = "Exposed knuckle alloy." }
+shadow_pad = { base_color_linear = [0.021, 0.022, 0.024, 1.0], metallic = 0, roughness = 0.79, rationale = "Compliant tactile ends." }
