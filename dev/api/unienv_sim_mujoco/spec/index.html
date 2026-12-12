@@ -7421,6 +7421,8 @@
       
         
       
+        
+      
     
     
     
@@ -7600,6 +7602,34 @@
     
   
     layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../unienv_sim/state/links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    links
   
 
     
@@ -9723,87 +9753,89 @@
 <a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>            <span class="p">),</span>
 <a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(native_checkpoint)">native_checkpoint</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(masked_reload)">masked_reload</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(derived_sensors)">derived_sensors</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">((</span><span class="o">*</span><span class="n"><span title="unienv_sim_mujoco.spec._SENSORS">_SENSORS</span></span><span class="p">,</span> <span class="s2">"Tactile"</span><span class="p">,</span> <span class="s2">"JointForce"</span><span class="p">)),</span>
-<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(joint_force_quantities)">joint_force_quantities</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"smooth"</span><span class="p">,</span> <span class="s2">"constraint"</span><span class="p">}),</span>
-<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(deformables)">deformables</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"rod"</span><span class="p">,</span> <span class="s2">"cloth"</span><span class="p">,</span> <span class="s2">"volume"</span><span class="p">}),</span>
-<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(deformable_attachments)">deformable_attachments</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"rod"</span><span class="p">,</span> <span class="s2">"cloth"</span><span class="p">,</span> <span class="s2">"volume"</span><span class="p">}),</span>
-<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(deformable_self_collision)">deformable_self_collision</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"cloth"</span><span class="p">}),</span>
-<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(slot_modes)">slot_modes</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"park"</span><span class="p">,</span> <span class="s2">"reload"</span><span class="p">}),</span>
-<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(devices)">devices</span></span><span class="o">=</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">,),</span>
-<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(parallel_envs)">parallel_envs</span></span><span class="o">=</span><span class="s2">"batched"</span><span class="p">,</span>
-<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(seeding)">seeding</span></span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span>
-<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(deterministic)">deterministic</span></span><span class="o">=</span><span class="s2">"bitwise"</span><span class="p">,</span>
-<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(body_pose_in_state)">body_pose_in_state</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(per_env_collision_toggle)">per_env_collision_toggle</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(body_properties_per_env)">body_properties_per_env</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(per_env_overrides)">per_env_overrides</span></span><span class="o">=</span><span class="n"><a class="autorefs autorefs-internal" title="            PER_ENV_OVERRIDES
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(derived_sensors)">derived_sensors</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">(</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>                <span class="p">(</span><span class="o">*</span><span class="n"><span title="unienv_sim_mujoco.spec._SENSORS">_SENSORS</span></span><span class="p">,</span> <span class="s2">"Tactile"</span><span class="p">,</span> <span class="s2">"JointForce"</span><span class="p">,</span> <span class="s2">"ClothContact"</span><span class="p">)</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>            <span class="p">),</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(joint_force_quantities)">joint_force_quantities</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"smooth"</span><span class="p">,</span> <span class="s2">"constraint"</span><span class="p">}),</span>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(deformables)">deformables</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"rod"</span><span class="p">,</span> <span class="s2">"cloth"</span><span class="p">,</span> <span class="s2">"volume"</span><span class="p">}),</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(deformable_attachments)">deformable_attachments</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"rod"</span><span class="p">,</span> <span class="s2">"cloth"</span><span class="p">,</span> <span class="s2">"volume"</span><span class="p">}),</span>
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(deformable_self_collision)">deformable_self_collision</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"cloth"</span><span class="p">}),</span>
+<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(slot_modes)">slot_modes</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"park"</span><span class="p">,</span> <span class="s2">"reload"</span><span class="p">}),</span>
+<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(devices)">devices</span></span><span class="o">=</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">,),</span>
+<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(parallel_envs)">parallel_envs</span></span><span class="o">=</span><span class="s2">"batched"</span><span class="p">,</span>
+<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(seeding)">seeding</span></span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span>
+<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(deterministic)">deterministic</span></span><span class="o">=</span><span class="s2">"bitwise"</span><span class="p">,</span>
+<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(body_pose_in_state)">body_pose_in_state</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(per_env_collision_toggle)">per_env_collision_toggle</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(body_properties_per_env)">body_properties_per_env</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>            <span class="n"><span title="unienv_sim.plugins.PhysicsCapabilities(per_env_overrides)">per_env_overrides</span></span><span class="o">=</span><span class="n"><a class="autorefs autorefs-internal" title="            PER_ENV_OVERRIDES
 
 
   
       module-attribute
    (unienv_sim_mujoco.family_spec.PER_ENV_OVERRIDES)" href="../family_spec/#unienv_sim_mujoco.family_spec.PER_ENV_OVERRIDES">PER_ENV_OVERRIDES</a></span><span class="p">,</span>
-<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>        <span class="p">),</span>
-<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>        <span class="p">(</span><span class="s2">"mjcf"</span><span class="p">,),</span>
-<a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a>        <span class="n"><span title="unienv_sim.plugins.PhysicsRole(components)">components</span></span><span class="o">=</span><span class="p">{</span>
-<a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a>            <span class="s2">"Contact"</span><span class="p">:</span> <span class="s2">"unienv_sim_mujoco.components:Contact"</span><span class="p">,</span>
-<a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a>            <span class="s2">"BodyProperties"</span><span class="p">:</span> <span class="s2">"unienv_sim_mujoco.components:BodyProperties"</span><span class="p">,</span>
-<a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a>            <span class="s2">"Deformables"</span><span class="p">:</span> <span class="s2">"unienv_sim.components.contracts:Deformables"</span><span class="p">,</span>
-<a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a>        <span class="p">},</span>
-<a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a>        <span class="n"><span title="unienv_sim.plugins.PhysicsRole(hosted_components)">hosted_components</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"Contact"</span><span class="p">,</span> <span class="s2">"BodyProperties"</span><span class="p">}),</span>
-<a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a>        <span class="n"><span title="unienv_sim.plugins.PhysicsRole(host_nodes)">host_nodes</span></span><span class="o">=</span><span class="p">{</span><span class="s2">"solver_time"</span><span class="p">:</span> <span class="s2">"unienv_sim_mujoco.host_nodes:SolverTime"</span><span class="p">},</span>
-<a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a>        <span class="n"><span title="unienv_sim.plugins.PhysicsRole(overrides)">overrides</span></span><span class="o">=</span><span class="p">{</span><span class="n">kind</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"unienv_sim_mujoco.sensors:</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n"><span title="unienv_sim_mujoco.spec._SENSORS">_SENSORS</span></span><span class="p">},</span>
-<a id="__codelineno-0-61" name="__codelineno-0-61" href="#__codelineno-0-61"></a>        <span class="n"><span title="unienv_sim.plugins.PhysicsRole(validate_scene)">validate_scene</span></span><span class="o">=</span><span class="s2">"unienv_sim_mujoco._validate:validate_scene"</span><span class="p">,</span>
-<a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a>    <span class="p">),</span>
-<a id="__codelineno-0-63" name="__codelineno-0-63" href="#__codelineno-0-63"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(render)">render</span></span><span class="o">=</span><span class="n"><a class="autorefs autorefs-internal" title="            RenderRole
+<a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a>        <span class="p">),</span>
+<a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a>        <span class="p">(</span><span class="s2">"mjcf"</span><span class="p">,),</span>
+<a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a>        <span class="n"><span title="unienv_sim.plugins.PhysicsRole(components)">components</span></span><span class="o">=</span><span class="p">{</span>
+<a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a>            <span class="s2">"Contact"</span><span class="p">:</span> <span class="s2">"unienv_sim_mujoco.components:Contact"</span><span class="p">,</span>
+<a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a>            <span class="s2">"BodyProperties"</span><span class="p">:</span> <span class="s2">"unienv_sim_mujoco.components:BodyProperties"</span><span class="p">,</span>
+<a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a>            <span class="s2">"Deformables"</span><span class="p">:</span> <span class="s2">"unienv_sim.components.contracts:Deformables"</span><span class="p">,</span>
+<a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a>        <span class="p">},</span>
+<a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a>        <span class="n"><span title="unienv_sim.plugins.PhysicsRole(hosted_components)">hosted_components</span></span><span class="o">=</span><span class="n"><span title="frozenset">frozenset</span></span><span class="p">({</span><span class="s2">"Contact"</span><span class="p">,</span> <span class="s2">"BodyProperties"</span><span class="p">}),</span>
+<a id="__codelineno-0-61" name="__codelineno-0-61" href="#__codelineno-0-61"></a>        <span class="n"><span title="unienv_sim.plugins.PhysicsRole(host_nodes)">host_nodes</span></span><span class="o">=</span><span class="p">{</span><span class="s2">"solver_time"</span><span class="p">:</span> <span class="s2">"unienv_sim_mujoco.host_nodes:SolverTime"</span><span class="p">},</span>
+<a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a>        <span class="n"><span title="unienv_sim.plugins.PhysicsRole(overrides)">overrides</span></span><span class="o">=</span><span class="p">{</span><span class="n">kind</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"unienv_sim_mujoco.sensors:</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n"><span title="unienv_sim_mujoco.spec._SENSORS">_SENSORS</span></span><span class="p">},</span>
+<a id="__codelineno-0-63" name="__codelineno-0-63" href="#__codelineno-0-63"></a>        <span class="n"><span title="unienv_sim.plugins.PhysicsRole(validate_scene)">validate_scene</span></span><span class="o">=</span><span class="s2">"unienv_sim_mujoco._validate:validate_scene"</span><span class="p">,</span>
+<a id="__codelineno-0-64" name="__codelineno-0-64" href="#__codelineno-0-64"></a>    <span class="p">),</span>
+<a id="__codelineno-0-65" name="__codelineno-0-65" href="#__codelineno-0-65"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(render)">render</span></span><span class="o">=</span><span class="n"><a class="autorefs autorefs-internal" title="            RenderRole
 
 
   
       dataclass
    (unienv_sim.plugins.RenderRole)" href="../../unienv_sim/plugins/#unienv_sim.plugins.RenderRole">RenderRole</a></span><span class="p">(</span>
-<a id="__codelineno-0-64" name="__codelineno-0-64" href="#__codelineno-0-64"></a>        <span class="n"><span title="unienv_sim_mujoco.spec._WORLD">_WORLD</span></span><span class="p">,</span>
-<a id="__codelineno-0-65" name="__codelineno-0-65" href="#__codelineno-0-65"></a>        <span class="n"><span title="dataclasses.replace">replace</span></span><span class="p">(</span>
-<a id="__codelineno-0-66" name="__codelineno-0-66" href="#__codelineno-0-66"></a>            <span class="n"><span title="unienv_sim_mujoco.spec._RENDER">_RENDER</span></span><span class="p">,</span>
-<a id="__codelineno-0-67" name="__codelineno-0-67" href="#__codelineno-0-67"></a>            <span class="n"><span title="dataclasses.replace(variants)">variants</span></span><span class="o">=</span><span class="p">{</span>
-<a id="__codelineno-0-68" name="__codelineno-0-68" href="#__codelineno-0-68"></a>                <span class="s2">"gl"</span><span class="p">:</span> <span class="n"><span title="dataclasses.replace">replace</span></span><span class="p">(</span>
-<a id="__codelineno-0-69" name="__codelineno-0-69" href="#__codelineno-0-69"></a>                    <span class="n"><span title="unienv_sim_mujoco.spec._RENDER">_RENDER</span></span><span class="p">,</span>
-<a id="__codelineno-0-70" name="__codelineno-0-70" href="#__codelineno-0-70"></a>                    <span class="n"><span title="dataclasses.replace(renderers)">renderers</span></span><span class="o">=</span><span class="p">(</span><span class="s2">"gl"</span><span class="p">,),</span>
-<a id="__codelineno-0-71" name="__codelineno-0-71" href="#__codelineno-0-71"></a>                    <span class="n"><span title="dataclasses.replace(graphics)">graphics</span></span><span class="o">=</span><span class="n"><span title="unienv_sim_mujoco._graphics.GL_PATHS">GL_PATHS</span></span><span class="p">,</span>
-<a id="__codelineno-0-72" name="__codelineno-0-72" href="#__codelineno-0-72"></a>                    <span class="n"><span title="dataclasses.replace(classic_material)">classic_material</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-73" name="__codelineno-0-73" href="#__codelineno-0-73"></a>                    <span class="n"><span title="dataclasses.replace(classic_pbr_factors)">classic_pbr_factors</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-74" name="__codelineno-0-74" href="#__codelineno-0-74"></a>                <span class="p">),</span>
-<a id="__codelineno-0-75" name="__codelineno-0-75" href="#__codelineno-0-75"></a>                <span class="s2">"filament"</span><span class="p">:</span> <span class="n"><span title="dataclasses.replace">replace</span></span><span class="p">(</span>
-<a id="__codelineno-0-76" name="__codelineno-0-76" href="#__codelineno-0-76"></a>                    <span class="n"><span title="unienv_sim_mujoco.spec._RENDER">_RENDER</span></span><span class="p">,</span>
-<a id="__codelineno-0-77" name="__codelineno-0-77" href="#__codelineno-0-77"></a>                    <span class="n"><span title="dataclasses.replace(renderers)">renderers</span></span><span class="o">=</span><span class="p">(</span><span class="s2">"filament"</span><span class="p">,),</span>
-<a id="__codelineno-0-78" name="__codelineno-0-78" href="#__codelineno-0-78"></a>                    <span class="n"><span title="dataclasses.replace(lighting)">lighting</span></span><span class="o">=</span><span class="n"><span title="unienv_sim_mujoco.spec._FILAMENT_LIGHTING">_FILAMENT_LIGHTING</span></span><span class="p">,</span>
-<a id="__codelineno-0-79" name="__codelineno-0-79" href="#__codelineno-0-79"></a>                    <span class="n"><span title="dataclasses.replace(graphics)">graphics</span></span><span class="o">=</span><span class="n"><span title="unienv_sim_mujoco._graphics.FILAMENT_PATHS">FILAMENT_PATHS</span></span><span class="p">,</span>
-<a id="__codelineno-0-80" name="__codelineno-0-80" href="#__codelineno-0-80"></a>                    <span class="n"><span title="dataclasses.replace(material_channels)">material_channels</span></span><span class="o">=</span><span class="n"><a class="autorefs autorefs-internal" title="            SCALAR_CHANNELS
+<a id="__codelineno-0-66" name="__codelineno-0-66" href="#__codelineno-0-66"></a>        <span class="n"><span title="unienv_sim_mujoco.spec._WORLD">_WORLD</span></span><span class="p">,</span>
+<a id="__codelineno-0-67" name="__codelineno-0-67" href="#__codelineno-0-67"></a>        <span class="n"><span title="dataclasses.replace">replace</span></span><span class="p">(</span>
+<a id="__codelineno-0-68" name="__codelineno-0-68" href="#__codelineno-0-68"></a>            <span class="n"><span title="unienv_sim_mujoco.spec._RENDER">_RENDER</span></span><span class="p">,</span>
+<a id="__codelineno-0-69" name="__codelineno-0-69" href="#__codelineno-0-69"></a>            <span class="n"><span title="dataclasses.replace(variants)">variants</span></span><span class="o">=</span><span class="p">{</span>
+<a id="__codelineno-0-70" name="__codelineno-0-70" href="#__codelineno-0-70"></a>                <span class="s2">"gl"</span><span class="p">:</span> <span class="n"><span title="dataclasses.replace">replace</span></span><span class="p">(</span>
+<a id="__codelineno-0-71" name="__codelineno-0-71" href="#__codelineno-0-71"></a>                    <span class="n"><span title="unienv_sim_mujoco.spec._RENDER">_RENDER</span></span><span class="p">,</span>
+<a id="__codelineno-0-72" name="__codelineno-0-72" href="#__codelineno-0-72"></a>                    <span class="n"><span title="dataclasses.replace(renderers)">renderers</span></span><span class="o">=</span><span class="p">(</span><span class="s2">"gl"</span><span class="p">,),</span>
+<a id="__codelineno-0-73" name="__codelineno-0-73" href="#__codelineno-0-73"></a>                    <span class="n"><span title="dataclasses.replace(graphics)">graphics</span></span><span class="o">=</span><span class="n"><span title="unienv_sim_mujoco._graphics.GL_PATHS">GL_PATHS</span></span><span class="p">,</span>
+<a id="__codelineno-0-74" name="__codelineno-0-74" href="#__codelineno-0-74"></a>                    <span class="n"><span title="dataclasses.replace(classic_material)">classic_material</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-75" name="__codelineno-0-75" href="#__codelineno-0-75"></a>                    <span class="n"><span title="dataclasses.replace(classic_pbr_factors)">classic_pbr_factors</span></span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-76" name="__codelineno-0-76" href="#__codelineno-0-76"></a>                <span class="p">),</span>
+<a id="__codelineno-0-77" name="__codelineno-0-77" href="#__codelineno-0-77"></a>                <span class="s2">"filament"</span><span class="p">:</span> <span class="n"><span title="dataclasses.replace">replace</span></span><span class="p">(</span>
+<a id="__codelineno-0-78" name="__codelineno-0-78" href="#__codelineno-0-78"></a>                    <span class="n"><span title="unienv_sim_mujoco.spec._RENDER">_RENDER</span></span><span class="p">,</span>
+<a id="__codelineno-0-79" name="__codelineno-0-79" href="#__codelineno-0-79"></a>                    <span class="n"><span title="dataclasses.replace(renderers)">renderers</span></span><span class="o">=</span><span class="p">(</span><span class="s2">"filament"</span><span class="p">,),</span>
+<a id="__codelineno-0-80" name="__codelineno-0-80" href="#__codelineno-0-80"></a>                    <span class="n"><span title="dataclasses.replace(lighting)">lighting</span></span><span class="o">=</span><span class="n"><span title="unienv_sim_mujoco.spec._FILAMENT_LIGHTING">_FILAMENT_LIGHTING</span></span><span class="p">,</span>
+<a id="__codelineno-0-81" name="__codelineno-0-81" href="#__codelineno-0-81"></a>                    <span class="n"><span title="dataclasses.replace(graphics)">graphics</span></span><span class="o">=</span><span class="n"><span title="unienv_sim_mujoco._graphics.FILAMENT_PATHS">FILAMENT_PATHS</span></span><span class="p">,</span>
+<a id="__codelineno-0-82" name="__codelineno-0-82" href="#__codelineno-0-82"></a>                    <span class="n"><span title="dataclasses.replace(material_channels)">material_channels</span></span><span class="o">=</span><span class="n"><a class="autorefs autorefs-internal" title="            SCALAR_CHANNELS
 
 
   
       module-attribute
    (unienv_sim.scene.material_channels.SCALAR_CHANNELS)" href="../../unienv_sim/scene/material_channels/#unienv_sim.scene.material_channels.SCALAR_CHANNELS">SCALAR_CHANNELS</a></span>
-<a id="__codelineno-0-81" name="__codelineno-0-81" href="#__codelineno-0-81"></a>                    <span class="o">|</span> <span class="p">{</span>
-<a id="__codelineno-0-82" name="__codelineno-0-82" href="#__codelineno-0-82"></a>                        <span class="s2">"normal_texture"</span><span class="p">,</span>
-<a id="__codelineno-0-83" name="__codelineno-0-83" href="#__codelineno-0-83"></a>                        <span class="s2">"metallic_roughness_texture"</span><span class="p">,</span>
-<a id="__codelineno-0-84" name="__codelineno-0-84" href="#__codelineno-0-84"></a>                        <span class="s2">"occlusion_texture"</span><span class="p">,</span>
-<a id="__codelineno-0-85" name="__codelineno-0-85" href="#__codelineno-0-85"></a>                        <span class="s2">"emissive"</span><span class="p">,</span>
-<a id="__codelineno-0-86" name="__codelineno-0-86" href="#__codelineno-0-86"></a>                        <span class="s2">"emissive_texture"</span><span class="p">,</span>
-<a id="__codelineno-0-87" name="__codelineno-0-87" href="#__codelineno-0-87"></a>                    <span class="p">},</span>
-<a id="__codelineno-0-88" name="__codelineno-0-88" href="#__codelineno-0-88"></a>                <span class="p">),</span>
-<a id="__codelineno-0-89" name="__codelineno-0-89" href="#__codelineno-0-89"></a>            <span class="p">},</span>
-<a id="__codelineno-0-90" name="__codelineno-0-90" href="#__codelineno-0-90"></a>        <span class="p">),</span>
-<a id="__codelineno-0-91" name="__codelineno-0-91" href="#__codelineno-0-91"></a>        <span class="p">(</span><span class="s2">"mjcf"</span><span class="p">,),</span>
-<a id="__codelineno-0-92" name="__codelineno-0-92" href="#__codelineno-0-92"></a>        <span class="n"><span title="unienv_sim.plugins.RenderRole(components)">components</span></span><span class="o">=</span><span class="p">{</span>
-<a id="__codelineno-0-93" name="__codelineno-0-93" href="#__codelineno-0-93"></a>            <span class="s2">"VisualMaterials"</span><span class="p">:</span> <span class="s2">"unienv_sim_mujoco.visual_materials:VisualMaterials"</span>
-<a id="__codelineno-0-94" name="__codelineno-0-94" href="#__codelineno-0-94"></a>        <span class="p">},</span>
-<a id="__codelineno-0-95" name="__codelineno-0-95" href="#__codelineno-0-95"></a>        <span class="n"><span title="unienv_sim.plugins.RenderRole(graphics_setup)">graphics_setup</span></span><span class="o">=</span><span class="s2">"unienv_sim_mujoco._graphics:setup"</span><span class="p">,</span>
-<a id="__codelineno-0-96" name="__codelineno-0-96" href="#__codelineno-0-96"></a>    <span class="p">),</span>
-<a id="__codelineno-0-97" name="__codelineno-0-97" href="#__codelineno-0-97"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(native_options_schema)">native_options_schema</span></span><span class="o">=</span><span class="s2">"unienv_sim_mujoco:native_options_mujoco.json"</span><span class="p">,</span>
-<a id="__codelineno-0-98" name="__codelineno-0-98" href="#__codelineno-0-98"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(parity_rule_tables)">parity_rule_tables</span></span><span class="o">=</span><span class="p">(</span><span class="s2">"unienv_sim_mujoco._validate:rules"</span><span class="p">,),</span>
-<a id="__codelineno-0-99" name="__codelineno-0-99" href="#__codelineno-0-99"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(families)">families</span></span><span class="o">=</span><span class="p">(</span><span class="s2">"mujoco"</span><span class="p">,),</span>
-<a id="__codelineno-0-100" name="__codelineno-0-100" href="#__codelineno-0-100"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(native_handle)">native_handle</span></span><span class="o">=</span><span class="s2">"MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards"</span><span class="p">,</span>
-<a id="__codelineno-0-101" name="__codelineno-0-101" href="#__codelineno-0-101"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(verified_with)">verified_with</span></span><span class="o">=</span><span class="p">{</span><span class="s2">"mujoco"</span><span class="p">:</span> <span class="s2">"4.1.0"</span><span class="p">},</span>
-<a id="__codelineno-0-102" name="__codelineno-0-102" href="#__codelineno-0-102"></a><span class="p">)</span>
+<a id="__codelineno-0-83" name="__codelineno-0-83" href="#__codelineno-0-83"></a>                    <span class="o">|</span> <span class="p">{</span>
+<a id="__codelineno-0-84" name="__codelineno-0-84" href="#__codelineno-0-84"></a>                        <span class="s2">"normal_texture"</span><span class="p">,</span>
+<a id="__codelineno-0-85" name="__codelineno-0-85" href="#__codelineno-0-85"></a>                        <span class="s2">"metallic_roughness_texture"</span><span class="p">,</span>
+<a id="__codelineno-0-86" name="__codelineno-0-86" href="#__codelineno-0-86"></a>                        <span class="s2">"occlusion_texture"</span><span class="p">,</span>
+<a id="__codelineno-0-87" name="__codelineno-0-87" href="#__codelineno-0-87"></a>                        <span class="s2">"emissive"</span><span class="p">,</span>
+<a id="__codelineno-0-88" name="__codelineno-0-88" href="#__codelineno-0-88"></a>                        <span class="s2">"emissive_texture"</span><span class="p">,</span>
+<a id="__codelineno-0-89" name="__codelineno-0-89" href="#__codelineno-0-89"></a>                    <span class="p">},</span>
+<a id="__codelineno-0-90" name="__codelineno-0-90" href="#__codelineno-0-90"></a>                <span class="p">),</span>
+<a id="__codelineno-0-91" name="__codelineno-0-91" href="#__codelineno-0-91"></a>            <span class="p">},</span>
+<a id="__codelineno-0-92" name="__codelineno-0-92" href="#__codelineno-0-92"></a>        <span class="p">),</span>
+<a id="__codelineno-0-93" name="__codelineno-0-93" href="#__codelineno-0-93"></a>        <span class="p">(</span><span class="s2">"mjcf"</span><span class="p">,),</span>
+<a id="__codelineno-0-94" name="__codelineno-0-94" href="#__codelineno-0-94"></a>        <span class="n"><span title="unienv_sim.plugins.RenderRole(components)">components</span></span><span class="o">=</span><span class="p">{</span>
+<a id="__codelineno-0-95" name="__codelineno-0-95" href="#__codelineno-0-95"></a>            <span class="s2">"VisualMaterials"</span><span class="p">:</span> <span class="s2">"unienv_sim_mujoco.visual_materials:VisualMaterials"</span>
+<a id="__codelineno-0-96" name="__codelineno-0-96" href="#__codelineno-0-96"></a>        <span class="p">},</span>
+<a id="__codelineno-0-97" name="__codelineno-0-97" href="#__codelineno-0-97"></a>        <span class="n"><span title="unienv_sim.plugins.RenderRole(graphics_setup)">graphics_setup</span></span><span class="o">=</span><span class="s2">"unienv_sim_mujoco._graphics:setup"</span><span class="p">,</span>
+<a id="__codelineno-0-98" name="__codelineno-0-98" href="#__codelineno-0-98"></a>    <span class="p">),</span>
+<a id="__codelineno-0-99" name="__codelineno-0-99" href="#__codelineno-0-99"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(native_options_schema)">native_options_schema</span></span><span class="o">=</span><span class="s2">"unienv_sim_mujoco:native_options_mujoco.json"</span><span class="p">,</span>
+<a id="__codelineno-0-100" name="__codelineno-0-100" href="#__codelineno-0-100"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(parity_rule_tables)">parity_rule_tables</span></span><span class="o">=</span><span class="p">(</span><span class="s2">"unienv_sim_mujoco._validate:rules"</span><span class="p">,),</span>
+<a id="__codelineno-0-101" name="__codelineno-0-101" href="#__codelineno-0-101"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(families)">families</span></span><span class="o">=</span><span class="p">(</span><span class="s2">"mujoco"</span><span class="p">,),</span>
+<a id="__codelineno-0-102" name="__codelineno-0-102" href="#__codelineno-0-102"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(native_handle)">native_handle</span></span><span class="o">=</span><span class="s2">"MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards"</span><span class="p">,</span>
+<a id="__codelineno-0-103" name="__codelineno-0-103" href="#__codelineno-0-103"></a>    <span class="n"><span title="unienv_sim.plugins.BackendSpec(verified_with)">verified_with</span></span><span class="o">=</span><span class="p">{</span><span class="s2">"mujoco"</span><span class="p">:</span> <span class="s2">"4.1.0"</span><span class="p">},</span>
+<a id="__codelineno-0-104" name="__codelineno-0-104" href="#__codelineno-0-104"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

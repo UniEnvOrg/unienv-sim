@@ -797,6 +797,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#cloth-contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cloth contact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#taxel-region" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7504,6 +7515,8 @@
       
         
       
+        
+      
     
     
     
@@ -7683,6 +7696,34 @@
     
   
     layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/state/links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    links
   
 
     
@@ -9579,6 +9620,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#cloth-contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cloth contact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#taxel-region" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9692,8 +9744,23 @@
 <td><code>pressure (N,ny,nx)</code></td>
 <td>Positive compressive pressure in Pa, defined by the planar taxel grid below.</td>
 </tr>
+<tr>
+<td><code>ClothContactNode</code></td>
+<td><code>force (N,3)</code>, <code>normal_load (N,1)</code></td>
+<td>Resultant world-frame contact force on one rigid link from one cloth, and sum of compressive normal loads (both N).</td>
+</tr>
 </tbody>
 </table>
+<h3 id="cloth-contact">Cloth contact<a class="headerlink" href="#cloth-contact" title="Permanent link">&para;</a></h3>
+<p><code>ClothContactNode(world, "grip", cloth="towel", mount=("hand", "finger"))</code>
+selects a cloth and a rigid link. Use one node per finger. <code>normal_load &gt; 0</code> detects
+loaded contact even when opposing forces cancel. This is a whole-link measurement,
+not a taxel, proximity estimate or attachment force. Both readings are NaN until
+the first physics step after build, reset or a portable state write; no contact
+after a solve gives zero. <strong>MuJoCo CPU only</strong>: the adapter filters the last
+solved flex–geom contacts and sums their forces. Other backends, including
+Genesis PBD and Isaac Lab's coupled Newton solver, raise <code>UnsupportedError</code>
+rather than reporting unfiltered rigid forces.</p>
 <h3 id="taxel-region">Taxel region<a class="headerlink" href="#taxel-region" title="Permanent link">&para;</a></h3>
 <p>A pad is a surface region of <strong>one link</strong>, not new collision geometry. Its XY plane is centered at its <code>pose</code>, with outward normal +Z. Match it to the link's collision surface. <code>size=(width_x,height_y)</code> and <code>shape=(ny,nx)</code> define uniformly sized taxels; indices increase along the corresponding positive axes from the lower-left corner. For example, a 2 by 2 grid has its positive-X, positive-Y taxel at <code>[1,1]</code>. Bounds in X and Y are lower-inclusive and upper-exclusive. A contact point is counted only if it lies within <code>abs(local_z) &lt;= depth/2</code> and belongs to that link. Its force <strong>on the link</strong> contributes <code>max(0, -Fz)</code> to the unique taxel containing that point. Divide its total compression by taxel area to get pressure. The sum of the loaded taxels times their areas gives the resolved normal load on the pad. Depth only gates point acceptance; it is not material compliance. No shear channel is currently exposed.</p>
 <h3 id="backend-limits">Backend limits<a class="headerlink" href="#backend-limits" title="Permanent link">&para;</a></h3>

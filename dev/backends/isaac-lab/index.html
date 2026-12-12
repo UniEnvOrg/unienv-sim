@@ -7872,6 +7872,8 @@
       
         
       
+        
+      
     
     
     
@@ -8051,6 +8053,34 @@
     
   
     layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/state/links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    links
   
 
     
@@ -10870,7 +10900,13 @@ dynamics across solvers.</p>
   maps E/ν to Lamé moduli; Newton cloth maps areal density and substitutes triangle
   elastic/area terms and an edge bending term. The latter is an approximation, not an
   equivalent constitutive law. A Newton scene must share rigid-contact friction and,
-  if nodal self-contact is enabled, the self-contact flag and radius.</li>
+  if nodal self-contact is enabled, the self-contact flag and radius.
+  For cloth with explicit <code>contact_thickness</code>, Newton uses half the value for
+  rigid-contact particle radius but <strong>all</strong> of it for VBD self-contact distance.
+  Isaac Lab 3.0 exposes that distance as <code>particle_self_contact_radius</code>; its
+  detection query margin is twice that distance. A legacy <code>radius</code> instead
+  supplies both radii unchanged. Do not mix the modes in a self-contact scene.
+  PhysX uses half the explicit thickness for its collision rest offset.</li>
 <li><strong>Newton coupling:</strong> Isaac Lab 3.0 ships experimental-public <code>CouplerProxyCfg</code> in
   <code>isaaclab_contrib.coupling</code>. In a mixed scene, MJWarp owns rigid bodies and retains
   its normal solver options; VBD owns cloth and volume particles or the cable

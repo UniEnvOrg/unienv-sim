@@ -7418,6 +7418,8 @@
       
         
       
+        
+      
     
     
     
@@ -7597,6 +7599,34 @@
     
   
     layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/state/links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    links
   
 
     
@@ -9942,6 +9972,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#towel-fold" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Towel fold
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#calibration-the-same-material-wont-behave-the-same" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11730,6 +11771,91 @@ a different particle family or ignore an unavailable coupling mode.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="towel-fold">Towel fold<a class="headerlink" href="#towel-fold" title="Permanent link">&para;</a></h3>
+<p>The collection's <code>benchmark_towel_fold.py</code> tests an <strong>unpinned</strong> grasp. Two
+floating parallel jaws close on the 20 mm overhang of a 200 × 100 mm towel,
+turn through half a circle, open and withdraw. Only jaw poses and twists are
+prescribed. All three solvers get the same trajectory, 17 × 9 grid, 2 mm
+material thickness, 8 mm contact thickness and self-collision request. A
+7.8 mm closed gap compresses the collision envelope slightly. Start with the
+lower jaw just clear of the towel: even a small initial overlap can eject the
+hem in VBD. Material <code>contact_thickness</code> sets the full layer spacing while
+keeping areal mass unchanged. MuJoCo uses half of it as flex radius, Genesis
+uses it as PBD particle diameter, and Newton uses the full spacing for
+self-contact but half for rigid contact.</p>
+<p>From <code>packages/unienv-sim-collection/examples</code>, run
+<code>python benchmark_towel_fold.py mujoco --envs 2 --out results</code> (replace
+<code>mujoco</code> with <code>isaaclab-newton</code> or <code>genesis</code> in the corresponding environment).
+The following is a single 1.32 s run per backend at 2 ms steps. The first three
+distance metrics are means across two rows. The penetration and speed columns
+report the worse row. Throughput includes scripting and synchronized state
+reads, excludes rendering and the first five steps, and varies with shared GPU
+load. These are not engine-only speed measurements.</p>
+<table>
+<thead>
+<tr>
+<th>Backend / raw rows</th>
+<th style="text-align: right;">Held and folded</th>
+<th style="text-align: right;">Peak slip (mm)</th>
+<th style="text-align: right;">Lift (mm)</th>
+<th style="text-align: right;">Fold RMSE (mm)</th>
+<th style="text-align: right;">Penetration (mm)</th>
+<th style="text-align: right;">Peak speed (m/s)</th>
+<th style="text-align: right;">Env-steps/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="data/towel-fold/mujoco.json">MuJoCo 4.1 flex, CPU</a></td>
+<td style="text-align: right;">2/2</td>
+<td style="text-align: right;">14.38</td>
+<td style="text-align: right;">89.96</td>
+<td style="text-align: right;">10.34</td>
+<td style="text-align: right;">0.0099</td>
+<td style="text-align: right;">0.70</td>
+<td style="text-align: right;">61.9</td>
+</tr>
+<tr>
+<td><a href="data/towel-fold/isaaclab-newton.json">Isaac Lab 3.0 / Newton 1.6.1 VBD, CUDA</a></td>
+<td style="text-align: right;">2/2</td>
+<td style="text-align: right;">7.31</td>
+<td style="text-align: right;">88.64</td>
+<td style="text-align: right;">10.71</td>
+<td style="text-align: right;">0.0026</td>
+<td style="text-align: right;">1.11</td>
+<td style="text-align: right;">90.9</td>
+</tr>
+<tr>
+<td><a href="data/towel-fold/genesis.json">Genesis 1.5 PBD, CUDA</a></td>
+<td style="text-align: right;">0/2</td>
+<td style="text-align: right;">156.03</td>
+<td style="text-align: right;">4.51</td>
+<td style="text-align: right;">79.87</td>
+<td style="text-align: right;">no overlap</td>
+<td style="text-align: right;">0.59</td>
+<td style="text-align: right;">258.2</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Hold</strong> is a geometric check, not a force reading. Peak RMS displacement
+  of the nine hem vertices from the jaw centreline targets must stay below
+  half the jaw depth (17 mm) from pinch to placement. Lift compares their
+  mean height at the top of the arc to the height at pinch.</li>
+<li><strong>Fold</strong> uses the vertex RMSE from an ideal reflected half fold. <code>TowelFoldTask</code>
+  requires less than 15 mm error, the lifted half above the other on average,
+  and RMS speed below 0.05 m/s after release. All runs had finite state and
+  stayed below the benchmark's 5 m/s peak-speed instability threshold.</li>
+<li><strong>Penetration</strong> is the maximum shortfall from the 8 mm target vertical gap
+  sampled at upper-panel vertices over lower-panel triangles, not a continuous
+  intersection test. No overlap is <code>null</code>, not a perfect zero.</li>
+</ul>
+<p><img alt="Pinch, lift, placement and release in the three solvers" src="data/towel-fold/comparison.png" /></p>
+<p>The first two rows fold despite visible edge misalignment. Genesis loses
+its grip during the lift: the legacy coupler transfers normal load, not
+cloth–rigid tangential friction. Increasing PBD particle friction cannot
+substitute for that missing interaction. No run uses IPC or switches to an
+attachment on a missed grasp.</p>
 <h3 id="calibration-the-same-material-wont-behave-the-same">Calibration: the same material won't behave the same<a class="headerlink" href="#calibration-the-same-material-wont-behave-the-same" title="Permanent link">&para;</a></h3>
 <p>Physical parameters map only roughly onto PBD compliance, VBD stiffness or flex parameters, so a shared material needs a calibration step. A small suite of standard tests runs on a reference backend; each other backend's native parameters are fitted to match, stored as that material's <strong>calibrated override</strong>, and the remaining error is reported with it:</p>
 <ul>

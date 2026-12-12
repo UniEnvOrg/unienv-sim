@@ -7581,6 +7581,8 @@
       
         
       
+        
+      
     
     
     
@@ -7760,6 +7762,34 @@
     
   
     layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/state/links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    links
   
 
     
@@ -10079,6 +10109,14 @@ before choosing a physics backend or renderer.</p>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Both sheets sag: True
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Only env 1 reset: True
 </code></pre></div>
+<p>For a towel, <code>DeformableMaterial(thickness=.002, contact_thickness=.008)</code>
+uses 2 mm for areal mass and elasticity but asks for 8 mm between contacting
+cloth layers (4 mm to a rigid surface). <code>contact_thickness</code> is optional,
+positive, in metres, and for cloth only. Do not also set <code>radius</code> or a native
+radius override. Leaving it unset keeps the legacy solver-specific offsets.
+Enable <code>DeformableSpec.self_collision</code> separately. See the
+<a href="../../design/#towel-fold">unpinned fold comparison</a> and
+<a href="../sensors/#cloth-contact">cloth contact sensor</a>.</p>
 <h3 id="ranked-backdrops">Ranked backdrops<a class="headerlink" href="#ranked-backdrops" title="Permanent link">&para;</a></h3>
 <p><code>SceneSpec.backdrop</code> is an <code>Alternatives</code> of <code>SplatBackdrop(SplatSpec(...))</code>,
 <code>MeshBackdrop(asset, pose=Pose(...))</code>, and <code>HDRIBackdrop(Background(texture=...))</code>.
