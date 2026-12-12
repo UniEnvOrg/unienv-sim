@@ -1004,11 +1004,16 @@ def test_subset_receipt_requires_current_structural_usd_proof(tmp_path):
     assert rap._subset_producer(None, '0'*64, 'mujoco.gl') == {}
 
 
-def test_refresh_gl_stills_only_advances_verified_static_class(tmp_path, monkeypatch):
+@pytest.mark.parametrize('route,klass,option,label', [
+    ('mujoco.gl', 'raster-no-pbr', 'refresh_gl_stills', 'MuJoCo GL'),
+    ('mujoco.filament', 'raster-pbr', 'refresh_filament_stills', 'MuJoCo Filament'),
+])
+def test_refresh_stills_only_advances_verified_static_class(tmp_path, monkeypatch, route, klass, option, label):
     huggingface_hub = pytest.importorskip('huggingface_hub')
     import _asset_catalogue as catalogue
 
-    pid, version, kind, route, klass = 'objects/ycb/demo', '0.1.0', 'object', 'mujoco.gl', 'raster-no-pbr'
+    pid, version, kind = 'objects/ycb/demo', '0.1.0', 'object'
+    refresh = {option: True}
     store, parent = tmp_path / 'store', 'd' * 40
     folder = f'renders/{pid}/{version}/{klass}'
     remote = {f'{folder}/{name}': (None, 'different') for name in ('still.webp', 'render.json')}
@@ -1020,7 +1025,7 @@ def test_refresh_gl_stills_only_advances_verified_static_class(tmp_path, monkeyp
     target.parent.mkdir(parents=True)
     target.write_bytes(b'new still')
     provenance = {'content_hash': DIGEST, 'renderer': route, 'render_epoch': rap.render_epoch(route, kind),
-                  'motion_version': rap.MOTION_VERSION}
+                  'motion_version': rap.MOTION_VERSION, 'frames': 1}
     target.with_suffix('.json').write_text(json.dumps(provenance))
     card = {'id': pid, 'version': version, 'kind': kind, 'digest': DIGEST, 'render_key': DIGEST,
             'media': {klass: {'still': f'{folder}/still.webp'}, 'frame': {'still': 'frame pin'}}}
@@ -1042,26 +1047,57 @@ def test_refresh_gl_stills_only_advances_verified_static_class(tmp_path, monkeyp
     receipt = target.with_suffix('.json')
     old_media = card['media'][klass].copy()
     receipt.unlink()
-    plan = rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
+    plan = rap.export_docs(store, live=True, dry_run=True, **refresh)
     assert not plan['replaced'] and card['media'][klass] == old_media
     receipt.write_text(json.dumps(provenance))
 
-    plan = rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
+    plan = rap.export_docs(store, live=True, dry_run=True, **refresh)
     assert set(plan['upload']) - {'README.md', 'renders/README'} == set(remote)
     assert plan['replaced'] == [folder] and not plan['corrected']
     assert card['media']['frame'] == {'still': 'frame pin'}
     assert card['media'][klass]['render_epoch'] == provenance['render_epoch']
 
     record.write_text(json.dumps({**legacy, 'motion': True}))
-    plan = rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
+    plan = rap.export_docs(store, live=True, dry_run=True, **refresh)
     assert not plan['replaced']  # paired motion is untouched by a still-only request
 
     record.write_text(json.dumps({**legacy, 'render_key': 'b' * 64}))
-    with pytest.raises(SystemExit, match='frozen MuJoCo GL still folder'):
-        rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
+    with pytest.raises(SystemExit, match=f'frozen {label} still folder'):
+        rap.export_docs(store, live=True, dry_run=True, **refresh)
     target.with_suffix('.json').write_text(json.dumps({**provenance, 'renderer': OVRTX}))
-    with pytest.raises(SystemExit, match='wrong MuJoCo GL still provenance'):
-        rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True)
+    with pytest.raises(SystemExit, match=f'wrong {label} still provenance'):
+        rap.export_docs(store, live=True, dry_run=True, **refresh)
+
+    if route == 'mujoco.filament':
+        with pytest.raises(SystemExit, match='refresh Filament separately'):
+            rap.export_docs(store, live=True, dry_run=True, refresh_gl_stills=True, **refresh)
+        receipt.write_text(json.dumps(provenance))
+        record.write_text(json.dumps({**legacy, 'render_epoch': provenance['render_epoch']}))
+        card['media'][klass] = old_media
+        assert not rap.export_docs(store, live=True, dry_run=True, **refresh)['replaced']
+        assert card['media'][klass] == old_media
+        card['media'].pop(klass)
+        card['filament_pending'] = {'reason': 'pending'}
+        remote.pop(f'{folder}/render.json')
+        # A partial remote folder or motion in another class protects the version.
+        def uploads():
+            return set(rap.export_docs(store, live=True, dry_run=True, **refresh)['upload']) - {'README.md', 'renders/README'}
+
+        assert not uploads()
+        remote.clear()
+        remote[f'renders/{pid}/{version}/raster-no-pbr/motion-v2.webm'] = (None, 'clip')
+        assert not uploads()
+        remote.clear()
+        card['media']['frame']['motion'] = 'motion pin'
+        assert not uploads()
+        del card['media']['frame']['motion']
+        receipt.write_text(json.dumps({**provenance, 'frames': 2}))
+        with pytest.raises(SystemExit, match='wrong MuJoCo Filament still provenance'):
+            uploads()
+        receipt.write_text(json.dumps(provenance))
+        assert uploads() == {f'{folder}/render.json', f'{folder}/still.webp'}
+        assert card['media'][klass]['render_epoch'] == provenance['render_epoch']
+        assert card['media']['frame'] == {'still': 'frame pin'}
 
 
 def test_catalogue_support_only_keeps_exact_live_dependency_and_closure(tmp_path, monkeypatch):

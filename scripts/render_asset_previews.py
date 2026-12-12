@@ -2737,7 +2737,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
                 catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
                 refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=(),
-                support_only=(), preview_pending=None, audit_all_render_records=False) -> dict:
+                refresh_filament_stills=False, support_only=(), preview_pending=None, audit_all_render_records=False) -> dict:
     """Upload the displayed media of each package's latest stable version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
@@ -2758,6 +2758,10 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     packages = _published(published_roots, owners=owners)
     for package in discover():
         packages.setdefault(_key(package.ref), (package, None))
+    if refresh_filament_stills and (not live or not store or packages or refresh_gl_stills or historic_gl_cards
+                                   or refresh_previous_frame or refresh_motion or preview_pending is not None
+                                   or catalogue_seed or support_only or filament_pending):
+        raise SystemExit("export-docs: refresh Filament separately using only the live catalogue and a store")
     restricted, versions = set(), {}
 
     def check_source(card):
@@ -2954,7 +2958,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     conflicts.append(folder)  # an existing folder of a published version: nothing, render.json included, changes
                     continue
             new.update(writes)
-    if live and store:
+    if live and store and not refresh_filament_stills:
         # An explicitly approved historical correction still needs to land
         # even when a newer published version is the catalogue card. Derive
         # the current render key from the pinned Hub recipe, never a staged ref.
@@ -3034,20 +3038,30 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     replaced.append(path)
                 if pid not in latest_cards or latest_cards[pid]["version"] == version:
                     card["media"]["frame"] = {**entry, "still": f"{path}/still.webp"}
-    if live and store and refresh_gl_stills:
+    if live and store and (refresh_gl_stills or refresh_filament_stills):
         if previous is None:
             previous = catalogue.load_previous(api, repo, head, remote)
-        route, klass = "mujoco.gl", "raster-no-pbr"
+        route = "mujoco.filament" if refresh_filament_stills else "mujoco.gl"
+        klass = class_key(RENDERERS[route])
+        motion_bases = {p.rsplit("/", 2)[0] for p in remote if p.endswith(".webm")}
         latest_cards = {c["id"]: c for c in [*previous, *cards]}
         for card in [*latest_cards.values(), *historic_gl_cards]:
             check_source(card)
             pid, version, kind = (card[k] for k in ("id", "version", "kind"))
-            if ((pid, version) in supporting or not card.get("media", {}).get(klass) or card.get("correction_pending")
+            base = f"{MEDIA}/{pid}/{version}"
+            media = card.get("media", {})
+            if refresh_filament_stills and (base in motion_bases or any(m.get("motion") for m in media.values())
+                                             or card.get("no_public_preview") or _card_routes(kind).get(klass) != route):
+                continue
+            # Only an explicit catalogue deferral can create an absent class. A partial
+            # or unrecorded remote folder is not an empty slot, even on a pending card.
+            folder = f"{base}/{klass}"
+            fill = refresh_filament_stills and card.get("filament_pending") and klass not in media and folder not in folders
+            if ((pid, version) in supporting or not (media.get(klass) or fill) or card.get("correction_pending")
                     or any(fnmatch(pid, p) for p in (*hold, *exclude))):
                 continue
-            folder = f"{MEDIA}/{pid}/{version}/{klass}"
             record = record_at(folder)
-            if not record or record.get("motion") or f"{folder}/{RECORD}" in new:
+            if (not fill and (not record or record.get("motion"))) or f"{folder}/{RECORD}" in new:
                 continue  # animated classes must use --refresh-motion; never unlink or overwrite the video here
             digest = card.get("render_key")
             if not digest:
@@ -3060,17 +3074,21 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             if (not published or published != card["digest"] or recipe_key(pid, version) != digest
                     or (proof.get("content_hash"), proof.get("renderer"), proof.get("render_epoch"),
                         proof.get("motion_version")) != (digest, route, render_epoch(route, kind, render_key=digest), MOTION_VERSION)
+                    or (refresh_filament_stills and proof.get("frames") != 1)
                     or not _matches_subset_proof(proof, digest, route)):
-                raise SystemExit(f"export-docs: wrong MuJoCo GL still provenance for {pid}@{version}")
+                raise SystemExit(f"export-docs: wrong {RENDERERS[route].label} still provenance for {pid}@{version}")
             entry = {"still": f"{folder}/still.webp", "render_key": digest, "motion": None, "note": RENDERERS[route].note}
-            if _epoch_bump(record, entry, route, card, published):
+            if fill or _epoch_bump(record, entry, route, card, published):
                 data = target.read_bytes()
                 if entry["still"] not in remote or not _same(remote[entry["still"]], data):
                     new[entry["still"]] = data
                 new[f"{folder}/{RECORD}"] = _record_bytes(entry, route, kind)
-                replaced.append(folder)
+                if not fill:
+                    replaced.append(folder)
             elif any(record.get(k) != v for k, v in _identity(digest, route, kind).items()):
-                raise SystemExit(f"export-docs: frozen MuJoCo GL still folder: {folder}")
+                raise SystemExit(f"export-docs: frozen {RENDERERS[route].label} still folder: {folder}")
+            elif refresh_filament_stills:
+                continue  # already current: keep its immutable URL, even if the card omits the epoch
             if (latest_cards.get(pid) is card and (f"{folder}/{RECORD}" in new
                     or card["media"][klass].get("render_epoch") != render_epoch(route, kind, render_key=digest))):
                 card["media"][klass] = {**entry, "render_epoch": render_epoch(route, kind, render_key=digest)}
@@ -3202,7 +3220,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     sha = head
     if new:
         commit = api.create_commit(repo, [CommitOperationAdd(path, data) for path, data in sorted(new.items())],
-                                   commit_message=f"Asset renders for {len(cards)} packages", repo_type="dataset",
+                                   commit_message=("Refresh MuJoCo Filament catalogue stills" if refresh_filament_stills
+                                                   else f"Asset renders for {len(cards)} packages"), repo_type="dataset",
                                    parent_commit=head)
         sha = commit.oid
     if live:
@@ -3282,6 +3301,8 @@ def main(argv=None):
                         help="export exact higher-epoch Frame sheets for versions in the live catalogue")
     parser.add_argument("--historic-frame-cards", type=Path,
                         help="with --refresh-previous-frame: additional historic cards to verify against released closures")
+    parser.add_argument("--refresh-filament-stills", action="store_true",
+                        help="standalone live refresh of exact static Filament stills and explicit deferrals")
     parser.add_argument("--refresh-gl-stills", action="store_true",
                         help="export exact higher-epoch MuJoCo GL stills without an existing motion clip")
     parser.add_argument("--historic-gl-cards", type=Path,
@@ -3323,6 +3344,7 @@ def main(argv=None):
                                      historic_frame_cards=(json.loads(args.historic_frame_cards.read_bytes())
                                                            if args.historic_frame_cards else ()),
                                      refresh_gl_stills=args.refresh_gl_stills,
+                                     refresh_filament_stills=args.refresh_filament_stills,
                                      historic_gl_cards=(json.loads(args.historic_gl_cards.read_bytes())
                                                          if args.historic_gl_cards else ()),
                                      refresh_motion=args.refresh_motion,
