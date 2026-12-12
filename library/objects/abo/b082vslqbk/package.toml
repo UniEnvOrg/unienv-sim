@@ -1,0 +1,71 @@
+id = "objects/abo/b082vslqbk"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b082vslqbk/model.obj"
+"material.mtl" = "intake:objects/abo/b082vslqbk/material.mtl"
+"texture.png" = "intake:objects/abo/b082vslqbk/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b082vslqbk/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b082vslqbk/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b082vslqbk/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b082vslqbk/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b082vslqbk/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b082vslqbk/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b082vslqbk/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b082vslqbk/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b082vslqbk/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b082vslqbk/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b082vslqbk/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b082vslqbk/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b082vslqbk/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b082vslqbk/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b082vslqbk/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b082vslqbk/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b082vslqbk/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b082vslqbk/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b082vslqbk/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b082vslqbk/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b082vslqbk/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b082vslqbk/collision/hull_20.obj"
+
+[metadata]
+"language_annotations" = ["table", "side tables", "amazon brand - ravenna home archer outdoor patio c-shaped steel side table with panel top, gray", "powder-coated, rust- and weather-resistant steel frame", "durable, sturdy construction makes this table a great addition to your outdoor seating area.", "a c-shaped design in a classic color scheme brings modern and traditional design together in a side table that will match any outdoor decor."]
+"tags" = ["side_tables", "table"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.3046585], [0.40497934, 0.42013068, 0.609317], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.29176962406327445
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B082VSLQBK: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B082VSLQBK.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B082VSLQBK.glb"
+"source_id" = "B082VSLQBK"
+"source_sha256" = "e2fd00d947b1bc64eb6b02b4a1b961a4b8a41aa509921e5e00b964f1a7b33784"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 21 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."

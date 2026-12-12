@@ -1,0 +1,61 @@
+id = "objects/abo/b07dbdmn5f"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07dbdmn5f/model.obj"
+"material.mtl" = "intake:objects/abo/b07dbdmn5f/material.mtl"
+"texture.png" = "intake:objects/abo/b07dbdmn5f/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07dbdmn5f/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07dbdmn5f/collision/hull_10.obj"
+
+[metadata]
+"language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home parker coffee table, glass & gold", "tempered glass; gold painted metal frame", "a high-style piece ready to provide display and storage space; stain and scratch resistant", "glass and gold add glamour to a sleek modern piece", "15-30 minutes assembly required"]
+"tags" = ["coffee_tables", "table"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.198940275], [1.20587551, 0.5799256, 0.39788055], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.6690383858855037
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07DBDMN5F: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/F/B07DBDMN5F.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/F/B07DBDMN5F.glb"
+"source_id" = "B07DBDMN5F"
+"source_sha256" = "784f357fb8da7ab3d0501f52d6955b833f64c7eb10d30ab8d8730bc451096aed"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 11 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."

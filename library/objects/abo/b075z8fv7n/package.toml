@@ -1,0 +1,61 @@
+id = "objects/abo/b075z8fv7n"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075z8fv7n/model.obj"
+"material.mtl" = "intake:objects/abo/b075z8fv7n/material.mtl"
+"texture.png" = "intake:objects/abo/b075z8fv7n/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075z8fv7n/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b075z8fv7n/collision/hull_10.obj"
+
+[metadata]
+"language_annotations" = ["table", "end tables", "amazon brand – stone & beam culver reclaimed wood round side end table, natural and steel", "sleek, modern stainless steel legs crossed at the base and a reclaimed wood top makes an end table that brings rustic and industrial touches to your home. it's the perfect place for a table lamp", "'diameter", "reclaimed wood and stainless steel", "touches of modern, industrial and rustic"]
+"tags" = ["end_tables", "table"]
+"category" = "floor_furniture"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.2187002], [0.55727008, 0.55726999, 0.4374004], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.394049420700566
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075Z8FV7N: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/N/B075Z8FV7N.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/N/B075Z8FV7N.glb"
+"source_id" = "B075Z8FV7N"
+"source_sha256" = "627380d521a6496fd072ddd55b4fc8432f157082ea0e98dedf6b957cc3295acf"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 11 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
