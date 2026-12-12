@@ -135,9 +135,34 @@ def test_bake_and_pin(catalog, tmp_path, monkeypatch):
 
 def test_tiling_and_v1():
     mesh = tiled_box((4.0, 2.0, 0.1), (0.0, 0.0, 0.0), 0.5)
-    uv = np.asarray(mesh.texcoords[-2:]).reshape(-1, 2)
-    np.testing.assert_allclose(np.ptp(uv, axis=0), [8, 4])
+    assert np.min(mesh.texcoords) == 0 and np.max(mesh.texcoords) == 1
+    top = [i for i, n in enumerate(mesh.normals) if n[0][2] == 1]
+    assert len(top) == 8 * 4 * 2
+    for i in top:
+        xyz = np.asarray(mesh.vertices)[list(mesh.faces[i])]
+        np.testing.assert_allclose(np.ptp(xyz, axis=0), [0.5, 0.5, 0.0])
     ref = pin('scenes/example')
     assert decode_layout({'version': 1, 'shell': {'ref': ref}, 'fixtures': {}}, pinned=True).parts == {
         'shell': ref
     }
+
+
+def test_scatter_uses_both_counters_before_floor(catalog):
+    from unienv_sim_procgen.placement import scatter
+
+    program = replace(PROGRAMS['kitchen'], furniture=(('cabinet', 2),), scatter=(('block', 2),))
+    rng = Random(0)
+    scene = shell(program, rng)
+    items = furniture(program, scene, catalog, rng)
+    objects, receptacles = scatter(program, scene, items, catalog, rng)
+    assert set(receptacles) == {'shell_top', 'cabinet_0_top', 'cabinet_1_top'}
+    for cabinet in items:
+        assert (
+            sum(
+                np.all(obj.bounds[0, :2] >= cabinet.bounds[0, :2])
+                and np.all(obj.bounds[1, :2] <= cabinet.bounds[1, :2])
+                and obj.bounds[0, 2] > cabinet.bounds[1, 2]
+                for obj in objects
+            )
+            == 1
+        )

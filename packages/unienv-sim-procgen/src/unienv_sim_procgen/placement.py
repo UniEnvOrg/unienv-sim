@@ -87,6 +87,7 @@ def furniture(program, scene, catalog, rng):
             raise ValueError(f'{program.name}: no eligible furniture for {tag}')
         for n in range(count):
             rng.shuffle(pool)
+            pool.sort(key=lambda item: sum(p.item.ref == item.ref for p in placed))
             anchor = next(
                 (
                     p
@@ -187,16 +188,17 @@ def scatter(program, scene, placed, catalog, rng):
             'size': [*dims, 0.01],
             'pose': {'position': local.tolist()},
         }
+    occupancy = {name: 0 for name in surfaces}
     for tag, count in program.scatter:
         pool = [i for i in catalog.items if tag in i.tags]
         for n in range(count):
             rng.shuffle(pool)
-            options = list(surfaces.values())
+            pool.sort(key=lambda item: sum(p.item.ref == item.ref for p in result))
+            options = list(surfaces)
             rng.shuffle(options)
-            options.sort(
-                key=lambda s: s[2] is None or any(not separated(p.bounds, s[2].bounds, 0.01) for p in result)
-            )
-            for center, size, owner in options:
+            options.sort(key=lambda name: (name == 'shell', occupancy[name]))
+            for name in options:
+                center, size, owner = surfaces[name]
                 if tag in ('monitor', 'microwave', 'toaster') and (
                     not owner or ('desk' if tag == 'monitor' else 'cabinet') not in owner.item.tags
                 ):
@@ -212,12 +214,17 @@ def scatter(program, scene, placed, catalog, rng):
                         if item.fixed and owner
                         else quat_product(yaw(rng.uniform(-pi, pi)), standing['quat'])
                     )
+                    # This display has its screen on -Y in the package frame.
+                    if tag == 'monitor' and '/objects/simready/computer_monitor_office_a01@0.1.0#' in item.ref:
+                        q = quat_product(owner.quat, yaw(pi / 2))
                     box, sweep = bounds(item.bounds, q), bounds(item.swept, q)
                     freedom = size - np.ptp(box[:, :2], axis=0)
                     if np.min(freedom) < 0:
                         continue
-                    for _ in range(20):
+                    for attempt in range(20):
                         offset = np.array([rng.uniform(-0.4, 0.4) for _ in range(2)]) * freedom
+                        if tag == 'monitor' and attempt == 0:
+                            offset = -rotation(owner.quat)[:2, 0] * freedom * 0.32
                         xy = center[:2] + offset - box.mean(0)[:2]
                         pos = np.array([*xy, center[2] - box[0, 2] + (0.001 if item.fixed else 0.003)])
                         space = pos + sweep
@@ -235,6 +242,7 @@ def scatter(program, scene, placed, catalog, rng):
                             if any(intersects(rect, other) for other in boxes):
                                 continue
                             boxes.append(rect)
+                        occupancy[name] += 1
                         result.append(Placed(f'{tag}_{n}', item, pos, q, box + pos, space))
                         break
                     else:

@@ -33,3 +33,12 @@ is dynamic friction); each collider and mass records source information.
 Material packages use `[metadata] physical_class`, `tile_size_m` and
 `[metadata.maps] base_color`, `normal`, `orm` (or `ao`, `roughness`,
 `metallic`) and optional `height`. The current renderer uses glTF channels.
+
+For a replay smoke test run one layout per fresh process in the appropriate
+renderer environment with cached packages. The GL route also steps MuJoCo.
+Use `filament` for MuJoCo Filament or `ovrtx` for Isaac Lab Newton.
+
+```sh
+UNIENV_TEST_BAKED_ROOM=layout.json UNIENV_TEST_ROOM_RENDERER=gl \
+  UNIENV_TEST_ROOM_FRAME=room.png python -m pytest -q tests/test_replay.py
+```

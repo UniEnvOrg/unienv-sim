@@ -1,6 +1,7 @@
 """Load-time construction of the baked v2 shell and light rig (no sampling)."""
 
 from itertools import product
+from math import ceil, floor
 
 from unienv_sim.assets import (
     Asset,
@@ -48,25 +49,38 @@ def surface(ref, slot, expected_class):
 
 
 def tiled_box(size, center, tile):
-    """Box primitive with outward winding and continuous metre-based UVs across cuts."""
-    vertices = tuple(product(*[(-s / 2, s / 2) for s in size]))
-    faces, uv = [], []
+    """Subdivide box faces at room-space tile boundaries.
+
+    Some native texture readers return the fallback sample outside [0,1]
+    even for a repeat sampler. Split UV seams explicitly; keep one box for
+    collision and the same UV phase on either side of each opening.
+    """
+
+    def cuts(axis):
+        lo, hi = ((center[axis] + direction * size[axis] / 2) / tile for direction in (-1, 1))
+        for k in range(floor(lo), ceil(hi)):
+            start, end = max(k, lo), min(k + 1, hi)
+            if end - start > 1e-9:
+                yield ((start * tile - center[axis], start - k), (end * tile - center[axis], end - k))
+
+    vertices, normals, faces, uv = [], [], [], []
     for axis in range(3):
-        # Keep vertical V on both pairs of walls.
-        u, v = ((1, 2), (2, 0), (0, 1))[axis]
-        for sign in (-1, 1):
-
-            def index(a, b, axis=axis, u=u, v=v, sign=sign):
-                row = [0] * 3
-                row[axis], row[u], row[v] = sign, a, b
-                return sum((x > 0) << (2 - i) for i, x in enumerate(row))
-
-            quad = [index(-1, -1), index(1, -1), index(1, 1), index(-1, 1)][::sign]
-            for tri in (quad[:3], [quad[0], quad[2], quad[3]]):
-                faces.append(tuple(tri))
-                axes = (v, u) if axis == 1 else (u, v)
-                uv.append(tuple(tuple((vertices[i][j] + center[j]) / tile for j in axes) for i in tri))
-    return TriangleMesh(vertices, tuple(faces), texcoords=tuple(uv))
+        u, v = ((1, 2), (0, 2), (0, 1))[axis]
+        for sign, (a, b), (c, d) in product((-1, 1), cuts(u), cuts(v)):
+            normal = tuple(sign if j == axis else 0.0 for j in range(3))
+            start = len(vertices)
+            coords = []
+            for (x, s), (y, t) in ((a, c), (b, c), (b, d), (a, d)):
+                vertex = [0.0] * 3
+                vertex[axis], vertex[u], vertex[v] = sign * size[axis] / 2, x, y
+                vertices.append(tuple(vertex))
+                coords.append((s, t))
+            winding = -sign if axis == 1 else sign
+            for tri in ((0, 1, 2), (0, 2, 3)):
+                faces.append(tuple(start + i for i in tri[::winding]))
+                uv.append(tuple(coords[i] for i in tri[::winding]))
+                normals.append((normal,) * 3)
+    return TriangleMesh(tuple(vertices), tuple(faces), normals=tuple(normals), texcoords=tuple(uv))
 
 
 def shell_boxes(shell):

@@ -17,7 +17,7 @@ class RoomProgram:
     sky: tuple[str, ...] = ('school_quad',)
     temperature: int = 3500
     lux: int = 280
-    exposure: float = 8.0
+    exposure: float = 7.25
     walkway: float = 0.48
     door: bool = True
     window: bool = True
@@ -43,9 +43,9 @@ PROGRAMS = {
         (('sofa', 1), ('coffee_tables', 1), ('end_tables', 1), ('chair', 1), ('wall_art', 2)),
         (('vase', 1), ('paper_product', 1), ('planter', 1)),
         ('oak_wood_planks',),
-        temperature=3000,
+        temperature=3550,
         lux=210,
-        exposure=7.5,
+        exposure=6.75,
     ),
     'office': RoomProgram(
         'office',
