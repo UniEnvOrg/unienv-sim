@@ -782,12 +782,18 @@ with_gripper = marvin_ccs_696(left="aloha_gripper", right=None)
 custom = assemble(bare.asset, {"left": with_gripper.asset.composition.parts["eef_left"]})
 ```
 
-The standard pairings keep the aluminium flanges and use the legacy UCMA
-Cartesian-control pose at both `left_tcp` / `left_palm` and `right_tcp` /
-`right_palm`. The generic part TCP (e.g. Franka's fingertip frame with its
-original basis) is still available as `left_g_tcp` / `right_g_tcp`. The frozen
-standard recipe pins the exact dual body and hand versions; the Wuji 2.2 pair
-is composed from the existing left/right parts without a new package.
+The standard pairings keep the aluminium flanges and expose Cartesian-control
+frames `left_tcp` / `left_palm` and `right_tcp` / `right_palm`. The generic part
+TCP is still available as `left_g_tcp` / `right_g_tcp`. The frozen standard
+recipes pin the exact dual body and hand versions.
+
+**Wuji 2.2:** the gated `robots/assembled/marvin_ccs_696_dual__wuji2@0.1.0`
+recipe uses the existing `wuji2_left` and `wuji2_right` 0.2.0 parts. Its radial
+slots align to the four Ø50 flange bolts. Compared with the legacy wrist pose,
+the left tool rotates −45° and the right +45° about each outward Link7 −Y axis.
+The TCP origin is unchanged, but absolute orientation targets must be updated.
+The same clocking is used in one-sided and mixed-hand assemblies. The model
+fit does not establish the real hardware clocking or certify installation.
 
 ```python
 from unienv_sim_collection.embodiments import marvin_ccs_696

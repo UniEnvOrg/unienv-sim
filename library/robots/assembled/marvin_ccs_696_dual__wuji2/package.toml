@@ -1,0 +1,37 @@
+id = "robots/assembled/marvin_ccs_696_dual__wuji2"
+version = "0.1.0"
+kind = "assembled"
+
+[metadata]
+name = "Tianji Marvin CCS 696 dual × Wuji Hand 2.2"
+description = "Both aluminium-flange Marvin arms on the common base, mounted with Wuji Hand 2.2 end effectors at the bolt-aligned simulation clocking."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base_mount"
+reason = "The origin is the Marvin dual-arm mounting datum, not floor height."
+
+[composition]
+root = "body"
+parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.1.1", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/wuji2_left@0.2.0", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/wuji2_right@0.2.0" }
+mounts = [
+    { "parent" = "body", "child" = "eef_left", "at" = "flange_left", "prefix" = "left_g_", "pose" = { "position" = [0.0, -0.095, 0.0], "quat" = [0.707106781186534, -0.707106781186534, -1.3835968187825287e-07, -1.3835968187825287e-07] }, "exclude" = [["left_Link7_L", "left_g_mount"], ["left_Link6_L", "left_g_mount"]] },
+    { "parent" = "body", "child" = "eef_right", "at" = "flange_right", "prefix" = "right_g_", "pose" = { "position" = [0.0, -0.095, 0.0], "quat" = [1.3835968187825287e-07, -1.3835968187825287e-07, -0.707106781186534, -0.707106781186534] }, "exclude" = [["right_Link7_R", "right_g_mount"], ["right_Link6_R", "right_g_mount"]] },
+]
+frames = [
+    { "name" = "left_palm", "link" = "left_g_palm", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+    { "name" = "left_tcp", "link" = "left_g_palm", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+    { "name" = "right_palm", "link" = "right_g_palm", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+    { "name" = "right_tcp", "link" = "right_g_palm", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } },
+]
+
+[files]
+"LICENSE" = "intake:robots/assembled/marvin_ccs_696_dual/LICENSE-Tianji-Marvin"
+
+[licenses]
+"**" = "LicenseRef-Tianji-Marvin"
+
+[attribution]
+text = "UniEnv pairing of the licensed Tianji Marvin CCS 696 dual assembly and independently licensed Wuji Hand 2.2 packages. For simulation, the legacy mount locations are retained, with wrist clocking corrected about outward Link7 −Y by −45° left / +45° right. The 4× Ø50 flange axes pass through the OEM slots in the audited meshes. Physical hardware clocking has not been confirmed; these TCP orientations are not legacy-compatible. The composition contains no original model meshes."
+notices = ["LICENSE"]

@@ -18,8 +18,6 @@ def test_marvin_authored_pairing(family):
     for part in PARTS[family]:
         eef = EEFS[part.split("@")[0]]
         assert len((eef.hand or eef.gripper).joints) == _FAMILIES[family]
-    if family == "wuji2":  # Both stock components are used without repackaging.
-        return
     path = _PACKAGE_ROOT / f"marvin_ccs_696_dual__{family}" / "package.toml"
     data = tomllib.loads(path.read_text())
     assert data["licenses"]["**"] == "LicenseRef-Tianji-Marvin"

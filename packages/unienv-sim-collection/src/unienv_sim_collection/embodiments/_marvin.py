@@ -26,9 +26,11 @@ _MOUNTS = {
         ((0., -.095, 0.), (.653281, -.270598, .270598, -.653281)),
         ((0., -.095, 0.), (.653281, .270598, -.270598, -.653281)),
     ),
+    # Four OEM slots accept the Ø50 flange only after clocking about
+    # outward Link7 −Y by −45° left / +45° right from the legacy pose.
     "wuji2": (
-        ((0., -.095, 0.), (.653281, -.653281, -.270598, -.270598)),
-        ((0., -.095, 0.), (.270598, -.270598, -.653281, -.653281)),
+        ((0., -.095, 0.), (.707106781186534, -.707106781186534, -1.3835968187825287e-7, -1.3835968187825287e-7)),
+        ((0., -.095, 0.), (1.3835968187825287e-7, -1.3835968187825287e-7, -.707106781186534, -.707106781186534)),
     ),
     "shadow_hand": (
         ((0., -.114523, 0.), (.270598, .270598, .653281, -.653281)),
@@ -47,7 +49,7 @@ def wrist_pose(family, side):
 
 
 def control_frame(hand, family, side):
-    """The legacy palm convention used for UCMA's Cartesian commands."""
+    """Palm conventions used by the Cartesian controllers."""
     tcp = hand.interface.frames["tcp"]
     if family == "franka_hand":
         return tcp.link, _pose((0., 0., .1123), (.00176501, 0., 0., .999998))

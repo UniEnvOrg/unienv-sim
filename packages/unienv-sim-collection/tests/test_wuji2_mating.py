@@ -54,15 +54,24 @@ def test_fr3_wuji2_hardware_reference(mating_assets):
 
 
 @pytest.mark.parametrize('side', ['left', 'right'])
-def test_marvin_wuji2_legacy_pose_is_not_a_direct_bolt_match(mating_assets, side):
+@pytest.mark.parametrize('dual', [True, False], ids=['dual-recipe', 'one-sided'])
+def test_marvin_wuji2_bolt_match(mating_assets, side, dual):
     from unienv_sim_collection.embodiments import marvin_ccs_696
 
-    # Capture the audited mismatch until the physical hardware clocking is
-    # confirmed. A future recipe fix should flip this to a positive-fit test.
-    asset = marvin_ccs_696('wuji2', 'wuji2').asset
+    family = 'wuji2'
+    asset = marvin_ccs_696(family if dual or side == 'left' else None,
+                           family if dual or side == 'right' else None).asset
     stem = f'{side}_Link7_{side[0].upper()}'
     row = _measure(mating_assets, asset, stem, stem.split('_', 1)[1] + '_flange.STL',
                    ((0, -.095, 0), (0, -1, 0)), side, f'{side}_g_')
     assert abs(row['axial_gap_m']) < 1e-6
-    assert row['equivalent_clock_corrections_deg'] == pytest.approx([-135., -45., 45., 135.], abs=.001)
-    assert row['min_fastener_clearance_m'] < -.018
+    assert row['clock_correction_deg'] == pytest.approx(0., abs=.001)
+    assert row['min_fastener_clearance_m'] > .00008
+    assert len(asset.composition.mounts) == (2 if dual else 1)
+
+
+def test_bilateral_helper_prefers_bundled_wuji_recipe(mating_assets):
+    from unienv_sim_collection.embodiments import marvin_ccs_696
+
+    asset = marvin_ccs_696('wuji2', 'wuji2').asset
+    assert asset.manifest is not None and 'marvin_ccs_696_dual__wuji2' in str(asset.manifest.path)
