@@ -1,0 +1,42 @@
+id = "fixtures/molmospaces/dresser_96"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"NOTICE" = "repo:NOTICE"
+"source/Bed_17_mesh.usda" = "intake:fixtures/molmospaces/dresser_96/source/Bed_17_mesh.usda"
+"source/Cabinet_Straight_02_mesh.usda" = "intake:fixtures/molmospaces/dresser_96/source/Cabinet_Straight_02_mesh.usda"
+"source/Textures/DarkWood2.png" = "intake:fixtures/molmospaces/dresser_96/source/Textures/DarkWood2.png"
+"source/Textures/HammeredMetal_AlbedoTransparency.png" = "intake:fixtures/molmospaces/dresser_96/source/Textures/HammeredMetal_AlbedoTransparency.png"
+"source/Textures/LightWoodCounters.png" = "intake:fixtures/molmospaces/dresser_96/source/Textures/LightWoodCounters.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR: Bed_17, Cabinet_Straight_02. Models by the Allen Institute for AI (Ai2), CC BY 4.0. New 4-drawer companion piece with the THOR bed frame finish and adapted cabinet pull mesh. New UV panels, passive slides, box contacts and component masses. Converter filesystem metadata removed from source USD."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md#license"
+notices = ["NOTICE"]
+modified = ["asset.usda", "source/Bed_17_mesh.usda", "source/Cabinet_Straight_02_mesh.usda"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 49.3617534
+mass_basis = "Nominal 650 kg/m3 composite boards, effective 2200 for metal pulls."
+mass_distribution = "Sum component box masses and analytic centroidal tensors; parallel-axis theorem per rigid link."
+friction = 0.38
+contact_basis = "Nominal equal static and dynamic dry friction, zero restitution. Not a measured material pair."
+collision = "Board boxes with open-top trays and three-part pull contacts. Passive +X travel 350 mm; no slide hardware or latch."
+
+[metadata]
+language_annotations = ["furniture", "dresser", "chest of drawers"]

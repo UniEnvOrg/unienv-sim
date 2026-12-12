@@ -1,0 +1,374 @@
+#usda 1.0
+(
+    defaultPrim = "Unit"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "Unit"
+{
+    def Xform "frame" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.032605622, -0.0057892217, 0.32534453)
+        float3 physics:diagonalInertia = (13.351727, 29.61632, 41.47686)
+        float physics:mass = 52.470325
+        quatf physics:principalAxes = (0.000028741786, -0.999941, -0.000051995245, 0.010864502)
+
+        def Mesh "visual_0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            prepend references = @./source/Bed_17_mesh.usda@</Bed_17/Geometry/Bed_17/Bed_17_bed_17_0>
+        )
+        {
+            rel material:binding = </Unit/finish_0>
+            quatd xformOp:orient:place = (0.5, 0.5, 0.5, 0.5)
+            double3 xformOp:scale:place = (1, 1, 1)
+            double3 xformOp:translate:place = (0.003618955612182546, 0.0009590773582458731, 0.0010584000265225768)
+            uniform token[] xformOpOrder = ["xformOp:translate:place", "xformOp:scale:place", "xformOp:orient:place"]
+        }
+
+        def Mesh "visual_1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            prepend references = @./source/Bed_17_mesh.usda@</Bed_17/Geometry/Bed_17/Bed_17_bed_17_1>
+        )
+        {
+            rel material:binding = </Unit/finish_1>
+            quatd xformOp:orient:place = (0.5, 0.5, 0.5, 0.5)
+            double3 xformOp:scale:place = (1, 1, 1)
+            double3 xformOp:translate:place = (0.003618955612182546, 0.0009590773582458731, 0.0010584000265225768)
+            uniform token[] xformOpOrder = ["xformOp:translate:place", "xformOp:scale:place", "xformOp:orient:place"]
+        }
+
+        def Mesh "visual_2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            prepend references = @./source/Bed_17_mesh.usda@</Bed_17/Geometry/Bed_17/Bed_17_bed_mattress_17>
+        )
+        {
+            rel material:binding = </Unit/finish_2>
+            quatd xformOp:orient:place = (0.5, 0.5, 0.5, 0.5)
+            double3 xformOp:scale:place = (1, 1, 1)
+            double3 xformOp:translate:place = (-0.019381044387817455, 0.0009590773582458731, 0.30976790002652255)
+            uniform token[] xformOpOrder = ["xformOp:translate:place", "xformOp:scale:place", "xformOp:orient:place"]
+        }
+
+        def Mesh "visual_3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            prepend references = @./source/Bed_17_mesh.usda@</Bed_17/Geometry/Bed_17/Bed_17_bedsheet_made_3>
+        )
+        {
+            rel material:binding = </Unit/finish_3>
+            quatd xformOp:orient:place = (0.5, 0.5, 0.5, 0.5)
+            double3 xformOp:scale:place = (1, 1, 1)
+            double3 xformOp:translate:place = (0.15761895561218256, -0.002040922641754126, 0.41005840002652255)
+            uniform token[] xformOpOrder = ["xformOp:translate:place", "xformOp:scale:place", "xformOp:orient:place"]
+        }
+
+        def Cube "contact_board0" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.061630000000000074, 0.07725000000000004, 0.72308)
+            double3 xformOp:translate = (-1.015495, -0.695885, 0.36154)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board1" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.061630000000000074, 0.07725000000000004, 0.7230800000000001)
+            double3 xformOp:translate = (-1.015495, 0.667505, 0.36201)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board2" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.026210000000000067, 1.28999, 0.11416000000000004)
+            double3 xformOp:translate = (-1.020015, -0.014245000000000008, 0.64503)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board3" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.026210000000000067, 1.28999, 0.11417000000000002)
+            double3 xformOp:translate = (-1.020015, -0.014105000000000034, 0.243325)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board4" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.014780000000000015, 0.08007000000000003, 0.29889)
+            double3 xformOp:translate = (-1.02002, -0.490425, 0.441255)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board5" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.014780000000000015, 0.08005999999999999, 0.29890000000000005)
+            double3 xformOp:translate = (-1.02002, -0.24755, 0.44134)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board6" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.014780000000000015, 0.08005999999999999, 0.29889999999999994)
+            double3 xformOp:translate = (-1.02002, 0.003559999999999997, 0.44143)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board7" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.014780000000000015, 0.08006000000000002, 0.29890000000000005)
+            double3 xformOp:translate = (-1.02002, 0.24573, 0.44151)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board8" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.014789999999999859, 0.08006000000000002, 0.2989)
+            double3 xformOp:translate = (-1.020015, 0.4747, 0.44159000000000004)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board9" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (1.97017, 0.033259999999999956, 0.11373)
+            double3 xformOp:translate = (-0.0009350000000000191, -0.7014400000000001, 0.243085)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board10" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (1.97017, 0.03326999999999991, 0.11372999999999997)
+            double3 xformOp:translate = (-0.0009350000000000191, 0.673145, 0.24356499999999998)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board11" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.06164000000000003, 0.07720000000000005, 0.58084)
+            double3 xformOp:translate = (1.01317, -0.6958599999999999, 0.29042)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board12" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.06164000000000003, 0.07720000000000005, 0.58084)
+            double3 xformOp:translate = (1.01317, 0.66753, 0.29089)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board13" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.02621999999999991, 1.28999, 0.11416999999999994)
+            double3 xformOp:translate = (1.01792, -0.014195000000000013, 0.507035)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board14" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.02621999999999991, 1.28999, 0.11417000000000002)
+            double3 xformOp:translate = (1.01792, -0.014105000000000034, 0.243325)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board15" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.014780000000000015, 0.08002000000000004, 0.17511)
+            double3 xformOp:translate = (1.01749, -0.49040000000000006, 0.383955)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board16" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.014780000000000015, 0.08002000000000001, 0.17511000000000004)
+            double3 xformOp:translate = (1.01749, -0.24753000000000003, 0.38404499999999997)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board17" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.014780000000000015, 0.08002, 0.17511)
+            double3 xformOp:translate = (1.01749, 0.00358, 0.384125)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board18" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.014780000000000015, 0.08002000000000001, 0.17511000000000004)
+            double3 xformOp:translate = (1.01749, 0.24575000000000002, 0.384215)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_board19" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (0.014780000000000015, 0.08002000000000004, 0.17511)
+            double3 xformOp:translate = (1.01749, 0.47472000000000003, 0.384295)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "contact_mattress" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </Unit/DryContact>
+            uniform token purpose = "guide"
+            double size = 1
+            token visibility = "invisible"
+            double3 xformOp:scale = (1.9868999999999999, 1.36817, 0.205)
+            double3 xformOp:translate = (-0.019379999999999953, 0.0009549999999999836, 0.3175)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Material "DryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.38
+        float physics:restitution = 0
+        float physics:staticFriction = 0.38
+    }
+
+    def Material "finish_0" (
+        prepend references = @./source/Bed_17_mesh.usda@</Bed_17/Materials/material_LightWoodCounters>
+    )
+    {
+    }
+
+    def Material "finish_1" (
+        prepend references = @./source/Bed_17_mesh.usda@</Bed_17/Materials/material_HammeredMetal_Dark>
+    )
+    {
+    }
+
+    def Material "finish_2" (
+        prepend references = @./source/Bed_17_mesh.usda@</Bed_17/Materials/material_No>
+    )
+    {
+    }
+
+    def Material "finish_3" (
+        prepend references = @./source/Bed_17_mesh.usda@</Bed_17/Materials/material_Bedsheet_Made_17_Mat>
+    )
+    {
+    }
+}

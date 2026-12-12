@@ -346,3 +346,31 @@ def test_thor_furniture(name, tmp_path):
         for c, r in boxes:
             assert (c[2] - r[2] >= .65 or abs(c[0]) - r[0] > .35 or abs(c[1]) - r[1] > .55)
         assert any(r[0] > .49 and r[1] > .73 for c, r in boxes)
+    if name in ('Nightstand_46', 'Dresser_96'):
+        from itertools import combinations
+        from unienv_sim.state.kinematics import link_pose_map
+
+        joints = [j for j in model.movable_joints if j.name != model.scene_base]
+        count, travel = (1, .285) if name == 'Nightstand_46' else (4, .350)
+        assert len(joints) == count
+        for joint in joints:
+            assert joint.type == 'prismatic' and joint.limits.lower == 0.
+            assert joint.limits.upper == pytest.approx(travel)
+        poses = [link_pose_map(model, {j.name: q for j in joints}) for q in (0., travel)]
+        sweep = []
+        for link in model.links:
+            if not link.collisions:
+                continue
+            for p in poses:
+                np.testing.assert_allclose(p[link.name].quat, [1., 0., 0., 0.])
+            lo, hi = (np.array(p[link.name].position) for p in poses)
+            if link.name.startswith('drawer_'):
+                np.testing.assert_allclose(hi - lo, [travel, 0., 0.])
+            for g in link.collisions:
+                np.testing.assert_allclose(g.origin.quat, [1., 0., 0., 0.])
+                c, r = np.array(g.origin.position), np.array(g.geometry.size) / 2
+                sweep.append((link.name, lo + c - r, hi + c + r))
+        # The union of endpoint boxes is an exact envelope for each +X slide.
+        for (a, lo, hi), (b, low, high) in combinations(sweep, 2):
+            if a != b:
+                assert np.maximum(low - hi, lo - high).max() > .001, (a, b)

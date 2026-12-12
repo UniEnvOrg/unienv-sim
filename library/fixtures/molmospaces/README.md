@@ -125,3 +125,18 @@ chair seat tops are 507 mm. The rigid fixtures have floor origins. Individual
 contact boxes preserve the open spaces under the aprons, on the asymmetric
 bookshelf and between the two levels of the TV stand. The recipe masses
 come from those components, not the volume of the enclosing box.
+
+## Bedroom
+
+```sh
+python scripts/prepare_molmospaces_thor_intake.py "$WORK/bedroom-intake" \
+  --asset Bed_3 --asset Bed_17 --asset Nightstand_46 --asset Dresser_96
+```
+
+`bed_3` and `bed_17` are single and double beds including rigid bedding;
+place their headboards toward -X. `nightstand_46` and `dresser_96` are
+companion adaptations, not upstream THOR models of the same names. They
+use the respective bed finishes and `Cabinet_Straight_02` pull mesh with
+new panelled frames and open drawers. Leave 285 mm and 350 mm respectively
+in front of the closed grips for full travel along +X. The opt-in furniture
+test checks the complete swept boxes against the frame and other drawers.

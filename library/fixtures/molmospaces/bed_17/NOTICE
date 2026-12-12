@@ -1,0 +1,5 @@
+MolmoSpaces THOR: Bed_17. Models by the Allen Institute for AI (Ai2), CC BY 4.0.
+Original dataset: https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128
+https://creativecommons.org/licenses/by/4.0/legalcode.en
+Reframed the complete bed upright on the floor with new component box contacts and mass estimates. Converter filesystem metadata removed from source USD.
+Individual frame boards and posts; mattress and sheet share a rigid box, smoothing the folds. Small fasteners and bedding overhang omitted.

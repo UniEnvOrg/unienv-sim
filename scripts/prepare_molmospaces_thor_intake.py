@@ -55,8 +55,11 @@ _FURNITURE_MEMBERS = {
     'Chair': (618_195_456, 10_508_423, '05013b60d03702e9e06ad6f2f049bd6ac12f2ee433619526abb98e728c629862'),
     'Shelving_Unit': (981_583_872, 1_616_087, 'e81909f834fda9efa5aca4f2fea3359ef201bfc537c548302f7ad94727487146'),
     'TV_Stand_2': (1_031_235_584, 932_540, 'ac098569b3be655e453c524cac31191b330d5804dafc78ab92b5fafe82119e87'),
+    'Bed': (30_027_776, 17_883_321, '98bae1bda96f2dc8f03ea2e2332c3c2999815b356234642e36cf0c91cf14ebe7'),
 }
 _FURNITURE_VARIANTS = {
+    'Bed_17': _FURNITURE_MEMBERS['Bed'],
+    'Bed_3': _FURNITURE_MEMBERS['Bed'],
     'Chair_203_1': _FURNITURE_MEMBERS['Chair'],
     'Chair_203_3': _FURNITURE_MEMBERS['Chair'],
     'Dining_Table_203_1': _FURNITURE_MEMBERS['Dining_Table'],
@@ -71,6 +74,10 @@ FURNITURE = {
     'Chair_203_3': ('Chair_203_3',),
     'TV_Stand_223_1': ('TV_Stand_223_1',),
     'Shelving_Unit_319_1': ('Shelving_Unit_319_1',),
+    'Bed_3': ('Bed_3',),
+    'Bed_17': ('Bed_17',),
+    'Nightstand_46': ('Bed_3', 'Cabinet_Straight_02'),
+    'Dresser_96': ('Bed_17', 'Cabinet_Straight_02'),
 }
 _LAYER_DOC = re.compile(rb'^    doc = """[^\n]*\n"""\n', re.MULTILINE)
 
