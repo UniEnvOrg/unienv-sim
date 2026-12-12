@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unienv-sim-procgen"
+version = "0.0.1"
+description = "Offline seeded room generation for UniEnv Sim"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = ["unienv-sim==0.0.1", "unienv-sim-assets==0.0.1", "unienv-sim-collection==0.0.1", "numpy"]
+
+[project.optional-dependencies]
+settle = ["unienv-sim-mujoco[sim]==0.0.1"]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false

@@ -1,0 +1,221 @@
+"""Snapshot-bound placement data. No Hub access is required with a primed cache."""
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+from itertools import product
+import json
+from math import ceil, isfinite, pi
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from time import sleep
+
+import numpy as np
+from unienv_sim.assets import Asset, Box, TriangleMesh
+from unienv_sim.assets.importers.primitives import rotation
+from unienv_sim.assets.manifest import read_local_package
+from unienv_sim.physics.materials import MATERIALS, apply_physics
+from unienv_sim_assets import resolve, store
+from unienv_sim_assets.ref import AssetRef, Version
+from unienv_sim_assets.resolver import PUBLIC
+from unienv_sim_collection.objects.affordances import oriented_bounds, standing_poses
+
+
+# Explicit placement annotations for releases predating the ABO metadata schema.
+# These describe specific published packages, never prefixes or inferred names.
+ANNOTATIONS = {
+    'fixtures/molmospaces/ikeacabinet_1': ('floor_furniture', 'cabinet', 'laminate'),
+    'fixtures/molmospaces/fridge_21': ('appliance', 'refrigerator', 'steel'),
+    'fixtures/molmospaces/fridge_26': ('appliance', 'refrigerator', 'steel'),
+    'fixtures/molmospaces/microwave_1': ('appliance', 'microwave', 'steel'),
+    'fixtures/molmospaces/microwave_2': ('appliance', 'microwave', 'steel'),
+    'fixtures/molmospaces/toaster_1': ('appliance', 'toaster', 'steel'),
+    'fixtures/molmospaces/toaster_2': ('appliance', 'toaster', 'steel'),
+    'objects/simready/desk_a01': ('floor_furniture', 'desk', 'laminate'),
+    'objects/simready/computer_monitor_office_a01': ('tabletop_object', 'monitor', 'abs'),
+    'objects/simready/fixture_countertop_laminatedbrown_a01': ('floor_furniture', 'countertop', 'laminate'),
+}
+# The wood ABO releases below describe individual solid wood pieces in their listings.
+WOOD = {'b07mbfdx7l': 'softwood', 'b07mbfdl34': 'softwood', 'b07dbffg9z': 'hardwood',
+        'b07qc876z6': 'hardwood', 'b07q2mhlh1': 'hardwood', 'b01d3c7z4a': 'hardwood'}
+
+
+def canonical(value):
+    return json.dumps(value, allow_nan=False, sort_keys=True, separators=(',', ':'))
+
+
+def corners(bounds):
+    return np.array(list(product(*zip(*bounds))))
+
+
+def transform(points, pose):
+    return np.asarray(points) @ rotation(pose.quat).T + pose.position
+
+
+def swept_bounds(ir, home):
+    """Bound all joint combinations, not just the closed and open configurations.
+
+    Propagate boxes up the tree; a circular arc lies within its chord plus
+    r*dtheta²/8. Prismatic endpoints suffice. Exclude unsupported geometry.
+    """
+    ir = ir.with_pinned_scene_base() if ir.standalone_scene_base else ir
+    if not ir.movable_joints:
+        return home
+    clouds = {l.name: [] for l in ir.links}
+    for link in ir.links:
+        for geom in link.collisions:
+            shape = geom.geometry
+            if isinstance(shape, TriangleMesh):
+                points = shape.vertices
+            elif isinstance(shape, Box):
+                points = corners(np.outer([-.5, .5], shape.size))
+            else:
+                return None
+            clouds[link.name].append(transform(points, geom.origin))
+    for joint in reversed(ir.joints):
+        if not clouds[joint.child]:
+            continue
+        points = np.concatenate(clouds[joint.child])
+        pad = 0.
+        if joint.type == 'fixed':
+            swept = transform(points, joint.origin)
+        else:
+            lim = joint.limits
+            if not lim or not all(map(isfinite, (lim.lower, lim.upper))) or lim.lower >= lim.upper:
+                return None
+            lo, hi = lim.lower - joint.default_position, lim.upper - joint.default_position
+            axis = np.array(joint.axis)
+            if joint.type == 'prismatic':
+                swept = transform(np.vstack([points + axis * t for t in (lo, hi)]), joint.origin)
+            elif joint.type == 'revolute':
+                n = ceil(min(hi - lo, 2*pi) / .08)
+                offsets = points - joint.pivot
+                radial = offsets - np.outer(offsets @ axis, axis)
+                tangent = np.cross(axis, radial)
+                pad = np.linalg.norm(radial, axis=1).max() * .08**2 / 8
+                angles = np.linspace(lo, min(hi, lo + 2*pi), n + 1)
+                swept = transform(np.vstack([points + (np.cos(t)-1)*radial + np.sin(t)*tangent
+                                             for t in angles]), joint.origin)
+            else:
+                return None
+        clouds[joint.parent].append(corners([swept.min(0)-pad, swept.max(0)+pad]))
+    points = np.vstack([*clouds[ir.root], home])
+    return [points.min(0).tolist(), points.max(0).tolist()]
+
+
+@dataclass(frozen=True)
+class Item:
+    ref: str
+    kind: str
+    category: str
+    tags: list
+    bounds: list
+    swept: list
+    front: str
+    tier: str
+    fixed: bool
+    material: str
+    mass: float
+    standing: list
+    obb: list | None
+    physics: dict
+
+
+def inspect(ref, path, sidecar):
+    _, package = read_local_package(path)
+    meta = package.get('metadata', {})
+    pid = package['id']
+    category, material = meta.get('category'), meta.get('material_class')
+    tags, fixed = meta.get('tags'), meta.get('fixed')
+    if package['version'] == '0.1.0' and pid in ANNOTATIONS:
+        category, tag, material = ANNOTATIONS[pid]
+        tags, fixed = [tag], True
+    if pid.startswith('objects/abo/'):
+        if material == 'wood':
+            material = WOOD.get(pid.split('/')[-1])
+        elif material == 'ceramic':
+            material = 'ceramic_tile'
+    frame = sidecar.get('frame') or {}
+    bounds = (sidecar.get('frame_check') or {}).get('bounds_m')
+    if (not tags or not isinstance(fixed, bool) or material not in MATERIALS
+            or category not in {'floor_furniture', 'appliance', 'wall_mounted', 'tabletop_object', 'decor'}
+            or frame.get('up') != '+z' or frame.get('front') not in {'+x','+y','-x','-y','none'}
+            or np.shape(bounds) != (2, 3) or not np.isfinite(bounds).all()
+            or np.any(np.subtract(*bounds) >= 0) or sidecar.get('tier') != 'public'):
+        return None
+    standing = [asdict(p) for p in standing_poses(meta)] if meta.get('standing') else []
+    obb = oriented_bounds(meta)
+    if not fixed and (not standing or not obb):
+        return None
+    asset = Asset.load(path)
+    ir = asset.ir
+    swept = swept_bounds(ir, bounds)
+    if swept is None:
+        return None
+    implicit = [l.name for l in ir.links if l.inertial and l.inertial.source == 'computed'
+                and pid.startswith('objects/abo/') and fixed and not asset.physics_provenance]
+    ir, derived = apply_physics(ir, {'material_class': material}, implicit_mass=implicit)
+    origins = {**asset.physics_provenance, **derived}
+    masses, contacts = {}, {}
+    for link in ir.links:
+        if link.inertial:
+            key = f'{link.name}/mass'
+            masses[link.name] = {'kg': link.inertial.mass, 'source': origins.get(key, [link.inertial.source])}
+        for geom in link.collisions:
+            key = f'{link.name}/{geom.name}'
+            contacts[key] = {field: {'value': getattr(geom.contact, field),
+                                     'source': origins.get(f'{key}/{field}', 'file')}
+                             for field in ('friction', 'restitution')}
+    total = sum(m['kg'] for m in masses.values())
+    if not contacts or total <= 0 or not isfinite(total):
+        return None
+    return Item(ref, package['kind'], category, tags, bounds, swept, frame['front'], sidecar['tier'], fixed,
+                material, total, standing, obb, {'mass': masses, 'contacts': contacts})
+
+
+@dataclass(frozen=True)
+class RoomCatalog:
+    snapshot: str
+    items: tuple[Item, ...]
+    media: dict
+
+    @classmethod
+    def build(cls, index, cache, *, ids=None, offline=True, pause=2.):
+        """Resolve selected snapshot entries by exact digest; cache compact JSON.
+
+        ``ids`` pins an explicit working set. Never turn network errors into a
+        silently different snapshot. The default is cache-only, no Hub reads.
+        """
+        if index.get('tier') != 'public' or index.get('schema') != 1:
+            raise ValueError('Expected public index schema 1')
+        selection = sorted(set(ids if ids is not None else index['packages']))
+        key = sha256(canonical([index, selection, 1]).encode()).hexdigest()
+        cache = Path(cache)
+        cache.mkdir(parents=True, exist_ok=True)
+        path = cache / f'{key}.json'
+        if not path.exists():
+            items, media = [], {}
+            for pid in selection:
+                versions = index['packages'][pid]
+                eligible = [v for v, r in versions.items() if r.get('yanked') is None
+                            and r['kind'] in ('object', 'fixture', 'hdri', 'material')]
+                if not eligible:
+                    continue
+                version = max(eligible, key=lambda v: (Version.parse(v).precedence, v))
+                row = versions[version]
+                ref = str(AssetRef(pid, version, PUBLIC, row['digest']))
+                if row['kind'] in ('material', 'hdri'):
+                    media[pid] = ref
+                    continue
+                if not offline:
+                    sleep(pause)
+                package = resolve(ref, offline=offline, strict=True)
+                sidecar = store.read_json(package.path / store.SIDECAR)['sidecar']
+                item = inspect(ref, package.path, sidecar)
+                if item:
+                    items.append(asdict(item))
+            with NamedTemporaryFile('w', dir=cache, delete=False) as f:
+                f.write(canonical({'snapshot': 'sha256:'+key, 'items': items, 'media': media}))
+            Path(f.name).replace(path)
+        data = json.loads(path.read_text())
+        if data['snapshot'] != 'sha256:'+key:
+            raise ValueError('Catalogue snapshot mismatch')
+        return cls(data['snapshot'], tuple(Item(**i) for i in data['items']), data['media'])
