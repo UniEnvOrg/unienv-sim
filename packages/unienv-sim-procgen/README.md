@@ -26,21 +26,34 @@ with open('layout.json') as f:
 
 Alternatively stage `layout.json` as a normal `layouts/...` package and pass
 its reference. All lengths are metres; the origin is at the floor centre.
-The south door and east window are centred, specified as `[width, height]`
-and `[width, height, sill]`. `shell.hallway_depth` optionally adds an enclosed
-transverse hall outside the south wall, using the same finishes as the room.
+In v2, `shell.door` is `[width, height]` and `shell.window` is
+`[width, height, sill]`. Optional `door_wall` and `window_wall` are `north`,
+`south`, `west` or `east`. The door sits in an interior wall with an
+optional enclosed transverse hall (`hallway_depth`); only the remaining walls
+can have an exterior window. `door_offset` and `window_offset` measure from
+the wall midpoint towards +X on north/south and +Y on east/west. Omit these
+fields for the original centred south door and east window.
 When the public prehung THOR doors are in the catalogue, the opening fits
-the casing, with the west hinge opening inward. `RoomProgram.door_ajar_deg`
-sets the initial angle (32° by default); the baked fixture stores `initial_open`
-as the fraction from the fully open lower stop to the closed upper stop. The
-handle is independent. Full travel is reserved even for a closed initial pose.
-A catalogue without door fixtures still gives an open passage.
+the casing. The west-hinged assembly rotates with the wall and opens inward.
+`RoomProgram.door_ajar_deg` sets the initial angle (32° by default); the
+baked fixture stores `initial_open` as the fraction from the fully open lower
+stop to the closed upper stop. The handle is independent. Full travel is
+reserved even for a closed initial pose. A catalogue without door fixtures
+still gives an open passage.
 
-The kitchen program uses the matched THOR 120 cm corner, 60 cm bases, drawers
-and wall cabinets and 80 cm sink. The 90.1 cm worktop wraps the north-west
-corner. Upper cabinets form a continuous pair on each wall, aligned over the
-60 cm bases and starting 1.45 m above the floor. The sink is excluded from
-tabletop scatter; the adjoining west units support the microwave.
+Consecutive ten-seed batches sample independent shuffled width and depth
+bands within each program. A failed placement retries openings, poses and
+catalogue choices at the same footprint. `variable_decor` quotas may vary
+by one, never reducing a nonzero quota to zero. Style and colour variants
+are separate catalogue entries, not modifications to furniture materials.
+
+The kitchen uses matched THOR 120 cm corners, 60 cm bases, drawers and wall
+cabinets and an 80 cm sink. The program specifies the L kit. Straight runs
+and narrow-room galleys omit the corner; a U adds a corner and a base and
+snaps the depth to the exact 4.456 m span only within 10 cm and in range.
+The fridge ends the run on its swing side. Upper cabinets align over adjacent
+bases at 1.45 m. Two level modules support the microwave; the sink is excluded
+from tabletop scatter.
 
 In `bedroom`, the headboard and both nightstands share a wall. A fixed ABO
 rug lies at the foot of the bed. The nightstands support lamps; the dresser
@@ -51,9 +64,9 @@ six-place THOR set. It pairs `dining_table_203_1` with `chair_203_1` or
 with a chair. In `living_room`, the sofa faces the opposite wall, with a
 TV stand on its centreline and a wall-backed shelf where space permits.
 
-The daylight sky is Kloofendal; the sun points into the east window from the
-HDRI's measured sun position. Object `mode` is `fixed` or `dynamic`. Each
-surface records both dry friction coefficients (the portable sliding scalar
+The daylight sky is Kloofendal. The sun stays aligned with the HDRI, so
+direct lighting depends on window orientation. Object `mode` is `fixed` or
+`dynamic`. Each surface records both dry friction coefficients (the portable sliding scalar
 is dynamic friction); each collider and mass records source information.
 Material packages use `[metadata] physical_class`, `tile_size_m` and
 `[metadata.maps] base_color`, `normal`, `orm` (or `ao`, `roughness`,

@@ -1,6 +1,7 @@
 """Generate one digest-pinned, simulator-independent room recipe."""
 
 import json
+from dataclasses import replace
 from math import cos, radians, sin, tan
 from random import Random
 
@@ -10,7 +11,7 @@ from unienv_sim_assets import resolve
 from unienv_sim_assets.layout import decode_layout
 
 from .catalog import canonical
-from .placement import furniture, scatter, shell
+from .placement import NoFit, dimensions, furniture, kitchen_shape, scatter, shell
 from .settle import settle
 
 
@@ -23,7 +24,11 @@ def look(program, scene, catalog, rng, seed):
 
     materials = {
         slot: pick('material/', palette)
-        for slot, palette in [('floor', program.floors), ('wall', program.walls), ('ceiling', program.ceilings)]
+        for slot, palette in [
+            ('floor', program.floors),
+            ('wall', program.walls),
+            ('ceiling', program.ceilings),
+        ]
     }
     w, d, h = scene['size']
     paint = {'ceiling': [0.75, 0.75, 0.75], 'baseboard': [0.68, 0.68, 0.68]}
@@ -44,7 +49,7 @@ def look(program, scene, catalog, rng, seed):
         for y in range(ny)
     ]
     # Match the sun disk in Kloofendal (pixel 614, 119 of the 1024x512
-    # lat-long sky). Distant lights emit along local -Z into the east window.
+    # lat-long sky). Distant lights emit along local -Z towards the south-west.
     azimuth, elevation = radians(36.03515625), radians(47.98828125)
     yaw, tilt = azimuth / 2, (radians(90) - elevation) / 2
     lights = {
@@ -87,18 +92,52 @@ def physics(placements, materials):
     return {'shell': surfaces, **{p.name: p.item.physics for p in placements}}
 
 
+def plan(program, catalog, rng, seed):
+    """Sample the footprint once. Retry openings and placements, never
+    biasing the size distribution by rejecting small rooms.
+    """
+    # Latin hypercube over consecutive batches: independent shuffled
+    # tenths on each axis, jittered within each bin. No batch state.
+    batch, index = divmod(seed, 10)
+    strata = Random(f'{batch}:{program.name}')
+    size = dimensions(program, rng)
+    for axis, (low, high) in enumerate((program.width, program.depth)):
+        order = list(range(10))
+        strata.shuffle(order)
+        size[axis] = round(low + ((high - low) * order[index] + size[axis] - low) / 10, 3)
+    shape = kitchen_shape(program, size, rng) if dict(program.furniture).get('corner_120') else 'L'
+
+    def decorate(quotas):
+        for tag, count in quotas:
+            if tag in program.variable_decor and count > 1:
+                count = rng.randint(count - 1, count)
+            yield tag, count
+
+    program = replace(
+        program, furniture=tuple(decorate(program.furniture)), scatter=tuple(decorate(program.scatter))
+    )
+    for _ in range(96):
+        scene = shell(program, rng, catalog, size=size)
+        try:
+            fixed = furniture(program, scene, catalog, rng, shape=shape)
+            objects, receptacles = scatter(program, scene, fixed, catalog, rng)
+        except NoFit as error:
+            last = error
+            continue
+        return scene, fixed, objects, receptacles
+    raise ValueError(f'{program.name}: cannot fit after retries: {last}') from last
+
+
 def room(program, catalog, seed):
     rng = Random(seed)
-    scene = shell(program, rng, catalog)
-    fixed = furniture(program, scene, catalog, rng)
-    objects, receptacles = scatter(program, scene, fixed, catalog, rng)
+    scene, fixed, objects, receptacles = plan(program, catalog, rng, seed)
     placements, version = settle(scene, fixed + objects)
     paint, materials, lighting = look(program, scene, catalog, rng, seed)
     recipe = {
         'version': 2,
         'generator': {
             'name': 'unienv-sim-procgen/' + program.name,
-            'version': '0.0.1',
+            'version': '0.0.2',
             'seed': seed,
             'catalog_snapshot': catalog.snapshot,
             'mujoco_version': version,

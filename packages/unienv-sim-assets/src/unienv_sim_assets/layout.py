@@ -210,6 +210,10 @@ class RoomLayout:
         return placement.initial_positions(ir)
 
 
+# Axis along the wall (offsets increase towards +X or +Y), outward sign.
+WALLS = {'north': (0, 1), 'south': (0, -1), 'west': (1, -1), 'east': (1, 1)}
+
+
 @dataclass(frozen=True)
 class ProceduralShell:
     size: tuple[float, float, float]
@@ -219,6 +223,10 @@ class ProceduralShell:
     name: str = 'shell'
     paint: dict = field(default_factory=dict)
     hallway_depth: float = 0.0
+    door_wall: str = 'south'
+    door_offset: float = 0.0
+    window_wall: str = 'east'
+    window_offset: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -284,17 +292,32 @@ def _positive(value, field):
 
 
 def _procedural(row):
-    _fields(row, 'shell', required=('size', 'baseboard'), optional=('door', 'window', 'paint', 'hallway_depth'))
-    w, d, h = size = _vec(row['size'], 3, 'shell.size')
+    _fields(row, 'shell', required=('size', 'baseboard'), optional=(
+        'door', 'window', 'paint', 'hallway_depth', 'door_wall', 'door_offset', 'window_wall', 'window_offset'))
+    size = _vec(row['size'], 3, 'shell.size')
+    h = size[2]
     base = _number(row['baseboard'], 'baseboard')
     door = _vec(row['door'], 2, 'door') if 'door' in row else None
     window = _vec(row['window'], 3, 'window') if 'window' in row else None
     if min(size) <= 0 or not 0 <= base < h:
         raise ValueError('Invalid shell dimensions')
-    if door and not (0 < door[0] < w and 0 < door[1] < h):
-        raise ValueError('Door does not fit south wall')
-    if window and not (0 < window[0] < d and window[1] > 0 and base <= window[2] < h-window[1]):
-        raise ValueError('Window does not fit east wall')
+    locations = {}
+    for key, opening, default in (('door', door, 'south'), ('window', window, 'east')):
+        wall = row.get(key + '_wall', default)
+        offset = _number(row.get(key + '_offset', 0), key + '_offset')
+        if not opening and (key + '_wall' in row or key + '_offset' in row):
+            raise ValueError(f'{key} location requires a {key}')
+        if not isinstance(wall, str) or wall not in WALLS:
+            raise ValueError(f'Invalid {key} wall')
+        length = size[WALLS[wall][0]]
+        sill = opening[2] if opening and key == 'window' else 0.0
+        if opening and not (0 < opening[0] < length - 2 * abs(offset) and 0 < opening[1] < h - sill
+                            and (key == 'door' or sill >= base)):
+            raise ValueError(f'{key.capitalize()} does not fit {wall} wall')
+        locations[key + '_wall'] = wall
+        locations[key + '_offset'] = offset
+    if door and window and locations['door_wall'] == locations['window_wall']:
+        raise ValueError('Window must face outside, not the entry hall')
     paint = _fields(row.get('paint', {}), 'shell.paint', required=(), optional=('wall', 'ceiling', 'baseboard'))
     colors = {slot: _vec(rgb, 3, f'shell.paint.{slot}') for slot, rgb in paint.items()}
     if any(not 0 <= channel <= 1 for rgb in colors.values() for channel in rgb):
@@ -302,7 +325,7 @@ def _procedural(row):
     depth = _positive(row['hallway_depth'], 'hallway depth') if 'hallway_depth' in row else 0.0
     if depth and not door:
         raise ValueError('A hallway requires a door')
-    return ProceduralShell(size, door, window, base, paint=colors, hallway_depth=depth)
+    return ProceduralShell(size, door, window, base, paint=colors, hallway_depth=depth, **locations)
 
 
 def _bake(data, names, pinned, procedural):

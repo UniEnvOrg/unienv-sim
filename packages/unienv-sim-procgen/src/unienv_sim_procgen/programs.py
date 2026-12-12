@@ -28,6 +28,8 @@ class RoomProgram:
         (0.68, 0.54, 0.42),
         (0.42, 0.54, 0.66),
     )
+    # Allow one fewer item than the quota, retaining at least one.
+    variable_decor: tuple[str, ...] = ('wall_art', 'mug', 'bowl', 'paper_product')
 
 
 PROGRAMS = {

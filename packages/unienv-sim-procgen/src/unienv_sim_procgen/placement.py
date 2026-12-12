@@ -6,11 +6,16 @@ from math import cos, pi, sin
 
 import numpy as np
 from unienv_sim.assets.importers.primitives import quat_product, rotation
+from unienv_sim_assets.layout import WALLS
 from unienv_sim_assets.ref import parse_ref
 
 from .catalog import Item, corners
 
 FRONT = {'+x': 0.0, '+y': pi / 2, '-x': pi, '-y': -pi / 2, 'none': 0.0}
+
+
+class NoFit(ValueError):
+    """An unlucky layout, not a missing or malformed catalogue input."""
 
 
 @dataclass
@@ -47,9 +52,13 @@ def separated(a, b, margin):
     return np.any(np.maximum(a[0, :2] - b[1, :2], b[0, :2] - a[1, :2]) >= margin)
 
 
-def shell(program, rng, catalog=None):
+def dimensions(program, rng):
+    return [round(rng.uniform(*span), 3) for span in (program.width, program.depth, program.height)]
+
+
+def shell(program, rng, catalog=None, *, size=None):
     result = {
-        'size': [round(rng.uniform(*span), 3) for span in (program.width, program.depth, program.height)],
+        'size': size or dimensions(program, rng),
         'baseboard': 0.095,
     }
     if program.door:
@@ -69,7 +78,19 @@ def shell(program, rng, catalog=None):
             result['door'] = [0.94, 2.15]
         result['hallway_depth'] = 1.35
     if program.window:
-        result['window'] = [1.65, 1.3, 0.96]
+        result['window'] = [round(rng.uniform(1.35, 1.95), 3), 1.3, 1.0]
+    # The entry wall is interior (transverse hall). Any of the remaining
+    # walls may be exterior in these standalone rectangular shells.
+    walls = list(WALLS)
+    for key, jamb in [('door', 0.30), ('window', 0.42)]:
+        if key not in result:
+            continue
+        wall = rng.choice(walls)
+        walls.remove(wall)
+        length = result['size'][WALLS[wall][0]]
+        travel = max(0, (length - result[key][0]) / 2 - jamb)
+        result[key + '_wall'] = wall
+        result[key + '_offset'] = round(rng.uniform(-travel, travel), 3)
     return result
 
 
@@ -81,73 +102,120 @@ def project(box, axis):
     return corners(box)[:, :2] @ axis
 
 
-def corner_run(quotas, scene, catalog, rng, blocked):
-    """Grow two THOR returns from the north-west corner into the aisle.
+KITCHEN_MODULES = ('base_60', 'drawers_60', 'sink_80', 'wall_60', 'refrigerator', 'corner_120')
+SEAM = 0.002
 
-    The refrigerator's door projects beyond its -Y side, so that side faces
-    the free end of the west return. Neighbouring modules share an aisle.
+
+def kitchen_shape(program, size, rng):
+    """Select a fitted run, snapping only near-exact U spans to the module grid."""
+    if size[0] / size[1] >= 1.20:
+        return 'galley'
+    # Straight run: five bases, sink, fridge including hinge travel.
+    if size[0] >= 4.97 and rng.choice((True, False)):
+        return 'I'
+    # Back of a U: two corners, two bases, sink, four seams and two back gaps.
+    bridge = round(2 * 1.2 + 2 * 0.6 + 0.8 + 4 * SEAM + 2 * WALL_GAP, 3)
+    if program.depth[0] <= bridge <= program.depth[1] and abs(size[1] - bridge) < 0.10:
+        size[1] = bridge
+        return 'U'
+    return 'L'
+
+
+def fitted_run(shape, scene, catalog, rng, blocked):
+    """Build in a local frame, then try the four rotations against actual openings.
+
+    The first base/drawer pair supports the microwave. A refrigerator's
+    swing projects past local -Y; that must always be the free end.
     """
     w, d, h = scene['size']
-    origin = np.array([-w / 2 + WALL_GAP, d / 2 - WALL_GAP])
-    seam = 0.002
-    pieces, counts = [], {}
-
-    def module(tag):
-        pool = [i for i in catalog.items if tag in i.tags and i.fixed and i.front == '+x']
-        if not pool:
+    if shape not in ('I', 'L', 'U', 'galley'):
+        raise ValueError(f'Invalid kitchen shape {shape}')
+    pools = {}
+    for tag in KITCHEN_MODULES:
+        pools[tag] = [i for i in catalog.items if tag in i.tags and i.fixed and i.front == '+x']
+        if not pools[tag] and (tag != 'corner_120' or shape in ('L', 'U')):
             raise ValueError(f'Missing fitted kitchen module {tag}')
-        return rng.choice(pool)
+    # Each row starts at a corner (or a free end). Capital letters
+    # identify bases with a matching 60 cm wall unit directly above.
+    tags = {'b': 'base_60', 'd': 'drawers_60', 's': 'sink_80', 'f': 'refrigerator'}
+    sink = rng.choice(('bsDB', 'BDsb'))
+    turns = [0, 1, 2, 3]
+    rng.shuffle(turns)
 
-    def install(tag, item, q, xy, bottom=0.0):
-        box = bounds(item.bounds, q)
-        pos = np.array([*xy, bottom - box[0, 2]])
-        space = bounds(item.swept, q) + pos
-        if (
-            space[1, 2] >= h
-            or (np.abs(space[:, :2]) > np.array([w, d]) / 2 - 0.018).any()
-            or any(not separated(space, b, 0.02) for b in blocked)
-            or any(not separated(space, p.clearance, 0.0) for p in pieces)
-        ):
-            raise ValueError(f'Cannot fit {tag} in L-run with full swing clearance')
-        n = counts.get(tag, 0)
-        counts[tag] = n + 1
-        pieces.append(Placed(f'{tag}_{n}', item, pos, q, box + pos, space))
+    def assemble(turn):
+        angle = turn * pi / 2
+        transform = np.round(rotation(yaw(angle))[:2, :2])
+        x, y = abs(transform.T) @ (np.array([w, d]) / 2 - WALL_GAP)
+        pieces, counts = [], {}
 
-    corner = module('corner_120')
-    corner_size = np.ptp(corner.bounds, axis=0)
-    install('corner_120', corner, yaw(0), origin + [-corner.bounds[0][0], -corner.bounds[1][1]])
-    # Keep the sink clear of uppers and put the microwave across the seam
-    # of the two west bases. The east and south walls carry the openings.
-    north = ['base_60', 'sink_80', 'drawers_60', 'base_60']
-    if rng.choice([False, True]):
-        north.reverse()
-    west = ['base_60', 'drawers_60', 'refrigerator']
-    for angle, run, along, span in [
-        (0.0, west, [0.0, -1.0], corner_size[1]),
-        (-pi / 2, north, [1.0, 0.0], corner_size[0]),
-    ]:
-        q = yaw(angle)
-        normal = np.round(rotation(q)[:2, 0])
-        along = np.array(along)
-        cursor = span + seam
-        for idx, tag in enumerate(run):
-            item = module(tag)
+        def install(tag, item, local_angle, center, bottom=0.0):
+            q = yaw(local_angle + angle)
             box = bounds(item.bounds, q)
-            offset = cursor - project(box, along).min()
-            xy = origin + along * offset - normal * project(box, normal).min()
-            install(tag, item, q, xy)
-            cursor += np.ptp(project(box, along)) + seam
-            # One continuous pair on each return; the 80 cm sink breaks
-            # the north run, so use the adjacent drawer and base there.
-            if tag in ('base_60', 'drawers_60') and abs(idx - run.index('drawers_60')) <= 1:
-                upper = module('wall_60')
-                upper_box = bounds(upper.bounds, q)
-                centered = offset + project(box, along).mean() - project(upper_box, along).mean()
-                xy = origin + along * centered - normal * project(upper_box, normal).min()
-                install('wall_60', upper, q, xy, 1.45)
-    if any(quotas.get(tag) != n for tag, n in counts.items()):
-        raise ValueError('Fitted kitchen quotas do not match the L-run')
-    return pieces
+            pos = np.array([*(transform @ center - box.mean(0)[:2]), bottom - box[0, 2]])
+            space = bounds(item.swept, q) + pos
+            n = counts.get(tag, 0)
+            counts[tag] = n + 1
+            pieces.append(Placed(f'{tag}_{n}', item, pos, q, box + pos, space))
+
+        def row(pattern, origin, facing, along, inset):
+            normal = np.round(rotation(yaw(facing))[:2, 0])
+            cursor = inset
+            for code in pattern:
+                tag = tags[code.lower()]
+                item = rng.choice(pools[tag])
+                depth, width, _ = np.ptp(item.bounds, axis=0)
+                back = origin + along * (cursor + width / 2)
+                install(tag, item, facing, back + normal * depth / 2)
+                if code.isupper():
+                    upper = rng.choice(pools['wall_60'])
+                    install(
+                        'wall_60', upper, facing, back + normal * np.ptp(upper.bounds, axis=0)[0] / 2, 1.45
+                    )
+                cursor += width + SEAM
+            return cursor
+
+        nw, ne = np.array([-x, y]), np.array([x, y])
+        down, right = np.array([0, -1]), np.array([1, 0])
+        if shape == 'I':
+            row('BDbsDBf', nw, 0, down, 0)
+        elif shape == 'galley':
+            if y < x:
+                return []
+            # Short galleys cannot always centre both rows without losing
+            # the entry aisle. Leave one end clear of the full door swing.
+            start = (2 * y - 2.3) / 2
+            opposite = (2 * y - 2.6) / 2
+            if start < 1.35:
+                start = opposite = 1.45
+            row('BDf', nw, 0, down, start)
+            row(sink, ne, pi, down, opposite)
+        else:
+            corner = rng.choice(pools['corner_120'])
+            span = np.ptp(corner.bounds, axis=0)[0]
+            install('corner_120', corner, 0, nw + np.array([1, -1]) * span / 2)
+            row('BDf', nw, 0, down, span + SEAM)
+            if shape == 'L':
+                row(sink, nw, -pi / 2, right, span + SEAM)
+            else:
+                end = row('BDs', nw, -pi / 2, right, span + SEAM)
+                if abs(end + span - 2 * x) > 1e-6:
+                    return []
+                install('corner_120', corner, -pi / 2, ne - span / 2)
+                row('bb', ne, pi, down, span + SEAM)
+        return pieces
+
+    for turn in turns:
+        pieces = assemble(turn)
+        if not pieces or any(
+            p.clearance[1, 2] >= h
+            or (np.abs(p.clearance[:, :2]) > np.array([w, d]) / 2 - 0.018).any()
+            or any(not separated(p.clearance, b, 0.02) for b in blocked)
+            or any(not separated(p.clearance, q.clearance, 0.0) for q in pieces[:idx])
+            for idx, p in enumerate(pieces)
+        ):
+            continue
+        return pieces
+    raise NoFit(f'Cannot fit {shape}-run with full swing clearance')
 
 
 def counter_run(quotas, scene, catalog, rng, blocked):
@@ -157,13 +225,11 @@ def counter_run(quotas, scene, catalog, rng, blocked):
     laterally by their full swings, not by the pedestrian walkway width.
     The fridge hinge and pantry swing face away from the adjacent counter.
     """
-    if quotas.get('corner_120'):
-        return corner_run(quotas, scene, catalog, rng, blocked)
     run = ('refrigerator', 'pantry', 'sink_base')
     if not all(quotas.get(tag) for tag in run):
         return []
     w, d, height = scene['size']
-    walls = [(0.0, d, w), (-pi / 2, w, d)]
+    walls = [(0.0, d, w), (-pi / 2, w, d), (pi, d, w), (pi / 2, w, d)]
     rng.shuffle(walls)
     pools = [[i for i in catalog.items if tag in i.tags and i.fixed and i.front != 'none'] for tag in run]
     for pool in pools:
@@ -205,16 +271,18 @@ def counter_run(quotas, scene, catalog, rng, blocked):
             ):
                 continue
             return row
-    raise ValueError('Cannot fit a continuous fridge, pantry and sink base run with open-door clearance')
+    raise NoFit('Cannot fit a continuous fridge, pantry and sink base run with open-door clearance')
 
 
 def candidates(tag, rng):
     """(facing, wall index, offset fraction) followed by an interior grid."""
     walls = [0, 1, 2, 3]  # north, west, east, south
     rng.shuffle(walls)
-    if tag in ('sofa', 'desk', 'refrigerator', 'cabinet', 'armchair', 'end_tables', 'wall_art'):
-        walls.sort(key=lambda i: i >= 2)
     offsets = [0.5, 0.0, 1.0, 0.27, 0.73, 0.12, 0.88]
+    if tag in ('wardrobe', 'dresser', 'wall_art', 'shelving_unit', 'armchair', 'cabinet'):
+        rng.shuffle(offsets)
+    if tag in ('desk', 'sofa', 'bed'):
+        offsets.insert(0, rng.uniform(0.34, 0.66))
     if tag == 'end_tables':
         offsets = [0.0, 1.0, 0.12, 0.88, 0.5, 0.27, 0.73]
     for frac in offsets:
@@ -234,7 +302,9 @@ def entry_door(program, scene, catalog, rng):
         return None
     w, d, h = scene['size']
     width, height = scene['door']
-    if not 0 <= program.door_ajar_deg <= 90 or width >= w or height >= h:
+    along, sign = WALLS[scene.get('door_wall', 'south')]
+    across = 1 - along
+    if not 0 <= program.door_ajar_deg <= 90 or width >= scene['size'][along] or height >= h:
         raise ValueError('Invalid door angle or cutout')
     matches = [
         i
@@ -245,15 +315,18 @@ def entry_door(program, scene, catalog, rng):
     ]
     if not matches:
         raise ValueError('No matching inward door for casing and hinge side')
-    # Rotate -X toward +Y. The casing spans [-.033, .071] in local X;
-    # centre that profile, not the handle bounds, in the 10 cm wall.
+    # Local -X swings inward. Align the centre of the casing profile
+    # (local X = .019), not the handle bounds, with the wall midplane.
     item = rng.choice(matches)
-    q = yaw(-pi / 2)
+    q = yaw((pi / 2 if along == 0 else 0) + (pi if sign < 0 else 0))
     box = bounds(item.bounds, q)
-    pos = np.array([-box.mean(0)[0], -d / 2 - 0.05 + 0.019, -box[0, 2]])
+    pos = np.array([0.0, 0.0, -box[0, 2]])
+    pos[along] = scene.get('door_offset', 0) - box.mean(0)[along]
+    pos[across] = sign * (scene['size'][across] / 2 + 0.05 - 0.019)
     sweep = bounds(item.swept, q) + pos
-    if (np.abs(sweep[:, 0]) > w / 2 - WALL_GAP).any() or sweep[1, 1] > d / 2 - WALL_GAP:
-        raise ValueError('Door swing does not fit room')
+    limit = np.array([w, d]) / 2 - WALL_GAP
+    if (np.abs(sweep[:, along]) > limit[along]).any() or (-sign * sweep[:, across] > limit[across]).any():
+        raise NoFit('Door swing does not fit room')
     # v2 fractions interpolate from the lower stop (fully open) to upper (closed).
     initial = {item.door_joint: 1.0 - program.door_ajar_deg / 90.0}
     return Placed('door_0', item, pos, q, box + pos, sweep, initial)
@@ -285,7 +358,9 @@ def dining_group(program, scene, catalog, rng, blocked):
     pairs = [(fixtures[t], fixtures[c]) for t, c in DINING_SETS.items() if t in fixtures and c in fixtures]
     rng.shuffle(pairs)
     limit = np.array(scene['size'][:2]) / 2 - WALL_GAP
-    for table, chair in pairs:
+    turns = [0, pi / 2]
+    rng.shuffle(turns)
+    for (table, chair), turn in product(pairs, turns):
         top = floor_piece('dining_table_0', table, pi / 2, np.zeros(2))
         half = np.ptp(top.bounds[:, :2], axis=0) / 2
         # The seats top out at 507 mm, below both aprons (655 mm).
@@ -299,6 +374,12 @@ def dining_group(program, scene, catalog, rng, blocked):
                 chairs.append(floor_piece(f'dining_chair_{len(chairs)}', chair, -side * pi / 2, center))
             center = np.array([side * (half[0] + reach), 0.0])
             chairs.append(floor_piece(f'dining_chair_{len(chairs)}', chair, pi if side > 0 else 0.0, center))
+        if turn:
+            for piece in [top, *chairs]:
+                piece.position = rotation(yaw(turn)) @ piece.position
+                piece.quat = quat_product(yaw(turn), piece.quat)
+                piece.bounds = bounds(piece.item.bounds, piece.quat) + piece.position
+                piece.clearance = bounds(piece.item.swept, piece.quat) + piece.position
         group = [top, *chairs]
         if any(
             (abs(p.clearance[:, :2]) + program.walkway > limit).any()
@@ -308,7 +389,7 @@ def dining_group(program, scene, catalog, rng, blocked):
         ):
             continue
         return group
-    raise ValueError('Cannot fit a matched dining set with door and aisle clearance')
+    raise NoFit('Cannot fit a matched dining set with door and aisle clearance')
 
 
 def paired_position(tag, anchor, front, side, box, sweep, edge, walkway):
@@ -332,7 +413,22 @@ def paired_position(tag, anchor, front, side, box, sweep, edge, walkway):
     return xy
 
 
-def furniture(program, scene, catalog, rng):
+def opening_space(scene, key):
+    width, height, *bottom = scene[key]
+    axis, sign = WALLS[scene.get(key + '_wall', 'south' if key == 'door' else 'east')]
+    edge = scene['size'][1 - axis] / 2
+    offset = scene.get(key + '_offset', 0)
+    z = bottom[0] if bottom else 0
+    trim = 0.055 if scene.get('baseboard') else 0
+    box = np.empty((2, 3))
+    box[:, axis] = [offset - width / 2 - trim, offset + width / 2 + trim]
+    depth = 0.75 if key == 'door' else 0.08
+    box[:, 1 - axis] = sorted([sign * edge, sign * (edge - depth)])
+    box[:, 2] = [z - trim, z + height + trim]
+    return box
+
+
+def furniture(program, scene, catalog, rng, *, shape='L'):
     w, d, h = scene['size']
     limit = np.array([w / 2, d / 2]) - WALL_GAP
     blocked = []
@@ -340,18 +436,24 @@ def furniture(program, scene, catalog, rng):
     if door:
         blocked.append(door.clearance)
     elif 'door' in scene:
-        width, height = scene['door']
-        blocked.append(np.array([[-width / 2, -d / 2, 0], [width / 2, -d / 2 + 0.75, height]]))
+        blocked.append(opening_space(scene, 'door'))
     if 'window' in scene:
-        width, height, sill = scene['window']
-        blocked.append(np.array([[w / 2 - 0.08, -width / 2, sill], [w / 2, width / 2, sill + height]]))
+        blocked.append(opening_space(scene, 'window'))
     quotas = dict(program.furniture)
-    placed = counter_run(quotas, scene, catalog, rng, blocked)
+    if quotas.get('corner_120'):
+        placed = fitted_run(shape, scene, catalog, rng, blocked)
+        if door and any(not separated(p.clearance, door.clearance, program.walkway) for p in placed):
+            raise NoFit('Entry aisle blocked by fitted kitchen')
+        # Modules are placed as a complete assembly, never individually.
+        for tag in KITCHEN_MODULES:
+            quotas.pop(tag, None)
+    else:
+        placed = counter_run(quotas, scene, catalog, rng, blocked)
     if quotas.get('dining_chair'):
         placed.extend(dining_group(program, scene, catalog, rng, blocked))
     if door:
         placed.append(door)
-    for tag, count in program.furniture:
+    for tag, count in quotas.items():
         optional = tag in ('shelving_unit', 'tv_stand')
         pool = [
             i
@@ -380,22 +482,15 @@ def furniture(program, scene, catalog, rng):
                 None,
             )
             options = list(candidates(tag, rng))
-            if tag == 'sofa' and quotas.get('tv_stand'):
-                # The south wall has the entry. Place the TV below the east window.
-                options.sort(key=lambda o: o[1] != 1)
-            if tag == 'bed':
-                options.sort(key=lambda o: o[1] != 0)
             if anchor:
                 f = rotation(anchor.quat)[:2, :2] @ rotation(yaw(FRONT[anchor.item.front]))[:2, 0]
                 facing = np.arctan2(-f[1], -f[0])
                 if tag in ('nightstand', 'rug'):
                     sides = (-1, 1) if tag == 'nightstand' else (0,)
                     options = [(np.arctan2(f[1], f[0]), 'paired', side) for side in sides]
-                elif tag in ('chair', 'tv_stand'):
+                else:
                     # No fallback to an unrelated wall or arbitrary grid point.
                     options = [(facing, 'paired', None)]
-                else:
-                    options.insert(0, (facing, 'paired', None))
             pair_gap = {'nightstand': 0.05, 'rug': 0.05, 'chair': 0.10}.get(tag, program.walkway)
             for angle, wall, frac in options:
                 for item in pool:
@@ -438,25 +533,25 @@ def furniture(program, scene, catalog, rng):
                     continue
                 break
             else:
-                if optional:
+                if optional and (not pool or tag != 'tv_stand'):
                     continue
-                raise ValueError(f'{program.name}: cannot fit {tag} #{n + 1} with {program.walkway}m walkway')
+                raise NoFit(f'{program.name}: cannot fit {tag} #{n + 1} with {program.walkway}m walkway')
     return placed
 
 
 def supports(placed, scene):
     result = {}
     for p in placed:
-        if p.name == 'base_60_0' and any(q.name == 'corner_120_0' for q in placed):
+        if p.name == 'base_60_0' and any(q.name == 'sink_80_0' for q in placed):
             # The 61 cm microwave won't safely fit a single 60 cm cabinet.
-            # Treat the continuous level worktop on the west return as one
+            # Treat the continuous level worktop across the pair as one
             # support in the base's frame, inset on all four outside edges.
             neighbour = next(q for q in placed if q.name == 'drawers_60_0')
             lo = np.minimum(p.bounds[0], neighbour.bounds[0])
             hi = np.maximum(p.bounds[1], neighbour.bounds[1])
             result[p.name] = (np.array([*((lo + hi)[:2] / 2), hi[2]]), hi[:2] - lo[:2] - 0.05, p)
             continue
-        if p.name == 'drawers_60_0' and any(q.name == 'corner_120_0' for q in placed):
+        if p.name == 'drawers_60_0' and any(q.name == 'sink_80_0' for q in placed):
             continue
         if 'sink_base' in p.item.tags:
             # Leave the recessed centre of the SimReady sink empty. Usable
@@ -497,13 +592,7 @@ def intersects(a, b, margin=0.025):
 
 def scatter(program, scene, placed, catalog, rng):
     surfaces = supports(placed, scene)
-    # A low cabinet fits under the window, but its contents must also
-    # clear the projecting sill (60 mm into the room, 55 mm deep).
-    sill_box = None
-    if scene.get('window') and scene.get('baseboard'):
-        width, _, sill = scene['window']
-        x, y = scene['size'][0] / 2, width / 2 + 0.055
-        sill_box = np.array([[x - 0.06, -y, sill - 0.055], [x, y, sill]])
+    window = opening_space(scene, 'window') if scene.get('window') else None
     quotas = dict(program.furniture)
     result, boxes, receptacles = [], [], {}
     for name, (center, size, owner) in surfaces.items():
@@ -609,7 +698,7 @@ def scatter(program, scene, placed, catalog, rng):
                         space = pos + sweep
                         if (
                             space[1, 2] >= scene['size'][2]
-                            or (sill_box is not None and not separated(space, sill_box, 0.002))
+                            or (window is not None and not separated(space, window, 0.002))
                             or (abs(space[:, :2]) >= np.array(scene['size'][:2]) / 2 - 0.02).any()
                             or any(
                                 p is not owner
@@ -636,5 +725,5 @@ def scatter(program, scene, placed, catalog, rng):
                     continue
                 break
             else:
-                raise ValueError(f'{program.name}: cannot fit supported {tag} #{n + 1}')
+                raise NoFit(f'{program.name}: cannot fit supported {tag} #{n + 1}')
     return result, receptacles

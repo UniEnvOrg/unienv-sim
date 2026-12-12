@@ -20,6 +20,7 @@ from unienv_sim.assets.importers.primitives import compose_pose
 from unienv_sim.assets.manifest import read_local_package
 from unienv_sim.scene import DistantLight, DomeLight, Lighting, Pose, RectLight
 from unienv_sim_assets import resolve
+from unienv_sim_assets.layout import WALLS
 
 
 def surface(ref, slot, expected_class):
@@ -89,54 +90,76 @@ def shell_boxes(shell):
     t = 0.10
     yield 'floor', (w, d, t), (0.0, 0.0, -t / 2)
     yield 'ceiling', (w, d, t), (0.0, 0.0, h + t / 2)
-    if depth := shell.hallway_depth:
-        # Short transverse hall behind the south wall. Bridge the threshold
-        # and enclose the ends so the exterior sky is only visible out east.
-        back = -d / 2 - t - depth
-        center = back + (depth + t) / 2
-        yield 'floor', (w, depth + t, t), (0.0, center, -t / 2)
-        yield 'ceiling', (w, depth + t, t), (0.0, center, h + t / 2)
-        yield 'wall', (w, t, h), (0.0, back - t / 2, h / 2)
-        for sign in (-1, 1):
-            yield 'wall', (t, depth, h), (sign * (w + t) / 2, back + depth / 2, h / 2)
-        if shell.baseboard:
-            yield 'baseboard', (w, 0.018, shell.baseboard), (0.0, back + 0.009, shell.baseboard / 2)
-    for axis, sign, opening in ((0, 1, None), (0, -1, shell.door), (1, -1, None), (1, 1, shell.window)):
+    for wall, (axis, sign) in WALLS.items():
         length, span = (w, d) if axis == 0 else (d, w)
+        is_door = wall == shell.door_wall and shell.door is not None
+        opening = shell.door if is_door else shell.window if wall == shell.window_wall else None
+        offset = shell.door_offset if is_door else shell.window_offset
 
-        def segment(a, b, low, high, trim=False, *, axis=axis, sign=sign, span=span):
+        def box(role, size, pos, *, axis=axis):
+            if axis:
+                size = (size[1], size[0], size[2])
+                pos = (pos[1], pos[0], pos[2])
+            return role, size, pos
+
+        if is_door and (depth := shell.hallway_depth):
+            # Enclose the transverse hall, including the threshold.
+            back = sign * (span / 2 + t + depth)
+            center = back - sign * (depth + t) / 2
+            yield box('floor', (length, depth + t, t), (0.0, center, -t / 2))
+            yield box('ceiling', (length, depth + t, t), (0.0, center, h + t / 2))
+            yield box('wall', (length, t, h), (0.0, back + sign * t / 2, h / 2))
+            for side in (-1, 1):
+                yield box(
+                    'wall',
+                    (t, depth, h),
+                    (side * (length + t) / 2, back - sign * depth / 2, h / 2),
+                )
+            if shell.baseboard:
+                yield box(
+                    'baseboard',
+                    (length, 0.018, shell.baseboard),
+                    (0.0, back - sign * 0.009, shell.baseboard / 2),
+                )
+
+        def segment(a, b, low, high, trim=False, *, box=box, sign=sign, span=span):
             depth = 0.018 if trim else t
             along = (a + b) / 2
             across = sign * (span / 2 + (-depth if trim else depth) / 2)
-            dims = (b - a, depth) if not axis else (depth, b - a)
-            pos = (along, across) if not axis else (across, along)
-            return 'baseboard' if trim else 'wall', (*dims, high - low), (*pos, (high + low) / 2)
+            return box(
+                'baseboard' if trim else 'wall',
+                (b - a, depth, high - low),
+                (along, across, (high + low) / 2),
+            )
 
         if not opening:
             yield segment(-length / 2, length / 2, 0, h)
         else:
             width, height, *bottom = opening
             z = bottom[0] if bottom else 0.0
-            yield segment(-length / 2, -width / 2, 0, h)
-            yield segment(width / 2, length / 2, 0, h)
+            lo, hi = offset - width / 2, offset + width / 2
+            yield segment(-length / 2, lo, 0, h)
+            yield segment(hi, length / 2, 0, h)
             if z:
-                yield segment(-width / 2, width / 2, 0, z)
-            yield segment(-width / 2, width / 2, z + height, h)
-            # Painted casings fit around (not across) the clear opening.
-            # A deeper sill on the east wall catches the low window light.
+                yield segment(lo, hi, 0, z)
+            yield segment(lo, hi, z + height, h)
             if shell.baseboard:
-                band = min(0.055, (length - width) / 2, h - z - height)
-                for edge in (-width / 2 - band, width / 2):
+                band = min(0.055, (length - width) / 2 - abs(offset), h - z - height)
+                for edge in (lo - band, hi):
                     if z + height > shell.baseboard:
                         yield segment(edge, edge + band, max(z, shell.baseboard), z + height, True)
-                yield segment(-width / 2 - band, width / 2 + band, z + height, z + height + band, True)
+                yield segment(lo - band, hi + band, z + height, z + height + band, True)
                 if z:
                     sill = min(band, z)
-                    yield 'baseboard', (0.06, width + 2 * band, sill), (w / 2 - 0.03, 0.0, z - sill / 2)
+                    yield box(
+                        'baseboard',
+                        (width + 2 * band, 0.06, sill),
+                        (offset, sign * (span / 2 - 0.03), z - sill / 2),
+                    )
         if shell.baseboard:
-            if opening and axis == 0:
-                yield segment(-length / 2, -opening[0] / 2, 0, shell.baseboard, True)
-                yield segment(opening[0] / 2, length / 2, 0, shell.baseboard, True)
+            if is_door:
+                yield segment(-length / 2, lo, 0, shell.baseboard, True)
+                yield segment(hi, length / 2, 0, shell.baseboard, True)
             else:
                 yield segment(-length / 2, length / 2, 0, shell.baseboard, True)
 
