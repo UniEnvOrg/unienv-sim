@@ -101,3 +101,51 @@ def test_exact_family_and_size_neighbours():
     for far in ((2.1, 0.6, 1.0), (2.0, 0.64, 1.0)):
         peer = design("other", "blue", far)
         assert candidate.relation(peer, published=True, same_design=True) == "separate"
+
+
+def _glb(factor, indices=(0, 1)):
+    import json
+    import struct
+
+    pbr = {"baseColorTexture": {"index": 0}}
+    if factor is not None:
+        pbr["baseColorFactor"] = factor
+    doc = {
+        "meshes": [{"primitives": [{"material": i} for i in indices]}],
+        "materials": [{"pbrMetallicRoughness": pbr}] * 2,
+    }
+    data = json.dumps(doc).encode()
+    data += b" " * (-len(data) % 4)
+    tail = struct.pack("<I4s", 4, b"BIN\x00") + bytes((0, 33, 143, 255))
+    return (
+        struct.pack(
+            "<4sIII4s", b"glTF", 2, 20 + len(data) + len(tail), len(data), b"JSON"
+        )
+        + data
+        + tail
+    )
+
+
+@pytest.mark.parametrize("factor", [None, [1, 1, 1, 1]])
+def test_default_atlas_factor_omitted_before_trimesh(factor):
+    import json
+    import struct
+
+    source = _glb(factor)
+    converted = abo.prepare_atlas_glb(source)
+    size, length = struct.unpack_from("<II", converted, 8)
+    assert size == len(converted) and length % 4 == 0
+    assert converted[20 + length :] == source[-12:]
+    assert json.loads(converted[20 : 20 + length]) == json.loads(_glb(None)[20:-12])
+    assert abo.prepare_atlas_glb(converted) == converted
+    if factor is None:
+        assert source == converted
+
+
+def test_atlas_keeps_tint_alpha_and_single_material_sources():
+    for source in (
+        _glb([1, 1, 1, 1], (0, 0)),
+        _glb([0.999, 1, 1, 1]),
+        _glb([1, 1, 1, 0.5]),
+    ):
+        assert abo.prepare_atlas_glb(source) == source

@@ -1,9 +1,11 @@
-"""ABO source selection and winding pass for the legacy GLB-to-OBJ converter.
+"""ABO source selection, atlas and winding pass for the legacy GLB-to-OBJ converter.
 
 Run before staging the public visual, not on authored collision meshes. Keep the
 original input immutable and include the returned fields in package provenance.
 """
 
+import json
+import struct
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -49,12 +51,55 @@ class SourceDesign:
         """
         if self.mesh_key == peer.mesh_key:
             return "duplicate" if self.finish_key == peer.finish_key else "colour"
-        if published and same_design and all(
-            abs(a - b) < max(0.035, 0.045 * a)
-            for a, b in zip(self.extents_m, peer.extents_m, strict=True)
+        if (
+            published
+            and same_design
+            and all(
+                abs(a - b) < max(0.035, 0.045 * a)
+                for a, b in zip(self.extents_m, peer.extents_m, strict=True)
+            )
         ):
             return "size"
         return "separate"
+
+
+def prepare_atlas_glb(payload: bytes) -> bytes:
+    """Elide explicit identity factors before flattening a multi-material GLB.
+
+    Pass the result to the legacy OBJ converter, retaining the original bytes
+    for attribution. Trimesh 5.2.1 packs PBR factors as bytes, then multiplies
+    atlas pixels by 255 instead of 1. Omitting glTF's exact default prevents
+    overflow without changing the material. Inspect JSON before quantization:
+    a near-white tint must not be mistaken for identity. Keep BIN (geometry,
+    UVs, textures) and any subsequent chunks byte-for-byte.
+    """
+    magic, version, size, length, kind = struct.unpack_from("<4sIII4s", payload)
+    if (magic, version, size, kind) != (b"glTF", 2, len(payload), b"JSON"):
+        raise ValueError("Expected a glTF 2 binary with a JSON first chunk")
+    end = 20 + length
+    document = json.loads(payload[20:end])
+    used = {
+        primitive["material"]
+        for mesh in document["meshes"]
+        for primitive in mesh["primitives"]
+        if "material" in primitive
+    }
+    if len(used) < 2:
+        return payload
+    changed = False
+    for index in used:
+        pbr = document["materials"][index].get("pbrMetallicRoughness", {})
+        if "baseColorTexture" in pbr and pbr.get("baseColorFactor") == [1, 1, 1, 1]:
+            del pbr["baseColorFactor"]
+            changed = True
+    if not changed:
+        return payload
+    data = json.dumps(document, separators=(",", ":")).encode()
+    data += b" " * (-len(data) % 4)
+    header = struct.pack(
+        "<4sIII4s", magic, version, size - length + len(data), len(data), kind
+    )
+    return header + data + payload[end:]
 
 
 def _vertex_links_are_cycles(mesh):
