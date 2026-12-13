@@ -62,12 +62,19 @@ def test_simready_free_kettle(monkeypatch):
     monkeypatch.setenv('HF_HUB_OFFLINE', '1')
     ref = ('hf://UniEnvOrg/unienv-sim-assets/objects/simready/kitchenware_kettle_n01@0.1.0'
            '#sha256:cc91d3ac3966535d0761ab326aee6c8bbc64d58c7a1d27e38b341016b0c549d3')
-    scene = SceneSpec(.005, objects=[ObjectSpec('pot', ref, pose=Pose((0., 0., 1.)))])
+    scene = SceneSpec(.005, objects=[ObjectSpec('pot', ref, pose=Pose((0., 0., 1.))),
+                                    ObjectSpec('fixed', ref, pose=Pose((.5, 0., 1.)), fixed=True)])
     device = 'cpu' if backend in ('mujoco', 'mjx') else 'cuda'
     with closing(make_world(scene, physics=backend, num_envs=2, device=device, render=False)) as world:
         initialize(world)
         ir = world.asset_ir('pot')
         assert ir.scene_base is None and not ir.actuators and not world.scene.robots
+        # Observe the physical kettle, not the (always stationary) scene origin.
+        fixed = world.asset_ir('fixed')
+        assert fixed.standalone_scene_base is None
+        assert fixed.movable_joints == ir.movable_joints
+        body = next(i for i, link in enumerate(fixed.links) if link.name == ir.root)
+        before = host(world.body_poses('fixed'))[:, body].copy()
         state = world.state()['pot']
         assert state['joint_pos'].shape == state['joint_vel'].shape == (2, 3)
         q = host(state['joint_pos']).copy()
@@ -81,3 +88,4 @@ def test_simready_free_kettle(monkeypatch):
         assert np.all(host(state['root_pose'])[:, 2] < .999)
         assert np.all(host(state['root_twist'])[:, 2] < 0.)
         assert np.isfinite(host(state['joint_pos'])).all()
+        np.testing.assert_allclose(host(world.body_poses('fixed'))[:, body], before, atol=1e-5)
