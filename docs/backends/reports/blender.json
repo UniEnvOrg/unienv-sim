@@ -493,10 +493,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/f70e3c329a34c626c682f8d24cd36053041ea79031170eb93ba3fde5ace3eca1/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/f70e3c329a34c626c682f8d24cd36053041ea79031170eb93ba3fde5ace3eca1/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<tmp>/pytest-3348/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -504,7 +504,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<tmp>/pytest-3348/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -634,7 +634,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/445ac52be1dd6111c81fa6e8211ca3f29e3c82910a16dbe4a150e5072fa134b3/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/445ac52be1dd6111c81fa6e8211ca3f29e3c82910a16dbe4a150e5072fa134b3/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -659,7 +659,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/b464886dc98fca5915157098dec388be8e3377c5af524f25cc7e4b203ef631b2/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/b464886dc98fca5915157098dec388be8e3377c5af524f25cc7e4b203ef631b2/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -714,7 +714,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bc435150dfeb7c1bb6f2137e9479fa2b1f104310d8a8f0d0d8882ef679f52c75/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bc435150dfeb7c1bb6f2137e9479fa2b1f104310d8a8f0d0d8882ef679f52c75/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -769,7 +769,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/6fe34e06d3c217634b97c3190740c1649866bb9706ca8c1889b4b69c4a8468a5/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/6fe34e06d3c217634b97c3190740c1649866bb9706ca8c1889b4b69c4a8468a5/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -824,7 +824,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/732aac39a6a2af2e4c1f45a3d0a57d5ec780f39881a9f030b65f7cc14b8f3712/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/732aac39a6a2af2e4c1f45a3d0a57d5ec780f39881a9f030b65f7cc14b8f3712/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -879,7 +879,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/22defb8e0033dbf993ac8fcb47efd02e8aa0107bc6badc8399de49202edd8c21/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/22defb8e0033dbf993ac8fcb47efd02e8aa0107bc6badc8399de49202edd8c21/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1340,10 +1340,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/b1202a4ab60e5f1af15e0be887ab66628ca669be3357288fa1157581e7c1ab09/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/b1202a4ab60e5f1af15e0be887ab66628ca669be3357288fa1157581e7c1ab09/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_card_photometry_blender_0/card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_card_photometry_blender_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1351,7 +1351,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_card_photometry_blender_0/card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_card_photometry_blender_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1377,10 +1377,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/b1202a4ab60e5f1af15e0be887ab66628ca669be3357288fa1157581e7c1ab09/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/b1202a4ab60e5f1af15e0be887ab66628ca669be3357288fa1157581e7c1ab09/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_card_photometry_blender_0/card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_card_photometry_blender_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1388,7 +1388,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_card_photometry_blender_0/card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_card_photometry_blender_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1422,10 +1422,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/e2253e88522815499b2c9d3792fd3e4462b36790e6bbe8750b783e4df362b214/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/e2253e88522815499b2c9d3792fd3e4462b36790e6bbe8750b783e4df362b214/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1433,7 +1433,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1459,10 +1459,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/e2253e88522815499b2c9d3792fd3e4462b36790e6bbe8750b783e4df362b214/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/e2253e88522815499b2c9d3792fd3e4462b36790e6bbe8750b783e4df362b214/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1470,7 +1470,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1536,10 +1536,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/d78efbd103dac3f0b073d97f8ab9db2c98f6da96383c8d9aceb55e33c3960274/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/d78efbd103dac3f0b073d97f8ab9db2c98f6da96383c8d9aceb55e33c3960274/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1547,7 +1547,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1589,10 +1589,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/13cd8467bafdb23027f26f3ec816bb9170685083f7bdf1f398f7257bba457728/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/13cd8467bafdb23027f26f3ec816bb9170685083f7bdf1f398f7257bba457728/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1600,7 +1600,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1626,10 +1626,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/13cd8467bafdb23027f26f3ec816bb9170685083f7bdf1f398f7257bba457728/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/13cd8467bafdb23027f26f3ec816bb9170685083f7bdf1f398f7257bba457728/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1637,7 +1637,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -1908,7 +1908,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -1974,7 +1974,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2039,7 +2039,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2106,7 +2106,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2159,7 +2159,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2196,7 +2196,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2241,7 +2241,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2278,7 +2278,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2323,10 +2323,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bab5a169ab4d28deabe46269782b4cb42a4483f132069f8b119e63d2c0cb9e39/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bab5a169ab4d28deabe46269782b4cb42a4483f132069f8b119e63d2c0cb9e39/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -2334,7 +2334,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -2360,10 +2360,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bab5a169ab4d28deabe46269782b4cb42a4483f132069f8b119e63d2c0cb9e39/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bab5a169ab4d28deabe46269782b4cb42a4483f132069f8b119e63d2c0cb9e39/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -2371,7 +2371,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -2413,7 +2413,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2450,7 +2450,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2577,7 +2577,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2607,7 +2607,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2644,7 +2644,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2674,7 +2674,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2801,7 +2801,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2831,7 +2831,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2868,7 +2868,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2898,7 +2898,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2942,7 +2942,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -2972,7 +2972,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -3009,7 +3009,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -3039,7 +3039,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -3160,7 +3160,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -3245,10 +3245,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/13e4b5d5261c363d935da16a8e0fb6ac8797e616b6b9b13fa15865a89cf24092/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/13e4b5d5261c363d935da16a8e0fb6ac8797e616b6b9b13fa15865a89cf24092/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -3256,7 +3256,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -3290,10 +3290,10 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/d271f728154addbc18fe3766a9a025e6e84f1d0677e4b754abeef9bca4115b4e/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/d271f728154addbc18fe3766a9a025e6e84f1d0677e4b754abeef9bca4115b4e/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_runtime_dome_tint_blender0/dome-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_runtime_dome_tint_blender0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -3301,7 +3301,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-3348/test_runtime_dome_tint_blender0/dome-card.urdf",
+              "source_path": "<tmp>/pytest-3348/test_runtime_dome_tint_blender0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -3359,7 +3359,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/f0f1117c47624b15cdd9c76ae5f6e0de64589d5e3ba6921489836e78fbc9aa71/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/f0f1117c47624b15cdd9c76ae5f6e0de64589d5e3ba6921489836e78fbc9aa71/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -3389,7 +3389,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "/tmp/mujoco-41-port/cache/unienv_sim/exports/f0f1117c47624b15cdd9c76ae5f6e0de64589d5e3ba6921489836e78fbc9aa71/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/f0f1117c47624b15cdd9c76ae5f6e0de64589d5e3ba6921489836e78fbc9aa71/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",

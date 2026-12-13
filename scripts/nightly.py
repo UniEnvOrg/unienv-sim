@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 import fcntl
+import getpass
 import json
 import math
 import os
@@ -337,16 +338,45 @@ print(json.dumps(release_check_lines(json.load(sys.stdin))))
         return [f"Upstream release check unavailable ({short_reason(str(exc))})."]
 
 
+def scrub_report(report):
+    """Remove local identities from the public copy, including embedded diagnostics."""
+    # Match paths at token boundaries, not in URLs, relative asset names or USD paths.
+    start = r"(?<![\w./~>-])"
+    end = r"(?=/|$|[\s'\",;:)\]])"
+    # A pytest root may already be checkout-relative (build/private/tmp/pytest-of-…).
+    pytest_root = re.compile(start + r"/?(?:[\w.~-]+/)*pytest-of-[\w.@-]+" + end)
+    home = re.compile(start + rf"(?:{re.escape(str(Path.home()))}|/(?:home|Users)/[\w.@-]+|~)" + end)
+    roots = {"/tmp": "<tmp>", "/var/tmp": "<tmp>", "/dev/shm": "<tmp>"}
+    for name, label in (("TMPDIR", "<tmp>"), ("CONDA_PREFIX", "<env>"), ("VIRTUAL_ENV", "<env>"),
+                        ("XDG_CACHE_HOME", "<cache>"), ("UNIENV_SIM_CACHE", "<cache>"), ("WARP_CACHE_PATH", "<cache>")):
+        path = os.environ.get(name, "").rstrip("/")
+        if path.startswith("/"):
+            roots.setdefault(path, label)
+    prefixes = "|".join(map(re.escape, sorted(roots, key=len, reverse=True)))
+    local = re.compile(start + rf"(?:{prefixes})" + end)
+    user = re.compile(rf"(?<![\w<]){re.escape(getpass.getuser())}(?![\w>])")
+
+    def clean(value):
+        if isinstance(value, dict):
+            return {key: clean(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [clean(item) for item in value]
+        if not isinstance(value, str):
+            return value
+        value = value.replace(str(ROOT) + "/", "")
+        value = pytest_root.sub("<tmp>", value)
+        value = home.sub("<home>", value)
+        value = local.sub(lambda m: roots[m[0]], value)
+        return user.sub("<user>", value)
+
+    return clean(report)
+
+
 def archived_report(report, backend, job):
     if report is None:
         report = {"schema_version": 1, "exit_code": 1, "counts": job.get("counts", {}), "backends": {},
                   "results": [], "drift": [], "collection_errors": [{"message": job.get("reason", "no report")}]}
-    # Strip user checkout/home paths from published records; the private run
-    # directory retains complete environments, traceback and commands.
-    text = json.dumps(report, allow_nan=False).replace(str(ROOT) + "/", "")
-    text = re.sub(r"/home/[^/\s\"']+", "~", text)
-    clean = json.loads(text)
-    clean.update(kind="conformance-suite", backend=backend)
+    clean = dict(report, kind="conformance-suite", backend=backend, results=list(report["results"]))
     clean["nightly"] = {"backend": backend, "timestamp": job["timestamp"], "source_commit": job["source_commit"],
                         "status": job["status"], "tier": job["tier"], "drift": job["drift"]["status"],
                         "checks": job["checks"]}
@@ -768,7 +798,8 @@ def publish(reports_dir, suites, raw, pairings, started):
         probes = {**previous.get("supplemental_probes", {}), **report.get("supplemental_probes", {})}
         if probes:
             report["supplemental_probes"] = probes
-        write_json(path, report)
+        # Scrub only after merging carried tests and probes; keep the private run intact.
+        write_json(path, scrub_report(report))
 
     path = reports_dir / "nightly-pairings.json"
     previous = load_json(path) if path.exists() else {}
@@ -779,8 +810,9 @@ def publish(reports_dir, suites, raw, pairings, started):
     for pair in pairings:
         rows[pair["physics"], pair["renderer"]] = {
             k: pair[k] for k in ("physics", "renderer", "status", "deformable", "deformable_reason") if k in pair}
-    write_json(path, {**previous, "schema_version": 1, "kind": "nightly-pairings", "timestamp": started,
-                      "pairs": list(rows.values())})
+    report = {**previous, "schema_version": 1, "kind": "nightly-pairings", "timestamp": started,
+              "pairs": list(rows.values())}
+    write_json(path, scrub_report(report))
 
 
 def run(args, directory):
