@@ -6,4 +6,4 @@ UniEnv removed a converter path from source metadata. Visual geometry and
 textures are unchanged. The wrapper sets the upright frame, removes an empty
 datum body, reverses joint endpoint order and coordinates, estimates mass and
 contact properties, and replaces collision geometry with portable boxes.
-Open-bottom casing: two jambs and a lintel; inset hinge jamb, relieved header and raised panel bottom for sweep clearance. One box for the leaf, separate boxes for spindles and grips. Decorative profiles and rosettes omitted. Independent passive handle; no latch or spring.
+Open-bottom casing: two jambs and a lintel; inset hinge jamb, relieved header and raised panel bottom for sweep clearance. One box for the leaf, separate boxes for spindles and grips. Decorative profiles and rosettes omitted. Independent passive handle with an estimated return spring (0.5 N m/rad at zero rest angle) and damping (0.015 N m s/rad); no latch. Gains approximate a damped return to horizontal under gravity, not measured hardware.

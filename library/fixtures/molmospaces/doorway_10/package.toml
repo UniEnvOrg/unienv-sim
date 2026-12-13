@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/doorway_10"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -37,7 +37,7 @@ material_class = "wood composite"
 friction = 0.38
 mass_distribution = "Uniform areal density over unique visual triangles, integrated per link for mass, centroid and inertia."
 contact_basis = "Nominal dry contact, equal static and dynamic friction, zero restitution. Not a measured material pair."
-collision = "Open-bottom casing: two jambs and a lintel; inset hinge jamb, relieved header and raised panel bottom for sweep clearance. One box for the leaf, separate boxes for spindles and grips. Decorative profiles and rosettes omitted. Independent passive handle; no latch or spring."
+collision = "Open-bottom casing: two jambs and a lintel; inset hinge jamb, relieved header and raised panel bottom for sweep clearance. One box for the leaf, separate boxes for spindles and grips. Decorative profiles and rosettes omitted. Independent passive handle with an estimated return spring (6 N m/rad at zero rest angle) and damping (0.115 N m s/rad); no latch. Gains approximate a damped return to horizontal under gravity, not measured hardware."
 
 [metadata]
 language_annotations = ["articulated fixture", "interior door", "hinged door", "lever handle"]

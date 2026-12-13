@@ -306,8 +306,17 @@ over "Doorway_4"
             float physics:mass = 0.16988692
             quatf physics:principalAxes = (0.7071036, -0.002109398, -0.7071036, -0.002109398)
 
-            over "Doorway_4_doorway_handle_4_joint_0"
+            over "Doorway_4_doorway_handle_4_joint_0" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+                customData = {
+                    bool unienvSimPassiveDamping = 1
+                }
+            )
             {
+                float drive:angular:physics:damping = 0.00026179937
+                uniform token drive:angular:physics:type = "force"
+                float mjc:springref = 0
+                float mjc:stiffness = 0.5
                 rel physics:body0 = </Doorway_4/Geometry/Doorway_4_doorway_door_4>
                 rel physics:body1 = </Doorway_4/Geometry/Doorway_4_doorway_handle_4>
                 point3f physics:localPos0 = (-0.85163, -0.101268, 0)
