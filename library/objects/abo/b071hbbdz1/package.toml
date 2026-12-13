@@ -1,0 +1,72 @@
+id = "objects/abo/b071hbbdz1"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b071hbbdz1/model.obj"
+"material.mtl" = "intake:objects/abo/b071hbbdz1/material.mtl"
+"texture.png" = "intake:objects/abo/b071hbbdz1/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b071hbbdz1/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b071hbbdz1/collision/hull_15.obj"
+
+[metadata]
+"language_annotations" = ["home mirror", "amazon brand – stone & beam round wood quadrant hanging wall mirror, height, dark wood finish", "this modern mirror artfully combines wood and iron for hints of classic and industrial style. the circular mirror within the bold wooden frame makes it a striking addition to a bedroom, hallway, or", "modern design with rustic finishes", "glass, wood, and metal"]
+"tags" = ["box_gripper_graspable", "home_mirror"]
+"category" = "wall_mounted"
+"material_class" = "glass"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.19025353], [0.02001292000000007, 0.38173884, 0.38050706], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.19113153777665265
+"mount" = { "surface" = "wall", "position_m" = [-0.010006460000000035, 0.0, 0.19025353], "normal" = "-x" }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [3, 4, 5, 6, 9, 13, 16, 17, 18, 19, 20, 21, 22, 23]
+"override_reasons" = []
+"original_obj_sha256" = "42b9e798a274b5b978922e49768157cf049ef55a0169a742fd8b2ededaaea897"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B071HBBDZ1: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B071HBBDZ1.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B071HBBDZ1.glb"
+"source_id" = "B071HBBDZ1"
+"source_sha256" = "0e644fc3e48c07a98fbf271dd1e70e4cd9c6dbf6d74bbb5a3ed9dcfb3a4997af"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.12, "rationale" = "Reflective glass mirror. Low roughness dielectric approximates the polished face; frame shares that estimate. Original atlas, not a live reflected image; no guarantee of scene reflections." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 16 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."

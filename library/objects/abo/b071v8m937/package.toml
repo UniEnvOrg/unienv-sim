@@ -1,0 +1,61 @@
+id = "objects/abo/b071v8m937"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b071v8m937/model.obj"
+"material.mtl" = "intake:objects/abo/b071v8m937/material.mtl"
+"texture.png" = "intake:objects/abo/b071v8m937/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b071v8m937/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b071v8m937/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b071v8m937/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b071v8m937/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b071v8m937/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b071v8m937/collision/hull_04.obj"
+
+[metadata]
+"language_annotations" = ["home", "amazon brand – stone & beam sunburst lines hanging wall mirror decor, height, antique gold finish", "strips of metal with an antiqued gold finished come from all directions and unite in the center to form a sunburst effect. this small, square mirror is perfect to decorate a small space or add a pop", "modern design with touch of glam", "glass, iron with gold finish"]
+"tags" = ["box_gripper_graspable", "home"]
+"category" = "wall_mounted"
+"material_class" = "glass"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.25354609], [0.04239750000000005, 0.50919194, 0.50709218], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.25547699493653714
+"mount" = { "surface" = "wall", "position_m" = [-0.021198750000000023, 0.0, 0.25354609], "normal" = "-x" }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 11, 12]
+"override_reasons" = []
+"original_obj_sha256" = "1eb006141a218ab0a5cd8f4d16b3b395b45cdb9c0cbd31718d2df15fd9f47aeb"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B071V8M937: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/7/B071V8M937.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/7/B071V8M937.glb"
+"source_id" = "B071V8M937"
+"source_sha256" = "18fc1a37c21e0e69d29eb89089c8a7fd2be8ac13732f7a7ccad9160071df1438"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.12, "rationale" = "Reflective glass mirror. Low roughness dielectric approximates the polished face; frame shares that estimate. Original atlas, not a live reflected image; no guarantee of scene reflections." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 5 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
