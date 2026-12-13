@@ -1,0 +1,120 @@
+id = "objects/abo/b07qfp5y7m"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07qfp5y7m/model.obj"
+"material.mtl" = "intake:objects/abo/b07qfp5y7m/material.mtl"
+"texture.png" = "intake:objects/abo/b07qfp5y7m/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07qfp5y7m/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_00.obj"
+"collision/piece_01.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_01.obj"
+"collision/piece_02.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_02.obj"
+"collision/piece_03.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_03.obj"
+"collision/piece_04.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_04.obj"
+"collision/piece_05.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_05.obj"
+"collision/piece_06.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_06.obj"
+"collision/piece_07.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_07.obj"
+"collision/piece_08.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_08.obj"
+"collision/piece_09.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_09.obj"
+"collision/piece_10.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_10.obj"
+"collision/piece_11.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_11.obj"
+"collision/piece_12.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_12.obj"
+"collision/piece_13.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_13.obj"
+"collision/piece_14.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_14.obj"
+"collision/piece_15.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_15.obj"
+"collision/piece_16.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_16.obj"
+"collision/piece_17.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_17.obj"
+"collision/piece_18.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_18.obj"
+"collision/piece_19.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_19.obj"
+"collision/piece_20.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_20.obj"
+"collision/piece_21.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_21.obj"
+"collision/piece_22.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_22.obj"
+"collision/piece_23.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_23.obj"
+"collision/piece_24.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_24.obj"
+"collision/piece_25.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_25.obj"
+"collision/piece_26.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_26.obj"
+"collision/piece_27.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_27.obj"
+"collision/piece_28.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_28.obj"
+"collision/piece_29.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_29.obj"
+"collision/piece_30.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_30.obj"
+"collision/piece_31.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_31.obj"
+"collision/piece_32.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_32.obj"
+"collision/piece_33.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_33.obj"
+"collision/piece_34.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_34.obj"
+"collision/piece_35.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_35.obj"
+"collision/piece_36.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_36.obj"
+"collision/piece_37.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_37.obj"
+"collision/piece_38.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_38.obj"
+"collision/piece_39.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_39.obj"
+"collision/piece_40.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_40.obj"
+"collision/piece_41.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_41.obj"
+"collision/piece_42.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_42.obj"
+"collision/piece_43.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_43.obj"
+"collision/piece_44.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_44.obj"
+"collision/piece_45.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_45.obj"
+"collision/piece_46.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_46.obj"
+"collision/piece_47.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_47.obj"
+"collision/piece_48.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_48.obj"
+"collision/piece_49.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_49.obj"
+"collision/piece_50.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_50.obj"
+"collision/piece_51.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_51.obj"
+"collision/piece_52.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_52.obj"
+"collision/piece_53.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_53.obj"
+"collision/piece_54.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_54.obj"
+"collision/piece_55.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_55.obj"
+"collision/piece_56.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_56.obj"
+"collision/piece_57.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_57.obj"
+"collision/piece_58.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_58.obj"
+"collision/piece_59.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_59.obj"
+
+[metadata]
+"variant_of" = "objects/abo/b07qbmqpwg"
+"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet tompkins contemporary foam-padded fabric ottoman, pepper", "this ottoman features stain-resistant, moisture-repellent fabric for simple care, and the pepper color will blend seamlessly into the decor of your living room, family room, den, or any space made", "solid hardwood frame with moisture-repellent, stain-resistant fabric made of 98% polyester and 2% nylon", "sturdy ottoman is equally good as a footrest or spare seating."]
+"tags" = ["ottoman", "ottomans"]
+"category" = "floor_furniture"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.2162524], [0.60768288, 0.60768282, 0.4325048], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.4296966640457681
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "80819123016dcb7538055fcc3c3f18b0e11ea432e1b5e8f39c39dda5015f5502"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07QFP5Y7M: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B07QFP5Y7M.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B07QFP5Y7M.glb"
+"source_id" = "B07QFP5Y7M"
+"source_sha256" = "e4b85cbe8e4dab4736f6623a0229fc5d474b756c6a46a61289a549b72efaa075"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj", "collision/piece_01.obj", "collision/piece_02.obj", "collision/piece_03.obj", "collision/piece_04.obj", "collision/piece_05.obj", "collision/piece_06.obj", "collision/piece_07.obj", "collision/piece_08.obj", "collision/piece_09.obj", "collision/piece_10.obj", "collision/piece_11.obj", "collision/piece_12.obj", "collision/piece_13.obj", "collision/piece_14.obj", "collision/piece_15.obj", "collision/piece_16.obj", "collision/piece_17.obj", "collision/piece_18.obj", "collision/piece_19.obj", "collision/piece_20.obj", "collision/piece_21.obj", "collision/piece_22.obj", "collision/piece_23.obj", "collision/piece_24.obj", "collision/piece_25.obj", "collision/piece_26.obj", "collision/piece_27.obj", "collision/piece_28.obj", "collision/piece_29.obj", "collision/piece_30.obj", "collision/piece_31.obj", "collision/piece_32.obj", "collision/piece_33.obj", "collision/piece_34.obj", "collision/piece_35.obj", "collision/piece_36.obj", "collision/piece_37.obj", "collision/piece_38.obj", "collision/piece_39.obj", "collision/piece_40.obj", "collision/piece_41.obj", "collision/piece_42.obj", "collision/piece_43.obj", "collision/piece_44.obj", "collision/piece_45.obj", "collision/piece_46.obj", "collision/piece_47.obj", "collision/piece_48.obj", "collision/piece_49.obj", "collision/piece_50.obj", "collision/piece_51.obj", "collision/piece_52.obj", "collision/piece_53.obj", "collision/piece_54.obj", "collision/piece_55.obj", "collision/piece_56.obj", "collision/piece_57.obj", "collision/piece_58.obj", "collision/piece_59.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. ABO-sector-v1.1: 60 convex hulls of clipped scan faces across five height bands and twelve angular sectors per band with shared boundaries. Exterior radial p90 error <3%, centre inside XY footprint hull and radius ≤60% of largest XY extent at 98.96% of 192 heights. Z cuts (mm): 0.0000, 16.8947, 36.0421, 360.4207, 411.1048, 432.5048. High-vertex cells bounded with support planes; fine details simplified."
+"sector_recipe" = "ABO-sector-v1.1"
+"horizontal_gate" = "ABO-horizontal-v2"
+"depth_gate" = "ABO-depth6-v3"
+"support_probe" = "ABO-visual-sweep-v1"
