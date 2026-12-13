@@ -40,6 +40,38 @@ settled within 0.1 mm of its original height. Increasing the budget alone
 is not a cure for single-point contact drift: multiple-contact convex collision
 also helps stabilize planar supports.
 
+### Newton timestep limitation for small props
+
+At the default 5 ms physics step with `control_dt=0.005`, dense rooms can
+still show contact jitter without any buffer overflow. In a 500-step,
+16-environment run of `release/2026-12-12.32`, `bedroom_2` reached 3.80 mm
+of book/dresser overlap. In `office_2` a mug drifted 7.36 mm and a separate
+prop/desk contact reached 4.41 mm of overlap. These are maxima over sampled
+poses and environments, using the canonical collision shapes. Results vary
+between runs: `office_0` was borderline (4.97 mm drift, 5.36 mm in a repeat).
+
+For more stable support contacts, opt into a **2.5 ms physics step**:
+
+```python
+world = make_world(scene, physics="isaaclab-newton", num_envs=16,
+                   options={"timestep": 0.0025})
+```
+
+Keep the 5 ms control interval. When driving `world.step()` directly, run
+it twice per interval. This is not a per-layout override or a change in the
+default timestep. With the shorter step, all three rooms stayed below 3 mm
+of overlap and 5 mm of drift in three equal-duration trials each.
+
+| Room | 1 × 5 ms step | 2 × 2.5 ms steps | Cost ratio |
+| --- | ---: | ---: | ---: |
+| `bedroom_2` | 1.20 ms | 2.06 ms | 1.71× |
+| `office_2` | 1.50 ms | 2.87 ms | 1.91× |
+| `office_0` | 1.62 ms | 3.10 ms | 1.92× |
+
+Times are median wall time per 5 ms of simulation for the whole batch on a
+shared GeForce RTX 3080, N=16, no rendering, 500 control intervals per run.
+The first ten intervals were excluded from timing, not from stability checks.
+
 
 ## Massless fixed links in PhysX
 
