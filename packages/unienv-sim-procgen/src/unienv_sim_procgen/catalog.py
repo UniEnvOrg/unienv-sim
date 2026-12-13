@@ -21,7 +21,7 @@ from unienv_sim_assets.resolver import PUBLIC
 from unienv_sim_collection.objects.affordances import oriented_bounds, standing_poses
 
 # Explicit placement annotations for releases predating the ABO metadata schema.
-# These describe specific package IDs within the compatible ^0.1.0 series.
+# These target ^0.1.0 unless another series is explicitly reviewed below.
 # A reviewed articulated ID must really have a moving part; never substitute
 # a closed rigid model under its annotation.
 ARTICULATED_PROPS = {
@@ -230,7 +230,13 @@ def inspect(ref, path, sidecar):
     pid = package['id']
     category, material = meta.get('category'), meta.get('material_class')
     tags, fixed = meta.get('tags'), meta.get('fixed')
-    annotated = pid in ANNOTATIONS and AssetRef(pid, '^0.1.0').matches(Version.parse(package['version']))
+    version = Version.parse(package['version'])
+    # B07177355J 0.2.x opens the upper bay collider; the fixed body,
+    # frame, material and top support are unchanged from 0.1.x.
+    annotated = pid in ANNOTATIONS and (
+        AssetRef(pid, '^0.1.0').matches(version)
+        or (pid == 'objects/abo/b07177355j' and AssetRef(pid, '^0.2.0').matches(version))
+    )
     articulated = annotated and pid in ARTICULATED_PROPS
     if annotated:
         category, tag, material = ANNOTATIONS[pid]
@@ -249,7 +255,7 @@ def inspect(ref, path, sidecar):
         ceiling
         and material == 'mixed'
         and pid in CEILING_MATERIALS
-        and AssetRef(pid, '^0.1.0').matches(Version.parse(package['version']))
+        and AssetRef(pid, '^0.1.0').matches(version)
     ):
         material = CEILING_MATERIALS[pid]
     frame = sidecar.get('frame') or {}

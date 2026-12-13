@@ -194,3 +194,25 @@ def test_sconce_requires_wall_mount_and_signed_front(tmp_path, monkeypatch, tag)
     mount['normal'] = '+x'
     (tmp_path / 'package.json').write_text(json.dumps(pkg))
     assert catalog.inspect('sconce', tmp_path, sidecar) is None
+
+
+def test_open_bay_end_table_annotation_is_version_and_id_specific(tmp_path, monkeypatch):
+    body = Link('body', inertial=Inertial(1), collisions=(CollisionGeom('top', Box((0.44, 0.56, 0.03))),))
+    asset = SimpleNamespace(ir=AssetIR('table', 'body', (body,), ()), physics_provenance={})
+    monkeypatch.setattr(catalog.Asset, 'load', lambda path: asset)
+    sidecar = {
+        'tier': 'public',
+        'frame': {'up': '+z', 'front': '+x'},
+        'frame_check': {'bounds_m': [[-0.22, -0.28, 0], [0.22, 0.28, 0.585]]},
+    }
+
+    def inspect(sku, version):
+        pkg = {'id': f'objects/abo/{sku}', 'version': version, 'kind': 'object'}
+        (tmp_path / 'package.json').write_text(json.dumps(pkg))
+        return catalog.inspect('table', tmp_path, sidecar)
+
+    for version in ('0.1.0', '0.2.0', '0.2.5'):
+        item = inspect('b07177355j', version)
+        assert item.fixed and item.material == 'hardwood' and item.tags == ['end_tables', 'table']
+    assert inspect('b07177355j', '0.3.0') is None
+    assert inspect('b07hsh278q', '0.2.0') is None
