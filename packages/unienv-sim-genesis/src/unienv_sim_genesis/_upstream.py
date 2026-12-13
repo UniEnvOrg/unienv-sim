@@ -458,7 +458,7 @@ def fix_raster_materials(scene):
 
 
 # UPSTREAM(render.raster.intrinsics_node)
-def set_raster_intrinsics(scene, camera, intr):
+def set_raster_intrinsics(scene, camera, intr, *, rgb_depth=False):
     import sys
     import numpy as np
     from genesis.ext.pyrender import PerspectiveCamera
@@ -469,10 +469,20 @@ def set_raster_intrinsics(scene, camera, intr):
         def get_projection_matrix(self, width, height):
             projection = super().get_projection_matrix(width, height)
             scale = 2.0 if sys.platform == "darwin" else 1.0
+            cx, cy = intr.cx, intr.cy
+            if rgb_depth:
+                from OpenGL import GL
+
+                # pyrender binds the target before requesting this matrix.
+                # Only the 4x RGB pass resolves depth away from the centre
+                # (NVIDIA EGL sample at .375, .875 in top-down pixel space).
+                if GL.glGetIntegerv(GL.GL_SAMPLES) == 4:
+                    cx -= .125
+                    cy += .375
             projection[0, 0] = 2 * scale * intr.fx / width
             projection[1, 1] = 2 * scale * intr.fy / height
-            projection[0, 2] = 1 - 2 * scale * intr.cx / width
-            projection[1, 2] = 2 * scale * intr.cy / height - 1
+            projection[0, 2] = 1 - 2 * scale * cx / width
+            projection[1, 2] = 2 * scale * cy / height - 1
             return projection
 
     raster = scene.visualizer.rasterizer
@@ -484,6 +494,8 @@ def set_raster_intrinsics(scene, camera, intr):
 
 # UPSTREAM(render.raster.live_lighting)
 def set_raster_lights(scene, opts, shadow):
+    from genesis.ext.pyrender.utils import format_color_vector
+
     context = scene.visualizer.context
     graph = context._scene
     for node in tuple(graph.light_nodes):
@@ -491,8 +503,9 @@ def set_raster_lights(scene, opts, shadow):
     for light in opts.lights:
         context.add_light(light)
     context.shadow = shadow
-    graph.ambient_light = opts.ambient_light
-    graph.bg_color = opts.background_color
+    # Match pyrender.Scene construction: updates no longer coerce RGB to RGBA.
+    graph.ambient_light = format_color_vector(opts.ambient_light, 3)
+    graph.bg_color = format_color_vector(opts.background_color, 4)
     graph.bump_revision()
 
 
