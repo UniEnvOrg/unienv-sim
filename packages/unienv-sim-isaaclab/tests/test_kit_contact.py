@@ -24,7 +24,7 @@ def test_kit_contact_floor_option():
 def test_kit_contact_floor_requires_all_shapes():
     pytest.importorskip("pxr.UsdPhysics")
     from pxr import Sdf, Usd, UsdGeom, UsdPhysics
-    from unienv_sim_isaaclab._kit_contact import _eligible
+    from unienv_sim_isaaclab._kit_contact import _skip_reason
 
     stage = Usd.Stage.CreateInMemory()
     root = UsdGeom.Xform.Define(stage, "/Body").GetPrim()
@@ -33,19 +33,20 @@ def test_kit_contact_floor_requires_all_shapes():
         mesh = UsdGeom.Mesh.Define(stage, f"/Body/{name}").GetPrim()
         collision = UsdPhysics.CollisionAPI.Apply(mesh)
         approx = UsdPhysics.MeshCollisionAPI.Apply(mesh).CreateApproximationAttr("convexHull")
-    assert _eligible(root, 2) and not _eligible(root, 3)
+    assert _skip_reason(root, 2) is None
+    assert _skip_reason(root, 3) == "shape_count"
     body.CreateKinematicEnabledAttr(True)
-    assert not _eligible(root, 2)
+    assert _skip_reason(root, 2) == "kinematic"
     body.GetKinematicEnabledAttr().Set(False)
     collision.CreateCollisionEnabledAttr(False)
-    assert not _eligible(root, 2) and not _eligible(root, 1)
+    assert _skip_reason(root, 2) == _skip_reason(root, 1) == "disabled_shape"
     collision.GetCollisionEnabledAttr().Set(True)
     approx.Set("convexDecomposition")
-    assert not _eligible(root, 2)
+    assert _skip_reason(root, 2) == "not_convex_hull"
     approx.Set("convexHull")
-    assert _eligible(root, 2)
+    assert _skip_reason(root, 2) is None
     mesh.CreateAttribute("physxCollision:contactOffset", Sdf.ValueTypeNames.Float).Set(.001)
-    assert not _eligible(root, 2)
+    assert _skip_reason(root, 2) == "authored_offset"
 
 
 def test_kit_contact_floor_preserves_larger_values(monkeypatch):
@@ -64,14 +65,30 @@ def test_kit_contact_floor_preserves_larger_values(monkeypatch):
 
     stage = SimpleNamespace(GetPrimAtPath=lambda path: path)
     view = View()
-    monkeypatch.setattr(_kit_contact, "_eligible", lambda path, count: path == "/A")
-    _kit_contact.apply_convex_floor(stage, view, .002)
+    monkeypatch.setattr(_kit_contact, "_skip_reason", lambda path, count: None if path == "/A" else "disabled_shape")
+    assert _kit_contact.apply_convex_floor(stage, view, .002) == "disabled_shape"
     assert not hasattr(view, "updated")
-    monkeypatch.setattr(_kit_contact, "_eligible", lambda path, count: True)
-    _kit_contact.apply_convex_floor(stage, view, .002)
+    monkeypatch.setattr(_kit_contact, "_skip_reason", lambda path, count: None)
+    assert _kit_contact.apply_convex_floor(stage, view, 0) == "disabled"
+    assert _kit_contact.apply_convex_floor(stage, view, .0001) == "already_at_floor"
+    assert _kit_contact.apply_convex_floor(stage, view, .002) is None
     offsets, ids = view.updated
     np.testing.assert_allclose(offsets, [[.002, .004], [.003, .002]])
     np.testing.assert_array_equal(ids, [0, 1])
+
+
+def test_kit_contact_coverage():
+    from unienv_sim.world.native_options import effective_native_options, publish
+    from unienv_sim_isaaclab._native_options import publish_contact_coverage
+
+    world = SimpleNamespace()
+    publish(world, "physics", {"convex_contact_offset_floor": .002})
+    publish_contact_coverage(world, {"mug": None, "book": "disabled_shape", "paper": "not_convex_hull"})
+    assert effective_native_options(world)["physics"] == {
+        "convex_contact_offset_floor": .002,
+        "convex_contact_offset_coverage": {
+            "applied_count": 1, "applied": ["mug"], "skipped": {"book": "disabled_shape", "paper": "not_convex_hull"}},
+    }
 
 
 @pytest.mark.gpu
@@ -98,6 +115,9 @@ def test_kit_kitchen_mug_drop(isaac_backend, isaac_world, monkeypatch):
     world.after_reload()
     opts = world.build_report()["native_options"]["physics"]["effective"]
     assert opts["convex_contact_offset_floor"] == .002
+    coverage = opts["convex_contact_offset_coverage"]
+    assert "mug_0" in coverage["applied"]
+    assert coverage["skipped"]["mug_1"] == "disabled_shape"
     mug = world.native_assets["mug_0"].root_view
     np.testing.assert_allclose(mug.get_contact_offsets().numpy(), .002)
     np.testing.assert_array_equal(mug.get_rest_offsets().numpy(), 0.)

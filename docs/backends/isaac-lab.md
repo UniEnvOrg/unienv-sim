@@ -35,8 +35,12 @@ Newton and OvPhysX are unaffected.
 
 Set `options={"convex_contact_offset_floor": 0}` to keep native offsets,
 or supply a nonnegative distance in metres. The effective setting is in
-`world.build_report()["native_options"]["physics"]["effective"]`. The Kit
-adapter applies it once, after initialization and before stepping.
+`world.build_report()["native_options"]["physics"]["effective"]`. In that
+same section `convex_contact_offset_coverage` reports `applied_count`,
+`applied` (names) and `skipped` (name → first reason), counting each free
+rigid body once across all clones. `disabled` indicates an opt-out;
+`already_at_floor` means no write was needed. The Kit adapter applies the
+floor once, after initialization and before stepping.
 
 At 5 ms, dropping the A01 mug 120 mm in `kitchen_0@0.4.0` originally
 produced the first contact at 5.72 mm penetration and tipped the mug.

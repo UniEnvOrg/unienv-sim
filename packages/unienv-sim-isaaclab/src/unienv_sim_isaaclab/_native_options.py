@@ -26,6 +26,17 @@ def kit_contact_floor(options):
     return validate(options.get(KIT_CONTACT_FLOOR, .002), {"type": "number", "minimum": 0}, KIT_CONTACT_FLOOR)
 
 
+def publish_contact_coverage(world, results):
+    """Record per-entity outcomes, counting each batched rigid view once."""
+    from unienv_sim.world.native_options import effective_native_options
+
+    applied = [name for name, reason in results.items() if reason is None]
+    skipped = {name: reason for name, reason in results.items() if reason is not None}
+    physics = effective_native_options(world)["physics"]
+    publish(world, "physics", {**physics, "convex_contact_offset_coverage": {
+        "applied_count": len(applied), "applied": applied, "skipped": skipped}})
+
+
 def _configure(cls, values, name, group):
     allowed = {field.name for field in fields(cls)}
     if missing := values.keys() - allowed:
