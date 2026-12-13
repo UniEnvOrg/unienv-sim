@@ -1,0 +1,52 @@
+id = "objects/abo/b07b92c9wt"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07b92c9wt/model.obj"
+"material.mtl" = "intake:objects/abo/b07b92c9wt/material.mtl"
+"texture.png" = "intake:objects/abo/b07b92c9wt/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07b92c9wt/LICENSE-ABO.txt"
+"collision/panel.obj" = "intake:objects/abo/b07b92c9wt/collision/panel.obj"
+
+[metadata]
+"language_annotations" = ["home mirror", "amazon brand – rivet modern glass mirror, black", "this simple oval mirror can be hung vertically or horizontally. it's ideal for a bedroom wall or as a reflective piece to brighten a room and make it feel larger. a simple dark rubber frame surrounds", "mirrored glass and rubber frame", "ready to hang, all hardware included"]
+"tags" = ["box_gripper_graspable", "home_mirror"]
+"category" = "wall_mounted"
+"material_class" = "glass"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[-1.734723475976807e-18, 0.0, 0.53741699], [0.03720580000000011, 0.72429902, 1.07483398], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3626269922132798
+"mount" = { "surface" = "wall", "position_m" = [-0.018602900000000054, -2.9999999984209325e-08, 0.5374170149999999], "normal" = "-x" }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07B92C9WT: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B07B92C9WT.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B07B92C9WT.glb"
+"source_id" = "B07B92C9WT"
+"source_sha256" = "037ce97b8a0c7852a7e666174e4eef966b573927ba65fe909e7c000cb3797e44"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/panel.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.12, "rationale" = "Reflective glass mirror. Low roughness dielectric approximates the polished face; frame shares that estimate. Original atlas, not a live reflected image; no guarantee of scene reflections." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. Solid mirror panel: 56-vertex convex extrusion of the scanned outline, including the frame. Fine trim and recesses are simplified."
