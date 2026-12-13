@@ -106,8 +106,9 @@ WOOD = {
 }
 
 # Reviewed physics proxies for fixed ABO lights marked "mixed" in the
-# ^0.1.0 series: metal rods/hood on the pendant, shade on the flush mounts.
+# ^0.1.0 series: metal rods/hood or mesh on pendants, shade on the flush mounts.
 CEILING_MATERIALS = {
+    'objects/abo/b071f6w28t': 'steel',  # Metal fixture and mesh diffuser.
     'objects/abo/b071hsmwgb': 'steel',
     'objects/abo/b07qc9y53f': 'glass',
     'objects/abo/b07qghtcy4': 'glass',
@@ -402,7 +403,7 @@ class RoomCatalog:
         if index.get('tier') != 'public' or index.get('schema') != 1:
             raise ValueError('Expected public index schema 1')
         selection = sorted(set(ids if ids is not None else index['packages']))
-        key = sha256(canonical([index, selection, 7]).encode()).hexdigest()
+        key = sha256(canonical([index, selection, 8]).encode()).hexdigest()
         cache = Path(cache)
         cache.mkdir(parents=True, exist_ok=True)
         path = cache / f'{key}.json'
@@ -412,7 +413,7 @@ class RoomCatalog:
         required, items, media = {}, [], {}
         for pid in selection:
             annotated = pid in ANNOTATIONS and pid.startswith('fixtures/')
-            if cached and not annotated:
+            if cached and not annotated and pid not in CEILING_MATERIALS:
                 continue
             versions = index['packages'][pid]
             eligible = [
@@ -427,6 +428,11 @@ class RoomCatalog:
             version = max(eligible, key=lambda v: (Version.parse(v).precedence, v))
             row = versions[version]
             ref = str(AssetRef(pid, version, PUBLIC, row['digest']))
+            if pid in CEILING_MATERIALS:
+                if not AssetRef(pid, '^0.1.0').matches(Version.parse(version)):
+                    raise ValueError(f'Ceiling material for {ref} requires review outside ^0.1.0')
+                if cached:
+                    continue
             if annotated:
                 if not AssetRef(pid, '^0.1.0').matches(Version.parse(version)):
                     raise ValueError(f'Annotated fixture {ref} requires review outside ^0.1.0')

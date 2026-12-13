@@ -133,6 +133,14 @@ def test_patched_door_cannot_disappear_from_catalog(tmp_path, monkeypatch, pid):
         catalog.RoomCatalog.build(index, cache)
 
 
+@pytest.mark.parametrize('pid', sorted(catalog.CEILING_MATERIALS))
+def test_ceiling_material_requires_review_after_minor_bump(tmp_path, pid):
+    row = {'kind': 'object', 'digest': 'sha256:' + '1' * 64}
+    index = {'schema': 1, 'tier': 'public', 'packages': {pid: {'0.1.0': row, '0.2.0': row}}}
+    with pytest.raises(ValueError, match='Ceiling material .*requires review'):
+        catalog.RoomCatalog.build(index, tmp_path)
+
+
 def test_ceiling_mount_requires_fixed_object_and_upward_top_face(tmp_path, monkeypatch):
     pid = 'objects/abo/pendant'
     lamp = Link('lamp', inertial=Inertial(1), collisions=(CollisionGeom('shade', Box((0.4, 0.4, 1))),))

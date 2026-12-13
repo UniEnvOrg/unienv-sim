@@ -956,6 +956,7 @@ def test_wall_light_quota_height_and_sweeps(catalog):
 @pytest.mark.parametrize(
     'sku,digest,material',
     [
+        ('b071f6w28t', '6f20c41a9f8b743a5b28e71958c4fc12e2814e94ad30dc9e2354fdf22fe96db5', 'steel'),
         ('b071hsmwgb', '2800d2bdd3ac3e9252a2611205103d55e319a71c89a89cb39b5bc17a05172934', 'steel'),
         ('b07dbhkfzp', '410e537641ce162140d6d9970023c57df5f1092f9fe8f4220538154537d8456a', 'glass'),
         ('b075hr1xb1', '9e1376d65094524bdc6f7dc07e939a21144e66fb69df72d5b656b1b39348ba6b', 'glass'),
@@ -967,7 +968,7 @@ def test_pinned_abo_mounted_lights(tmp_path, catalog, sku, digest, material):
     from unienv_sim_procgen.placement import ceiling_items, floor_piece
 
     if os.getenv('UNIENV_TEST_ABO_LIGHTS') != '1':
-        pytest.skip('Set UNIENV_TEST_ABO_LIGHTS=1 with a primed public release/2026-12-13.26 cache')
+        pytest.skip('Set UNIENV_TEST_ABO_LIGHTS=1 with a primed public ABO .26 and .41 cache')
     pid = f'objects/abo/{sku}'
     row = {'kind': 'object', 'digest': 'sha256:' + digest}
     index = {'schema': 1, 'tier': 'public', 'packages': {pid: {'0.1.0': row}}}
@@ -987,5 +988,5 @@ def test_pinned_abo_mounted_lights(tmp_path, catalog, sku, digest, material):
         (p,) = ceiling_items(program, scene, [anchor], pool.items, Random(0))
         np.testing.assert_allclose(p.position + light.mount, [0.5, 0, 2.7])
         assert p.bounds[1, 2] <= 2.700101
-        if sku == 'b071hsmwgb':
+        if sku in ('b071hsmwgb', 'b071f6w28t'):
             assert not ceiling_items(program, scene, [], pool.items, Random(0))
