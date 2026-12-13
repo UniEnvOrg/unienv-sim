@@ -118,9 +118,15 @@ def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
         yaw = placement.yaw * .5
         rotation = quat_product((cos(yaw), 0., 0., sin(yaw)), placement.pose.quat)
         pose = compose_pose(offset, Pose(placement.pose.position, rotation))
-        specs.append(RobotSpec(placement.name, asset, base_pose=pose, fixed_base=True, initial_joint_positions=q)
-                     if asset.ir.movable_joints else ObjectSpec(placement.name, asset, pose=pose, fixed=not placement.dynamic))
-    roots = {spec.name: spec.asset.ir.root for spec in specs}
+        if kind == 'fixture' and asset.ir.movable_joints:
+            specs.append(RobotSpec(placement.name, asset, base_pose=pose, fixed_base=True, initial_joint_positions=q))
+        else:
+            specs.append(ObjectSpec(placement.name, asset, pose=pose, fixed=not placement.dynamic))
+    roots = {}
+    for spec in specs:
+        ir = spec.asset.ir
+        base = ir.standalone_scene_base if isinstance(spec, ObjectSpec) and not spec.fixed else None
+        roots[spec.name] = base.child if base else ir.root
     receptacles = {name: RoomReceptacle(r.entity, r.link or roots[r.entity], r.pose, r.size)
                    for name, r in recipe.receptacles.items()}
     if rig is not None:

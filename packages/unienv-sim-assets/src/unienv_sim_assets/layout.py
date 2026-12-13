@@ -229,6 +229,24 @@ class ProceduralShell:
     window_offset: float = 0.0
 
 
+def passive_prop_joints(ir):
+    """Physical DOFs of a loose articulated object, excluding its USD placement edge."""
+    base = ir.standalone_scene_base
+    if ir.scene_base is not None and (base is None or base.origin != Pose() or any(f.link == ir.root for f in ir.frames)):
+        raise ValueError('Expected a standalone free root')
+    if ir.actuators or ir.fixed_sum_drives or ir.spatial_tendon_drives or ir.controllers:
+        raise ValueError('Expected a passive object without drives')
+    joints = tuple(j for j in ir.movable_joints if j is not base)
+    if not joints:
+        raise ValueError('Expected an internal movable joint')
+    for j in joints:
+        lim = j.limits
+        if (j.type not in ('revolute', 'prismatic') or lim is None
+                or not all(map(isfinite, (lim.lower, lim.upper))) or lim.lower >= lim.upper):
+            raise ValueError(f'{j.name}: expected a bounded scalar joint')
+    return joints
+
+
 @dataclass(frozen=True)
 class RoomLayoutV2(RoomLayout):
     shell: Placement | ProceduralShell
@@ -269,10 +287,14 @@ class RoomLayoutV2(RoomLayout):
                     raise ValueError(f'{placement.name}: cannot override authored {field} of {key}')
         if placement not in self.objects:
             return super().validate_asset(placement, kind, ir)
-        if kind != 'object' or ir.deformable_rest or ir.movable_joints:
-            raise ValueError(f'{placement.name}: expected a rigid object')
+        if kind != 'object' or ir.deformable_rest:
+            raise ValueError(f'{placement.name}: expected a non-deformable object')
+        if ir.movable_joints:
+            if not placement.dynamic:
+                raise ValueError(f'{placement.name}: articulated objects must be dynamic')
+            passive_prop_joints(ir)
         for name, r in self.receptacles.items():
-            if r.entity == placement.name and r.link and not any(l.name == r.link for l in ir.links):
+            if r.entity == placement.name and r.link and r.link not in ir.mobile_links:
                 raise ValueError(f'{name}: invalid object link')
         return {}
 

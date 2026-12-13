@@ -1,4 +1,5 @@
 import json
+from contextlib import closing
 from dataclasses import replace
 from itertools import combinations, pairwise
 from random import Random
@@ -6,19 +7,25 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from unienv_sim import Pose, SceneSpec, make_world
 from unienv_sim.assets import (
+    Actuator,
     Asset,
     AssetIR,
     Box,
     CollisionGeom,
     ContactParams,
     Inertial,
+    Joint,
+    JointLimits,
     Link,
+    PBRMaterial,
 )
 from unienv_sim_assets.layout import WALLS, decode_layout, pin_layout
+from unienv_sim_collection.scenes import build_room
 from unienv_sim_collection.scenes.shell import shell_boxes, tiled_box
 from unienv_sim_procgen import PROGRAMS, RoomCatalog, room
-from unienv_sim_procgen.catalog import Item, canonical
+from unienv_sim_procgen.catalog import Item, canonical, inspect
 from unienv_sim_procgen.placement import furniture, project, separated, shell
 from unienv_sim_procgen.room import plan
 from unienv_sim_procgen.settle import stable
@@ -180,6 +187,138 @@ def test_bake_and_pin(catalog, tmp_path, monkeypatch):
     first['physics']['block_0']['contacts']['base/box']['friction'].pop('source')
     with pytest.raises(ValueError, match='source'):
         decode_layout(first)
+
+
+@pytest.fixture
+def carton(tmp_path, monkeypatch):
+    pid = 'objects/simready/food_processed_eggcontainer_a01'
+    (tmp_path / 'package.json').write_text(json.dumps({'id': pid, 'kind': 'object', 'version': '0.1.2'}))
+    links = (
+        Link('world'),
+        Link(
+            'base',
+            Inertial(1.0, inertia=(0.002, 0.002, 0.002, 0.0, 0.0, 0.0)),
+            collisions=(CollisionGeom('box', Box((0.1,) * 3)),),
+        ),
+        Link(
+            'lid',
+            Inertial(0.05, inertia=(5e-5, 5e-5, 9e-5, 0.0, 0.0, 0.0)),
+            collisions=(CollisionGeom('top', Box((0.1, 0.1, 0.01))),),
+        ),
+    )
+    joints = (
+        Joint('place', 'floating', 'world', 'base'),
+        Joint(
+            'hinge',
+            'revolute',
+            'base',
+            'lid',
+            origin=Pose((0.0, 0.0, 0.06)),
+            pivot=(-0.05, 0.0, 0.0),
+            axis=(0.0, 1.0, 0.0),
+            limits=JointLimits(-3.0, 0.0),
+            damping=0.01,
+        ),
+    )
+    asset = Asset(AssetIR('carton', 'world', links, joints, scene_base='place'))
+    monkeypatch.setattr(Asset, 'load', lambda path: asset)
+    sidecar = {
+        'tier': 'public',
+        'frame': {'up': '+z', 'front': '+x'},
+        'frame_check': {'bounds_m': [[-0.05, -0.05, -0.05], [0.05, 0.05, 0.065]]},
+    }
+    item = inspect(pin(pid), tmp_path, sidecar)
+    assert item.articulated and not item.fixed
+    return item, asset, sidecar
+
+
+def test_swept_prop_support_and_headroom(carton, catalog):
+    from unienv_sim_procgen.placement import NoFit, scatter
+
+    item, _, _ = carton
+    assert item.bounds[0][0] < -0.148  # open footprint, beyond the closed box
+    assert item.swept[1][2] >= 0.16  # highest part of the arc, not either endpoint
+    program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(('egg_carton', 1),))
+    props = replace(catalog, items=(item,))
+    # A 15 cm square can fit the closed box, but not the swept footprint.
+    with pytest.raises(NoFit):
+        scatter(program, {'size': [0.35, 0.35, 0.3]}, [], props, Random(0))
+    # A closed carton would fit under this ceiling; its lid would not.
+    with pytest.raises(NoFit):
+        scatter(program, {'size': [1.0, 1.0, 0.17]}, [], props, Random(0))
+    placed, _ = scatter(program, {'size': [1.0, 1.0, 0.3]}, [], props, Random(0))
+    assert placed[0].clearance[1, 2] > 0.21
+
+
+def test_no_rigid_substitute_or_active_joint(carton, tmp_path, monkeypatch):
+    item, asset, sidecar = carton
+    ir = asset.ir
+    root, hinge = ir.joints
+    for invalid in (
+        replace(ir, joints=(root, replace(hinge, type='fixed'))),
+        replace(ir, joints=(root, replace(hinge, limits=None))),
+        replace(ir, actuators=(Actuator('drive', 'hinge', kind='effort'),)),
+        replace(ir, joints=(replace(root, origin=Pose((0.1, 0.0, 0.0))), hinge)),
+    ):
+        monkeypatch.setattr(Asset, 'load', lambda path, ir=invalid: Asset(ir))
+        assert inspect(item.ref, tmp_path, sidecar) is None
+
+
+def test_joint_excursion_during_hold():
+    from unienv_sim_procgen.settle import stable_joints
+
+    hinge = Joint('hinge', 'revolute', 'base', 'lid')
+    slide = Joint('slide', 'prismatic', 'base', 'button')
+    samples = np.zeros((101, 2))
+    samples[50] = [0.05, 0.002]
+    assert stable_joints([hinge, slide], samples)
+    for column in range(2):
+        motion = samples.copy()
+        motion[51, column] = -0.0001
+        assert not stable_joints([hinge, slide], motion)
+
+
+def test_passive_prop_settle_and_replay(carton, catalog, tmp_path, monkeypatch):
+    pytest.importorskip('mujoco')
+    import importlib
+
+    from unienv_sim.conformance.scenes import initialize
+
+    item, asset, _ = carton
+    material = tmp_path / 'material'
+    material.mkdir()
+    (material / 'package.json').write_text(
+        json.dumps({'kind': 'material', 'metadata': {'physical_class': 'ceramic_tile'}})
+    )
+    monkeypatch.setattr('unienv_sim_procgen.settle.load', lambda ref, offline: asset)
+    monkeypatch.setattr(
+        importlib.import_module('unienv_sim_procgen.room'),
+        'resolve',
+        lambda ref, offline: SimpleNamespace(path=material),
+    )
+    program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(('egg_carton', 1),))
+    data = room(program, replace(catalog, items=(item,)), 42)
+    row = data['objects']['egg_carton_0']
+    assert row['mode'] == 'dynamic' and 'initial_open' not in row
+    data['receptacles']['carton_top'] = {'entity': 'egg_carton_0', 'size': [0.1, 0.1, 0.01]}
+    assert row['pose']['position'][2] == pytest.approx(0.05, abs=0.001)  # fell from .053
+    monkeypatch.setattr('unienv_sim_assets.resolve', lambda ref: SimpleNamespace(path=tmp_path, ref=ref))
+    monkeypatch.setattr('unienv_sim_assets.load', lambda ref: asset)
+    monkeypatch.setattr('unienv_sim_collection.scenes.shell.lighting', lambda *args: None)
+    monkeypatch.setattr('unienv_sim_collection.scenes.shell.surface', lambda *args: (PBRMaterial(), 1.0))
+    with closing(make_world(SceneSpec(0.01), physics='mujoco', device='cpu', render=False)) as world:
+        row['mode'] = 'fixed'
+        with pytest.raises(ValueError, match='must be dynamic'):
+            build_room(world, data)
+        row['mode'] = 'dynamic'
+        handle = build_room(world, data)
+        assert not world.scene.robots and 'egg_carton_0' in handle.objects
+        assert handle.receptacles['carton_top'].link == 'base'
+        initialize(world)
+        state = world.state()['egg_carton_0']
+        np.testing.assert_allclose(state['joint_pos'], [[0.0]])
+        world.write_state({'egg_carton_0': {'joint_pos': [[-0.5]]}})
+        np.testing.assert_allclose(world.state()['egg_carton_0']['joint_pos'], [[-0.5]])
 
 
 def test_tiling_and_v1():

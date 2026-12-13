@@ -15,13 +15,22 @@ from unienv_sim.assets.importers.primitives import rotation
 from unienv_sim.assets.manifest import read_local_package
 from unienv_sim.physics.materials import MATERIALS, apply_physics
 from unienv_sim_assets import resolve, store
+from unienv_sim_assets.layout import passive_prop_joints
 from unienv_sim_assets.ref import AssetRef, Version
 from unienv_sim_assets.resolver import PUBLIC
 from unienv_sim_collection.objects.affordances import oriented_bounds, standing_poses
 
 # Explicit placement annotations for releases predating the ABO metadata schema.
 # These describe specific package IDs within the compatible ^0.1.0 series.
+# A reviewed articulated ID must really have a moving part; never substitute
+# a closed rigid model under its annotation.
+ARTICULATED_PROPS = {
+    'objects/simready/kitchenware_kettle_n01': ('appliance', 'kettle', 'steel'),
+    'objects/simready/food_processed_eggcontainer_a01': ('tabletop_object', 'egg_carton', 'paper'),
+    'objects/simready/instrument_storage_a01': ('tabletop_object', 'sliding_case', 'abs'),
+}
 ANNOTATIONS = {
+    **ARTICULATED_PROPS,
     **{
         'objects/abo/' + sku: ('wall_mounted', 'wall_art', 'paper')
         for sku in (
@@ -179,6 +188,7 @@ class Item:
     obb: list | None
     physics: dict
     door_joint: str | None = None
+    articulated: bool = False
 
 
 def inspect(ref, path, sidecar):
@@ -188,9 +198,10 @@ def inspect(ref, path, sidecar):
     category, material = meta.get('category'), meta.get('material_class')
     tags, fixed = meta.get('tags'), meta.get('fixed')
     annotated = pid in ANNOTATIONS and AssetRef(pid, '^0.1.0').matches(Version.parse(package['version']))
+    articulated = annotated and pid in ARTICULATED_PROPS
     if annotated:
         category, tag, material = ANNOTATIONS[pid]
-        tags, fixed = [tag], tag not in {'mug', 'plate', 'bowl', 'book', 'kettle'}
+        tags, fixed = [tag], not articulated and tag not in {'mug', 'plate', 'bowl', 'book', 'kettle'}
         if tag in ('pantry', 'sink_base', 'end_tables', 'nightstand', 'dresser', 'dining_table'):
             tags.append('table')
     if pid.startswith('objects/abo/'):
@@ -226,9 +237,16 @@ def inspect(ref, path, sidecar):
         return None
     asset = Asset.load(path)
     ir = asset.ir
-    # Layout v2 accepts rigid objects only. Never convert an articulated
-    # pick-up object into a fixed fixture to get it through the settle pass.
-    if ir.deformable_rest or (package['kind'] == 'object' and ir.movable_joints):
+    if ir.deformable_rest:
+        return None
+    if articulated:
+        if package['kind'] != 'object' or np.ptp(bounds, axis=0).max() > 0.65:
+            return None
+        try:
+            passive_prop_joints(ir)
+        except ValueError:
+            return None
+    elif package['kind'] == 'object' and ir.movable_joints:
         return None
     door_joint = None
     if 'door' in tags:
@@ -278,6 +296,12 @@ def inspect(ref, path, sidecar):
     total = sum(m['kg'] for m in masses.values())
     if not contacts or total <= 0 or not isfinite(total):
         return None
+    if articulated:
+        if total > 20 or swept[0][2] < bounds[0][2] - 1e-6:
+            return None  # Opening must not dip below the standing surface.
+        # Scatter centres and sizes its support footprint using bounds, and
+        # reserves the full 3D sweep against neighbours. Keep authored Z.
+        bounds = [[*xy[:2], home[2]] for xy, home in zip(swept, bounds)]
     # SimReady's source +X datum is not the functional facing axis here:
     # the backrest lies on +Y, the sitter faces -Y.
     front = frame['front']
@@ -299,6 +323,7 @@ def inspect(ref, path, sidecar):
         obb,
         {'mass': masses, 'contacts': contacts},
         door_joint,
+        articulated,
     )
 
 
@@ -318,7 +343,7 @@ class RoomCatalog:
         if index.get('tier') != 'public' or index.get('schema') != 1:
             raise ValueError('Expected public index schema 1')
         selection = sorted(set(ids if ids is not None else index['packages']))
-        key = sha256(canonical([index, selection, 5]).encode()).hexdigest()
+        key = sha256(canonical([index, selection, 6]).encode()).hexdigest()
         cache = Path(cache)
         cache.mkdir(parents=True, exist_ok=True)
         path = cache / f'{key}.json'
