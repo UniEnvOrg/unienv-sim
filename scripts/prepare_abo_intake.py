@@ -1,9 +1,10 @@
-"""Winding pass for the triangular OBJ emitted by the legacy ABO GLB converter.
+"""ABO source selection and winding pass for the legacy GLB-to-OBJ converter.
 
 Run before staging the public visual, not on authored collision meshes. Keep the
 original input immutable and include the returned fields in package provenance.
 """
 
+from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
@@ -21,6 +22,39 @@ OVERRIDES = (
         "reason": "The inset print quad faces into the frame (+Y); backface culling hides the tile.",
     },
 )
+
+
+@dataclass(frozen=True)
+class SourceDesign:
+    """Identity of a scan, independent of filenames, listing IDs and wrappers.
+
+    Hash the source indices, vertex attributes (including UVs and normals),
+    primitive modes and node transforms for mesh_key. For finish_key include
+    every referenced texture payload and its role, and material parameters.
+    """
+
+    mesh_key: str
+    finish_key: str
+    extents_m: tuple[float, float, float]
+
+    def relation(
+        self, peer: "SourceDesign", *, published: bool, same_design: bool
+    ) -> str:
+        """Classify a candidate against one peer, not a product-line name.
+
+        Keep just one duplicate and at most three finishes per identical mesh,
+        including published ones. Only defer a different mesh as a size variant
+        of an independently identified, published design. A title token or
+        similar dimensions alone wrongly group e.g. bookcases with dressers.
+        """
+        if self.mesh_key == peer.mesh_key:
+            return "duplicate" if self.finish_key == peer.finish_key else "colour"
+        if published and same_design and all(
+            abs(a - b) < max(0.035, 0.045 * a)
+            for a, b in zip(self.extents_m, peer.extents_m, strict=True)
+        ):
+            return "size"
+        return "separate"
 
 
 def _vertex_links_are_cycles(mesh):

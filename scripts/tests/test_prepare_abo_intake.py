@@ -84,3 +84,20 @@ def test_only_reviewed_open_print_is_flipped(tmp_path, monkeypatch):
     assert b.read_text().endswith("f 1 2 3\nf 1 3 4\n")
     assert not abo.convert_visual("another", a, c)["winding_flipped"]
     assert c.read_bytes() == a.read_bytes()
+
+
+def test_exact_family_and_size_neighbours():
+    design = abo.SourceDesign
+    candidate = design("mesh", "blue", (2.0, 0.6, 1.0))
+    for peer, relation in (
+        (candidate, "duplicate"),
+        (design("mesh", "green", candidate.extents_m), "colour"),
+    ):
+        assert candidate.relation(peer, published=False, same_design=False) == relation
+    near = design("other", "blue", (2.08, 0.63, 1.04))
+    assert candidate.relation(near, published=True, same_design=True) == "size"
+    assert candidate.relation(near, published=False, same_design=True) == "separate"
+    assert candidate.relation(near, published=True, same_design=False) == "separate"
+    for far in ((2.1, 0.6, 1.0), (2.0, 0.64, 1.0)):
+        peer = design("other", "blue", far)
+        assert candidate.relation(peer, published=True, same_design=True) == "separate"
