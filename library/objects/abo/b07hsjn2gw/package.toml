@@ -1,0 +1,50 @@
+id = "objects/abo/b07hsjn2gw"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07hsjn2gw/model.obj"
+"material.mtl" = "intake:objects/abo/b07hsjn2gw/material.mtl"
+"texture.png" = "intake:objects/abo/b07hsjn2gw/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hsjn2gw/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["wall art", "amazon brand – rivet contemporary print with gold leaf wall artwork decor on canvas, blue and grey", "make a statement in your home with this engaging contemporary-style print. bold shapes in subtly contrasting blue, gray, and gold hues interact in the space to create a design that will both", "printed canvas with hand-painted details", "this unframed print features blue and gray shapes with gold accents."]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[1.734723475976807e-18, 0.0, 0.45571688], [0.03929548000000013, 0.60749942, 0.91143376], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.30438449371180476
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HSJN2GW: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B07HSJN2GW.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B07HSJN2GW.glb"
+"source_id" = "B07HSJN2GW"
+"source_sha256" = "d4b1ca5a174bcc525cd3e5ead8e8348b70c37407cb2f2778eb2d31cf14391631"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
