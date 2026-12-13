@@ -1,0 +1,69 @@
+id = "objects/abo/b086jk1pj2"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b086jk1pj2/model.obj"
+"material.mtl" = "intake:objects/abo/b086jk1pj2/material.mtl"
+"texture.png" = "intake:objects/abo/b086jk1pj2/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b086jk1pj2/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b086jk1pj2/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b086jk1pj2/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b086jk1pj2/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b086jk1pj2/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b086jk1pj2/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b086jk1pj2/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b086jk1pj2/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b086jk1pj2/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b086jk1pj2/collision/hull_08.obj"
+
+[metadata]
+"language_annotations" = ["chair", "dining chairs", "amazon brand – ravenna home lamberton curved-back dining chair with nailheads, set of 2, gray", "the solid wood legs have a natural finish that complements the fully upholstered back and seat. the nailhead trim is an added touch of sophistication.", "these generously upholstered chairs can serve as comfortable dining room seating or as occasional seating in any room.", "the strikingly simple and classic design of these chairs means they work equally well in traditional or modern spaces."]
+"tags" = ["chair", "dining_chairs"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.45084998], [0.60959998, 0.49529996, 0.90169996], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3927257904670898
+"variant_of" = "objects/abo/b086jjgn3c"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B086JK1PJ2: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B086JK1PJ2.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Colour variant of objects/abo/b086jjgn3c@0.1.0 (sha256:99b5c3c8b178e8c55ba2cd943eaf1a34369ddf2f35a9b52310f9b516458b71d5). Same glTF indices, vertex attributes (including UVs and normals), node transforms and primitive mode; visual OBJ numeric records checked identical. Uses its verified placement, collision and physical recipe. Base-colour atlas and ordered listing annotations from B086JK1PJ2. Original listing sold as a pack of 2. The entire ABO scan depicts one intact item. No components were extracted. No pack weight is used."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B086JK1PJ2.glb"
+"source_id" = "B086JK1PJ2"
+"source_sha256" = "f2b0c5babf5a5f435138ffb423661b72dda0c5097ee3f3e601af225e9f548f38"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 9 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163]
+"override_reasons" = []
+"original_obj_sha256" = "eca9b8180c8cff893f6fb744b124288fa0b29cc171920b24a4e5247a200602f8"
+"representative_digest" = "sha256:99b5c3c8b178e8c55ba2cd943eaf1a34369ddf2f35a9b52310f9b516458b71d5"
+"original_listing_count" = 2
+"scan_count" = 1
+"listing_note" = "Original listing sold as a pack of 2. The entire ABO scan depicts one intact item. No components were extracted. No pack weight is used."

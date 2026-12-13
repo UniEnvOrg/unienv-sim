@@ -1,0 +1,69 @@
+id = "objects/abo/b0871dd1nm"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0871dd1nm/model.obj"
+"material.mtl" = "intake:objects/abo/b0871dd1nm/material.mtl"
+"texture.png" = "intake:objects/abo/b0871dd1nm/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0871dd1nm/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b0871dd1nm/collision/hull_11.obj"
+
+[metadata]
+"language_annotations" = ["ottoman", "ottomans", "amazonbasics storage bench ottoman, charcoal", "bench-style storage ottoman for discreetly storing a variety of items", "sturdy construction with a hard wood frame, plastic legs, fabric upholstery, and medium-density fiberboard", "can be used as a foot rest, extra seating, or simply as a stylish storage option", "organize and hide books, magazines, craft supplies, toys, shoes, seasonal gear, and more"]
+"tags" = ["ottoman", "ottomans"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.215900005], [0.90169996, 0.41909998, 0.43180001], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.49716888757745137
+"variant_of" = "objects/abo/b0871dcnrm"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [1, 4, 5, 7, 8, 9, 11, 13, 14, 16, 17, 18, 20]
+"override_reasons" = []
+"original_obj_sha256" = "18aa20aba91e5022b8c20a72bbc3eec992eab68d03d0ff7af0f63b8bce69b48d"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0871DD1NM: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B0871DD1NM.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Colour variant of objects/abo/b0871dcnrm@0.1.0 (sha256:08cdb2105762761cd6aca4d3df707b9110982c16b24b17374948be6dd9eee433). Same glTF indices, vertex attributes (including UVs and normals), node transforms and primitive mode; visual OBJ numeric records checked identical. Uses its verified placement, collision and physical recipe. Base-colour atlas and ordered listing annotations from B0871DD1NM."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B0871DD1NM.glb"
+"source_id" = "B0871DD1NM"
+"source_sha256" = "a98920908cee45a60becd25ad57334b0ab5b0ce0df0bbf20081b4989852cdc66"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 12 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+"representative_digest" = "sha256:08cdb2105762761cd6aca4d3df707b9110982c16b24b17374948be6dd9eee433"

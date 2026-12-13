@@ -1,0 +1,63 @@
+id = "objects/abo/b075x61w35"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075x61w35/model.obj"
+"material.mtl" = "intake:objects/abo/b075x61w35/material.mtl"
+"texture.png" = "intake:objects/abo/b075x61w35/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075x61w35/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b075x61w35/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b075x61w35/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b075x61w35/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b075x61w35/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b075x61w35/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b075x61w35/collision/hull_05.obj"
+
+[metadata]
+"language_annotations" = ["home furniture and decor", "accent furniture", "amazon brand – stone & beam leila ottoman, linen", "this item is made to order just for you", "solid wood frame and legs with durable fabric upholstery.", "firm nylon webbing makes cushion resilient"]
+"tags" = ["accent_furniture", "home_furniture_and_decor"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.241299975], [0.86360002, 0.5841998, 0.48259995], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.5213190963469592
+"variant_of" = "objects/abo/b075x2x4sv"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075X61W35: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B075X61W35.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Colour variant of objects/abo/b075x2x4sv@0.1.0 (sha256:5f12706e068adb0deb97979475216f07b7d722b59e99d67a46c7d940cd2ae0b0). Same glTF indices, vertex attributes (including UVs and normals), node transforms and primitive mode; visual OBJ numeric records checked identical. Uses its verified placement, collision and physical recipe. Base-colour atlas and ordered listing annotations from B075X61W35."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B075X61W35.glb"
+"source_id" = "B075X61W35"
+"source_sha256" = "1f2ae08b4f72ce503c4e9bbec4742c6e7527588f0337e6cc5f6df0d872208159"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 6 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "3df2972bdb707ee4498ddb4d6245342abaaad71e9258c2271f91916af7c05aed"
+"representative_digest" = "sha256:5f12706e068adb0deb97979475216f07b7d722b59e99d67a46c7d940cd2ae0b0"

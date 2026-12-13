@@ -1,0 +1,78 @@
+id = "objects/abo/b07r1jt4jl"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07r1jt4jl/model.obj"
+"material.mtl" = "intake:objects/abo/b07r1jt4jl/material.mtl"
+"texture.png" = "intake:objects/abo/b07r1jt4jl/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07r1jt4jl/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_20.obj"
+
+[metadata]
+"language_annotations" = ["desk", "home office desks", "amazonbasics retro hairpin compact computer desk - washed grey with black legs", "mid-century modern-inspired desk for offices, studios, bedrooms, or anywhere desk space is needed", "hairpin-style powder-coated metal legs add style and stability", "ideal for computer work, writing, as a vanity, console table, and more", "slim, minimal design saves space while offering an ample work area"]
+"tags" = ["desk", "home_office_desks"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.330199945], [0.99059988, 0.49860188, 0.66039989], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.5545024700115295
+"variant_of" = "objects/abo/b07qc6354f"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07R1JT4JL: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B07R1JT4JL.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Colour variant of objects/abo/b07qc6354f@0.1.0 (sha256:3c26ce6ceeea450829c69e3014ae08b5976e9e13220b246cd2f2e66a4431dc47). Same glTF indices, vertex attributes (including UVs and normals), node transforms and primitive mode; visual OBJ numeric records checked identical. Uses its verified placement, collision and physical recipe. Base-colour atlas and ordered listing annotations from B07R1JT4JL."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B07R1JT4JL.glb"
+"source_id" = "B07R1JT4JL"
+"source_sha256" = "67739cdc3ee28d44a66147f647fa49766a9180e08d90e900b09a78a2f4290190"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 21 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20]
+"override_reasons" = []
+"original_obj_sha256" = "76f95d7e9e615f77522e3abb2c43d4343c4fa8df6f46990c036a01b34a6f0d72"
+"representative_digest" = "sha256:3c26ce6ceeea450829c69e3014ae08b5976e9e13220b246cd2f2e66a4431dc47"
