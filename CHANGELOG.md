@@ -22,7 +22,9 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
   | `consumable_solvent_cleaner_b01` handle | Hold drift | Pass | 0.105 rad | 0.065 rad |
   | `lighting_tablelamp_old_a01` button | Home error | Pass | 2.533 mm | 1.022 mm |
 
-  `decor_wallclock_taiwanese_d01` and `toys_rubikscube_a01` remain at their prior versions pending investigation of pre-existing nonfinite OvPhysX floor-contact results. `handtool_wrench_adjustable_a01` stays at 0.1.1 because its proposed update exceeded the OvPhysX G7 rest-stability velocity limit (119.30 vs 100).
+  `decor_wallclock_taiwanese_d01` and `toys_rubikscube_a01` remain at their prior versions pending investigation of pre-existing nonfinite OvPhysX floor-contact results. `handtool_wrench_adjustable_a01` was excluded from that batch because its proposed update exceeded the OvPhysX G7 rest-stability velocity limit (119.30 vs 100).
+
+- **SimReady adjustable wrench (0.1.2):** `handtool_wrench_adjustable_a01` uses held friction on the knurled worm and retains its original damping for stable OvPhysX contacts. The jaw slide follows the regular free-joint rule.
 
 - **Runtime writes**: Genesis, MJWarp and MJX allocate per-environment rigid property storage only for declared fields or `runtime_body_properties=True`. Ad hoc writes to paid body-property fields require `runtime_body_properties=True`; authored distributions do not unlock the setters. Expensive reset and dome reload distributions report their cost at build. Runtime light or dome edits that rebuild renderer resources require the emitter's `runtime_control=True`; native light edits stay available without opt-in.
 

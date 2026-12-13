@@ -47,6 +47,13 @@ POLICY = (
 )
 
 
+# The worm holds by friction. In OvPhysX with contacts, formula damping alone
+# destabilized the knurl at both 2 and 5 ms; source damping was stable at both.
+HELD_SOURCE_DAMPING = {
+    ("objects/simready/handtool_wrench_adjustable_a01", "joint_knurl_01_joint_00"),
+}
+
+
 # Pop-up toaster lifts spring back to the raised position when not latched.
 # Don't infer a return spring for unrelated lifts or levers by name.
 RETURN_JOINTS = {
@@ -60,7 +67,8 @@ def classify(package, joint, retained=False):
     if retained or (package, joint.name) in RETURN_JOINTS:
         return "return"
     if (
-        ("clock" in package and ("hand" in name or "arrow" in name))
+        (package, joint.name) in HELD_SOURCE_DAMPING
+        or ("clock" in package and ("hand" in name or "arrow" in name))
         or "knob" in name
         or "dial" in name
     ):
@@ -182,7 +190,9 @@ def compute(ir, package, retained=()):
             float(inertia),
             lever,
             effort,
-            max(damping, p.damping_floor),
+            j.damping
+            if (package, j.name) in HELD_SOURCE_DAMPING
+            else max(damping, p.damping_floor),
             max(FRICTION[kind] * effort, p.friction_floor),
             k,
             ref,
@@ -244,7 +254,14 @@ def revise(directory: Path, tree: Path):
     retained = physics.get("retained_passive_springs", ())
     ir = Asset.load(tree).ir
     dynamics = compute(ir, package["id"], retained)
-    if not dynamics or physics["joint_policy"] == POLICY:
+    policy = POLICY
+    for name, d in dynamics.items():
+        if (package["id"], name) in HELD_SOURCE_DAMPING:
+            policy += (
+                f" {name}: held worm; retain source damping {d.damping:.6g} N m s/rad"
+                " for OvPhysX contact stability at 2 and 5 ms."
+            )
+    if not dynamics or physics["joint_policy"] == policy:
         raise ValueError("No policy update")
     layer = Sdf.Layer.OpenAsAnonymous(str(directory / "asset.usda"))
     author(layer, ir, dynamics)
@@ -254,11 +271,11 @@ def revise(directory: Path, tree: Path):
         f'version = "{version}"', f'version = "{prefix}.{int(patch) + 1}"', 1
     )
     text = re.sub(
-        r"^joint_policy = .*$", f'joint_policy = "{POLICY}"', text, flags=re.MULTILINE
+        r"^joint_policy = .*$", f'joint_policy = "{policy}"', text, flags=re.MULTILINE
     )
     updated = tomllib.loads(text)
     if (
-        updated["attribution"]["physics"]["joint_policy"] != POLICY
+        updated["attribution"]["physics"]["joint_policy"] != policy
         or updated["version"] == version
     ):
         raise ValueError("Could not update metadata")

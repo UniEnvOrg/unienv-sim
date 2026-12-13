@@ -177,3 +177,19 @@ def test_toaster_lift_uses_return_rule_only_on_reviewed_fixture(package, name):
     assert d.springref == -0.002
     assert p.compute(ir, package + "_other")[name].kind == "free"
     assert p.classify(package, replace(ir.joints[0], name="other_lift")) == "free"
+
+
+def test_adjustable_wrench_retains_only_the_knurl_damping():
+    package = "objects/simready/handtool_wrench_adjustable_a01"
+    name = "joint_knurl_01_joint_00"
+    ir = fixture(name, "continuous", mass=0.015746, damping=0.00025)
+    d = p.compute(ir, package)[name]
+    assert d.kind == "held" and d.stiffness == 0
+    assert d.damping == ir.joints[0].damping
+    assert d.friction == pytest.approx(1.5 * d.gravity_effort)
+    assert d.trial(ir.joints[0]) == pytest.approx((3 * d.gravity_effort, 0.1))
+    other = p.compute(ir, package + "_other")[name]
+    assert other.kind == "free" and other.damping != d.damping
+    jaw = "joint_jaw_01_joint_00"
+    slide = fixture(jaw, "prismatic", mass=0.037143, damping=0.15)
+    assert p.compute(slide, package)[jaw] == p.compute(slide, "other")[jaw]
