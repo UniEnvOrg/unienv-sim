@@ -1865,6 +1865,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#dense-newton-rigid-scenes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dense Newton rigid scenes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#massless-fixed-links-in-physx" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10083,6 +10094,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#dense-newton-rigid-scenes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dense Newton rigid scenes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#massless-fixed-links-in-physx" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10562,6 +10584,20 @@ verification status. Use <a href="../../guides/remote-hosting/">remote hosting</
 pairing RTX with a physics runtime that cannot share the Kit process.</p>
 <p>The package's <a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md">validation guide</a>
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.</p>
+<h2 id="dense-newton-rigid-scenes">Dense Newton rigid scenes<a class="headerlink" href="#dense-newton-rigid-scenes" title="Permanent link">&para;</a></h2>
+<p>For two or more rigid assets with at least 128 collision shapes in total,
+the Newton adapter requests <code>solver.enable_multiccd=true</code>, <code>nconmax=256</code>
+and <code>njmax=1024</code> per environment. This is headroom, not a worst-case bound.
+Specifying <strong>any</strong> of these three keys selects manual sizing instead. The
+heuristic does not apply to slots, deformables or non-MuJoCo contacts. Check
+<code>build_report()["native_options"]["physics"]["effective"]["solver"]</code> for
+the actual settings. Additional contact rows cost GPU memory.</p>
+<p>On the 2026-12-12.32 <code>dining_0</code> layout, the native 300-row default overflowed
+103 times in 500 steps at N=16. A 12 cm plate drop at N=1 produced a non-finite
+pose. With the new defaults neither batch overflowed and the dropped plate
+settled within 0.1 mm of its original height. Increasing the budget alone
+is not a cure for single-point contact drift: multiple-contact convex collision
+also helps stabilize planar supports.</p>
 <h2 id="massless-fixed-links-in-physx">Massless fixed links in PhysX<a class="headerlink" href="#massless-fixed-links-in-physx" title="Permanent link">&para;</a></h2>
 <p>A rigid body can represent a massless frame in the canonical model, such as
 Dex3's <code>g_palm</code> TCP or an empty hand wrapper. If that body owns no collider
