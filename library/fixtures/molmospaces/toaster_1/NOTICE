@@ -9,3 +9,5 @@ coordinates. The empty exporter anchor is collapsed without moving the joint
 anchors or editing visual or collision geometry. Link masses and inertias are
 estimated by thin-shell area integration. Dry contact is a simulation estimate,
 not a measurement.
+UniEnv added a passive lift return spring, damping and friction using the
+SimReady joint policy. The lever returns to its raised home without a latch.

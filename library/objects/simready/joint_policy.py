@@ -66,6 +66,7 @@ HELD_SOURCE_DAMPING = {
 # Don't infer a return spring for unrelated lifts or levers by name.
 RETURN_JOINTS = {
     ("fixtures/simready/appliance_toaster_b01", "joint_lift_01_joint_00"),
+    ("fixtures/molmospaces/toaster_1", "Toaster_1_joint"),
     ("fixtures/molmospaces/toaster_2", "Toaster_2_joint"),
 }
 

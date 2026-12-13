@@ -1175,8 +1175,21 @@ over "Toaster_1"
             float physics:mass = 0.0038859914
             quatf physics:principalAxes = (0.50011045, -0.5001087, -0.49989122, -0.49988958)
 
-            over "Toaster_1_joint"
+            over "Toaster_1_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysxJointAxisAPI:linear"]
+                customData = {
+                    bool unienvSimPassiveDamping = 1
+                }
+            )
             {
+                float drive:linear:physics:damping = 0.17091483
+                float drive:linear:physics:maxForce = inf
+                float drive:linear:physics:stiffness = 0
+                float drive:linear:physics:targetPosition = 0
+                float drive:linear:physics:targetVelocity = 0
+                uniform token drive:linear:physics:type = "force"
+                custom float mjc:springref = -7.0505144e-9
+                custom float mjc:stiffness = 38.121574
                 rel physics:body0 = </Toaster_1/Geometry/Toaster_1_Mesh_00d7e6b7>
                 rel physics:body1 = </Toaster_1/Geometry/Toaster_1_toaster_lever_1_6e668f0c>
                 point3f physics:localPos0 = (0, 0.165707, 0.177417)
@@ -1185,6 +1198,8 @@ over "Toaster_1"
                 quatf physics:localRot1 = (1, 0, 0, 0)
                 float physics:lowerLimit = -0.1099
                 float physics:upperLimit = -0
+                float physxJointAxis:linear:dynamicFrictionEffort = 0.0019060788
+                float physxJointAxis:linear:staticFrictionEffort = 0.0019060788
             }
 
             over "Toaster_1_toaster_lever_1_6e668f0c_Toaster_1_toaster_lever_1_6e668f0c_0_MeshCollider_0" (

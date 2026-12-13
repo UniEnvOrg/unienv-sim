@@ -166,6 +166,7 @@ def test_usd_drive_units_and_preserved_spring(retained):
     "package,name",
     [
         ("fixtures/simready/appliance_toaster_b01", "joint_lift_01_joint_00"),
+        ("fixtures/molmospaces/toaster_1", "Toaster_1_joint"),
         ("fixtures/molmospaces/toaster_2", "Toaster_2_joint"),
     ],
 )

@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/toaster_1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -38,6 +38,8 @@ mass_distribution = "Constant areal density within the asset; sum non-coincident
 material_class = "coated appliance shell"
 friction = 0.35
 contact_basis = "Nominal dry rigid contact estimate for this material class; scalar static and dynamic friction are set equal for portability, with zero restitution. Not a measured material pair."
+joint_policy = "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), 0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed."
+return_joints = ["Toaster_1_joint"]
 
 [metadata]
 language_annotations = ["articulated fixture", "kitchen", "toaster"]
