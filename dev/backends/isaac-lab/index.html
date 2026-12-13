@@ -11761,7 +11761,21 @@ For example, with the two paths set by the caller:</p>
   an eligible-pair table is not available through the audited API.</p>
 <h2 id="newton-warp-parity">Newton / Warp parity<a class="headerlink" href="#newton-warp-parity" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Rigid restitution (approximated):</strong> per-collider and sampled or masked
+<li>
+<p><strong>Scalar joint stops:</strong> for revolute and prismatic joints with two finite
+  limits, Newton uses the MJCF defaults <code>solreflimit=(0.02, 1)</code> and
+  <code>solimplimit=(0.9, 0.95, 0.001, 0.5, 2)</code>, or the source MJCF settings
+  (including inherited joint classes). Authored USD <code>mjc:</code> fields take
+  precedence; explicit Newton limit stiffness or damping is left alone.
+  The generic Newton gain conversion can destabilize a loaded stop at 5 ms:
+  the vintage dish dryer's cover exceeded 1,000 rad even without contacts.
+  With the MJCF reference it peaks at 0.00293 rad, matching MuJoCo/MJWarp.
+  <code>native_options.physics.effective.newton_mjcf_limit_count</code> counts joints
+  filled on the template, not clones or joints already fully authored.
+  A remote physics host needs the same source MJCF and includes mounted.</p>
+</li>
+<li>
+<p><strong>Rigid restitution (approximated):</strong> per-collider and sampled or masked
   restitution are mapped to positive-format MuJoCo contact <code>solref</code> (time
   constant 0.02 s, damping ratio from the requested coefficient). An explicit
   native <code>mjc:solref</code> takes precedence over the USD physics material's
@@ -11781,7 +11795,8 @@ For example, with the two paths set by the caller:</p>
   Time-varying USD restitution is
   refused: the <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_newton/isaaclab_newton.sim.schemas.html">3.0.0 Newton schema API</a>
   and installed <code>apply_mujoco_collision</code> write constant <code>mjc:solref</code> values;
-  the v3.0.0 release notes do not expose a USD restitution animation path.</li>
+  the v3.0.0 release notes do not expose a USD restitution animation path.</p>
+</li>
 <li><strong>Internal floating joints (approximated):</strong> three noncolliding parent-frame
   slides and a native quaternion ball implement portable translation, orientation
   and child-local twist. Readback uses a nonnegative quaternion scalar. No Euler
