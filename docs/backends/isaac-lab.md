@@ -73,6 +73,29 @@ shared GeForce RTX 3080, N=16, no rendering, 500 control intervals per run.
 The first ten intervals were excluded from timing, not from stability checks.
 
 
+#### Lit room layouts (release/2026-12-13.71)
+
+At 5 ms, the `0.3.0` bedrooms and `0.5.0` offices below exceeded the
+3 mm contact-depth or 5 mm drift limits. At **2.5 ms all four passed**
+the 500-step checks at both N=1 and N=16. These are sampled peak depths
+and displacements in mm, not averages. Pairs are N=1 / N=16.
+
+| Room | 5 ms contact depth | 5 ms paper drift | 2.5 ms max depth (both N) |
+| --- | ---: | ---: | ---: |
+| `bedroom_1` | book: 3.88 (N=16) | — | 0.44 |
+| `bedroom_2` | book: 3.47 (N=16) | — | 0.34 |
+| `office_0` | 5.95 / 6.40 | 5.03 / 5.20 | 0.78 |
+| `office_2` | 7.44 / 10.63 | 6.51 / 9.58 | 0.64 |
+
+At N=16 the `office_2` sliding case also moved 6.05 mm over one second
+at 5 ms, versus 0.65 mm at 2.5 ms. Halving the step cost about twice as
+much wall time per simulated second (median 2.03× at N=1, 1.94× at N=16).
+
+The `0.5.0` kitchens are a separate limitation. The kettle stays on the
+counter, but its switch exceeds the 0.05 rad peak-to-peak hold limit at
+N=16 in all three rooms: 0.089 / 0.106 / 0.103 rad for seeds 0 / 1 / 2
+over one second at 5 ms. Neither 2.5 ms nor 1.25 ms reliably fixes this.
+
 ## Massless fixed links in PhysX
 
 A rigid body can represent a massless frame in the canonical model, such as

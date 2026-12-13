@@ -34,7 +34,13 @@ joint positions alongside the root pose in the object's world state.
 
 ### Backend notes for these versions
 
-- **Isaac Lab / Newton:** in all three `0.5.0` kitchens the loose kettle stays
+- **Isaac Lab / Newton, support contacts:** at the default 5 ms step,
+  `bedroom_1` and `bedroom_2` reached 3.88 and 3.47 mm of book overlap at
+  N=16. In `office_0` and `office_2`, peak contact depths reached 6.40 and
+  10.63 mm and paper drift reached 5.20 and 9.58 mm. All four passed at
+  N=1 and N=16 with the opt-in [2.5 ms physics step](../../docs/backends/isaac-lab.md#newton-timestep-limitation-for-small-props),
+  at about twice the cost per simulated second.
+- **Isaac Lab / Newton, kettle switch:** in all three `0.5.0` kitchens the loose kettle stays
   on the counter, but its power switch can oscillate beyond the 0.05 rad
   hold limit. A shorter step is not a reliable fix. Peak-to-peak excursions
   over one second (rad, N=1 / N=16):
