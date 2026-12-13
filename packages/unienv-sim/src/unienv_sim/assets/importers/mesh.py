@@ -22,7 +22,7 @@ from .primitives import Findings, Location, name_for, solid_mesh, tensor_compone
 
 class MeshImporter:
     formats = ('obj', 'stl', 'ply', 'dae', 'off', 'fbx')
-    version = '4'  # report derived inertia; preserve signed cavity volume
+    version = '5'  # discard cached OBJ imports with lost material names
 
     def load(self, path: Path, *, mesh: MeshImport | None = None) -> ImportResult:
         path = Path(path).resolve()
@@ -96,8 +96,7 @@ class MeshImporter:
 
         if fmt == 'ply':
             _check_ply(f)
-        kwargs = dict(group_material=False, split_objects=True, split_groups=True) if fmt == 'obj' else {}
-        scene = t.load_scene(f.path, process=False, **kwargs)
+        scene = _obj_scene(t, f.path) if fmt == 'obj' else t.load_scene(f.path, process=False)
         materials = _mtl(f) if fmt == 'obj' else {}
         transform = np.eye(4)
         transform[:3, :3] = options.unit * np.asarray({
@@ -203,6 +202,24 @@ class MeshImporter:
             ir = derive_missing_inertia(bind(ir, paths), f, density=options.density or 1000., mass=options.mass)
             ir = bind(ir, {})
         return f.result(ir)
+
+
+def _obj_scene(t, path):
+    options = dict(process=False, group_material=False, split_objects=True, split_groups=True)
+    obj = t.exchange.obj
+    if getattr(obj.load_obj, '__module__', None) == obj.__name__:
+        return t.load_scene(path, **options)
+
+    # Importing Genesis can replace the process-wide OBJ loader. Its material
+    # names no longer match usemtl, so our MTL lookup would silently fail.
+    # Invoke Trimesh's original codec locally without changing either loader.
+    codec = getattr(obj, '_obj_loaders', {}).get('obj')
+    if codec is None or codec is obj.load_obj:
+        raise RuntimeError('Trimesh OBJ loader was replaced and the original codec is unavailable; '
+                           'OBJ material names would be lost')
+    with path.open('rb') as stream:
+        parsed = codec(stream, resolver=t.resolvers.FilePathResolver(path), **options)
+    return t.load_scene(parsed, process=False)
 
 
 def _convex_hull(surface):

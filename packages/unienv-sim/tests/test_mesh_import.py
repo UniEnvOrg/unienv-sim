@@ -60,11 +60,32 @@ def test_boundary_triangles_colors_and_splat_refusal(tmp_path):
         Asset.load(p)
 
 
-def test_obj_groups_mtl_and_cache_invalidation(tmp_path, monkeypatch):
-    pytest.importorskip('trimesh')
+def _replace_obj_loader(t, monkeypatch):
+    def replaced(*args, **kwargs):
+        pytest.fail('must not use the replacement OBJ loader')
+
+    monkeypatch.setattr(t.exchange.obj, 'load_obj', replaced)
+    monkeypatch.setitem(t.exchange.load.mesh_loaders, 'obj', replaced)
+
+
+def test_replaced_obj_loader_without_original_codec(tmp_path, monkeypatch):
+    t = pytest.importorskip('trimesh')
+    path = tmp_path / 'box.obj'
+    t.creation.box().export(path)
+    _replace_obj_loader(t, monkeypatch)
+    monkeypatch.delattr(t.exchange.obj, '_obj_loaders', raising=False)
+    with pytest.raises(AssetError, match='OBJ material names would be lost'):
+        Asset.load(path)
+
+
+@pytest.mark.parametrize('replaced', [False, True])
+def test_obj_groups_mtl_and_cache_invalidation(tmp_path, monkeypatch, replaced):
+    t = pytest.importorskip('trimesh')
     from PIL import Image
     from unienv_sim.assets.importers.mesh import MeshImporter
 
+    if replaced:
+        _replace_obj_loader(t, monkeypatch)
     p = tmp_path / 'part.obj'
     p.write_text('mtllib part.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nvt 0 0\nvt 1 0\nvt 0 1\n'
                  'o top\nusemtl upper\nf 1/1 3/3 2/2\nf 1/1 2/2 4/3\n'
