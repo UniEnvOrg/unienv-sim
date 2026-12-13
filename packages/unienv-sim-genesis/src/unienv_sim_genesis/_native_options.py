@@ -4,6 +4,7 @@ from enum import Enum
 from typing import get_args
 
 import numpy as np
+from unienv_sim.assets._mujoco_friction import HOLD_SOLIMP
 from unienv_sim.assets.ir import Plane
 from unienv_sim.errors import unsupported
 from unienv_sim.plugins import get_backend
@@ -161,7 +162,18 @@ def validate_native_sap_ground(scene, gs):
         refuse_sap_ground(ground[0].entity.name, "the ground plane must be fixed")
 
 
+def hold_sol_params(world):
+    # Genesis uses one impedance for joint limits and dry friction, and floors
+    # the time constant at twice the solver step. Keep the tested 10 ms or that floor.
+    return (max(.01, 2 * world.world_subtimestep), 1., *HOLD_SOLIMP)
+
+
 def observe(world):
     options = world._scene.options
-    publish(world, 'physics', {name: getattr(options, name).model_dump(mode='json')
-                               for name in ('sim', 'rigid', *SOFT_GROUPS, 'coupler')})
+    effective = {name: getattr(options, name).model_dump(mode='json')
+                 for name in ('sim', 'rigid', *SOFT_GROUPS, 'coupler')}
+    affected = {key: bind.friction_hold for key, bind in world._rigids.items() if bind.friction_hold}
+    if affected:
+        effective['friction_hold'] = {'joints': affected, 'sol_params': hold_sol_params(world),
+                                      'shared_with_joint_limits': True}
+    publish(world, 'physics', effective)

@@ -10,6 +10,7 @@ from functools import partial
 import genesis as gs
 import torch
 from unienv_interface.backends.pytorch import PyTorchComputeBackend as xp
+from unienv_sim.assets._mujoco_friction import holds_friction
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import rotate as rotate_vectors
 from unienv_sim.world import EntityIndex
@@ -18,6 +19,7 @@ from unienv_sim.world.actuator_binding import refuse_actuator
 from unienv_sim.scene.alternatives import SelectionError
 
 from ._asset_parity import PHYSICS_ADAPTER_RULES, native_drive
+from ._native_options import hold_sol_params
 
 # These callers already share tensor rank: retain the single Torch cross kernel.
 rotate = partial(rotate_vectors, cross_product=torch.linalg.cross)
@@ -64,6 +66,7 @@ class RigidBinding:
         self.root_qs = self.ids([i for joint in root_joints for i in joint.qs_idx_local])
         self.qs, self.dofs, starts = [], [], {}
         self._free_frames = []
+        self.friction_hold = []
         joint_ids = []
         q_widths = {"spherical": 4, "floating": 7, "planar": 3}
         v_widths = {"spherical": 3, "floating": 6, "planar": 3}
@@ -76,6 +79,10 @@ class RigidBinding:
                 raise ValueError(f"Genesis joint {joint.name!r} does not match its canonical coordinate widths")
             if joint.type == "floating":
                 self._free_frames.append((len(self.dofs), world._array(joint.origin.quat)))
+            if holds_friction(joint):
+                # Use the resolved native joint, including any URDF name mapping.
+                joints[0].set_sol_params(hold_sol_params(world))
+                self.friction_hold.append(joint.name)
             joint_ids.append(joints[0].idx)
             starts[joint.name] = (joint, dofs)
             self.qs.extend(qs)
