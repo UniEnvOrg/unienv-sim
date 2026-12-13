@@ -10,11 +10,15 @@ from unienv_sim.world.native_options import check_versions, publish, schema_fiel
 PHYSX_LIMIT_STIFFNESS = 5e5
 PHYSX_LIMIT_OPTION = "fixed_tendon_limit_stiffness"
 PHYSX_CONTACT_FLOOR = "convex_contact_offset_floor"
+NEWTON_PIPELINE = "newton_contact_pipeline"
+NEWTON_CAPACITY = "newton_contact_capacity"
 OVPHYSX_HOST_MATERIALS = "runtime_materials_on_cpu"
 
 
 def adapter_keys(name):
     keys = ("timestep", "env_spacing")
+    if name == "isaaclab-newton":
+        keys += (NEWTON_PIPELINE, NEWTON_CAPACITY)
     if name in {"isaaclab", "ovphysx"}:
         keys += (PHYSX_CONTACT_FLOOR, PHYSX_LIMIT_OPTION)
     return (*keys, OVPHYSX_HOST_MATERIALS) if name == "ovphysx" else keys
@@ -55,12 +59,42 @@ def _configure(cls, values, name, group):
         raise ValueError(f'{name}: {group}: {exc}') from exc
 
 
-def rigid_contact_options(options, assets):
-    """Choose MJWarp manifold and buffer defaults for large rigid scenes."""
+def newton_contact_options(options):
+    """Translate adapter keys without silently overriding native solver settings."""
+    if NEWTON_PIPELINE not in options and NEWTON_CAPACITY not in options:
+        return options
+    solver = dict(options.get("solver", {}))
+    if NEWTON_PIPELINE in options:
+        pipeline = validate(options[NEWTON_PIPELINE], {"enum": ["mujoco", "newton"]}, NEWTON_PIPELINE)
+        native = pipeline == "mujoco"
+        if solver.setdefault("use_mujoco_contacts", native) != native:
+            raise ValueError(f"{NEWTON_PIPELINE} conflicts with solver.use_mujoco_contacts")
+        if not native and solver.get("nconmax") is not None:
+            validate(solver["nconmax"], {"type": "integer", "minimum": 1}, "solver.nconmax")
+    if NEWTON_CAPACITY in options:
+        capacity = validate(options[NEWTON_CAPACITY], {"type": "integer", "minimum": 1}, NEWTON_CAPACITY)
+        if solver.setdefault("nconmax", capacity) != capacity:
+            raise ValueError(f"{NEWTON_CAPACITY} conflicts with solver.nconmax")
+    return {**options, "solver": solver}
+
+
+def rigid_contact_options(options, assets, *, dense_defaults=True):
+    """Size the opt-in Newton pipeline per clone; retain existing MJWarp defaults."""
     solver = options.get("solver", {})
-    if not solver.get("use_mujoco_contacts", True) or len(assets) < 2:
+    native = solver.get("use_mujoco_contacts", True)
+    auto_size = NEWTON_CAPACITY in options or (NEWTON_PIPELINE in options and not native)
+    if not auto_size and (not native or not dense_defaults or len(assets) < 2):
         return options
     count = sum(len(link.collisions) for asset in assets.values() for link in asset.ir.links)
+    if auto_size:
+        # Newton produces candidates, not just force-bearing points. The room
+        # sweep peaked at 1.63 per collider; two is headroom, not a bound.
+        capacity = solver.get("nconmax")
+        if capacity is None:
+            capacity = max(1, (2 * count + 255) // 256) * 256
+        # Four rows per pyramidal condim-3 contact plus Lab's default for
+        # joints/limits. Preserve an explicit solver row budget.
+        return {**options, "solver": {"njmax": 4 * capacity + 300, **solver, "nconmax": capacity}}
     if count < 128:
         return options
     # Single-point convex contacts can tip resting props. Multiple points
@@ -104,6 +138,11 @@ def validate_newton_sensors(options, native_plan):
                              f"{element.data['type']} element {element.name!r}")
 
 
+def _newton_contact_report(solver):
+    return {NEWTON_PIPELINE: "mujoco" if solver.use_mujoco_contacts else "newton",
+            NEWTON_CAPACITY: solver.nconmax}
+
+
 def observe(world, cfg, *, kit_clone_resources=None):
     name = world.backend_name
     check_versions(get_backend(name))
@@ -119,6 +158,7 @@ def observe(world, cfg, *, kit_clone_resources=None):
             _, groups = schema_fields(get_backend(name), "physics")
             rigid = entries[0].solver_cfg
             settings["solver"] = {k: getattr(rigid, k) for k in groups[group] if hasattr(rigid, k)}
+            settings.update(_newton_contact_report(rigid))
             if cfg.solver_cfg.proxies:
                 settings["proxy"] = {"mode": cfg.solver_cfg.proxies[0].mode,
                                      "feedback": cfg.solver_cfg.proxies[0].proxy_relaxation}
@@ -129,7 +169,9 @@ def observe(world, cfg, *, kit_clone_resources=None):
     target = cfg.solver_cfg if world.uses_newton else cfg
     _, groups = schema_fields(get_backend(name), "physics")
     effective = {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}}
-    if not world.uses_newton:
+    if world.uses_newton:
+        effective.update(_newton_contact_report(target))
+    else:
         effective["fixed_tendon_limit_stiffness"] = world._tendon_limit_stiffness
         effective[PHYSX_CONTACT_FLOOR] = world._convex_contact_floor
     if world.uses_ovphysx:
