@@ -1,0 +1,52 @@
+id = "objects/abo/b079txjv35"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b079txjv35/model.obj"
+"material.mtl" = "intake:objects/abo/b079txjv35/material.mtl"
+"texture.png" = "intake:objects/abo/b079txjv35/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b079txjv35/LICENSE-ABO.txt"
+"collision/pillow_hull.obj" = "intake:objects/abo/b079txjv35/collision/pillow_hull.obj"
+
+[metadata]
+"language_annotations" = ["pillow", "amazon brand – stone & beam leather and rustic stripe reversible pillow, brown and blue", "this pillow brings together two distinctively handsome styles with leather welting. a rustic striped cloth with grey-and-white stripes offers a crisp farmhouse look, while top grain leather in a rich", "the grainsack side is a polyester/acrylic/rayon blend; reverse is 100% top grain leather", "polyester fiber-filled insert included"]
+"tags" = ["pillow"]
+"category" = "decor"
+"material_class" = "fabric"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.06489309000000001], [0.48920876, 0.48987434, 0.12978618000000003], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.34615822966209153
+"mass" = 1.45094855493357
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B079TXJV35: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B079TXJV35.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B079TXJV35.glb"
+"source_id" = "B079TXJV35"
+"source_sha256" = "c64074561c41bda5653352e7cfbc7e3d632a2202516f5c047cf4b604f32d7544"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/pillow_hull.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Dynamic: 1.450949 kg from 65 kg/m³ and uniform effective density integrated over the exact convex hull of the visual volume (independent of the circumscribed collision proxy). Explicit COM and inertia tensor are estimates, not measurements. One circumscribed 60-vertex collision envelope, using support planes with extra directions along the underside. The pillow may settle at a slant; no designed upright pose or soft deformation is implied."

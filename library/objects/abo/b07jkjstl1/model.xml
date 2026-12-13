@@ -1,0 +1,17 @@
+<mujoco model="abo_b07jkjstl1">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.88" />
+    <mesh name="pillow_hull" file="collision/pillow_hull.obj" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <freejoint name="free" />
+      <inertial pos="0.00276577297047 0.000549368029092 0.0795280486598" mass="0.981148510465" fullinertia="0.0055325305278 0.0242763490566 0.0275545448934 -1.12889824415e-05 1.66458986989e-05 0.000531341671224" />
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0 1.38777878078e-17 0.1552252" quat="0.707106781187 0.707106781187 0 0" />
+      <geom name="pillow_hull" type="mesh" mesh="pillow_hull" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+    </body>
+  </worldbody>
+</mujoco>

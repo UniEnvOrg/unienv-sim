@@ -1,0 +1,52 @@
+id = "objects/abo/b07jl5q77n"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07jl5q77n/model.obj"
+"material.mtl" = "intake:objects/abo/b07jl5q77n/material.mtl"
+"texture.png" = "intake:objects/abo/b07jl5q77n/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07jl5q77n/LICENSE-ABO.txt"
+"collision/pillow_hull.obj" = "intake:objects/abo/b07jl5q77n/collision/pillow_hull.obj"
+
+[metadata]
+"language_annotations" = ["pillow", "amazon brand – stone & beam modern patterned throw pillow, multicolored red", "the lush textures and bright colors of this modern throw pillow create a blend of several geometric patterns in shades of red, white, and black, separated by lush, soft, fleece-like dividers.", "100% cotton", "imported"]
+"tags" = ["pillow"]
+"category" = "decor"
+"material_class" = "fabric"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.080737335], [0.60758126, 0.29509232, 0.16147467], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.33772565227791407
+"mass" = 1.0414920813258965
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07JL5Q77N: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/N/B07JL5Q77N.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/N/B07JL5Q77N.glb"
+"source_id" = "B07JL5Q77N"
+"source_sha256" = "2ecb854e3f0ac8ce1355ee6ed7aa3429bf0fcd59f2241342cda32826920fa14e"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/pillow_hull.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Dynamic: 1.041492 kg from 65 kg/m³ and uniform effective density integrated over the exact convex hull of the visual volume (independent of the circumscribed collision proxy). Explicit COM and inertia tensor are estimates, not measurements. One circumscribed 60-vertex collision envelope, using support planes with extra directions along the underside. The pillow may settle at a slant; no designed upright pose or soft deformation is implied."

@@ -1,0 +1,52 @@
+id = "objects/abo/b07jlzj93d"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07jlzj93d/model.obj"
+"material.mtl" = "intake:objects/abo/b07jlzj93d/material.mtl"
+"texture.png" = "intake:objects/abo/b07jlzj93d/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07jlzj93d/LICENSE-ABO.txt"
+"collision/pillow_hull.obj" = "intake:objects/abo/b07jlzj93d/collision/pillow_hull.obj"
+
+[metadata]
+"language_annotations" = ["pillow", "amazon brand – rivet contemporary corduroy & velvet throw pillow, black / grey", "made in the united states and imported", "soft black corduroy has subtle metallic accents that bring a luxe look to your space, with grey velvet on the back for design versatility and added comfort. hidden zipper at bottom of pillow.", "”w", "corduroy and velvet pillow cover with insert."]
+"tags" = ["pillow"]
+"category" = "decor"
+"material_class" = "fabric"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.07779145], [0.6080130100000001, 0.30547428, 0.1555829], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3402184430886936
+"mass" = 1.030642124524557
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07JLZJ93D: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B07JLZJ93D.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B07JLZJ93D.glb"
+"source_id" = "B07JLZJ93D"
+"source_sha256" = "38f3012d809d845b21fccd58ad670e64de970fa496b3ea076fc7dde91d59e5d6"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/pillow_hull.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Dynamic: 1.030642 kg from 65 kg/m³ and uniform effective density integrated over the exact convex hull of the visual volume (independent of the circumscribed collision proxy). Explicit COM and inertia tensor are estimates, not measurements. One circumscribed 60-vertex collision envelope, using support planes with extra directions along the underside. The pillow may settle at a slant; no designed upright pose or soft deformation is implied."
