@@ -9700,6 +9700,8 @@
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <p>Nothing has been released yet; every package is at <code>0.0.1</code>. What is on <code>main</code>:</p>
 <ul>
+<li><strong>Breaking — recording:</strong> <code>RecordingNode</code> now writes one batched dataset per run and step schema. <code>record.episodes</code> contains <code>EpisodeRef(dataset, id)</code> instead of paths. Pass a ref to <code>Episode</code> or replay directly; use <code>export_episode(ref, path)</code> for a standalone legacy directory. Completed episodes are published at the next save (1,000 vector steps or 60 seconds by default) or close, not immediately. LeRobot video export runs once per dataset. Requires UniEnvPy nightly with <code>BatchedReplayBuffer</code>.</li>
+<li><strong>Recording extras and review:</strong> declare step and episode <code>Extras</code>, stage policy outputs and optionally accept or discard episodes before resetting their lanes. See <code>docs/guides/recording.md</code>.</li>
 <li>
 <p><strong>Runtime writes</strong>: Genesis, MJWarp and MJX allocate per-environment rigid property storage only for declared fields or <code>runtime_body_properties=True</code>. Ad hoc writes to paid body-property fields require <code>runtime_body_properties=True</code>; authored distributions do not unlock the setters. Expensive reset and dome reload distributions report their cost at build. Runtime light or dome edits that rebuild renderer resources require the emitter's <code>runtime_control=True</code>; native light edits stay available without opt-in.</p>
 </li>

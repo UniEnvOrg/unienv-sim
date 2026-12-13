@@ -10518,6 +10518,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.Extras" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;Extras
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=" Extras">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.Extras.step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.Extras.episode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;episode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.nodes.RecordingNode" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10563,10 +10602,87 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.RecordingNode.episode_decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;episode_decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.nodes.RecordingNode.episodes" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;episodes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.RecordingNode.stage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;stage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.RecordingNode.clear_staged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;clear_staged
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.RecordingNode.abort_step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;abort_step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.RecordingNode.before_reset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;before_reset
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.RecordingNode.accept" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;accept
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.RecordingNode.discard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;discard
       
     </span>
   </a>
@@ -10611,6 +10727,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;close_recordings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.RecordingNode.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;close
       
     </span>
   </a>
@@ -12270,10 +12397,23 @@
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            Extras
+
+
+  
+      dataclass
+   (unienv_sim.nodes.Extras)" href="#unienv_sim.nodes.Extras">Extras</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>Per-lane schemas for staged step data and accepted episode records.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><a class="autorefs autorefs-internal" title="            RecordingNode (unienv_sim.nodes.RecordingNode)" href="#unienv_sim.nodes.RecordingNode">RecordingNode</a></code></td>
             <td>
               <div class="doc-md-description">
-                <p>Record post-action steps and the initial packet, one UniEnv buffer per env episode.</p>
+                <p>Record post-action steps and the initial packet, one dataset per step schema.</p>
               </div>
             </td>
           </tr>
@@ -15468,6 +15608,156 @@ A mapping also accepts non-identifier backend names such as <code>isaaclab-newto
 
 
 
+<h2 id="unienv_sim.nodes.Extras" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">Extras</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#unienv_sim.nodes.Extras" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">Extras</span><span class="p">(</span><span class="n">step</span><span class="p">:</span> <span class="n"><span title="unienv_interface.space.DictSpace">DictSpace</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">episode</span><span class="p">:</span> <span class="n"><span title="unienv_interface.space.DictSpace">DictSpace</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Per-lane schemas for staged step data and accepted episode records.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            step
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.nodes.Extras.step)" href="#unienv_sim.nodes.Extras.step">step</a></code></td>
+            <td>
+                  <code><span title="unienv_interface.space.DictSpace">DictSpace</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            episode
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.nodes.Extras.episode)" href="#unienv_sim.nodes.Extras.episode">episode</a></code></td>
+            <td>
+                  <code><span title="unienv_interface.space.DictSpace">DictSpace</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.nodes.Extras.step" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">step</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.nodes.Extras.step" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">step</span><span class="p">:</span> <span class="n"><span title="unienv_interface.space.DictSpace">DictSpace</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.nodes.Extras.episode" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">episode</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.nodes.Extras.episode" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">episode</span><span class="p">:</span> <span class="n"><span title="unienv_interface.space.DictSpace">DictSpace</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h2 id="unienv_sim.nodes.RecordingNode" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">RecordingNode</span>
 
@@ -15485,7 +15775,17 @@ A mapping also accepts non-identifier backend names such as <code>isaaclab-newto
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">video</span><span class="o">=</span><span class="p">(),</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">include_render</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">task</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">save_steps</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">save_seconds</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">extras</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Extras
+
+
+  
+      dataclass
+   (unienv_sim.recording.episode.Extras)" href="../recording/episode/#unienv_sim.recording.episode.Extras">Extras</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">episode_decision</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15494,12 +15794,13 @@ A mapping also accepts non-identifier backend names such as <code>isaaclab-newto
 
 
 
-        <p>Record post-action steps and the initial packet, one UniEnv buffer per env episode.</p>
+        <p>Record post-action steps and the initial packet, one dataset per step schema.</p>
 <p><code>observations</code> selects non-image observations (all, none, or top-level
 keys); <code>video</code> selects RGB camera names. RGB is never requested otherwise.
 Use <code>include_render=True</code> when runtime edits will be made after reset even
-though none of the authored specs has <code>runtime_control=True</code>. Frames are
-staged in bounded blocks and the episode becomes readable only at completion.</p>
+though none of the authored specs has <code>runtime_control=True</code>. Ended
+episodes become readable at the next save or close. Set either save
+interval to <code>None</code> to disable that trigger.</p>
 
 
 
@@ -15522,10 +15823,58 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
       </thead>
       <tbody>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            stage (unienv_sim.nodes.RecordingNode.stage)" href="#unienv_sim.nodes.RecordingNode.stage">stage</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Supply a full-world batch of declared step extras for exactly the next step.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            clear_staged (unienv_sim.nodes.RecordingNode.clear_staged)" href="#unienv_sim.nodes.RecordingNode.clear_staged">clear_staged</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Cancel a pending step payload.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            abort_step (unienv_sim.nodes.RecordingNode.abort_step)" href="#unienv_sim.nodes.RecordingNode.abort_step">abort_step</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            before_reset (unienv_sim.nodes.RecordingNode.before_reset)" href="#unienv_sim.nodes.RecordingNode.before_reset">before_reset</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Never mutate the world underneath an undecided manual episode.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            accept (unienv_sim.nodes.RecordingNode.accept)" href="#unienv_sim.nodes.RecordingNode.accept">accept</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>End manual episodes with declared episode extras batched in lane-list order.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            discard (unienv_sim.nodes.RecordingNode.discard)" href="#unienv_sim.nodes.RecordingNode.discard">discard</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Drop undecided episodes without publishing their rows.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            before_step (unienv_sim.nodes.RecordingNode.before_step)" href="#unienv_sim.nodes.RecordingNode.before_step">before_step</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Open due episodes and capture action before the solver runs.</p>
+                  <p>Capture the action before the solver runs, even if the caller reuses it.</p>
                 </div>
               </td>
             </tr>
@@ -15533,7 +15882,7 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
               <td><code><a class="autorefs autorefs-internal" title="            on_reset (unienv_sim.nodes.RecordingNode.on_reset)" href="#unienv_sim.nodes.RecordingNode.on_reset">on_reset</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Publish affected episodes and start the next ones.</p>
+                  <p>End affected episodes; the recording mask is sampled only at episode boundaries.</p>
                 </div>
               </td>
             </tr>
@@ -15541,7 +15890,7 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
               <td><code><a class="autorefs autorefs-internal" title="            after_step (unienv_sim.nodes.RecordingNode.after_step)" href="#unienv_sim.nodes.RecordingNode.after_step">after_step</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Record the completed step for all active rows.</p>
+                  <p>Append one time-major batch, leaving holes for inactive slots.</p>
                 </div>
               </td>
             </tr>
@@ -15549,7 +15898,15 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
               <td><code><a class="autorefs autorefs-internal" title="            close_recordings (unienv_sim.nodes.RecordingNode.close_recordings)" href="#unienv_sim.nodes.RecordingNode.close_recordings">close_recordings</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Publish active episodes and release their staging storage.</p>
+                  <p>Save ended episodes, closing automatic episodes and dropping undecided ones.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            close (unienv_sim.nodes.RecordingNode.close)" href="#unienv_sim.nodes.RecordingNode.close">close</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  
                 </div>
               </td>
             </tr>
@@ -15616,6 +15973,21 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            episode_decision
+
+
+  
+      instance-attribute
+   (unienv_sim.nodes.RecordingNode.episode_decision)" href="#unienv_sim.nodes.RecordingNode.episode_decision">episode_decision</a></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><a class="autorefs autorefs-internal" title="            episodes
 
 
@@ -15623,6 +15995,12 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
       instance-attribute
    (unienv_sim.nodes.RecordingNode.episodes)" href="#unienv_sim.nodes.RecordingNode.episodes">episodes</a></code></td>
             <td>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="            EpisodeRef
+
+
+  
+      dataclass
+   (unienv_sim.recording.episode.EpisodeRef)" href="../recording/episode/#unienv_sim.recording.episode.EpisodeRef">EpisodeRef</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15715,6 +16093,28 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
 
 
 
+<h3 id="unienv_sim.nodes.RecordingNode.episode_decision" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">episode_decision</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.nodes.RecordingNode.episode_decision" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">episode_decision</span> <span class="o">=</span> <span class="n"><span title="unienv_sim.nodes.recording.RecordingNode(episode_decision)">episode_decision</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="unienv_sim.nodes.RecordingNode.episodes" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">episodes</span>
 
@@ -15724,7 +16124,12 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
   </span>
 
 <a href="#unienv_sim.nodes.RecordingNode.episodes" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">episodes</span> <span class="o">=</span> <span class="p">[]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">episodes</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            EpisodeRef
+
+
+  
+      dataclass
+   (unienv_sim.recording.episode.EpisodeRef)" href="../recording/episode/#unienv_sim.recording.episode.EpisodeRef">EpisodeRef</a></span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15739,6 +16144,124 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
 <div class="doc doc-object doc-function">
 
 
+<h3 id="unienv_sim.nodes.RecordingNode.stage" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">stage</span>
+
+
+<a href="#unienv_sim.nodes.RecordingNode.stage" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">stage</span><span class="p">(</span><span class="n">extras</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Supply a full-world batch of declared step extras for exactly the next step.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.nodes.RecordingNode.clear_staged" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">clear_staged</span>
+
+
+<a href="#unienv_sim.nodes.RecordingNode.clear_staged" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">clear_staged</span><span class="p">()</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Cancel a pending step payload.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.nodes.RecordingNode.abort_step" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">abort_step</span>
+
+
+<a href="#unienv_sim.nodes.RecordingNode.abort_step" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">abort_step</span><span class="p">()</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.nodes.RecordingNode.before_reset" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">before_reset</span>
+
+
+<a href="#unienv_sim.nodes.RecordingNode.before_reset" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">before_reset</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Never mutate the world underneath an undecided manual episode.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.nodes.RecordingNode.accept" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">accept</span>
+
+
+<a href="#unienv_sim.nodes.RecordingNode.accept" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">accept</span><span class="p">(</span><span class="n">lanes</span><span class="p">,</span> <span class="n">records</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>End manual episodes with declared episode extras batched in lane-list order.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.nodes.RecordingNode.discard" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">discard</span>
+
+
+<a href="#unienv_sim.nodes.RecordingNode.discard" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">discard</span><span class="p">(</span><span class="n">lanes</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Drop undecided episodes without publishing their rows.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="unienv_sim.nodes.RecordingNode.before_step" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">before_step</span>
 
@@ -15749,7 +16272,7 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
 
     <div class="doc doc-contents ">
 
-        <p>Open due episodes and capture action before the solver runs.</p>
+        <p>Capture the action before the solver runs, even if the caller reuses it.</p>
 
 
     </div>
@@ -15769,7 +16292,7 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
 
     <div class="doc doc-contents ">
 
-        <p>Publish affected episodes and start the next ones.</p>
+        <p>End affected episodes; the recording mask is sampled only at episode boundaries.</p>
 
 
     </div>
@@ -15789,7 +16312,7 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
 
     <div class="doc doc-contents ">
 
-        <p>Record the completed step for all active rows.</p>
+        <p>Append one time-major batch, leaving holes for inactive slots.</p>
 
 
     </div>
@@ -15809,7 +16332,25 @@ staged in bounded blocks and the episode becomes readable only at completion.</p
 
     <div class="doc doc-contents ">
 
-        <p>Publish active episodes and release their staging storage.</p>
+        <p>Save ended episodes, closing automatic episodes and dropping undecided ones.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.nodes.RecordingNode.close" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">close</span>
+
+
+<a href="#unienv_sim.nodes.RecordingNode.close" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">close</span><span class="p">()</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
 
 
     </div>
