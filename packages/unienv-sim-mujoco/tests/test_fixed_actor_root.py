@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from unienv_sim import Asset, Pose, RobotSpec, SceneSpec, make_world
+from unienv_sim import Asset, HostConfig, Pose, RobotSpec, SceneSpec, make_world
 from unienv_sim.assets._fixed_root_probe import fixed_root_drop
 from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.state import fields
@@ -12,7 +12,8 @@ from unienv_sim.state import fields
 USD = Path(__file__).resolve().parents[2] / 'unienv-sim/tests/fixtures/free_articulation.usda'
 
 
-def test_single_usd_actor_root_is_welded_when_placed_fixed(tmp_path):
+@pytest.mark.parametrize('hosted', [False, pytest.param(True, marks=pytest.mark.hosting)])
+def test_single_usd_actor_root_is_welded_when_placed_fixed(tmp_path, hosted):
     pytest.importorskip('pxr.Usd')
     pytest.importorskip('mujoco')
     import json
@@ -24,10 +25,11 @@ def test_single_usd_actor_root_is_welded_when_placed_fixed(tmp_path):
     (tmp_path / 'package.json').write_text(json.dumps({'kind': 'fixture'}))
     asset = Asset.load(tmp_path)
     assert asset.ir.standalone_scene_base.child == 'Handle'
-    result = fixed_root_drop(asset, 'mujoco')
+    config = HostConfig() if hosted else None
+    result = fixed_root_drop(asset, 'mujoco', host=config)
     assert result['status'] == 'passed', result
     assert result['max_shift_m'] <= 1e-6
-    audit = run_loaded(asset, 'mujoco', samples=1)
+    audit = run_loaded(asset, 'mujoco', samples=1, host=config)
     assert audit['status'] == 'passed', audit['items']
     assert audit['checks']['fixed_root_drop'] == {'passed': 1}
 
