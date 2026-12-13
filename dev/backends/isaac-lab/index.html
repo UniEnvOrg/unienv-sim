@@ -1915,6 +1915,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#opt-in-newton-contact-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Opt-in Newton contact generation
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -10189,6 +10200,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#opt-in-newton-contact-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Opt-in Newton contact generation
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -10721,9 +10743,11 @@ A01 result from 7/16 to 12/16 trials (60–300 mm, four phases per height),
 not a guarantee. For a 5 ms control period, take two physics steps if
 calling <code>world.step()</code> directly.</p>
 <h2 id="dense-newton-rigid-scenes">Dense Newton rigid scenes<a class="headerlink" href="#dense-newton-rigid-scenes" title="Permanent link">&para;</a></h2>
-<p>For two or more rigid assets with at least 128 collision shapes in total,
-the Newton adapter requests <code>solver.enable_multiccd=true</code>, <code>nconmax=256</code>
-and <code>njmax=1024</code> per environment. This is headroom, not a worst-case bound.
+<p>The default pipeline (<code>newton_contact_pipeline="mujoco"</code>) uses MuJoCo Warp
+for contact generation. For two or more rigid assets with at least 128
+collision shapes in total, the adapter requests <code>solver.enable_multiccd=true</code>,
+<code>nconmax=256</code> and <code>njmax=1024</code> per environment. This is headroom, not a
+worst-case bound.
 Specifying <strong>any</strong> of these three keys selects manual sizing instead. The
 heuristic does not apply to slots, deformables or non-MuJoCo contacts. Check
 <code>build_report()["native_options"]["physics"]["effective"]["solver"]</code> for
@@ -10831,6 +10855,64 @@ much wall time per simulated second (median 2.03× at N=1, 1.94× at N=16).</p>
 counter, but its switch exceeds the 0.05 rad peak-to-peak hold limit at
 N=16 in all three rooms: 0.089 / 0.106 / 0.103 rad for seeds 0 / 1 / 2
 over one second at 5 ms. Neither 2.5 ms nor 1.25 ms reliably fixes this.</p>
+<h3 id="opt-in-newton-contact-generation">Opt-in Newton contact generation<a class="headerlink" href="#opt-in-newton-contact-generation" title="Permanent link">&para;</a></h3>
+<p><strong>Keep the default for drops or impacts.</strong> For resting scenes or controlled
+manipulation without drops, <code>make_world(..., physics="isaaclab-newton",
+options={"newton_contact_pipeline": "newton"})</code> selects Newton's collision
+pipeline (<code>MJWarpSolverCfg.use_mujoco_contacts=False</code>). Both paths still
+solve with MJWarp. For thin props in scenes that include impacts, the safer
+fix is the native <code>"mujoco"</code> pipeline with <code>options={"timestep": 0.0025}</code>.</p>
+<p>Paired 500-step trials on the 15 lit rooms above at 5 ms (N=1 / N=16):</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;"><code>"mujoco"</code> (default)</th>
+<th style="text-align: right;"><code>"newton"</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rooms passing rest</td>
+<td style="text-align: right;">12 / 9</td>
+<td style="text-align: right;">14 / 14</td>
+</tr>
+<tr>
+<td>Peak kitchen switch excursion over 1 s</td>
+<td style="text-align: right;">0.127 rad</td>
+<td style="text-align: right;">0.00138 rad</td>
+</tr>
+<tr>
+<td>Median paired step rate relative to default</td>
+<td style="text-align: right;">1× / 1×</td>
+<td style="text-align: right;">1.15× / 1.31×</td>
+</tr>
+<tr>
+<td>120 mm drops losing their support (N=1)</td>
+<td style="text-align: right;">0 / 15</td>
+<td style="text-align: right;">4 / 15</td>
+</tr>
+</tbody>
+</table>
+<p>Newton contacts stabilized the books and paper in all eight targeted cases
+and the kettle switch in all kitchens. But the <code>office_0</code> sliding case moved
+2.94 / 5.32 mm peak-to-peak. A dropped <code>office_1</code> mug reached <strong>62 m/s</strong>
+even with an enlarged buffer and <strong>no overflow diagnostic</strong>. The comparison
+used 1024 contacts per environment (2048 for kitchens) and four times as
+many constraint rows on the alternate path, not the automatic sizes below.</p>
+<p>With <code>"newton"</code>, the adapter budgets two contacts per IR collision shape,
+rounded up to a multiple of 256 (minimum 256) <strong>per environment</strong>. This is
+a heuristic, not a bound. <code>newton_contact_capacity</code> sets <code>solver.nconmax</code>
+to a positive integer on either pipeline. On the native path this selects
+manual sizing (set <code>solver.enable_multiccd</code> explicitly if needed). For
+automatic Newton sizing or this override, <code>solver.njmax</code> defaults to four
+rows per contact plus 300 for other constraints. Explicit native budgets
+are respected; conflicting adapter and solver settings raise <code>ValueError</code>.
+Setting only low-level
+<code>solver.use_mujoco_contacts=False</code> retains native sizing. Check both adapter
+keys in <code>world.build_report()["native_options"]["physics"]["effective"]</code>
+(<code>None</code> means upstream sizing). Treat an “exceeded MJWarp limit” message
+as a failed run even if stepping continues; increase the capacity and retry.</p>
 <h2 id="massless-fixed-links-in-physx">Massless fixed links in PhysX<a class="headerlink" href="#massless-fixed-links-in-physx" title="Permanent link">&para;</a></h2>
 <p>A rigid body can represent a massless frame in the canonical model, such as
 Dex3's <code>g_palm</code> TCP or an empty hand wrapper. If that body owns no collider
@@ -12101,6 +12183,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>contact.rigid_pipeline</code></td>
+<td><strong>approximated</strong>: Keep newton_contact_pipeline=mujoco and use 2.5 ms steps for thin props. Opt in to newton only for resting or controlled manipulation without drops.</td>
+<td>Isaac Lab 3.0.0 exposes MJWarpSolverCfg.use_mujoco_contacts. False selects Newton's CollisionPipeline, not a different solver. Paired 5 ms holds on 15 layouts from release/2026-12-13.71 (N=1 / N=16, 500 steps) with sufficient buffers:  | Measure | mujoco (default) | newton | |---|---:|---:| | Rest passing | 12 / 9 | 14 / 14 | | Peak kettle switch excursion | 0.127 rad | 0.00138 rad | | Median paired relative step rate | 1× / 1× | 1.15× / 1.31× | | 120 mm drops losing support (N=1) | 0 / 15 | 4 / 15 |  Newton contacts stabilized all targeted books and paper and the kettle switch, but regressed the office_0 sliding case. An office_1 mug reached 62 m/s from a 120 mm drop without an overflow diagnostic even at 4096 contacts per clone. Separately, insufficient MJWarp capacity logs a limit warning without raising.</td>
+<td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code>, <code>mujoco-warp 3.12.0</code></td>
+<td>Newton changes manifold generation or MJWarp contact conversion. Recheck holds and impacts separately.</td>
+<td><code>test_isaac_native_options.py::test_newton_office_paper_rest</code></td>
+</tr>
 <tr>
 <td><code>contact.rigid_restitution</code></td>
 <td><strong>approximated</strong>: Translate authored or live per-shape restitution to a 20 ms MuJoCo solref with the shared damping model. Device-array coefficients are converted on-device without validation readback. Use PhysX when native restitution is required.</td>

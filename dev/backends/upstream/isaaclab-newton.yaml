@@ -1,3 +1,25 @@
+- feature: contact.rigid_pipeline
+  rung: approximated
+  fallback: Keep newton_contact_pipeline=mujoco and use 2.5 ms steps for thin props. Opt in to newton only for resting or controlled manipulation without drops.
+  reason: |-
+    Isaac Lab 3.0.0 exposes MJWarpSolverCfg.use_mujoco_contacts. False selects Newton's
+    CollisionPipeline, not a different solver. Paired 5 ms holds on 15 layouts from
+    release/2026-12-13.71 (N=1 / N=16, 500 steps) with sufficient buffers:
+
+    | Measure | mujoco (default) | newton |
+    |---|---:|---:|
+    | Rest passing | 12 / 9 | 14 / 14 |
+    | Peak kettle switch excursion | 0.127 rad | 0.00138 rad |
+    | Median paired relative step rate | 1× / 1× | 1.15× / 1.31× |
+    | 120 mm drops losing support (N=1) | 0 / 15 | 4 / 15 |
+
+    Newton contacts stabilized all targeted books and paper and the kettle switch,
+    but regressed the office_0 sliding case. An office_1 mug reached 62 m/s from
+    a 120 mm drop without an overflow diagnostic even at 4096 contacts per clone.
+    Separately, insufficient MJWarp capacity logs a limit warning without raising.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
+  recheck_when: Newton changes manifold generation or MJWarp contact conversion. Recheck holds and impacts separately.
+  probe: test_isaac_native_options.py::test_newton_office_paper_rest
 - feature: contact.rigid_restitution
   rung: approximated
   fallback: Translate authored or live per-shape restitution to a 20 ms MuJoCo solref with the shared damping model. Device-array coefficients are converted on-device without validation readback. Use PhysX when native restitution is required.
