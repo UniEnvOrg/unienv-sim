@@ -291,6 +291,13 @@ def author(layer, ir, dynamics):
         tag = "unienvSimPassiveSpring" if d.retained else "unienvSimPassiveDamping"
         if not prim or not prim.customData.get(tag):
             raise ValueError(f"Expected {tag} on {joint.name}")
+        # Keep the breakaway effort unchanged. Only held joints ask soft
+        # friction solvers to resist creep, including when reclassifying.
+        marker = "unienvSimFrictionHold"
+        if d.kind == "held":
+            prim.customData[marker] = True
+        elif marker in prim.customData:
+            del prim.customData[marker]
         axis = "linear" if d.linear else "angular"
         # USD angular drive coefficients are per degree; mjc attributes use radians.
         values = {
@@ -341,6 +348,10 @@ def revise(directory: Path, tree: Path):
             )
     layer = Sdf.Layer.OpenAsAnonymous(str(directory / "asset.usda"))
     added = author_contact_exclusions(layer, ir, package["id"])
+    if any(d.kind == "held" for d in dynamics.values()):
+        policy += (
+            " Held joints request dry friction hold without raising breakaway effort."
+        )
     if not dynamics or (not added and physics["joint_policy"] == policy):
         raise ValueError("No policy update")
     author(layer, ir, dynamics)

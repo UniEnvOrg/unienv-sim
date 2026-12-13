@@ -1,5 +1,5 @@
 id = "objects/simready/toys_rubikscube_a01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -59,7 +59,8 @@ author = "UniEnv"
 mass_kg = 0.19517891947180033
 mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings. Cubie hull face planes eroded inward 0.5 mm, then intersected and re-hulled; core unchanged."
-joint_policy = "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), 0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed. All 26 cubie joints use held friction."
+friction_hold_drift = "Pinned, no contact, gravity from home. Max absolute held-joint displacement (rad) at 1 s, 10 s; 0.2.0 -> 0.2.1. MuJoCo 2 ms: 0.33441 -> 0.00033152, 2.0272 -> 0.0033408; MuJoCo 5 ms: 0.33512 -> 0.00033227, 2.0274 -> 0.0033415; MJWarp 5 ms: 0.33512 -> 0.00033232, 2.0274 -> 0.0033422; MJX f32 5 ms: 0.3347 -> 0.0034796, 2.0263 -> 0.10619; MJX f64 5 ms: 0.33512 -> 0.00033138, 2.0274 -> 0.0033339; Isaac Lab Newton 5 ms: 0.33512 -> 0.00033232, 2.0274 -> 0.0033422; OvPhysX 2 ms: 3.0186e-07 -> 3.0186e-07, 3.0234e-06 -> 3.0234e-06; OvPhysX 5 ms: 7.61e-07 -> 7.61e-07, 7.5865e-06 -> 7.5865e-06; Genesis 2 ms: 0.17271 -> 0.00016671, 1.2435 -> 0.0016717; Genesis 5 ms: 0.17321 -> 0.00016721, 1.2439 -> 0.0016721. MJX f32 still exceeds 0.05 rad at 10 s; the f64 trial stays below it. Contact-free drift does not test free-body contact stability at 5 ms."
+joint_policy = "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), 0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed. All 26 cubie joints use held friction. Held joints request dry friction hold without raising breakaway effort."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"

@@ -917,6 +917,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -936,6 +937,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -955,6 +957,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -974,6 +977,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -993,6 +997,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1012,6 +1017,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1031,6 +1037,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1050,6 +1057,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1069,6 +1077,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1088,6 +1097,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1107,6 +1117,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1126,6 +1137,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1145,6 +1157,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1164,6 +1177,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1183,6 +1197,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1202,6 +1217,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1221,6 +1237,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1240,6 +1257,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1259,6 +1277,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1278,6 +1297,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1297,6 +1317,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1316,6 +1337,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1335,6 +1357,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1354,6 +1377,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1373,6 +1397,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
@@ -1392,6 +1417,7 @@ over "RootNode"
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )

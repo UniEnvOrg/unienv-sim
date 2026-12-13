@@ -312,6 +312,7 @@ def "RootNode" (
             delete apiSchemas = ["PhysicsDriveAPI:angular"]
             prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysxJointAxisAPI:linear"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )

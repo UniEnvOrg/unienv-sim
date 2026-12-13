@@ -133,6 +133,21 @@ def test_drive_longer_range_and_thresholds(linear):
     assert d.hold_ok(2.0, 0.0) and not d.hold_ok(0.0, 0.06)
 
 
+@pytest.mark.parametrize("kind", ["continuous", "prismatic"])
+def test_only_held_joints_request_dry_friction_hold(kind):
+    Sdf = pytest.importorskip("pxr.Sdf")
+    layer = Sdf.Layer.CreateAnonymous(".usda")
+    prim = Sdf.CreatePrimInLayer(layer, "/Joint")
+    prim.customData = {"unienvSimPassiveDamping": True}
+    for name in ["handle", "knob", "knob", "handle", "switch"]:
+        ir = fixture(name, kind)
+        p.author(layer, ir, p.compute(ir, "test"))
+        expected = {"unienvSimPassiveDamping": True}
+        if name == "knob":
+            expected["unienvSimFrictionHold"] = True
+        assert dict(prim.customData) == expected
+
+
 @pytest.mark.parametrize("retained", [True, False])
 def test_usd_drive_units_and_preserved_spring(retained):
     Sdf = pytest.importorskip("pxr.Sdf")

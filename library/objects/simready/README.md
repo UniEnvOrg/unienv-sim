@@ -135,6 +135,10 @@ Each scalar joint uses its entire child subtree. The free scene base is not
 an internal joint. `joint_policy.author(layer, ir, plan)` writes only the
 joint dynamics on the existing metre-scale override layer. It requires
 passive damping or passive spring tags; it does not convert source servos.
+Only `held` joints get the `unienvSimFrictionHold` custom-data flag. It asks
+soft dry-friction solvers to resist creep, without raising breakaway effort.
+For these joints also compare drift from home under gravity, base fixed,
+contacts off, after 1 and 10 seconds. Record the backend and timestep.
 Record `joint_policy.POLICY` in `attribution.physics.joint_policy`. For an
 existing package, `joint_policy.revise(directory, tree)` applies this to the
 matching staged tree and increments the patch. Restage to regenerate the lock.
