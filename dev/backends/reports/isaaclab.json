@@ -686,10 +686,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "usd",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-978/test_ranked_sources_reach_phys0/authored.urdf",
+            "path": "<tmp>/pytest-978/test_ranked_sources_reach_phys0/authored.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-978/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "<tmp>/pytest-978/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
@@ -697,7 +697,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-978/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "<tmp>/pytest-978/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
@@ -708,7 +708,7 @@
             "considered": [
               {
                 "option": "authored",
-                "path": "/tmp/pytest-of-quantumcookie/pytest-978/test_ranked_sources_reach_phys0/authored.urdf",
+                "path": "<tmp>/pytest-978/test_ranked_sources_reach_phys0/authored.urdf",
                 "fallback_items": []
               }
             ]
@@ -738,10 +738,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "usd",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-978/test_ranked_material_reaches_t0/material.urdf",
+            "path": "<tmp>/pytest-978/test_ranked_material_reaches_t0/material.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-978/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<tmp>/pytest-978/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -749,7 +749,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-978/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<tmp>/pytest-978/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -783,10 +783,10 @@
             "role": "render",
             "source_key": "*",
             "target": "usd",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-978/test_ranked_material_reaches_t0/material.urdf",
+            "path": "<tmp>/pytest-978/test_ranked_material_reaches_t0/material.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-978/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<tmp>/pytest-978/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -794,7 +794,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-978/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<tmp>/pytest-978/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -812,7 +812,7 @@
       "outcome": "skipped",
       "seconds": 0.03492659897892736,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py', 102, 'Skipped: renderer does not resolve unranked authored materials')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py', 102, 'Skipped: renderer does not resolve unranked authored materials')",
       "skip_reason": "renderer does not resolve unranked authored materials"
     },
     {
@@ -834,7 +834,7 @@
       "outcome": "skipped",
       "seconds": 0.04197244401439093,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 53, 'Skipped: declared, no fixture probe in this kit yet: pbr:rtx:scalar')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 53, 'Skipped: declared, no fixture probe in this kit yet: pbr:rtx:scalar')",
       "skip_reason": "declared, no fixture probe in this kit yet: pbr:rtx:scalar"
     },
     {
@@ -856,7 +856,7 @@
       "outcome": "skipped",
       "seconds": 0.032560985011514276,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 62, 'Skipped: weld loop closures not separately claimed')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 62, 'Skipped: weld loop closures not separately claimed')",
       "skip_reason": "weld loop closures not separately claimed"
     },
     {
@@ -864,7 +864,7 @@
       "outcome": "skipped",
       "seconds": 0.032317629986209795,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
       "skip_reason": "requires an MJWarp CUDA node override"
     },
     {
@@ -872,7 +872,7 @@
       "outcome": "skipped",
       "seconds": 0.04230110498610884,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
       "skip_reason": "requires an MJWarp CUDA node override"
     },
     {
@@ -880,7 +880,7 @@
       "outcome": "skipped",
       "seconds": 0.03142269400996156,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 26, 'Skipped: native checkpoints not claimed')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 26, 'Skipped: native checkpoints not claimed')",
       "skip_reason": "native checkpoints not claimed"
     },
     {
@@ -1080,7 +1080,7 @@
       "outcome": "skipped",
       "seconds": 0.03327045502373949,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: rod not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: rod not declared')",
       "skip_reason": "rod not declared"
     },
     {
@@ -1088,7 +1088,7 @@
       "outcome": "skipped",
       "seconds": 0.0322102649952285,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: cloth not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: cloth not declared')",
       "skip_reason": "cloth not declared"
     },
     {
@@ -1096,7 +1096,7 @@
       "outcome": "skipped",
       "seconds": 0.032275683974148706,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: volume not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: volume not declared')",
       "skip_reason": "volume not declared"
     },
     {
@@ -1104,7 +1104,7 @@
       "outcome": "skipped",
       "seconds": 0.03375825102557428,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: liquid not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: liquid not declared')",
       "skip_reason": "liquid not declared"
     },
     {
@@ -1112,7 +1112,7 @@
       "outcome": "skipped",
       "seconds": 0.032792911981232464,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: granular not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: granular not declared')",
       "skip_reason": "granular not declared"
     },
     {
@@ -1120,7 +1120,7 @@
       "outcome": "skipped",
       "seconds": 0.03227337301359512,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: snow not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: snow not declared')",
       "skip_reason": "snow not declared"
     },
     {
@@ -1128,7 +1128,7 @@
       "outcome": "skipped",
       "seconds": 0.03224809397943318,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: elastoplastic not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 22, 'Skipped: elastoplastic not declared')",
       "skip_reason": "elastoplastic not declared"
     },
     {
@@ -1136,7 +1136,7 @@
       "outcome": "skipped",
       "seconds": 0.03258173004724085,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 79, 'Skipped: rod attachments not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 79, 'Skipped: rod attachments not declared')",
       "skip_reason": "rod attachments not declared"
     },
     {
@@ -1144,7 +1144,7 @@
       "outcome": "skipped",
       "seconds": 0.032645217987010255,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 79, 'Skipped: cloth attachments not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 79, 'Skipped: cloth attachments not declared')",
       "skip_reason": "cloth attachments not declared"
     },
     {
@@ -1152,7 +1152,7 @@
       "outcome": "skipped",
       "seconds": 0.032492965954588726,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 79, 'Skipped: volume attachments not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 79, 'Skipped: volume attachments not declared')",
       "skip_reason": "volume attachments not declared"
     },
     {
@@ -1160,7 +1160,7 @@
       "outcome": "skipped",
       "seconds": 0.06511694300570525,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 106, 'Skipped: deformable surface rendering not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 106, 'Skipped: deformable surface rendering not declared')",
       "skip_reason": "deformable surface rendering not declared"
     },
     {
@@ -1168,7 +1168,7 @@
       "outcome": "skipped",
       "seconds": 0.032170563004910946,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 102, 'Skipped: split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 102, 'Skipped: split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer')",
       "skip_reason": "split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer"
     },
     {
@@ -1176,7 +1176,7 @@
       "outcome": "skipped",
       "seconds": 0.03261769097298384,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 148, 'Skipped: cloth not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 148, 'Skipped: cloth not declared')",
       "skip_reason": "cloth not declared"
     },
     {
@@ -1184,7 +1184,7 @@
       "outcome": "skipped",
       "seconds": 0.03216975199757144,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 168, 'Skipped: rod attachments not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 168, 'Skipped: rod attachments not declared')",
       "skip_reason": "rod attachments not declared"
     },
     {
@@ -1192,7 +1192,7 @@
       "outcome": "skipped",
       "seconds": 0.03279241398558952,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 192, 'Skipped: cloth self-collision not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 192, 'Skipped: cloth self-collision not declared')",
       "skip_reason": "cloth self-collision not declared"
     },
     {
@@ -1200,7 +1200,7 @@
       "outcome": "skipped",
       "seconds": 0.0324174809793476,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 215, 'Skipped: volume not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 215, 'Skipped: volume not declared')",
       "skip_reason": "volume not declared"
     },
     {
@@ -1366,7 +1366,7 @@
       "outcome": "skipped",
       "seconds": 0.0027844180003739893,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 19, 'Skipped: Filament material probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 19, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
     },
     {
@@ -1374,7 +1374,7 @@
       "outcome": "skipped",
       "seconds": 0.0027780819800682366,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 19, 'Skipped: Filament material probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 19, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
     },
     {
@@ -1382,7 +1382,7 @@
       "outcome": "skipped",
       "seconds": 0.002261996967718005,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 19, 'Skipped: Filament material probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 19, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
     },
     {
@@ -1390,7 +1390,7 @@
       "outcome": "skipped",
       "seconds": 0.0022106489923316985,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 19, 'Skipped: Filament material probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 19, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
     },
     {
@@ -1398,7 +1398,7 @@
       "outcome": "skipped",
       "seconds": 0.0024506960180588067,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 19, 'Skipped: Filament material probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 19, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
     },
     {
@@ -1504,7 +1504,7 @@
       "outcome": "skipped",
       "seconds": 0.032240811007795855,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 196, 'Skipped: renderer lights are shared or absent')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 196, 'Skipped: renderer lights are shared or absent')",
       "skip_reason": "renderer lights are shared or absent"
     },
     {
@@ -1512,7 +1512,7 @@
       "outcome": "skipped",
       "seconds": 0.03242858799058013,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 201, 'Skipped: MuJoCo-family shadow paths')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 201, 'Skipped: MuJoCo-family shadow paths')",
       "skip_reason": "MuJoCo-family shadow paths"
     },
     {
@@ -1520,7 +1520,7 @@
       "outcome": "skipped",
       "seconds": 0.03196585102705285,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 229, 'Skipped: MuJoCo-family HDR fallback')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 229, 'Skipped: MuJoCo-family HDR fallback')",
       "skip_reason": "MuJoCo-family HDR fallback"
     },
     {
@@ -1584,7 +1584,7 @@
       "outcome": "skipped",
       "seconds": 0.032017153018387035,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 146, 'Skipped: link.friction override not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 146, 'Skipped: link.friction override not declared')",
       "skip_reason": "link.friction override not declared"
     },
     {
@@ -1592,7 +1592,7 @@
       "outcome": "skipped",
       "seconds": 0.03171901899622753,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 179, 'Skipped: actuator.velocity_limit override not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 179, 'Skipped: actuator.velocity_limit override not declared')",
       "skip_reason": "actuator.velocity_limit override not declared"
     },
     {
@@ -1600,7 +1600,7 @@
       "outcome": "skipped",
       "seconds": 0.031610280013410375,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family link.mass probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family link.mass probe')",
       "skip_reason": "MuJoCo-family link.mass probe"
     },
     {
@@ -1608,7 +1608,7 @@
       "outcome": "skipped",
       "seconds": 0.031642499001463875,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family link.com probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family link.com probe')",
       "skip_reason": "MuJoCo-family link.com probe"
     },
     {
@@ -1616,7 +1616,7 @@
       "outcome": "skipped",
       "seconds": 0.03162314402288757,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family link.inertia probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family link.inertia probe')",
       "skip_reason": "MuJoCo-family link.inertia probe"
     },
     {
@@ -1624,7 +1624,7 @@
       "outcome": "skipped",
       "seconds": 0.03191467499709688,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family link.friction probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family link.friction probe')",
       "skip_reason": "MuJoCo-family link.friction probe"
     },
     {
@@ -1632,7 +1632,7 @@
       "outcome": "skipped",
       "seconds": 0.03182972001377493,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family link.restitution probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family link.restitution probe')",
       "skip_reason": "MuJoCo-family link.restitution probe"
     },
     {
@@ -1640,7 +1640,7 @@
       "outcome": "skipped",
       "seconds": 0.0321564820187632,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family geom.friction probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family geom.friction probe')",
       "skip_reason": "MuJoCo-family geom.friction probe"
     },
     {
@@ -1648,7 +1648,7 @@
       "outcome": "skipped",
       "seconds": 0.032429486978799105,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family geom.restitution probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family geom.restitution probe')",
       "skip_reason": "MuJoCo-family geom.restitution probe"
     },
     {
@@ -1656,7 +1656,7 @@
       "outcome": "skipped",
       "seconds": 0.032671111985109746,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family joint.damping probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family joint.damping probe')",
       "skip_reason": "MuJoCo-family joint.damping probe"
     },
     {
@@ -1664,7 +1664,7 @@
       "outcome": "skipped",
       "seconds": 0.03262792303576134,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family joint.armature probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family joint.armature probe')",
       "skip_reason": "MuJoCo-family joint.armature probe"
     },
     {
@@ -1672,7 +1672,7 @@
       "outcome": "skipped",
       "seconds": 0.03224709999631159,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family joint.friction probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family joint.friction probe')",
       "skip_reason": "MuJoCo-family joint.friction probe"
     },
     {
@@ -1680,7 +1680,7 @@
       "outcome": "skipped",
       "seconds": 0.03213002401753329,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family joint.default_position probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family joint.default_position probe')",
       "skip_reason": "MuJoCo-family joint.default_position probe"
     },
     {
@@ -1688,7 +1688,7 @@
       "outcome": "skipped",
       "seconds": 0.031753974966704845,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family actuator.kp probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family actuator.kp probe')",
       "skip_reason": "MuJoCo-family actuator.kp probe"
     },
     {
@@ -1696,7 +1696,7 @@
       "outcome": "skipped",
       "seconds": 0.03178197002853267,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family actuator.kd probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family actuator.kd probe')",
       "skip_reason": "MuJoCo-family actuator.kd probe"
     },
     {
@@ -1704,7 +1704,7 @@
       "outcome": "skipped",
       "seconds": 0.031582446972606704,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family actuator.effort_limit probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family actuator.effort_limit probe')",
       "skip_reason": "MuJoCo-family actuator.effort_limit probe"
     },
     {
@@ -1712,14 +1712,14 @@
       "outcome": "skipped",
       "seconds": 0.03144612000323832,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family actuator.ctrl_range probe')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 211, 'Skipped: MuJoCo-family actuator.ctrl_range probe')",
       "skip_reason": "MuJoCo-family actuator.ctrl_range probe"
     },
     {
       "id": "src/unienv_sim/conformance/test_planning.py::test_curobo_plan_executes_without_contacts[isaaclab]",
       "outcome": "skipped",
       "seconds": 0.0013981059892103076,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 49, 'Skipped: opt in to CUDA planning with --curobo')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 49, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "isaaclab"
     },
@@ -1727,7 +1727,7 @@
       "id": "src/unienv_sim/conformance/test_planning.py::test_curobo_mpc_receding_horizon[isaaclab]",
       "outcome": "skipped",
       "seconds": 0.00135359400883317,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 84, 'Skipped: opt in to CUDA planning with --curobo')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 84, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "isaaclab"
     },
@@ -1843,7 +1843,7 @@
       "outcome": "skipped",
       "seconds": 0.033175103017129004,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 156, 'Skipped: separate debug pass not declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 156, 'Skipped: separate debug pass not declared')",
       "skip_reason": "separate debug pass not declared"
     },
     {
@@ -1871,7 +1871,7 @@
       "outcome": "skipped",
       "seconds": 0.03425085003254935,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 220, 'Skipped: camera-space normals not advertised')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 220, 'Skipped: camera-space normals not advertised')",
       "skip_reason": "camera-space normals not advertised"
     },
     {
@@ -1899,7 +1899,7 @@
       "outcome": "skipped",
       "seconds": 0.034021674015093595,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 289, 'Skipped: no renderer supports the native debug pass')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 289, 'Skipped: no renderer supports the native debug pass')",
       "skip_reason": "no renderer supports the native debug pass"
     },
     {
@@ -1960,7 +1960,7 @@
       "id": "src/unienv_sim/conformance/test_render.py::test_segmentation_agrees_across_renderers",
       "outcome": "skipped",
       "seconds": 2.5082827739825007,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 444, 'Skipped: cross-renderer comparison needs at least two segmentation renderers')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 444, 'Skipped: cross-renderer comparison needs at least two segmentation renderers')",
       "skip_reason": "cross-renderer comparison needs at least two segmentation renderers",
       "assets": [
         {
@@ -2026,7 +2026,7 @@
       "outcome": "skipped",
       "seconds": 0.03188356797909364,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 477, 'Skipped: Gaussian splats not claimed')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 477, 'Skipped: Gaussian splats not claimed')",
       "skip_reason": "Gaussian splats not claimed"
     },
     {
@@ -2156,7 +2156,7 @@
       "outcome": "skipped",
       "seconds": 0.033987322996836156,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 185, 'Skipped: VisualMaterials not claimed')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 185, 'Skipped: VisualMaterials not claimed')",
       "skip_reason": "VisualMaterials not claimed"
     },
     {
@@ -2164,7 +2164,7 @@
       "outcome": "skipped",
       "seconds": 0.0322339539998211,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 210, 'Skipped: MuJoCo-family lighting limits')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 210, 'Skipped: MuJoCo-family lighting limits')",
       "skip_reason": "MuJoCo-family lighting limits"
     },
     {
@@ -2418,7 +2418,7 @@
       "outcome": "skipped",
       "seconds": 0.0683576239971444,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
     },
     {
@@ -2426,7 +2426,7 @@
       "outcome": "skipped",
       "seconds": 0.0657791419653222,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
     },
     {
@@ -2434,7 +2434,7 @@
       "outcome": "skipped",
       "seconds": 0.06297827296657488,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 96, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
     },
     {
@@ -2547,7 +2547,7 @@
       "outcome": "skipped",
       "seconds": 0.06760463997488841,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 98, 'Skipped: no derived contract implementation declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 98, 'Skipped: no derived contract implementation declared')",
       "skip_reason": "no derived contract implementation declared"
     },
     {
@@ -2555,7 +2555,7 @@
       "outcome": "skipped",
       "seconds": 0.06686700202408247,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 98, 'Skipped: no derived contract implementation declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 98, 'Skipped: no derived contract implementation declared')",
       "skip_reason": "no derived contract implementation declared"
     },
     {
@@ -2685,7 +2685,7 @@
       "outcome": "skipped",
       "seconds": 0.07284043601248413,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 98, 'Skipped: no derived contract implementation declared')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 98, 'Skipped: no derived contract implementation declared')",
       "skip_reason": "no derived contract implementation declared"
     },
     {
@@ -2809,7 +2809,7 @@
       "outcome": "skipped",
       "seconds": 0.037477757985470816,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 245, 'Skipped: backend does not implement internal planar joint coordinates')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 245, 'Skipped: backend does not implement internal planar joint coordinates')",
       "skip_reason": "backend does not implement internal planar joint coordinates"
     },
     {
@@ -2831,7 +2831,7 @@
       "outcome": "skipped",
       "seconds": 0.03221159701934084,
       "backend": "isaaclab",
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 282, 'Skipped: backend does not implement internal floating joint coordinates')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 282, 'Skipped: backend does not implement internal floating joint coordinates')",
       "skip_reason": "backend does not implement internal floating joint coordinates"
     },
     {
@@ -2907,7 +2907,7 @@
       "id": "test_isaaclab.py::test_normal_in_camera_frame",
       "outcome": "skipped",
       "seconds": 0.041859582968754694,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 51, 'Skipped: the renderer has no geometric normals')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 51, 'Skipped: the renderer has no geometric normals')",
       "skip_reason": "the renderer has no geometric normals"
     },
     {
@@ -2939,7 +2939,7 @@
       "id": "test_isaaclab.py::test_newton_planar_native_kinematics",
       "outcome": "skipped",
       "seconds": 0.0012664579844567925,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 170, 'Skipped: Newton/MJWarp D6 planar path')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 170, 'Skipped: Newton/MJWarp D6 planar path')",
       "skip_reason": "Newton/MJWarp D6 planar path"
     },
     {
@@ -3031,7 +3031,7 @@
       "id": "test_isaaclab.py::test_warp_masked_light_edit_keeps_neighbor_pixels",
       "outcome": "skipped",
       "seconds": 0.005484807013999671,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 509, 'Skipped: requires Newton/Warp')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 509, 'Skipped: requires Newton/Warp')",
       "skip_reason": "requires Newton/Warp"
     },
     {
@@ -3048,14 +3048,14 @@
       "id": "test_isaaclab.py::test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid",
       "outcome": "skipped",
       "seconds": 0.0020660969894379377,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 659, 'Skipped: requires Newton/Warp')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 659, 'Skipped: requires Newton/Warp')",
       "skip_reason": "requires Newton/Warp"
     },
     {
       "id": "test_isaaclab.py::test_newton_refuses_native_usd_restitution_at_freeze",
       "outcome": "skipped",
       "seconds": 0.0018520019948482513,
-      "message": "('/home/quantumcookie/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 697, 'Skipped: requires standalone USD in the Newton process')",
+      "message": "('<home>/Documents/Projects/UniEnvDev/unienv-sim-wt-isaac-parity/packages/unienv-sim-isaaclab/tests/test_isaaclab.py', 697, 'Skipped: requires standalone USD in the Newton process')",
       "skip_reason": "requires standalone USD in the Newton process"
     },
     {
