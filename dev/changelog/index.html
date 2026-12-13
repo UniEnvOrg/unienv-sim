@@ -9702,6 +9702,218 @@
 <ul>
 <li><strong>Breaking — recording:</strong> <code>RecordingNode</code> now writes one batched dataset per run and step schema. <code>record.episodes</code> contains <code>EpisodeRef(dataset, id)</code> instead of paths. Pass a ref to <code>Episode</code> or replay directly; use <code>export_episode(ref, path)</code> for a standalone legacy directory. Completed episodes are published at the next save (1,000 vector steps or 60 seconds by default) or close, not immediately. LeRobot video export runs once per dataset. Requires UniEnvPy nightly with <code>BatchedReplayBuffer</code>.</li>
 <li><strong>Recording extras and review:</strong> declare step and episode <code>Extras</code>, stage policy outputs and optionally accept or discard episodes before resetting their lanes. See <code>docs/guides/recording.md</code>.</li>
+<li><strong>SimReady mass review:</strong> 28 objects. S is the upstream mass and E an independent engineering estimate. Retain S within a factor of two of E. The three articulated objects also update their joint dynamics from the new link properties.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>SimReady package</th>
+<th>Version</th>
+<th style="text-align: right;">Before (kg)</th>
+<th style="text-align: right;">After (kg)</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>barrier_wall_plastic_orange_a03</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">737.7</td>
+<td style="text-align: right;">6.80347109</td>
+<td>5.24734 m² (half visual area) × 2 mm PE × 950 kg/m³. E=9.9699464 kg; S=6.803471088 kg; keep S (within 2× of E). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>bodypart_exterior_roof_panel_a01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">863.3</td>
+<td style="text-align: right;">14.6480026</td>
+<td>5.42551 m² (half visual area) × 1 mm aluminium × 2700 kg/m³. E=14.648864 kg; S=14.64800262 kg; keep S (within 2× of E). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>bodypart_hood_c01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">704.5</td>
+<td style="text-align: right;">7.19502115</td>
+<td>2.45567 m² (half visual area) × 1 mm aluminium × 2700 kg/m³. E=6.6303132 kg; S=7.195021152 kg; keep S (within 2× of E). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>equipment_hosereel_wall_a01</code></td>
+<td>0.2.0</td>
+<td style="text-align: right;">129800000</td>
+<td style="text-align: right;">6.94809445</td>
+<td>Source geometry in cm despite metre stage (hose OD 15.45–16.54 mm after ×0.01); rescaled visual and rebuilt collision. Half 0.931179 m² metal area × 1.5 mm steel × 7850 kg/m³ + hose (15.87 m from 0.797701 m² skin, 16 mm OD, 2 mm wall, 1050 kg/m³). E=6.9480945 kg; S=347126.6875 kg; use E (S outside 2×). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>extrusion_tslot_aluminum_b06</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">3491</td>
+<td style="text-align: right;">137.15683</td>
+<td>2 × 399 × 200 mm (50 mm slot) and 2 × 302 × 150 mm (44 mm slot), length 6.766 m. Profiles measure ~4–5× standard sizes; geometry scale unresolved. No rescale; use S=137.15683 kg pending review, not section or envelope fill. Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>extrusion_tslot_aluminum_b08</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">6382</td>
+<td style="text-align: right;">265.364014</td>
+<td>10 × 319 × 160 mm (46 mm slot), length 6.766 m. Profiles measure ~4–5× standard sizes; geometry scale unresolved. No rescale; use S=265.364014 kg pending review, not section or envelope fill. Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>extrusion_tslot_aluminum_b09</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">1489</td>
+<td style="text-align: right;">265.749062</td>
+<td>10 × 319 × 160 mm (46 mm slot), length 6.766 m. Profiles measure ~4–5× standard sizes; geometry scale unresolved. No rescale; use S=265.364075 kg pending review, not section or envelope fill. Add 0.384987 kg for three plastic rope bindings (0.000427764 m³ × 900 kg/m³). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>handtool_knife_retractableblade_a01</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">0.858200477</td>
+<td style="text-align: right;">0.281205859</td>
+<td>Visual sections (700² lines per axis, mean of XYZ) and closed component volumes. Body: painted_red metal casting 20.624 cm³ × bound 7800 kg/m³ (alloy unspecified), plastic 17.663 cm³ × 950, hardware 4.300 cm³ × 7850 + 0.014 cm³ × 7800. Moving group: grainy metal carriage 8.312 and brushed steel 0.263 cm³ × 7850, black metal 0.269 cm³ × 7800. Button hull 0.0371 cm³ × 7800; 2 g stability floor paid by body. Review band 0.10–0.35 kg. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>hvac_vent_system_straight_a01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">2198</td>
+<td style="text-align: right;">20</td>
+<td>3.69897 m² (half visual area) × 0.7 mm steel × 7850 kg/m³. E=20.325852 kg; S=20 kg; keep S (within 2× of E). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>hvac_vent_system_straight_a02</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">4396</td>
+<td style="text-align: right;">40</td>
+<td>7.39794 m² (half visual area) × 0.7 mm steel × 7850 kg/m³. E=40.6517 kg; S=40 kg; keep S (within 2× of E). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>modular_warehouse_h450cm_center_a01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">60894.7699</td>
+<td style="text-align: right;">60894.7699</td>
+<td>Center bay without columns: 5 × 5 m × (1.2 m base + 0.10 m floor at 2400 kg/m³ concrete, 84.06 mm asphalt at 1100 and 50 mm ceiling board at 300); minor fittings neglected. E=80686.65 kg; S=60894.76994 kg; keep S (within 2× of E). Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>pipe_plastic_black_b06</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">3805.3457</td>
+<td style="text-align: right;">224.493027</td>
+<td>15 plastic pipe profiles × mean 6.73967 m × 2114.87 mm² mean net visual cross-section × 1050 kg/m³ (2.2206 kg/m; summed per profile). E=224.49303 kg; S=3805.345703 kg; use E (S outside 2×). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>pipe_plastic_gray_b06</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">1937</td>
+<td style="text-align: right;">241.316833</td>
+<td>15 plastic pipe profiles × mean 6.73967 m × 2114.87 mm² mean net visual cross-section × 1050 kg/m³ (2.2206 kg/m; summed per profile). E=224.49303 kg; S=241.3168335 kg; keep S (within 2× of E). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>pipe_plastic_gray_b08</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">3669.05298</td>
+<td style="text-align: right;">339.482175</td>
+<td>10 plastic pipe profiles × mean 6.76356 m × 4780.25 mm² mean net visual cross-section × 1050 kg/m³ (5.0193 kg/m; summed per profile). E=339.48217 kg; S=3669.052979 kg; use E (S outside 2×). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>rail_guard_a09</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">1285</td>
+<td style="text-align: right;">138.062703</td>
+<td>Steel 7850 kg/m³: 2 corrugated rails × 2.4299 m × 2254.5 mm² net mesh section + 2 posts × 0.953 m × 101.6 mm square tube (6 mm wall) + 2 base plates 254 mm square × 17.5 mm. E=138.0627 kg; S=23.5580616 kg; use E (S outside 2×). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>safety_mobileshutoff_a01</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">256.090359</td>
+<td style="text-align: right;">12.4598154</td>
+<td>Chassis: half 6.447818 m² plastic area × 4 mm molded wall × 950 kg/m³ (12.251 kg, not the erroneous 7800 binding), plus half 0.000571 m² hardware × 2 mm steel × 7850 (0.0044824 kg); E=12.2553 kg replaces S=200 kg (&gt;2×). Plastic wheels 03/02/01/04: collision volumes × 950 kg/m³ = 0.051107/0.050125/0.050409/0.052837 kg. Shell inertia on chassis; solid wheel inertia. Zeroed inherited 0.01 kg·m² armature on all four passive wheels (365–381× wheel inertia).</td>
+</tr>
+<tr>
+<td><code>tape_safety_white_8m10cm_b04</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">0.94425</td>
+<td style="text-align: right;">0.024</td>
+<td>Applied floor film: 8 m × 10 cm = 0.8 m² × 0.03 kg/m². Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>tape_safety_yellow_12m10cm_b06</code></td>
+<td>0.2.0</td>
+<td style="text-align: right;">0.5042</td>
+<td style="text-align: right;">0.036</td>
+<td>Applied floor film: 12 m × 10 cm = 1.2 m² × 0.03 kg/m². Replaced inflated 103 mm envelope with a 1 mm strip hull. Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>tape_safety_yellow_black_10m10cm_e05</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">1.18026</td>
+<td style="text-align: right;">0.03</td>
+<td>Applied floor film: 10 m × 10 cm = 1 m² × 0.03 kg/m². Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>tape_safety_yellow_black_12m15cm_f06</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">2.12607</td>
+<td style="text-align: right;">0.054</td>
+<td>Applied floor film: 12 m × 15 cm = 1.8 m² × 0.03 kg/m². Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>tape_safety_yellow_black_8m15cm_f04</code></td>
+<td>0.2.0</td>
+<td style="text-align: right;">0.5044</td>
+<td style="text-align: right;">0.036</td>
+<td>Applied floor film: 8 m × 15 cm = 1.2 m² × 0.03 kg/m². Replaced inflated 96.6 mm envelope with a 1 mm strip hull. Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>tape_transportrack_a01</code></td>
+<td>0.2.0</td>
+<td style="text-align: right;">2.521</td>
+<td style="text-align: right;">0.0207</td>
+<td>Applied floor film: 2 × (1 + 5.9) m × 50 mm = 0.69 m² × 0.03 kg/m². Replaced inflated 90.2 mm envelope with four 1 mm strip hulls. Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>utensils_scissors_b01</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">0.340709999</td>
+<td style="text-align: right;">0.0408572064</td>
+<td>Rebound blade and rivet hulls to source metal. Each open visual blade subset: 0.001331 m² one side × 1.109 mm width-weighted thickness (200 sections) × 7850 kg/m³, not the undersized hull. Grip hulls 8.876 and 9.295 cm³ × 950 kg/m³ plastic. Steel rivet hull 0.0531 cm³ × 7850; 2 g stability floor paid by heavier handle. Review band 0.03–0.20 kg for this 163 mm pair. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>warehouse_conveyorbelt_a26</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">731.487061</td>
+<td style="text-align: right;">731.487061</td>
+<td>Run 6.6191 m. Steel 7850 kg/m³: two 1320 mm² side sections and 903 × 4 mm bed over run, 16.106 m legs × 760 mm², two 0.9 m end rollers (100 mm OD × 5 mm wall). Two 900 × 5 mm belt runs at 1150 kg/m³, drive allowance 25 kg. E=535.53528 kg; S=731.4870605 kg; keep S (within 2× of E). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>warehouse_conveyorbelt_a27</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">846.528625</td>
+<td style="text-align: right;">846.528625</td>
+<td>Run 6.6191 m. Steel 7850 kg/m³: two 1320 mm² side sections and 903 × 4 mm bed over run, 24.482 m legs × 760 mm², two 0.9 m end rollers (100 mm OD × 5 mm wall). Two 900 × 5 mm belt runs at 1150 kg/m³, drive allowance 25 kg. E=585.50649 kg; S=846.5286255 kg; keep S (within 2× of E). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>warehouse_conveyorbelt_a31</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">493.294861</td>
+<td style="text-align: right;">493.294861</td>
+<td>Run 4 m. Steel 7850 kg/m³: two 1320 mm² side sections and 903 × 4 mm bed over run, 13.748 m legs × 760 mm², two 0.9 m end rollers (100 mm OD × 5 mm wall). Two 900 × 5 mm belt runs at 1150 kg/m³, drive allowance 25 kg. E=365.81895 kg; S=493.2948608 kg; keep S (within 2× of E). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>warehouse_conveyorbelt_a34</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">376.165924</td>
+<td style="text-align: right;">376.165924</td>
+<td>Run 2.3876 m. Steel 7850 kg/m³: two 1320 mm² side sections and 903 × 4 mm bed over run, 13.748 m legs × 760 mm², two 0.9 m end rollers (100 mm OD × 5 mm wall). Two 900 × 5 mm belt runs at 1150 kg/m³, drive allowance 25 kg. E=269.99754 kg; S=376.1659241 kg; keep S (within 2× of E). Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>warehouse_packingtable_heavyduty_c02</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">3373</td>
+<td style="text-align: right;">124.118418</td>
+<td>13.956 m steel frame (50.8 mm square tube, 2 mm wall) + two 0.001934 m³ shelves at 7850 kg/m³, pressed wood top 2.43909 × 0.762 × 0.04572 m at 600 kg/m³. E=124.11842 kg; S=46.95594406 kg; use E (S outside 2×). Hull shell inertia.</td>
+</tr>
+</tbody>
+</table>
+<ul>
 <li>
 <p><strong>SimReady object masses (0.1.1):</strong> 77 public packages revise mass and inertia without changing geometry, contacts or joint dynamics. Known settling exceptions: in a free-base MuJoCo test after 1 s settling, hinge drift exceeded 0.05 rad during a 1 s hold on <code>decor_wallclock_vintage_a01</code>, <code>handtool_wrench_torque_a01</code>, <code>paint_supplies_spraygun_a01</code> and <code>kitchenware_kettle_{e,g,k,o,r}01</code>. Both wall clocks and the paint spray gun also tip over when unsupported, as in 0.1.0.</p>
 </li>
