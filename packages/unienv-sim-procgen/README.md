@@ -11,8 +11,12 @@ unienv-sim-procgen room kitchen --index index.json --cache ./catalog --seed 7 --
 Other programs: `bedroom`, `dining`, `living_room`, `office`. `--fetch` allows paced downloads;
 `--ids subset.json` selects an explicit JSON list of placement package IDs
 instead of the default working set. That set, index contents and catalogue
-schema identify the JSON cache. Missing metadata excludes a placement; missing
-package bytes are an error. Use the same catalogue, generator and MuJoCo versions
+schema identify the JSON cache. Missing metadata normally excludes a placement.
+Explicit placement annotations apply to package IDs in the `^0.1.0` series
+(`>=0.1.0,<0.2.0`). A selected annotated fixture must be present by exact
+digest and match its annotation, including on cache hits. An incompatible or
+skipped fixture, like missing package bytes, is an error.
+Use the same catalogue, generator and MuJoCo versions
 to reproduce a bake. The bake records the actual settled poses, not a recipe
 for resampling or settling on load.
 

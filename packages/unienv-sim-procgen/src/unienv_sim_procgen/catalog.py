@@ -20,7 +20,7 @@ from unienv_sim_assets.resolver import PUBLIC
 from unienv_sim_collection.objects.affordances import oriented_bounds, standing_poses
 
 # Explicit placement annotations for releases predating the ABO metadata schema.
-# These describe specific published packages, never prefixes or inferred names.
+# These describe specific package IDs within the compatible ^0.1.0 series.
 ANNOTATIONS = {
     **{
         'objects/abo/' + sku: ('wall_mounted', 'wall_art', 'paper')
@@ -187,7 +187,8 @@ def inspect(ref, path, sidecar):
     pid = package['id']
     category, material = meta.get('category'), meta.get('material_class')
     tags, fixed = meta.get('tags'), meta.get('fixed')
-    if package['version'] == '0.1.0' and pid in ANNOTATIONS:
+    annotated = pid in ANNOTATIONS and AssetRef(pid, '^0.1.0').matches(Version.parse(package['version']))
+    if annotated:
         category, tag, material = ANNOTATIONS[pid]
         tags, fixed = [tag], tag not in {'mug', 'plate', 'bowl', 'book', 'kettle'}
         if tag in ('pantry', 'sink_base', 'end_tables', 'nightstand', 'dresser', 'dining_table'):
@@ -218,7 +219,7 @@ def inspect(ref, path, sidecar):
     obb = oriented_bounds(meta)
     # These individual SimReady releases stand on their base in the G13
     # frame. Their upright bounding boxes are conservative local OBBs.
-    if pid in ANNOTATIONS and package['version'] == '0.1.0' and not fixed:
+    if annotated and not fixed:
         standing = [{'position': [0.0, 0.0, -bounds[0][2]], 'quat': [1.0, 0.0, 0.0, 0.0]}]
         obb = [np.mean(bounds, axis=0).tolist(), np.ptp(bounds, axis=0).tolist(), [1.0, 0.0, 0.0, 0.0]]
     if not fixed and (not standing or not obb):
@@ -231,9 +232,9 @@ def inspect(ref, path, sidecar):
         return None
     door_joint = None
     if 'door' in tags:
-        # Public prehung THOR @0.1.0: -Y jamb, leaf swings into -X;
+        # Public prehung THOR: -Y jamb, leaf swings into -X;
         # viewed from the room on a south wall this is the west jamb.
-        if pid not in ANNOTATIONS or package['version'] != '0.1.0' or frame['front'] != '+x':
+        if not annotated or frame['front'] != '+x':
             return None
         hinges = [j for j in ir.movable_joints if j.type == 'revolute']
         if len(hinges) != 2:
@@ -280,7 +281,7 @@ def inspect(ref, path, sidecar):
     # SimReady's source +X datum is not the functional facing axis here:
     # the backrest lies on +Y, the sitter faces -Y.
     front = frame['front']
-    if pid == 'objects/simready/chair_office_amf_black_a01' and package['version'] == '0.1.0':
+    if annotated and pid == 'objects/simready/chair_office_amf_black_a01':
         front = '-y'
     return Item(
         ref,
@@ -321,34 +322,56 @@ class RoomCatalog:
         cache = Path(cache)
         cache.mkdir(parents=True, exist_ok=True)
         path = cache / f'{key}.json'
-        if not path.exists():
-            items, media = [], {}
-            for pid in selection:
-                versions = index['packages'][pid]
-                eligible = [
-                    v
-                    for v, r in versions.items()
-                    if r.get('yanked') is None and r['kind'] in ('object', 'fixture', 'hdri', 'material')
-                ]
-                if not eligible:
+        # Check annotated fixtures even on cache hits: older caches can
+        # silently omit a door after a patch release.
+        cached = path.exists()
+        required, items, media = {}, [], {}
+        for pid in selection:
+            annotated = pid in ANNOTATIONS and pid.startswith('fixtures/')
+            if cached and not annotated:
+                continue
+            versions = index['packages'][pid]
+            eligible = [
+                v
+                for v, r in versions.items()
+                if r.get('yanked') is None and r['kind'] in ('object', 'fixture', 'hdri', 'material')
+            ]
+            if not eligible:
+                if annotated:
+                    raise ValueError(f'Annotated fixture {pid} has no available version')
+                continue
+            version = max(eligible, key=lambda v: (Version.parse(v).precedence, v))
+            row = versions[version]
+            ref = str(AssetRef(pid, version, PUBLIC, row['digest']))
+            if annotated:
+                if not AssetRef(pid, '^0.1.0').matches(Version.parse(version)):
+                    raise ValueError(f'Annotated fixture {ref} requires review outside ^0.1.0')
+                required[ref] = ANNOTATIONS[pid][1]
+                if cached:
                     continue
-                version = max(eligible, key=lambda v: (Version.parse(v).precedence, v))
-                row = versions[version]
-                ref = str(AssetRef(pid, version, PUBLIC, row['digest']))
-                if row['kind'] in ('material', 'hdri'):
-                    media[pid] = ref
-                    continue
-                if not offline:
-                    sleep(pause)
-                package = resolve(ref, offline=offline, strict=True)
-                sidecar = store.read_json(package.path / store.SIDECAR)['sidecar']
-                item = inspect(ref, package.path, sidecar)
-                if item:
-                    items.append(asdict(item))
-            with NamedTemporaryFile('w', dir=cache, delete=False) as f:
-                f.write(canonical({'snapshot': 'sha256:' + key, 'items': items, 'media': media}))
-            Path(f.name).replace(path)
-        data = json.loads(path.read_text())
+            if row['kind'] in ('material', 'hdri'):
+                media[pid] = ref
+                continue
+            if not offline:
+                sleep(pause)
+            package = resolve(ref, offline=offline, strict=True)
+            sidecar = store.read_json(package.path / store.SIDECAR)['sidecar']
+            item = inspect(ref, package.path, sidecar)
+            if item:
+                items.append(asdict(item))
+        if not cached:
+            data = {'snapshot': 'sha256:' + key, 'items': items, 'media': media}
+        else:
+            data = json.loads(path.read_text())
         if data['snapshot'] != 'sha256:' + key:
             raise ValueError('Catalogue snapshot mismatch')
+        fixtures = {i['ref']: i for i in data['items'] if i['kind'] == 'fixture'}
+        for ref, tag in required.items():
+            item = fixtures.get(ref)
+            if not item or tag not in item['tags'] or (tag == 'door' and not item.get('door_joint')):
+                raise ValueError(f'Annotated fixture {ref} missing or incompatible with {tag} annotation')
+        if not cached:
+            with NamedTemporaryFile('w', dir=cache, delete=False) as f:
+                f.write(canonical(data))
+            Path(f.name).replace(path)
         return cls(data['snapshot'], tuple(Item(**i) for i in data['items']), data['media'])
