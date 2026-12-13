@@ -67,6 +67,7 @@ class IsaacWorld(SimWorld, Renderer):
             self._tendon_limit_stiffness = float(self.options.get(PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS))
             if not math.isfinite(self._tendon_limit_stiffness) or self._tendon_limit_stiffness <= 0.:
                 raise ValueError(f"{PHYSX_LIMIT_OPTION} must be finite and positive")
+            self._convex_contact_floor = _native_options.convex_contact_floor(self.options, self.backend_name)
         self._runtime_materials_on_cpu = self.options.get(_native_options.OVPHYSX_HOST_MATERIALS, False)
         if type(self._runtime_materials_on_cpu) is not bool:
             raise ValueError("ovphysx: runtime_materials_on_cpu must be a bool")
@@ -688,11 +689,17 @@ class IsaacWorld(SimWorld, Renderer):
         def schema(ir):
             return entity_state_space(ir, self.batch_size, backend=self.backend, device=self.device, dtype=torch.float32)
 
+        contact_floor_results = {}
         for name, entry in self._entries.items():
             ir = entry.ir
             bind = self._rigids[name] = Binding(
                 self, entry, self._native_assets[name],
                 overrides=self.physics_plan.override_bindings.get(name, ()))
+            if not self.uses_newton and not entry.fixed and not entry.joints:
+                from ._physx_contact import apply_convex_floor
+
+                contact_floor_results[name] = apply_convex_floor(
+                    self._sim.stage, bind.native.root_view, self._convex_contact_floor, ovphysx=self.uses_ovphysx)
             if self.uses_newton and self._restitution[name][1] and bind.restitution_groups is None:
                 from ._refusals import refuse
 
@@ -740,6 +747,8 @@ class IsaacWorld(SimWorld, Renderer):
                         joint_ids=self._ids_tensor(indices))
             if name not in self._slot_sources:
                 self._index[name], spaces[name] = bind.index, schema(bind.ir)
+        if not self.uses_newton:
+            _native_options.publish_contact_coverage(self, contact_floor_results)
         if self._speed_clamp is not None:
             self._speed_clamp.bind(self, self._rigids)
         for slot in self.scene.slots:

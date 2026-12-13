@@ -23,6 +23,59 @@ The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/ma
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
 
 
+## PhysX: contact distance for loose convex props
+
+`isaaclab` (Kit) defaults to a **2 mm minimum contact offset**. `ovphysx`
+defaults to **0 (off)**. The floor applies to free rigid bodies
+whose enabled colliders are all `convexHull` meshes, boxes, spheres,
+capsules or cylinders. This lets PhysX generate contacts earlier. It never
+lowers a native offset or changes the rest offset. The whole view is skipped
+if any collider authors a contact offset, any enabled shape is unsupported,
+or the native count differs from the total number of collision prims.
+Disabled colliders may occupy native slots; these get the same floor but
+remain disabled. USD order need not be cooked shape order. Fixed bodies,
+articulations and Newton are unaffected.
+
+Set `options={"convex_contact_offset_floor": 0}` to keep native offsets,
+or supply a nonnegative distance in metres. To opt in on OvPhysX, set
+`options={"convex_contact_offset_floor": 0.002}`. The effective setting is in
+`world.build_report()["native_options"]["physics"]["effective"]`. In that
+same section `convex_contact_offset_coverage` reports `applied_count`,
+`applied` (names) and `skipped` (name → first reason), counting each free
+rigid body once across all clones. `disabled` indicates a zero floor;
+`already_at_floor` means no write was needed. Both adapters apply the
+floor once, after initialization and before stepping.
+
+More candidate contacts can cost throughput. At N=16 and 5 ms across 15
+rooms, the largest slowdowns with a 2 mm floor were `kitchen_2@0.5.0` in Kit (55.8 to 48.3
+steps/s, −13.5%) and `office_2@0.5.0` in OvPhysX (77.4 to 69.4, −10.4%).
+In Kit, `office_2` went from about 514 to 712 narrow-phase pairs per step
+(−11.6% throughput; −14.3% in an earlier hulls-only run). Set the floor
+to 0 to opt out of this tradeoff.
+
+With native offsets at 5 ms, dropping the A01 mug 120 mm in `kitchen_0@0.4.0`
+produced the first contact at 5.72 mm penetration. The mug tipped in Kit
+and slid 78 mm in OvPhysX. With a 2 mm floor, both generate contact at 2.01 mm
+separation; the mug finishes upright within 0.03 mm of its original height
+and 0.12 mm horizontally.
+
+The same 2 mm floor can worsen rest drift. In `dining_2@0.3.0` at 5 ms
+(N=16), `bowl_1` on a fixed-base articulated dresser crept up to 12.54 mm
+in OvPhysX and was still moving in every clone at 20 s. With native offsets
+it settled within 2.25 mm. In Kit, drift with the floor reached 5.00 mm
+but settled by about 8.5 s. This is why OvPhysX keeps native offsets by default.
+
+**This is not continuous collision detection.**
+At 5 ms in Kit, drops onto fixed-base articulations such as drawer cabinets
+can still penetrate and bounce at every offset tested; with the 2 mm floor
+the A01 mug landed cleanly in 16/16 trials on an identical static box versus
+8/16 on the cabinet, improving to 14/16 on the cabinet at 2.5 ms.
+For drop-heavy tasks try `options={"timestep": 0.0025}` and verify
+representative drops. With native offsets, halving the step improved the
+A01 result from 7/16 to 12/16 trials (60–300 mm, four phases per height),
+not a guarantee. For a 5 ms control period, take two physics steps if
+calling `world.step()` directly.
+
 ## Dense Newton rigid scenes
 
 For two or more rigid assets with at least 128 collision shapes in total,

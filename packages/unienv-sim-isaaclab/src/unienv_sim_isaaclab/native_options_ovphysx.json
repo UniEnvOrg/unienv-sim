@@ -87,6 +87,7 @@
     }
   },
   "physics_adapter_keys": [
+    "convex_contact_offset_floor",
     "env_spacing",
     "fixed_tendon_limit_stiffness",
     "runtime_materials_on_cpu",
