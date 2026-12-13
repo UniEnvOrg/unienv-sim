@@ -37,8 +37,17 @@
     15 rooms, the number passing the rest checks changed from 12 to 11 at N=1,
     from 9 to 10 at N=16 and from 9 to 10 when both sizes had to pass.
     Thin-prop contact failures vary between runs.
+
+    The kettle support losses are an MJWarp 3.12 collision error: at some nearly
+    flush poses its box-to-convex-mesh test reports positive distance for an
+    overlapping hull, so no constraint row and no force. On 200 identical saved
+    kitchen_0 poses MJWarp 3.12 got the sign wrong 18 times (worst 266 um overlap
+    reported as +13 um) with Warp 1.17 and 1.19; MuJoCo CPU 3.12/4.1 and MJWarp 4.1
+    got all 200 right. A fixed box plus the kettle's 48-vertex bottom hull
+    reproduces it without Newton or UniEnv. The MJCF exporter's solref/solimp on
+    that pair steadied the free run only by changing the visited poses.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
-  recheck_when: Newton changes manifold generation or MJWarp contact conversion. Recheck holds and impacts separately.
+  recheck_when: Newton changes manifold generation or MJWarp contact conversion, or Isaac Lab moves to MJWarp 4.x (rerun the box-to-hull saved-pose check). Recheck holds and impacts separately.
   probe: test_isaac_native_options.py::test_newton_office_paper_rest
 - feature: contact.rigid_restitution
   rung: approximated
