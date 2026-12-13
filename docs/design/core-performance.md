@@ -32,6 +32,40 @@ it is not a long-run retained-memory measurement. No GPU workload was used.
 | Loaded parity, serial MuJoCo arm/box/FR3 | 2 pass, 1 incomplete in both | 1,369 → 1,200 MiB |
 | Split reference renderer, hosted RGB + depth, 1 row | 5.91 → 6.03 ms; 2 → 1 RPC | 817 → 817 MiB |
 
+## Batched recorder acceptance
+
+The recording rows above describe the earlier block recorder. This follow-up compares its
+end-inclusive baseline with the shared time-major recorder on the same seed-4 arm workload.
+All times below are milliseconds. The inclusive mean includes scheduled saves, close and, for
+Ref8, the final reset. Per-tick median and linear p99 exclude scheduled saves; initial reset and
+GC after step two are untimed. Short cases have 62 ticks; Ref8 has 1,500.
+
+| Case | Previous inclusive | Target | Batched inclusive | Median | p99 | Ending | Peak FDs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| MuJoCo 1 | 1.85 | ≤ 1.85 | 1.368 | 1.189 | 2.767 | 6.880 | 9 |
+| MuJoCo 64 | 60.0 | ≤ 15 | 3.265 | 2.938 | 5.199 | 14.616 | 9 |
+| MuJoCo 1,024 | 2,085 | ≤ 150 | 29.057 | 26.860 | 35.766 | 107.777 | 8 |
+| Reference 8 | 3.24 | ≤ 3.24 | 1.152 | 1.132 | 1.203 | 18.331 | 9 |
+
+The 64-lane p99 was **1.77×** the median (target ≤5×). No default save occurred during
+those 62 ticks. A separate 64-lane run with `--save-steps 31` measured **5.876 ms** median
+for six save ticks (5.517–8.969 ms); the default Ref8 tick 1,000 took **4.553 ms** median.
+The 1,024-lane run stayed below the 16-FD limit. Counts combine step boundaries and external
+`/proc` sampling every ~1 ms, so very brief transient opens may be missed.
+
+```sh
+taskset -c 18-25 python scripts/benchmark_recording.py --output /tmp/record.jsonl
+taskset -c 18-25 python scripts/benchmark_recording.py --case MJ64 --save-steps 31
+```
+
+Linux Xeon Gold 6154, Python 3.12, CPU MuJoCo 4.1, UniEnvPy `0d8ec64` (main `888c966`
+plus the empty-group read fix), local `/tmp` NVMe. Each trial runs in a fresh process with no
+CUDA visibility, one BLAS/OpenMP thread and two OpenUSD threads. For MJ64 and Ref8 take
+the median of each statistic over three trials and maximum FD count; other cases ran once.
+This was a shared machine, not a cold-cache or durability benchmark. Seed-4 validation against
+`86a103638` also covered dense, masked and native L2 cases. All 1,108 decoded records and
+79,558 frames matched, with IDs normalized to the old per-episode numbering.
+
 ## Ownership and throughput tradeoffs
 
 - Public state mappings no longer alias backend caches: deletion and injection
@@ -41,12 +75,10 @@ it is not a long-run retained-memory measurement. No GPU workload was used.
   weakly tracked lease. Held arrays and views take the conservative copy path.
   Dense results and row masks are unchanged. A raw integer pointer does not own
   storage and is not part of the snapshot contract.
-- Recording stages up to 32 frames per row and budgets 64 MiB of frame payload
-  across selected rows per recorder, capped at 8 MiB per row. Blocks are written
-  and flushed during the episode in a hidden directory next to the output, not
-  copied at completion. The tail and episode metadata are finalized before an
-  atomic rename publishes the same HDF5/ReplayBuffer format. The next run reaps
-  orphaned staging directories but leaves active recorders' data alone.
+- Recording appends one dense batch per vector step, including zero-filled holes.
+  Only published episode runs appear in the logical flat reader. This trades
+  storage for inactive or discarded lanes and strided single-episode reads for
+  bounded file handles and contiguous writes. See [recording and recovery](../guides/recording.md).
 - CPU Warp tiling costs about 135 MiB of additional process RSS including the
   optional runtime, and first-use compilation can dominate a short session.
   Small draws, missing Warp and oversized tile lists use NumPy. Set

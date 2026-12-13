@@ -6,6 +6,8 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Breaking — recording:** `RecordingNode` now writes one batched dataset per run and step schema. `record.episodes` contains `EpisodeRef(dataset, id)` instead of paths. Pass a ref to `Episode` or replay directly; use `export_episode(ref, path)` for a standalone legacy directory. Completed episodes are published at the next save (1,000 vector steps or 60 seconds by default) or close, not immediately. LeRobot video export runs once per dataset. Requires UniEnvPy nightly with `BatchedReplayBuffer`.
+- **Recording extras and review:** declare step and episode `Extras`, stage policy outputs and optionally accept or discard episodes before resetting their lanes. See `docs/guides/recording.md`.
 - **Runtime writes**: Genesis, MJWarp and MJX allocate per-environment rigid property storage only for declared fields or `runtime_body_properties=True`. Ad hoc writes to paid body-property fields require `runtime_body_properties=True`; authored distributions do not unlock the setters. Expensive reset and dome reload distributions report their cost at build. Runtime light or dome edits that rebuild renderer resources require the emitter's `runtime_control=True`; native light edits stay available without opt-in.
 
 - **Collection grasp utilities**: deterministic host-side parallel-jaw candidates from canonical collisions and catalogue metadata, a bounded in-memory cache backed by disk, and XBArray grasp ranking with optional batched IK reach scoring.

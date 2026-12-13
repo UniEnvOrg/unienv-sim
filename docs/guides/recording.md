@@ -1,11 +1,9 @@
 # Recording and replay
 
-Use `RecordingNode` with `make_env`. The node stores **state as the source of truth** in UniEnvPy's segmented `ReplayBuffer`. Install the `unienv-sim[recording]` extra and use a UniEnvPy release or checkout with ReplayBuffer episode records and the LeRobot writer. Recording-only dependencies are loaded when you record or export, not when you import the simulator.
-
-The recorder writes bounded HDF5 blocks to hidden staging directories alongside
-the requested output. A completed episode is published with an atomic rename.
-Unfinished episodes are not replayable; a later recorder removes abandoned
-staging but does not touch other active recorders or completed episodes.
+Use `RecordingNode` with `make_env`. State, not video, is the source of truth.
+Install `unienv-sim[recording]` and use UniEnvPy **nightly** (main `888c9668b` or later for
+`BatchedReplayBuffer`; use a revision with the mapped empty-group fix for bulk native reads).
+Recording-only dependencies load when you record or export, not when you import the simulator.
 
 ```python
 from unienv_sim.nodes import RecordingNode
@@ -22,11 +20,102 @@ print(record.episodes)
 
 ## Episode contract
 
-Each completed row has its own on-disk buffer. Masked resets close only the selected rows; they do not split another row's episode. An episode can end at a reset, reload, termination, truncation or close. No empty episode is published. Step `i` stores the **action applied** and the **resulting** state, reward, termination/truncation, `success` and `info`; the initial state is in the once-per-episode record. `observations=True` stores non-image observations; a string or sequence selects top-level keys. `level="L0"` means kinematics/geometry, while L1 additionally captures portable actuation and controller state. `level="L2"` adds a same-backend native checkpoint.
+A recorder writes one HDF5-backed dataset under `directory/run-<utc>-<uuid8>/` for all lanes.
+A reload that changes the step schema closes this dataset and starts a new one. A call to
+`env.step()` appends one batch. Readers see contiguous segments in episode completion order,
+not the physical time-major layout. `record.episodes` lists `EpisodeRef(dataset, id)` values,
+**not paths**. An ID is local to a dataset and is not the environment index.
+
+The recorder samples its lane mask at episode boundaries. Changing `record.mask` does not cut
+an active episode or start recording a lane halfway through an episode. Masked resets close
+only affected rows. In automatic mode an episode ends on reset, reload, termination,
+truncation or close. A terminated or truncated lane waits for reset before recording again. No empty episode is published. Step `i` stores the **action applied** and the **resulting** state, reward, termination/truncation, `success` and `info`; the initial state is in the once-per-episode record. `observations=True` stores non-image observations; a string or sequence selects top-level keys. `level="L0"` means kinematics/geometry, while L1 additionally captures portable actuation and controller state. `level="L2"` adds a same-backend native checkpoint.
 
 The episode manifest records the versioned frozen `SceneSpec` and element ownership, selected asset sources and (for portable recordings only) asset content hashes, material/lighting/native-element/build provenance, backend and simulator versions, source env index, seed stream and phase counters, sampled scene values and outcome. References point to source files and cached artifacts; this is **not** a self-contained asset bundle. Keep the sources and licenses with the dataset if you need to move it. The recorder snapshots numeric camera and lighting values by default when cameras are present, so edits and sampled per-row poses survive replay. `include_render=False` opts out. Unsupported `info` objects must be made JSON-compatible; non-finite floats are tagged. Per-step `info` is limited to 16,384 JSON characters.
 
 Portable physics asset hashes cover the canonical IR and its resource bytes **before** backend-specific source selection. For example, a robot recorded with Genesis collision hulls can be rendered in MuJoCo without treating the hulls as part of its canonical geometry. Selected sources remain in the manifest. Older episodes that hashed a backend-specific representation still need its source files to reproduce and verify that hash.
+
+### Saving and recovery
+
+Ending an episode assigns its ref; **the next save makes it loadable**. The defaults are
+`save_steps=1000` vector steps or `save_seconds=60` elapsed seconds, whichever comes first,
+checked after each step. `None` disables the corresponding trigger. Even with both disabled,
+`env.close()` and dataset rotation save the completed episodes. Always close the environment.
+
+Each save flushes storage and episode records, then atomically replaces the dataset metadata.
+Only ended episodes listed there are visible. After interruption, reopen the dataset using the
+last published metadata. Unpublished rows, unfinished episodes and temporary metadata files
+are ignored. The crash tests kill the writer between saves and just before metadata replacement.
+This is **not** power-loss protection or a transaction over mutable HDF5 files: storage corruption,
+a failed write after append, or a failure after one of several independent recorders has written
+cannot be rolled back. There is no cross-recorder atomicity.
+
+```python
+from unienv_sim.recording import Episode, export_episode
+
+ref = record.episodes[0]
+with Episode(ref) as ep:                 # equivalent: Episode(ref.dataset, ref.id)
+    print(ep.metadata["env_index"], len(ep))
+export_episode(ref, "one-episode")       # new directory, legacy one-segment format
+with Episode("one-episode") as legacy:  # existing legacy directories also work
+    print(legacy.frame(0)["reward"])
+```
+
+`StateReplay`, `NativeReplay`, `EpisodeRenderer`, `Viewer.from_episode`, `action_replay` and
+`replay_gate` accept refs as well as open episodes. Close replay objects that own a reader,
+for example with `with StateReplay(world, ref) as replay:`. When passing open episodes,
+keep them open for the duration of playback.
+
+### Extra fields and manual decisions
+
+Declare optional single-lane NumPy `DictSpace` schemas with `Extras(step=..., episode=...)`.
+Stage a full-world batch before each step, including inactive rows. Numeric leaves must have
+the declared dtype and shape with one leading batch dimension. Backend arrays (e.g. Torch)
+are copied to host before validation. Use explicit validity flags for sparse signals. Text is
+stored as variable-length UTF-8; `TextSpace` limits still apply. For sparse state annotations,
+local state 0 is the initial state and state 1 follows the first action.
+
+```python
+import json
+import numpy as np
+from unienv_interface.backends import NumpyComputeBackend as NP
+from unienv_interface.space import BinarySpace, BoxSpace, DictSpace, TextSpace
+from unienv_sim import make_env, make_world
+from unienv_sim.conformance.scenes import arm_scene
+from unienv_sim.nodes import ActuatorTargetNode, RecordingNode
+from unienv_sim.recording import Episode, Extras
+
+world = make_world(arm_scene(), physics="reference", num_envs=2, seed=4)
+schema = Extras(
+    step=DictSpace(NP, {"score": BoxSpace(NP, 0., 1., dtype=np.float32, shape=()),
+                        "valid": BinarySpace(NP, shape=())}),
+    episode=DictSpace(NP, {"notes": TextSpace(NP, 4096)}),
+)
+rec = RecordingNode(world, directory="runs/manual", extras=schema,
+                    episode_decision="manual", strict=True)
+with make_env(world, [ActuatorTargetNode(world, "targets", "arm"), rec]) as env:
+    env.reset()
+    rec.stage({"score": np.array([.9, .2], np.float32), "valid": np.array([True, True])})
+    env.step(np.zeros((2, 2), dtype=env.action_space.dtype))
+    rec.accept([0], {"notes": [json.dumps({"review": "pass"})]})
+    rec.discard([1])
+    env.reset()  # both lanes decided; closing now publishes only lane 0
+with Episode(rec.episodes[0]) as ep:
+    print(ep.extras["step"]["score"], ep.extras["episode"]["notes"])
+```
+
+`stage()` applies once. Staging twice raises; `clear_staged()` cancels the pending payload.
+A missing stage writes zeros and empty strings, or raises before physics with `strict=True`.
+A failed simulation step clears staged data and writes no row. In automatic mode the recorder
+fills declared episode extras with zeros and empty strings.
+
+In **manual mode**, disable auto-reset for recorded lanes. Termination or truncation pauses
+a lane without ending the episode. `accept(lanes, records)` supplies episode extras in the
+order of `lanes` (omit records if no episode fields were declared). Accepting a still-running
+lane ends it at its last recorded step with reason `accepted`. `discard(lanes)` leaves dead
+space but no readable episode. Decided lanes stay inactive until reset. Reset or reload of an
+undecided lane raises **before** changing the world; `mask=None` affects all lanes. Closing
+drops undecided episodes rather than accepting them.
 
 ## State replay and rendering without physics
 
@@ -109,7 +198,12 @@ cover flex, park slots or late-bound components. In a 32-environment CPU fixture
 
 ## Video and LeRobot
 
-No RGB streams are stored unless requested. `RecordingNode(..., video=("front",))` captures RGB from that camera for recorded rows; on completion the same UniEnv writer produces a LeRobot video bundle in the episode's `video/` directory. Keep requested RGB resolutions even and the control rate an integer FPS for encoding. The underlying RGB samples remain in the episode buffer so you can export them with other features or view them later.
+No RGB streams are stored unless requested. `RecordingNode(..., video=("front",))` captures RGB from that camera for recorded rows; on dataset close the UniEnv writer produces one LeRobot video bundle for all published episodes in the dataset’s `video/` directory. Keep requested RGB resolutions even and the control rate an integer FPS for encoding. The underlying RGB samples remain in the episode buffer so you can export them with other features or view them later.
+
+`export_lerobot(ref.dataset, output_dir)` exports the whole dataset on demand; pass a list
+of refs or open episodes instead to select segments. Numeric step extras become ordinary
+`extras.<path>` frame features even with an explicit feature projection. Text step extras
+and all episode extras go into `meta/unienv_extras.json` in exported episode order.
 
 `export_lerobot([ep, ...], output_dir, videos=True)` exports compatible episode spaces via `unienv_data.integrations.lerobot_writer`, with task text and `meta/unienv_episodes.json` provenance. The recording’s `build_report.assets_provenance` lists asset refs, versions, content digests, licences and attribution per consumer and entity, including each composite part. Local digests describe the files used at build time, but do not pin replay. Opening a package directory reads licence and attribution declarations from its `package.toml` or staged `package.json` without treating them as verified identity. LeRobot exports collect asset licences and attribution in `meta/info.json` and the dataset card, and set `non_commercial` when any recorded asset or part has a non-commercial restriction. For older episodes, export uses any licence evidence embedded in the recorded scene without resolving live assets. The UniEnv buffer retains the authoritative state/info when the LeRobot format lacks a feature. `features=` selects a projection, e.g. a policy's action and observation fields rather than all eligible arrays.
 
