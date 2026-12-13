@@ -1,5 +1,5 @@
 id = "fixtures/simready/appliance_dishdryer_vintage_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -62,7 +62,23 @@ author = "UniEnv"
 mass_kg = 4.706493835896254
 mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
-joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Except for the knob and any original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI. joint_knob_01_joint_00: held with dry friction hold. Subtree 0.007911887 kg; radial COM lever 2.035 mm, floored at 5 mm. G = m g r = 0.000388078 N m. Static/dynamic cap 0.0001 -> 0.000582117 N m (1.5 G); axis inertia 1.368377e-6 kg m^2, damping 0.00025 -> 0.00003226194 N m s/rad (1.4 sqrt(I G)). No spring."
+knob_trials = "Pinned base, contacts off. Before (0.1.0) -> after (0.1.1), radians: absolute gravity drift from home and pi/2 at 1 and 10 s. Separate zero-g 0.5 s drive at +/- 3G (0.001164234 N m); minimum reported travel over both directions. Both signs pass travel, stop speed and post-stop drift thresholds."
+knob_hold_and_drive = [
+  "MuJoCo 2 ms: home 2.7704e-06 -> 2.9808e-09, 4.6166e-05 -> 3.005e-08; offset 0.22517 -> 0.00011444, 1.0691 -> 0.0011531; travel 2.1052 -> 8.2564",
+  "MuJoCo 5 ms: home 2.764e-06 -> 2.9857e-09, 4.6127e-05 -> 3.0036e-08; offset 0.22519 -> 0.00011468, 1.0692 -> 0.0011535; travel 2.1052 -> 8.2564",
+  "MJWarp 5 ms: home 2.4737e-06 -> 2.6169e-09, 4.0197e-05 -> 2.6124e-08; offset 0.2252 -> 0.00011849, 1.0692 -> 0.0011914; travel 2.1052 -> 8.2564",
+  "MJX f32 2 ms: home 2.4076e-06 -> 0.011857, 4.0046e-05 -> 0.024559; offset 0.22517 -> 0.010658, 1.0691 -> 0.02098; travel 2.1052 -> 8.2564",
+  "MJX f32 5 ms: home 2.3285e-06 -> 0.021901, 3.9893e-05 -> 0.052118; offset 0.2252 -> 0.017265, 1.0692 -> 0.28465; travel 2.1052 -> 8.2564",
+  "MJX f64 5 ms: home 2.7012e-06 -> 1.1028e-06, 4.597e-05 -> 3.4656e-05; offset 0.22519 -> 0.00011361, 1.0692 -> 0.0011188; travel 2.1052 -> 8.2564",
+  "Isaac Lab Newton 2 ms: home 2.5033e-06 -> 2.5742e-09, 4.2095e-05 -> 2.5923e-08; offset 0.22518 -> 0.00011837, 1.0691 -> 0.0011913; travel 2.1052 -> 8.2565",
+  "Isaac Lab Newton 5 ms: home 2.205e-06 -> 2.2991e-09, 3.7745e-05 -> 2.3121e-08; offset 0.2252 -> 0.00011837, 1.0692 -> 0.0011913; travel 2.1052 -> 8.2565",
+  "OvPhysX 2 ms: home 2.8763e-14 -> 2.8763e-14, 2.9136e-13 -> 2.9136e-13; offset 0.22624 -> 0, 0.87583 -> 0; travel 2.105 -> 6.2788",
+  "OvPhysX 5 ms: home 3.867e-14 -> 3.867e-14, 3.135e-13 -> 3.135e-13; offset 0.23481 -> 0, 0.8862 -> 0; travel 2.1294 -> 6.2168",
+  "Genesis 2 ms: home 1.2534e-06 -> 1.3057e-09, 1.6759e-05 -> 1.306e-08; offset 0.22517 -> 5.9485e-05, 0.94754 -> 0.00059593; travel 2.1052 -> 8.2564",
+  "Genesis 5 ms: home 1.2568e-06 -> 1.3782e-09, 1.6767e-05 -> 1.4273e-08; offset 0.2252 -> 4.7684e-05, 0.94762 -> 0.00047684; travel 2.1052 -> 8.2564",
+]
+knob_limitations = "MJX float32 precision limitation: at 5 ms, home drift increases (peak 0.1231 rad) and offset hold still creeps; use float64 or 2 ms. Isaac Lab Newton 5 ms: pre-existing top cover instability. With the knob at home in both environments the cover reaches 3.22e19 rad on both versions. With the second knob set to pi/2 the cover reaches 7.14e19 rad on 0.1.0 and the simulation becomes nonfinite at step 614 (3.07 s) on 0.1.1, with or without contacts. Newton 5 ms hold numbers isolate the knob; full fixture stable in the 2 ms trial."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"

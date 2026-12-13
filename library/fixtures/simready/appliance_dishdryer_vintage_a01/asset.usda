@@ -362,19 +362,20 @@ def "RootNode" (
             delete apiSchemas = ["PhysicsDriveAPI:linear"]
             prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
             customData = {
+                bool unienvSimFrictionHold = 1
                 bool unienvSimPassiveDamping = 1
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 5.630771e-7
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.00058211706
+            float physxJointAxis:angular:staticFrictionEffort = 0.00058211706
         }
 
         over "joint_topcover_01_joint_00" (
