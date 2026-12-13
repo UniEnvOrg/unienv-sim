@@ -1,0 +1,59 @@
+id = "objects/abo/b073p58bys"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p58bys/model.obj"
+"material.mtl" = "intake:objects/abo/b073p58bys/material.mtl"
+"texture.png" = "intake:objects/abo/b073p58bys/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p58bys/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b073p58bys/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b073p58bys/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b073p58bys/collision/hull_02.obj"
+
+[metadata]
+"language_annotations" = ["wall art", "amazon brand – rivet blue and metallic gold geometric print with oak hanger", "geometric deep green shapes are accented with gold for an abstract art piece with an element of glam. this print will add a brilliant burst of color and modernistic style to your room and will look", "modern abstract with a touch of glam", "archival, acid-free ink on 100% cotton fiber paper with oak hanger", "directions to attach oak hanger found in user manual under product information section"]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "paper"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[4.336808689942018e-19, 0.0, 0.50823975], [0.012754710000000169, 0.75848704, 1.0164795], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3792971369767855
+"mount" = { "surface" = "wall", "position_m" = [-0.006377355000000086, -0.12637944999999998, 0.013347386666666647], "normal" = "-x" }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "e815be7b617e3b1236de66eb01ce42951d4d0ba30ead9c6281269ee5c8b1eaa3"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P58BYS: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B073P58BYS.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B073P58BYS.glb"
+"source_id" = "B073P58BYS"
+"source_sha256" = "e9af54040ad6365d91eec90b7ee4d77ef85885a17e460db6ea16eb221f6eeb27"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.72, "rationale" = "Estimated dielectric finish across print and frame. Single source atlas; no finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 3 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and lowermost vertices within 0.65 mm snapped to the visual base. Mount plane and openings checked against the scan. No joint motion."
