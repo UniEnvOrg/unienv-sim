@@ -1,0 +1,56 @@
+id = "objects/abo/b073nzpp8n"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073nzpp8n/model.obj"
+"material.mtl" = "intake:objects/abo/b073nzpp8n/material.mtl"
+"texture.png" = "intake:objects/abo/b073nzpp8n/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073nzpp8n/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["wall art", "amazon brand – stone & beam modern red & pink floral print wall art on canvas", "a modern treatment of a classic floral subject, this flower print features vivid pinks, reds and a few orange hues. the hand-stretched canvas arrives ready to hang, and to bring touch of bright color", "modern take on classic floral print", "hand-stretched canvas arrives ready to hang, all hardware included."]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.50739217], [0.03086136, 0.76169628, 1.01478434], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3811606113264092
+"mount" = { "surface" = "wall", "position_m" = [-0.01543068, 0.37210624333333336, 0.3471022866666667], "normal" = "-x" }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "ca3736d09ffa1bb2f7d4031f705287fa384659d2ac4857fcf4dbc2b057cf55f2"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073NZPP8N: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/N/B073NZPP8N.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/N/B073NZPP8N.glb"
+"source_id" = "B073NZPP8N"
+"source_sha256" = "6b42744cc3102b23a6f503af0fea8319085780c2f268a2bda1c08785299658d3"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.82, "rationale" = "Matte canvas print on fabric." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. One fitted box; fine edge/trim features omitted."
