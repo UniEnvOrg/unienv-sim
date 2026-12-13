@@ -1,0 +1,25 @@
+<mujoco model="abo_b07b8pxtvl">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.58" />
+    <mesh name="clock_00" file="collision/clock_00.obj" />
+    <mesh name="clock_01" file="collision/clock_01.obj" />
+    <mesh name="clock_02" file="collision/clock_02.obj" />
+    <mesh name="clock_03" file="collision/clock_03.obj" />
+    <mesh name="clock_04" file="collision/clock_04.obj" />
+    <mesh name="clock_05" file="collision/clock_05.obj" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0.01433999 -0 0.29759711" quat="0.707106781187 0 0 0.707106781187" />
+      <geom name="clock_00" type="mesh" mesh="clock_00" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_01" type="mesh" mesh="clock_01" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_02" type="mesh" mesh="clock_02" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_03" type="mesh" mesh="clock_03" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_04" type="mesh" mesh="clock_04" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_05" type="mesh" mesh="clock_05" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+    </body>
+  </worldbody>
+</mujoco>

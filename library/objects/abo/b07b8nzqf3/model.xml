@@ -1,0 +1,91 @@
+<mujoco model="abo_b07b8nzqf3">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.58" />
+    <mesh name="clock_00" file="collision/clock_00.obj" />
+    <mesh name="clock_01" file="collision/clock_01.obj" />
+    <mesh name="clock_02" file="collision/clock_02.obj" />
+    <mesh name="clock_03" file="collision/clock_03.obj" />
+    <mesh name="clock_04" file="collision/clock_04.obj" />
+    <mesh name="clock_05" file="collision/clock_05.obj" />
+    <mesh name="clock_06" file="collision/clock_06.obj" />
+    <mesh name="clock_07" file="collision/clock_07.obj" />
+    <mesh name="clock_08" file="collision/clock_08.obj" />
+    <mesh name="clock_09" file="collision/clock_09.obj" />
+    <mesh name="clock_10" file="collision/clock_10.obj" />
+    <mesh name="clock_11" file="collision/clock_11.obj" />
+    <mesh name="clock_12" file="collision/clock_12.obj" />
+    <mesh name="clock_13" file="collision/clock_13.obj" />
+    <mesh name="clock_14" file="collision/clock_14.obj" />
+    <mesh name="clock_15" file="collision/clock_15.obj" />
+    <mesh name="clock_16" file="collision/clock_16.obj" />
+    <mesh name="clock_17" file="collision/clock_17.obj" />
+    <mesh name="clock_18" file="collision/clock_18.obj" />
+    <mesh name="clock_19" file="collision/clock_19.obj" />
+    <mesh name="clock_20" file="collision/clock_20.obj" />
+    <mesh name="clock_21" file="collision/clock_21.obj" />
+    <mesh name="clock_22" file="collision/clock_22.obj" />
+    <mesh name="clock_23" file="collision/clock_23.obj" />
+    <mesh name="clock_24" file="collision/clock_24.obj" />
+    <mesh name="clock_25" file="collision/clock_25.obj" />
+    <mesh name="clock_26" file="collision/clock_26.obj" />
+    <mesh name="clock_27" file="collision/clock_27.obj" />
+    <mesh name="clock_28" file="collision/clock_28.obj" />
+    <mesh name="clock_29" file="collision/clock_29.obj" />
+    <mesh name="clock_30" file="collision/clock_30.obj" />
+    <mesh name="clock_31" file="collision/clock_31.obj" />
+    <mesh name="clock_32" file="collision/clock_32.obj" />
+    <mesh name="clock_33" file="collision/clock_33.obj" />
+    <mesh name="clock_34" file="collision/clock_34.obj" />
+    <mesh name="clock_35" file="collision/clock_35.obj" />
+    <mesh name="clock_36" file="collision/clock_36.obj" />
+    <mesh name="clock_37" file="collision/clock_37.obj" />
+    <mesh name="clock_38" file="collision/clock_38.obj" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0.02016419 -0 0.1567658" quat="0.707106781187 0 0 0.707106781187" />
+      <geom name="clock_00" type="mesh" mesh="clock_00" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_01" type="mesh" mesh="clock_01" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_02" type="mesh" mesh="clock_02" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_03" type="mesh" mesh="clock_03" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_04" type="mesh" mesh="clock_04" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_05" type="mesh" mesh="clock_05" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_06" type="mesh" mesh="clock_06" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_07" type="mesh" mesh="clock_07" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_08" type="mesh" mesh="clock_08" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_09" type="mesh" mesh="clock_09" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_10" type="mesh" mesh="clock_10" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_11" type="mesh" mesh="clock_11" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_12" type="mesh" mesh="clock_12" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_13" type="mesh" mesh="clock_13" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_14" type="mesh" mesh="clock_14" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_15" type="mesh" mesh="clock_15" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_16" type="mesh" mesh="clock_16" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_17" type="mesh" mesh="clock_17" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_18" type="mesh" mesh="clock_18" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_19" type="mesh" mesh="clock_19" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_20" type="mesh" mesh="clock_20" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_21" type="mesh" mesh="clock_21" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_22" type="mesh" mesh="clock_22" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_23" type="mesh" mesh="clock_23" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_24" type="mesh" mesh="clock_24" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_25" type="mesh" mesh="clock_25" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_26" type="mesh" mesh="clock_26" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_27" type="mesh" mesh="clock_27" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_28" type="mesh" mesh="clock_28" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_29" type="mesh" mesh="clock_29" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_30" type="mesh" mesh="clock_30" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_31" type="mesh" mesh="clock_31" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_32" type="mesh" mesh="clock_32" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_33" type="mesh" mesh="clock_33" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_34" type="mesh" mesh="clock_34" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_35" type="mesh" mesh="clock_35" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_36" type="mesh" mesh="clock_36" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_37" type="mesh" mesh="clock_37" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="clock_38" type="mesh" mesh="clock_38" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+    </body>
+  </worldbody>
+</mujoco>
