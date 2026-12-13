@@ -141,6 +141,7 @@
   function mediaPanel(card, classes) {
     const id = slug(card.id);
     classes = preferredMedia.map(key => classes.find(c => c.key === key)).filter(Boolean);
+    if (card.kind === 'layout') classes = classes.filter(c => c.key !== 'frame');
     const first = Math.max(0, classes.findIndex(k => media(card.media[k.key]?.still)));
     const box = el('div', 'av-media'); box.dataset.avMedia = '';
     const stage = el('div', 'av-stage');
@@ -237,12 +238,14 @@
       const thumb = el('div', `av-thumb av-thumb--${card.kind}`);
       if (media(card.media.preview?.still)) thumb.append(img(card.media.preview.still, card.title, 640, card.kind === 'hdri' ? 320 : 640));
       article.append(thumb);
-    } else if (!layout && !card.correction_pending && !gatedPreview) article.append(mediaPanel(card, classes));
+    } else if ((!layout || Object.keys(card.media).length) && !card.correction_pending && !gatedPreview) {
+      article.append(mediaPanel(card, classes));
+    }
     const body = el('div', 'av-body'), header = el('header', 'av-head');
     header.append(el('h3', 'av-title', card.title), el('span', 'av-version', `v${card.version}`));
     body.append(header, el('code', 'av-id', card.id));
     if (card.subtitle) body.append(el('p', 'av-sub', card.subtitle));
-    if (layout) body.append(el('p', 'av-note', 'Scene layout recipe. It pins the assets and placements; it has no standalone preview.'));
+    if (layout) body.append(el('p', 'av-note', 'Scene layout recipe with pinned assets and placements.'));
     for (const [data, label] of [[card.scan_artifact, 'Upstream scan artifact'],
       [card.collision_limitation, 'Collision limitation']]) {
       if (data?.label !== label || typeof data.detail !== 'string') continue;
