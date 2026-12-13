@@ -761,6 +761,18 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
 
 ## Newton / Warp parity
 
+- **Scalar joint stops:** for revolute and prismatic joints with two finite
+  limits, Newton uses the MJCF defaults `solreflimit=(0.02, 1)` and
+  `solimplimit=(0.9, 0.95, 0.001, 0.5, 2)`, or the source MJCF settings
+  (including inherited joint classes). Authored USD `mjc:` fields take
+  precedence; explicit Newton limit stiffness or damping is left alone.
+  The generic Newton gain conversion can destabilize a loaded stop at 5 ms:
+  the vintage dish dryer's cover exceeded 1,000 rad even without contacts.
+  With the MJCF reference it peaks at 0.00293 rad, matching MuJoCo/MJWarp.
+  `native_options.physics.effective.newton_mjcf_limit_count` counts joints
+  filled on the template, not clones or joints already fully authored.
+  A remote physics host needs the same source MJCF and includes mounted.
+
 - **Rigid restitution (approximated):** per-collider and sampled or masked
   restitution are mapped to positive-format MuJoCo contact `solref` (time
   constant 0.02 s, damping ratio from the requested coefficient). An explicit

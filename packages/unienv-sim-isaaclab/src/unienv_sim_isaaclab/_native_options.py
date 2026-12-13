@@ -143,6 +143,7 @@ def _newton_report(world, solver):
     assets = ((key, entry.ir) for key, entry in world._entries.items())
     return {**friction_hold_options(assets),
             NEWTON_PIPELINE: "mujoco" if solver.use_mujoco_contacts else "newton",
+            "newton_mjcf_limit_count": world._limit_count,
             NEWTON_CAPACITY: solver.nconmax}
 
 

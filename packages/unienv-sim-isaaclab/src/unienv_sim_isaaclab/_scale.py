@@ -1,5 +1,6 @@
 """Uniform scene-instance scaling, before the native USD parser sees the asset."""
 from dataclasses import dataclass, field
+from pathlib import Path
 from types import MappingProxyType
 
 import numpy as np
@@ -49,6 +50,7 @@ class ScaledAsset:
     key: str
     decisions: dict = field(default_factory=dict, repr=False, compare=False)
     export_quality: dict = field(default_factory=dict, repr=False, compare=False)
+    canonical_source_path: Path | None = None  # native MJCF stop parameters survive uniform scaling
     body_map = joint_map = MappingProxyType({})
     supplied = native = False
     source_key = source_path = selected_target = None
@@ -77,4 +79,6 @@ def scaled(handle: AdapterAssetHandle, scale, key, consumer) -> AdapterAssetHand
         return handle
     if handle.supplied:
         raise NotImplementedError(f"Isaac Lab: scaling verbatim native USD for {key!r} is unsupported; use the canonical export")
-    return ScaledAsset(scale_ir(handle.ir, scale, preserve_density=True), handle.role, consumer, key, export_quality=getattr(handle, "export_quality", {}))
+    return ScaledAsset(scale_ir(handle.ir, scale, preserve_density=True), handle.role, consumer, key,
+                       export_quality=getattr(handle, "export_quality", {}),
+                       canonical_source_path=getattr(handle, "canonical_source_path", None))

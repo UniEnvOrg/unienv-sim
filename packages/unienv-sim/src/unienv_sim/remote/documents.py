@@ -2,6 +2,7 @@
 from collections.abc import Mapping
 from dataclasses import asdict, replace
 from functools import cached_property
+from math import isfinite
 from pathlib import Path, PurePath
 
 import numpy as np
@@ -90,7 +91,12 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
                               joint_map=dict(handle.joint_map), body_map=dict(handle.body_map), overrides=handle.overrides.to_dict())
             if quality := getattr(handle, 'export_quality', {}):
                 docs[name]['export_quality'] = quality
-            if role == 'physics' and ir.spatial_tendon_drives and handle.canonical_source_path is not None:
+            # MJCF limit reference and impedance are not part of the portable joint IR.
+            stops = (role == 'physics' and spec.name == 'isaaclab-newton' and
+                     handle.canonical_source_path is not None and _format(handle.canonical_source_path) == 'mjcf' and
+                     any(j.type in ('revolute', 'prismatic') and j.limits and
+                         isfinite(j.limits.lower) and isfinite(j.limits.upper) for j in ir.movable_joints))
+            if role == 'physics' and (ir.spatial_tendon_drives or stops) and handle.canonical_source_path is not None:
                 docs[name]['canonical_source_path'] = str(handle.canonical_source_path.absolute())
             if kitsdf:
                 docs[name]["kit_sdf_manifest"] = str(handle._asset.manifest.path)

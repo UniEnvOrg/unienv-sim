@@ -640,7 +640,11 @@ def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
                                  driven={a.tendon for a in tendons.values()})
         if tendons:
             author_tendon_drives(stage, root, handle.ir, tendons, authored, overrides, consumer)
-    return joints
+    if newton:
+        from ._newton_limits import author_limits
+
+        return joints, author_limits(handle, joint_prims)
+    return joints, 0
 
 
 def _finalize_rigid(canonical_root, links, roots, fixed):
@@ -859,11 +863,11 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
                              fixed and (scene_base is None or pinned_base),
                              explicit_root=scene_base is not None or (consumer == 'isaaclab' and not handle.native),
                              ovphysx=consumer == "ovphysx")
-        joints = _author_drives(stage, root, prims, handle, newton, overrides, consumer)
+        joints, limit_count = _author_drives(stage, root, prims, handle, newton, overrides, consumer)
     else:
         mobile_links = {name: links[name] for name in ir.mobile_links} if scene_base else links
         _finalize_rigid(canonical_root, mobile_links, roots, fixed_rigid)
-        joints = {}
+        joints, limit_count = {}, 0
     mapped = tuple(_newton_restitution(prims)) if newton else ()
     _restore_plane_geometry(stage, links, handle)
     if not fixed_rigid or articulated:
@@ -888,7 +892,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
             sdf_paths = author(handle, stage, links, collider_paths)
         except (ValueError, RuntimeError, OSError) as exc:
             refuse(consumer, "physics.isaac.sdf.unsupported", handle.ir.name, str(exc))
-    return links, joints, mapped, groups, empty_frames, collider_paths, sdf_paths
+    return links, joints, mapped, groups, empty_frames, collider_paths, sdf_paths, limit_count
 
 
 def attach_visuals(stage, handle, destinations, *, label=None):
