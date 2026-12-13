@@ -146,10 +146,32 @@ At N=16 the `office_2` sliding case also moved 6.05 mm over one second
 at 5 ms, versus 0.65 mm at 2.5 ms. Halving the step cost about twice as
 much wall time per simulated second (median 2.03× at N=1, 1.94× at N=16).
 
-The `0.5.0` kitchens are a separate limitation. The kettle stays on the
-counter, but its switch exceeds the 0.05 rad peak-to-peak hold limit at
-N=16 in all three rooms: 0.089 / 0.106 / 0.103 rad for seeds 0 / 1 / 2
-over one second at 5 ms. Neither 2.5 ms nor 1.25 ms reliably fixes this.
+The `0.5.0` kitchens showed a separate limitation in the release audit.
+The kettle stays on the counter, but its switch exceeds the 0.05 rad
+peak-to-peak hold limit at N=16 in all three rooms: 0.089 / 0.106 / 0.103 rad
+for seeds 0 / 1 / 2 over one second at 5 ms. Neither 2.5 ms nor 1.25 ms
+reliably fixes this.
+
+#### Effect of matching MuJoCo joint stops
+
+Matching MuJoCo's joint stops prevented the dish-dryer cover from diverging
+but increased switch motion in all six kitchen runs. Intermittent support
+contacts under the kettle base excite the passive switch; the switch itself
+makes no contact. With the default `mujoco` contact pipeline at 5 ms, these
+are peak-to-peak angles in radians over the last second of 500 steps
+(Newton's generic stops → MJCF stops, worst clone):
+
+| Room | N=1 | N=16 |
+|---|---:|---:|
+| `kitchen_0` | 0.0612 → 0.1097 | 0.0876 → 0.1189 |
+| `kitchen_1` | 0.0475 → 0.0751 | 0.0948 → 0.2062 |
+| `kitchen_2` | 0.0624 → 0.1458 | 0.1266 → 0.2362 |
+
+`kitchen_1` at N=1 newly failed the 0.05 rad hold limit. At N=16 the
+`office_2` sliding case went from 2.24 to 6.56 mm peak-to-peak. Across
+15 rooms, the number passing the rest checks changed from 12 to 11 at N=1,
+from 9 to 10 at N=16 and from 9 to 10 when both sizes had to pass.
+Thin-prop contact failures vary between runs.
 
 ### Opt-in Newton contact generation
 
@@ -160,7 +182,8 @@ pipeline (`MJWarpSolverCfg.use_mujoco_contacts=False`). Both paths still
 solve with MJWarp. For thin props in scenes that include impacts, the safer
 fix is the native `"mujoco"` pipeline with `options={"timestep": 0.0025}`.
 
-Paired 500-step trials on the 15 lit rooms above at 5 ms (N=1 / N=16):
+These paired 500-step trials on the 15 lit rooms at 5 ms (N=1 / N=16)
+predate the change to MJCF stops:
 
 | Measure | `"mujoco"` (default) | `"newton"` |
 |---|---:|---:|
