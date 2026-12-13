@@ -1,6 +1,6 @@
 """Measure native process VRAM retained by Madrona runtime light edits on NVIDIA Linux.
 
-    CUDA_VISIBLE_DEVICES=1 /usr/bin/time -v python benchmark_madrona_rebuild.py
+    CUDA_VISIBLE_DEVICES=0 /usr/bin/time -v python benchmark_madrona_rebuild.py
 
 Run in a fresh process on an otherwise idle GPU. This bounded probe stops
 if its post-frame process VRAM exceeds 8 GiB; it does not stress to OOM.
@@ -31,7 +31,8 @@ def sample_mib():
 
 def main():
     scene = SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
-                      lighting=Lighting(lights=[DistantLight('key', illuminance=1200., pose=Pose(quat=(0., 1., 0., 0.)))]),
+                      lighting=Lighting(lights=[DistantLight('key', illuminance=1200., runtime_control=True,
+                                                             pose=Pose(quat=(0., 1., 0., 0.)))]),
                       cameras=[CameraSpec('batch', (64, 48), Intrinsics(50., 50., 32., 24.),
                                           outputs={'rgb': 'genesis.batch'})])
     world = make_world(scene, physics='genesis', device='cuda', num_envs=2)
