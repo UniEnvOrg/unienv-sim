@@ -10128,6 +10128,12 @@ in JAX contact-group tracing. Limits include startup and build: 240 s on CPU,
 <p><code>kitchen_0</code> also peaked at 9126 / 73532 MiB on the GPU. For these rooms,
 use MuJoCo if you need a tested stepping path; MJX does not switch engines
 automatically.</p>
+<p>Even a pair of articulated objects can hit the first-step limit. On CPU at
+N=2, one loose <code>objects/simready/kitchenware_kettle_n01@0.1.0</code> passed a
+20-step probe in 59 s end to end. Adding a fixed copy of the same kettle
+left the first step unfinished at the 1,200 s process timeout (15 s to reach
+the step). Profiles showed convex contact tracing followed by JAX compilation;
+process RSS reached 68.16 GiB at 1,133 s. This was not a model refusal.</p>
 <h2 id="upstream-limitations">Upstream limitations<a class="headerlink" href="#upstream-limitations" title="Permanent link">&para;</a></h2>
 <p>Known constraints and verified routes in the audited upstream releases, not a list of missing adapter features. See <a href="../../contributing/#rescanning-after-an-upstream-release">Rescanning after an upstream release</a>.</p>
 <p><a href="../upstream/mjx.yaml">Registry source</a>.</p>
