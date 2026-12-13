@@ -176,18 +176,18 @@ def test_ycb_card_copy_overrides_existing_live_card_without_touching_media(asset
     assert latest['title'] == new['title']
 
 
-def test_layout_is_a_licensed_scenes_card_without_preview():
+def test_carry_legacy_metadata_only_layout_until_its_gallery_is_ready():
     recipe = card('layouts/drawer_room', '0.1.0', kind='layout')
     recipe.update(media={}, layout_parts=[f'hf://UniEnvOrg/unienv-sim-assets/scenes/room_shell@0.1.0#sha256:{KEY}'])
-    current, = cat.prepare([recipe], [], versions(recipe), repo=REPO, available=set())
+    current, = cat.prepare([], [recipe], versions(recipe), repo=REPO, available=set())
     output = cat.documents([current], versions(recipe), [], REPO, PIN)
     row, = json.loads(output[cat.INDEX])['assets']
     assert row['section'] == 'scenes' and row['still'] is None and row['kind'] == 'layout'
     layout, = json.loads(output['catalog/scenes.json'])['cards']
     assert layout['layout_parts'] == recipe['layout_parts'] and layout['media'] == {}
     assert 'filament_pending' not in layout
-    for changes in ({'layout_parts': []}, {'license_complete': False}, {'media': {'frame': {}}}):
-        with pytest.raises(ValueError, match='layouts require an exact licensed closure and no preview media'):
+    for changes in ({'layout_parts': []}, {'license_complete': False}):
+        with pytest.raises(ValueError, match='layouts require an exact licensed closure'):
             cat.prepare([{**recipe, **changes}], [], versions(recipe), repo=REPO, available=set())
 
 
@@ -236,3 +236,30 @@ def test_cross_tier_index_rows_and_misidentified_cards_never_reach_public_docume
         cat.prepare([wrong_scope], [public], versions(public), repo=REPO, available=paths(public))
     with pytest.raises(ValueError, match='card tier disagrees'):
         cat.documents([wrong_scope], versions(public), [], REPO, PIN)
+
+
+def test_layout_upgrade_exact_stills_only_and_no_downgrade():
+    current = card('layouts/drawer_room', kind='layout')
+    current['layout_parts'] = [f'hf://UniEnvOrg/unienv-sim-assets/scenes/room_shell@0.1.0#sha256:{KEY}']
+    media = current['media']
+    del media['frame']
+    for entry in media.values():
+        entry['render_key'] = KEY
+    legacy = {**current, 'media': {}}
+    v = versions(current)
+    ready = cat.prepare([current], [legacy], v, repo=REPO, available=paths(current))
+    output = cat.documents(ready, v, [], REPO, PIN, previous=[legacy])
+    layout, = json.loads(output['catalog/scenes.json'])['cards']
+    assert layout['layout_parts'] == current['layout_parts']
+    assert layout['media'].keys() == media.keys()
+    assert all(PIN in e['still'] and e['motion'] is None for e in layout['media'].values())
+    row, = json.loads(output[cat.INDEX])['assets']
+    assert row['still'] == layout['media']['ray-traced-pbr']['still']
+    with pytest.raises(ValueError, match='missing render file'):
+        cat.prepare([current], [legacy], v, repo=REPO, available=set())
+    for invalid in ({}, {'raster-pbr': media['raster-pbr']}, {**media, 'frame': {}}, {**media, 'keyframe.x': {}},
+                    {**media, 'raster-pbr': {**media['raster-pbr'], 'motion': 'clip.webm'}},
+                    {**media, 'raster-pbr': {**media['raster-pbr'], 'keyframe': 'x'}},
+                    {**media, 'raster-pbr': {**media['raster-pbr'], 'render_key': 'b' * 64}}):
+        with pytest.raises(ValueError, match='three exact geometry stills'):
+            cat.prepare([{**current, 'media': invalid}], ready, v, repo=REPO, available=paths(current))

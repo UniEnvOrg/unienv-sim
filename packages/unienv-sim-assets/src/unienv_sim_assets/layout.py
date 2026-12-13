@@ -473,3 +473,152 @@ def pin_layout(data, pins):
         result['materials'] = {slot: pins[f'material.{slot}'] for slot in data['materials']}
         result['lighting'] = {**data['lighting'], 'dome': pins['dome']}
     return result
+
+
+def _box_in_view(low, high, sides, radius):
+    """Does the view cone intersect this box within the given radius?
+
+    Coordinates are relative to the eye. The closest point of the clipped
+    box is the projection of the origin onto a face, an edge or a vertex
+    (one to three active planes). Test only boxes close enough to matter.
+    """
+    from itertools import combinations
+    import numpy as np
+
+    closest = np.clip(np.zeros(3), low, high)
+    if np.linalg.norm(closest) > radius:
+        return False
+    if np.all(sides @ closest <= 0):
+        return True
+    normals = np.vstack((np.eye(3), -np.eye(3), sides))
+    limits = np.r_[high, -low, np.zeros(4)]
+    for n in (2, 3):  # at least one box face and one frustum plane
+        for subset in combinations(range(len(limits)), n):
+            if subset[0] >= 6 or subset[-1] < 6:
+                continue
+            rows = list(subset)
+            planes = normals[rows]
+            point = np.linalg.lstsq(planes, limits[rows], rcond=None)[0]
+            if np.linalg.norm(point) <= radius and np.all(normals @ point <= limits + 1e-9):
+                return True
+    return False
+
+
+def _framing_score(low, high, eye, sides):
+    """Reward whole subjects and penalise crops by their XY footprint."""
+    import numpy as np
+
+    # Calculate in world coordinates so candidate-relative roundoff does
+    # not break equal-area ties.
+    low, high = np.asarray(low), np.asarray(high)
+    area = np.prod((high - low)[:2])
+    low, high = low - eye, high - eye
+    # The extremal corners for each frustum plane certify either full
+    # containment or a separating plane. A crop can have no corners in
+    # view (e.g. a counter crossing both edges of the image).
+    a, b = sides * low, sides * high
+    if np.all(np.maximum(a, b).sum(axis=1) <= 0):
+        return area
+    if np.any(np.minimum(a, b).sum(axis=1) > 0):
+        return 0.
+    return -area if _box_in_view(low, high, sides, np.inf) else 0.
+
+
+def _visible_floor(eye, sides, samples, blockers):
+    """Count equal-area samples with a clear sight line, or reject an embedded lens."""
+    import numpy as np
+
+    rays = samples - eye
+    visible = np.all(rays @ sides.T <= 0, axis=1)
+    # Slab intersection on the segment from the eye (t=0) to each
+    # floor sample (t=1); parallel rays stay in their original slab.
+    for low, high in blockers:
+        a, b = np.asarray(low) - eye, np.asarray(high) - eye
+        if np.all(a <= .03) and np.all(b >= -.03):
+            return None
+        near = np.divide(a, rays, where=rays != 0, out=np.full_like(rays, -np.inf))
+        far = np.divide(b, rays, where=rays != 0, out=np.full_like(rays, np.inf))
+        enter = np.maximum(0, np.minimum(near, far).max(axis=1))
+        leave = np.minimum(1, np.maximum(near, far).min(axis=1))
+        outside = np.any((rays == 0) & ((a > 0) | (b < 0)), axis=1)
+        visible &= outside | (enter > leave)
+    return np.count_nonzero(visible)
+
+
+def layout_review_camera(floors, subjects=(), *, doors=(), decor=(), resolution=(640, 480)):
+    """Interior camera for a room in metres, with floor at z=0.
+
+    ``floors`` are XY rectangles (min, max). ``subjects`` are fixture and
+    object XYZ bounds in the authored pose. Doors can occlude but are not
+    subjects; flat decor (rugs, wall art) affects only floor and lens clearance.
+    Prefer fewest foreground occluders, then whole over cropped subjects
+    weighted by footprint, then visible floor area. Try SW, SE, NW, NE,
+    then wall midpoints S, N, W, E in that order to resolve ties.
+    """
+    from math import fsum
+    import numpy as np
+    from unienv_sim.assets._kinematics import quaternion
+    from unienv_sim.scene import CameraSpec, Intrinsics
+
+    rects = np.asarray(floors, dtype=float)
+    if (rects.ndim != 3 or rects.shape[1:] != (2, 2) or not len(rects)
+            or not np.isfinite(rects).all() or np.any(rects[:, 0] >= rects[:, 1])):
+        raise ValueError('Expected nonempty floor rectangles (min_xy, max_xy)')
+    lo, hi = rects[:, 0].min(0), rects[:, 1].max(0)
+    if np.any(hi - lo <= .70):
+        raise ValueError('Room too narrow for a 35 cm camera inset')
+
+    def inside(xy):
+        return np.any([np.all((a <= xy) & (xy <= b), axis=-1) for a, b in rects], axis=0)
+
+    subjects = list(subjects)
+    # A stable order also makes the floating point sum reproducible.
+    centres = np.array(sorted(tuple((np.asarray(a) + b) / 2) for a, b in subjects)).reshape(-1, 3)
+    boxes = [*subjects, *doors]
+    blockers = [*boxes, *decor]
+    # For non-convex footprints (e.g. an L), block sight lines that
+    # leave and re-enter the room. Floor edges partition the bounding box
+    # into rectangles wholly inside or wholly outside the footprint.
+    xs, ys = (np.unique(rects[..., axis]) for axis in (0, 1))
+    for x0, x1 in zip(xs, xs[1:]):
+        for y0, y1 in zip(ys, ys[1:]):
+            if not inside(np.array([(x0 + x1) / 2, (y0 + y1) / 2])):
+                blockers.append(((x0, y0, 0.), (x1, y1, 1.60)))
+
+    grid = lo + (np.indices((48, 48)).reshape(2, -1).T + .5) / 48 * (hi - lo)
+    floor = grid[inside(grid)]
+    samples = np.column_stack((floor, np.zeros(len(floor))))
+    target = np.r_[centres[:, :2].mean(axis=0) if len(centres) else (lo + hi) / 2, .90]
+    width, height = resolution
+    focal = width / (2 * np.tan(np.deg2rad(75 / 2)))
+    best, pose = None, None
+    west, south = lo + .35
+    east, north = hi - .35
+    cx, cy = (lo + hi) / 2
+    for x, y in ((west, south), (east, south), (west, north), (east, north),
+                 (cx, south), (cx, north), (west, cy), (east, cy)):
+        eye = np.array([x, y, 1.60])
+        if not inside(eye[:2]):
+            continue
+        forward = target - eye
+        forward /= np.linalg.norm(forward)
+        right = np.cross(forward, (0., 0., 1.))
+        if np.linalg.norm(right) < 1e-9:
+            continue
+        right /= np.linalg.norm(right)
+        down = np.cross(forward, right)
+        basis = np.column_stack((right, down, forward))
+        sides = np.array([axis * focal - forward * size / 2
+                          for axis, size in ((right, width), (-right, width), (down, height), (-down, height))])
+        visible = _visible_floor(eye, sides, samples, blockers)
+        if visible is None:
+            continue
+        foreground = sum(_box_in_view(a - eye, b - eye, sides, .8) for a, b in boxes)
+        framing = fsum(_framing_score(a, b, eye, sides) for a, b in subjects)
+        score = (-foreground, framing, visible)
+        if best is None or score > best:
+            best, pose = score, Pose(tuple(eye), quaternion(basis))
+    if pose is None:
+        raise ValueError('No unobstructed interior camera position')
+    return CameraSpec('preview', resolution, Intrinsics(focal, focal, width / 2, height / 2),
+                      pose=pose, near=.03, far=40.)

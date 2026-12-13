@@ -8,6 +8,10 @@ render_epoch, MOTION_VERSION)::
     .../motion-v<MOTION_VERSION>.webm
     .../<output>.json   (provenance: lighting, exposure, fallbacks, versions)
 
+Rooms use ``env-layout``: the baked lighting and dome are part of the
+pinned layout closure, not the object studio. Layouts have stills only,
+without the Frame overlay (which requires a single asset's root frame).
+
 An existing file is never regenerated or overwritten. Only bumping a renderer's
 ``render_epoch`` below (by hand, for a significant change to that renderer
 integration) or ``MOTION_VERSION`` (when the showcase motion changes) produces new
@@ -59,7 +63,7 @@ own image as the card still, an HDRI as a tonemapped lat-long panorama and a tex
 
     python scripts/render_asset_previews.py --renderer media.preview --all
 
-Every renderer gets one portable studio rig through ``SceneSpec.lighting``: the
+Outside layouts, renderers share a studio rig through ``SceneSpec.lighting``: the
 pinned CC0 HDRI below as an invisible dome (image-based light and reflections),
 one soft key light, a uniform neutral background and a matte floor. Exposure is
 absolute: the background is a fixed fraction of the saturation luminance and the
@@ -381,10 +385,15 @@ def store_root(store=None) -> Path | None:
     return Path(value).expanduser() if value else None
 
 
+def _render_environment(kind):
+    return "layout" if kind == "layout" else HDRI["sha256"][:12]
+
+
 def render_dir(root: Path, renderer: str, kind: str | None = None, *, epoch=None, render_key=None) -> Path:
     """Below ``<store>/<content hash>`` or a published version's ``renders/``."""
     effective = epoch or render_epoch(renderer, kind, render_key=render_key or root.name)
-    return root / renderer / f"epoch-{effective}" / f"env-{HDRI['sha256'][:12]}"
+    env = _render_environment(kind)
+    return root / renderer / f"epoch-{effective}" / f"env-{env}"
 
 
 def hdri_path(value=None) -> Path:
@@ -426,23 +435,31 @@ def _native_still_source(asset, digest, route, animated, physics):
     return proof
 
 
-def _ready_render(media, ready, key, route, epoch):
+def _layout_proof(record):
+    lighting = record.get("lighting")
+    return (record.get("frames") == 1 and record.get("motion_version") == MOTION_VERSION
+            and isinstance(lighting, dict) and "baked" in lighting)
+
+
+def _ready_render(media, ready, key, route, epoch, kind=None):
     if not ready(media):
         return False
-    if not _subset_proof(key, route):
+    if kind != "layout" and not _subset_proof(key, route):
         return True
     try:
         record = json.loads(media.with_suffix(".json").read_bytes())
+        if kind == "layout" and not _layout_proof(record):
+            return False
         return ((record.get("content_hash"), record.get("renderer"), record.get("render_epoch")) == (key, route, epoch)
                 and _matches_subset_proof(record, key, route))
     except (OSError, ValueError, AttributeError):
         return False
 
 
-def _needs_current_render(media, key, route, epoch):
+def _needs_current_render(media, key, route, epoch, kind=None):
     if not _committed(media):
         return True
-    if not _ready_render(media, _committed, key, route, epoch):
+    if not _ready_render(media, _committed, key, route, epoch, kind):
         raise ValueError(f"{key}/{route}: conflicting receipt at epoch {epoch}; use a clean store")
     return False
 
@@ -810,6 +827,95 @@ def _loaded_trajectory(trajectory, authored, loaded):
     return trajectory[:, columns]
 
 
+def _layout_camera(scene, shell):
+    """Bounds in room coordinates, before any backend settles the loaded actors."""
+    import numpy as np
+    from unienv_sim.assets._kinematics import rotation
+    from unienv_sim.state.layout import joint_reference_position
+    from unienv_sim_assets.layout import ProceduralShell, layout_review_camera
+
+    floors, subjects, doors, decor = [], [], [], []
+    for spec in (*scene.objects, *scene.robots):
+        if spec.name == shell.name and isinstance(shell, ProceduralShell):
+            # Only the room floor, not its dark hall beyond the doorway.
+            half = np.asarray(shell.size[:2]) / 2
+            floors.append((-half, half))
+            continue
+        ir = spec.asset.ir
+        pose = spec.base_pose if ir.movable_joints else spec.pose
+        initial = getattr(spec, "initial_joint_positions", {})
+        q = [initial.get(j.name, joint_reference_position(j)) for j in ir.movable_joints]
+        trajectory = np.hstack(q)[None] if q else np.empty((1, 0))
+        points = _points(ir, trajectory) @ rotation(pose.quat).T + pose.position
+        lo, hi = points.min(0), points.max(0)
+        if spec.name == shell.name:
+            floors.append((lo[:2], hi[:2]))
+        elif re.fullmatch(r"door(?:_\d+)?", spec.name):
+            doors.append((lo, hi))
+        elif re.fullmatch(r"(?:wall_art|rug)(?:_\d+)?", spec.name):
+            decor.append((lo, hi))
+        else:
+            subjects.append((lo, hi))
+    return layout_review_camera(floors, subjects, doors=doors, decor=decor, resolution=RESOLUTION)
+
+
+def _render_layout(package, renderer, store, physics):
+    """Replay the pinned layout, including its authored joints, lights, exposure and dome."""
+    import numpy as np
+    from PIL import Image
+    from unienv_sim import SceneSpec, make_world
+    from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim_assets import resolve
+    from unienv_sim_assets.layout import read_layout
+    from unienv_sim_collection.scenes import build_room
+
+    # Pass an exact pin to build_room even when the CLI received a selector.
+    ref = resolve(package.ref, offline=True).ref
+    digest = content_hash(ref)
+    physics = physics or RENDERERS[renderer].physics
+    if physics != RENDERERS[renderer].physics:
+        raise ValueError(f"Layout route {renderer} requires {RENDERERS[renderer].physics} physics")
+    target = render_dir(store / digest, renderer, "layout") / "still.webp"
+    epoch = render_epoch(renderer, "layout", render_key=digest)
+    if not _needs_current_render(target, digest, renderer, epoch, "layout"):
+        return {"ref": ref, "renderer": renderer, "skipped": ["still"]}
+    started = time.time()
+    layout = read_layout(package.path / "layout.json", pinned=True)
+    world = make_world(SceneSpec(.01), physics=physics, renderer=renderer.split(".")[1], seed=1,
+                       device="cuda" if renderer == "isaaclab-newton.ovrtx" else "cpu")
+    try:
+        build_room(world, ref)
+        camera = _layout_camera(world.scene.snapshot(), layout.shell)
+        world.scene.add_camera(camera)
+        initialize(world, seed=1)
+        if renderer == "mujoco.gl":
+            for _ in range(10):
+                world.step()
+        data = world.render_pipeline.render([camera.name])[camera.name]
+        frame = np.ascontiguousarray(host(data["rgb"])[0, ..., :3], dtype=np.uint8)
+        metadata = world.render_pipeline.output_metadata(camera.name, "rgb")
+        if metadata.get("renderer") != renderer or world.backend_name != physics:
+            raise RuntimeError(f"Layout did not realize the requested {renderer} route")
+        _refuse_blank([frame], {"still"}, renderer, world.device)
+        lighting = {"selection": metadata.get("lighting"), "baked": getattr(layout, "lighting", None),
+                    "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
+    finally:
+        world.close()
+    with tempfile.TemporaryDirectory(dir=store) as scratch:
+        still = Path(scratch) / "still.webp"
+        Image.fromarray(frame).save(still, quality=90, method=6)
+        record = {"ref": ref, "content_hash": digest, "renderer": renderer, "render_epoch": epoch,
+                  "physics": physics, "physics_realized": True, "render_mode": "loaded", "frames": 1,
+                  "motion_version": MOTION_VERSION, "resolution": RESOLUTION, "lighting": lighting,
+                  "camera": {"pose": [*camera.pose.position, *camera.pose.quat], "fx": camera.intrinsics.fx},
+                  "seconds": round(time.time() - started, 1), "versions": _versions(renderer),
+                  "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        receipt = still.with_suffix(".json")
+        receipt.write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
+        written = ["still"] if _commit(still, receipt, target) else []
+    return {"ref": ref, "renderer": renderer, "written": written, "sizes": {"still": target.stat().st_size}, "frames": 1}
+
+
 def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics: str | None = None,
                hdri: str | None = None, *, still_only: bool = False) -> dict:
     """Render one asset with one renderer, writing only outputs not committed yet, all or none of them."""
@@ -829,6 +935,8 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     package = _find(ref)
     if not _applies(package, renderer):
         return {"ref": ref, "renderer": renderer, "not_applicable": package.metadata.get("kind")}
+    if package.metadata.get("kind") == "layout":
+        return _render_layout(package, renderer, store, physics)
     digest = content_hash(ref)
     asset, embodiment = _load(package)
     home, keys = _motion_keys(asset.ir, package, embodiment)
@@ -978,7 +1086,8 @@ def plan(renderer: str, store: Path, *, still_only=False, physics=None):
             continue
         animated, expected = False, None
         digest = content_hash(package.ref)
-        if (not still_only and renderer not in (FRAME, PREVIEW)) or renderer == render_realization.ROUTE:
+        if package.metadata.get("kind") != "layout" and (
+                (not still_only and renderer not in (FRAME, PREVIEW)) or renderer == render_realization.ROUTE):
             asset, embodiment = _load(package)
             if not still_only:
                 _, keys = _motion_keys(asset.ir, package, embodiment)
@@ -992,7 +1101,7 @@ def plan(renderer: str, store: Path, *, still_only=False, physics=None):
         if expected is not None and _committed(files["still"]):
             _aligned_still(files["still"], digest, expected=expected)
         rows.append((package.ref, sorted(k for k, v in files.items()
-                                        if not _ready_render(v, _committed, digest, renderer, epoch))))
+                                        if not _ready_render(v, _committed, digest, renderer, epoch, kind))))
     return rows
 
 # ------------------------------------------------------------------ keyframe poses
@@ -1711,7 +1820,7 @@ def _applies(package, renderer) -> bool:
     """Keyframes are for robot cards; other routes split geometry and image packages."""
     kind = package.metadata.get("kind")
     if kind == "layout":
-        return False
+        return renderer in _card_routes(kind).values()
     if renderer == KEYFRAME:
         return kind in KEYFRAME_KINDS
     return (renderer == PREVIEW) == (kind in MEDIA_KINDS)
@@ -1837,7 +1946,7 @@ def class_key(renderer: Renderer) -> str:
 def _card_routes(kind) -> dict:
     """{class key: route} a card of this kind shows: the geometry renders, or for MEDIA_KINDS the package image."""
     if kind == "layout":
-        return {}
+        return {class_key(r): route for route, r in VIEWER.items() if route != FRAME}
     return {PREVIEW_CLASS: PREVIEW} if kind in MEDIA_KINDS else {class_key(r): route for route, r in VIEWER.items()}
 
 
@@ -1943,11 +2052,14 @@ def _lighting_note(record: Path) -> str:
     lighting = data.get("lighting") or {}
     visual = "Visual-only still: no physics or PID drive realized." if data.get("render_mode") == "visual-only" else ""
     parts = []
-    if (lighting.get("selection") or {}).get("option") not in (None, "studio"):
+    if "baked" not in lighting and (lighting.get("selection") or {}).get("option") not in (None, "studio"):
         parts.append("uniform sky in place of the HDRI environment")
     for item in lighting.get("fallbacks") or []:
         if item.get("category") in APPROXIMATE and item.get("rule_id") not in EXACT_BAKES:
-            parts.append(PLAIN.get(item.get("feature"), "other lighting features approximated"))
+            if "baked" in lighting and item.get("rule_id") == "lighting.rect.spot":
+                parts.append("area lights approximated by spotlights")
+            else:
+                parts.append(PLAIN.get(item.get("feature"), "other lighting features approximated"))
     approximation = "approx. lighting: " + "; ".join(dict.fromkeys(parts)) if parts else ""
     return " ".join(filter(None, (visual, approximation)))
 
@@ -2321,12 +2433,13 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
     roots = ([*([(package.path / "renders", Path.is_file)] if published else []),
               *([(store / digest, _committed)] if store and digest else [])] if public_preview else [])
     media = {}
+    is_layout = meta.get("kind") == "layout"
     for key, route in _card_routes(meta.get("kind")).items():
         renderer = RENDERERS[route]
-        found = [(outputs(render_dir(root, route, meta.get("kind"), render_key=digest), animated=True), ready)
+        found = [(outputs(render_dir(root, route, meta.get("kind"), render_key=digest), animated=not is_layout), ready)
                  for root, ready in roots]
         realized = {}
-        if route == render_realization.ROUTE:
+        if not is_layout and route == render_realization.ROUTE:
             aligned = []
             for root, ready in roots:
                 local = outputs(render_dir(root, route, meta.get("kind"), epoch=render_realization.STILL_EPOCH), animated=False)
@@ -2351,9 +2464,10 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
                     found.insert(0, (files_v2, ready))
                     break
         epoch = realized.get("render_epoch", render_epoch(route, meta.get("kind"), render_key=digest))
-        hit, ready = next(((f, ready) for f, ready in found if _ready_render(f["still"], ready, digest, route, epoch)),
+        hit, ready = next(((f, ready) for f, ready in found
+                           if _ready_render(f["still"], ready, digest, route, epoch, meta.get("kind"))),
                           (None, None))
-        if hit is None and route == render_realization.ROUTE:
+        if hit is None and not is_layout and route == render_realization.ROUTE:
             if still := _ovphysx_still(roots, meta.get("kind"), digest):
                 hit = {"still": still}
                 route, renderer = OVPHYSX_STILL, RENDERERS[OVPHYSX_STILL]
@@ -2361,9 +2475,10 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
         if hit is None:
             continue
         folder = Path(MEDIA, *pid.split("/"), meta["version"], key)
+        receipt = hit["still"].with_suffix(".json")
+        note = "" if is_layout else renderer.note
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
-                 "note": renderer.note or (_frame_note(hit["still"].with_suffix(".json")) if route in (FRAME, PREVIEW)
-                                           else _lighting_note(hit["still"].with_suffix(".json"))), **realized}
+                 "note": note or (_frame_note(receipt) if route in (FRAME, PREVIEW) else _lighting_note(receipt)), **realized}
         if route == FRAME and hit["still"].with_suffix(".json").is_file():
             raw = json.loads(hit["still"].with_suffix(".json").read_bytes())
             entry.update(_frame_appearance(raw))
@@ -2515,16 +2630,18 @@ def _readme(api, repo, head, cards) -> str:
 
 def _identity(render_key, route, kind=None) -> dict:
     """What makes two renders of one class interchangeable: the exact package digest (and, for an
-    assembled package, its parts' digests), the renderer epoch, the showcase motion and the studio HDRI."""
+    assembled package, its parts' digests), the renderer epoch, the showcase motion and the lighting environment."""
     return {"render_key": render_key, "renderer": route, "render_epoch": render_epoch(route, kind, render_key=render_key),
             **_subset_proof(render_key, route),
-            **({"motion_version": MOTION_VERSION} if route != KEYFRAME else {}), "env": HDRI["sha256"][:12],
-            **({"motion": False} if route == OVPHYSX_STILL else {})}
+            **({"motion_version": MOTION_VERSION} if route != KEYFRAME else {}), "env": _render_environment(kind),
+            **({"motion": False} if route == OVPHYSX_STILL or kind == "layout" else {})}
 
 
 def _remote_identity(record, render_key, route, kind, entry):
     """A settled simulated clip wins over a still-only/legacy store view."""
     result = _identity(render_key, route, kind)
+    if kind == "layout":
+        return result
     if route == render_realization.ROUTE and (render_key in NATIVE_VISUAL_CORRECTIONS
             or (entry and entry.get("render_realization") == render_realization.IDENTITY)
             or (record.get("render_epoch") == render_realization.STILL_EPOCH
@@ -2539,6 +2656,8 @@ def _remote_identity(record, render_key, route, kind, entry):
 
 
 def _simulated_media(root, route, kind, digest, ready):
+    if kind == "layout":
+        return None
     epoch = _simulated_epoch(route, kind, render_key=digest)
     local = outputs(render_dir(root, route, kind, epoch=epoch), animated=True,
                     motion_version=SIMULATED_MOTION_VERSION)
@@ -2918,7 +3037,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                      for path, data in ours.items()}
             record = record_at(folder)
             remote_route = route
-            if key == "ray-traced-pbr" and record and record.get("renderer") in (render_realization.ROUTE, OVPHYSX_STILL):
+            if (kind != "layout" and key == "ray-traced-pbr" and record
+                    and record.get("renderer") in (render_realization.ROUTE, OVPHYSX_STILL)):
                 remote_route = record["renderer"]
             matches = (record and card["render_key"]
                        and (remote_route != OVPHYSX_STILL or f"{folder}/still.webp" in remote)
@@ -3075,9 +3195,11 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     or (proof.get("content_hash"), proof.get("renderer"), proof.get("render_epoch"),
                         proof.get("motion_version")) != (digest, route, render_epoch(route, kind, render_key=digest), MOTION_VERSION)
                     or (refresh_filament_stills and proof.get("frames") != 1)
+                    or (kind == "layout" and not _layout_proof(proof))
                     or not _matches_subset_proof(proof, digest, route)):
                 raise SystemExit(f"export-docs: wrong {RENDERERS[route].label} still provenance for {pid}@{version}")
-            entry = {"still": f"{folder}/still.webp", "render_key": digest, "motion": None, "note": RENDERERS[route].note}
+            note = _lighting_note(target.with_suffix(".json")) if kind == "layout" else RENDERERS[route].note
+            entry = {"still": f"{folder}/still.webp", "render_key": digest, "motion": None, "note": note}
             if fill or _epoch_bump(record, entry, route, card, published):
                 data = target.read_bytes()
                 if entry["still"] not in remote or not _same(remote[entry["still"]], data):

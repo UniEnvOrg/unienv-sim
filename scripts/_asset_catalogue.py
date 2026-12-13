@@ -216,7 +216,7 @@ def _exact_layout_parts(parts):
         return False
 
 
-def _check_card(card, repo, available, filament):
+def _check_card(card, repo, available, filament, previous):
     pid, version = card["id"], card["version"]
     if "no_public_preview" in card:
         note = gated_preview_note(card)
@@ -225,18 +225,27 @@ def _check_card(card, repo, available, filament):
             raise ValueError(f"{pid}@{version}: no-public-preview requires an exact licensed gated card without media")
         card.pop("filament_pending", None)
         return
+    want = {"preview"} if card["kind"] in {"hdri", "texture", "material"} else GEOMETRY
     if card["kind"] == "layout":
         parts = card.get("layout_parts")
-        if (card["media"] or not card.get("license_complete") or not _exact_layout_parts(parts)
+        if (not card.get("license_complete") or not _exact_layout_parts(parts)
                 or not DIGEST.fullmatch(card.get("render_key") or "")):
-            raise ValueError(f"{pid}@{version}: layouts require an exact licensed closure and no preview media")
-        card.pop("filament_pending", None)
-        return
+            raise ValueError(f"{pid}@{version}: layouts require an exact licensed closure")
+        # Carry metadata-only layouts from older exports, but never drop a
+        # gallery or accept partial media for a newly published room.
+        if (not card["media"] and previous and not previous["media"] and previous["version"] == version
+                and previous["render_key"] == card["render_key"]):
+            card.pop("filament_pending", None)
+            return
+        want = GEOMETRY - {"frame"}
+        if card["media"].keys() != want or any(
+                entry.get("motion") is not None or "keyframe" in entry or entry.get("render_key") != card["render_key"]
+                for entry in card["media"].values()):
+            raise ValueError(f"{pid}@{version}: layouts require three exact geometry stills only")
     if card.get("correction_pending"):
         if card["media"] or not card.get("license_complete"):
             raise ValueError(f"{pid}@{version}: pending correction cards must have licences and no media")
         return
-    want = {"preview"} if card["kind"] in {"hdri", "texture", "material"} else GEOMETRY
     missing = want - card["media"].keys() - set(card.get("preview_pending", ()))
     if "raster-pbr" in missing and card.get("render_key") in filament:
         missing -= {"raster-pbr"}
@@ -398,7 +407,7 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
         if default != card["version"] or expected["digest"] != f"sha256:{card['digest']}":
             raise ValueError(f"{pid}: materialize newest exact published stable version {default} before export")
         _preview_pending(card, old_by_id.get(pid), approvals, filament)
-        _check_card(card, repo, available, filament)
+        _check_card(card, repo, available, filament, old_by_id.get(pid))
         if any(entry.get("motion_version") == 2 and entry.get("showcase") and entry.get("motion")
                for entry in card["media"].values()):
             # An exact simulated clip supersedes interpolated clips for this

@@ -1347,3 +1347,109 @@ def test_showcase_projects_out_welded_scene_base_and_respects_loaded_order():
     np.testing.assert_array_equal(rap._loaded_trajectory(authored, source, runtime), authored[:, [8, 7]])
     with pytest.raises(ValueError, match='joint names differ'):
         rap._loaded_trajectory(authored, source, SimpleNamespace(movable_joints=(slide,)))
+
+
+def test_layout_plans_only_viewer_stills_without_loading_single_asset(tmp_path, monkeypatch):
+    room = rap.Package('local://layouts/room@0.1.0', tmp_path, {'kind': 'layout'})
+    routes = {'raster-no-pbr': 'mujoco.gl', 'raster-pbr': 'mujoco.filament', 'ray-traced-pbr': OVRTX}
+    assert rap._card_routes('layout') == routes
+    assert rap._card_routes('object') == {**routes, 'frame': rap.FRAME}
+    assert {r for r in rap.RENDERERS if rap._applies(room, r)} == set(routes.values())
+    monkeypatch.setattr(rap, 'discover', lambda: [room])
+    monkeypatch.setattr(rap, 'content_hash', lambda ref: DIGEST)
+    monkeypatch.setattr(rap, '_load', lambda *a: pytest.fail('not a single asset'))
+    for route in routes.values():
+        assert rap.plan(route, tmp_path) == [(room.ref, ['still'])]
+    for route in (rap.FRAME, rap.KEYFRAME, rap.PREVIEW, rap.OVPHYSX_STILL):
+        assert rap.plan(route, tmp_path) == []
+
+
+def test_layout_gallery_uses_pinned_parts_baked_rig_and_current_route_epochs(tmp_path):
+    pytest.importorskip('unienv_sim_assets')
+    root = 'hf://UniEnvOrg/unienv-sim-assets/'
+    version = '0.1.0'
+
+    def package(pid, kind, digest, parts):
+        ref = f'{root}{pid}@{version}#sha256:{digest}'
+        meta = {'id': pid, 'kind': kind, 'version': version, 'licenses': {'*': 'MIT'}}
+        return rap.Package(ref, tmp_path / pid, meta), {'digest': f'sha256:{digest}', 'parts': parts, 'tier': 'public'}
+
+    part = package('objects/table', 'object', DIGEST, {})
+    room = package('layouts/room', 'layout', 'c' * 64, {'table': part[0].ref})
+    packages = {('objects/table', version): part}
+    assert rap._render_key(*part, packages) == DIGEST
+    key = rap._render_key(*room, packages)
+    assert key == rap.combine('c' * 64, [DIGEST])
+    new_part = package('objects/table', 'object', 'd' * 64, {})
+    new_room = package('layouts/room', 'layout', 'c' * 64, {'table': new_part[0].ref})
+    assert rap._render_key(*new_room, {('objects/table', version): new_part}) != key
+    store = tmp_path / 'store'
+    routes = rap._card_routes('layout')
+    for route in routes.values():
+        epoch = rap.render_epoch(route, 'layout', render_key=key)
+        assert epoch == rap.RENDERERS[route].render_epoch
+        assert rap._identity(DIGEST, route, 'object')['env'] == rap.HDRI['sha256'][:12]
+        folder = rap.render_dir(store / key, route, 'layout')
+        assert folder.name == 'env-layout' and folder.parent.name == f'epoch-{epoch}'
+        folder.mkdir(parents=True)
+        receipt = {'content_hash': key, 'renderer': route, 'render_epoch': epoch, 'frames': 1,
+                   'motion_version': rap.MOTION_VERSION, 'lighting': {'baked': {'ev': 8}, 'selection': {'option': 0}}}
+        # Even a stray committed motion must not get added to this gallery.
+        for path in rap.outputs(folder, animated=True).values():
+            path.write_bytes(b'example')
+            path.with_suffix('.json').write_text(json.dumps(receipt))
+    files = {}
+    card = rap._card(*room, packages, store, files)
+    assert card['layout_parts'] == [part[0].ref] and card['render_key'] == key
+    assert card['media'].keys() == routes.keys()
+    assert len(files) == 3 and all(path.endswith('/still.webp') for path in files)
+    for klass, entry in card['media'].items():
+        assert entry['motion'] is None and not entry['note']
+        record = rap._record(entry, routes[klass], 'layout')
+        assert record['render_key'] == key and record['env'] == 'layout' and record['motion'] is False
+        assert record['render_epoch'] == rap.RENDERERS[routes[klass]].render_epoch
+    for changes in ({'content_hash': DIGEST}, {'render_epoch': 0}, {'frames': 2}, {'lighting': {}}):
+        (folder / 'still.json').write_text(json.dumps({**receipt, **changes}))
+        assert len(rap._card(*room, packages, store, {})['media']) == 2
+        with pytest.raises(ValueError, match='conflicting receipt'):
+            rap._needs_current_render(folder / 'still.webp', key, route, epoch, 'layout')
+
+
+@pytest.mark.parametrize('route,steps', [('mujoco.gl', 10), ('mujoco.filament', 0), (OVRTX, 0)])
+def test_render_layout_replays_exact_baked_scene_once(tmp_path, monkeypatch, route, steps):
+    from types import SimpleNamespace
+
+    import numpy as np
+    import unienv_sim
+    from unienv_sim.conformance import scenes
+    assets = pytest.importorskip('unienv_sim_assets')
+    layout = pytest.importorskip('unienv_sim_assets.layout')
+    rooms = pytest.importorskip('unienv_sim_collection.scenes')
+
+    pin = f'hf://UniEnvOrg/unienv-sim-assets/layouts/room@0.1.0#sha256:{DIGEST}'
+    selector = 'hf://UniEnvOrg/unienv-sim-assets/layouts/room@^0.1'
+    package = rap.Package(selector, tmp_path, {'kind': 'layout'})
+    camera = layout.layout_review_camera([((0, 0), (4, 4))])
+    baked = {'dome': 'pinned-dome', 'ev': 8}
+    events = []
+    frame = np.zeros((1, 480, 640, 3), dtype=np.uint8)
+    frame[:, 240:] = 255
+    pipeline = SimpleNamespace(render=lambda names: {names[0]: {'rgb': frame}},
+                               output_metadata=lambda *a: {'renderer': route, 'lighting': {'option': 0}})
+    world = SimpleNamespace(render_pipeline=pipeline, backend_name=rap.RENDERERS[route].physics, device='cpu',
+                            scene=SimpleNamespace(snapshot=lambda: None, add_camera=events.append),
+                            step=lambda: events.append('step'), close=lambda: events.append('closed'))
+    monkeypatch.setattr(rap, '_find', lambda ref: package)
+    monkeypatch.setattr(rap, 'content_hash', lambda ref: DIGEST)
+    monkeypatch.setattr(rap, '_layout_camera', lambda *args: camera)
+    monkeypatch.setattr(assets, 'resolve', lambda ref, offline: SimpleNamespace(ref=pin))
+    monkeypatch.setattr(layout, 'read_layout', lambda path, pinned: SimpleNamespace(shell='shell', lighting=baked))
+    monkeypatch.setattr(rooms, 'build_room', lambda world, ref: events.append(ref))
+    monkeypatch.setattr(scenes, 'initialize', lambda world, seed: events.append('initialized'))
+    monkeypatch.setattr(unienv_sim, 'make_world', lambda *args, **kwargs: world)
+    result = rap.render_one(selector, route, tmp_path, None)
+    assert result['written'] == ['still'] and result['frames'] == 1
+    record = json.loads((rap.render_dir(tmp_path / DIGEST, route, 'layout') / 'still.json').read_bytes())
+    assert record['lighting']['baked'] == baked and record['ref'] == pin and 'studio' not in record
+    assert rap.render_one(selector, route, tmp_path, None)['skipped'] == ['still']
+    assert events == [pin, camera, 'initialized', *(['step'] * steps), 'closed']
