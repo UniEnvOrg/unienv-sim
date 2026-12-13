@@ -287,18 +287,20 @@ def "RootNode" (
             }
         )
         {
-            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:damping = 0.72558403
             float drive:linear:physics:maxForce = inf
             float drive:linear:physics:stiffness = 0
             float drive:linear:physics:targetPosition = 0
             float drive:linear:physics:targetVelocity = 0
             uniform token drive:linear:physics:type = "force"
+            custom float mjc:springref = -0.00025351346
+            custom float mjc:stiffness = 161.83737
             rel physics:body0 = </RootNode/Geometry/sm_cleaning_soapDispenser_b01_body_obj_00>
             bool physics:collisionEnabled = 0
             point3f physics:localPos0 = (-0.0004298403, -0.0052249357, 0.16325352)
             quatf physics:localRot0 = (1, 0, 0, 0)
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.008091869
+            float physxJointAxis:linear:staticFrictionEffort = 0.008091869
         }
 
         over "joint_sm_cleaning_soapDispenser_b01_cap_joint_00" (

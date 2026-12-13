@@ -284,15 +284,17 @@ over "RootNode"
             }
         )
         {
-            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:damping = 0.14727147
             float drive:linear:physics:maxForce = inf
             float drive:linear:physics:stiffness = 0
             float drive:linear:physics:targetPosition = 0
             float drive:linear:physics:targetVelocity = 0
             uniform token drive:linear:physics:type = "force"
+            custom float mjc:springref = -1.864093e-12
+            custom float mjc:stiffness = 32.84806
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.0016424031
+            float physxJointAxis:linear:staticFrictionEffort = 0.0016424031
         }
 
         over "joint_blade_01_joint_00" (
@@ -303,15 +305,15 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.0001263528
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.01341185
+            float physxJointAxis:angular:staticFrictionEffort = 0.01341185
         }
     }
 }

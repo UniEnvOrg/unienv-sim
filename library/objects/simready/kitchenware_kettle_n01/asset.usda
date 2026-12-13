@@ -323,12 +323,14 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 5.312433e-7
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
+            custom float mjc:springref = 0
+            custom float mjc:stiffness = 0.023984777
             bool physics:collisionEnabled = 0
             float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
             float physxJointAxis:angular:staticFrictionEffort = 0.0001
@@ -342,15 +344,17 @@ over "RootNode"
             }
         )
         {
-            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:damping = 0.06483442
             float drive:linear:physics:maxForce = inf
             float drive:linear:physics:stiffness = 0
             float drive:linear:physics:targetPosition = 0
             float drive:linear:physics:targetVelocity = 0
             uniform token drive:linear:physics:type = "force"
+            custom float mjc:springref = -0.00031442943
+            custom float mjc:stiffness = 14.460948
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_sm_kitchenware_kettle_n01_lid_joint_00" (
@@ -361,15 +365,15 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.000031502397
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.003073528
+            float physxJointAxis:angular:staticFrictionEffort = 0.003073528
         }
     }
 }

@@ -338,18 +338,20 @@ def "RootNode" (
             }
         )
         {
-            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:damping = 0.13633016
             float drive:linear:physics:maxForce = inf
             float drive:linear:physics:stiffness = 0
             float drive:linear:physics:targetPosition = 0
             float drive:linear:physics:targetVelocity = 0
             uniform token drive:linear:physics:type = "force"
+            custom float mjc:springref = 1.8630496e-8
+            custom float mjc:stiffness = 30.407661
             rel physics:body0 = </RootNode/Geometry/sm_stand_c01_obj_00>
             bool physics:collisionEnabled = 0
             point3f physics:localPos0 = (-3.8146933e-8, -0.013806092, 0.05981637)
             quatf physics:localRot0 = (1, 0, 0, 0)
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001520383
+            float physxJointAxis:linear:staticFrictionEffort = 0.001520383
         }
 
         over "joint_sm_scanner_c01_joint_00" (

@@ -214,15 +214,15 @@ over "RootNode"
             }
         )
         {
-            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:damping = 10.208279
             float drive:linear:physics:maxForce = inf
             float drive:linear:physics:stiffness = 0
             float drive:linear:physics:targetPosition = 0
             float drive:linear:physics:targetVelocity = 0
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.45537966
+            float physxJointAxis:linear:staticFrictionEffort = 0.45537966
         }
 
         over "joint_hande_01_joint_00" (
@@ -233,15 +233,15 @@ over "RootNode"
             }
         )
         {
-            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:damping = 1.9422231
             float drive:linear:physics:maxForce = inf
             float drive:linear:physics:stiffness = 0
             float drive:linear:physics:targetPosition = 0
             float drive:linear:physics:targetVelocity = 0
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.08664035
+            float physxJointAxis:linear:staticFrictionEffort = 0.08664035
         }
     }
 }

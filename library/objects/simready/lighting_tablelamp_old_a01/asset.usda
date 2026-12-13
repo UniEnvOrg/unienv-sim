@@ -287,15 +287,17 @@ def "RootNode" (
             }
         )
         {
-            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:damping = 0.0879646
             float drive:linear:physics:maxForce = inf
             float drive:linear:physics:stiffness = 0
             float drive:linear:physics:targetPosition = 0
             float drive:linear:physics:targetVelocity = 0
             uniform token drive:linear:physics:type = "force"
+            custom float mjc:springref = -6.4524647e-10
+            custom float mjc:stiffness = 19.62
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_glass_01_joint_00" (

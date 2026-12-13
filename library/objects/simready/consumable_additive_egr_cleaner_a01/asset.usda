@@ -220,10 +220,11 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.06962039
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_cap_01_joint_00" (

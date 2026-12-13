@@ -300,7 +300,7 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.000011573193
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
@@ -308,8 +308,8 @@ over "RootNode"
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.002958814
+            float physxJointAxis:angular:staticFrictionEffort = 0.002958814
         }
 
         over "joint_handDrill_01_joint_00" (
@@ -320,7 +320,7 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.00008413063
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
@@ -328,8 +328,8 @@ over "RootNode"
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.006970896
+            float physxJointAxis:angular:staticFrictionEffort = 0.006970896
         }
     }
 }

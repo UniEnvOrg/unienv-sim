@@ -336,7 +336,7 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.001796565
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
@@ -344,8 +344,8 @@ over "RootNode"
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.1375616
+            float physxJointAxis:angular:staticFrictionEffort = 0.1375616
         }
 
         over "joint_sm_wheel_02_a01_joint_00" (
@@ -356,7 +356,7 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.0017965653
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
@@ -364,8 +364,8 @@ over "RootNode"
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.1375616
+            float physxJointAxis:angular:staticFrictionEffort = 0.1375616
         }
 
         over "joint_sm_wheel_04_a01_joint_00" (
@@ -376,7 +376,7 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.0017965647
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
@@ -384,8 +384,8 @@ over "RootNode"
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.1375616
+            float physxJointAxis:angular:staticFrictionEffort = 0.1375616
         }
 
         over "joint_sm_wheel_03_a01_joint_00" (
@@ -396,7 +396,7 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.0017965656
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
@@ -404,8 +404,8 @@ over "RootNode"
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.1375616
+            float physxJointAxis:angular:staticFrictionEffort = 0.1375616
         }
     }
 }

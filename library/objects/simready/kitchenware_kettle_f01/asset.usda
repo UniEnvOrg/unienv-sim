@@ -294,12 +294,14 @@ def "RootNode" (
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 6.6643906e-7
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
+            custom float mjc:springref = 0
+            custom float mjc:stiffness = 0.024949474
             bool physics:collisionEnabled = 0
             float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
             float physxJointAxis:angular:staticFrictionEffort = 0.0001

@@ -395,10 +395,11 @@ over "RootNode"
             }
         )
         {
+            float drive:linear:physics:damping = 0.018086577
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_sm_button3_c01_joint_00" (
@@ -409,10 +410,11 @@ over "RootNode"
             }
         )
         {
+            float drive:linear:physics:damping = 0.01808665
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_sm_button2_c01_joint_00" (
@@ -423,10 +425,11 @@ over "RootNode"
             }
         )
         {
+            float drive:linear:physics:damping = 0.018086797
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_sm_screen_c01_joint_00" (
@@ -437,15 +440,15 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.0005115264
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.024102086
+            float physxJointAxis:angular:staticFrictionEffort = 0.024102086
         }
 
         over "joint_sm_button5_c01_joint_00" (
@@ -456,10 +459,11 @@ over "RootNode"
             }
         )
         {
+            float drive:linear:physics:damping = 0.018086923
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_sm_button1_c01_joint_00" (
@@ -470,10 +474,11 @@ over "RootNode"
             }
         )
         {
+            float drive:linear:physics:damping = 0.0019463935
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_sm_button4_c01_joint_00" (
@@ -484,10 +489,11 @@ over "RootNode"
             }
         )
         {
+            float drive:linear:physics:damping = 0.018086722
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
     }
 }

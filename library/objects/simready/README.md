@@ -125,3 +125,26 @@ The articulated collider budget retains the usual 28-piece frame allowance
 and adds one slot per independent moving body after fixed groups are
 contracted. It still requires coverage of each exposed source part within its
 own rigid group. Fixed-only intake and the per-hull vertex limit are unchanged.
+
+### Passive joint dynamics
+
+After mass review, compute `plan = joint_policy.compute(ir, package_id,
+retained_passive_springs)` from the composed home pose, not the original
+unmerged bodies. Pass the joint names of any original passive springs.
+Each scalar joint uses its entire child subtree. The free scene base is not
+an internal joint. `joint_policy.author(layer, ir, plan)` writes only the
+joint dynamics on the existing metre-scale override layer. It requires
+passive damping or passive spring tags; it does not convert source servos.
+Record `joint_policy.POLICY` in `attribution.physics.joint_policy`. For an
+existing package, `joint_policy.revise(directory, tree)` applies this to the
+matching staged tree and increments the patch. Restage to regenerate the lock.
+
+Run both MuJoCo and OvPhysX. Settle on the floor with a free base for 1 s;
+use `Dynamics.hold_ok` on maximum absolute departures from home and from
+the start of the following 1 s hold. For a separate trial per joint, weld
+the base, disable gravity and contact, and use `Dynamics.trial(joint)` for
+the signed effort and minimum travel. Drive for 0.5 s toward the longer
+range. `Dynamics.drive_ok` takes travel in that direction, absolute home
+error and speed 1 s after release, and maximum absolute departure over the
+next 0.5 s. Report retained-spring exceptions rather than replacing the
+source springs. All inputs are in SI, including radians for hinges.

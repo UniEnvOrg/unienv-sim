@@ -153,16 +153,18 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.00001607716
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
+            custom float mjc:springref = 0
+            custom float mjc:stiffness = 0.5865649
             bool physics:collisionEnabled = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0005865649
+            float physxJointAxis:angular:staticFrictionEffort = 0.0005865649
         }
 
         over "joint_switch_01_joint_00" (
@@ -173,16 +175,18 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.000009832045
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
+            custom float mjc:springref = 0
+            custom float mjc:stiffness = 0.313262
             bool physics:collisionEnabled = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.000313262
+            float physxJointAxis:angular:staticFrictionEffort = 0.000313262
         }
     }
 }

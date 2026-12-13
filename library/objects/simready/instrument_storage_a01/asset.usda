@@ -183,7 +183,7 @@ over "RootNode" (
             }
         )
         {
-            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:damping = 1.0345219
             float drive:linear:physics:maxForce = inf
             float drive:linear:physics:stiffness = 0
             float drive:linear:physics:targetPosition = 0
@@ -191,8 +191,8 @@ over "RootNode" (
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.046148844
+            float physxJointAxis:linear:staticFrictionEffort = 0.046148844
         }
     }
 }

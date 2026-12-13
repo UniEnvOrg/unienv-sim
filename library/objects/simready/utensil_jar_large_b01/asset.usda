@@ -300,7 +300,7 @@ def "RootNode" (
             }
         )
         {
-            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:damping = 0.000085461244
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
@@ -310,8 +310,8 @@ def "RootNode" (
             bool physics:collisionEnabled = 0
             point3f physics:localPos0 = (0.00006817689, 0.0025278227, 0.3077168)
             quatf physics:localRot0 = (1, 0, 0, 0)
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
-            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.008811552
+            float physxJointAxis:angular:staticFrictionEffort = 0.008811552
         }
     }
 }

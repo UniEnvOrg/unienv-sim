@@ -1,0 +1,259 @@
+"""Passive dynamics for metre-scale SimReady articulations. All calculations use SI."""
+
+import json
+import re
+import tomllib
+from dataclasses import dataclass
+from math import pi, sqrt
+from pathlib import Path
+
+import numpy as np
+from unienv_sim.assets import Asset
+from unienv_sim.assets.importers.primitives import rotation
+from unienv_sim.assets.runtime_overrides import inertia_tensor
+from unienv_sim.state.kinematics import link_pose_map, normalized_joint_axis
+
+GRAVITY = 9.81
+ZETA = 0.7
+SLIDE_OMEGA = 2 * pi * 5
+MIN_LEVER = 0.005
+FRICTION = {"free": 0.2, "held": 1.5, "return": 0.05}
+SETTLE_SECONDS = HOLD_SECONDS = STOP_SECONDS = 1.0
+DRIVE_SECONDS = DRIFT_SECONDS = 0.5
+MIN_TRAVEL_FRACTION = 0.2
+
+
+@dataclass(frozen=True)
+class Parameters:
+    damping_floor: float
+    friction_floor: float
+    sag: float
+    hold_tolerance: float
+    min_travel: float
+    stop_speed: float
+    stop_drift: float
+
+
+ANGULAR = Parameters(1e-5, 1e-4, 0.02, 0.05, 0.1, 0.01, 0.01)
+LINEAR = Parameters(1e-3, 1e-3, 0.001, 0.002, 0.005, 0.001, 0.0005)
+
+POLICY = (
+    "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: "
+    "G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. "
+    "Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. "
+    "Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), "
+    "0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. "
+    "Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed."
+)
+
+
+def classify(package, joint, retained=False):
+    name = f"{joint.name} {joint.child}".lower()
+    if retained:
+        return "return"
+    if (
+        ("clock" in package and ("hand" in name or "arrow" in name))
+        or "knob" in name
+        or "dial" in name
+    ):
+        return "held"
+    # The gastank source misspells its switches as leftswith and rigthswith.
+    if ("scale" in package and "arrow" in name) or any(
+        word in name
+        for word in (
+            "button",
+            "switch",
+            "swith",
+            "push",
+            "pump",
+            "trigger",
+            "nozzle",
+            "key",
+        )
+    ):
+        return "return"
+    return "free"
+
+
+@dataclass(frozen=True)
+class Dynamics:
+    kind: str
+    linear: bool
+    mass: float
+    inertia: float
+    lever: float
+    gravity_effort: float
+    damping: float
+    friction: float
+    stiffness: float
+    springref: float
+    retained: bool
+
+    @property
+    def parameters(self):
+        return LINEAR if self.linear else ANGULAR
+
+    def trial(self, joint):
+        """Signed effort toward the longer range, and minimum required travel."""
+        effort = (3 if self.kind == "held" else 2) * self.gravity_effort
+        travel = self.parameters.min_travel
+        if joint.limits is not None:
+            lo, hi = joint.limits.lower, joint.limits.upper
+            lo = -np.inf if lo is None else lo
+            hi = np.inf if hi is None else hi
+            if joint.default_position - lo > hi - joint.default_position:
+                effort = -effort
+            travel = min(travel, MIN_TRAVEL_FRACTION * (hi - lo))
+        return effort, travel
+
+    def hold_ok(self, home_delta, drift):
+        tol = self.parameters.hold_tolerance
+        return drift <= tol and (self.kind != "return" or home_delta <= tol)
+
+    def drive_ok(self, joint, travel, home_delta, speed, drift):
+        if self.kind == "return":
+            return home_delta <= self.parameters.hold_tolerance
+        return (
+            travel >= self.trial(joint)[1]
+            and speed < self.parameters.stop_speed
+            and drift <= self.parameters.stop_drift
+        )
+
+
+def compute(ir, package, retained=()):
+    """Project each descendant tensor onto the joint axis at the reference pose."""
+    poses = link_pose_map(ir)
+    frames = {name: rotation(p.quat) for name, p in poses.items()}
+    children = {link.name: [] for link in ir.links}
+    for joint in ir.joints:
+        children[joint.parent].append(joint.child)
+
+    def subtree(name):
+        yield name
+        for child in children[name]:
+            yield from subtree(child)
+
+    bodies = {link.name: link.inertial for link in ir.links}
+    result = {}
+    for j in ir.movable_joints:
+        if j.type == "floating":
+            continue
+        if j.type not in {"revolute", "continuous", "prismatic"}:
+            raise ValueError(f"Not a scalar joint: {j.name}")
+        axis = frames[j.child] @ normalized_joint_axis(j)
+        pivot = poses[j.child].position + frames[j.child] @ j.pivot
+        mass = inertia = 0.0
+        moment = np.zeros(3)
+        for name in subtree(j.child):
+            b = bodies[name]
+            if b is None or not b.mass > 0:
+                raise ValueError(f"Missing positive inertia for {name}")
+            offset = poses[name].position + frames[name] @ b.com - pivot
+            mass += b.mass
+            moment += b.mass * offset
+            local_axis = frames[name].T @ axis
+            tensor = inertia_tensor(np.array([b.inertia]))[0]
+            inertia += (
+                local_axis @ tensor @ local_axis
+                + b.mass * np.linalg.norm(np.cross(axis, offset)) ** 2
+            )
+        lever = max(MIN_LEVER, float(np.linalg.norm(np.cross(axis, moment / mass))))
+        linear = j.type == "prismatic"
+        p = LINEAR if linear else ANGULAR
+        original = j.name in retained
+        kind = classify(package, j, original)
+        effort = GRAVITY * mass * (1 if linear else lever)
+        damping = 2 * ZETA * (mass * SLIDE_OMEGA if linear else sqrt(inertia * effort))
+        k, ref = j.stiffness, j.springref
+        if kind == "return" and not original:
+            k, ref = effort / p.sag, j.default_position
+        result[j.name] = Dynamics(
+            kind,
+            linear,
+            mass,
+            float(inertia),
+            lever,
+            effort,
+            max(damping, p.damping_floor),
+            max(FRICTION[kind] * effort, p.friction_floor),
+            k,
+            ref,
+            original,
+        )
+    if set(retained) - result.keys():
+        raise ValueError("Unknown retained passive spring")
+    return result
+
+
+def author(layer, ir, dynamics):
+    """Edit the intake override layer, never the referenced source drives."""
+    from pxr import Sdf
+
+    for joint in ir.movable_joints:
+        if joint.type == "floating":
+            continue
+        d = dynamics[joint.name]
+        prim = layer.GetPrimAtPath(joint.source.element_path)
+        tag = "unienvSimPassiveSpring" if d.retained else "unienvSimPassiveDamping"
+        if not prim or not prim.customData.get(tag):
+            raise ValueError(f"Expected {tag} on {joint.name}")
+        axis = "linear" if d.linear else "angular"
+        # USD angular drive coefficients are per degree; mjc attributes use radians.
+        values = {
+            f"drive:{axis}:physics:damping": d.damping
+            if d.linear
+            else d.damping * pi / 180,
+            f"physxJointAxis:{axis}:staticFrictionEffort": d.friction,
+            f"physxJointAxis:{axis}:dynamicFrictionEffort": d.friction,
+        }
+        if d.kind == "return" and not d.retained:
+            values.update({"mjc:stiffness": d.stiffness, "mjc:springref": d.springref})
+        for attr, value in values.items():
+            spec = prim.attributes.get(attr) or Sdf.AttributeSpec(
+                prim,
+                attr,
+                Sdf.ValueTypeNames.Float,
+                declaresCustom=attr.startswith("mjc:"),
+            )
+            spec.default = float(value)
+
+
+def revise(directory: Path, tree: Path):
+    """Apply the rule to an existing staged package. Restage to regenerate the lock."""
+    from pxr import Sdf
+
+    path = directory / "package.toml"
+    text = path.read_text()
+    package = tomllib.loads(text)
+    before = json.loads((tree / "package.json").read_text())
+    for key in ("id", "version", "attribution"):
+        if before[key] != package[key]:
+            raise ValueError(f"Stale stage: {key}")
+    for name in ("asset.usda", "collision.usda"):
+        if (directory / name).read_bytes() != (tree / name).read_bytes():
+            raise ValueError(f"Stale stage: {name}")
+    physics = package["attribution"]["physics"]
+    retained = physics.get("retained_passive_springs", ())
+    ir = Asset.load(tree).ir
+    dynamics = compute(ir, package["id"], retained)
+    if not dynamics or physics["joint_policy"] == POLICY:
+        raise ValueError("No policy update")
+    layer = Sdf.Layer.OpenAsAnonymous(str(directory / "asset.usda"))
+    author(layer, ir, dynamics)
+    version = package["version"]
+    prefix, patch = version.rsplit(".", 1)
+    text = text.replace(
+        f'version = "{version}"', f'version = "{prefix}.{int(patch) + 1}"', 1
+    )
+    text = re.sub(
+        r"^joint_policy = .*$", f'joint_policy = "{POLICY}"', text, flags=re.MULTILINE
+    )
+    updated = tomllib.loads(text)
+    if (
+        updated["attribution"]["physics"]["joint_policy"] != POLICY
+        or updated["version"] == version
+    ):
+        raise ValueError("Could not update metadata")
+    (directory / "asset.usda").write_text(layer.ExportToString())
+    path.write_text(text)
+    return dynamics

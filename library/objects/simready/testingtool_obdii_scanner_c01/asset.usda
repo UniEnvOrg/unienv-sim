@@ -423,10 +423,11 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.11166958
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001245363
+            float physxJointAxis:linear:staticFrictionEffort = 0.001245363
         }
 
         over "joint_button_02_joint_00" (
@@ -437,10 +438,11 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.053691044
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_button_06_joint_00" (
@@ -451,10 +453,11 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.05621495
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_button_04_joint_00" (
@@ -465,10 +468,11 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.11166952
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.0012453623
+            float physxJointAxis:linear:staticFrictionEffort = 0.0012453623
         }
 
         over "joint_button_01_joint_00" (
@@ -479,10 +483,11 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.05100137
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_button_05_joint_00" (
@@ -493,10 +498,11 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.03056873
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_button_08_joint_00" (
@@ -507,10 +513,11 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.055186268
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_button_03_joint_00" (
@@ -521,10 +528,11 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.051001288
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_button_07_joint_00" (
@@ -535,10 +543,11 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.030568728
             uniform token drive:linear:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_screen_01_joint_00" (

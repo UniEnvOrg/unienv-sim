@@ -311,13 +311,14 @@ def "RootNode" (
             }
         )
         {
+            float drive:linear:physics:damping = 0.027452426
             uniform token drive:linear:physics:type = "force"
             rel physics:body0 = </RootNode/Geometry/sm_stand_d01_obj_00>
             bool physics:collisionEnabled = 0
             point3f physics:localPos0 = (-5.240795e-8, -0.021334957, 0.14489502)
             quatf physics:localRot0 = (1, 0, 0, 0)
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
-            float physxJointAxis:linear:staticFrictionEffort = 0.01
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_sm_cable_d01_joint_00" (

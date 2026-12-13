@@ -10,6 +10,20 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - **Recording extras and review:** declare step and episode `Extras`, stage policy outputs and optionally accept or discard episodes before resetting their lanes. See `docs/guides/recording.md`.
 - **SimReady object masses (0.1.1):** 77 public packages revise mass and inertia without changing geometry, contacts or joint dynamics. Known settling exceptions: in a free-base MuJoCo test after 1 s settling, hinge drift exceeded 0.05 rad during a 1 s hold on `decor_wallclock_vintage_a01`, `handtool_wrench_torque_a01`, `paint_supplies_spraygun_a01` and `kitchenware_kettle_{e,g,k,o,r}01`. Both wall clocks and the paint spray gun also tip over when unsupported, as in 0.1.0.
 
+- **SimReady passive joints (0.1.1 / 0.1.2):** 123 public objects now use subtree-based damping and friction, with return springs for controls and held friction for knobs and clock hands. Geometry, mass, joint frames and limits are unchanged. Existing springs retain their stiffness and rest position. Of 123 packages, 121 pass the free-base hold in MuJoCo and 118 in OvPhysX; 122 pass isolated drive and release on each backend. Known exceptions below use 1 s settle + 1 s hold, or 1 s after drive release. The OvPhysX 2 ms column is a diagnostic rerun of its 5 ms exceptions.
+
+  | SimReady ID and joint | Measurement | MuJoCo 2 ms | OvPhysX 5 ms | OvPhysX 2 ms |
+  |---|---|---:|---:|---:|
+  | `computer_scanner_barcode_d01` button (original spring) | Release error | 3.665 mm | 4.994 mm | 5.000 mm |
+  | `servicetool_refrigerant_leak_detector_a01` buttons (original springs) | Home error | 2.007–2.046 mm | Pass | Not rerun |
+  | `servicetool_refrigerant_leak_detector_b01` buttons (original springs) | Home error | 2.093–2.621 mm | 2.022–2.500 mm | 2.048–2.500 mm |
+  | `hardware_caster_a01` swivel / wheel | Hold drift | Pass | 0.375 / 0.097 rad | 0.115 / 0.210 rad |
+  | `kitchenware_kettle_u01` handle | Hold drift | Pass | 0.187 rad | 0.203 rad |
+  | `consumable_solvent_cleaner_b01` handle | Hold drift | Pass | 0.105 rad | 0.065 rad |
+  | `lighting_tablelamp_old_a01` button | Home error | Pass | 2.533 mm | 1.022 mm |
+
+  `decor_wallclock_taiwanese_d01` and `toys_rubikscube_a01` remain at their prior versions pending investigation of pre-existing nonfinite OvPhysX floor-contact results. `handtool_wrench_adjustable_a01` stays at 0.1.1 because its proposed update exceeded the OvPhysX G7 rest-stability velocity limit (119.30 vs 100).
+
 - **Runtime writes**: Genesis, MJWarp and MJX allocate per-environment rigid property storage only for declared fields or `runtime_body_properties=True`. Ad hoc writes to paid body-property fields require `runtime_body_properties=True`; authored distributions do not unlock the setters. Expensive reset and dome reload distributions report their cost at build. Runtime light or dome edits that rebuild renderer resources require the emitter's `runtime_control=True`; native light edits stay available without opt-in.
 
 - **Collection grasp utilities**: deterministic host-side parallel-jaw candidates from canonical collisions and catalogue metadata, a bounded in-memory cache backed by disk, and XBArray grasp ranking with optional batched IK reach scoring.
