@@ -23,6 +23,33 @@ The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/ma
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
 
 
+## Kit / PhysX: contact distance for loose convex props
+
+`isaaclab` applies a **2 mm minimum contact offset** to free rigid bodies
+whose shapes are all enabled `convexHull` meshes without authored contact
+offsets. This lets PhysX generate contacts earlier. It never lowers a native
+offset or changes the rest offset. A disabled mesh, another shape type, an
+authored offset, or a mismatch with the native shape count skips the entire
+view: USD order need not be cooked shape order. Fixed bodies, articulations,
+Newton and OvPhysX are unaffected.
+
+Set `options={"convex_contact_offset_floor": 0}` to keep native offsets,
+or supply a nonnegative distance in metres. The effective setting is in
+`world.build_report()["native_options"]["physics"]["effective"]`. The Kit
+adapter applies it once, after initialization and before stepping.
+
+At 5 ms, dropping the A01 mug 120 mm in `kitchen_0@0.4.0` originally
+produced the first contact at 5.72 mm penetration and tipped the mug.
+With the floor, contact starts at 2.01 mm separation; the mug finishes
+upright within 0.03 mm of its original height. **This is not continuous
+collision detection.** On the same drawer cabinet, varying height and
+impact phase still produced failures. Larger offsets did not consistently
+help. For drop-heavy tasks try `options={"timestep": 0.0025}` and verify
+representative drops. With native offsets, halving the step improved the
+A01 result from 7/16 to 12/16 trials (60–300 mm, four phases per height),
+not a guarantee. For a 5 ms control period, take two physics steps if
+calling `world.step()` directly.
+
 ## Dense Newton rigid scenes
 
 For two or more rigid assets with at least 128 collision shapes in total,

@@ -104,6 +104,16 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Replicator exposes geometric, non-normal-map surface normals.
   probe: test_render.py::test_geometric_normals
+- feature: rigid.free_convex_contact_offset
+  rung: approximated
+  fallback: Floor automatic contact offsets at 0.002 m through the public rigid view for enabled, unauthored convex hulls only. Set convex_contact_offset_floor to 0 for native offsets.
+  reason: >-
+    Isaac Lab disables sweep CCD on CUDA. In kitchen_0@0.4.0, Kit chose 0.4905 mm for each A01 mug piece;
+    at 5 ms a 120 mm drop penetrated 5.72 mm before contact and reached 37.53 rad/s. The 2 mm floor
+    generated contact at 2.01 mm separation without changing rest offsets. Other impact phases still fail.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Kit changes automatic contact offsets, GPU CCD support or rigid shape tensor mapping. Repeat the drop and phase sweep on articulated supports.
+  probe: test_kit_contact.py::test_kit_kitchen_mug_drop
 - feature: rigid.massless_link_inertia
   rung: approximated
   fallback: Author 0.001 kg and diagonal inertia 1e-6 kg·m² for collider-free canonical massless rigid bodies without MassAPI; preserve authored mass properties.
