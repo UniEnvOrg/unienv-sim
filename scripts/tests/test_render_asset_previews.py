@@ -1487,3 +1487,24 @@ def test_layout_camera_treats_mounted_light_as_decor(name):
     scene = SimpleNamespace(objects=(shell, light), robots=())
     assert rap._layout_camera(scene, shell) == layout.layout_review_camera([((-2, -2), (2, 2))],
                                                                           resolution=rap.RESOLUTION)
+
+
+def test_layout_camera_uses_spec_pose_for_loose_articulation_and_rigid_robot(monkeypatch):
+    from types import SimpleNamespace
+
+    import numpy as np
+    from unienv_sim import Pose
+    from unienv_sim.assets import Asset, AssetIR, Box, CollisionGeom, Joint, Link
+    from unienv_sim.scene import ObjectSpec, RobotSpec
+    layout = pytest.importorskip('unienv_sim_assets.layout')
+
+    shell = layout.ProceduralShell((4, 4, 3), None, None, 0.0)
+    body = Link('body', collisions=(CollisionGeom('box', Box((0.2, 0.2, 0.2))),))
+    hinge = Joint('hinge', 'revolute', 'body', 'lid')
+    prop = Asset(AssetIR('prop', 'body', (body, Link('lid')), (hinge,)))
+    loose = ObjectSpec('loose', prop, pose=Pose((1, 0, 0.1)), fixed=False)
+    rigid = RobotSpec('rigid', Asset(AssetIR('rigid', 'body', (body,))), base_pose=Pose((-1, 0, 0.1)))
+    scene = SimpleNamespace(objects=(shell, loose), robots=(rigid,))
+    monkeypatch.setattr(layout, 'layout_review_camera', lambda floors, subjects, **kwargs: subjects)
+    subjects = rap._layout_camera(scene, shell)
+    np.testing.assert_allclose(np.mean(subjects, axis=1), [[1, 0, 0.1], [-1, 0, 0.1]])

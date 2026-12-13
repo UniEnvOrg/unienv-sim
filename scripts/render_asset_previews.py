@@ -836,6 +836,7 @@ def _layout_camera(scene, shell):
     """Bounds in room coordinates, before any backend settles the loaded actors."""
     import numpy as np
     from unienv_sim.assets._kinematics import rotation
+    from unienv_sim.scene import RobotSpec
     from unienv_sim.state.layout import joint_reference_position
     from unienv_sim_assets.layout import ProceduralShell, layout_review_camera
 
@@ -847,7 +848,7 @@ def _layout_camera(scene, shell):
             floors.append((-half, half))
             continue
         ir = spec.asset.ir
-        pose = spec.base_pose if ir.movable_joints else spec.pose
+        pose = spec.base_pose if isinstance(spec, RobotSpec) else spec.pose
         initial = getattr(spec, "initial_joint_positions", {})
         q = [initial.get(j.name, joint_reference_position(j)) for j in ir.movable_joints]
         trajectory = np.hstack(q)[None] if q else np.empty((1, 0))
