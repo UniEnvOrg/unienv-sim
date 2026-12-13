@@ -360,17 +360,22 @@
   rung: mapped
   fallback: >-
     Override the public pyrender PerspectiveCamera projection, keeping pose and clipping planes.
+    For RGB with depth, query GL_SAMPLES on the bound draw framebuffer before applying the 4× depth offset.
   reason: >-
     The pinhole path exposes symmetric FOV but not calibrated intrinsics. 1.5.1 removed IntrinsicsCamera.
+    ext/pyrender/renderer.py:497–513 binds the target before projection. Its sample count can differ
+    under pytest (lines 1048–1059); only 4× MSAA needs the calibrated NVIDIA EGL offset.
   checked_with: {genesis-world: '1.5.1'}
   recheck_when: Scene.add_camera accepts fy, fx and the principal point.
   probe: test_render.py::test_projection_metric_depth_and_labels
 - feature: render.raster.live_lighting
   rung: mapped
   fallback: >-
-    Replace light nodes and invalidate the native raster scene graph.
+    Replace light nodes, format ambient RGB and background RGBA as in pyrender.Scene.__init__,
+    and invalidate the native raster scene graph.
   reason: >-
     The public builder cannot replace the scene-wide raster light rig at runtime.
+    Direct assignment no longer expands RGB to RGBA for glClearColor.
   checked_with: {genesis-world: '1.5.1'}
   recheck_when: Raster exposes a public live rig setter with graph invalidation.
   probe: test_runtime_render.py::test_runtime_light_photometry

@@ -93,14 +93,11 @@ class Raster(Pinhole):
         if self.cameras.world.graphics_paths[self.name][0] == "opengl-egl" and LIVE_MUTABLE_BATCH:
             refuse_mutable_batch_with_egl()
 
-    def _intrinsics(self, name, rgb_depth=False):
-        # OpenCV integer coordinates are pixel centres. Genesis 1.5 raster
-        # reads a single sample for depth when rendering multisampled RGB,
-        # but uses pixel centres on depth-only and segmentation passes. The
-        # public antialiasing flag only controls BatchRenderer.
-        dx, dy = (.375, .875) if rgb_depth else (.5, .5)
+    def _intrinsics(self, name):
+        # OpenCV integer coordinates are pixel centres. The combined pass
+        # also accounts for the actual depth sample at projection time.
         k = self.cameras.cameras[name].intrinsics
-        return replace(k, cx=k.cx + dx, cy=k.cy + dy)
+        return replace(k, cx=k.cx + .5, cy=k.cy + .5)
 
     def finalize(self, scene):
         fix_raster_materials(scene)
@@ -108,7 +105,7 @@ class Raster(Pinhole):
             for name, camera in group.items():
                 set_raster_intrinsics(scene, camera, self._intrinsics(name))
         for name, camera in self.rgb_depth_cameras.items():
-            set_raster_intrinsics(scene, camera, self._intrinsics(name, rgb_depth=True))
+            set_raster_intrinsics(scene, camera, self._intrinsics(name), rgb_depth=True)
 
     def register(self, metadata):
         if metadata.get("render_api") == "opengl-egl":
