@@ -1,0 +1,127 @@
+id = "objects/abo/b078jgyjtg"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"LICENSE-ABO.txt" = "intake:objects/abo/b078jgyjtg/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_00.obj"
+"collision/piece_01.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_01.obj"
+"collision/piece_02.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_02.obj"
+"collision/piece_03.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_03.obj"
+"collision/piece_04.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_04.obj"
+"collision/piece_05.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_05.obj"
+"collision/piece_06.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_06.obj"
+"collision/piece_07.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_07.obj"
+"collision/piece_08.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_08.obj"
+"collision/piece_09.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_09.obj"
+"collision/piece_10.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_10.obj"
+"collision/piece_11.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_11.obj"
+"collision/piece_12.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_12.obj"
+"collision/piece_13.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_13.obj"
+"collision/piece_14.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_14.obj"
+"collision/piece_15.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_15.obj"
+"collision/piece_16.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_16.obj"
+"collision/piece_17.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_17.obj"
+"collision/piece_18.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_18.obj"
+"collision/piece_19.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_19.obj"
+"collision/piece_20.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_20.obj"
+"collision/piece_21.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_21.obj"
+"collision/piece_22.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_22.obj"
+"collision/piece_23.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_23.obj"
+"collision/piece_24.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_24.obj"
+"collision/piece_25.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_25.obj"
+"collision/piece_26.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_26.obj"
+"collision/piece_27.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_27.obj"
+"collision/piece_28.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_28.obj"
+"collision/piece_29.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_29.obj"
+"collision/piece_30.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_30.obj"
+"collision/piece_31.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_31.obj"
+"collision/piece_32.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_32.obj"
+"collision/piece_33.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_33.obj"
+"collision/piece_34.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_34.obj"
+"collision/piece_35.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_35.obj"
+"collision/piece_36.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_36.obj"
+"collision/piece_37.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_37.obj"
+"collision/piece_38.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_38.obj"
+"collision/piece_39.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_39.obj"
+"collision/piece_40.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_40.obj"
+"collision/piece_41.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_41.obj"
+"collision/piece_42.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_42.obj"
+"collision/piece_43.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_43.obj"
+"collision/piece_44.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_44.obj"
+"collision/piece_45.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_45.obj"
+"collision/piece_46.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_46.obj"
+"collision/piece_47.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_47.obj"
+"collision/piece_48.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_48.obj"
+"collision/piece_49.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_49.obj"
+"collision/piece_50.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_50.obj"
+"collision/piece_51.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_51.obj"
+"collision/piece_52.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_52.obj"
+"collision/piece_53.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_53.obj"
+"collision/piece_54.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_54.obj"
+"collision/piece_55.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_55.obj"
+"collision/piece_56.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_56.obj"
+"collision/piece_57.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_57.obj"
+"collision/piece_58.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_58.obj"
+"collision/piece_59.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_59.obj"
+"collision/piece_60.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_60.obj"
+"collision/piece_61.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_61.obj"
+"collision/piece_62.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_62.obj"
+"collision/piece_63.obj" = "intake:objects/abo/b078jgyjtg/collision/piece_63.obj"
+"material.mtl" = "intake:objects/abo/b078jgyjtg/material.mtl"
+"model.obj" = "intake:objects/abo/b078jgyjtg/model.obj"
+"texture.png" = "intake:objects/abo/b078jgyjtg/texture.png"
+
+[metadata]
+"category" = "tabletop_object"
+"fixed" = false
+"graspable" = false
+"language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern ceramic home decor flower vase, coral white tan", "this uniquely beautiful vase will add a pop of color to your room, with or without a flower added. bright coral is accented by drips of white. the bottom is left in an unfinished tan. reactive", "designed as a flower vase", "ceramic porcelain"]
+"mass" = 1.025119
+"material_class" = "ceramic"
+"obb" = [[0.0, 0.0, 0.14823276], [0.1444841, 0.14448408, 0.29646552], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.10216567981256768
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["vase", "vases"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj", "collision/piece_01.obj", "collision/piece_02.obj", "collision/piece_03.obj", "collision/piece_04.obj", "collision/piece_05.obj", "collision/piece_06.obj", "collision/piece_07.obj", "collision/piece_08.obj", "collision/piece_09.obj", "collision/piece_10.obj", "collision/piece_11.obj", "collision/piece_12.obj", "collision/piece_13.obj", "collision/piece_14.obj", "collision/piece_15.obj", "collision/piece_16.obj", "collision/piece_17.obj", "collision/piece_18.obj", "collision/piece_19.obj", "collision/piece_20.obj", "collision/piece_21.obj", "collision/piece_22.obj", "collision/piece_23.obj", "collision/piece_24.obj", "collision/piece_25.obj", "collision/piece_26.obj", "collision/piece_27.obj", "collision/piece_28.obj", "collision/piece_29.obj", "collision/piece_30.obj", "collision/piece_31.obj", "collision/piece_32.obj", "collision/piece_33.obj", "collision/piece_34.obj", "collision/piece_35.obj", "collision/piece_36.obj", "collision/piece_37.obj", "collision/piece_38.obj", "collision/piece_39.obj", "collision/piece_40.obj", "collision/piece_41.obj", "collision/piece_42.obj", "collision/piece_43.obj", "collision/piece_44.obj", "collision/piece_45.obj", "collision/piece_46.obj", "collision/piece_47.obj", "collision/piece_48.obj", "collision/piece_49.obj", "collision/piece_50.obj", "collision/piece_51.obj", "collision/piece_52.obj", "collision/piece_53.obj", "collision/piece_54.obj", "collision/piece_55.obj", "collision/piece_56.obj", "collision/piece_57.obj", "collision/piece_58.obj", "collision/piece_59.obj", "collision/piece_60.obj", "collision/piece_61.obj", "collision/piece_62.obj", "collision/piece_63.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "c53dbd73152389645fe6debb6a6c9e2e48682e6cc112c05025d288f0632dfaa8"
+"override_reasons" = []
+"simulation_model" = "Dynamic: 1.025119 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. ABO-sector-v1: 64 convex hulls from clipped scan triangles, 12 sectors per band, five adaptive bands with shared intersections. Exterior circle fit p90 below 3% on 100.00% of 192 levels. Z cuts (mm): 0.0000, 24.7055, 197.6437, 222.3491, 247.0546, 296.4655. Cells above the vertex budget use bounding support planes. Surface detail simplified. Separate radial floor cells; 20 least-error merges at base only, never across the aperture wall or rim. Minimum sampled aperture radius 8.6690 mm; worst radius loss 1.4448 mm (limit 2.0000 mm, larger of 2 mm and 5% of radius; 16 directions × 51 samples). No fluid model."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B078JGYJTG.glb"
+"source_id" = "B078JGYJTG"
+"source_sha256" = "4f2cedc42cc7784a766b83d738a47d3c1b6dfb9b53810ea88d2ddd92837d800e"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B078JGYJTG: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B078JGYJTG.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"sector_recipe" = "ABO-sector-v1"
+"upright_gate" = "ABO-upright-v2"
+"horizontal_gate" = "ABO-horizontal-v2"
+"depth_gate" = "ABO-depth6-v3"
+"aperture_radius_loss_mm" = 1.4448409000000062
+"aperture_scan_radius_mm" = 8.66904582426408
+"aperture_loss_limit_mm" = 2.0

@@ -1,0 +1,120 @@
+id = "objects/abo/b07ffskhk4"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07ffskhk4/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_00.obj"
+"collision/piece_01.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_01.obj"
+"collision/piece_02.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_02.obj"
+"collision/piece_03.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_03.obj"
+"collision/piece_04.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_04.obj"
+"collision/piece_05.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_05.obj"
+"collision/piece_06.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_06.obj"
+"collision/piece_07.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_07.obj"
+"collision/piece_08.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_08.obj"
+"collision/piece_09.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_09.obj"
+"collision/piece_10.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_10.obj"
+"collision/piece_11.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_11.obj"
+"collision/piece_12.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_12.obj"
+"collision/piece_13.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_13.obj"
+"collision/piece_14.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_14.obj"
+"collision/piece_15.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_15.obj"
+"collision/piece_16.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_16.obj"
+"collision/piece_17.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_17.obj"
+"collision/piece_18.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_18.obj"
+"collision/piece_19.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_19.obj"
+"collision/piece_20.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_20.obj"
+"collision/piece_21.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_21.obj"
+"collision/piece_22.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_22.obj"
+"collision/piece_23.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_23.obj"
+"collision/piece_24.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_24.obj"
+"collision/piece_25.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_25.obj"
+"collision/piece_26.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_26.obj"
+"collision/piece_27.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_27.obj"
+"collision/piece_28.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_28.obj"
+"collision/piece_29.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_29.obj"
+"collision/piece_30.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_30.obj"
+"collision/piece_31.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_31.obj"
+"collision/piece_32.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_32.obj"
+"collision/piece_33.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_33.obj"
+"collision/piece_34.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_34.obj"
+"collision/piece_35.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_35.obj"
+"collision/piece_36.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_36.obj"
+"collision/piece_37.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_37.obj"
+"collision/piece_38.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_38.obj"
+"collision/piece_39.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_39.obj"
+"collision/piece_40.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_40.obj"
+"collision/piece_41.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_41.obj"
+"collision/piece_42.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_42.obj"
+"collision/piece_43.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_43.obj"
+"collision/piece_44.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_44.obj"
+"collision/piece_45.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_45.obj"
+"collision/piece_46.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_46.obj"
+"collision/piece_47.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_47.obj"
+"collision/piece_48.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_48.obj"
+"collision/piece_49.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_49.obj"
+"collision/piece_50.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_50.obj"
+"collision/piece_51.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_51.obj"
+"collision/piece_52.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_52.obj"
+"collision/piece_53.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_53.obj"
+"collision/piece_54.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_54.obj"
+"collision/piece_55.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_55.obj"
+"collision/piece_56.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_56.obj"
+"collision/piece_57.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_57.obj"
+"collision/piece_58.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_58.obj"
+"collision/piece_59.obj" = "intake:objects/abo/b07ffskhk4/collision/piece_59.obj"
+"material.mtl" = "intake:objects/abo/b07ffskhk4/material.mtl"
+"model.obj" = "intake:objects/abo/b07ffskhk4/model.obj"
+"texture.png" = "intake:objects/abo/b07ffskhk4/texture.png"
+
+[metadata]
+"category" = "tabletop_object"
+"fixed" = false
+"graspable" = false
+"language_annotations" = ["pump dispenser", "lotion & soap dispensers", "amazonbasics soap pump - foaming, black", "refillable soap dispenser for bathroom, kitchen, and more", "designed for use with foaming soap", "contemporary two-tone design makes an impactful statement", "rubber base prevents slippage"]
+"mass" = 0.190509
+"material_class" = "plastic"
+"obb" = [[0.0, 0.0, 0.07599999], [0.10200002, 0.104, 0.15199998], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.0728354379406076
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["lotion_soap_dispensers", "pump_dispenser"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj", "collision/piece_01.obj", "collision/piece_02.obj", "collision/piece_03.obj", "collision/piece_04.obj", "collision/piece_05.obj", "collision/piece_06.obj", "collision/piece_07.obj", "collision/piece_08.obj", "collision/piece_09.obj", "collision/piece_10.obj", "collision/piece_11.obj", "collision/piece_12.obj", "collision/piece_13.obj", "collision/piece_14.obj", "collision/piece_15.obj", "collision/piece_16.obj", "collision/piece_17.obj", "collision/piece_18.obj", "collision/piece_19.obj", "collision/piece_20.obj", "collision/piece_21.obj", "collision/piece_22.obj", "collision/piece_23.obj", "collision/piece_24.obj", "collision/piece_25.obj", "collision/piece_26.obj", "collision/piece_27.obj", "collision/piece_28.obj", "collision/piece_29.obj", "collision/piece_30.obj", "collision/piece_31.obj", "collision/piece_32.obj", "collision/piece_33.obj", "collision/piece_34.obj", "collision/piece_35.obj", "collision/piece_36.obj", "collision/piece_37.obj", "collision/piece_38.obj", "collision/piece_39.obj", "collision/piece_40.obj", "collision/piece_41.obj", "collision/piece_42.obj", "collision/piece_43.obj", "collision/piece_44.obj", "collision/piece_45.obj", "collision/piece_46.obj", "collision/piece_47.obj", "collision/piece_48.obj", "collision/piece_49.obj", "collision/piece_50.obj", "collision/piece_51.obj", "collision/piece_52.obj", "collision/piece_53.obj", "collision/piece_54.obj", "collision/piece_55.obj", "collision/piece_56.obj", "collision/piece_57.obj", "collision/piece_58.obj", "collision/piece_59.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"simulation_model" = "Dynamic: 0.190509 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.42 / 0.00255 / 0.0001 estimated for plastic; not measured. ABO-sector-v1: 60 convex hulls from clipped scan triangles, 12 sectors per band, five adaptive bands with shared intersections. Exterior circle fit p90 below 3% on 88.54% of 192 levels. Z cuts (mm): 0.0000, 12.6667, 38.0000, 101.3333, 143.6875, 152.0000. Cells above the vertex budget use bounding support planes. Surface detail simplified."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B07FFSKHK4.glb"
+"source_id" = "B07FFSKHK4"
+"source_sha256" = "3fc176cd2f03f723765c69037a1bd945d42acfdec908c43c7ede0d0a29f28c36"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07FFSKHK4: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B07FFSKHK4.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "9fe4b3eec241077dfe9a72a46e87cc472214e88a40fd105e5ea2dca62a15e319"
+"sector_recipe" = "ABO-sector-v1"
+"upright_gate" = "ABO-upright-v2"
+"horizontal_gate" = "ABO-horizontal-v2"
+"depth_gate" = "ABO-depth6-v3"
