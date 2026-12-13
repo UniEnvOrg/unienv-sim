@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4qfk2"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -11,6 +11,7 @@ kind = "object"
 "origin" = "base"
 
 [files]
+"CHANGELOG.md" = "repo:CHANGELOG.md"
 "model.xml" = "repo:model.xml"
 "DERIVATION.md" = "repo:DERIVATION.md"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
@@ -66,6 +67,7 @@ kind = "object"
 "collision/hull_45.obj" = "intake:objects/abo/b075x4qfk2/collision/hull_45.obj"
 "collision/hull_46.obj" = "intake:objects/abo/b075x4qfk2/collision/hull_46.obj"
 "collision/hull_47.obj" = "intake:objects/abo/b075x4qfk2/collision/hull_47.obj"
+"collision/hull_48.obj" = "intake:objects/abo/b075x4qfk2/collision/hull_48.obj"
 
 [metadata]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam st. cloud modern armless straight back settee, brown", "this item is made to order just for you", "sturdy wood frame, durable polyester fabric, wood legs with walnut finish.", "a mid-century inspired design that will add elegance to a modern or transitional room"]
@@ -80,6 +82,7 @@ kind = "object"
 "radius" = 0.7582127288807559
 
 [licenses]
+"CHANGELOG.md" = "MIT"
 "model.xml" = "MIT"
 "DERIVATION.md" = "MIT"
 "LICENSE-UNIENV.txt" = "MIT"
@@ -97,10 +100,12 @@ kind = "object"
 "source_sha256" = "80505d9314529921790db348c055c796996aad3883f3c092770ee1faf51d64a2"
 "legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
 "notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
-"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj", "collision/hull_43.obj", "collision/hull_44.obj", "collision/hull_45.obj", "collision/hull_46.obj", "collision/hull_47.obj"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj", "collision/hull_43.obj", "collision/hull_44.obj", "collision/hull_45.obj", "collision/hull_46.obj", "collision/hull_47.obj", "collision/hull_48.obj"]
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
-"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 35 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 49 bounded convex pieces. Connected components subdivided by 35 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Added 1 fitted scan patch hull(s) for late depth hits. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 0
+"depth_gate" = "ABO-depth6-v1"
+"depth_fill_count" = 1

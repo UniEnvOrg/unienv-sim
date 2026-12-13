@@ -52,6 +52,7 @@
     <mesh name="hull_45" file="collision/hull_45.obj" />
     <mesh name="hull_46" file="collision/hull_46.obj" />
     <mesh name="hull_47" file="collision/hull_47.obj" />
+    <mesh name="hull_48" file="collision/hull_48.obj" />
   </asset>
   <worldbody>
     <body name="object">
@@ -104,6 +105,7 @@
       <geom name="hull_45" type="mesh" mesh="hull_45" pos="0.076040805 -0 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_46" type="mesh" mesh="hull_46" pos="0.076040805 -0 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_47" type="mesh" mesh="hull_47" pos="0.076040805 -0 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_48" type="mesh" mesh="hull_48" pos="0.076040805 -0 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>

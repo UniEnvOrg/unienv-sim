@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4czryr"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -11,6 +11,7 @@ kind = "object"
 "origin" = "base"
 
 [files]
+"CHANGELOG.md" = "repo:CHANGELOG.md"
 "model.xml" = "repo:model.xml"
 "DERIVATION.md" = "repo:DERIVATION.md"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
@@ -32,6 +33,40 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07b4czryr/collision/hull_11.obj"
 "collision/hull_12.obj" = "intake:objects/abo/b07b4czryr/collision/hull_12.obj"
 "collision/hull_13.obj" = "intake:objects/abo/b07b4czryr/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07b4czryr/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b07b4czryr/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b07b4czryr/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b07b4czryr/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b07b4czryr/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b07b4czryr/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b07b4czryr/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b07b4czryr/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b07b4czryr/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b07b4czryr/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b07b4czryr/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b07b4czryr/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b07b4czryr/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b07b4czryr/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b07b4czryr/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b07b4czryr/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b07b4czryr/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b07b4czryr/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b07b4czryr/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b07b4czryr/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b07b4czryr/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b07b4czryr/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b07b4czryr/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b07b4czryr/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b07b4czryr/collision/hull_38.obj"
+"collision/hull_39.obj" = "intake:objects/abo/b07b4czryr/collision/hull_39.obj"
+"collision/hull_40.obj" = "intake:objects/abo/b07b4czryr/collision/hull_40.obj"
+"collision/hull_41.obj" = "intake:objects/abo/b07b4czryr/collision/hull_41.obj"
+"collision/hull_42.obj" = "intake:objects/abo/b07b4czryr/collision/hull_42.obj"
+"collision/hull_43.obj" = "intake:objects/abo/b07b4czryr/collision/hull_43.obj"
+"collision/hull_44.obj" = "intake:objects/abo/b07b4czryr/collision/hull_44.obj"
+"collision/hull_45.obj" = "intake:objects/abo/b07b4czryr/collision/hull_45.obj"
+"collision/hull_46.obj" = "intake:objects/abo/b07b4czryr/collision/hull_46.obj"
+"collision/hull_47.obj" = "intake:objects/abo/b07b4czryr/collision/hull_47.obj"
 
 [metadata]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam andover modern loveseat sofa, grey linen", "with sturdy frames and reversible cushions, the furniture in this collection will withstand years of fun and cuddles with family and pets. features such as track arms and box-edge lines bring stylish", "polyester fabric on hardwood pine frame", "track arms and a streamlined shape are hallmarks of modern design"]
@@ -46,27 +81,30 @@ kind = "object"
 "radius" = 0.9655551132772068
 
 [licenses]
+"CHANGELOG.md" = "MIT"
 "model.xml" = "MIT"
 "DERIVATION.md" = "MIT"
 "LICENSE-UNIENV.txt" = "MIT"
 "**" = "CC-BY-4.0"
 
 [attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "ec7747f728801dad4a74b5ad28e2116040c91d1dc2bf320f89e79bde3ae31c13"
 "text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07B4CZRYR: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/R/B07B4CZRYR.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
 "source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/R/B07B4CZRYR.glb"
 "source_id" = "B07B4CZRYR"
 "source_sha256" = "cd46705d34d541547fcffc1f9e9200feebcf4df754ced755ea6216e83fca22d6"
 "legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
 "notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
-"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj", "collision/hull_43.obj", "collision/hull_44.obj", "collision/hull_45.obj", "collision/hull_46.obj", "collision/hull_47.obj"]
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
-"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 14 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
-"winding_flipped" = false
-"flipped_components" = []
-"open_or_nonmanifold_components" = []
-"override_reasons" = []
-"original_obj_sha256" = "ec7747f728801dad4a74b5ad28e2116040c91d1dc2bf320f89e79bde3ae31c13"
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 39 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 0
+"depth_gate" = "ABO-depth6-v1"
+"depth_fill_count" = 0

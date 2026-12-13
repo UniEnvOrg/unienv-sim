@@ -1,5 +1,5 @@
 id = "objects/abo/b075nnm243"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -11,6 +11,7 @@ kind = "object"
 "origin" = "base"
 
 [files]
+"CHANGELOG.md" = "repo:CHANGELOG.md"
 "model.xml" = "repo:model.xml"
 "DERIVATION.md" = "repo:DERIVATION.md"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
@@ -53,6 +54,14 @@ kind = "object"
 "collision/hull_32.obj" = "intake:objects/abo/b075nnm243/collision/hull_32.obj"
 "collision/hull_33.obj" = "intake:objects/abo/b075nnm243/collision/hull_33.obj"
 "collision/hull_34.obj" = "intake:objects/abo/b075nnm243/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b075nnm243/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b075nnm243/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b075nnm243/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b075nnm243/collision/hull_38.obj"
+"collision/hull_39.obj" = "intake:objects/abo/b075nnm243/collision/hull_39.obj"
+"collision/hull_40.obj" = "intake:objects/abo/b075nnm243/collision/hull_40.obj"
+"collision/hull_41.obj" = "intake:objects/abo/b075nnm243/collision/hull_41.obj"
+"collision/hull_42.obj" = "intake:objects/abo/b075nnm243/collision/hull_42.obj"
 
 [metadata]
 "language_annotations" = ["sofa", "divani", "marchio amazon - movian dyvran - divano angolare a 3 posti, blu polvere", "dimensioni:."]
@@ -67,6 +76,7 @@ kind = "object"
 "radius" = 1.0731557806983971
 
 [licenses]
+"CHANGELOG.md" = "MIT"
 "model.xml" = "MIT"
 "DERIVATION.md" = "MIT"
 "LICENSE-UNIENV.txt" = "MIT"
@@ -84,11 +94,13 @@ kind = "object"
 "source_sha256" = "aa948f02a7219cbe958eb06a271f4943d92b13ef353c7e2cf98d78b070a04d7b"
 "legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
 "notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
-"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj"]
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
-"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 35 bounded convex pieces. Connected components subdivided by 22 axis-aligned cuts chosen to reduce excess hull volume; then 4 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 43 bounded convex pieces. Connected components subdivided by 22 axis-aligned cuts chosen to reduce excess hull volume; then 12 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
-"guided_split_count" = 4
+"guided_split_count" = 12
 "listing_note" = "The listing describes sectional seating. The complete scan used here shows one straight sofa, with no additional section or separate chaise."
+"depth_gate" = "ABO-depth6-v1"
+"depth_fill_count" = 0

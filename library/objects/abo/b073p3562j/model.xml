@@ -50,6 +50,11 @@
     <mesh name="hull_43" file="collision/hull_43.obj" />
     <mesh name="hull_44" file="collision/hull_44.obj" />
     <mesh name="hull_45" file="collision/hull_45.obj" />
+    <mesh name="hull_46" file="collision/hull_46.obj" />
+    <mesh name="hull_47" file="collision/hull_47.obj" />
+    <mesh name="hull_48" file="collision/hull_48.obj" />
+    <mesh name="hull_49" file="collision/hull_49.obj" />
+    <mesh name="hull_50" file="collision/hull_50.obj" />
   </asset>
   <worldbody>
     <body name="object">
@@ -100,6 +105,11 @@
       <geom name="hull_43" type="mesh" mesh="hull_43" pos="-0 0.04711812 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_44" type="mesh" mesh="hull_44" pos="-0 0.04711812 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_45" type="mesh" mesh="hull_45" pos="-0 0.04711812 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_46" type="mesh" mesh="hull_46" pos="-0 0.04711812 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_47" type="mesh" mesh="hull_47" pos="-0 0.04711812 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_48" type="mesh" mesh="hull_48" pos="-0 0.04711812 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_49" type="mesh" mesh="hull_49" pos="-0 0.04711812 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_50" type="mesh" mesh="hull_50" pos="-0 0.04711812 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>

@@ -39,6 +39,14 @@
     <mesh name="hull_32" file="collision/hull_32.obj" />
     <mesh name="hull_33" file="collision/hull_33.obj" />
     <mesh name="hull_34" file="collision/hull_34.obj" />
+    <mesh name="hull_35" file="collision/hull_35.obj" />
+    <mesh name="hull_36" file="collision/hull_36.obj" />
+    <mesh name="hull_37" file="collision/hull_37.obj" />
+    <mesh name="hull_38" file="collision/hull_38.obj" />
+    <mesh name="hull_39" file="collision/hull_39.obj" />
+    <mesh name="hull_40" file="collision/hull_40.obj" />
+    <mesh name="hull_41" file="collision/hull_41.obj" />
+    <mesh name="hull_42" file="collision/hull_42.obj" />
   </asset>
   <worldbody>
     <body name="object">
@@ -78,6 +86,14 @@
       <geom name="hull_32" type="mesh" mesh="hull_32" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_33" type="mesh" mesh="hull_33" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_34" type="mesh" mesh="hull_34" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_35" type="mesh" mesh="hull_35" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_36" type="mesh" mesh="hull_36" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_37" type="mesh" mesh="hull_37" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_38" type="mesh" mesh="hull_38" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_39" type="mesh" mesh="hull_39" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_40" type="mesh" mesh="hull_40" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_41" type="mesh" mesh="hull_41" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_42" type="mesh" mesh="hull_42" pos="0.017638815 -0.000233855 -0" quat="0.707106781187 0 0 0.707106781187" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>
