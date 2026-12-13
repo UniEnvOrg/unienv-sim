@@ -368,6 +368,12 @@ class RecordingNode(WorldNode):
             writer.close()
             self._writer = None
 
+        if self.video and self.episodes and self.episodes[-1].dataset == writer.cache_path:
+            from ..recording.episode import export_lerobot
+
+            features = {f"observation.images.{name}": ("video", name) for name in self.video}
+            export_lerobot(writer.cache_path, writer.cache_path / "video", features=features)
+
     def close_recordings(self):
         """End active episodes and save the dataset, including the last partial interval."""
         self._close_dataset()

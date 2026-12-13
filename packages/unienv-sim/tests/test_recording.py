@@ -42,9 +42,11 @@ from unienv_sim.nodes import (
 )
 from unienv_sim.recording import (
     Episode,
+    EpisodeRef,
     EpisodeRenderer,
     StateReplay,
     action_replay,
+    export_episode,
     export_lerobot,
     replay_gate,
 )
@@ -144,6 +146,33 @@ def test_episode_contract_and_masked_resets(tmp_path):
             assert "video" not in episode.frame(0)
             rows.append((episode.metadata["env_index"], len(episode), episode.metadata["outcome"]["reason"]))
     assert sorted(rows) == [(0, 1, "reset"), (0, 1, "terminated"), (1, 2, "terminated")]
+
+
+def test_episode_ref_and_legacy_export(tmp_path):
+    pytest.importorskip("h5py")
+    env, recorder = task_env(scene(), num_envs=2, record=tmp_path)
+    try:
+        env.reset()
+        env.step(np.zeros((2, 2)))
+    finally:
+        env.close()
+    ref = recorder.episodes[1]
+    assert isinstance(ref, EpisodeRef) and ref.id == 1
+    with pytest.raises(IndexError, match="not published"):
+        Episode(ref.dataset, 2)
+    legacy = tmp_path / "legacy"
+    export_episode(ref, legacy)
+    with Episode(ref.dataset, ref.id) as source, Episode(legacy) as copy:
+        assert source.metadata == copy.metadata and len(source) == len(copy) == 1
+        np.testing.assert_equal(source.frame(0), copy.frame(0))
+        np.testing.assert_equal(source.initial, copy.initial)
+    target, _ = task_env(scene())
+    try:
+        with StateReplay(target.world, ref) as replay:
+            replay.seek(None)
+            replay.seek(0)
+    finally:
+        target.close()
 
 
 def test_recorded_asset_licences_and_lerobot_card(tmp_path, monkeypatch):
@@ -278,7 +307,7 @@ def test_state_preflight_and_render_only(demo, monkeypatch):
             other.close()
     finally:
         env.close()
-    with EpisodeRenderer(demo, "reference-camera", outputs={"front": {"rgb": None, "seg_link": None}}) as renderer:
+    with EpisodeRenderer(demo.ref, "reference-camera", outputs={"front": {"rgb": None, "seg_link": None}}) as renderer:
         assert renderer.seek(None)["front"]["rgb"].shape == (1, 24, 32, 3)
         assert renderer.seek(0)["front"]["seg_link"].dtype == np.int32
         assert renderer.world.render_pipeline.camera_pose("front")[0, 0] == pytest.approx(.45)
@@ -323,10 +352,10 @@ def test_action_replay_and_noop_negative_control(demo):
 
     env = create(demo)
     try:
-        assert action_replay(env, demo).success
+        assert action_replay(env, demo.ref).success
     finally:
         env.close()
-    result = replay_gate(create, [demo], noop_action=lambda env: np.zeros(env.action_space.shape))
+    result = replay_gate(create, [demo.ref], noop_action=lambda env: np.zeros(env.action_space.shape))
     assert result.passed and result.success_rate == 1 and result.noop_success_rate == 0 and result.repeated_agreement
     assert not replay_gate(create, [demo], noop_action=lambda env: np.array([[.6, 0.]])).passed
 
@@ -355,7 +384,7 @@ def test_lerobot_and_optional_video(tmp_path, demo, cross_backend, monkeypatch):
         env.step(np.array([[.5, 0.]]))
     finally:
         env.close()
-    assert list((recorder.episodes[0] / "video").rglob("*.mp4"))
+    assert list((recorder.episodes[0].dataset / "video").rglob("*.mp4"))
     with Episode(recorder.episodes[0]) as episode:
         assert episode.frame(0)["video"]["front"].shape == (24, 32, 3)
 
@@ -364,7 +393,7 @@ def test_viewer_episode_scrubber(demo):
     pytest.importorskip("viser", minversion="1.1")
     from unienv_sim.viz import Viewer
 
-    with Viewer.from_episode(demo, port=0, cameras=()) as viewer:
+    with Viewer.from_episode(demo.ref, port=0, cameras=()) as viewer:
         assert viewer._scrubber.value == -1
         viewer.seek_episode(0)
         assert viewer._scrubber.value == 0

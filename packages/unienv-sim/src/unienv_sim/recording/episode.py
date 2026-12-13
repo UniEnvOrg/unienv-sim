@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from contextlib import ExitStack, closing
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -98,24 +99,50 @@ class EpisodeRef:
     id: int
 
 
-class Episode:
-    """A completed single-environment segment. Frames are post-action; initial is separate."""
+class _Dataset:
+    """One reader and segment lookup shared by all episodes during export."""
 
     def __init__(self, path):
         from unienv_data.replay_buffer import ReplayBuffer
 
         self.path = Path(path)
-        self.buffer = ReplayBuffer.load_from(self.path, backend=NP, read_only=True)
+        self.reader = ReplayBuffer.load_from(self.path, backend=NP, read_only=True)
+        self.segments = {i: slice(start, end) for start, end, i in self.reader.get_episode_segments()}
+
+    def close(self):
+        self.reader.close()
+        self.reader = None
+
+
+class Episode:
+    """One post-action segment, addressed by ref, (dataset, id), or legacy path."""
+
+    def __init__(self, path, id=None, *, _dataset=None):
+        if isinstance(path, EpisodeRef):
+            if id is not None:
+                raise ValueError("An EpisodeRef already specifies an id")
+            path, id = path.dataset, path.id
+        self.path = Path(path)
+        self.ref = EpisodeRef(self.path, id) if id is not None else None
+        self._dataset = _dataset or _Dataset(self.path)
+        self._owns_dataset = _dataset is None
         try:
-            segments = self.buffer.get_episode_segments()
-            if len(segments) != 1 or segments[0][:2] != (0, len(self.buffer)):
-                raise ValueError(f"{self.path}: expected one completed simulation episode")
-            self._episode = self.buffer.get_episode_data(segments[0][2])
+            reader, segments = self._dataset.reader, self._dataset.segments
+            if id is None:
+                if len(segments) != 1 or next(iter(segments.values())) != slice(0, len(reader)):
+                    raise ValueError(f"{self.path}: expected one completed simulation episode; specify the episode id")
+                id = next(iter(segments))
+                self.buffer = reader
+            else:
+                if id not in segments:
+                    raise IndexError(f"{self.path}: episode {id} not published")
+                self.buffer = reader.get_slice(segments[id])
+            self._episode = reader.get_episode_data(id)
             self.metadata = json.loads(self._episode["manifest"])
             if self.metadata.get("schema_version") != SCHEMA_VERSION:
                 raise ValueError(f"Unsupported simulation episode version: {self.metadata.get('schema_version')!r}")
         except BaseException:
-            self.buffer.close()
+            self.close()
             raise
 
     def __len__(self):
@@ -142,13 +169,41 @@ class Episode:
         return SceneSpec.from_dict(self.metadata["scene"])
 
     def close(self):
-        self.buffer.close()
+        self.buffer = None
+        if self._owns_dataset and self._dataset is not None:
+            self._dataset.close()
+        self._dataset = None
 
     def __enter__(self):
         return self
 
     def __exit__(self, *exc):
         self.close()
+
+
+def _restore_groups(space, data):
+    # Plain ReplayBuffer expects even the empty DictSpaces omitted by HDF5.
+    if isinstance(space, DictSpace):
+        return {key: _restore_groups(space[key], data.get(key, {})) for key in space.keys()}
+    return data
+
+
+def export_episode(ref, path):
+    """Copy a published episode to a legacy, single-segment ReplayBuffer directory."""
+    from unienv_data.replay_buffer import ReplayBuffer
+    from unienv_data.storages.hdf5 import HDF5Storage
+
+    with Episode(ref) as episode:
+        Path(path).mkdir(parents=True, exist_ok=False)
+        records = episode._dataset.reader.episode_space
+        target = ReplayBuffer.create(HDF5Storage, episode.buffer.single_space, cache_path=path, text="vlen",
+                                     episode_space=records, episode_storage_cls=HDF5Storage,
+                                     episode_storage_kwargs={"text": "vlen"})
+        with closing(target):
+            for i in range(len(episode)):
+                target.append(episode.buffer[i])
+            target.mark_segment_end(episode_data=_restore_groups(records, episode._episode))
+            target.dumps(path)
 
 
 def _recorded_packages(scene):
@@ -210,13 +265,28 @@ def _licence_metadata(episodes):
 def export_lerobot(episodes, root, *, task=None, features=None, videos=True, batch_frames=128, **options):
     """Export completed episodes through UniEnv's LeRobot writer; keep provenance alongside it.
 
-    Call with open ``Episode`` objects with the same feature schema/control rate.
+    Pass a dataset path or an iterable of open episodes or refs of the same schema/control rate.
     The replay buffers remain the authoritative source (e.g. for frame info or
     unsupported LeRobot features). ``task`` overrides per-episode task text.
     """
+    with ExitStack() as stack:
+        datasets = {}
+
+        def dataset(path):
+            if path not in datasets:
+                datasets[path] = stack.enter_context(closing(_Dataset(path)))
+            return datasets[path]
+
+        if isinstance(episodes, (str, Path)):
+            source = dataset(Path(episodes))
+            episodes = [EpisodeRef(source.path, i) for i in source.segments]
+        opened = [Episode(ep, _dataset=dataset(ep.dataset)) if isinstance(ep, EpisodeRef) else ep for ep in episodes]
+        return _export_lerobot(opened, root, task, features, videos, batch_frames, options)
+
+
+def _export_lerobot(episodes, root, task, features, videos, batch_frames, options):
     from unienv_data.integrations.lerobot_writer import LeRobotDatasetWriter
 
-    episodes = list(episodes)
     if not episodes or batch_frames < 1:
         raise ValueError("Provide at least one episode and a positive batch_frames")
     first = episodes[0]

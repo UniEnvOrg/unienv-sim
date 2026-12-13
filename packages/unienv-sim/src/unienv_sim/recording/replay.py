@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass
 import logging
 
@@ -13,7 +14,7 @@ from ..errors import NativeStateMismatch
 from ..scene.contributions import SceneOpenError
 from ..state import fields as f
 from ..state.compat import check_compatible
-from .episode import NP, numpy_tree, singleton_space
+from .episode import NP, Episode, EpisodeRef, numpy_tree, singleton_space
 
 
 def _array_tree(value, backend, device, *, batch):
@@ -56,11 +57,27 @@ class StateReplay:
     def __init__(self, world, episode, *, env_index=0, restore_render=True, verify_assets=True):
         if not 0 <= env_index < world.batch_size:
             raise IndexError(env_index)
-        self.world, self.episode, self.restore_render = world, episode, restore_render
+        self._owns_episode = isinstance(episode, EpisodeRef)
+        self.episode = Episode(episode) if self._owns_episode else episode
+        self.world, self.restore_render = world, restore_render
         mask = np.arange(world.batch_size) == env_index
         self.mask = None if world.batch_size == 1 else world.backend.asarray(mask, device=world.device)
         self._verify_assets, self._checked_handles = verify_assets, None
-        self.preflight()
+        try:
+            self.preflight()
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self):
+        if self._owns_episode:
+            self.episode.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
 
     def preflight(self):
         if self.episode.metadata.get("canonical") is False:
@@ -218,6 +235,9 @@ def action_replay(env, episode, *, noop=False, noop_action=None, seed=None, rest
     """
     if env.world.batch_size != 1:
         raise ValueError("Action replay requires a one-environment task factory")
+    if isinstance(episode, EpisodeRef):
+        with Episode(episode) as opened:
+            return action_replay(env, opened, noop=noop, noop_action=noop_action, seed=seed, restore_render=restore_render)
     _action_check(episode, env)
     StateReplay(env.world, episode, restore_render=restore_render)  # fail on incompatible spaces before reset
     if seed is None:
@@ -291,8 +311,9 @@ def replay_gate(make_task_env, episodes, *, threshold=.8, noop_action=None, atol
 
     success = negative = 0
     agreement = True
-    for ep in episodes:
-        a, b, no_op = run(ep, False), run(ep, False), run(ep, True)
+    for source in episodes:
+        with Episode(source) if isinstance(source, EpisodeRef) else nullcontext(source) as ep:
+            a, b, no_op = run(ep, False), run(ep, False), run(ep, True)
         success += a.success
         negative += no_op.success
         agreement &= _agree(a, b, atol=atol, rtol=rtol)

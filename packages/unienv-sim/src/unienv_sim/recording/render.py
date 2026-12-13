@@ -8,7 +8,7 @@ import numpy as np
 
 from ..world.capabilities import PhysicsCapabilities
 from ..world.sim_world import SimWorld
-from .episode import NP, singleton_space
+from .episode import NP, Episode, EpisodeRef, singleton_space
 from ..state.arrays import to_numpy
 from .replay import _array_tree
 
@@ -142,6 +142,22 @@ class EpisodeRenderer:
 
     def __init__(self, episode, renderer, *, outputs=None, render_host=None, render_options=None, device=None,
                  native_replay=None, batch=None, frame_packet=None, fallback_camera=None, local=False):
+        from contextlib import ExitStack
+
+        with ExitStack() as readers:
+            def opened(source):
+                if not isinstance(source, EpisodeRef):
+                    return source
+                if native_replay is not None and native_replay.episode.ref == source:
+                    return native_replay.episode
+                return readers.enter_context(Episode(source))
+
+            self._setup(opened(episode), renderer, outputs, render_host, render_options, device, native_replay,
+                        None if batch is None else tuple(map(opened, batch)), frame_packet, fallback_camera, local)
+            self._readers = readers.pop_all()
+
+    def _setup(self, episode, renderer, outputs, render_host, render_options, device, native_replay,
+               batch, frame_packet, fallback_camera, local):
         from unienv_interface.space.space_utils.batch_utils import batch_space
 
         from ._asset_fingerprint import matches_recorded_physics
@@ -242,7 +258,10 @@ class EpisodeRenderer:
         return self.world.render_pipeline.render(self.cameras)
 
     def close(self):
-        self.world.close()
+        try:
+            self.world.close()
+        finally:
+            self._readers.close()
 
     def __enter__(self):
         return self

@@ -210,9 +210,19 @@ class Viewer:
         Recorded video frames are used by default; supplying a renderer gives
         the panels newly rendered frames instead.
         """
+        from ..recording.episode import Episode, EpisodeRef
         from ..recording.render import restore_effective_asset_irs
         from .remote import _VisualScene
 
+        if isinstance(episode, EpisodeRef):
+            owned = Episode(episode)
+            try:
+                viewer = cls.from_episode(owned, renderer=renderer, **kwargs)
+            except BaseException:
+                owned.close()
+                raise
+            viewer._owned_episode = owned
+            return viewer
         world = _VisualScene(episode.scene(), 1)
         world.physics_assets = world.visual_assets
 
@@ -557,6 +567,8 @@ class Viewer:
             return
         self._closed = True
         self._unsubscribe()
+        if getattr(self, "_owned_episode", None) is not None:
+            self._owned_episode.close()
         if self._owns_server:
             self.server.stop()
         else:
