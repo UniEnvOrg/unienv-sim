@@ -22,10 +22,12 @@ if TYPE_CHECKING:
 
 from . import _marvin
 from ._gripper import GripperActionNode
+from ._hand_links import DigitLinks, HandLinks, hand_links
 from ._profiles import ARMS, EEFS, ArmControl, EefControl, GripperProfile, HandProfile
 
-__all__ = ["ARMS", "EEFS", "ArmControl", "EefControl", "Embodiment", "EmbodimentHandle",
-           "GripperActionNode", "GripperProfile", "HandProfile", "assemble", "fr3", "marvin_ccs_696"]
+__all__ = ["ARMS", "EEFS", "ArmControl", "DigitLinks", "EefControl", "Embodiment", "EmbodimentHandle",
+           "GripperActionNode", "GripperProfile", "HandLinks", "HandProfile", "assemble", "fr3", "hand_links",
+           "marvin_ccs_696"]
 
 
 def _load(ref):
@@ -154,6 +156,7 @@ class Embodiment:
     eefs: Mapping[str, EefControl]
     frames: Mapping[str, str]
     flanges: Mapping[str, str] = field(default_factory=dict)
+    hands: Mapping[str, HandLinks] = field(default_factory=dict)
 
     @classmethod
     def from_assembled(cls, ref: str | Path | Asset, *, name="robot", render="default") -> "Embodiment":
@@ -184,22 +187,26 @@ class Embodiment:
                     raise ValueError(f"No EEF control profile for {identity!r}")
                 eef = EEFS[identity]
                 gripper, hand = eef.gripper, eef.hand
+                links = None
                 if gripper:
                     gripper = replace(gripper, joints=tuple(map(rename, gripper.joints)),
                                       pads=tuple(map(rename, gripper.pads)))
                     gripper = _gripper_defaults(gripper, ir.controllers.get(rename("gripper"), {}))
                 if hand:
                     joints = ir.controllers.get(rename("hand"), {}).get("joints", tuple(map(rename, hand.joints)))
-                    hand = replace(hand, joints=tuple(joints), pads={k: rename(v) for k, v in hand.pads.items()})
-                eef_parts[path] = EefControl(gripper, hand)
+                    hand = replace(hand, joints=tuple(joints), pads={k: rename(v) for k, v in hand.pads.items()},
+                                   digits={k: rename(v) for k, v in hand.digits.items()})
+                    if hand.digits:
+                        links = hand_links(ir, rename(part.ir.root), hand.digits)
+                eef_parts[path] = EefControl(gripper, hand), links
 
-        arms, eefs, frames, flange_frames = {}, {}, {}, {}
+        arms, eefs, hands, frames, flange_frames = {}, {}, {}, {}, {}
         parents = {j.child: j.parent for j in ir.joints}
         flanges = _flanges(asset)
-        targets = [(tcp, eef_parts[owner], side) for owner, tcp, _, side in _tcps(asset)]
+        targets = [(tcp, *eef_parts[owner], side) for owner, tcp, _, side in _tcps(asset)]
         # Process actual EEFs first, then expose the remaining bare arms.
-        targets.extend((flange, None, _side(source)) for flange, source in flanges.items())
-        for tcp, eef, side in targets:
+        targets.extend((flange, None, None, _side(source)) for flange, source in flanges.items())
+        for tcp, eef, links, side in targets:
             if eef is None:
                 if tcp in flange_frames.values():
                     continue
@@ -221,6 +228,8 @@ class Embodiment:
                 flange_frames[side] = flange
             if eef:
                 eefs[side] = eef
+            if links is not None:
+                hands[side] = links
             ancestors, _, _ = link_paths(ir, (target,))
             selected = [arm for arm in arm_parts if set(arm.joints) <= ancestors]
             if selected:
@@ -229,7 +238,7 @@ class Embodiment:
                 arms[side] = selected[0]
             elif joints := tuple(j for j in mounts if j in ancestors):
                 arms[side] = ArmControl(joints)
-        return cls(name, asset, arms, eefs, frames, flange_frames)
+        return cls(name, asset, arms, eefs, frames, flange_frames, hands)
 
     def robot_spec(self, *, base_pose: Value[Pose] = Pose(), keyframe="home", resample_on="reset",
                    disable_gravity=False) -> RobotSpec:

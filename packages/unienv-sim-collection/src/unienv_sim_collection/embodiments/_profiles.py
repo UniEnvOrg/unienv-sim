@@ -36,6 +36,8 @@ class HandProfile:
     joints: tuple[str, ...]
     pads: Mapping[str, str]
     synergies: Mapping[str, Any] = field(default_factory=dict)
+    # Digit name -> link moved by its last joint (not a welded tip or sensor).
+    digits: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -65,7 +67,10 @@ _ALLEGRO_PADS = tuple(f"{finger}_{segment}" for finger in _ALLEGRO_FINGERS for s
 _DEX3_JOINTS = ("thumb_0", "thumb_1", "thumb_2", "index_0", "index_1", "middle_0", "middle_1")
 _DEX3_PADS = ("thumb_distal", "index_distal", "middle_distal")
 
-_DEX3 = EefControl(hand=HandProfile(joints=_DEX3_JOINTS, pads={name: name for name in _DEX3_PADS}))
+_DEX3 = EefControl(hand=HandProfile(
+    joints=_DEX3_JOINTS, pads={name: name for name in _DEX3_PADS},
+    digits={name: f"{name}_distal" for name in ("thumb", "index", "middle")},
+))
 _SHARPA_FINGERS = ("index", "middle", "ring", "pinky")
 _SHARPA_DIGITS = ("MCP_FE", "MCP_AA", "PIP", "DIP")
 _SHARPA_JOINTS = (tuple(f"thumb_{j}" for j in ("CMC_FE", "CMC_AA", "MCP_FE", "MCP_AA", "IP"))
@@ -77,6 +82,7 @@ _SHADOW = EefControl(hand=HandProfile(
     joints=(tuple(f"{f}_{j}" for f in _SHADOW_FINGERS[:3] for j in ("j4", "j3", "j2"))
             + ("lf_j5", "lf_j4", "lf_j3", "lf_j2") + tuple(f"th_j{j}" for j in (5, 4, 3, 2, 1))),
     pads={f"{f}_distal": f"{f}_distal" for f in (*_SHADOW_FINGERS, "th")},
+    digits={"thumb": "th_distal", "index": "ff_distal", "middle": "mf_distal", "ring": "rf_distal", "pinky": "lf_distal"},
 ))
 
 _WUJI2_FINGERS = ("thumb", "index", "middle", "ring", "pinky")
@@ -84,6 +90,7 @@ _WUJI2 = EefControl(hand=HandProfile(
     joints=("thumb_cmc_flex", "thumb_cmc_abd", "thumb_mcp", "thumb_ip") + tuple(
         f"{finger}_{axis}" for finger in _WUJI2_FINGERS[1:] for axis in ("mcp_flex", "mcp_abd", "pip", "dip")),
     pads={f"{finger}_{part}": f"{finger}_{part}" for finger in _WUJI2_FINGERS for part in ("distal", "tip_sensor_frame")},
+    digits={finger: f"{finger}_distal" for finger in _WUJI2_FINGERS},
 ))
 
 _INDEX_TO_PINKY = ("index", "middle", "ring", "pinky")
@@ -91,11 +98,19 @@ _AERO = EefControl(hand=HandProfile(
     joints=tuple(f"{finger}_{joint}" for finger in _INDEX_TO_PINKY for joint in ("mcp_flex", "pip"))
     + ("thumb_cmc_abd", "thumb_cmc_flex", "thumb_mcp"),
     pads={finger: f"{finger}_distal" for finger in (*_INDEX_TO_PINKY, "thumb")},
+    digits={finger: f"{finger}_distal" for finger in ("thumb", *_INDEX_TO_PINKY)},
 ))
+_DEXEE_DIGITS = {name: f"F{f}/finger_distal" for f, name in enumerate(("opposing", "left", "right"))}
 _DEXEE = EefControl(hand=HandProfile(
     joints=tuple(f"F{f}/J{j}" for f in range(3) for j in range(4)),
-    pads={name: f"F{f}/finger_distal" for f, name in enumerate(("opposing", "left", "right"))},
+    pads=dict(_DEXEE_DIGITS), digits=_DEXEE_DIGITS,
 ))
+
+# Despite their names, the tip links are moved by the IP/DIP joints.
+_LEAP_V2_DIGITS = {
+    "thumb": "thumb_tip_hard", "index": "dip_tip_soft_upward_cut", "middle": "dip_tip_soft_upward_cut_2",
+    "ring": "dip_tip_soft_upward_cut_3", "pinky": "dip_tip_soft_upward_cut_4",
+}
 
 EEFS: Mapping[str, EefControl] = {
     "tetheria_aero_hand_open_right": _AERO,
@@ -105,9 +120,8 @@ EEFS: Mapping[str, EefControl] = {
     "leap_v2_adv_right": EefControl(hand=HandProfile(
         joints=tuple(f"{finger}_{joint}" for finger in _INDEX_TO_PINKY for joint in ("mcpf", "mcps", "pip"))
         + ("thumb_mcpf", "thumb_mcps", "thumb_ip", "palm_thumb", "palm_4_finger"),
-        pads=dict(zip((*_INDEX_TO_PINKY, "thumb"), ("dip_tip_soft_upward_cut", "dip_tip_soft_upward_cut_2",
-                                                 "dip_tip_soft_upward_cut_3", "dip_tip_soft_upward_cut_4",
-                                                 "thumb_tip_hard"))),
+        pads={finger: _LEAP_V2_DIGITS[finger] for finger in (*_INDEX_TO_PINKY, "thumb")},
+        digits=_LEAP_V2_DIGITS,
     )),
     # Wuji2 family selects by side: same frame names, mirrored palms (right wrist-relative TCP is left rotated 180° about z).
     "wuji2_right": _WUJI2,
@@ -134,11 +148,14 @@ EEFS: Mapping[str, EefControl] = {
     "allegro_right": EefControl(hand=HandProfile(
         joints=tuple(f"{finger}j{i}" for finger in _ALLEGRO_FINGERS for i in range(4)),
         pads={name: name for name in _ALLEGRO_PADS},
+        digits={"thumb": "th_distal", "index": "ff_distal", "middle": "mf_distal", "ring": "rf_distal"},
     )),
     "leap_v1_right": EefControl(hand=HandProfile(
         joints=tuple(f"{finger}_{joint}" for finger in ("if", "mf", "rf") for joint in ("mcp", "rot", "pip", "dip"))
         + ("th_cmc", "th_axl", "th_mcp", "th_ipl"),
-        pads={f"{finger}_ds": f"{finger}_ds" for finger in ("if", "mf", "rf", "th")})),
+        pads={f"{finger}_ds": f"{finger}_ds" for finger in ("if", "mf", "rf", "th")},
+        digits={"thumb": "th_ds", "index": "if_ds", "middle": "mf_ds", "ring": "rf_ds"},
+    )),
     "dex3_right": _DEX3,
     "dex3_left": _DEX3,
     "shadow_hand_left": _SHADOW,
@@ -146,6 +163,7 @@ EEFS: Mapping[str, EefControl] = {
     **{part: EefControl(hand=HandProfile(
         joints=tuple(f"{side}_{j}" for j in _SHARPA_JOINTS),
         pads={name: f"{side}_{name}" for name in _SHARPA_PADS},
+        digits={finger: f"{side}_{finger}_DP" for finger in ("thumb", *_SHARPA_FINGERS)},
     )) for part, side in (("sharpa_wave_left", "left"), ("sharpa_wave_right", "right"))},
     "franka_hand": EefControl(gripper=GripperProfile(
         joints=("finger_joint1", "finger_joint2"), scale=(-.02, -.02), offset=(.02, .02),
