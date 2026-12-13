@@ -404,7 +404,7 @@ def _record_mujoco_hdf5(tmp_path):
     finally:
         env.close()
     recording, = recorder.episodes
-    assert (recording / 'storage.hdf5').is_file()
+    assert (recording.dataset / 'storage.hdf5').is_file()
     return recording
 
 
@@ -462,8 +462,9 @@ import bpy
 from unienv_sim.recording import Episode
 from unienv_sim_blender.export import export_blend, verify_blend
 
-recording, path = map(Path, sys.argv[1:])
-with Episode(recording) as episode:
+recording, episode_id, output = sys.argv[1:]
+path = Path(output)
+with Episode(recording, int(episode_id)) as episode:
     assert episode.metadata['backends']['physics'] == 'mujoco'
     assert len(episode) == 3
     initial_z = episode.initial['physics']['box']['root_pose'][2]
@@ -481,7 +482,7 @@ with Episode(recording) as episode:
     scene.frame_set(4)
     assert abs((box.matrix_world.translation.z - first) - (last_z - initial_z)) < 1e-5
 '''
-    result = subprocess.run([blender_host.interpreter, '-c', script, str(recording), str(path)],
+    result = subprocess.run([blender_host.interpreter, '-c', script, str(recording.dataset), str(recording.id), str(path)],
                             capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stdout + result.stderr
     assert path.is_file()

@@ -919,3 +919,21 @@ def test_declared_extras_roundtrip_legacy_and_lerobot(tmp_path):
     assert frame["extras.data.point"].to_pylist() == [[1., 2.]]
     payload = json.loads((root / "meta/unienv_extras.json").read_text())
     assert payload == [{"step": {"label": ["α"]}, "episode": {"goal": [5, 6], "json": '{"object":"λ"}'}}]
+
+
+def test_step_and_episode_extras_accept_torch_cpu_without_casting(tmp_path):
+    torch = pytest.importorskip("torch")
+    env, rec = extras_env(tmp_path)
+    with env:
+        env.reset()
+        payload = staged()
+        payload["data"] = {key: torch.from_numpy(value) for key, value in payload["data"].items()}
+        rec.stage(payload)
+        env.step(np.zeros((2, 2)))
+        goal = torch.tensor([[7., 8.]], dtype=torch.float32)
+        with pytest.raises(ValueError, match="dtype"):
+            rec.accept([0], {"goal": goal.double(), "json": ["{}"]})
+        rec.accept([0], {"goal": goal, "json": ["{}"]})
+    with Episode(rec.episodes[0]) as ep:
+        np.testing.assert_equal(ep.extras["step"]["data"]["point"], [[1., 2.]])
+        np.testing.assert_equal(ep.extras["episode"]["goal"], goal.numpy()[0])

@@ -115,18 +115,24 @@ def _zeros(space, n):
     return np.zeros((n, *space.shape), space.dtype)
 
 
-def _extras_batch(space, values, n, path="extras"):
+def _extras_batch(space, values, n, backend, path="extras"):
     """Validate before physics runs (or a lane is decided), and snapshot caller arrays."""
     if isinstance(space, DictSpace):
         if not isinstance(values, Mapping) or set(values) != set(space.keys()):
             raise ValueError(f"{path} requires keys {list(space.keys())}")
-        return {key: _extras_batch(space[key], values[key], n, f"{path}.{key}") for key in space.keys()}
+        return {key: _extras_batch(space[key], values[key], n, backend, f"{path}.{key}") for key in space.keys()}
     if isinstance(space, TextSpace):
         values = np.asarray(values, object)
         if values.shape != (n,) or not all(space.contains(v) and "\0" not in v for v in values):
             raise ValueError(f"{path} requires {n} strings within the declared TextSpace without embedded NULs")
-    elif not isinstance(values, np.ndarray) or values.dtype != space.dtype or values.shape != (n, *space.shape):
-        raise ValueError(f"{path} requires a NumPy array of shape {(n, *space.shape)} and dtype {space.dtype}")
+    else:
+        if backend.is_backendarray(values):
+            values = to_numpy(values, backend=backend)
+        elif hasattr(values, "__dlpack__"):
+            # A policy can use a different backend than the world.
+            values = to_numpy(values)
+        if not isinstance(values, np.ndarray) or values.dtype != space.dtype or values.shape != (n, *space.shape):
+            raise ValueError(f"{path} requires an array of shape {(n, *space.shape)} and dtype {space.dtype}")
     return values.copy()
 
 
@@ -304,7 +310,7 @@ class RecordingNode(WorldNode):
             raise ValueError("Declare Extras(step=...) before staging")
         if self._staged is not None:
             raise RuntimeError("Step extras already staged; call clear_staged() to replace them")
-        self._staged = _extras_batch(self.extras.step, extras, self.world.batch_size)
+        self._staged = _extras_batch(self.extras.step, extras, self.world.batch_size, self.world.backend)
 
     def clear_staged(self):
         """Cancel a pending step payload."""
@@ -338,7 +344,7 @@ class RecordingNode(WorldNode):
         """End manual episodes with declared episode extras batched in lane-list order."""
         ids = self._decision_lanes(lanes)
         if self.extras.episode is not None:
-            records = _extras_batch(self.extras.episode, records, len(ids))
+            records = _extras_batch(self.extras.episode, records, len(ids), self.world.backend)
         elif records is not None:
             raise ValueError("Declare Extras(episode=...) before supplying records")
         if len(ids):

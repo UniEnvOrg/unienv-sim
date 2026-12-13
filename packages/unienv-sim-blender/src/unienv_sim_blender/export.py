@@ -630,7 +630,8 @@ def _run_host(host, operation, rows, path, *, ids, **options):
         request = Path(tmp) / 'request.json'
         response = Path(tmp) / 'response.json'
         request.write_text(json.dumps(dict(operation=operation, path=str(path), ids=ids, options=options,
-            episodes=[str(row.path.resolve()) for row in rows])), encoding='utf-8')
+            episodes=[str(row.path.resolve()) if row.ref is None else
+                      [str(row.path.resolve()), row.ref.id] for row in rows])), encoding='utf-8')
         command = [host.interpreter, '-m', 'unienv_sim_blender._export_worker', str(request), str(response)]
         proc = subprocess.run(command, capture_output=True, text=True, timeout=host.call_timeout, check=False)
         if not response.is_file():
@@ -648,7 +649,8 @@ def _worker(request, response):
     work = json.loads(Path(request).read_text(encoding='utf-8'))
     try:
         with ExitStack() as stack:
-            rows = {i: stack.enter_context(Episode(path)) for i, path in zip(work['ids'], work['episodes'])}
+            rows = {i: stack.enter_context(Episode(source) if isinstance(source, str) else Episode(*source))
+                    for i, source in zip(work['ids'], work['episodes'])}
             if work['operation'] == 'export':
                 options = work['options']
                 if isinstance(layout := options['layout'], dict):
