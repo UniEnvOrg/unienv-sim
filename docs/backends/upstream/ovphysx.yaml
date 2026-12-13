@@ -5,6 +5,16 @@
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
   recheck_when: The Lab manager changes native rigid bindings, contact sensors, or its clone-plan contract.
   probe: test_components.py::test_contact_lifecycle_space_and_mask
+- feature: rigid.free_convex_contact_offset
+  rung: approximated
+  fallback: Floor automatic contact offsets at 0.002 m through OvPhysxView for free rigid bodies with unauthored offsets and only convex hulls or supported primitives enabled. Set convex_contact_offset_floor to 0 for native offsets.
+  reason: >-
+    In kitchen_0@0.4.0, a 120 mm drop of the A01 mug at 5 ms penetrated 5.72 mm before contact and
+    slid 77.67 mm. The floor moved first contact to 2.01 mm separation, reducing the slide to 0.11 mm
+    without changing rest offsets. This is not continuous collision detection.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: OvPhysX changes automatic contact offsets, shape tensor mapping or contact reporting.
+  probe: test_physx_contact.py::test_kitchen_mug_drop
 - feature: rigid.massless_link_inertia
   rung: approximated
   fallback: Use the shared Isaac USD inertial floor for collider-free canonical massless rigid bodies without MassAPI.

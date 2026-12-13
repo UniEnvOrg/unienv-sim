@@ -113,7 +113,7 @@
     generated contact at 2.01 mm separation without changing rest offsets. Other impact phases still fail.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Kit changes automatic contact offsets, GPU CCD support or rigid shape tensor mapping. Repeat the drop and phase sweep on articulated supports.
-  probe: test_kit_contact.py::test_kit_kitchen_mug_drop
+  probe: test_physx_contact.py::test_kitchen_mug_drop
 - feature: rigid.massless_link_inertia
   rung: approximated
   fallback: Author 0.001 kg and diagonal inertia 1e-6 kg·m² for collider-free canonical massless rigid bodies without MassAPI; preserve authored mass properties.

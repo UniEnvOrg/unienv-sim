@@ -9,21 +9,19 @@ from unienv_sim.world.native_options import check_versions, publish, schema_fiel
 # the bounds under load. A portable tendon does not specify this penalty gain.
 PHYSX_LIMIT_STIFFNESS = 5e5
 PHYSX_LIMIT_OPTION = "fixed_tendon_limit_stiffness"
-KIT_CONTACT_FLOOR = "convex_contact_offset_floor"
+PHYSX_CONTACT_FLOOR = "convex_contact_offset_floor"
 OVPHYSX_HOST_MATERIALS = "runtime_materials_on_cpu"
 
 
 def adapter_keys(name):
     keys = ("timestep", "env_spacing")
-    if name == "isaaclab":
-        keys += (KIT_CONTACT_FLOOR,)
     if name in {"isaaclab", "ovphysx"}:
-        keys += (PHYSX_LIMIT_OPTION,)
+        keys += (PHYSX_CONTACT_FLOOR, PHYSX_LIMIT_OPTION)
     return (*keys, OVPHYSX_HOST_MATERIALS) if name == "ovphysx" else keys
 
 
-def kit_contact_floor(options):
-    return validate(options.get(KIT_CONTACT_FLOOR, .002), {"type": "number", "minimum": 0}, KIT_CONTACT_FLOOR)
+def convex_contact_floor(options):
+    return validate(options.get(PHYSX_CONTACT_FLOOR, .002), {"type": "number", "minimum": 0}, PHYSX_CONTACT_FLOOR)
 
 
 def publish_contact_coverage(world, results):
@@ -132,8 +130,7 @@ def observe(world, cfg, *, kit_clone_resources=None):
     effective = {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}}
     if not world.uses_newton:
         effective["fixed_tendon_limit_stiffness"] = world._tendon_limit_stiffness
-    if world.uses_kit:
-        effective[KIT_CONTACT_FLOOR] = world._convex_contact_floor
+        effective[PHYSX_CONTACT_FLOOR] = world._convex_contact_floor
     if world.uses_ovphysx:
         effective[OVPHYSX_HOST_MATERIALS] = world._runtime_materials_on_cpu
     if kit_clone_resources is not None:

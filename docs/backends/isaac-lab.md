@@ -23,9 +23,9 @@ The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/ma
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
 
 
-## Kit / PhysX: contact distance for loose convex props
+## PhysX: contact distance for loose convex props
 
-`isaaclab` applies a **2 mm minimum contact offset** to free rigid bodies
+`isaaclab` and `ovphysx` apply a **2 mm minimum contact offset** to free rigid bodies
 whose enabled colliders are all `convexHull` meshes, boxes, spheres,
 capsules or cylinders. This lets PhysX generate contacts earlier. It never
 lowers a native offset or changes the rest offset. The whole view is skipped
@@ -33,7 +33,7 @@ if any collider authors a contact offset, any enabled shape is unsupported,
 or the native count differs from the total number of collision prims.
 Disabled colliders may occupy native slots; these get the same floor but
 remain disabled. USD order need not be cooked shape order. Fixed bodies,
-articulations, Newton and OvPhysX are unaffected.
+articulations and Newton are unaffected.
 
 Set `options={"convex_contact_offset_floor": 0}` to keep native offsets,
 or supply a nonnegative distance in metres. The effective setting is in
@@ -41,7 +41,7 @@ or supply a nonnegative distance in metres. The effective setting is in
 same section `convex_contact_offset_coverage` reports `applied_count`,
 `applied` (names) and `skipped` (name → first reason), counting each free
 rigid body once across all clones. `disabled` indicates an opt-out;
-`already_at_floor` means no write was needed. The Kit adapter applies the
+`already_at_floor` means no write was needed. Both adapters apply the
 floor once, after initialization and before stepping.
 
 More candidate contacts can cost throughput. In an N=16 Kit benchmark with
@@ -50,9 +50,10 @@ only hull compounds enabled, `office_2@0.5.0` was the worst room: 93.5 to
 Set the floor to 0 to opt out of this tradeoff.
 
 At 5 ms, dropping the A01 mug 120 mm in `kitchen_0@0.4.0` originally
-produced the first contact at 5.72 mm penetration and tipped the mug.
-With the floor, contact starts at 2.01 mm separation; the mug finishes
-upright within 0.03 mm of its original height. **This is not continuous
+produced the first contact at 5.72 mm penetration. The mug tipped in Kit
+and slid 78 mm in OvPhysX. With the floor, both generate contact at 2.01 mm
+separation; the mug finishes upright within 0.03 mm of its original height
+and 0.12 mm horizontally. **This is not continuous
 collision detection.** On the same drawer cabinet, varying height and
 impact phase still produced failures. Larger offsets did not consistently
 help. For drop-heavy tasks try `options={"timestep": 0.0025}` and verify
