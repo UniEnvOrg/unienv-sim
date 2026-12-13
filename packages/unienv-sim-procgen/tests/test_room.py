@@ -990,3 +990,20 @@ def test_pinned_abo_mounted_lights(tmp_path, catalog, sku, digest, material):
         assert p.bounds[1, 2] <= 2.700101
         if sku in ('b071hsmwgb', 'b071f6w28t'):
             assert not ceiling_items(program, scene, [], pool.items, Random(0))
+
+
+@pytest.mark.parametrize('turn', [0, np.pi / 2])
+def test_mug_inset_at_exposed_counter_ends(catalog, turn):
+    from unienv_sim_procgen.placement import floor_piece, scatter, supports
+
+    base = furnishing(catalog, 'base_60', (0.68, 0.60, 0.90))
+    counter = floor_piece('base_60_1', base, turn, np.zeros(2))
+    mug = replace(catalog.items[0], tags=['mug'])
+    catalog = replace(catalog, items=(base, mug))
+    program = replace(PROGRAMS['kitchen'], scatter=(('mug', 1),))
+    scene = {'size': [5, 5, 3]}
+    center, size, _ = supports([counter], scene)[counter.name]
+    axis = 0 if turn else 1
+    for seed in range(8):
+        (prop,), _ = scatter(program, scene, [counter], catalog, Random(seed))
+        assert np.all(abs(prop.bounds[:, axis] - center[axis]) <= size[axis] / 2 - 0.20)

@@ -634,6 +634,22 @@ def intersects(a, b, margin=0.025):
     return True
 
 
+def mug_margin(center, size, owner, placed):
+    """Keep loose mugs away from exposed ends of fitted counter runs."""
+    axis = int(np.argmax(abs(rotation(owner.quat)[:2, 1])))
+    lo, hi = center[axis] + np.array([-0.5, 0.5]) * size[axis]
+    margins = np.zeros((2, 2))
+    for side, end in enumerate((lo, hi)):
+        point = center.copy()
+        point[2] -= 0.01
+        point[axis] = end + (0.05 if side else -0.05)
+        if not any(np.all((p.bounds[0] <= point) & (point <= p.bounds[1])) for p in placed):
+            # A tipped mug can roll ~20 cm after a short drop. Keep its
+            # entire footprint on the inner part of the terminal module.
+            margins[side, axis] = 0.20
+    return margins
+
+
 def scatter(program, scene, placed, catalog, rng):
     surfaces = supports(placed, scene)
     window = opening_space(scene, 'window') if scene.get('window') else None
@@ -705,6 +721,12 @@ def scatter(program, scene, placed, catalog, rng):
                         q = quat_product(yaw(rng.choice((0.0, pi / 2, -pi / 2, pi))), standing['quat'])
                     box, sweep = bounds(item.bounds, q), bounds(item.swept, q)
                     freedom = size - np.ptp(box[:, :2], axis=0)
+                    if tag == 'mug' and tags & {'base_60', 'drawers_60'}:
+                        lo, hi = mug_margin(center, size, owner, placed)
+                        freedom -= lo + hi
+                        offset_bias = (lo - hi) / 2
+                    else:
+                        offset_bias = 0.0
                     if np.min(freedom) < 0:
                         continue
                     # Try opposite ends before the interior, leaving space
@@ -718,7 +740,7 @@ def scatter(program, scene, placed, catalog, rng):
                             if attempt < len(offsets)
                             else [rng.uniform(-0.47, 0.47) for _ in range(2)]
                         )
-                        offset = np.array(uv) * freedom
+                        offset = np.array(uv) * freedom + offset_bias
                         if tag in ('monitor', 'keyboard') and attempt == 0:
                             sign = -1 if tag == 'monitor' else 1
                             offset = sign * rotation(owner.quat)[:2, 0] * freedom * 0.32
