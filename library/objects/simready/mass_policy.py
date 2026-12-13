@@ -84,6 +84,7 @@ _PRIOR_GROUPS = {
     "food_packaged_bread_loaf": Prior(0.15, 2, "Retail loaf with wrapper; porous crumb."),
     "grocery_pepper_greeninbag": Prior(0.1, 5, "Bag of retail produce with film, not a crate."),
     "appliance_scale_vintage": Prior(0.3, 20, "Countertop scale, possibly cast housing."),
+    "appliance_toaster": Prior(0.8, 3.0, "Empty pop-up toaster, two to four slots."),
     "lighting_tablelamp": Prior(0.25, 12, "Table lamp with weighted base."),
     "case": Prior(0.25, 10, "Empty handheld case to suitcase size."),
     "drum_plastic": Prior(0.75, 16, "Empty rigid drum through industrial sizes.", vessel=True),

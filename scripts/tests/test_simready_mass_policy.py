@@ -167,3 +167,12 @@ def test_reviewed_bad_split_without_prior():
         split = m.correct(replace(p, name="handtool_air_ratchet_c01"))
     assert split.kg == p.kg and "split only" in split.basis
     assert split.links[0].kg == pytest.approx(0.3 * 0.06 / 0.11)
+
+
+@pytest.mark.parametrize("kg,flags", [(0.799, {"W-"}), (0.8, set()), (3.0, set()), (3.001, {"W+"})])
+def test_pop_up_toaster_fixture_prior(kg, flags):
+    p = replace(package(kg, "fixtures/simready/appliance_toaster_b01", volume=0.007), kind="fixture")
+    assert m.check(p) == flags
+    assert m.prior_for("appliance_toasteroven_a01") is None
+    with pytest.raises(ValueError, match="W\\+"):
+        m.gate(replace(p, kg=33.3438))

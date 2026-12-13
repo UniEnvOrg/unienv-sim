@@ -160,3 +160,20 @@ def test_usd_drive_units_and_preserved_spring(retained):
     else:
         assert attrs["mjc:stiffness"].default == pytest.approx(d.stiffness)
         assert attrs["mjc:springref"].default == pytest.approx(0.2)
+
+
+@pytest.mark.parametrize(
+    "package,name",
+    [
+        ("fixtures/simready/appliance_toaster_b01", "joint_lift_01_joint_00"),
+        ("fixtures/molmospaces/toaster_2", "Toaster_2_joint"),
+    ],
+)
+def test_toaster_lift_uses_return_rule_only_on_reviewed_fixture(package, name):
+    ir = fixture(name, "prismatic", mass=0.062, default_position=-0.002)
+    d = p.compute(ir, package)[name]
+    assert d.kind == "return" and not d.retained
+    assert d.stiffness == pytest.approx(0.062 * 9.81 / p.LINEAR.sag)
+    assert d.springref == -0.002
+    assert p.compute(ir, package + "_other")[name].kind == "free"
+    assert p.classify(package, replace(ir.joints[0], name="other_lift")) == "free"

@@ -47,9 +47,17 @@ POLICY = (
 )
 
 
+# Pop-up toaster lifts spring back to the raised position when not latched.
+# Don't infer a return spring for unrelated lifts or levers by name.
+RETURN_JOINTS = {
+    ("fixtures/simready/appliance_toaster_b01", "joint_lift_01_joint_00"),
+    ("fixtures/molmospaces/toaster_2", "Toaster_2_joint"),
+}
+
+
 def classify(package, joint, retained=False):
     name = f"{joint.name} {joint.child}".lower()
-    if retained:
+    if retained or (package, joint.name) in RETURN_JOINTS:
         return "return"
     if (
         ("clock" in package and ("hand" in name or "arrow" in name))
