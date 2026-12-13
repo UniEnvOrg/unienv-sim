@@ -166,3 +166,28 @@ only trusted users can write. Batch shapes and model topology affect cache keys.
 For measured throughput, first-call compilation, render sync and drift, see
 `packages/unienv-sim-mjx/VALIDATION.md` in the repository and the generated
 [support matrix](support-matrix.md).
+
+## MJX at room scale
+
+Default JAX (MJX 4.1.0) is **limited at room scale**. In the 15-room
+`2026-12-12.32` audit at N=1 and N=16, 11 rooms raised `UnsupportedError`
+(`physics.mjx.model.unsupported`) during model conversion:
+
+- Bedroom and living room, seeds 0–2: cylinder–box collision (6 rooms).
+- Office, seeds 0–2: cylinder–mesh collision (3 rooms).
+- Kitchen, seeds 1–2: convex mesh cooking produced no edge face normals (2 rooms).
+
+The other four **built**, but timed out during the first step, with profiles
+in JAX contact-group tracing. Limits include startup and build: 240 s on CPU,
+360 s on CUDA. These are not measured step times or unsupported-model errors.
+
+| Room | Device | Build s (N=1 / 16) | Peak process RSS MiB (N=1 / 16) |
+| --- | --- | ---: | ---: |
+| `dining_0` | CPU | 41.59 / 34.19 | 3108 / 10150 |
+| `dining_1` | CPU | 19.73 / 24.37 | 3372 / 9566 |
+| `dining_2` | CPU | 18.88 / 21.44 | 3579 / 10095 |
+| `kitchen_0` | CUDA | 101.45 / 74.85 | 5600 / 8094 |
+
+`kitchen_0` also peaked at 9126 / 73532 MiB on the GPU. For these rooms,
+use MuJoCo if you need a tested stepping path; MJX does not switch engines
+automatically.
