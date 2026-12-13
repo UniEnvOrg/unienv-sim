@@ -1,5 +1,5 @@
 id = "objects/abo/b07mf1sn52"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -90,6 +90,6 @@ kind = "object"
 "legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
 "notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
 "modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/part_00.obj", "collision/part_01.obj", "collision/part_02.obj", "collision/part_03.obj", "collision/part_04.obj", "collision/part_05.obj", "collision/part_06.obj", "collision/part_07.obj", "collision/part_08.obj", "collision/part_09.obj", "collision/part_10.obj", "collision/part_11.obj", "collision/part_12.obj", "collision/part_13.obj", "collision/part_14.obj", "collision/part_15.obj", "collision/part_16.obj", "collision/part_17.obj", "collision/part_18.obj", "collision/part_19.obj", "collision/part_20.obj", "collision/part_21.obj", "collision/part_22.obj", "collision/part_23.obj", "collision/part_24.obj", "collision/part_25.obj", "collision/part_26.obj", "collision/part_27.obj", "collision/part_28.obj", "collision/part_29.obj", "collision/part_30.obj", "collision/part_31.obj", "collision/part_32.obj", "collision/part_33.obj", "collision/part_34.obj", "collision/part_35.obj", "collision/part_36.obj", "collision/part_37.obj", "collision/part_38.obj", "collision/part_39.obj", "collision/part_40.obj", "collision/part_41.obj", "collision/part_42.obj", "collision/part_43.obj", "collision/part_44.obj"]
-"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"base_color_source" = "Repacked the ABO base-colour atlas from the original GLB, omitting explicit identity baseColorFactor values before flattening the two materials to avoid 8-bit multiplication overflow. Both RGB tiles match the opaque source images after bicubic resizing. Geometry, UVs, collision, placement and physics are unchanged from 0.1.0."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 0.21204–0.39213 m height. 21 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."

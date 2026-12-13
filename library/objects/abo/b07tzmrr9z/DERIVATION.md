@@ -10,3 +10,5 @@ Fixed object: no free joint, mass or inertia is authored. Friction (0.8 / 0.005 
 
 Matte textile; single atlas preserved. The scan remains a single material with its original base-colour atlas and UVs.
 See `package.toml` for source, attribution, edit history and per-file licence declarations.
+
+Repacked the ABO base-colour atlas from the original GLB, omitting explicit identity baseColorFactor values before flattening the two materials to avoid 8-bit multiplication overflow. Both RGB tiles match the opaque source images after bicubic resizing. Geometry, UVs, collision, placement and physics are unchanged from 0.1.0.
