@@ -1870,6 +1870,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mjx-at-room-scale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MJX at room scale
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#upstream-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9798,6 +9809,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mjx-at-room-scale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MJX at room scale
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#upstream-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10055,6 +10077,57 @@ only trusted users can write. Batch shapes and model topology affect cache keys.
 For measured throughput, first-call compilation, render sync and drift, see
 <code>packages/unienv-sim-mjx/VALIDATION.md</code> in the repository and the generated
 <a href="../support-matrix/">support matrix</a>.</p>
+<h2 id="mjx-at-room-scale">MJX at room scale<a class="headerlink" href="#mjx-at-room-scale" title="Permanent link">&para;</a></h2>
+<p>Default JAX (MJX 4.1.0) is <strong>limited at room scale</strong>. In the 15-room
+<code>2026-12-12.32</code> audit at N=1 and N=16, 11 rooms raised <code>UnsupportedError</code>
+(<code>physics.mjx.model.unsupported</code>) during model conversion:</p>
+<ul>
+<li>Bedroom and living room, seeds 0–2: cylinder–box collision (6 rooms).</li>
+<li>Office, seeds 0–2: cylinder–mesh collision (3 rooms).</li>
+<li>Kitchen, seeds 1–2: convex mesh cooking produced no edge face normals (2 rooms).</li>
+</ul>
+<p>The other four <strong>built</strong>, but timed out during the first step, with profiles
+in JAX contact-group tracing. Limits include startup and build: 240 s on CPU,
+360 s on CUDA. These are not measured step times or unsupported-model errors.</p>
+<table>
+<thead>
+<tr>
+<th>Room</th>
+<th>Device</th>
+<th style="text-align: right;">Build s (N=1 / 16)</th>
+<th style="text-align: right;">Peak process RSS MiB (N=1 / 16)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dining_0</code></td>
+<td>CPU</td>
+<td style="text-align: right;">41.59 / 34.19</td>
+<td style="text-align: right;">3108 / 10150</td>
+</tr>
+<tr>
+<td><code>dining_1</code></td>
+<td>CPU</td>
+<td style="text-align: right;">19.73 / 24.37</td>
+<td style="text-align: right;">3372 / 9566</td>
+</tr>
+<tr>
+<td><code>dining_2</code></td>
+<td>CPU</td>
+<td style="text-align: right;">18.88 / 21.44</td>
+<td style="text-align: right;">3579 / 10095</td>
+</tr>
+<tr>
+<td><code>kitchen_0</code></td>
+<td>CUDA</td>
+<td style="text-align: right;">101.45 / 74.85</td>
+<td style="text-align: right;">5600 / 8094</td>
+</tr>
+</tbody>
+</table>
+<p><code>kitchen_0</code> also peaked at 9126 / 73532 MiB on the GPU. For these rooms,
+use MuJoCo if you need a tested stepping path; MJX does not switch engines
+automatically.</p>
 <h2 id="upstream-limitations">Upstream limitations<a class="headerlink" href="#upstream-limitations" title="Permanent link">&para;</a></h2>
 <p>Known constraints and verified routes in the audited upstream releases, not a list of missing adapter features. See <a href="../../contributing/#rescanning-after-an-upstream-release">Rescanning after an upstream release</a>.</p>
 <p><a href="../upstream/mjx.yaml">Registry source</a>.</p>
