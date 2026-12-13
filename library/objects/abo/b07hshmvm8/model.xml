@@ -1,0 +1,14 @@
+<mujoco model="abo_b07hshmvm8">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.88" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="8.95000000001e-07 -3.25000000023e-07 -0" quat="1 0 0 0" />
+      <geom name="envelope" type="box" pos="0 0 0.004908735" size="1.220176635 0.772362085 0.004908735" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+    </body>
+  </worldbody>
+</mujoco>
