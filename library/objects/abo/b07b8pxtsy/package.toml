@@ -1,0 +1,97 @@
+id = "objects/abo/b07b8pxtsy"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07b8pxtsy/model.obj"
+"material.mtl" = "intake:objects/abo/b07b8pxtsy/material.mtl"
+"texture.png" = "intake:objects/abo/b07b8pxtsy/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07b8pxtsy/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_00.obj"
+"collision/piece_01.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_01.obj"
+"collision/piece_02.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_02.obj"
+"collision/piece_03.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_03.obj"
+"collision/piece_04.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_04.obj"
+"collision/piece_05.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_05.obj"
+"collision/piece_06.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_06.obj"
+"collision/piece_07.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_07.obj"
+"collision/piece_08.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_08.obj"
+"collision/piece_09.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_09.obj"
+"collision/piece_10.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_10.obj"
+"collision/piece_11.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_11.obj"
+"collision/piece_12.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_12.obj"
+"collision/piece_13.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_13.obj"
+"collision/piece_14.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_14.obj"
+"collision/piece_15.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_15.obj"
+"collision/piece_16.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_16.obj"
+"collision/piece_17.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_17.obj"
+"collision/piece_18.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_18.obj"
+"collision/piece_19.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_19.obj"
+"collision/piece_20.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_20.obj"
+"collision/piece_21.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_21.obj"
+"collision/piece_22.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_22.obj"
+"collision/piece_23.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_23.obj"
+"collision/piece_24.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_24.obj"
+"collision/piece_25.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_25.obj"
+"collision/piece_26.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_26.obj"
+"collision/piece_27.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_27.obj"
+"collision/piece_28.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_28.obj"
+"collision/piece_29.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_29.obj"
+"collision/piece_30.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_30.obj"
+"collision/piece_31.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_31.obj"
+"collision/piece_32.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_32.obj"
+"collision/piece_33.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_33.obj"
+"collision/piece_34.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_34.obj"
+"collision/piece_35.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_35.obj"
+"collision/piece_36.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_36.obj"
+"collision/piece_37.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_37.obj"
+"collision/piece_38.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_38.obj"
+"collision/piece_39.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_39.obj"
+"collision/piece_40.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_40.obj"
+"collision/piece_41.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_41.obj"
+"collision/piece_42.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_42.obj"
+"collision/piece_43.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_43.obj"
+"collision/piece_44.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_44.obj"
+"collision/piece_45.obj" = "intake:objects/abo/b07b8pxtsy/collision/piece_45.obj"
+
+[metadata]
+"language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern ombre stoneware home decor flower vase, dark brown red white", "glazing techniques are used to create the beautiful multi-colored effect of this stoneware vase. with or without silk or fresh flowers, it will bring a warm rustic touch to your room. allow for", "diameter", "can serve as a vase for silk or cut fresh flowers, or simply as a decorative piece", "100% stoneware"]
+"tags" = ["vase", "vases"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.130516695], [0.11061956, 0.11061954, 0.26103339], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.07821983393680468
+"mass" = 0.889041
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07B8PXTSY: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Y/B07B8PXTSY.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Y/B07B8PXTSY.glb"
+"source_id" = "B07B8PXTSY"
+"source_sha256" = "ffa8547f49856b39c7572e44c8daa6c053e3c0be9d2a2b655c218039bb6739b5"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj", "collision/piece_01.obj", "collision/piece_02.obj", "collision/piece_03.obj", "collision/piece_04.obj", "collision/piece_05.obj", "collision/piece_06.obj", "collision/piece_07.obj", "collision/piece_08.obj", "collision/piece_09.obj", "collision/piece_10.obj", "collision/piece_11.obj", "collision/piece_12.obj", "collision/piece_13.obj", "collision/piece_14.obj", "collision/piece_15.obj", "collision/piece_16.obj", "collision/piece_17.obj", "collision/piece_18.obj", "collision/piece_19.obj", "collision/piece_20.obj", "collision/piece_21.obj", "collision/piece_22.obj", "collision/piece_23.obj", "collision/piece_24.obj", "collision/piece_25.obj", "collision/piece_26.obj", "collision/piece_27.obj", "collision/piece_28.obj", "collision/piece_29.obj", "collision/piece_30.obj", "collision/piece_31.obj", "collision/piece_32.obj", "collision/piece_33.obj", "collision/piece_34.obj", "collision/piece_35.obj", "collision/piece_36.obj", "collision/piece_37.obj", "collision/piece_38.obj", "collision/piece_39.obj", "collision/piece_40.obj", "collision/piece_41.obj", "collision/piece_42.obj", "collision/piece_43.obj", "collision/piece_44.obj", "collision/piece_45.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Dynamic: 0.889041 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.00276549 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07B8PXTSY). Fitted base plus 15 azimuthal sectors per height band (three bands selected by minimax radial profile error over 111 elevations). Sectors overlap by 0.0009 rad at seams. Open cavity, polygonal rim and simplified curved walls; no fluid model."
