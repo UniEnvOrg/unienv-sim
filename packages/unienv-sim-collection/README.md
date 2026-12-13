@@ -274,6 +274,20 @@ It checks the authored home, gripper widths and masked reset, and tracks the
 12 control ticks per target at 20 ms, no gain tuning).
 
 
+### Hand digits and palm links
+
+`HandProfile.digits` maps each digit name to the part-local link moved by its
+last joint, not a welded tip or sensor. `assemble` and `from_assembled` bind
+these names and populate `robot.hands` by side for hands with authored digits.
+For example, `fr3("shadow_hand_right").hands["arm"].digits["pinky"]` exposes
+`chain` from base to distal, `links` for the entire digit subtree (including
+welded branches), and `collidable` for links with collision geometry.
+
+For an unmounted part, call `hand_links(part.ir, part.ir.root, profile.digits)`
+from `unienv_sim_collection.embodiments`. The returned `HandLinks.palm` includes
+the root and all links outside the digit subtrees, including shared branches;
+`palm_collidable` is its collision subset. Link groups follow IR order.
+
 ### FR3 mechanical mount audit
 
 Use the digest-pinned publishing recipes under `library/robots/assembled` for
