@@ -10003,6 +10003,9 @@ differentiable in the tested arm case. Contact changes are nonsmooth.</p>
   can filter dynamic contacts using a vmapped <code>geom_margin</code> in both implementations.
   Geometry sizes and types cannot differ by row. Positive,
   uniform object scale is supported at build, preserving density.</li>
+<li><strong>Dry friction:</strong> <code>Joint.friction_hold=True</code> stiffens positive joint friction without raising its
+  breakaway effort. MJX-JAX float32 can still creep under gravity (up to 0.106 rad over 10 s for
+  the SimReady cube). Use <code>JAX_ENABLE_X64=true</code> for longer holds (0.0034 rad in the same test).</li>
 <li><strong>Per-env properties:</strong> <code>Contact</code> provides per-body net force (NaN until after
   a physics step); <code>BodyProperties</code> supports mass with inertia scaling, sliding
   friction, and the MuJoCo-family <a href="../mujoco/#restitution-across-mujoco-family-solvers">direct restitution mapping</a>.
@@ -10364,6 +10367,14 @@ process RSS reached 68.16 GiB at 1,133 s. This was not a model refusal.</p>
 <td><code>mujoco-mjx 4.1.0</code>, <code>jax 0.12.1</code></td>
 <td>The T2 adapters support variant-aware contact partner bindings.</td>
 <td>—</td>
+</tr>
+<tr>
+<td><code>joint.friction_hold.jax_float32</code></td>
+<td><strong>approximated</strong>: Set JAX_ENABLE_X64=true before startup for long static holds, or use MuJoCo or MJWarp.</td>
+<td>MJX-JAX compiles the requested solimpfriction but float32 has residual creep under sub-threshold gravity torque. With pinned roots and contacts off on CPU (5 ms steps, 10 s), maximum absolute final drift in radians (stock float32 / held float32 / held float64) was 1.271 / .0323 / .00189 for the vintage clock, 1.684 / .0428 / .00130 for the Taiwanese clock, .0167 / .000092 / .000035 for the wrench knurl and 2.026 / .106 / .00333 for the 26 cubies. The flag does not weld the joint.</td>
+<td><code>mujoco-mjx 4.1.0</code>, <code>jax 0.12.1</code></td>
+<td>The MJX-JAX friction solver or its precision changes.</td>
+<td><code>test_mjx_native_options.py::test_friction_hold_reaches_compiled_jax_model</code></td>
 </tr>
 </tbody>
 </table>
