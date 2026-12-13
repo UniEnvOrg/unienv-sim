@@ -481,6 +481,8 @@ def test_genesis_graphics_probe_propagates_adapter_environment_and_caches_it(mon
     calls = []
 
     def run(argv, *, env, **kwargs):
+        if env["MUJOCO_GL"] != "other":
+            assert kwargs["timeout"] == 60
         calls.append((argv[-1], env["MUJOCO_GL"], env["PYOPENGL_PLATFORM"]))
         return SimpleNamespace(returncode=0, stdout="hardware", stderr="")
 
@@ -530,3 +532,26 @@ def test_drawer_collision_names_fall_back_to_link_local_urdf(tmp_path, labels):
     cols[0]["mesh"].metadata["name"] = "tray"
     with pytest.raises(ValueError, match="cannot map collision sources"):
         _collision_sources(morph, patch, "drawer_2", cols, [tray, front])
+
+
+def test_graphics_probe_does_not_cache_a_cold_start_timeout(monkeypatch):
+    import uuid
+    from types import SimpleNamespace
+
+    from unienv_sim.world import gl
+
+    monkeypatch.setattr(gl, "find_library", lambda _: "libEGL.so")
+    probe = uuid.uuid4().hex
+    timeouts = []
+
+    def run(argv, *, timeout, **kwargs):
+        timeouts.append(timeout)
+        if len(timeouts) == 1:
+            raise gl.subprocess.TimeoutExpired(argv, timeout)
+        return SimpleNamespace(returncode=0, stdout="hardware", stderr="")
+
+    monkeypatch.setattr(gl.subprocess, "run", run)
+    assert "timed out" in gl.gl_unavailable("opengl-egl", probe, timeout=60)
+    assert gl.gl_unavailable("opengl-egl", probe, timeout=60) is None
+    assert gl.gl_unavailable("opengl-egl", probe) is None
+    assert timeouts == [60, 60, 15]

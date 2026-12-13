@@ -66,7 +66,9 @@ def setup(backend, variants, options):
                 return None if rocm else "Nyx AMD needs a visible AMD GPU and a ROCm PyTorch build"
             return cuda_unavailable()
         # Genesis's EGL device index is independent of CUDA_VISIBLE_DEVICES.
-        return gl_unavailable(api, RASTER_GL_PROBE, egl_device=os.environ.get("EGL_DEVICE_ID"),
+        # This child imports all of Genesis (including torch) before trying GL.
+        # Cold starts on shared hosts can exceed the lightweight GL probe budget.
+        return gl_unavailable(api, RASTER_GL_PROBE, timeout=60, egl_device=os.environ.get("EGL_DEVICE_ID"),
                               environment=(("MUJOCO_GL", api.removeprefix("opengl-")),))
 
     if "nyx_spp" in options and (type(options["nyx_spp"]) is not int or options["nyx_spp"] <= 0):

@@ -14,7 +14,7 @@ def software_gl(name):
 
 
 @lru_cache(maxsize=_MAX_CONTEXT_PROBES)
-def _probe(platform, egl_driver, egl_device, probe_command, environment):
+def _probe(platform, egl_driver, egl_device, probe_command, environment, timeout):
     if not sys.platform.startswith("linux"):
         return f"{platform} is implemented only on Linux"
     library = "OSMesa" if platform == "osmesa" else "EGL"
@@ -30,7 +30,10 @@ def _probe(platform, egl_driver, egl_device, probe_command, environment):
         env["__EGL_VENDOR_LIBRARY_FILENAMES"] = egl_driver
     try:
         result = subprocess.run([sys.executable, "-c", probe_command, egl_device or ""],
-                                env=env, capture_output=True, text=True, timeout=15)
+                                env=env, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        # A transient cold start must not poison the process-wide capability cache.
+        raise
     except (OSError, subprocess.SubprocessError) as exc:
         return f"{platform} context probe failed: {exc}"
     if result.returncode:
@@ -40,10 +43,14 @@ def _probe(platform, egl_driver, egl_device, probe_command, environment):
     return None
 
 
-def gl_unavailable(api, probe_command, *, egl_device=None, environment=()):
+def gl_unavailable(api, probe_command, *, egl_device=None, environment=(), timeout=15):
     """Return the reason a clean process could not create the requested context."""
-    return _probe(api.removeprefix("opengl-"), os.environ.get("__EGL_VENDOR_LIBRARY_FILENAMES"),
-                  egl_device, probe_command, tuple(environment))
+    platform = api.removeprefix("opengl-")
+    try:
+        return _probe(platform, os.environ.get("__EGL_VENDOR_LIBRARY_FILENAMES"),
+                      egl_device, probe_command, tuple(environment), timeout)
+    except subprocess.TimeoutExpired:
+        return f"{platform} context probe timed out after {timeout} seconds"
 
 
 def configure_gl_loader(backend_name, api, *, check_loaded=None, environment=None):
