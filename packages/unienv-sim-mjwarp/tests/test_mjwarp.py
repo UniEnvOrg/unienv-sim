@@ -497,3 +497,35 @@ def test_large_rigid_scene_keeps_headroom_beyond_initial_manifold():
     assert all(isinstance(x, int) for x in _solver_capacity(*build(217, False), {}).values())
     explicit = {"nconmax": 64, "njmax": 256}
     assert _solver_capacity(model, data, explicit) == explicit
+
+
+@needs_gpu
+@pytest.mark.parametrize('native', [False, True])
+def test_raytrace_srgb_textures(tmp_path, native):
+    from unienv_sim.conformance.render_probes import check_mjcf_color_cards
+
+    check_mjcf_color_cards(tmp_path, 'mjwarp.raytrace', native=native)
+
+
+def test_ray_texture_decode_is_isolated_and_idempotent(tmp_path):
+    import mujoco as mj
+    from unienv_sim_mjwarp.render import _ray_texture_model
+
+    Image.new('RGBA', (8, 8), (32, 64, 128, 192)).save(tmp_path / 'rgba.png')
+    path = tmp_path / 'maps.xml'
+    path.write_text('''<mujoco><asset>
+      <texture name="color" type="2d" colorspace="sRGB" file="rgba.png" nchannel="4"/>
+      <texture name="data" type="2d" colorspace="linear" file="rgba.png"/>
+      <material name="paint"><layer role="rgba" texture="color"/><layer role="normal" texture="data"/></material>
+      <material name="unlit" texture="data"/>
+    </asset></mujoco>''')
+    original = mj.MjModel.from_xml_path(str(path))
+    before = original.tex_data.copy()
+    ray = _ray_texture_model(original)
+    np.testing.assert_array_equal(original.tex_data, before)
+    assert not np.shares_memory(original.tex_data, ray.tex_data)
+    assert ray.tex_data[:4].tolist() == [4, 13, 55, 192]
+    start = ray.tex_adr[1]
+    np.testing.assert_array_equal(ray.tex_data[start:], before[start:])
+    assert _ray_texture_model(ray) is ray
+    np.testing.assert_array_equal(_ray_texture_model(original).tex_data, ray.tex_data)

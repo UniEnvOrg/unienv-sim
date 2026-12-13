@@ -17,6 +17,7 @@ from unienv_sim.scene.spec import SpotLight
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import rotate, compose_pose
+from unienv_sim.world.light_texture import srgb_to_linear
 from unienv_sim.world.lighting import direction, spot_exponent
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import SEG_OUTPUTS
@@ -44,6 +45,27 @@ from .splats import splat_groups
 _RENDER_DATA = ("geom_xpos", "geom_xquat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir", "flexvert_xpos")
 _BATCH_LIGHTS = ("light_diffuse", "light_specular", "light_ambient", "light_active", "light_cutoff", "light_exponent")
 _RENDER_MODEL = ("geom_rgba", *_BATCH_LIGHTS)
+_LINEAR8 = np.rint(255 * srgb_to_linear(np.arange(256) / 255.)).astype(np.uint8)
+
+
+def _ray_texture_model(model):
+    # MJWarp 4.1 uploads raw bytes regardless of tex_colorspace. Decode
+    # color once per new context, never on the shared physics/GL model.
+    role = mj.mjtTextureRole
+    ids = np.unique(model.mat_texid[:, [int(role.mjTEXROLE_RGB), int(role.mjTEXROLE_RGBA)]])
+    ids = ids[ids >= 0]
+    ids = ids[model.tex_colorspace[ids] == int(mj.mjtColorSpace.mjCOLORSPACE_SRGB)]
+    if not len(ids):
+        return model
+    result = copy(model)
+    for idx in ids:
+        start = int(result.tex_adr[idx])
+        channels = int(result.tex_nchannel[idx])
+        end = start + int(result.tex_width[idx]) * int(result.tex_height[idx]) * channels
+        pixels = result.tex_data[start:end].reshape(-1, channels)
+        pixels[:, :3] = _LINEAR8[pixels[:, :3]]
+        result.tex_colorspace[idx] = int(mj.mjtColorSpace.mjCOLORSPACE_LINEAR)
+    return result
 
 
 def _matrix(q):
@@ -380,7 +402,7 @@ class RayRenderer:
         # The public 4.1 context reads model-wide clipping at construction.
         # Each existing clip group gets its own context; restore the host
         # visual options before any other group or consumer uses the model.
-        host = self._host
+        host = _ray_texture_model(self._host)
         clip = host.vis.map
         saved = clip.znear, clip.zfar
         saved_extent = extent = host.stat.extent

@@ -53,6 +53,12 @@ world.close()
   texture opacity is not used. Native procedural textures require a verbatim
   source such as `Asset.load({"mujoco": path}, canonical="mujoco")`: the current
   asset IR cannot round-trip them. Use the core overlay for debug drawings.
+- **Texture precision:** MJWarp stores 8-bit textures. The renderer decodes
+  sRGB base-color maps to 8-bit linear RGB on a render-only model copy,
+  leaving alpha, data maps and the physics model untouched. Dark gradients
+  can show banding: under unit diffuse lighting, 0–64 sRGB maps to 14 levels
+  (0, 13, 22, 28, 34, 38, 42, 46, 50, 53, 56, 59, 61, 64). The largest
+  absolute error on that ramp is 6 codes, versus 73 without decoding.
 - **Lighting:** Distant, point and spot lights (hard shadows) and a uniform
   ambient dome can vary per environment. A color or texture `Background` uses
   MJWarp's shared skybox and never illuminates the scene. Textured domes and
