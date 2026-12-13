@@ -176,6 +176,15 @@ the scene unless the caller explicitly overrides it. Older entries without a
 `fixed` declaration retain their dynamic default. Backend slot restrictions
 still apply (e.g. MJX selects one choice for the whole batch in reload mode).
 
+For fixed ABO objects with a `metadata.mount` declaration, `position_m` is a
+point on the contact plane in the package's local frame, in metres before
+scene scaling. The signed `normal` points **from the object into the mounting
+surface**, opposite the surface's room-facing normal. A `wall_mounted` object
+with front `+x` uses `surface="wall"`, `normal="-x"`; a `ceiling_mounted` object
+uses `surface="ceiling"`, `normal="+z"`. Align the transformed point to the
+wall or ceiling, not the object's base origin. This metadata does not create
+a joint or imply that the room generator supports automatic placement.
+
 To stage the local acceptance inputs without contacting the Hub, run the
 following against the legacy `e8d0530` checkout:
 
