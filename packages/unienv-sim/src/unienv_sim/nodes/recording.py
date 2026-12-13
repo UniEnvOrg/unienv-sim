@@ -286,7 +286,7 @@ class RecordingNode(WorldNode):
         try:
             from unienv_data.replay_buffer import BatchedReplayBuffer
         except ImportError as exc:
-            raise ImportError("RecordingNode requires UniEnvPy main 888c9668b or later (BatchedReplayBuffer)") from exc
+            raise ImportError("RecordingNode requires UniEnvPy main 0cada555f or later (BatchedReplayBuffer)") from exc
         from unienv_data.storages.hdf5 import HDF5Storage
 
         n = self.world.batch_size

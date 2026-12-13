@@ -1,8 +1,8 @@
 # Recording and replay
 
 Use `RecordingNode` with `make_env`. State, not video, is the source of truth.
-Install `unienv-sim[recording]` and use UniEnvPy **nightly** (main `888c9668b` or later for
-`BatchedReplayBuffer`; use a revision with the mapped empty-group fix for bulk native reads).
+Install `unienv-sim[recording]` and use UniEnvPy **nightly** (main `0cada555f` or later for
+`BatchedReplayBuffer` and bulk native reads).
 Recording-only dependencies load when you record or export, not when you import the simulator.
 
 ```python
