@@ -11,7 +11,15 @@ from unienv_sim_assets import resolve
 from unienv_sim_assets.layout import decode_layout
 
 from .catalog import canonical
-from .placement import NoFit, dimensions, furniture, kitchen_shape, scatter, shell
+from .placement import (
+    NoFit,
+    ceiling_items,
+    dimensions,
+    furniture,
+    kitchen_shape,
+    scatter,
+    shell,
+)
 from .settle import settle
 
 
@@ -116,6 +124,7 @@ def plan(program, catalog, rng, seed):
     program = replace(
         program, furniture=tuple(decorate(program.furniture)), scatter=tuple(decorate(program.scatter))
     )
+    ceiling = [i for i in catalog.items if i.category == 'ceiling_mounted']
     for _ in range(96):
         scene = shell(program, rng, catalog, size=size)
         try:
@@ -124,6 +133,7 @@ def plan(program, catalog, rng, seed):
         except NoFit as error:
             last = error
             continue
+        fixed.extend(ceiling_items(program, scene, fixed + objects, ceiling, rng))
         return scene, fixed, objects, receptacles
     raise ValueError(f'{program.name}: cannot fit after retries: {last}') from last
 

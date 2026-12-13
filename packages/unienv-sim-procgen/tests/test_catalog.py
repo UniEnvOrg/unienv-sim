@@ -131,3 +131,58 @@ def test_patched_door_cannot_disappear_from_catalog(tmp_path, monkeypatch, pid):
     index['packages'][pid]['0.2.0'] = row
     with pytest.raises(ValueError, match='requires review'):
         catalog.RoomCatalog.build(index, cache)
+
+
+def test_ceiling_mount_requires_fixed_object_and_upward_top_face(tmp_path, monkeypatch):
+    pid = 'objects/abo/pendant'
+    lamp = Link('lamp', inertial=Inertial(1), collisions=(CollisionGeom('shade', Box((0.4, 0.4, 1))),))
+    asset = catalog.Asset(AssetIR('pendant', 'lamp', (lamp,)))
+    monkeypatch.setattr(catalog.Asset, 'load', lambda path: asset)
+    sidecar = {
+        'tier': 'public',
+        'frame': {'up': '+z', 'front': 'none'},
+        'frame_check': {'bounds_m': [[-0.2, -0.2, -0.5], [0.2, 0.2, 0.5]]},
+    }
+    mount = {'surface': 'ceiling', 'position_m': [0.1, 0, 0.5], 'normal': '+z'}
+
+    def inspect(declaration, fixed=True, material='steel'):
+        meta = {'category': 'ceiling_mounted', 'fixed': fixed, 'material_class': material, 'mount': declaration}
+        pkg = {'id': pid, 'version': '0.1.0', 'kind': 'object', 'metadata': meta}
+        (tmp_path / 'package.json').write_text(json.dumps(pkg))
+        return catalog.inspect('lamp', tmp_path, sidecar)
+
+    assert inspect(mount).mount == [0.1, 0, 0.5]
+    assert inspect(mount, fixed=False) is None
+    assert inspect(mount, material='mixed') is None
+    for invalid in (
+        None,
+        {k: v for k, v in mount.items() if k != 'normal'},
+        {**mount, 'normal': '-z'},
+        {**mount, 'position_m': [0, 0, 0.49989]},
+        {**mount, 'surface': 'wall'},
+        *({**mount, 'position_m': p} for p in (None, [0, 0], [0, 0, 0], [1, 0, 0.5], [0, 0, '0.5'])),
+    ):
+        assert inspect(invalid) is None
+
+
+@pytest.mark.parametrize('tag', ['wall_lamps_sconces', 'wall_lights'])
+def test_sconce_requires_wall_mount_and_signed_front(tmp_path, monkeypatch, tag):
+    lamp = Link('lamp', inertial=Inertial(1), collisions=(CollisionGeom('shade', Box((0.2, 0.2, 0.4))),))
+    asset = catalog.Asset(AssetIR('lamp', 'lamp', (lamp,)))
+    monkeypatch.setattr(catalog.Asset, 'load', lambda path: asset)
+    sidecar = {
+        'tier': 'public',
+        'frame': {'up': '+z', 'front': '+x'},
+        'frame_check': {'bounds_m': [[-0.1, -0.1, -0.2], [0.1, 0.1, 0.2]]},
+    }
+    mount = {'surface': 'wall', 'position_m': [-0.1, 0, -0.05], 'normal': '-x'}
+    meta = {
+        'category': 'wall_mounted', 'fixed': True, 'material_class': 'glass', 'tags': [tag], 'mount': mount
+    }
+    pkg = {'id': 'objects/abo/light', 'version': '0.1.0', 'kind': 'object', 'metadata': meta}
+    (tmp_path / 'package.json').write_text(json.dumps(pkg))
+    assert catalog.inspect('sconce', tmp_path, sidecar).tags == ['wall_light']
+    assert catalog.inspect('sconce', tmp_path, {**sidecar, 'frame': {'up': '+z', 'front': '-x'}}) is None
+    mount['normal'] = '+x'
+    (tmp_path / 'package.json').write_text(json.dumps(pkg))
+    assert catalog.inspect('sconce', tmp_path, sidecar) is None

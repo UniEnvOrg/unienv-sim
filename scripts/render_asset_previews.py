@@ -857,7 +857,7 @@ def _layout_camera(scene, shell):
             floors.append((lo[:2], hi[:2]))
         elif re.fullmatch(r"door(?:_\d+)?", spec.name):
             doors.append((lo, hi))
-        elif re.fullmatch(r"(?:wall_art|rug)(?:_\d+)?", spec.name):
+        elif re.fullmatch(r"(?:wall_art|rug|ceiling_light|wall_light)(?:_\d+)?", spec.name):
             decor.append((lo, hi))
         else:
             subjects.append((lo, hi))

@@ -453,12 +453,18 @@ def furniture(program, scene, catalog, rng, *, shape='L'):
         placed.extend(dining_group(program, scene, catalog, rng, blocked))
     if door:
         placed.append(door)
+    # Reserve wall art and furniture first. Missing or crowded sconces do
+    # not cause a retry, nor do absent lights change the sampling stream.
+    lights = min(2, quotas.pop('wall_light', 2))
+    if lights and any('wall_light' in i.tags for i in catalog.items):
+        quotas['wall_light'] = lights
     for tag, count in quotas.items():
-        optional = tag in ('shelving_unit', 'tv_stand')
+        optional = tag in ('shelving_unit', 'tv_stand', 'wall_light')
         pool = [
             i
             for i in catalog.items
             if tag in i.tags
+            and i.category != 'ceiling_mounted'
             and i.fixed
             and (i.front != 'none' or tag in INTERIOR)
             # This release's cushion requires repeat wrapping outside the unit tile.
@@ -513,6 +519,8 @@ def furniture(program, scene, catalog, rng, *, shape='L'):
                         # entire piece away from its backing surface.
                         xy[axis] = edge[axis] - box[1, axis] if wall in (0, 2) else -edge[axis] - box[0, axis]
                     z = -box[0, 2] if item.category != 'wall_mounted' else 1.64 - box.mean(0)[2]
+                    if tag == 'wall_light':
+                        z = 1.75 - item.mount[2]
                     pos = np.array([*xy, z])
                     space = sweep + pos
                     if (
@@ -537,6 +545,42 @@ def furniture(program, scene, catalog, rng, *, shape='L'):
                     continue
                 raise NoFit(f'{program.name}: cannot fit {tag} #{n + 1} with {program.walkway}m walkway')
     return placed
+
+
+def ceiling_items(program, scene, placed, pool, rng):
+    """Optional, one per anchor. Reject the light, never resample the room."""
+    if not pool or not program.max_ceiling_items:
+        return []
+    width, depth, height = scene['size']
+    limit = np.array([width, depth]) / 2 - WALL_GAP
+    blocked = [p.clearance for p in placed]
+    for key in ('door', 'window'):
+        if key in scene:
+            blocked.append(opening_space(scene, key))
+    targets = []
+    for p in placed:
+        if 'dining_table' in p.item.tags:
+            targets.append((p.bounds.mean(0)[:2], p.bounds[1, 2] + 0.75))
+        elif 'coffee_tables' in p.item.tags or 'bed' in p.item.tags:
+            targets.append((p.bounds.mean(0)[:2], 2.0))
+    result = []
+    for xy, minimum in targets or [((0.0, 0.0), 2.0)]:
+        if len(result) >= program.max_ceiling_items:
+            break
+        for item in rng.sample(pool, len(pool)):
+            # The checked local +Z normal already points into the ceiling.
+            pos = np.array([*xy, height]) - item.mount
+            box = pos + item.bounds
+            if (
+                box[0, 2] < minimum
+                or (abs(box[:, :2]) > limit).any()
+                or any(not separated(box, other, 0.02) for other in blocked)
+            ):
+                continue
+            result.append(Placed(f'ceiling_light_{len(result)}', item, pos, yaw(0), box, box))
+            blocked.append(box)
+            break
+    return result
 
 
 def supports(placed, scene):
@@ -605,7 +649,7 @@ def scatter(program, scene, placed, catalog, rng):
         }
     occupancy = {name: 0 for name in surfaces}
     for tag, count in program.scatter:
-        pool = [i for i in catalog.items if tag in i.tags]
+        pool = [i for i in catalog.items if tag in i.tags and i.mount is None]
         for n in range(count):
             rng.shuffle(pool)
             pool.sort(key=lambda item: sum(p.item.ref == item.ref for p in result))

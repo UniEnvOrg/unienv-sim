@@ -572,7 +572,8 @@ def layout_review_camera(floors, subjects=(), *, doors=(), decor=(), resolution=
 
     ``floors`` are XY rectangles (min, max). ``subjects`` are fixture and
     object XYZ bounds in the authored pose. Doors can occlude but are not
-    subjects; flat decor (rugs, wall art) affects only floor and lens clearance.
+    subjects; decor (rugs, wall art, mounted lights) affects only floor and
+    lens clearance.
     Prefer fewest foreground occluders, then whole over cropped subjects
     weighted by footprint, then visible floor area. Try SW, SE, NW, NE,
     then wall midpoints S, N, W, E in that order to resolve ties.

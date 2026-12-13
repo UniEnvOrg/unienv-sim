@@ -845,3 +845,147 @@ def test_twenty_seed_variety(catalog, name, anchors):
         sizes = [s['size'][axis] for s in scenes]
         assert lo <= min(sizes) <= lo + 0.1 * (hi - lo)
         assert hi >= max(sizes) >= hi - 0.1 * (hi - lo)
+
+
+def pendant(catalog, drop):
+    box = [[-0.2, -0.2, -drop / 2], [0.2, 0.2, drop / 2]]
+    return replace(
+        catalog.items[-1],
+        ref=pin('objects/abo/pendant'),
+        category='ceiling_mounted',
+        tags=['lamp'],
+        bounds=box,
+        swept=box,
+        mount=[0.1, -0.1, drop / 2],
+    )
+
+
+@pytest.mark.parametrize('tag,clearance', [('dining_table', 1.5), ('coffee_tables', 2.0), ('bed', 2.0)])
+def test_ceiling_anchor_and_clearance(catalog, tag, clearance):
+    from unienv_sim_procgen.placement import ceiling_items, floor_piece
+
+    anchor = furnishing(catalog, tag, (1.6, 0.8, 0.75))
+    target = floor_piece(tag + '_0', anchor, 0.0, np.array([0.6, 0.4]))
+    scene = {'size': [4, 4, 3]}
+    program = PROGRAMS['dining']
+    light = pendant(catalog, 3 - clearance)
+    too_long = pendant(catalog, 3 - clearance + 0.001)
+    assert not ceiling_items(program, scene, [target], [too_long], Random(0))
+    (placed,) = ceiling_items(program, scene, [target], [light, too_long], Random(0))
+    np.testing.assert_allclose(placed.position + light.mount, [0.6, 0.4, 3.0])
+    assert placed.quat == (1, 0, 0, 0) and placed.row()['mode'] == 'fixed'
+    assert placed.bounds[0, 2] == pytest.approx(clearance)
+
+
+def test_ceiling_default_limit_and_scatter_isolation(catalog):
+    table = furnishing(catalog, 'dining_table', (1.2, 0.8, 0.75), table=True)
+    lamp = replace(catalog.items[0], tags=['lamp'], fixed=True)
+    light = pendant(catalog, 0.4)
+    pool = replace(catalog, items=(table, light, lamp))
+    program = replace(PROGRAMS['office'], furniture=(('dining_table', 2),), scatter=(('lamp', 1),))
+    for prog, count in (
+        (program, 1),
+        (replace(program, max_ceiling_items=0), 0),
+        (replace(program, max_ceiling_items=2), 2),
+    ):
+        _, fixed, props, _ = plan(prog, pool, Random(2), 2)
+        assert [p.item for p in props] == [lamp]
+        assert [p.name for p in fixed[2:]] == [f'ceiling_light_{i}' for i in range(count)]
+
+
+def test_ceiling_centre_rejects_walls_and_door_sweep(catalog):
+    from unienv_sim_procgen.placement import ceiling_items, entry_door
+
+    program = replace(PROGRAMS['office'], door_ajar_deg=0)
+    scene = {'size': [3, 1.9, 3], 'door': [1.04, 2.1]}
+    light = pendant(catalog, 1.0)
+    (placed,) = ceiling_items(program, scene, [], [light], Random(0))
+    np.testing.assert_allclose(placed.position + light.mount, [0, 0, 3])
+    assert not ceiling_items(program, scene, [], [pendant(catalog, 1.001)], Random(0))
+    assert not ceiling_items(program, {'size': [0.5, 3, 3]}, [], [light], Random(0))
+    door = replace(
+        furnishing(catalog, 'door', (0.2, 1.04, 2.1)),
+        tags=['door', 'hinge_west'],
+        door_joint='leaf',
+        swept=[[-0.92, -0.56, 0], [0.1, 0.52, 2.1]],
+    )
+    entry = entry_door(program, scene, replace(catalog, items=(door,)), Random(0))
+    assert separated(entry.bounds, placed.bounds, 0.0)
+    assert not separated(entry.clearance, placed.bounds, 0.0)
+    assert not ceiling_items(program, scene, [entry], [light], Random(0))
+
+
+def assert_wall_mount(p, scene):
+    from unienv_sim.assets.importers.primitives import rotation
+
+    rot = rotation(p.quat)
+    mount = p.position + rot @ p.item.mount
+    normal = -rot[:, 0]
+    axis = np.argmax(abs(normal))
+    assert 1.5 <= mount[2] <= 2.0
+    assert mount @ normal == pytest.approx(scene['size'][axis] / 2 - 0.002, abs=1e-6)
+    assert p.row()['mode'] == 'fixed'
+
+
+def test_wall_light_quota_height_and_sweeps(catalog):
+    art = replace(furnishing(catalog, 'wall_art', (0.04, 0.68, 0.8)), category='wall_mounted')
+    light = replace(
+        furnishing(catalog, 'wall_light', (0.2, 0.2, 0.6)),
+        kind='object',
+        category='wall_mounted',
+        mount=[-0.1, 0, 0.05],  # mounting plate well below the shade centre
+    )
+    door = replace(
+        furnishing(catalog, 'door', (0.2, 1.04, 2.1)),
+        tags=['door', 'hinge_west'],
+        door_joint='leaf',
+        swept=[[-0.92, -0.56, 0], [0.1, 0.52, 2.1]],
+    )
+    pool = replace(catalog, items=(art, light, door))
+    for seed in range(8):
+        rng = Random(seed)
+        program = replace(PROGRAMS['office'], furniture=(('wall_light', 3), ('wall_art', 2)))
+        scene = shell(program, rng, pool)
+        pieces = furniture(program, scene, pool, rng)
+        assert [p.item for p in pieces] == [door, art, art, light, light]
+        for p in pieces[-2:]:
+            assert_wall_mount(p, scene)
+            assert all(separated(p.bounds, other.clearance, 0.0) for other in pieces if p is not other)
+
+
+@pytest.mark.parametrize(
+    'sku,digest,material',
+    [
+        ('b071hsmwgb', '2800d2bdd3ac3e9252a2611205103d55e319a71c89a89cb39b5bc17a05172934', 'steel'),
+        ('b07dbhkfzp', '410e537641ce162140d6d9970023c57df5f1092f9fe8f4220538154537d8456a', 'glass'),
+        ('b075hr1xb1', '9e1376d65094524bdc6f7dc07e939a21144e66fb69df72d5b656b1b39348ba6b', 'glass'),
+    ],
+)
+def test_pinned_abo_mounted_lights(tmp_path, catalog, sku, digest, material):
+    import os
+
+    from unienv_sim_procgen.placement import ceiling_items, floor_piece
+
+    if os.getenv('UNIENV_TEST_ABO_LIGHTS') != '1':
+        pytest.skip('Set UNIENV_TEST_ABO_LIGHTS=1 with a primed public release/2026-12-13.26 cache')
+    pid = f'objects/abo/{sku}'
+    row = {'kind': 'object', 'digest': 'sha256:' + digest}
+    index = {'schema': 1, 'tier': 'public', 'packages': {pid: {'0.1.0': row}}}
+    pool = RoomCatalog.build(index, tmp_path, offline=True)
+    (light,) = pool.items
+    assert light.fixed and light.material == material
+    program = replace(PROGRAMS['dining'], furniture=())
+    scene = {'size': [4, 4, 2.7]}
+    if sku == 'b075hr1xb1':
+        assert light.tags == ['wall_light']
+        a, b = furniture(program, scene, pool, Random(0))
+        assert_wall_mount(a, scene)
+        assert_wall_mount(b, scene)
+    else:
+        table = furnishing(catalog, 'dining_table', (1.6, 1.0, 0.75))
+        anchor = floor_piece('table', table, 0, np.array([0.5, 0.0]))
+        (p,) = ceiling_items(program, scene, [anchor], pool.items, Random(0))
+        np.testing.assert_allclose(p.position + light.mount, [0.5, 0, 2.7])
+        assert p.bounds[1, 2] <= 2.700101
+        if sku == 'b071hsmwgb':
+            assert not ceiling_items(program, scene, [], pool.items, Random(0))

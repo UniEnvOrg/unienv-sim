@@ -105,6 +105,15 @@ WOOD = {
     'b01d3c7z4a': 'hardwood',
 }
 
+# Reviewed physics proxies for fixed ABO lights marked "mixed" in the
+# ^0.1.0 series: metal rods/hood on the pendant, shade on the flush mounts.
+CEILING_MATERIALS = {
+    'objects/abo/b071hsmwgb': 'steel',
+    'objects/abo/b07qc9y53f': 'glass',
+    'objects/abo/b07qghtcy4': 'glass',
+    'objects/abo/b07qhmybj5': 'glass',
+}
+
 
 def canonical(value):
     return json.dumps(value, allow_nan=False, sort_keys=True, separators=(',', ':'))
@@ -189,6 +198,29 @@ class Item:
     physics: dict
     door_joint: str | None = None
     articulated: bool = False
+    mount: list[float] | None = None
+
+
+def light_mount(declaration, bounds, ceiling):
+    if not isinstance(declaration, dict):
+        return None
+    position = declaration.get('position_m')
+    if (
+        declaration.get('surface') != ('ceiling' if ceiling else 'wall')
+        or declaration.get('normal') != ('+z' if ceiling else '-x')
+        or not isinstance(position, list)
+        or len(position) != 3
+        or not all(type(v) in (int, float) and isfinite(v) for v in position)
+    ):
+        return None
+    # G13 uses collision bounds. On the ABO ceiling lights a hull can
+    # extend 0.10 mm beyond the authored contact plane. Don't move the mount.
+    axis, face, tolerance = (2, 1, 0.000101) if ceiling else (0, 0, 1e-6)
+    if abs(position[axis] - bounds[face][axis]) > tolerance:
+        return None
+    if any(not bounds[0][i] <= v <= bounds[1][i] for i, v in enumerate(position) if i != axis):
+        return None
+    return position
 
 
 def inspect(ref, path, sidecar):
@@ -211,13 +243,23 @@ def inspect(ref, path, sidecar):
             material = WOOD.get(pid.split('/')[-1])
         elif material == 'ceramic':
             material = 'ceramic_tile'
+    ceiling = category == 'ceiling_mounted'
+    if (
+        ceiling
+        and material == 'mixed'
+        and pid in CEILING_MATERIALS
+        and AssetRef(pid, '^0.1.0').matches(Version.parse(package['version']))
+    ):
+        material = CEILING_MATERIALS[pid]
     frame = sidecar.get('frame') or {}
     bounds = (sidecar.get('frame_check') or {}).get('bounds_m')
     if (
-        not tags
+        (not tags and not ceiling)
         or not isinstance(fixed, bool)
         or material not in MATERIALS
-        or category not in {'floor_furniture', 'appliance', 'wall_mounted', 'tabletop_object', 'decor'}
+        or category not in {
+            'floor_furniture', 'appliance', 'wall_mounted', 'ceiling_mounted', 'tabletop_object', 'decor'
+        }
         or frame.get('up') != '+z'
         or frame.get('front') not in {'+x', '+y', '-x', '-y', 'none'}
         or np.shape(bounds) != (2, 3)
@@ -228,6 +270,22 @@ def inspect(ref, path, sidecar):
         return None
     standing = [asdict(p) for p in standing_poses(meta)] if meta.get('standing') else []
     obb = oriented_bounds(meta)
+    mount = None
+    if ceiling or {'wall_lights', 'wall_lamps_sconces', 'wall_light'} & set(tags):
+        if not fixed or package['kind'] != 'object':
+            return None
+        if not ceiling and (category != 'wall_mounted' or frame['front'] != '+x'):
+            return None
+        if obb:
+            # Include the scan where it extends past simplified colliders.
+            center, size, quat = obb
+            points = corners(np.outer([-0.5, 0.5], size)) @ rotation(quat).T + center
+            all_points = np.vstack([bounds, points])
+            bounds = [all_points.min(0).tolist(), all_points.max(0).tolist()]
+        mount = light_mount(meta.get('mount'), bounds, ceiling)
+        if mount is None:
+            return None
+        tags = ['ceiling_light' if ceiling else 'wall_light']
     # These individual SimReady releases stand on their base in the G13
     # frame. Their upright bounding boxes are conservative local OBBs.
     if annotated and not fixed:
@@ -324,6 +382,7 @@ def inspect(ref, path, sidecar):
         {'mass': masses, 'contacts': contacts},
         door_joint,
         articulated,
+        mount,
     )
 
 
@@ -343,7 +402,7 @@ class RoomCatalog:
         if index.get('tier') != 'public' or index.get('schema') != 1:
             raise ValueError('Expected public index schema 1')
         selection = sorted(set(ids if ids is not None else index['packages']))
-        key = sha256(canonical([index, selection, 6]).encode()).hexdigest()
+        key = sha256(canonical([index, selection, 7]).encode()).hexdigest()
         cache = Path(cache)
         cache.mkdir(parents=True, exist_ok=True)
         path = cache / f'{key}.json'

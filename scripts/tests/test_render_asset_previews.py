@@ -1469,3 +1469,21 @@ def test_render_layout_replays_exact_baked_scene_once(tmp_path, monkeypatch, rou
     assert record['lighting']['baked'] == baked and record['ref'] == pin and 'studio' not in record
     assert rap.render_one(selector, route, tmp_path, None)['skipped'] == ['still']
     assert events == [pin, camera, 'initialized', *(['step'] * steps), 'closed']
+
+
+@pytest.mark.parametrize('name', ['ceiling_light_0', 'wall_light_1'])
+def test_layout_camera_treats_mounted_light_as_decor(name):
+    from types import SimpleNamespace
+
+    from unienv_sim import Pose
+    from unienv_sim.assets import Asset, AssetIR, Box, CollisionGeom, Link
+    from unienv_sim.scene import ObjectSpec
+    layout = pytest.importorskip('unienv_sim_assets.layout')
+
+    shell = layout.ProceduralShell((4, 4, 3), None, None, 0.0)
+    shade = Link('lamp', collisions=(CollisionGeom('shade', Box((0.4, 0.4, 0.5))),))
+    light = ObjectSpec(name, Asset(AssetIR('light', 'lamp', (shade,))),
+                       pose=Pose((1, 0.5, 2.75)), fixed=True)
+    scene = SimpleNamespace(objects=(shell, light), robots=())
+    assert rap._layout_camera(scene, shell) == layout.layout_review_camera([((-2, -2), (2, 2))],
+                                                                          resolution=rap.RESOLUTION)

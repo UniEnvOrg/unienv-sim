@@ -45,6 +45,20 @@ stop to the closed upper stop. The handle is independent. Full travel is
 reserved even for a closed initial pose. A catalogue without door fixtures
 still gives an open passage.
 
+`RoomProgram.max_ceiling_items` defaults to one (zero disables placement).
+Fixed `ceiling_mounted` objects need `metadata.mount.surface="ceiling"`,
+`normal="+z"` and a local `position_m` on the top face. The mount goes over
+one dining table, coffee table or bed per item, or the room centre if none
+is present. The underside must clear a dining tabletop by 0.75 m. Everywhere
+else, including over coffee tables and beds, it must clear the floor by 2 m.
+An item that conflicts with walls, door sweeps or other placements is skipped.
+Up to two `wall_light` sconces are optional
+by default (set the furniture quota to zero to disable). Their `-x` mount
+is 1.75 m high with the same 2 mm wall gap as art. Mounted objects do not
+replace the light rig. To run the strict-pinned offline check for the
+pendant, flush mount and sconce, prime `objects/abo/{b071hsmwgb,b07dbhkfzp,b075hr1xb1}@0.1.0`
+and set `UNIENV_TEST_ABO_LIGHTS=1` when running `tests/test_room.py`.
+
 Consecutive ten-seed batches sample independent shuffled width and depth
 bands within each program. A failed placement retries openings, poses and
 catalogue choices at the same footprint. `variable_decor` quotas may vary
