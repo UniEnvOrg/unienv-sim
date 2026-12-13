@@ -173,6 +173,26 @@ are peak-to-peak angles in radians over the last second of 500 steps
 from 9 to 10 at N=16 and from 9 to 10 when both sizes had to pass.
 Thin-prop contact failures vary between runs.
 
+#### Cause of the kettle support losses
+
+The support losses come from MJWarp 3.12, which Isaac Lab 3.0.0 pins
+through Newton 1.6.1. At some nearly flush poses its box-to-convex-mesh
+collision reports a small positive distance for a hull that overlaps the
+counter top, so the contact gets no constraint row and no force for that
+step. Contact capacity, pair filtering and the counter's shape are not
+involved. On 200 identical saved poses of `kitchen_0`, MJWarp 3.12 got the
+sign wrong 18 times (worst: 266 µm of overlap reported as 13 µm of
+separation), with both Warp 1.17 and 1.19. MuJoCo CPU 3.12, MuJoCo CPU 4.1
+and MJWarp 4.1 got all 200 right. A two-shape scene (a fixed box and the
+kettle's 48-vertex bottom hull) shows the same error without Newton or
+UniEnv.
+
+Giving that one contact pair the MJCF exporter's `solref`/`solimp` kept the
+free-running kettle steady, but only because it led the kettle through
+different poses: it did not fix any of the 18 wrong distances. We do not
+retune contacts, margins or capacity to work around this; recheck when
+Isaac Lab supports a newer MJWarp.
+
 ### Opt-in Newton contact generation
 
 **Keep the default for drops or impacts.** For resting scenes or controlled
