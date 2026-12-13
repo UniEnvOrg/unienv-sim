@@ -19,9 +19,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.0005164493, 0.0130568575, 0.7257804)
-            float3 physics:diagonalInertia = (469.37592, 2009.8656, 2151.4636)
-            float physics:mass = 3373
-            quatf physics:principalAxes = (0.7043785, 0.70977527, 0.008235638, -0.0014854593)
+            float3 physics:diagonalInertia = (19.097385, 76.86573, 83.64541)
+            float physics:mass = 124.118416
+            quatf physics:principalAxes = (0.72154725, 0.69236225, 0.0008999345, 0.0018246496)
 
             over "warehouse_packingTable_heavyDuty_c02_mesh_00" (
                 instanceable = false

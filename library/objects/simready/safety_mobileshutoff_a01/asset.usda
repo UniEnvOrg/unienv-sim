@@ -20,15 +20,15 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.0009871066, -0.00075890846, 0.3512969)
-            float3 physics:diagonalInertia = (13.724972, 29.742046, 36.113747)
+            float3 physics:diagonalInertia = (0.22908793, 0.6886887, 0.7301971)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_wheel_01_a01_obj_00/sm_wheel_01_a01_mesh_00>,
                 </RootNode/Geometry/sm_wheel_02_a01_obj_00/sm_wheel_02_a01_mesh_00>,
                 </RootNode/Geometry/sm_wheel_04_a01_obj_00/sm_wheel_04_a01_mesh_00>,
                 </RootNode/Geometry/sm_wheel_03_a01_obj_00/sm_wheel_03_a01_mesh_00>,
             ]
-            float physics:mass = 200
-            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+            float physics:mass = 12.255337
+            quatf physics:principalAxes = (0.7131892, -0.005416456, -0.70094013, -0.003841477)
 
             over "sm_safety_a01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -186,9 +186,9 @@ over "RootNode"
             {
                 point3f physics:centerOfMass = (1.9564494e-9, -1.11745555e-8, 4.389964e-9)
                 bool physics:collisionEnabled = 0
-                float3 physics:diagonalInertia = (0.0041848784, 0.0041848808, 0.007859739)
-                float physics:mass = 14.02259
-                quatf physics:principalAxes = (0.51782584, 0.48151475, 0.5178258, 0.48151466)
+                float3 physics:diagonalInertia = (0.000014412247, 0.000015354737, 0.00002748034)
+                float physics:mass = 0.051106896
+                quatf physics:principalAxes = (0.4931515, 0.50723827, 0.49147624, 0.5078997)
 
                 def Scope "UniEnvCollision" (
                     prepend references = @./collision.usda@</CollisionPieces/body_sm_wheel_03_a01_mesh_00>
@@ -228,9 +228,9 @@ over "RootNode"
             {
                 point3f physics:centerOfMass = (1.19321175e-8, -1.7374973e-8, 4.438333e-9)
                 bool physics:collisionEnabled = 0
-                float3 physics:diagonalInertia = (0.004184878, 0.0041848784, 0.007859736)
-                float physics:mass = 14.02259
-                quatf physics:principalAxes = (0.62647724, 0.32791242, 0.626477, 0.32791194)
+                float3 physics:diagonalInertia = (0.000013979485, 0.000015169946, 0.000026929583)
+                float physics:mass = 0.05012531
+                quatf physics:principalAxes = (0.70602405, -0.037727397, -0.7063859, 0.03355081)
 
                 def Scope "UniEnvCollision" (
                     prepend references = @./collision.usda@</CollisionPieces/body_sm_wheel_02_a01_mesh_00>
@@ -263,9 +263,9 @@ over "RootNode"
             {
                 point3f physics:centerOfMass = (-1.3250259e-9, 4.668103e-9, 4.570891e-9)
                 bool physics:collisionEnabled = 0
-                float3 physics:diagonalInertia = (0.0041848766, 0.0041848784, 0.007859734)
-                float physics:mass = 14.02259
-                quatf physics:principalAxes = (0.70615864, -0.03660606, -0.70615864, 0.0366057)
+                float3 physics:diagonalInertia = (0.0000141443115, 0.000014361906, 0.000026235559)
+                float physics:mass = 0.050409153
+                quatf physics:principalAxes = (0.69802, 0.112487786, -0.6989465, -0.10764967)
 
                 def Scope "UniEnvCollision" (
                     prepend references = @./collision.usda@</CollisionPieces/body_sm_wheel_01_a01_mesh_00>
@@ -298,9 +298,9 @@ over "RootNode"
             {
                 point3f physics:centerOfMass = (2.9099485e-9, 5.401525e-9, 4.1841615e-9)
                 bool physics:collisionEnabled = 0
-                float3 physics:diagonalInertia = (0.0041848733, 0.0041848784, 0.007859731)
-                float physics:mass = 14.02259
-                quatf physics:principalAxes = (0.70704544, -0.009316368, -0.7070454, 0.009316041)
+                float3 physics:diagonalInertia = (0.00001443695, 0.000015129289, 0.000027210732)
+                float physics:mass = 0.05283745
+                quatf physics:principalAxes = (0.5315756, 0.46897322, 0.52806926, 0.46758354)
 
                 def Scope "UniEnvCollision" (
                     prepend references = @./collision.usda@</CollisionPieces/body_sm_wheel_04_a01_mesh_00>
@@ -336,16 +336,17 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.001796565
+            float drive:angular:physics:damping = 0.0000062232893
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
+            float physxJoint:armature = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.1375616
-            float physxJointAxis:angular:staticFrictionEffort = 0.1375616
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0004945138
+            float physxJointAxis:angular:staticFrictionEffort = 0.0004945138
         }
 
         over "joint_sm_wheel_02_a01_joint_00" (
@@ -356,16 +357,17 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.0017965653
+            float drive:angular:physics:damping = 0.0000062873105
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
+            float physxJoint:armature = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.1375616
-            float physxJointAxis:angular:staticFrictionEffort = 0.1375616
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0004917293
+            float physxJointAxis:angular:staticFrictionEffort = 0.0004917293
         }
 
         over "joint_sm_wheel_04_a01_joint_00" (
@@ -376,16 +378,17 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.0017965647
+            float drive:angular:physics:damping = 0.0000064887804
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
+            float physxJoint:armature = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.1375616
-            float physxJointAxis:angular:staticFrictionEffort = 0.1375616
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0005183354
+            float physxJointAxis:angular:staticFrictionEffort = 0.0005183354
         }
 
         over "joint_sm_wheel_03_a01_joint_00" (
@@ -396,16 +399,17 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.0017965656
+            float drive:angular:physics:damping = 0.0000064132046
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
+            float physxJoint:armature = 0
             float physxJoint:jointFriction = None
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.1375616
-            float physxJointAxis:angular:staticFrictionEffort = 0.1375616
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.00050135865
+            float physxJointAxis:angular:staticFrictionEffort = 0.00050135865
         }
     }
 }

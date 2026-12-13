@@ -1,5 +1,5 @@
 id = "objects/simready/tape_transportrack_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -58,10 +58,10 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 2.521
-mass_basis = "Estimate for tape_transportRack_a01: 2.521 kg from 100.00 × 600.00 × 0.100023 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³. pinned USD mass outside type range 80–2400 kg/m³: collider 1.6379 kg (21 kg/m³). COM and inertia from convex pieces."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_kg = 0.020699999999999996
+mass_basis = "Applied floor film: 2 × (1 + 5.9) m × 50 mm = 0.69 m² × 0.03 kg/m². Replaced inflated 90.2 mm envelope with four 1 mm strip hulls. Hull shell inertia."
+collision = "Applied tape: 4 thin convex strip(s), 1 mm thick in the original body frame."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "trimesh.creation.box"
+version = "5.2.2"
+params = { thickness_m = 0.001, strips = 4 }

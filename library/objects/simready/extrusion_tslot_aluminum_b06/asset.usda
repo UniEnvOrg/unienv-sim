@@ -20,9 +20,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.0035902276, -0.031992294, 0.17048042)
-            float3 physics:diagonalInertia = (239.63164, 13157.03, 13288.603)
-            float physics:mass = 3491
-            quatf physics:principalAxes = (0.0023339242, 0.70627415, 0.7079298, 0.0026062808)
+            float3 physics:diagonalInertia = (16.820381, 559.98334, 567.22974)
+            float physics:mass = 137.15683
+            quatf physics:principalAxes = (0.0011179362, 0.70633274, 0.70787764, 0.0014413212)
 
             over "sm_extrusion_tSlot_aluminum_b06_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

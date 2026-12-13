@@ -20,9 +20,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-4.221996e-9, 2.0799538e-9, 8.925175e-10)
-            float3 physics:diagonalInertia = (5.7457505e-9, 1.1274487e-8, 1.4377974e-8)
-            float physics:mass = 0.0033484262
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float3 physics:diagonalInertia = (2.2428719e-9, 1.1294964e-8, 1.2525425e-8)
+            float physics:mass = 0.002
+            quatf physics:principalAxes = (0.98121834, -0.026039973, 0.0085496325, -0.19094354)
 
             over "button_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -52,10 +52,10 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.01917946, -0.007494242, -0.0008602922)
-            float3 physics:diagonalInertia = (0.000070028385, 0.00019050876, 0.0002556069)
+            float3 physics:diagonalInertia = (0.0000053002454, 0.000018942083, 0.000023116196)
             prepend rel physics:filteredPairs = </RootNode/Geometry/button_01_obj_00>
-            float physics:mass = 0.32591924
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float physics:mass = 0.06940545
+            quatf physics:principalAxes = (0.98545533, 0.004793918, -0.0021595627, -0.16985323)
 
             over "blade_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -155,10 +155,10 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.023760056, -0.0019620042, 0.010983135)
-            float3 physics:diagonalInertia = (0.000091057154, 0.0013258185, 0.0013437389)
+            float3 physics:diagonalInertia = (0.000025689293, 0.0001788995, 0.00018705598)
             prepend rel physics:filteredPairs = </RootNode/Geometry/blade_01_obj_00>
-            float physics:mass = 0.5289328
-            quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
+            float physics:mass = 0.2098004
+            quatf physics:principalAxes = (0.99979144, 0.007894329, -0.0020380989, -0.018725112)
 
             over "body_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -284,17 +284,17 @@ over "RootNode"
             }
         )
         {
-            float drive:linear:physics:damping = 0.14727147
+            float drive:linear:physics:damping = 0.0879646
             float drive:linear:physics:maxForce = inf
             float drive:linear:physics:stiffness = 0
             float drive:linear:physics:targetPosition = 0
             float drive:linear:physics:targetVelocity = 0
             uniform token drive:linear:physics:type = "force"
             custom float mjc:springref = -1.864093e-12
-            custom float mjc:stiffness = 32.84806
+            custom float mjc:stiffness = 19.62
             bool physics:collisionEnabled = 0
-            float physxJointAxis:linear:dynamicFrictionEffort = 0.0016424031
-            float physxJointAxis:linear:staticFrictionEffort = 0.0016424031
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.001
+            float physxJointAxis:linear:staticFrictionEffort = 0.001
         }
 
         over "joint_blade_01_joint_00" (
@@ -305,15 +305,15 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.0001263528
+            float drive:angular:physics:damping = 0.000022109443
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.01341185
-            float physxJointAxis:angular:staticFrictionEffort = 0.01341185
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0029501966
+            float physxJointAxis:angular:staticFrictionEffort = 0.0029501966
         }
     }
 }

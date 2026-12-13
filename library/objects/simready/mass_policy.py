@@ -201,6 +201,36 @@ class Package:
         return 2 * (x * y + x * z + y * z)
 
 
+FILM_KG_M2 = 0.03  # ~30 µm PE film, also used for applied floor tape.
+
+# Applied strips and installed modules are long by design, not loose props.
+_LONG_CLASSES = ("tape_", "warehouse_conveyorbelt_", "modular_warehouse_")
+# Reviewed raw stock only. Mean profile lengths and counts measured on the
+# source meshes; the other stock variants still need the ordinary scale check.
+_REVIEWED_STOCK = {
+    "extrusion_tslot_aluminum_b06",  # 6.766 m × 4 profiles
+    "extrusion_tslot_aluminum_b08",  # 6.766 m × 10 profiles
+    "extrusion_tslot_aluminum_b09",  # 6.766 m × 10 profiles
+    "pipe_plastic_black_b06",  # 6.740 m × 15 profiles
+    "pipe_plastic_gray_b06",  # 6.740 m × 15 profiles
+    "pipe_plastic_gray_b08",  # 6.764 m × 10 profiles
+}
+
+
+def source_or_estimate(source, estimate):
+    """Prefer a positive source mass within a factor of two of an independent estimate."""
+    if not math.isfinite(estimate) or estimate <= 0:
+        raise ValueError("Need a positive finite engineering estimate")
+    if (
+        source is not None
+        and math.isfinite(source)
+        and source > 0
+        and estimate / 2 <= source <= 2 * estimate
+    ):
+        return source
+    return estimate
+
+
 def _bad_split(links):
     # A 2 g link is a solver stability floor, not a material density claim.
     # Accept exactly that floor in Python and after USD float32 round-trip.
@@ -225,7 +255,13 @@ def check(package):
         )
     ):
         raise ValueError("Need positive finite dimensions, masses and hull volumes")
-    if p.kind == "object" and max(p.dimensions) > 5:
+    name = Path(p.name).name
+    if (
+        p.kind == "object"
+        and max(p.dimensions) > 5
+        and not name.startswith(_LONG_CLASSES)
+        and name not in _REVIEWED_STOCK
+    ):
         flags.add("S")
     prior = prior_for(p.name)
     if prior:
@@ -269,7 +305,7 @@ def areal_mass(name, area, material, *, container_part=None):
     if container_part is not None and any(
         k in n or k in container_part.lower() for k in ("bag", "wrapper", "wrap", "film", "sachet")
     ):
-        sigma = 0.03  # Thin film (~30 µm PE) around explicit contents, not rigid plastic.
+        sigma = FILM_KG_M2
         material = "film"
     elif board or "foam" in label or "takeaway" in n:
         sigma = 0.35

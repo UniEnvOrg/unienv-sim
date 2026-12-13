@@ -1,5 +1,5 @@
 id = "objects/simready/safety_mobileshutoff_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,8 +68,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 256.09035873413086
-mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_kg = 12.459815359262292
+mass_basis = "Chassis: half 6.447818 m² plastic area × 4 mm molded wall × 950 kg/m³ (12.251 kg, not the erroneous 7800 binding), plus half 0.000571 m² hardware × 2 mm steel × 7850 (0.0044824 kg); E=12.2553 kg replaces S=200 kg (>2×). Plastic wheels 03/02/01/04: collision volumes × 950 kg/m³ = 0.051107/0.050125/0.050409/0.052837 kg. Shell inertia on chassis; solid wheel inertia. Zeroed inherited 0.01 kg·m² armature on all four passive wheels (365–381× wheel inertia)."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), 0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed."
 [attribution.physics.generated]

@@ -1,5 +1,5 @@
 id = "objects/simready/pipe_plastic_gray_b06"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,8 +65,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1937.0
-mass_basis = "Estimate for pipe_plastic_gray_b06: 1937 kg from 98.52 × 702.30 × 50.90 cm overall, 50% of the bounding volume in rubber at 1100 kg/m³. pinned USD mass outside type range 100–2200 kg/m³: collider 241.32 kg (61 kg/m³). COM and inertia from convex pieces."
+mass_kg = 241.31683349609375
+mass_basis = "15 plastic pipe profiles × mean 6.73967 m × 2114.87 mm² mean net visual cross-section × 1050 kg/m³ (2.2206 kg/m; summed per profile). E=224.49303 kg; S=241.3168335 kg; keep S (within 2× of E). Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

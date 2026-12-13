@@ -1,5 +1,5 @@
 id = "objects/simready/warehouse_packingtable_heavyduty_c02"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,8 +65,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 3373.0
-mass_basis = "Estimate for warehouse_packingTable_heavyDuty_c02: 3373 kg from 247.36 × 76.20 × 99.41 cm overall, 40% of the bounding volume in metal at 4500 kg/m³. pinned USD mass outside type range 150–9100 kg/m³: collider 46.956 kg (113 kg/m³). COM and inertia from convex pieces."
+mass_kg = 124.11841773135998
+mass_basis = "13.956 m steel frame (50.8 mm square tube, 2 mm wall) + two 0.001934 m³ shelves at 7850 kg/m³, pressed wood top 2.43909 × 0.762 × 0.04572 m at 600 kg/m³. E=124.11842 kg; S=46.95594406 kg; use E (S outside 2×). Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

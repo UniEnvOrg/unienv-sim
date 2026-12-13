@@ -1,5 +1,5 @@
 id = "objects/simready/equipment_hosereel_wall_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -9,7 +9,7 @@ kind = "object"
 up = "+z"
 front = "+x"
 origin = "upstream USD datum"
-reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+reason = "Preserve the source Z-up metre frame and datum with a 0.01 mesh scale for centimetre coordinates; +X is the package front convention."
 
 [[external]]
 name = "source"
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "equipment_hoseReel_wall_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "equipment_hoseReel_wall_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and corrected the source geometry scale by 0.01 and derived new convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/equipment_hoseReel_wall_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/equipment_hoseReel_wall_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -56,9 +56,9 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 129800000.0
-mass_basis = "Estimate for equipment_hoseReel_wall_a01: 1.298e+08 kg from 3520.11 × 8815.54 × 9958.83 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³. pinned USD mass outside type range 80–2400 kg/m³: collider 3.4713e+05 kg (11 kg/m³). COM and inertia from convex pieces."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_kg = 6.94809445125
+mass_basis = "Source geometry in cm despite metre stage (hose OD 15.45–16.54 mm after ×0.01); rescaled visual and rebuilt collision. Half 0.931179 m² metal area × 1.5 mm steel × 7850 kg/m³ + hose (15.87 m from 0.797701 m² skin, 16 mm OD, 2 mm wall, 1050 kg/m³). E=6.9480945 kg; S=347126.6875 kg; use E (S outside 2×). Hull shell inertia."
+collision = "Build-time CoACD convex pieces from the ×0.01 corrected mesh in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"

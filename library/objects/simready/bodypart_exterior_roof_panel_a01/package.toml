@@ -1,5 +1,5 @@
 id = "objects/simready/bodypart_exterior_roof_panel_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 863.3
-mass_basis = "Estimate for bodyPart_exterior_roof_panel_a01: 863.3 kg from 239.99 × 192.82 × 16.45 cm overall, 42% of the bounding volume in alum at 2700 kg/m³. pinned USD mass outside type range 110–3300 kg/m³: collider 14.648 kg (64 kg/m³). COM and inertia from convex pieces."
+mass_kg = 14.648002624511719
+mass_basis = "5.42551 m² (half visual area) × 1 mm aluminium × 2700 kg/m³. E=14.648864 kg; S=14.64800262 kg; keep S (within 2× of E). Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

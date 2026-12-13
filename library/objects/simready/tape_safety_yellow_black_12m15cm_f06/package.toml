@@ -1,5 +1,5 @@
 id = "objects/simready/tape_safety_yellow_black_12m15cm_f06"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 2.12607
-mass_basis = "Estimate: 1801.755 cm³ of watertight finite rigid tape strip proxy at 1180 kg/m³ (nominal adhesive-backed polymer film and measured source thickness, not the physically implausible upstream bulk density; neither adhesion nor flex modeled); USD mass 8.26344 kg. Integrate COM and inertia from the same source surface."
+mass_kg = 0.054
+mass_basis = "Applied floor film: 12 m × 15 cm = 1.8 m² × 0.03 kg/m². Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

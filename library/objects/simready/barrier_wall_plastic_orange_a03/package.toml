@@ -1,5 +1,5 @@
 id = "objects/simready/barrier_wall_plastic_orange_a03"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,8 +70,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 737.7
-mass_basis = "Estimate for barrier_wall_plastic_orange_a03: 737.7 kg from 182.88 × 47.16 × 203.65 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³. pinned USD mass outside type range 80–2400 kg/m³: collider 6.8035 kg (10 kg/m³). COM and inertia from convex pieces."
+mass_kg = 6.803471088409424
+mass_basis = "5.24734 m² (half visual area) × 2 mm PE × 950 kg/m³. E=9.9699464 kg; S=6.803471088 kg; keep S (within 2× of E). Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -20,9 +20,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (2.0114233, -0.00021180577, 3.4649236)
-            float3 physics:diagonalInertia = (3139.7327, 4526.8184, 1783.1705)
+            float3 physics:diagonalInertia = (1333.1093, 3078.2837, 4216.148)
             float physics:mass = 493.29486
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            quatf physics:principalAxes = (0.5210708, -0.52088374, -0.4782073, -0.47799915)
 
             over "ConveyorBelt_A31_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

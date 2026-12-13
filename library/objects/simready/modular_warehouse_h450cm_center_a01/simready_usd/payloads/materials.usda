@@ -1,0 +1,1007 @@
+#usda 1.0
+(
+    customLayerData = {
+        dictionary SimReady_Metadata = {
+            dictionary Variants = {
+                dictionary Physics = {
+                    dictionary MuJoCo = {
+                        string activateOption = "Enabled"
+                        string prim = "/RootNode"
+                        string variantSetName = "MuJoCo"
+                    }
+                    dictionary Newton = {
+                        string activateOption = "Enabled"
+                        string prim = "/RootNode"
+                        string variantSetName = "Newton"
+                    }
+                    dictionary PhysX = {
+                        string activateOption = "Enabled"
+                        string prim = "/RootNode"
+                        string variantSetName = "PhysX"
+                    }
+                }
+            }
+            string asset_location = "simready_content/common_assets/props_isaac/modular_warehouse_h450cm_center_a01/simready_usd/sm_modular_warehouse_h450cm_center_a01_01.usda"
+            string asset_type = "prop"
+            dictionary validation = {
+                string profile = "Robotics-Prop"
+                string profile_version = "4.0.0"
+            }
+        }
+    }
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Scope "Materials"
+{
+    def Material "opaque__concrete__foundation_a01" (
+        apiSchemas = ["ColorSpaceAPI", "SemanticsLabelsAPI:material"]
+    )
+    {
+        token colorSpace:name = "lin_rec709_scene"
+        custom token[] omni:simready:nonvisual:attributes = ["none"]
+        custom token omni:simready:nonvisual:base = "concrete"
+        custom token omni:simready:nonvisual:coating = "none"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:mdl:surface.connect = </Materials/opaque__concrete__foundation_a01/OmniPBR_Shader.outputs:out>
+        token outputs:surface (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:surface.connect = </Materials/opaque__concrete__foundation_a01/Principled_BSDF.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+        )
+        custom bool pbr_needs_sync = 1
+        custom int pxr:usd:physics_density = 2400
+        custom double pxr:usd:physics_dynamicFriction = 0.6
+        custom double pxr:usd:physics_fillRatio = 0.95
+        custom double pxr:usd:physics_restitution = 0.05
+        custom double pxr:usd:physics_staticFriction = 0.7
+        custom double pxr:usd:physics_thickness = 0.15
+        custom string pxr:usd:physics_type = "concrete"
+        token[] semantics:labels:material = ["concrete"]
+        custom int warehouse_albedo_version = 3
+        custom string warehouse_missing_textures = "[]"
+        custom string warehouse_parameters = '{"diffuse_texture": "[redacted]", "albedo_add": 0.0, "diffuse_tint": [0.15697439014911652, 0.16111932694911957, 0.17374515533447266], "reflection_roughness_texture_influence": 1.0, "metallic_texture_influence": 1.0, "enable_ORM_texture": true, "ORM_texture": "[redacted]", "bump_factor": 1.0, "normalmap_texture": "[redacted]", "detail_bump_factor": 0.5, "detail_normalmap_texture": "[redacted]", "texture_scale": [0.3330000042915344, 0.3330000042915344]}'
+        custom string warehouse_shader = "OmniPBR"
+        custom string warehouse_usd_path = "[redacted]"
+
+        def Shader "Principled_BSDF" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            float inputs:clearcoat = 0
+            float inputs:clearcoatRoughness = 0.03
+            prepend color3f inputs:diffuseColor.connect = </Materials/opaque__concrete__foundation_a01/Image_Texture.outputs:rgb>
+            float inputs:ior = 1.5
+            prepend float inputs:metallic.connect = </Materials/opaque__concrete__foundation_a01/Image_Texture_001.outputs:b>
+            prepend normal3f inputs:normal.connect = </Materials/opaque__concrete__foundation_a01/Image_Texture_002.outputs:rgb>
+            float inputs:opacity = 1
+            prepend float inputs:roughness.connect = </Materials/opaque__concrete__foundation_a01/Image_Texture_001.outputs:g>
+            float inputs:specular = 0.5
+            token outputs:surface
+        }
+
+        def Shader "Image_Texture" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "srgb_rec709_display"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/t_concrete_foundation_alb.png@
+            token inputs:sourceColorSpace = "sRGB"
+            prepend float2 inputs:st.connect = </Materials/opaque__concrete__foundation_a01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "uvmap" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+
+        def Shader "Image_Texture_001" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/t_concrete_foundation_orm.png@
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__concrete__foundation_a01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float outputs:b
+            float outputs:g
+        }
+
+        def Shader "Image_Texture_002" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            float4 inputs:bias = (-1, -1, -1, -1)
+            asset inputs:file = @../Textures/t_concrete_foundation_nor.png@
+            float4 inputs:scale = (2, 2, 2, 2)
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__concrete__foundation_a01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "OmniPBR_Shader" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "mdl:OmniPBR"
+            token info:implementationSource = "sourceAsset"
+            asset info:mdl:sourceAsset = @./materials/OmniPBR.mdl@
+            token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+            float inputs:bump_factor = 1
+            asset inputs:diffuse_texture = @../Textures/t_concrete_foundation_alb.png@ (
+                colorSpace = "sRGB"
+            )
+            color3f inputs:emissive_color = (1, 1, 1)
+            float inputs:emissive_intensity = 0
+            bool inputs:enable_ORM_texture = 0
+            bool inputs:flip_tangent_u = 0
+            bool inputs:flip_tangent_v = 0
+            asset inputs:metallic_texture = @../Textures/t_concrete_foundation_orm.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:metallic_texture_influence = 1
+            asset inputs:normalmap_texture = @../Textures/t_concrete_foundation_nor.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:opacity_constant = 1
+            float inputs:reflection_roughness_texture_influence = 1
+            asset inputs:reflectionroughness_texture = @../Textures/t_concrete_foundation_orm.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:specular_level = 0.5
+            float2 inputs:texture_scale = (0.333, 0.333)
+            token outputs:out
+        }
+    }
+
+    def Material "opaque__plastic__glossy_white_a01" (
+        apiSchemas = ["ColorSpaceAPI", "SemanticsLabelsAPI:material"]
+    )
+    {
+        token colorSpace:name = "lin_rec709_scene"
+        custom token[] omni:simready:nonvisual:attributes = ["none"]
+        custom token omni:simready:nonvisual:base = "plastic"
+        custom token omni:simready:nonvisual:coating = "none"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:mdl:surface.connect = </Materials/opaque__plastic__glossy_white_a01/OmniPBR_Shader.outputs:out>
+        token outputs:surface (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:surface.connect = </Materials/opaque__plastic__glossy_white_a01/Principled_BSDF.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+        )
+        custom bool pbr_needs_sync = 1
+        custom int pxr:usd:physics_density = 950
+        custom double pxr:usd:physics_dynamicFriction = 0.4
+        custom double pxr:usd:physics_fillRatio = 0.6
+        custom double pxr:usd:physics_restitution = 0.4
+        custom double pxr:usd:physics_staticFriction = 0.4
+        custom double pxr:usd:physics_thickness = 0.004
+        custom string pxr:usd:physics_type = "plastic"
+        token[] semantics:labels:material = ["plastic"]
+        custom int warehouse_albedo_version = 3
+        custom string warehouse_missing_textures = "[]"
+        custom string warehouse_parameters = '{"diffuse_color_constant": [0.2, 0.2, 0.2], "diffuse_texture": "[redacted]", "albedo_desaturation": 0.0, "albedo_add": 0.03999999910593033, "albedo_brightness": 1.0, "diffuse_tint": [0.7837837934494019, 0.7837812304496765, 0.7837759256362915], "reflection_roughness_constant": 0.20000000298023224, "reflection_roughness_texture_influence": 0.8199999928474426, "reflectionroughness_texture": "[redacted]", "metallic_constant": 0.0, "metallic_texture_influence": 0.0, "metallic_texture": "", "specular_level": 0.5, "enable_ORM_texture": false, "ORM_texture": "", "ao_to_diffuse": 0.0, "ao_texture": "", "enable_emission": false, "emissive_color": [1.0, 0.1, 0.1], "emissive_color_texture": "", "emissive_mask_texture": "", "emissive_intensity": 40.0, "enable_opacity": false, "enable_opacity_texture": false, "opacity_constant": 1.0, "opacity_texture": "", "opacity_threshold": 0.0, "bump_factor": 0.20000000298023224, "normalmap_texture": "[redacted]", "detail_bump_factor": 0.30000001192092896, "detail_normalmap_texture": "[redacted]", "flip_tangent_u": false, "flip_tangent_v": true, "project_uvw": false, "world_or_object": false, "uv_space_index": 0.0, "texture_translate": [0.0, 0.0], "texture_rotate": 0.0, "texture_scale": [2.0, 2.0], "detail_texture_translate": [0.0, 0.0], "detail_texture_rotate": 0.0, "detail_texture_scale": [5.0, 5.0]}'
+        custom string warehouse_shader = "OmniPBR"
+        custom string warehouse_usd_path = "[redacted]"
+
+        def Shader "Principled_BSDF" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            float inputs:clearcoat = 0
+            float inputs:clearcoatRoughness = 0.03
+            prepend color3f inputs:diffuseColor.connect = </Materials/opaque__plastic__glossy_white_a01/Image_Texture.outputs:rgb>
+            float inputs:ior = 1.5
+            float inputs:metallic = 0
+            prepend normal3f inputs:normal.connect = </Materials/opaque__plastic__glossy_white_a01/Image_Texture_002.outputs:rgb>
+            float inputs:opacity = 1
+            prepend float inputs:roughness.connect = </Materials/opaque__plastic__glossy_white_a01/Image_Texture_001.outputs:r>
+            float inputs:specular = 0.5
+            token outputs:surface
+        }
+
+        def Shader "Image_Texture" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "srgb_rec709_display"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/T_Plastic_Glossy_White_A_alb.png@
+            token inputs:sourceColorSpace = "sRGB"
+            prepend float2 inputs:st.connect = </Materials/opaque__plastic__glossy_white_a01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "uvmap" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+
+        def Shader "Image_Texture_001" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/t_warehouse_a01_rough_b.png@
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__plastic__glossy_white_a01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float outputs:r
+        }
+
+        def Shader "Image_Texture_002" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            float4 inputs:bias = (-1, -1, -1, -1)
+            asset inputs:file = @../Textures/t_metalpainted_gray_metallic_b_nor.png@
+            float4 inputs:scale = (2, 2, 2, 2)
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__plastic__glossy_white_a01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "OmniPBR_Shader" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "mdl:OmniPBR"
+            token info:implementationSource = "sourceAsset"
+            asset info:mdl:sourceAsset = @./materials/OmniPBR.mdl@
+            token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+            float inputs:bump_factor = 0.2
+            asset inputs:diffuse_texture = @../Textures/T_Plastic_Glossy_White_A_alb.png@ (
+                colorSpace = "sRGB"
+            )
+            color3f inputs:emissive_color = (1, 1, 1)
+            float inputs:emissive_intensity = 0
+            bool inputs:enable_ORM_texture = 0
+            bool inputs:flip_tangent_u = 0
+            bool inputs:flip_tangent_v = 0
+            float inputs:metallic_constant = 0
+            asset inputs:normalmap_texture = @../Textures/t_metalpainted_gray_metallic_b_nor.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:opacity_constant = 1
+            float inputs:reflection_roughness_texture_influence = 1
+            asset inputs:reflectionroughness_texture = @../Textures/t_warehouse_a01_rough_b.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:specular_level = 0.5
+            float2 inputs:texture_scale = (2, 2)
+            token outputs:out
+        }
+    }
+
+    def Material "opaque__plastic__glossy_milk_a01" (
+        apiSchemas = ["ColorSpaceAPI", "SemanticsLabelsAPI:material"]
+    )
+    {
+        token colorSpace:name = "lin_rec709_scene"
+        custom token[] omni:simready:nonvisual:attributes = ["none"]
+        custom token omni:simready:nonvisual:base = "plastic"
+        custom token omni:simready:nonvisual:coating = "none"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:mdl:surface.connect = </Materials/opaque__plastic__glossy_milk_a01/OmniPBR_Shader.outputs:out>
+        token outputs:surface (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:surface.connect = </Materials/opaque__plastic__glossy_milk_a01/Principled_BSDF.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+        )
+        custom bool pbr_needs_sync = 1
+        custom int pxr:usd:physics_density = 950
+        custom double pxr:usd:physics_dynamicFriction = 0.4
+        custom double pxr:usd:physics_fillRatio = 0.6
+        custom double pxr:usd:physics_restitution = 0.4
+        custom double pxr:usd:physics_staticFriction = 0.4
+        custom double pxr:usd:physics_thickness = 0.004
+        custom string pxr:usd:physics_type = "plastic"
+        token[] semantics:labels:material = ["plastic"]
+        custom int warehouse_albedo_version = 3
+        custom string warehouse_missing_textures = "[]"
+        custom string warehouse_parameters = '{"diffuse_color_constant": [0.2, 0.2, 0.2], "diffuse_texture": "[redacted]", "albedo_desaturation": 0.0, "albedo_add": 0.0, "albedo_brightness": 1.0, "diffuse_tint": [0.48262548446655273, 0.47091230750083923, 0.45467421412467957], "reflection_roughness_constant": 0.20000000298023224, "reflection_roughness_texture_influence": 0.8199999928474426, "reflectionroughness_texture": "[redacted]", "metallic_constant": 0.0, "metallic_texture_influence": 0.0, "metallic_texture": "", "specular_level": 0.5, "enable_ORM_texture": false, "ORM_texture": "", "ao_to_diffuse": 0.0, "ao_texture": "", "enable_emission": false, "emissive_color": [1.0, 0.1, 0.1], "emissive_color_texture": "", "emissive_mask_texture": "", "emissive_intensity": 40.0, "enable_opacity": false, "enable_opacity_texture": false, "opacity_constant": 1.0, "opacity_texture": "", "opacity_threshold": 0.0, "bump_factor": 0.20000000298023224, "normalmap_texture": "[redacted]", "detail_bump_factor": 0.30000001192092896, "detail_normalmap_texture": "[redacted]", "flip_tangent_u": false, "flip_tangent_v": true, "project_uvw": false, "world_or_object": false, "uv_space_index": 0.0, "texture_translate": [0.0, 0.0], "texture_rotate": 0.0, "texture_scale": [2.0, 2.0], "detail_texture_translate": [0.0, 0.0], "detail_texture_rotate": 0.0, "detail_texture_scale": [4.0, 4.0]}'
+        custom string warehouse_shader = "OmniPBR"
+        custom string warehouse_usd_path = "[redacted]"
+
+        def Shader "Principled_BSDF" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            float inputs:clearcoat = 0
+            float inputs:clearcoatRoughness = 0.03
+            prepend color3f inputs:diffuseColor.connect = </Materials/opaque__plastic__glossy_milk_a01/Image_Texture.outputs:rgb>
+            float inputs:ior = 1.5
+            float inputs:metallic = 0
+            prepend normal3f inputs:normal.connect = </Materials/opaque__plastic__glossy_milk_a01/Image_Texture_002.outputs:rgb>
+            float inputs:opacity = 1
+            prepend float inputs:roughness.connect = </Materials/opaque__plastic__glossy_milk_a01/Image_Texture_001.outputs:r>
+            float inputs:specular = 0.5
+            token outputs:surface
+        }
+
+        def Shader "Image_Texture" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "srgb_rec709_display"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/T_Plastic_Glossy_White_A_alb.png@
+            token inputs:sourceColorSpace = "sRGB"
+            prepend float2 inputs:st.connect = </Materials/opaque__plastic__glossy_milk_a01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "uvmap" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+
+        def Shader "Image_Texture_001" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/t_warehouse_a01_rough_b.png@
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__plastic__glossy_milk_a01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float outputs:r
+        }
+
+        def Shader "Image_Texture_002" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            float4 inputs:bias = (-1, -1, -1, -1)
+            asset inputs:file = @../Textures/t_metalpainted_gray_metallic_b_nor.png@
+            float4 inputs:scale = (2, 2, 2, 2)
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__plastic__glossy_milk_a01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "OmniPBR_Shader" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "mdl:OmniPBR"
+            token info:implementationSource = "sourceAsset"
+            asset info:mdl:sourceAsset = @./materials/OmniPBR.mdl@
+            token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+            float inputs:bump_factor = 0.2
+            asset inputs:diffuse_texture = @../Textures/T_Plastic_Glossy_White_A_alb.png@ (
+                colorSpace = "sRGB"
+            )
+            color3f inputs:emissive_color = (1, 1, 1)
+            float inputs:emissive_intensity = 0
+            bool inputs:enable_ORM_texture = 0
+            bool inputs:flip_tangent_u = 0
+            bool inputs:flip_tangent_v = 0
+            float inputs:metallic_constant = 0
+            asset inputs:normalmap_texture = @../Textures/t_metalpainted_gray_metallic_b_nor.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:opacity_constant = 1
+            float inputs:reflection_roughness_texture_influence = 1
+            asset inputs:reflectionroughness_texture = @../Textures/t_warehouse_a01_rough_b.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:specular_level = 0.5
+            float2 inputs:texture_scale = (2, 2)
+            token outputs:out
+        }
+    }
+
+    def Material "opaque__plastic__armstrong_c01" (
+        apiSchemas = ["ColorSpaceAPI", "SemanticsLabelsAPI:material"]
+    )
+    {
+        token colorSpace:name = "lin_rec709_scene"
+        custom token[] omni:simready:nonvisual:attributes = ["none"]
+        custom token omni:simready:nonvisual:base = "plastic"
+        custom token omni:simready:nonvisual:coating = "none"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:mdl:surface.connect = </Materials/opaque__plastic__armstrong_c01/OmniPBR_Shader.outputs:out>
+        token outputs:surface (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:surface.connect = </Materials/opaque__plastic__armstrong_c01/Principled_BSDF.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+        )
+        custom bool pbr_needs_sync = 1
+        custom int pxr:usd:physics_density = 950
+        custom double pxr:usd:physics_dynamicFriction = 0.4
+        custom double pxr:usd:physics_fillRatio = 0.6
+        custom double pxr:usd:physics_restitution = 0.4
+        custom double pxr:usd:physics_staticFriction = 0.4
+        custom double pxr:usd:physics_thickness = 0.004
+        custom string pxr:usd:physics_type = "plastic"
+        token[] semantics:labels:material = ["plastic"]
+        custom int warehouse_albedo_version = 3
+        custom string warehouse_missing_textures = "[]"
+        custom string warehouse_parameters = '{"diffuse_color_constant": [0.2, 0.2, 0.2], "diffuse_texture": "[redacted]", "albedo_desaturation": 0.0, "albedo_add": 0.0, "albedo_brightness": 1.0, "diffuse_tint": [1.0, 1.0, 1.0], "reflection_roughness_constant": 0.5, "reflection_roughness_texture_influence": 1.0, "reflectionroughness_texture": "", "metallic_constant": 0.0, "metallic_texture_influence": 1.0, "metallic_texture": "", "specular_level": 0.5, "enable_ORM_texture": true, "ORM_texture": "[redacted]", "ao_to_diffuse": 0.0, "ao_texture": "", "enable_emission": false, "emissive_color": [1.0, 0.1, 0.1], "emissive_color_texture": "", "emissive_mask_texture": "", "emissive_intensity": 40.0, "enable_opacity": false, "enable_opacity_texture": false, "opacity_constant": 1.0, "opacity_texture": "", "opacity_threshold": 0.0, "bump_factor": 1.0, "normalmap_texture": "[redacted]", "detail_bump_factor": 0.30000001192092896, "detail_normalmap_texture": "", "flip_tangent_u": false, "flip_tangent_v": true, "project_uvw": false, "world_or_object": false, "uv_space_index": 0.0, "texture_translate": [0.0, 0.0], "texture_rotate": 0.0, "texture_scale": [3.0, 3.0], "detail_texture_translate": [0.0, 0.0], "detail_texture_rotate": 0.0, "detail_texture_scale": [1.0, 1.0]}'
+        custom string warehouse_shader = "OmniPBR"
+        custom string warehouse_usd_path = "[redacted]"
+
+        def Shader "Principled_BSDF" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            float inputs:clearcoat = 0
+            float inputs:clearcoatRoughness = 0.03
+            prepend color3f inputs:diffuseColor.connect = </Materials/opaque__plastic__armstrong_c01/Image_Texture.outputs:rgb>
+            float inputs:ior = 1.5
+            prepend float inputs:metallic.connect = </Materials/opaque__plastic__armstrong_c01/Image_Texture_001.outputs:b>
+            prepend normal3f inputs:normal.connect = </Materials/opaque__plastic__armstrong_c01/Image_Texture_002.outputs:rgb>
+            float inputs:opacity = 1
+            prepend float inputs:roughness.connect = </Materials/opaque__plastic__armstrong_c01/Image_Texture_001.outputs:g>
+            float inputs:specular = 0.5
+            token outputs:surface
+        }
+
+        def Shader "Image_Texture" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "srgb_rec709_display"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/Armstrong_C_alb.png@
+            token inputs:sourceColorSpace = "sRGB"
+            prepend float2 inputs:st.connect = </Materials/opaque__plastic__armstrong_c01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "uvmap" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+
+        def Shader "Image_Texture_001" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/Armstrong_C_orm.png@
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__plastic__armstrong_c01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float outputs:b
+            float outputs:g
+        }
+
+        def Shader "Image_Texture_002" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            float4 inputs:bias = (-1, -1, -1, -1)
+            asset inputs:file = @../Textures/Armstrong_C_nor.png@
+            float4 inputs:scale = (2, 2, 2, 2)
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__plastic__armstrong_c01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "OmniPBR_Shader" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "mdl:OmniPBR"
+            token info:implementationSource = "sourceAsset"
+            asset info:mdl:sourceAsset = @./materials/OmniPBR.mdl@
+            token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+            float inputs:bump_factor = 1
+            asset inputs:diffuse_texture = @../Textures/Armstrong_C_alb.png@ (
+                colorSpace = "sRGB"
+            )
+            color3f inputs:emissive_color = (1, 1, 1)
+            float inputs:emissive_intensity = 0
+            bool inputs:enable_ORM_texture = 0
+            bool inputs:flip_tangent_u = 0
+            bool inputs:flip_tangent_v = 0
+            asset inputs:metallic_texture = @../Textures/Armstrong_C_orm.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:metallic_texture_influence = 1
+            asset inputs:normalmap_texture = @../Textures/Armstrong_C_nor.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:opacity_constant = 1
+            float inputs:reflection_roughness_texture_influence = 1
+            asset inputs:reflectionroughness_texture = @../Textures/Armstrong_C_orm.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:specular_level = 0.5
+            float2 inputs:texture_scale = (3, 3)
+            token outputs:out
+        }
+    }
+
+    def Material "opaque__asphalt__ruberoid_raw_c01" (
+        apiSchemas = ["ColorSpaceAPI", "SemanticsLabelsAPI:material"]
+    )
+    {
+        token colorSpace:name = "lin_rec709_scene"
+        custom token[] omni:simready:nonvisual:attributes = ["none"]
+        custom token omni:simready:nonvisual:base = "asphalt"
+        custom token omni:simready:nonvisual:coating = "none"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:mdl:surface.connect = </Materials/opaque__asphalt__ruberoid_raw_c01/OmniPBR_Shader.outputs:out>
+        token outputs:surface (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:surface.connect = </Materials/opaque__asphalt__ruberoid_raw_c01/Principled_BSDF.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+        )
+        custom bool pbr_needs_sync = 1
+        custom int pxr:usd:physics_density = 2400
+        custom double pxr:usd:physics_dynamicFriction = 0.6
+        custom double pxr:usd:physics_fillRatio = 0.95
+        custom double pxr:usd:physics_restitution = 0.05
+        custom double pxr:usd:physics_staticFriction = 0.7
+        custom double pxr:usd:physics_thickness = 0.15
+        custom string pxr:usd:physics_type = "concrete"
+        token[] semantics:labels:material = ["asphalt"]
+        custom int warehouse_albedo_version = 3
+        custom string warehouse_missing_textures = "[]"
+        custom string warehouse_parameters = '{"diffuse_color_constant": [0.2, 0.2, 0.2], "diffuse_texture": "[redacted]", "albedo_desaturation": 0.09999999403953552, "albedo_add": 0.0, "albedo_brightness": 1.0, "diffuse_tint": [1.0, 1.0, 1.0], "reflection_roughness_constant": 0.5, "reflection_roughness_texture_influence": 1.0, "reflectionroughness_texture": "", "metallic_constant": 0.0, "metallic_texture_influence": 1.0, "metallic_texture": "", "specular_level": 0.5, "enable_ORM_texture": true, "ORM_texture": "[redacted]", "ao_to_diffuse": 0.0, "ao_texture": "", "enable_emission": false, "emissive_color": [1.0, 0.1, 0.1], "emissive_color_texture": "", "emissive_mask_texture": "", "emissive_intensity": 40.0, "enable_opacity": false, "opacity_texture": "", "opacity_constant": 1.0, "enable_opacity_texture": false, "opacity_mode": "base::mono_average", "opacity_threshold": 0.0, "bump_factor": 1.0, "normalmap_texture": "[redacted]", "detail_bump_factor": 0.30000001192092896, "detail_normalmap_texture": "", "flip_tangent_u": false, "flip_tangent_v": true, "project_uvw": false, "world_or_object": false, "uv_space_index": 0.0, "texture_translate": [0.0, 0.0], "texture_rotate": 0.0, "texture_scale": [0.5, 0.5], "detail_texture_translate": [0.0, 0.0], "detail_texture_rotate": 0.0, "detail_texture_scale": [1.0, 1.0]}'
+        custom string warehouse_shader = "OmniPBR"
+        custom string warehouse_usd_path = "[redacted]"
+
+        def Shader "Principled_BSDF" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            float inputs:clearcoat = 0
+            float inputs:clearcoatRoughness = 0.03
+            prepend color3f inputs:diffuseColor.connect = </Materials/opaque__asphalt__ruberoid_raw_c01/Image_Texture.outputs:rgb>
+            float inputs:ior = 1.5
+            prepend float inputs:metallic.connect = </Materials/opaque__asphalt__ruberoid_raw_c01/Image_Texture_001.outputs:b>
+            prepend normal3f inputs:normal.connect = </Materials/opaque__asphalt__ruberoid_raw_c01/Image_Texture_002.outputs:rgb>
+            float inputs:opacity = 1
+            prepend float inputs:roughness.connect = </Materials/opaque__asphalt__ruberoid_raw_c01/Image_Texture_001.outputs:g>
+            float inputs:specular = 0.5
+            token outputs:surface
+        }
+
+        def Shader "Image_Texture" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "srgb_rec709_display"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/t_Ruberoid_Raw_C_alb.png@
+            token inputs:sourceColorSpace = "sRGB"
+            prepend float2 inputs:st.connect = </Materials/opaque__asphalt__ruberoid_raw_c01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "uvmap" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+
+        def Shader "Image_Texture_001" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/t_Ruberoid_Raw_C_orm.png@
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__asphalt__ruberoid_raw_c01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float outputs:b
+            float outputs:g
+        }
+
+        def Shader "Image_Texture_002" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            float4 inputs:bias = (-1, -1, -1, -1)
+            asset inputs:file = @../Textures/t_Ruberoid_Raw_C_nor.png@
+            float4 inputs:scale = (2, 2, 2, 2)
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__asphalt__ruberoid_raw_c01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "OmniPBR_Shader" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "mdl:OmniPBR"
+            token info:implementationSource = "sourceAsset"
+            asset info:mdl:sourceAsset = @./materials/OmniPBR.mdl@
+            token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+            float inputs:bump_factor = 1
+            asset inputs:diffuse_texture = @../Textures/t_Ruberoid_Raw_C_alb.png@ (
+                colorSpace = "sRGB"
+            )
+            color3f inputs:emissive_color = (1, 1, 1)
+            float inputs:emissive_intensity = 0
+            bool inputs:enable_ORM_texture = 0
+            bool inputs:flip_tangent_u = 0
+            bool inputs:flip_tangent_v = 0
+            asset inputs:metallic_texture = @../Textures/t_Ruberoid_Raw_C_orm.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:metallic_texture_influence = 1
+            asset inputs:normalmap_texture = @../Textures/t_Ruberoid_Raw_C_nor.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:opacity_constant = 1
+            float inputs:reflection_roughness_texture_influence = 1
+            asset inputs:reflectionroughness_texture = @../Textures/t_Ruberoid_Raw_C_orm.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:specular_level = 0.5
+            float2 inputs:texture_scale = (0.5, 0.5)
+            token outputs:out
+        }
+    }
+
+    def Material "opaque__concrete__floor_b01" (
+        apiSchemas = ["ColorSpaceAPI", "SemanticsLabelsAPI:material"]
+    )
+    {
+        token colorSpace:name = "lin_rec709_scene"
+        custom token[] omni:simready:nonvisual:attributes = ["none"]
+        custom token omni:simready:nonvisual:base = "concrete"
+        custom token omni:simready:nonvisual:coating = "none"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:mdl:surface.connect = </Materials/opaque__concrete__floor_b01/OmniPBR_Shader.outputs:out>
+        token outputs:surface (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:surface.connect = </Materials/opaque__concrete__floor_b01/Principled_BSDF.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+        )
+        custom bool pbr_needs_sync = 0
+        custom int pxr:usd:physics_density = 2400
+        custom double pxr:usd:physics_dynamicFriction = 0.6
+        custom double pxr:usd:physics_fillRatio = 0.95
+        custom double pxr:usd:physics_restitution = 0.05
+        custom double pxr:usd:physics_staticFriction = 0.7
+        custom double pxr:usd:physics_thickness = 0.15
+        custom string pxr:usd:physics_type = "concrete"
+        token[] semantics:labels:material = ["concrete"]
+        custom int warehouse_albedo_version = 3
+        custom string warehouse_missing_textures = "[]"
+        custom string warehouse_parameters = '{"diffuse_texture": "[redacted]", "reflection_roughness_constant": 0.5, "reflection_roughness_texture_influence": 1.0, "metallic_texture_influence": 1.0, "specular_level": 1.0, "enable_ORM_texture": true, "ORM_texture": "[redacted]", "bump_factor": 1.0, "normalmap_texture": "", "detail_bump_factor": 1.0, "detail_normalmap_texture": "[redacted]", "texture_scale": [0.4000000059604645, 0.4000000059604645], "detail_texture_scale": [0.20000000298023224, 0.20000000298023224]}'
+        custom string warehouse_shader = "OmniPBR"
+        custom string warehouse_usd_path = "[redacted]"
+
+        def Shader "Principled_BSDF" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            float inputs:clearcoat = 0
+            float inputs:clearcoatRoughness = 0.03
+            prepend color3f inputs:diffuseColor.connect = </Materials/opaque__concrete__floor_b01/Albedo.outputs:rgb>
+            float inputs:ior = 1.5
+            prepend float inputs:metallic.connect = </Materials/opaque__concrete__floor_b01/ORM.outputs:b>
+            prepend normal3f inputs:normal.connect = </Materials/opaque__concrete__floor_b01/Normal.outputs:rgb>
+            float inputs:opacity = 1
+            prepend float inputs:roughness.connect = </Materials/opaque__concrete__floor_b01/ORM.outputs:g>
+            float inputs:specular = 1
+            token outputs:surface
+        }
+
+        def Shader "Albedo" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "srgb_rec709_display"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/T_Concrete_Floor_D_alb.png@
+            token inputs:sourceColorSpace = "sRGB"
+            prepend float2 inputs:st.connect = </Materials/opaque__concrete__floor_b01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "uvmap" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+
+        def Shader "ORM" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/T_Concrete_Floor_D_orm.png@
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__concrete__floor_b01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float outputs:b
+            float outputs:g
+        }
+
+        def Shader "Normal" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            float4 inputs:bias = (-1, -1, -1, -1)
+            asset inputs:file = @../Textures/T_Concrete_Floor_D_nor.png@
+            float4 inputs:scale = (2, 2, 2, 2)
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__concrete__floor_b01/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "OmniPBR_Shader" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "mdl:OmniPBR"
+            token info:implementationSource = "sourceAsset"
+            asset info:mdl:sourceAsset = @./materials/OmniPBR.mdl@
+            token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+            float inputs:bump_factor = 1
+            asset inputs:diffuse_texture = @../Textures/T_Concrete_Floor_D_alb.png@ (
+                colorSpace = "sRGB"
+            )
+            color3f inputs:emissive_color = (1, 1, 1)
+            float inputs:emissive_intensity = 0
+            bool inputs:enable_ORM_texture = 1
+            bool inputs:flip_tangent_u = 0
+            bool inputs:flip_tangent_v = 1
+            float inputs:metallic_texture_influence = 1
+            asset inputs:normalmap_texture = @../Textures/T_Concrete_Floor_D_nor.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:opacity_constant = 1
+            asset inputs:ORM_texture = @../Textures/T_Concrete_Floor_D_orm.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:reflection_roughness_texture_influence = 1
+            float inputs:specular_level = 1
+            token outputs:out
+        }
+    }
+
+    def Material "opaque__emissive__ceilingarmstrong_warehouse_a" (
+        apiSchemas = ["ColorSpaceAPI", "SemanticsLabelsAPI:material"]
+    )
+    {
+        token colorSpace:name = "lin_rec709_scene"
+        custom token[] omni:simready:nonvisual:attributes = ["emissive"]
+        custom token omni:simready:nonvisual:base = "plastic"
+        custom token omni:simready:nonvisual:coating = "none"
+        token outputs:displacement (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:mdl:surface.connect = </Materials/opaque__emissive__ceilingarmstrong_warehouse_a/OmniPBR_Shader.outputs:out>
+        token outputs:surface (
+            displayGroup = "Outputs"
+        )
+        prepend token outputs:surface.connect = </Materials/opaque__emissive__ceilingarmstrong_warehouse_a/Principled_BSDF.outputs:surface>
+        token outputs:volume (
+            displayGroup = "Outputs"
+        )
+        custom bool pbr_needs_sync = 1
+        custom int pxr:usd:physics_density = 950
+        custom double pxr:usd:physics_dynamicFriction = 0.4
+        custom double pxr:usd:physics_fillRatio = 0.6
+        custom double pxr:usd:physics_restitution = 0.4
+        custom double pxr:usd:physics_staticFriction = 0.4
+        custom double pxr:usd:physics_thickness = 0.004
+        custom string pxr:usd:physics_type = "plastic"
+        token[] semantics:labels:material = ["plastic"]
+        custom int warehouse_albedo_version = 3
+        custom string warehouse_missing_textures = "[]"
+        custom string warehouse_parameters = '{"diffuse_texture": "[redacted]", "diffuse_tint": [1.0, 0.9932166337966919, 0.9806950092315674], "reflection_roughness_texture_influence": 1.0, "metallic_texture_influence": 1.0, "enable_ORM_texture": true, "ORM_texture": "[redacted]", "enable_emission": true, "emissive_color": [0.9647058844566345, 0.7058823704719543, 0.5568627715110779], "emissive_color_texture": "", "emissive_intensity": 2500.0, "normalmap_texture": "[redacted]"}'
+        custom string warehouse_shader = "OmniPBR"
+        custom string warehouse_usd_path = "[redacted]"
+
+        def Shader "Principled_BSDF" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPreviewSurface"
+            float inputs:clearcoat = 0
+            float inputs:clearcoatRoughness = 0.03
+            prepend color3f inputs:diffuseColor.connect = </Materials/opaque__emissive__ceilingarmstrong_warehouse_a/Image_Texture.outputs:rgb>
+            color3f inputs:emissiveColor = (2411.7646, 1764.7059, 1392.157)
+            float inputs:ior = 1.5
+            prepend float inputs:metallic.connect = </Materials/opaque__emissive__ceilingarmstrong_warehouse_a/Image_Texture_001.outputs:b>
+            prepend normal3f inputs:normal.connect = </Materials/opaque__emissive__ceilingarmstrong_warehouse_a/Image_Texture_002.outputs:rgb>
+            float inputs:opacity = 1
+            prepend float inputs:roughness.connect = </Materials/opaque__emissive__ceilingarmstrong_warehouse_a/Image_Texture_001.outputs:g>
+            float inputs:specular = 0.5
+            token outputs:surface
+        }
+
+        def Shader "Image_Texture" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "srgb_rec709_display"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/t_lamp_a01_alb.png@
+            token inputs:sourceColorSpace = "sRGB"
+            prepend float2 inputs:st.connect = </Materials/opaque__emissive__ceilingarmstrong_warehouse_a/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "uvmap" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+
+        def Shader "Image_Texture_001" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            asset inputs:file = @../Textures/t_lamp_a01_orm.png@
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__emissive__ceilingarmstrong_warehouse_a/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float outputs:b
+            float outputs:g
+        }
+
+        def Shader "Image_Texture_002" (
+            apiSchemas = ["NodeDefAPI", "ColorSpaceAPI"]
+        )
+        {
+            token colorSpace:name = "data"
+            token info:id = "UsdUVTexture"
+            float4 inputs:bias = (-1, -1, -1, -1)
+            asset inputs:file = @../Textures/t_lamp_a01_nor.png@
+            float4 inputs:scale = (2, 2, 2, 2)
+            token inputs:sourceColorSpace = "raw"
+            prepend float2 inputs:st.connect = </Materials/opaque__emissive__ceilingarmstrong_warehouse_a/uvmap.outputs:result>
+            token inputs:wrapS = "repeat"
+            token inputs:wrapT = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "OmniPBR_Shader" (
+            apiSchemas = ["NodeDefAPI"]
+        )
+        {
+            token info:id = "mdl:OmniPBR"
+            token info:implementationSource = "sourceAsset"
+            asset info:mdl:sourceAsset = @./materials/OmniPBR.mdl@
+            token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+            float inputs:bump_factor = 1
+            asset inputs:diffuse_texture = @../Textures/t_lamp_a01_alb.png@ (
+                colorSpace = "sRGB"
+            )
+            color3f inputs:emissive_color = (0.98432255, 0.8574819, 0.7716358)
+            float inputs:emissive_intensity = 2500
+            bool inputs:enable_ORM_texture = 0
+            bool inputs:flip_tangent_u = 0
+            bool inputs:flip_tangent_v = 0
+            asset inputs:metallic_texture = @../Textures/t_lamp_a01_orm.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:metallic_texture_influence = 1
+            asset inputs:normalmap_texture = @../Textures/t_lamp_a01_nor.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:opacity_constant = 1
+            float inputs:reflection_roughness_texture_influence = 1
+            asset inputs:reflectionroughness_texture = @../Textures/t_lamp_a01_orm.png@ (
+                colorSpace = "raw"
+            )
+            float inputs:specular_level = 0.5
+            float2 inputs:texture_scale = (1, 1)
+            token outputs:out
+        }
+    }
+}
+

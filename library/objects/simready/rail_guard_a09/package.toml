@@ -1,5 +1,5 @@
 id = "objects/simready/rail_guard_a09"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -61,8 +61,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1285.0
-mass_basis = "Estimate for rail_guard_a09: 1285 kg from 278.58 × 25.40 × 100.89 cm overall, 40% of the bounding volume in metal at 4500 kg/m³. pinned USD mass outside type range 150–9100 kg/m³: collider 23.558 kg (133 kg/m³). COM and inertia from convex pieces."
+mass_kg = 138.062703175
+mass_basis = "Steel 7850 kg/m³: 2 corrugated rails × 2.4299 m × 2254.5 mm² net mesh section + 2 posts × 0.953 m × 101.6 mm square tube (6 mm wall) + 2 base plates 254 mm square × 17.5 mm. E=138.0627 kg; S=23.5580616 kg; use E (S outside 2×). Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

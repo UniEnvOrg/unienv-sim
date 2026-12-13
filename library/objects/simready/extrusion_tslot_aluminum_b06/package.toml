@@ -1,5 +1,5 @@
 id = "objects/simready/extrusion_tslot_aluminum_b06"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,8 +64,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 3491.0
-mass_basis = "Estimate for extrusion_tSlot_aluminum_b06: 3491 kg from 80.28 × 679.18 × 35.58 cm overall, 40% of the bounding volume in metal at 4500 kg/m³. pinned USD mass outside type range 150–9100 kg/m³: collider 137.16 kg (57 kg/m³). COM and inertia from convex pieces."
+mass_kg = 137.15682983398438
+mass_basis = "2 × 399 × 200 mm (50 mm slot) and 2 × 302 × 150 mm (44 mm slot), length 6.766 m. Profiles measure ~4–5× standard sizes; geometry scale unresolved. No rescale; use S=137.15683 kg pending review, not section or envelope fill. Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

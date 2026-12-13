@@ -1,5 +1,5 @@
 id = "objects/simready/modular_warehouse_h450cm_center_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -75,7 +75,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 60894.769941449165
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. part_mainBody_01_mesh_00: 60893.3 kg pinned (authored COM and inertia); part_light_01_mesh_00: 1.51604 kg pinned (authored COM and inertia)."
+mass_basis = "Center bay without columns: 5 × 5 m × (1.2 m base + 0.10 m floor at 2400 kg/m³ concrete, 84.06 mm asphalt at 1100 and 50 mm ceiling board at 300); minor fittings neglected. E=80686.65 kg; S=60894.76994 kg; keep S (within 2× of E). Hull volume inertia."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

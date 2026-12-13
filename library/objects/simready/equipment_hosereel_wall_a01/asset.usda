@@ -1,7 +1,7 @@
 #usda 1.0
 (
     defaultPrim = "RootNode"
-    doc = "UniEnv physics overrides for NVIDIA SimReady equipment_hosereel_wall_a01; upstream visuals are unchanged."
+    doc = "UniEnv physics overrides for NVIDIA SimReady equipment_hosereel_wall_a01; corrected upstream centimetre scale."
     kilogramsPerUnit = 1
     metersPerUnit = 1
     subLayers = [
@@ -19,16 +19,18 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (14.285163, 1.0686169, 63.37651)
-            float3 physics:diagonalInertia = (46444016000, 96933410000, 125501180000)
-            float physics:mass = 129800000
-            quatf physics:principalAxes = (0.7294706, 0.0047240974, -0.6831211, 0.03458131)
+            point3f physics:centerOfMass = (0.151315, 0.024393167, 0.5842311)
+            float3 physics:diagonalInertia = (0.30151898, 0.57858646, 0.7879026)
+            float physics:mass = 6.9480944
+            quatf physics:principalAxes = (0.73884046, 0.034628168, -0.67295223, 0.0071360953)
 
             over "body_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
             )
             {
                 bool physics:collisionEnabled = 0
+                float3 xformOp:scale = (0.01, 0.01, 0.01)
+                uniform token[] xformOpOrder = ["xformOp:scale"]
             }
 
             def Scope "CollisionPieces" (

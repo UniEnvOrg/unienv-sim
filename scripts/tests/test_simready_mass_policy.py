@@ -176,3 +176,61 @@ def test_pop_up_toaster_fixture_prior(kg, flags):
     assert m.prior_for("appliance_toasteroven_a01") is None
     with pytest.raises(ValueError, match="W\\+"):
         m.gate(replace(p, kg=33.3438))
+
+
+@pytest.mark.parametrize(
+    "source,expected",
+    [
+        (None, 10),
+        (-5, 10),
+        (0, 10),
+        (np.nan, 10),
+        (np.inf, 10),
+        (4.9999, 10),
+        (5, 5),
+        (12, 12),
+        (20, 20),
+        (20.0001, 10),
+    ],
+)
+def test_source_or_estimate(source, expected):
+    assert m.source_or_estimate(source, 10) == expected
+
+
+@pytest.mark.parametrize("estimate", [0, -1, np.inf, np.nan])
+def test_invalid_estimate(estimate):
+    with pytest.raises(ValueError):
+        m.source_or_estimate(1, estimate)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "tape_safety_white_8m10cm_b04",
+        "warehouse_conveyorbelt_a26",
+        "modular_warehouse_h450cm_center_a01",
+        "extrusion_tslot_aluminum_b06",
+        "extrusion_tslot_aluminum_b08",
+        "extrusion_tslot_aluminum_b09",
+        "pipe_plastic_black_b06",
+        "pipe_plastic_gray_b06",
+        "pipe_plastic_gray_b08",
+    ],
+)
+def test_long_parts_exempt_only_from_scale(name):
+    p = replace(package(0.01, "objects/simready/" + name, 1), dimensions=(1, 1, 7))
+    assert m.check(p) == {"D-"}
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "taper_a01",
+        "warehouse_conveyorbeltcase_a01",
+        "pipe_plastic_gray_b09",
+        "extrusion_tslot_aluminum_b06_extra",
+        "equipment_hosereel_wall_a01",
+    ],
+)
+def test_unreviewed_long_objects_still_blocked(name):
+    assert "S" in m.check(replace(package(name=name), dimensions=(1, 1, 7)))

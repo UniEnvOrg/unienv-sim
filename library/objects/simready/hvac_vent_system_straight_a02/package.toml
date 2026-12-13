@@ -1,5 +1,5 @@
 id = "objects/simready/hvac_vent_system_straight_a02"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -62,8 +62,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 4396.0
-mass_basis = "Estimate for hvac_vent_system_straight_a02: 4396 kg from 200.00 × 110.00 × 61.00 cm overall, 42% of the bounding volume in steel at 7800 kg/m³. pinned USD mass outside type range 150–8900 kg/m³: body 40 kg (32 kg/m³), collider 40 kg (32 kg/m³). COM and inertia from convex pieces."
+mass_kg = 40.0
+mass_basis = "7.39794 m² (half visual area) × 0.7 mm steel × 7850 kg/m³. E=40.6517 kg; S=40 kg; keep S (within 2× of E). Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

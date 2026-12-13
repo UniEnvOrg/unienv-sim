@@ -20,9 +20,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.00009317859, 0.00047157626, 0.30489492)
-            float3 physics:diagonalInertia = (257.22174, 258.43704, 406.81723)
-            float physics:mass = 2198
-            quatf physics:principalAxes = (0.0007981948, 0.69629383, 0.7177561, -0.0006815288)
+            float3 physics:diagonalInertia = (2.8350358, 3.0339966, 4.5294065)
+            float physics:mass = 20
+            quatf physics:principalAxes = (0.9984254, 0.0108659575, -0.0044293813, 0.054854345)
 
             over "body_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

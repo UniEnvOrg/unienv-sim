@@ -1,5 +1,5 @@
 id = "objects/simready/tape_safety_yellow_12m10cm_b06"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -58,10 +58,10 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.5042
-mass_basis = "Estimate for tape_safety_yellow_12m10cm_b06: 0.5042 kg from 1200.00 × 10.00 × 0.100029 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³. pinned USD mass outside type range 80–2400 kg/m³: body 1 kg (6 kg/m³), collider 1 kg (6 kg/m³). COM and inertia from convex pieces."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_kg = 0.036
+mass_basis = "Applied floor film: 12 m × 10 cm = 1.2 m² × 0.03 kg/m². Replaced inflated 103 mm envelope with a 1 mm strip hull. Hull shell inertia."
+collision = "Applied tape: 1 thin convex strip(s), 1 mm thick in the original body frame."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "trimesh.creation.box"
+version = "5.2.2"
+params = { thickness_m = 0.001, strips = 1 }

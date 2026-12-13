@@ -20,9 +20,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.007992099, -0.028341912, 0.0030371554)
-            float3 physics:diagonalInertia = (0.000008593227, 0.00018385981, 0.00019131329)
-            float physics:mass = 0.14033566
-            quatf physics:principalAxes = (0.00031600823, -0.76527536, -0.643703, 0.00008147535)
+            float3 physics:diagonalInertia = (0.0000013183767, 0.00002207897, 0.000023263236)
+            float physics:mass = 0.020021183
+            quatf physics:principalAxes = (0.0006835936, -0.7742149, -0.6329221, 0.00062815537)
 
             over "sm_utensils_scissors_b01_left_handle_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -69,7 +69,7 @@ over "RootNode"
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__scissors_b01>
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__scissors_b01>
                 }
             }
         }
@@ -80,9 +80,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.01265705, -0.0006582096, 0.0030408166)
-            float3 physics:diagonalInertia = (0.000011750846, 0.0002193594, 0.00023052008)
-            float physics:mass = 0.10018717
-            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+            float3 physics:diagonalInertia = (0.0000012898228, 0.00005641563, 0.000057587815)
+            float physics:mass = 0.018836023
+            quatf physics:principalAxes = (0.0060123876, -0.68261564, -0.73072636, 0.006227922)
 
             over "sm_utensils_scissors_b01_right_handle_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -101,7 +101,7 @@ over "RootNode"
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__scissors_b01>
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__scissors_b01>
                 }
 
                 over "hull_06" (
@@ -139,13 +139,13 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.000008966665, -0.000013617391, 0.0037060627)
-            float3 physics:diagonalInertia = (5.141308e-7, 5.2933046e-7, 5.300398e-7)
+            float3 physics:diagonalInertia = (4.2004977e-9, 6.5361827e-9, 6.564807e-9)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_utensils_scissors_b01_right_handle_obj_00>,
                 </RootNode/Geometry/sm_utensils_scissors_b01_left_handle_obj_00>,
             ]
-            float physics:mass = 0.10018717
-            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+            float physics:mass = 0.002
+            quatf physics:principalAxes = (0.711173, -0.036324367, -0.7012744, -0.033581346)
 
             over "sm_utensils_scissors_i01_rivet_mesh_00" (
                 instanceable = false
@@ -169,14 +169,14 @@ over "RootNode"
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__scissors_b01>
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__scissors_b01>
                 }
 
                 over "hull_11" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__scissors_b01>
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__scissors_b01>
                 }
             }
         }
@@ -192,15 +192,15 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.00004282663
+            float drive:angular:physics:damping = 0.000009206138
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.002491323
-            float physxJointAxis:angular:staticFrictionEffort = 0.002491323
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0004683895
+            float physxJointAxis:angular:staticFrictionEffort = 0.0004683895
         }
 
         over "joint_sm_utensils_scissors_b01_left_handle_joint_00" (
@@ -211,15 +211,15 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000087040346
+            float drive:angular:physics:damping = 0.000011844044
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.00810795
-            float physxJointAxis:angular:staticFrictionEffort = 0.00810795
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.001156732
+            float physxJointAxis:angular:staticFrictionEffort = 0.001156732
         }
     }
 }

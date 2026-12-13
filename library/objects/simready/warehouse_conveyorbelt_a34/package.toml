@@ -1,5 +1,5 @@
 id = "objects/simready/warehouse_conveyorbelt_a34"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 376.1659240722656
-mass_basis = "Pinned USD collider: 376.166 kg; 285 kg/m³ over 1.31906 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
+mass_basis = "Run 2.3876 m. Steel 7850 kg/m³: two 1320 mm² side sections and 903 × 4 mm bed over run, 13.748 m legs × 760 mm², two 0.9 m end rollers (100 mm OD × 5 mm wall). Two 900 × 5 mm belt runs at 1150 kg/m³, drive allowance 25 kg. E=269.99754 kg; S=376.1659241 kg; keep S (within 2× of E). Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"
