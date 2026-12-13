@@ -191,3 +191,10 @@ in JAX contact-group tracing. Limits include startup and build: 240 s on CPU,
 `kitchen_0` also peaked at 9126 / 73532 MiB on the GPU. For these rooms,
 use MuJoCo if you need a tested stepping path; MJX does not switch engines
 automatically.
+
+Even a pair of articulated objects can hit the first-step limit. On CPU at
+N=2, one loose `objects/simready/kitchenware_kettle_n01@0.1.0` passed a
+20-step probe in 59 s end to end. Adding a fixed copy of the same kettle
+left the first step unfinished at the 1,200 s process timeout (15 s to reach
+the step). Profiles showed convex contact tracing followed by JAX compilation;
+process RSS reached 68.16 GiB at 1,133 s. This was not a model refusal.
