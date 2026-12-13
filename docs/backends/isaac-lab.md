@@ -26,12 +26,14 @@ shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
 ## Kit / PhysX: contact distance for loose convex props
 
 `isaaclab` applies a **2 mm minimum contact offset** to free rigid bodies
-whose shapes are all enabled `convexHull` meshes without authored contact
-offsets. This lets PhysX generate contacts earlier. It never lowers a native
-offset or changes the rest offset. A disabled mesh, another shape type, an
-authored offset, or a mismatch with the native shape count skips the entire
-view: USD order need not be cooked shape order. Fixed bodies, articulations,
-Newton and OvPhysX are unaffected.
+whose enabled colliders are all `convexHull` meshes, boxes, spheres,
+capsules or cylinders. This lets PhysX generate contacts earlier. It never
+lowers a native offset or changes the rest offset. The whole view is skipped
+if any collider authors a contact offset, any enabled shape is unsupported,
+or the native count differs from the total number of collision prims.
+Disabled colliders may occupy native slots; these get the same floor but
+remain disabled. USD order need not be cooked shape order. Fixed bodies,
+articulations, Newton and OvPhysX are unaffected.
 
 Set `options={"convex_contact_offset_floor": 0}` to keep native offsets,
 or supply a nonnegative distance in metres. The effective setting is in
@@ -41,6 +43,11 @@ same section `convex_contact_offset_coverage` reports `applied_count`,
 rigid body once across all clones. `disabled` indicates an opt-out;
 `already_at_floor` means no write was needed. The Kit adapter applies the
 floor once, after initialization and before stepping.
+
+More candidate contacts can cost throughput. In an N=16 Kit benchmark with
+only hull compounds enabled, `office_2@0.5.0` was the worst room: 93.5 to
+80.1 steps/s (−14.3%), with about 514 to 712 narrow-phase pairs per step.
+Set the floor to 0 to opt out of this tradeoff.
 
 At 5 ms, dropping the A01 mug 120 mm in `kitchen_0@0.4.0` originally
 produced the first contact at 5.72 mm penetration and tipped the mug.

@@ -11,29 +11,36 @@ def _skip_reason(root, shapes):
     kinematic = body.GetKinematicEnabledAttr()
     if not dynamic.Get() or dynamic.GetNumTimeSamples() or kinematic.Get() or kinematic.GetNumTimeSamples():
         return "kinematic"
-    count = 0
+    count = active = 0
     for prim in Usd.PrimRange(root, Usd.TraverseInstanceProxies()):
         if not prim.HasAPI(UsdPhysics.CollisionAPI):
             continue
-        enabled = UsdPhysics.CollisionAPI(prim).GetCollisionEnabledAttr()
-        if not enabled.Get() or enabled.GetNumTimeSamples():
-            return "disabled_shape"
-        approx = prim.GetAttribute("physics:approximation")
-        if not prim.IsA(UsdGeom.Mesh) or not approx or approx.Get() != "convexHull" or approx.GetNumTimeSamples():
-            return "not_convex_hull"
+        count += 1
         offset = prim.GetAttribute("physxCollision:contactOffset")
         if offset and offset.HasAuthoredValueOpinion():
             return "authored_offset"
-        count += 1
-    return None if count == shapes > 0 else "shape_count"
+        enabled = UsdPhysics.CollisionAPI(prim).GetCollisionEnabledAttr()
+        if enabled.GetNumTimeSamples():
+            return "disabled_shape"
+        if not enabled.Get():
+            continue
+        active += 1
+        if any(prim.IsA(kind) for kind in (UsdGeom.Cube, UsdGeom.Sphere, UsdGeom.Capsule, UsdGeom.Cylinder)):
+            continue
+        approx = prim.GetAttribute("physics:approximation")
+        if not prim.IsA(UsdGeom.Mesh) or not approx or approx.Get() != "convexHull" or approx.GetNumTimeSamples():
+            return "not_convex_hull"
+    if not active:
+        return "disabled_shape"
+    return None if count == shapes else "shape_count"
 
 
 def apply_convex_floor(stage, view, floor) -> str | None:
     """Return None if offsets were raised, otherwise the first reason for skipping this body."""
     if not floor:
         return "disabled"
-    # PhysX can include even disabled meshes in max_shapes. Only write a
-    # complete, homogeneous view: no padding, mixtures or authored offsets.
+    # PhysX can cook disabled meshes too. Raise all slots without assuming
+    # USD order, but only if every clone accounts for the full native row.
     paths = view.prim_paths
     if not paths or len(paths) != view.count:
         return "shape_count"

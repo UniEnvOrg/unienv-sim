@@ -112,8 +112,8 @@ and `world.native_assets` (the Isaac Lab asset handles). The default physics
 step is at most 5 ms and divides the scene's control step. Shared options
 include `timestep` (seconds) and `env_spacing` (metres; default 4). Kit also
 accepts `convex_contact_offset_floor` (metres; default 0.002, 0 disables)
-for free rigid bodies made of enabled convex hulls without authored contact
-offsets. The floor affects contact generation, not rest distance. Calibrated
+for free rigid bodies with only convex hulls or supported primitives enabled
+and no authored contact offsets. The floor affects contact generation, not rest distance. Calibrated
 camera depth is along the optical axis; misses are `+inf`. Camera output and
 state are PyTorch CUDA tensors. The verified graphics paths are `rtx` on
 `nvidia:rtx` and `warp` on `nvidia:cuda`; CPU Warp is not supported by this

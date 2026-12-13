@@ -39,14 +39,37 @@ def test_kit_contact_floor_requires_all_shapes():
     assert _skip_reason(root, 2) == "kinematic"
     body.GetKinematicEnabledAttr().Set(False)
     collision.CreateCollisionEnabledAttr(False)
-    assert _skip_reason(root, 2) == _skip_reason(root, 1) == "disabled_shape"
-    collision.GetCollisionEnabledAttr().Set(True)
     approx.Set("convexDecomposition")
-    assert _skip_reason(root, 2) == "not_convex_hull"
+    assert _skip_reason(root, 2) is None
+    assert _skip_reason(root, 1) == "shape_count"
+    mesh.CreateAttribute("physxCollision:contactOffset", Sdf.ValueTypeNames.Float).Set(.001)
+    assert _skip_reason(root, 2) == "authored_offset"
+    mesh.RemoveProperty("physxCollision:contactOffset")
+    collision.GetCollisionEnabledAttr().Set(True)
+    for mode in ("convexDecomposition", "sdf", "none"):
+        approx.Set(mode)
+        assert _skip_reason(root, 2) == "not_convex_hull"
     approx.Set("convexHull")
     assert _skip_reason(root, 2) is None
     mesh.CreateAttribute("physxCollision:contactOffset", Sdf.ValueTypeNames.Float).Set(.001)
     assert _skip_reason(root, 2) == "authored_offset"
+
+
+def test_kit_contact_floor_primitives():
+    pytest.importorskip("pxr.UsdPhysics")
+    from pxr import Usd, UsdGeom, UsdPhysics
+    from unienv_sim_isaaclab._kit_contact import _skip_reason
+
+    stage = Usd.Stage.CreateInMemory()
+    root = UsdGeom.Xform.Define(stage, "/Body").GetPrim()
+    UsdPhysics.RigidBodyAPI.Apply(root)
+    for i, kind in enumerate((UsdGeom.Cube, UsdGeom.Sphere, UsdGeom.Capsule, UsdGeom.Cylinder)):
+        prim = kind.Define(stage, f"/Body/C{i}").GetPrim()
+        UsdPhysics.CollisionAPI.Apply(prim)
+    assert _skip_reason(root, 4) is None
+    for prim in root.GetChildren():
+        UsdPhysics.CollisionAPI(prim).CreateCollisionEnabledAttr(False)
+    assert _skip_reason(root, 4) == "disabled_shape"
 
 
 def test_kit_contact_floor_preserves_larger_values(monkeypatch):
@@ -117,12 +140,12 @@ def test_kit_kitchen_mug_drop(isaac_backend, isaac_world, monkeypatch):
     assert opts["convex_contact_offset_floor"] == .002
     coverage = opts["convex_contact_offset_coverage"]
     assert "mug_0" in coverage["applied"]
-    assert coverage["skipped"]["mug_1"] == "disabled_shape"
+    assert "mug_1" in coverage["applied"]
     mug = world.native_assets["mug_0"].root_view
     np.testing.assert_allclose(mug.get_contact_offsets().numpy(), .002)
     np.testing.assert_array_equal(mug.get_rest_offsets().numpy(), 0.)
-    # B01 has a disabled whole mesh mixed into the native array. Skip it all.
-    assert world.native_assets["mug_1"].root_view.get_contact_offsets().numpy().max() < .002
+    # B01 has 16 hulls plus a disabled original mesh in the native array.
+    np.testing.assert_allclose(world.native_assets["mug_1"].root_view.get_contact_offsets().numpy(), .002)
     support = world.native_assets["drawers_60_0"].root_view
     contacts = world.native.physics_sim_view.create_rigid_contact_view(
         mug.prim_paths[0], support.link_paths[0], max_contact_data_count=1024)
