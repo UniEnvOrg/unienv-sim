@@ -193,3 +193,17 @@ def test_adjustable_wrench_retains_only_the_knurl_damping():
     jaw = "joint_jaw_01_joint_00"
     slide = fixture(jaw, "prismatic", mass=0.037143, damping=0.15)
     assert p.compute(slide, package)[jaw] == p.compute(slide, "other")[jaw]
+
+
+def test_cube_holds_all_26_cubies_but_keeps_formula_damping():
+    package = "objects/simready/toys_rubikscube_a01"
+    for i in range(1, 27):
+        name = f"joint_cube_{i:02}_joint_00"
+        ir = fixture(name, "continuous", mass=0.0074, damping=0.00025)
+        held = p.compute(ir, package)[name]
+        free = p.compute(ir, package + "_other")[name]
+        assert held.kind == "held" and free.kind == "free"
+        assert held.damping == free.damping != ir.joints[0].damping
+        assert held.friction == pytest.approx(1.5 * held.gravity_effort)
+        assert held.stiffness == 0
+    assert p.classify(package, fixture("joint_cube_27_joint_00").joints[0]) == "free"

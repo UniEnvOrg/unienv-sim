@@ -47,6 +47,14 @@ POLICY = (
 )
 
 
+# Cube faces hold their position. In isolation the free rule let all 26
+# cubies drift >0.05 rad at 5 ms; no single joint explained the contacts.
+CUBE_HELD = {
+    ("objects/simready/toys_rubikscube_a01", f"joint_cube_{i:02}_joint_00")
+    for i in range(1, 27)
+}
+
+
 # The worm holds by friction. In OvPhysX with contacts, formula damping alone
 # destabilized the knurl at both 2 and 5 ms; source damping was stable at both.
 HELD_SOURCE_DAMPING = {
@@ -67,7 +75,8 @@ def classify(package, joint, retained=False):
     if retained or (package, joint.name) in RETURN_JOINTS:
         return "return"
     if (
-        (package, joint.name) in HELD_SOURCE_DAMPING
+        (package, joint.name) in CUBE_HELD
+        or (package, joint.name) in HELD_SOURCE_DAMPING
         or ("clock" in package and ("hand" in name or "arrow" in name))
         or "knob" in name
         or "dial" in name
@@ -255,6 +264,8 @@ def revise(directory: Path, tree: Path):
     ir = Asset.load(tree).ir
     dynamics = compute(ir, package["id"], retained)
     policy = POLICY
+    if any((package["id"], name) in CUBE_HELD for name in dynamics):
+        policy += " All 26 cubie joints use held friction."
     for name, d in dynamics.items():
         if (package["id"], name) in HELD_SOURCE_DAMPING:
             policy += (
