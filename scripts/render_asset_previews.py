@@ -114,8 +114,8 @@ OVPHYSX_STILL_EPOCH = 2  # coordinated with publish.ovrtx; the epoch-1 pilot is 
 
 
 RENDERERS = {
-    # Epoch 3 already holds animated GL stills from the previous lighting rig.
-    "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 4,
+    # Epoch 5 decodes sRGB base maps before classic GL lighting.
+    "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 5,
                           "classic lighting: MuJoCo's legacy shading with approximate metal highlights, without the studio HDRI"),
     # Direct HDR image light with diffuse SH and prefiltered reflections.
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 3),
@@ -444,10 +444,15 @@ def _layout_proof(record):
 def _ready_render(media, ready, key, route, epoch, kind=None):
     if not ready(media):
         return False
-    if kind != "layout" and not _subset_proof(key, route):
+    # Epoch 5 also held simulated GL clips before the sRGB fix. Never reuse
+    # their paired still as a static render, even when its epoch matches.
+    static_gl = route == "mujoco.gl" and epoch == render_epoch(route, kind, render_key=key)
+    if not static_gl and kind != "layout" and not _subset_proof(key, route):
         return True
     try:
         record = json.loads(media.with_suffix(".json").read_bytes())
+        if static_gl and record.get("motion_version") != MOTION_VERSION:
+            return False
         if kind == "layout" and not _layout_proof(record):
             return False
         return ((record.get("content_hash"), record.get("renderer"), record.get("render_epoch")) == (key, route, epoch)

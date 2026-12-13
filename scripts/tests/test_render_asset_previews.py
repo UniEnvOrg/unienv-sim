@@ -1004,6 +1004,22 @@ def test_subset_receipt_requires_current_structural_usd_proof(tmp_path):
     assert rap._subset_producer(None, '0'*64, 'mujoco.gl') == {}
 
 
+@pytest.mark.parametrize("key,epoch", [(DIGEST, 5), (next(iter(rap.USD_FACE_MATERIAL_KEYS)), 6)])
+def test_classic_gl_srgb_bump_does_not_reuse_old_simulated_still(tmp_path, key, epoch):
+    route = "mujoco.gl"
+    assert rap.render_epoch(route, "object", render_key=key) == epoch
+    assert rap.render_epoch(route, "layout") == 5
+    assert rap.render_epoch("mujoco.filament", "object") == 3
+    target = rap.render_dir(tmp_path / key, route, "object") / "still.webp"
+    assert target.parent.parent.name == f"epoch-{epoch}"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"still")
+    record = dict(content_hash=key, renderer=route, render_epoch=epoch, **rap._subset_proof(key, route))
+    for version, ready in [(rap.SIMULATED_MOTION_VERSION, False), (rap.MOTION_VERSION, True)]:
+        target.with_suffix(".json").write_text(json.dumps(dict(record, motion_version=version)))
+        assert rap._ready_render(target, rap._committed, key, route, epoch) is ready
+
+
 @pytest.mark.parametrize('route,klass,option,label', [
     ('mujoco.gl', 'raster-no-pbr', 'refresh_gl_stills', 'MuJoCo GL'),
     ('mujoco.filament', 'raster-pbr', 'refresh_filament_stills', 'MuJoCo Filament'),
