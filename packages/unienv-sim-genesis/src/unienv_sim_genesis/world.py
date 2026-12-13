@@ -284,7 +284,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         args = _native_options.scene_options(self, scene, physics, gs, args, soft)
         self._scene = gs.Scene(show_viewer=False, **args)
         if physics:
-            _native_options.observe(self)
             self._add_rigid_entities(sample, physics_assets, visual_assets, folder)
         else:
             self._build_visual_only(sample, folder)
@@ -392,6 +391,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         if self._soft_scene:
             self._soft_scene.finish(self._scene)
         self._rigids = {key: RigidBinding(native, ir, self, joint_names=names, asset_key=key) for key, (native, ir, names) in self._loaded.items()}
+        _native_options.observe(self)
         if any("drive" in bind.spring_modes.values() for bind in self._rigids.values()):
             # Build captured the native reset checkpoint before binding the fixed spring
             # targets. Refresh it now, before placement, sampling, or actuator commands.

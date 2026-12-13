@@ -177,3 +177,21 @@ def test_scalar_physx_armature_round_trips_in_si(mesh_target, tmp_path, kind, ax
     assert armature == pytest.approx(raw * factor)
     exported = Asset.load(asset.export('usd', tmp_path / 'usd').path)
     assert next(j.armature for j in exported.ir.joints if j.name == 'Hinge') == pytest.approx(armature)
+
+
+@pytest.mark.parametrize('hold', [False, True])
+def test_scalar_friction_hold_marker_round_trips(mesh_target, tmp_path, hold):
+    from pxr import Usd
+
+    ir = Asset.load(mesh_target).ir
+    asset = Asset(replace(ir, joints=tuple(replace(j, friction=.003, friction_hold=hold) if j.name == 'Hinge'
+                                           else j for j in ir.joints)))
+    path = asset.export('usd', tmp_path / 'usd').path
+    stage = Usd.Stage.Open(str(path))
+    hinge = next(p for p in stage.Traverse() if p.GetDisplayName() == 'Hinge')
+    assert hinge.GetCustomDataByKey('unienvSimFrictionHold') is (True if hold else None)
+    result = Asset.load(path).ir
+    assert (int(result.provenance.importer_version) >= 31) is hold
+    reloaded = next(j for j in result.joints if j.name == 'Hinge')
+    assert reloaded.friction_hold is hold
+    assert reloaded.friction == pytest.approx(.003)

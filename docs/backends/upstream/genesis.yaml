@@ -828,3 +828,18 @@
   checked_with: {genesis-world: '1.5.1'}
   recheck_when: The T2 adapters support variant-aware contact partner bindings.
   probe: null
+- feature: joint.friction_hold
+  rung: mapped
+  fallback: Use a MuJoCo-family solver if dry friction impedance must be independent of joint limits.
+  reason: >-
+    RigidJoint.set_sol_params handles both friction and stops. For marked scalar joints with positive
+    friction we use (.01, 1, .9999, .9999, .001, .5, 2), subject to the two-substep time constant floor.
+    Across 32 pinned hinges the largest 10 s drift at 2 or 5 ms fell from 1.244 to .00168 rad.
+    On both ends of the dual-gauge knob's 11.1 mm slide, a .2 m/s impact gave peak penetration
+    (stock to held) .557 to .522 mm at 2 ms and .418 to .418 mm at 5 ms. Reverse speed rose from
+    .0161 to .0201 m/s and .0114 to .0209 m/s respectively. Pushing with twice the breakaway force
+    for .25 s gave .706 to .613 mm and .445 to .445 mm, with reverse speed .0158 to .0235 m/s
+    and .00730 to .0222 m/s. Neither trial rebounded past the stop into the free stroke.
+  checked_with: {'genesis-world': '1.5.1'}
+  recheck_when: Genesis exposes separate friction and joint-limit constraint settings.
+  probe: test_genesis_native_options.py::test_friction_hold_pinned_clock

@@ -59,3 +59,33 @@ def test_sampled_dof_properties_require_per_environment_native_storage(genesis_d
         assert options['batch_dofs_info'] is expected
     finally:
         world.close()
+
+
+@pytest.mark.parametrize('batched', [False, True])
+def test_friction_hold_pinned_clock(genesis_device, batched):
+    pytest.importorskip('genesis')
+    from unienv_sim import Asset, RobotSpec
+    from unienv_sim.assets import AssetIR, Inertial, Joint, Link
+
+    inertia = Inertial(.003, com=(.02, 0., 0.), inertia=(1e-6, 2e-6, 2e-6, 0., 0., 0.))
+    names = ('held', 'stock')
+    links = (Link('base'),) + tuple(Link(name, inertia) for name in names)
+    joints = tuple(Joint(name, 'continuous', 'base', name, axis=(0., 1., 0.),
+                         friction=.0009, friction_hold=name == 'held') for name in names)
+    clock = Asset(AssetIR('clock', 'base', links, joints))
+    scene = SceneSpec(.005, robots=[RobotSpec('clock', clock)], physics=PhysicsSpec(
+        backends={'genesis': {'rigid': {'batch_joints_info': batched}, 'adapter': {'timestep': .005}}}))
+    world = make_world(scene, physics='genesis', device=genesis_device, num_envs=2)
+    try:
+        initialize(world)
+        effective = world.build_report()['native_options']['physics']['effective']
+        assert effective['friction_hold'] == {
+            'joints': {'clock': ['held']}, 'sol_params': [.01, 1., .9999, .9999, .001, .5, 2.],
+            'shared_with_joint_limits': True}
+        for _ in range(round(1. / world.world_timestep)):
+            world.step()
+        drift = abs(host(world.state()['clock']['joint_pos']))
+        assert drift[:, 0].max() < .001
+        assert drift[:, 1].min() > .05
+    finally:
+        world.close()

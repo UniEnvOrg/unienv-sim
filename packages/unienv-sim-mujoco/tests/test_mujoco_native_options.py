@@ -67,3 +67,41 @@ def test_noslip_changes_box_creep():
         finally:
             world.close()
     assert travel[0] - travel[1] > .00025, travel
+
+
+@pytest.mark.parametrize('dt', [.002, .005])
+def test_friction_hold_pinned_clock(dt):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim import Asset, RobotSpec, SceneSpec
+    from unienv_sim.assets import AssetIR, Inertial, Joint, Link
+
+    # Two otherwise identical hands under gravity below breakaway torque,
+    # plus a marked but frictionless control. No contacts or actuators.
+    inertia = Inertial(.003, com=(.02, 0., 0.), inertia=(1e-6, 2e-6, 2e-6, 0., 0., 0.))
+    names = ('held', 'stock', 'zero')
+    links = (Link('base'),) + tuple(Link(name, inertia) for name in names)
+    joints = tuple(Joint(name, 'continuous', 'base', name, axis=(0., 1., 0.),
+                         friction=.0009 if name != 'zero' else 0., friction_hold=name != 'stock') for name in names)
+    clock = Asset(AssetIR('clock', 'base', links, joints))
+    scene = SceneSpec(dt, robots=[RobotSpec('clock', clock, fixed_base=True)], objects=[])
+    world = make_world(scene, physics='mujoco', options={'timestep': dt})
+    try:
+        initialize(world)
+        model, (data,) = world.native
+        assert model.opt.timestep == dt
+        imp = [.9999, .9999, .001, .5, 2.]
+        stock = [.9, .95, .001, .5, 2.]
+        np.testing.assert_allclose(model.dof_solimp, [imp, stock, stock])
+        np.testing.assert_allclose(model.dof_solref, [[.02, 1.]] * 3)
+        np.testing.assert_allclose(model.dof_frictionloss, [.0009, .0009, 0.])
+        effective = world.build_report()['native_options']['physics']['effective']
+        assert effective['friction_hold'] == {'joints': {'clock': ['held']}, 'solimpfriction': imp}
+        mj.mj_step(model, data, nstep=round(10 / dt))
+        assert abs(data.qpos[0]) < .005
+        assert abs(data.qpos[1]) > .05
+        data.qfrc_applied[0] = .002
+        mj.mj_step(model, data, nstep=round(.1 / dt))
+        assert data.qpos[0] > .1
+        assert not np.any(data.warning.number)
+    finally:
+        world.close()

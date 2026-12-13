@@ -9,6 +9,7 @@ from unienv_sim import Pose
 from unienv_sim.assets.handles import AdapterAssetHandle
 from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd_identifier
 from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
+from unienv_sim.assets._mujoco_friction import HOLD_SOLIMP, holds_friction
 from unienv_sim.assets._native_visual import copy_material_binding
 from unienv_sim.assets._usd_joint_dynamics import physx_armature
 from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
@@ -198,6 +199,10 @@ def _joint_dynamics(prim, joint, *, newton):
         for field, value in (("armature", armature), ("friction", friction)):
             if value:
                 prim.CreateAttribute(f"newton:{field}", Sdf.ValueTypeNames.Float).Set(float(value))
+        if holds_friction(joint):
+            # Isaac Lab registers SolverMuJoCo's custom DOF attributes on the builder.
+            prim.CreateAttribute("mjc:solimpfriction", Sdf.ValueTypeNames.DoubleArray, custom=False).Set(
+                Vt.DoubleArray(HOLD_SOLIMP))
         if joint.stiffness or joint.springref:
             for field in ("stiffness", "springref"):
                 prim.CreateAttribute(f"mjc:{field}", Sdf.ValueTypeNames.Float, custom=False).Set(getattr(joint, field))

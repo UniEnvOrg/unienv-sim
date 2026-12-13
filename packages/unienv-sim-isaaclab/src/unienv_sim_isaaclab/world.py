@@ -300,8 +300,6 @@ class IsaacWorld(SimWorld, Renderer):
             physics=physics, device=self.device, dt=self._dt, gravity=scene.physics.gravity,
             create_stage_in_memory=True, save_logs_to_file=False,
         ))
-        if "physics" in roles:
-            _native_options.observe(self, self._sim.cfg.physics, kit_clone_resources=kit_clone_resources)
         try:
             stage = self._sim.stage
             UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
@@ -326,6 +324,7 @@ class IsaacWorld(SimWorld, Renderer):
                     visual = self._scale_asset(visual_assets[name], scale, name) if self._cameras and self._cameras.configs else None
                     self.record_built_asset_ir(name, handle.ir)
                     self._spawn_physics(i, name, spec, values, handle, visual)
+                _native_options.observe(self, self._sim.cfg.physics, kit_clone_resources=kit_clone_resources)
                 for i, spec in enumerate(scene.deformables):
                     self._soft_cfgs[spec.name] = author_deformable(self, spec, i)
                     if self.uses_kit and self._cameras and self._cameras.configs:

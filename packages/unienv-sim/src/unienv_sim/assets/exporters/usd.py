@@ -252,6 +252,8 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
     joint = cls.Define(stage, path)
     prim = joint.GetPrim()
     prim.SetDisplayName(j.name)
+    if out.physics and j.friction_hold:
+        prim.SetCustomDataByKey("unienvSimFrictionHold", True)
     if out.physics and j.actuator_gravity_compensation:
         prim.CreateAttribute("mjc:actuatorgravcomp", Sdf.ValueTypeNames.Bool, custom=False).Set(True)
         if j.limits and j.limits.effort is not None:

@@ -285,3 +285,15 @@
   checked_with: {mujoco-mjx: '4.1.0', jax: '0.12.1'}
   recheck_when: The T2 adapters support variant-aware contact partner bindings.
   probe: null
+- feature: joint.friction_hold.jax_float32
+  rung: approximated
+  fallback: Set JAX_ENABLE_X64=true before startup for long static holds, or use MuJoCo or MJWarp.
+  reason: >-
+    MJX-JAX compiles the requested solimpfriction but float32 has residual creep under sub-threshold
+    gravity torque. With pinned roots and contacts off on CPU (5 ms steps, 10 s), maximum absolute
+    final drift in radians (stock float32 / held float32 / held float64) was 1.271 / .0323 / .00189
+    for the vintage clock, 1.684 / .0428 / .00130 for the Taiwanese clock, .0167 / .000092 / .000035
+    for the wrench knurl and 2.026 / .106 / .00333 for the 26 cubies. The flag does not weld the joint.
+  checked_with: {mujoco-mjx: '4.1.0', jax: '0.12.1'}
+  recheck_when: The MJX-JAX friction solver or its precision changes.
+  probe: test_mjx_native_options.py::test_friction_hold_reaches_compiled_jax_model

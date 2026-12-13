@@ -4,6 +4,7 @@ import math
 from collections.abc import Mapping
 from xml.etree import ElementTree as ET
 
+from unienv_sim.assets._mujoco_friction import friction_hold_options
 from unienv_sim.plugins import BackendSpec, get_backend
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.world.native_options import (
@@ -84,7 +85,8 @@ def observe(world, mj, opt, backend, runtime=None):
             value = ([name for name, bit in names.items() if int(value) & bit] if field.endswith('flags') else
                      next((name for name, code in names.items() if code == int(value)), int(value)))
         result[field] = json_value(value)
-    publish(world, 'physics', {'option': result})
+    assets = ((key, part.ir) for key, part in world._parts.items() if part.present)
+    publish(world, 'physics', {'option': result, **friction_hold_options(assets)})
 
 
 def new_spec() -> mj.MjSpec:

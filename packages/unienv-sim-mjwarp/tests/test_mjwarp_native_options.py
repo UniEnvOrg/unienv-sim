@@ -18,7 +18,7 @@ def test_mjoption_reaches_warp_translation():
         assert translated.opt.iterations == 13
         assert translated.opt.noslip_iterations == 3
         assert float(translated.opt.tolerance.numpy()[0]) == pytest.approx(2e-6, rel=1e-6, abs=1e-12)
-        evidence = SimpleNamespace()
+        evidence = SimpleNamespace(_parts={})
         observe(evidence, mj, model.opt, 'mjwarp', translated.opt)
         assert evidence._native_effective['physics']['option']['noslip_iterations'] == 3
         assert evidence._native_effective['physics']['option']['gravity'] == pytest.approx([0, 0, -9.81])
@@ -55,3 +55,21 @@ def test_determinism_capability_is_opt_in():
             world.freeze_scene()
     finally:
         world.close()
+
+
+
+def test_friction_hold_reaches_warp_translation(tmp_path):
+    mj = pytest.importorskip('mujoco')
+    mjw = pytest.importorskip('mujoco_warp')
+    wp = pytest.importorskip('warp')
+    from unienv_sim import Asset
+    from unienv_sim.assets import AssetIR, Inertial, Joint, Link
+
+    tip = Link('tip', Inertial(.003, inertia=(1e-6, 2e-6, 2e-6, 0., 0., 0.)))
+    joint = Joint('hand', 'continuous', 'base', 'tip', friction=.0009, friction_hold=True)
+    clock = Asset(AssetIR('clock', 'base', (Link('base'), tip), (joint,)))
+    path = clock.export('mjcf', tmp_path / 'mjcf').path
+    with wp.ScopedDevice('cpu'):
+        model = mjw.put_model(mj.MjModel.from_xml_path(str(path)))
+        assert model.dof_solimp.numpy()[0, 0].tolist() == pytest.approx([.9999, .9999, .001, .5, 2.])
+        assert model.dof_solref.numpy()[0, 0].tolist() == pytest.approx([.02, 1.])
