@@ -490,38 +490,39 @@ def test_sparse_recording_matches_dense_rows_across_masked_reset(tmp_path, monke
         compare(sparse[i], dense[i])
 
 
-def test_batched_episode_blocks_keep_order_and_snapshot_values(tmp_path):
+def test_batched_recording_saves_only_ended_episodes_and_keeps_snapshots(tmp_path):
     pytest.importorskip("h5py")
+    from unienv_data.replay_buffer import ReplayBuffer
+    from unienv_interface.backends import NumpyComputeBackend as NP
+
     env, recorder = task_env(scene(), num_envs=3, record=tmp_path)
     recorder.mask = [True, False, True]
+    recorder.save_steps, recorder.save_seconds = 71, None
     values = np.zeros((3, 2))
     try:
         env.reset()
-        # Force byte-based spills independently of the frame-count limit.
-        staged = recorder._active[2]["blocks"]
-        staged._byte_limit = 3_000
         for i in range(70):
             values[2, 1] = .1 * i / 70
             env.step(values)
-        assert 0 < staged._written < 70
-        assert staged._written > 50
-        spool = staged._directory
-        assert spool.parent.parent == tmp_path
-        assert (spool / "storage.hdf5").is_file()
-        assert not (spool / "metadata.json").exists()
         values.fill(-.3)
         env.reset(mask=[False, False, True])
-        assert not spool.exists()
-        with Episode(recorder.episodes[0]) as episode:
-            assert episode.metadata["env_index"] == 2
-            assert episode.metadata["outcome"]["reason"] == "reset"
-            assert len(episode) == 70
-            assert episode.buffer.get_episode_segments() == [(0, 70, 0)]
-            np.testing.assert_array_equal(episode.buffer.get_episode_ids(slice(None)), np.zeros(70, dtype=np.int64))
-            np.testing.assert_allclose([episode.frame(i)["action"][1] for i in range(70)],
-                                       .1 * np.arange(70) / 70, atol=1e-8)
+        ref, = recorder.episodes
+        assert ref.id == 0 and ref.dataset.parent == tmp_path and ref.dataset.name.startswith("run-")
+        assert not (ref.dataset / "metadata.json").exists()
+        env.step(values)
+        buffer = ReplayBuffer.load_from(ref.dataset, backend=NP)
+        try:
+            assert buffer.get_episode_segments() == [(0, 70, 0)]
+            np.testing.assert_array_equal(buffer.get_episode_ids(slice(None)), np.zeros(70, dtype=np.int64))
+            np.testing.assert_allclose(buffer[:]["action"][:, 1], .1 * np.arange(70) / 70, atol=1e-8)
+            assert buffer.get_episode_data(0)["episode_index"] == 2
+        finally:
+            buffer.close()
     finally:
         env.close()
+    assert len(recorder.episodes) == 3
+    assert {ref.dataset for ref in recorder.episodes} == {ref.dataset}
+    assert list(tmp_path.iterdir()) == [ref.dataset]
 
 
 def test_recording_schema_uses_no_physics_snapshot(monkeypatch):
@@ -544,31 +545,6 @@ def test_recording_schema_uses_no_physics_snapshot(monkeypatch):
         env.close()
 
 
-def test_recording_spool_reaps_orphans_but_not_live_recorders(tmp_path):
-    from uuid import uuid4
-
-    from unienv_sim.recording._batch import RecordingSpool
-
-    orphan = tmp_path / (".unienv-recording-" + uuid4().hex)
-    orphan.mkdir()
-    (orphan / "owner.lock").touch()
-    (orphan / "unfinished.hdf5").touch()
-    unrelated = tmp_path / ".unienv-recording-ordinary-directory"
-    unrelated.mkdir()
-    first = RecordingSpool(tmp_path)
-    try:
-        assert not orphan.exists()
-        second = RecordingSpool(tmp_path)
-        try:
-            assert first.path.is_dir()
-            assert unrelated.is_dir()
-        finally:
-            second.close()
-    finally:
-        first.close()
-    assert not first.path.exists() and not second.path.exists()
-
-
 def test_published_recording_opens_as_one_standalone_unienv_segment(tmp_path):
     pytest.importorskip("h5py")
     from unienv_data.replay_buffer import ReplayBuffer
@@ -583,7 +559,7 @@ def test_published_recording_opens_as_one_standalone_unienv_segment(tmp_path):
         env.close()
     assert not (tmp_path / ".unienv-recording.lock").exists()
     # Pin the public disk contract, independently of our Episode adapter.
-    buffer = ReplayBuffer.load_from(recorder.episodes[0], backend=NumpyComputeBackend, read_only=True)
+    buffer = ReplayBuffer.load_from(recorder.episodes[0].dataset, backend=NumpyComputeBackend, read_only=True)
     try:
         assert len(buffer) == 65 and buffer.get_episode_segments() == [(0, 65, 0)]
         np.testing.assert_array_equal(buffer.get_episode_ids(slice(None)), np.zeros(65, dtype=np.int64))
@@ -605,7 +581,7 @@ def test_recording_preserves_joint_speed_action_metadata(tmp_path):
     with make_env(world, nodes) as env:
         env.reset()
         env.step(np.array([[.1, .2]], dtype=np.float32))
-    packet = ReplayBuffer.load_from(nodes[1].episodes[0], backend=NumpyComputeBackend, read_only=True)
+    packet = ReplayBuffer.load_from(nodes[1].episodes[0].dataset, backend=NumpyComputeBackend, read_only=True)
     try:
         assert packet.single_space["action"].metadata["max_joint_speed"] == .4
     finally:
@@ -684,7 +660,6 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
         env.reset()
         world.write_state({"slot": {"choice": [1]}}, mask=[True, False])
         saved = []
-        # Cross the 32-frame staging flush before publishing the L2 episode.
         for _ in range(35):
             env.step(None)
             saved.append(world.state()["arm"]["joint_pos"].copy())

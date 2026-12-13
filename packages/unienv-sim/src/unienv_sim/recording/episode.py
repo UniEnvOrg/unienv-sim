@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -87,6 +88,14 @@ def singleton_space(space):
     if isinstance(space, DictSpace):
         return DictSpace(NP, {k: singleton_space(space[k]) for k in space.keys()}, metadata=space.metadata)
     return next(iter(batches.unbatch_spaces(space.to(NP))))
+
+
+@dataclass(frozen=True)
+class EpisodeRef:
+    """The ID of one ended episode within a recording dataset."""
+
+    dataset: Path
+    id: int
 
 
 class Episode:

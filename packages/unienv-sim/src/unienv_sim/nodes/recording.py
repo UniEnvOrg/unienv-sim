@@ -1,18 +1,21 @@
 """Passive environment node recording complete per-environment episodes."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from time import monotonic
 from uuid import uuid4
 
 import numpy as np
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace, TextSpace
+from unienv_interface.space.space_utils.metadata_utils import spaces_equal_with_metadata
 from unienv_interface.world import WorldNode
 
 from ..recording.episode import (
     NP,
     SCHEMA_VERSION,
-    Episode,
+    EpisodeRef,
     json_text,
     numpy_tree,
     plain,
@@ -90,20 +93,49 @@ def _build_metadata(world, *, canonical):
             "timing": {"control_dt": scene.control_dt, "world_dt": world.world_timestep}, "owners": scene.owners}
 
 
+def _batch(space, values, *, lanes=None, ids=None):
+    """Select declared fields and scatter packed world rows to permanent lanes."""
+    if isinstance(space, DictSpace):
+        return {key: _batch(space[key], values[key], lanes=lanes, ids=ids) for key in space.keys()}
+    values = np.asarray(to_numpy(values), dtype=space.dtype)
+    if ids is None or len(ids) == lanes:
+        return values
+    dense = np.zeros((lanes, *space.shape), dtype=space.dtype)
+    dense[ids] = values
+    return dense
+
+
+def _zeros(space, n):
+    if isinstance(space, DictSpace):
+        return {key: _zeros(space[key], n) for key in space.keys()}
+    if isinstance(space, TextSpace):
+        return np.full(n, "", object)
+    return np.zeros((n, *space.shape), space.dtype)
+
+
+def _update_initial(initial, packet, ids):
+    for key, value in packet.items():
+        if isinstance(value, dict):
+            _update_initial(initial[key], value, ids)
+        else:
+            initial[key][ids] = value[ids]
+
+
 class RecordingNode(WorldNode):
-    """Record post-action steps and the initial packet, one UniEnv buffer per env episode.
+    """Record post-action steps and the initial packet, one dataset per step schema.
 
     ``observations`` selects non-image observations (all, none, or top-level
     keys); ``video`` selects RGB camera names. RGB is never requested otherwise.
     Use ``include_render=True`` when runtime edits will be made after reset even
-    though none of the authored specs has ``runtime_control=True``. Frames are
-    staged in bounded blocks and the episode becomes readable only at completion.
+    though none of the authored specs has ``runtime_control=True``. Ended
+    episodes become readable at the next save or close. Set either save
+    interval to ``None`` to disable that trigger.
     """
 
     interval_fusable = True
 
     def __init__(self, world, name="recording", *, directory, mask=None, level="L1", canonical=True, observations=False,
-                 video=(), include_render=None, task=""):
+                 video=(), include_render=None, task="", save_steps=1000, save_seconds=60):
         if level not in {"L0", "L1", "L2"}:
             raise ValueError("Recording level must be L0, L1 or L2")
         if not canonical and level != "L2":
@@ -113,10 +145,15 @@ class RecordingNode(WorldNode):
         self.canonical = canonical
         self.video = (video,) if isinstance(video, str) else tuple(dict.fromkeys(video))
         self.observations, self.include_render, self.task = observations, include_render, task
-        self.episodes = []
-        self._active, self._finished = {}, set()
+        if save_steps is not None and (not isinstance(save_steps, int) or save_steps <= 0):
+            raise ValueError("save_steps must be a positive integer or None")
+        if save_seconds is not None and (not np.isfinite(save_seconds) or save_seconds <= 0):
+            raise ValueError("save_seconds must be positive or None")
+        self.save_steps, self.save_seconds = save_steps, save_seconds
+        self.episodes: list[EpisodeRef] = []
         self._metadata = None
-        self._spool = None
+        self._writer = None
+        self._started = False
 
     def _observation_schema(self, env):
         def keep(space):
@@ -138,10 +175,8 @@ class RecordingNode(WorldNode):
         return None if (subset := keep(space)) is None else singleton_space(subset)
 
     def _begin(self, env, ids, *, reset_seed=None):
-        if not ids:
+        if not len(ids):
             return
-        from ..recording._batch import EpisodeBlocks, RecordingSpool
-
         w = self.world
         # Save sampled camera/light values even when static during a rollout:
         # per-row reset draws cannot be recovered from the world seed alone.
@@ -156,8 +191,6 @@ class RecordingNode(WorldNode):
                               f"{w.backend_name}: per-environment L2 recording cannot split a whole-batch checkpoint; "
                               "record one environment, use L1, or capture the batch with native_state()",
                               consumer=f"{w.backend_name}:physics", role="physics")
-        if self._spool is None:
-            self._spool = RecordingSpool(self.directory)
         if self._metadata is None:
             self._metadata = _build_metadata(w, canonical=self.canonical)
         packet = storage_packet(numpy_tree(w.record_state(level=self.level, canonical=self.canonical, include_render=include), w.backend))
@@ -186,10 +219,21 @@ class RecordingNode(WorldNode):
                                                         low=0, high=255, metadata={"kind": "image", "layout": "HWC"})
                                             for name in self.video})
         step_space = DictSpace(NP, step)
-        # Bound resident staging across a batch, not just within one episode.
-        byte_limit = max(1, min(8 << 20, (64 << 20) // len(self.world.env_ids(self.mask))))
-        for i in ids:
-            path = self.directory / f"env-{i}-{uuid4().hex}"
+        episode_space = DictSpace(NP, {
+            "episode_index": BoxSpace(NP, shape=(), dtype=NP.int64, low=0, high=np.iinfo(np.int64).max),
+            "manifest": TextSpace(NP, np.iinfo(np.int32).max), "initial": state_space,
+        })
+        if self._writer is not None and not spaces_equal_with_metadata(self._writer.single_space, step_space):
+            self._close_dataset()
+        packet = _batch(state_space, packet)
+        if self._writer is None:
+            self._open_dataset(step_space, episode_space)
+            self._initial = packet
+        else:
+            _update_initial(self._initial, packet, ids)
+        self._render = include
+        self._active[ids] = True
+        for i in ids.tolist():
             seeds = {"world": w.sampler.seed, "reset": reset_seed, "stream_key": int(w.sampler._seeds[i]),
                      "simulator_env": w.sampler.env_seed(i), "simulator_global": w.sampler.global_seed,
                      "phase_counters": w.sampler._counts[:, i].tolist()}
@@ -199,128 +243,131 @@ class RecordingNode(WorldNode):
             if native_metadata is not None:
                 meta["canonical"] = self.canonical
                 meta["native_state"] = native_metadata
-            manifest = json_text(meta)
-            episode_space = DictSpace(NP, {"episode_index": BoxSpace(NP, shape=(), dtype=NP.int64, low=0, high=np.iinfo(np.int64).max),
-                                           "manifest": TextSpace(NP, len(manifest) + 1024), "initial": state_space})
-            self._active[i] = dict(blocks=EpisodeBlocks(self._spool, path, step_space, episode_space, byte_limit=byte_limit), path=path,
-                                   manifest=manifest, initial=row(packet, i, copy=True),
-                                   step_space=step_space, success=False, reward=0., render=include)
+            self._manifests[i] = json_text(meta)
+
+    def _open_dataset(self, step_space, episode_space):
+        try:
+            from unienv_data.replay_buffer import BatchedReplayBuffer
+        except ImportError as exc:
+            raise ImportError("RecordingNode requires UniEnvPy main 888c9668b or later (BatchedReplayBuffer)") from exc
+        from unienv_data.storages.hdf5 import HDF5Storage
+
+        n = self.world.batch_size
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        path = self.directory / f"run-{stamp}-{uuid4().hex[:8]}"
+        self._writer = BatchedReplayBuffer.create(
+            HDF5Storage, step_space, lanes=n, cache_path=path, text="vlen",
+            episode_space=episode_space, episode_storage_cls=HDF5Storage, episode_storage_kwargs={"text": "vlen"},
+        )
+        self._active = np.zeros(n, bool)
+        self._manifests = np.empty(n, object)
+        self._success = np.zeros(n, bool)
+        self._returns = np.zeros(n, np.float64)
+        self._lengths = np.zeros(n, np.int64)
+        self._since_save, self._last_save = 0, monotonic()
 
     def before_step(self, env, action):
-        """Open due episodes and capture action before the solver runs."""
-        ids = [int(i) for i in self.world.env_ids(self.mask) if i not in self._active and i not in self._finished]
-        self._begin(env, ids)
-        return numpy_tree(action, self.world.backend) if self._active else None
+        """Capture the action before the solver runs, even if the caller reuses it."""
+        if not self._started:
+            self._begin(env, self.world.env_ids(self.mask))
+            self._started = True
+        if self._writer is not None and self._active.any():
+            return numpy_tree(action, self.world.backend)
 
     def on_reset(self, env, mask, *, rebuilt=False, seed=None):
-        """Publish affected episodes and start the next ones."""
+        """End affected episodes; the recording mask is sampled only at episode boundaries."""
         if rebuilt:
             self._metadata = None
-        ids = sorted(set(self.world.env_ids(self.mask)) & set(self.world.env_ids(mask)))
-        for i in ids:
-            self._finish(i, "reload" if rebuilt else "reset")
-            self._finished.discard(i)
-        self._begin(env, list(map(int, ids)), reset_seed=seed)
+        ids = self.world.env_ids(mask)
+        if self._writer is not None:
+            self._finish(ids, "reload" if rebuilt else "reset")
+        selected = self.world.env_ids(self.mask)
+        self._begin(env, np.intersect1d(ids, selected, assume_unique=True), reset_seed=seed)
+        self._started = True
 
     def after_step(self, action, result):
-        """Record the completed step for all active rows."""
-        if not self._active:
+        """Append one time-major batch, leaving holes for inactive slots."""
+        if self._writer is None:
             return
-        w = self.world
+        if self._active.any():
+            self._record_rows(action, result)
+        else:
+            # No simulator read (in particular no rendering) for a step of holes.
+            self._writer.append(_zeros(self._writer.single_space, self.world.batch_size), active=self._active)
+        self._since_save += 1
+        if ((self.save_steps is not None and self._since_save >= self.save_steps) or
+                (self.save_seconds is not None and monotonic() - self._last_save >= self.save_seconds)):
+            self._writer.dumps()
+            self._since_save, self._last_save = 0, monotonic()
+
+    def _record_rows(self, action, result):
+        w, active = self.world, self._active
+        n = w.batch_size
+        step = self._writer.single_space
         obs, reward, terminated, truncated, info = result
-        step_space = next(iter(self._active.values()))["step_space"]
-        action_selected = "action" in step_space.keys()
-        observation_selected = "observation" in step_space.keys()
-
-        def selected(space, value):
-            if isinstance(space, DictSpace):
-                return {key: selected(space[key], value[key]) for key in space.keys()}
-            return value
-
-        obs = selected(step_space["observation"], obs) if observation_selected else None
-        ids = np.array(sorted(self._active), dtype=np.intp)
-        valid = np.zeros(w.batch_size, dtype=bool)
-        valid[ids] = True
-        packets, positions = {}, {}
-        for include in {a["render"] for a in self._active.values()}:
-            selected_ids = [i for i in ids if self._active[i]["render"] == include]
-            positions.update((i, j) for j, i in enumerate(selected_ids))
-            mask = None
-            if len(selected_ids) != w.batch_size:
-                mask = np.zeros(w.batch_size, dtype=bool)
-                mask[selected_ids] = True
-            packets[include] = storage_packet(w.record_state(mask=mask, level=self.level, canonical=self.canonical, include_render=include))
-        rgb = {}
-        if self.video:
-            frames, _ = w.render_pipeline.render_with_rows({name: {"rgb"} for name in self.video}, mask=valid)
-            # Split cameras can return arrays owned by another compute backend.
-            for name in self.video:
-                value = frames[name]["rgb"]
-                rgb[name] = to_numpy(value)
-        obs, reward, terminated, truncated, info, packets = numpy_tree(
-            (obs, reward, terminated, truncated, info, packets), w.backend)
-        video_rows = {i: j for j, i in enumerate(ids)} if self.video else {}
-        for i, active in list(self._active.items()):
-            event = row_info(info, i, w.batch_size)
-            success = bool(event.get("success", False))
-            end, timeout = bool(row(terminated, i)), bool(row(truncated, i))
-            r = float(row(reward, i))
-            text = json_text(event)
-            if len(text) > 16384:
+        ids = np.flatnonzero(active)
+        mask = None if len(ids) == n else active
+        packet = storage_packet(w.record_state(mask=mask, level=self.level, canonical=self.canonical,
+                                                include_render=self._render))
+        info = numpy_tree(info, w.backend)
+        text = np.full(n, "", object)
+        success = np.zeros(n, bool)
+        for i in ids:
+            event = row_info(info, i, n)
+            success[i] = bool(event.get("success", False))
+            text[i] = json_text(event)
+            if len(text[i]) > 16384:
                 raise ValueError("Recording step info exceeds 16384 JSON characters")
-            frame = {"state": row(packets[active["render"]], positions[i], copy=True), "info": text, "success": success,
-                     "reward": r, "terminated": end, "truncated": timeout}
-            if action_selected:
-                frame["action"] = row(action, i, copy=True)
-            if observation_selected:
-                frame["observation"] = row(obs, i, copy=True)
-            if self.video:
-                frame["video"] = row(rgb, video_rows[i], copy=True)
-            active["blocks"].append(frame)
-            active["success"] |= success
-            active["reward"] += r
-            if end or timeout:
-                self._finish(i, "terminated" if end else "truncated")
+        rows = {"state": _batch(step["state"], packet, lanes=n, ids=ids), "info": text, "success": success,
+                "reward": _batch(step["reward"], reward), "terminated": _batch(step["terminated"], terminated),
+                "truncated": _batch(step["truncated"], truncated)}
+        if "action" in step.keys():
+            rows["action"] = _batch(step["action"], action)
+        if "observation" in step.keys():
+            rows["observation"] = _batch(step["observation"], obs)
+        if self.video:
+            frames, selected = w.render_pipeline.render_with_rows({name: {"rgb"} for name in self.video}, mask=active)
+            rows["video"] = {name: _batch(step["video"][name], frames[name]["rgb"], lanes=n,
+                                           ids=selected[name, "rgb"]) for name in self.video}
+        self._writer.append(rows, active=active)
+        self._success |= success
+        self._returns[active] += rows["reward"][active]
+        self._lengths += active
+        done = np.flatnonzero(active & (rows["terminated"] | rows["truncated"]))
+        if len(done):
+            self._finish(done, np.where(rows["terminated"][done], "terminated", "truncated"))
 
-    def _finish(self, i, reason):
-        active = self._active.pop(i, None)
-        if active is None:
+    def _finish(self, ids, reason):
+        self._active[ids] = False
+        ids = ids[self._lengths[ids] > 0]
+        if not len(ids):
             return
-        blocks = active["blocks"]
-        self._finished.add(i)
-        count = blocks.length
-        try:
-            if count:
-                outcome = {"reason": reason, "success": active["success"], "return": active["reward"], "steps": count}
-                blocks.publish(active["path"], {
-                    "episode_index": i, "manifest": active["manifest"][:-1] + ',"outcome":' + json_text(outcome) + "}",
-                    "initial": active["initial"],
-                })
-        finally:
-            blocks.close()
-        if count:
-            self.episodes.append(active["path"])
-            if self.video:
-                from ..recording.episode import export_lerobot
+        manifests = []
+        for i, why in zip(ids, np.broadcast_to(reason, ids.shape)):
+            outcome = {"reason": why, "success": self._success[i], "return": self._returns[i], "steps": self._lengths[i]}
+            manifests.append(self._manifests[i][:-1] + ',"outcome":' + json_text(outcome) + "}")
+        records = {"episode_index": ids.astype(np.int64, copy=False), "manifest": manifests,
+                   "initial": row(self._initial, ids)}
+        assigned = self._writer.end_episodes(ids, records)
+        self.episodes.extend(EpisodeRef(self._writer.cache_path, i) for i in assigned)
+        self._lengths[ids] = 0
+        self._returns[ids] = 0
+        self._success[ids] = False
+        self._manifests[ids] = None
 
-                with Episode(active["path"]) as episode:
-                    export_lerobot([episode], active["path"] / "video", features={f"observation.images.{name}": ("video", name)
-                                                                                  for name in self.video})
+    def _close_dataset(self):
+        writer = self._writer
+        if writer is None:
+            return
+        try:
+            self._finish(np.flatnonzero(self._active), "closed")
+            writer.dumps()
+        finally:
+            if writer.open_lanes:
+                writer.discard_episodes(writer.open_lanes)
+            writer.close()
+            self._writer = None
 
     def close_recordings(self):
-        """Publish active episodes and release their staging storage."""
-        failure = None
-        try:
-            for i in list(self._active):
-                try:
-                    self._finish(i, "closed")
-                except Exception as exc:
-                    # A failed publication must not strand the other rows' spools.
-                    if failure is None:
-                        failure = exc
-        finally:
-            if self._spool is not None:
-                self._spool.close()
-                self._spool = None
-        if failure is not None:
-            raise failure
+        """End active episodes and save the dataset, including the last partial interval."""
+        self._close_dataset()
