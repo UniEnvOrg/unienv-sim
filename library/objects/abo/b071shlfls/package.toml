@@ -1,0 +1,55 @@
+id = "objects/abo/b071shlfls"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b071shlfls/model.obj"
+"material.mtl" = "intake:objects/abo/b071shlfls/material.mtl"
+"texture.png" = "intake:objects/abo/b071shlfls/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b071shlfls/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["rug", "amazon brand – stone & beam contemporary ikat inspired wool area rug, beige", "100% wool", "imported", "tie your room together with this strikingly bold ikat inspired patterned rug. vibrant ocean blue, navy and charcoal hues over a beige background make this handmade wool rug an ideal addition to any", "contemporary take on traditional design works as visual focal piece"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.012079085], [3.22780668, 2.44268906, 0.02415817], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 2.023948233484265
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "b937f3d3bcff9d3e52c3ff92b17c09986b38675d6e436b8937eab4924df66559"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B071SHLFLS: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B071SHLFLS.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B071SHLFLS.glb"
+"source_id" = "B071SHLFLS"
+"source_sha256" = "333560bef146cb2ca51890db2c8d8fc2a9bbe0bb54bd393523530b2a50c262ad"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 17.58 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."

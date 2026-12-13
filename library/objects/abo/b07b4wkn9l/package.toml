@@ -1,0 +1,55 @@
+id = "objects/abo/b07b4wkn9l"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07b4wkn9l/model.obj"
+"material.mtl" = "intake:objects/abo/b07b4wkn9l/material.mtl"
+"texture.png" = "intake:objects/abo/b07b4wkn9l/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07b4wkn9l/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["rug", "amazon brand – stone & beam casual geometric wool area rug, ivory", "if casual is your style, this rug will enhance your relaxed décor. subtle patterns in striated ivory tones have been artistically hand woven. the luxurious medium pile wool is barefoot soft and ready", "100% wool", "hand-woven in india"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.00299156], [1.7468319, 1.14346498, 0.00598312], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.0439029944568616
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "0d491403cbebcc3ae785f85d5c7a2cc648d63263a0eed296e3611c5cf41d27df"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07B4WKN9L: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B07B4WKN9L.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B07B4WKN9L.glb"
+"source_id" = "B07B4WKN9L"
+"source_sha256" = "35f50a1f8d617da9409f7d5d146360c4f40febc96000dd33c3cfa42b06572487"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 5.98 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."

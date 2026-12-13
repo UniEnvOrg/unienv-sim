@@ -1,0 +1,55 @@
+id = "objects/abo/b075zdxbvr"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075zdxbvr/model.obj"
+"material.mtl" = "intake:objects/abo/b075zdxbvr/material.mtl"
+"texture.png" = "intake:objects/abo/b075zdxbvr/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075zdxbvr/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["rug", "amazon brand – rivet motion modern patterned wool area rug, marine blue", "100% wool", "imported", "a striking design features chic simplicity, flat weave, and beautiful shades of turquoise, blue, and white. each rug is hand woven for texture and superior durability, with stylish depth and", "'"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.008304625], [1.7284044600000001, 1.13554812, 0.01660925], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.034027503283088
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "f27144ac55a1b9de48dc445021a6b5a1475f52aaae51593fc8bccd02ae089b36"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075ZDXBVR: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/R/B075ZDXBVR.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/R/B075ZDXBVR.glb"
+"source_id" = "B075ZDXBVR"
+"source_sha256" = "86dc3dc3385527b9d89a6083f9c272cf3e63489bfcde20de5844a2d008d6cd9d"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 12.26 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
