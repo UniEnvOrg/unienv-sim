@@ -1,0 +1,102 @@
+id = "objects/abo/b082jgpblq"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b082jgpblq/model.obj"
+"material.mtl" = "intake:objects/abo/b082jgpblq/material.mtl"
+"texture.png" = "intake:objects/abo/b082jgpblq/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b082jgpblq/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b082jgpblq/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b082jgpblq/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b082jgpblq/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b082jgpblq/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b082jgpblq/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b082jgpblq/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b082jgpblq/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b082jgpblq/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b082jgpblq/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b082jgpblq/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b082jgpblq/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b082jgpblq/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b082jgpblq/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b082jgpblq/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b082jgpblq/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b082jgpblq/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b082jgpblq/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b082jgpblq/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b082jgpblq/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b082jgpblq/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b082jgpblq/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b082jgpblq/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b082jgpblq/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b082jgpblq/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b082jgpblq/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b082jgpblq/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b082jgpblq/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b082jgpblq/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b082jgpblq/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b082jgpblq/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b082jgpblq/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b082jgpblq/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b082jgpblq/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b082jgpblq/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b082jgpblq/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b082jgpblq/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b082jgpblq/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b082jgpblq/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b082jgpblq/collision/hull_38.obj"
+"collision/hull_39.obj" = "intake:objects/abo/b082jgpblq/collision/hull_39.obj"
+"collision/hull_40.obj" = "intake:objects/abo/b082jgpblq/collision/hull_40.obj"
+"collision/hull_41.obj" = "intake:objects/abo/b082jgpblq/collision/hull_41.obj"
+"collision/hull_42.obj" = "intake:objects/abo/b082jgpblq/collision/hull_42.obj"
+"collision/hull_43.obj" = "intake:objects/abo/b082jgpblq/collision/hull_43.obj"
+"collision/hull_44.obj" = "intake:objects/abo/b082jgpblq/collision/hull_44.obj"
+"collision/hull_45.obj" = "intake:objects/abo/b082jgpblq/collision/hull_45.obj"
+"collision/hull_46.obj" = "intake:objects/abo/b082jgpblq/collision/hull_46.obj"
+
+[metadata]
+"language_annotations" = ["cabinet", "file cabinets", "amazon brand – stone & beam 2-drawer rolling file cabinet, maple finish", "classic style meets contemporary convenience with this charming maple-finished file cabinet. both functional and beautiful, this piece is designed to look great while standing up to daily use. sturdy", "durable mdf wood construction with maple-finished pine veneer, casters and antique bronze handles", "the 2 generously sized drawers offer stylish storage of files, supplies, and more. casters make this cabinet especially adaptable."]
+"tags" = ["cabinet", "file_cabinets"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.28955999], [0.40893998, 0.40124793000000003, 0.57911998], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.2864575922242616
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [1, 2, 5, 6, 9, 10, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]
+"override_reasons" = []
+"original_obj_sha256" = "1e0c5a79ba51b4c63b3e8177bdfc9ed01c4451f060cd5c1b29fe2e5f2e54e138"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B082JGPBLQ: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B082JGPBLQ.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B082JGPBLQ.glb"
+"source_id" = "B082JGPBLQ"
+"source_sha256" = "ceac1f3966c9a34652ce2e2c81989cc27373f3627e735d56500415e708541e8b"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj", "collision/hull_43.obj", "collision/hull_44.obj", "collision/hull_45.obj", "collision/hull_46.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 47 bounded convex pieces. Connected components subdivided by 7 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
