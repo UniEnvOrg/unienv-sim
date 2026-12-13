@@ -465,6 +465,16 @@ def test_invalid_render_packet_does_not_write_physics(demo):
 
 def test_sparse_recording_matches_dense_rows_across_masked_reset(tmp_path, monkeypatch):
     pytest.importorskip("h5py")
+    import hashlib
+    from contextlib import closing
+
+    from unienv_data.replay_buffer import ReplayBuffer
+    from unienv_sim.recording.episode import NP, plain
+
+    # Captured with the one-directory-per-episode recorder (86a103638), seed 4.
+    # Exclude host/version provenance, normalize IDs to each legacy buffer's zero.
+    legacy = {"dense": "52ca8815f36cf76683463913041a25cb28fd1ddab0da5cae7a626e29fe3cc0ef",
+              "sparse": "ae9918edcc3dc92259aa4104bf547ad61ae4828e09dcc41a505a45ce19249d93"}
     selected = np.array([False, True, True, False])
 
     def run(name, mask):
@@ -494,6 +504,17 @@ def test_sparse_recording_matches_dense_rows_across_masked_reset(tmp_path, monke
                     np.testing.assert_array_equal(observed_masks[0], mask)
         finally:
             env.close()
+        decoded = []
+        with closing(ReplayBuffer.load_from(recorder.episodes[0].dataset, backend=NP)) as reader:
+            for start, stop, index in reader.get_episode_segments():
+                record = reader.get_episode_data(index)
+                meta = json.loads(record["manifest"])
+                fields = {k: meta[k] for k in ("env_index", "source_batch_size", "seed", "sampled_scene",
+                                               "level", "task", "video", "outcome")}
+                ids = reader.get_episode_ids(slice(start, stop)) - index
+                decoded.append([fields, record["initial"], reader[start:stop], ids])
+        decoded.sort(key=lambda item: (item[0]["env_index"], item[0]["outcome"]["reason"]))
+        assert hashlib.sha256(json.dumps(plain(decoded), sort_keys=True).encode()).hexdigest() == legacy[name]
         episodes = {}
         for path in recorder.episodes:
             with Episode(path) as episode:
@@ -937,3 +958,122 @@ def test_step_and_episode_extras_accept_torch_cpu_without_casting(tmp_path):
     with Episode(rec.episodes[0]) as ep:
         np.testing.assert_equal(ep.extras["step"]["data"]["point"], [[1., 2.]])
         np.testing.assert_equal(ep.extras["episode"]["goal"], goal.numpy()[0])
+
+
+def test_masks_sampled_at_boundaries_and_zero_step_reset(tmp_path):
+    pytest.importorskip("h5py")
+    env, rec = task_env(scene(), num_envs=2, record=tmp_path)
+    rec.mask = [True, False]
+    with env:
+        env.reset()
+        env.reset()  # no step to publish
+        env.step(np.zeros((2, 2)))
+        rec.mask = [False, True]
+        env.step(np.zeros((2, 2)))  # lane zero is still active, lane one not yet active
+        env.reset(mask=[False, True])
+        env.step(np.zeros((2, 2)))
+        env.reset(mask=[True, False])
+        env.step(np.zeros((2, 2)))
+    assert len(rec.episodes) == 2
+    with Episode(rec.episodes[0]) as first, Episode(rec.episodes[1]) as second:
+        assert first.metadata["env_index"] == 0 and len(first) == 3
+        assert second.metadata["env_index"] == 1 and len(second) == 2
+
+
+def test_reload_splits_only_changed_step_schema(tmp_path):
+    pytest.importorskip("h5py")
+    env, rec = task_env(scene(), record=tmp_path)
+    with env:
+        env.reset()
+        env.step(np.zeros((1, 2)))
+        env.reload()
+        env.step(np.zeros((1, 2)))
+        rec.observations = False
+        env.reload()
+        # No scheduled save yet: rotation itself must publish the first dataset.
+        with Episode(rec.episodes[1]) as old:
+            assert "observation" in old.frame(0) and old.metadata["outcome"]["reason"] == "reload"
+        env.step(np.zeros((1, 2)))
+    first, second, third = rec.episodes
+    assert first.dataset == second.dataset != third.dataset
+    assert [ref.id for ref in rec.episodes] == [0, 1, 0]
+    with Episode(third) as new:
+        assert "observation" not in new.frame(0)
+
+
+def test_time_save_uses_elapsed_seconds_and_disabled_step_trigger(tmp_path, monkeypatch):
+    pytest.importorskip("h5py")
+    import unienv_sim.nodes.recording as recording
+
+    now = 42.
+    monkeypatch.setattr(recording, "monotonic", lambda: now)
+    env, rec = task_env(scene(), record=tmp_path)
+    rec.save_steps, rec.save_seconds = None, 10
+    with env:
+        env.reset()
+        env.step(np.zeros((1, 2)))
+        env.reset()
+        ref, = rec.episodes
+        now += 9
+        env.step(np.zeros((1, 2)))
+        assert not (ref.dataset / "metadata.json").exists()
+        now += 1
+        env.step(np.zeros((1, 2)))
+        with Episode(ref) as saved:
+            assert len(saved) == 1
+
+
+def _record_until_killed(path, mid_dump):
+    import os
+    from pathlib import Path
+    import signal
+
+    env, rec = task_env(scene(), num_envs=2, record=path)
+    rec.save_steps, rec.save_seconds = 2, None
+    env.reset()
+    env.step(np.zeros((2, 2)))
+    env.reset(mask=[True, False])
+    env.step(np.zeros((2, 2)))  # publishes only lane 0's first step
+    ref, = rec.episodes
+    env.reset()
+    env.step(np.full((2, 2), .1))
+    if mid_dump:
+        replace = os.replace
+
+        def interrupt(source, target):
+            if Path(target) == ref.dataset / "metadata.json":
+                # The nested metadata was already replaced. Leave an invalid
+                # top-level tmp file to ensure loaders never pick it instead.
+                Path(source).write_text("{", encoding="utf-8")
+                os.kill(os.getpid(), signal.SIGKILL)
+            return replace(source, target)
+
+        os.replace = interrupt
+        env.step(np.zeros((2, 2)))
+        raise AssertionError("did not reach parent metadata publication")
+    os.kill(os.getpid(), signal.SIGKILL)
+
+
+@pytest.mark.parametrize("mid_dump", [False, True])
+def test_kill_reopens_exact_published_prefix(tmp_path, mid_dump):
+    import multiprocessing
+    import signal
+
+    pytest.importorskip("h5py")
+    if not hasattr(signal, "SIGKILL"):
+        pytest.skip("SIGKILL required")
+    child = multiprocessing.get_context("spawn").Process(target=_record_until_killed, args=(tmp_path, mid_dump))
+    child.start()
+    child.join(timeout=45)
+    if child.is_alive():
+        child.kill()
+        child.join()
+        pytest.fail("recording child stalled")
+    assert child.exitcode == -signal.SIGKILL
+    dataset, = tmp_path.glob("run-*")
+    assert bool(list(dataset.glob("*.tmp"))) == mid_dump
+    with Episode(dataset, 0) as ep:
+        assert len(ep) == 1 and ep.metadata["env_index"] == 0
+        np.testing.assert_equal(ep.frame(0)["action"], np.zeros(2))
+    with pytest.raises(IndexError, match="not published"):
+        Episode(dataset, 1)

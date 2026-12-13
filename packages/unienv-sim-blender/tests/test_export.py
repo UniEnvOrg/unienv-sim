@@ -706,3 +706,33 @@ def test_deformed_cloth_keeps_shading_in_baked_frames(bpy, tmp_path, shading):
                 assert all(poly.use_smooth == (shading is None) for poly in mesh.polygons)
     finally:
         bpy.data.scenes.remove(scene)
+
+
+def test_hosted_request_preserves_episode_id_and_legacy_paths(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    pytest.importorskip('h5py')
+    from unienv_sim.recording import Episode, export_episode
+    from unienv_sim_blender import export
+
+    from unienv_sim.nodes import RecordingNode
+
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec('box', asset('box.urdf'))]),
+                       physics='reference', num_envs=2)
+    recorder = RecordingNode(world, directory=tmp_path)
+    with make_env(world, [recorder]) as env:
+        env.reset()
+        env.step(None)
+    legacy = tmp_path / 'legacy'
+    export_episode(recorder.episodes[0], legacy)
+
+    def run(command, **kwargs):
+        export._worker(*command[-2:])
+        return SimpleNamespace(returncode=0)
+
+    # Exercise the JSON request and response without importing bpy.
+    monkeypatch.setattr(export.subprocess, 'run', run)
+    monkeypatch.setattr(export, 'verify_blend', lambda path, rows, **kw: [r.metadata['env_index'] for r in rows.values()])
+    host = SimpleNamespace(interpreter='python', call_timeout=10)
+    with Episode(recorder.episodes[1]) as second, Episode(legacy) as first:
+        assert export._run_host(host, 'verify', [second, first], tmp_path / 'test.blend', ids=[1, 0]) == [1, 0]

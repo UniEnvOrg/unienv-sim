@@ -8,7 +8,7 @@ from unienv_interface.world import WorldNode
 from .helpers import ReachTask
 from unienv_sim import NativeNode, RobotSpec, SceneSpec, make_env, make_world
 from unienv_sim.nodes import ActuatorTargetNode, RecordingNode
-from unienv_sim.recording import Episode, StateReplay, replay_gate
+from unienv_sim.recording import Episode, EpisodeRef, StateReplay, replay_gate
 from .scenes import asset
 
 
@@ -33,13 +33,16 @@ def test_record_and_replay_task(sim_backend, create_world, physics, tmp_path, re
         record_property("task_portability", {"task": "recording/reach", "portable": True, "nodes": []})
     finally:
         env.close()
-    with Episode(recorder.episodes[0]) as episode:
+    ref, = recorder.episodes
+    assert isinstance(ref, EpisodeRef) and ref.id == 0
+    with Episode(ref.dataset, ref.id) as episode:
         def create(ep):
             return compose(make_world(ep.scene(), physics=sim_backend, seed=42))
 
         target = create(episode)
         try:
-            StateReplay(target.world, episode).seek(len(episode) - 1)
+            with StateReplay(target.world, ref) as replay:
+                replay.seek(len(episode) - 1)
             np.testing.assert_allclose(target.world.backend.to_numpy(target.world.state()["arm"]["joint_pos"])[0],
                                        episode.frame(len(episode) - 1)["state"]["physics"]["arm"]["joint_pos"], atol=1e-6)
         finally:
@@ -49,7 +52,7 @@ def test_record_and_replay_task(sim_backend, create_world, physics, tmp_path, re
             # In this fixture the first actuator controls canonical joint 1.
             return env.world.state()["arm"]["joint_pos"][:, [1, 0]]
 
-        result = replay_gate(create, [episode], noop_action=hold, atol=2e-5, rtol=2e-4)
+        result = replay_gate(create, [ref], noop_action=hold, atol=2e-5, rtol=2e-4)
         record_property("replay_gate", asdict(result))
         assert result.passed, result
 
