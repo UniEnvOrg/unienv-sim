@@ -67,7 +67,7 @@ class IsaacWorld(SimWorld, Renderer):
             self._tendon_limit_stiffness = float(self.options.get(PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS))
             if not math.isfinite(self._tendon_limit_stiffness) or self._tendon_limit_stiffness <= 0.:
                 raise ValueError(f"{PHYSX_LIMIT_OPTION} must be finite and positive")
-            self._convex_contact_floor = _native_options.convex_contact_floor(self.options)
+            self._convex_contact_floor = _native_options.convex_contact_floor(self.options, self.backend_name)
         self._runtime_materials_on_cpu = self.options.get(_native_options.OVPHYSX_HOST_MATERIALS, False)
         if type(self._runtime_materials_on_cpu) is not bool:
             raise ValueError("ovphysx: runtime_materials_on_cpu must be a bool")

@@ -20,8 +20,9 @@ def adapter_keys(name):
     return (*keys, OVPHYSX_HOST_MATERIALS) if name == "ovphysx" else keys
 
 
-def convex_contact_floor(options):
-    return validate(options.get(PHYSX_CONTACT_FLOOR, .002), {"type": "number", "minimum": 0}, PHYSX_CONTACT_FLOOR)
+def convex_contact_floor(options, backend):
+    default = .002 if backend == "isaaclab" else 0.
+    return validate(options.get(PHYSX_CONTACT_FLOOR, default), {"type": "number", "minimum": 0}, PHYSX_CONTACT_FLOOR)
 
 
 def publish_contact_coverage(world, results):

@@ -111,7 +111,8 @@ cameras for physics-only worlds. Native access is
 and `world.native_assets` (the Isaac Lab asset handles). The default physics
 step is at most 5 ms and divides the scene's control step. Shared options
 include `timestep` (seconds) and `env_spacing` (metres; default 4). Kit and
-OvPhysX also accept `convex_contact_offset_floor` (metres; default 0.002, 0 disables)
+OvPhysX also accept `convex_contact_offset_floor` (metres; Kit default 0.002,
+OvPhysX default 0; 0 disables)
 for free rigid bodies with only convex hulls or supported primitives enabled
 and no authored contact offsets. The floor affects contact generation,
 not rest distance. Calibrated camera depth is along the optical axis; misses

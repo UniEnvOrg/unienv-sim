@@ -6,19 +6,20 @@ import numpy as np
 import pytest
 
 
-def test_physx_contact_floor_option():
+@pytest.mark.parametrize(("backend", "default"), [("isaaclab", .002), ("ovphysx", 0.)])
+def test_physx_contact_floor_option(backend, default):
     from unienv_sim_isaaclab._native_options import PHYSX_CONTACT_FLOOR as key
     from unienv_sim_isaaclab._native_options import adapter_keys, convex_contact_floor
 
     assert key in adapter_keys("isaaclab")
     assert key in adapter_keys("ovphysx")
     assert key not in adapter_keys("isaaclab-newton")
-    assert convex_contact_floor({}) == .002
+    assert convex_contact_floor({}, backend) == default
     for value in (0, .003):
-        assert convex_contact_floor({key: value}) == value
+        assert convex_contact_floor({key: value}, backend) == value
     for value in (-.001, True, "1", float("nan"), float("inf")):
         with pytest.raises(ValueError, match=key):
-            convex_contact_floor({key: value})
+            convex_contact_floor({key: value}, backend)
 
 
 def test_physx_contact_floor_requires_all_shapes():
@@ -144,7 +145,9 @@ def test_kitchen_mug_drop(isaac_backend, isaac_world, monkeypatch, request):
     monkeypatch.setenv("UNIENV_SIM_ASSETS_STRICT", "1")
     ref = ("hf://UniEnvOrg/unienv-sim-assets/layouts/kitchen_0@0.4.0"
            "#sha256:8e5ab6981c85587ebebad5adf5e7988229762b2475a9b18ee41a845d8efdd2cc")
-    world = isaac_world(SceneSpec(.005), physics=isaac_backend, device="cuda", num_envs=1, render=False, seed=1)
+    options = {"convex_contact_offset_floor": .002} if isaac_backend == "ovphysx" else {}
+    world = isaac_world(SceneSpec(.005), physics=isaac_backend, device="cuda", num_envs=1, render=False, seed=1,
+                        options=options)
     load_symbol(get_backend(isaac_backend).prepare_assets)(device="cuda:0")
     build_room(world, ref)
     world.reload(seed=1)

@@ -113,6 +113,8 @@
     generated contact at 2.01 mm separation without changing rest offsets. At 5 ms, drops onto fixed-base articulations such as drawer cabinets
     can still penetrate and bounce at every tested offset; with the 2 mm floor the A01 mug landed cleanly
     in 16/16 trials on an identical static box versus 8/16 on the cabinet (14/16 at 2.5 ms).
+    In dining_2@0.3.0 at 5 ms (N=16), bowl_1 on a fixed-base articulated dresser drifted up to
+    5 mm with the 2 mm floor but settled by about 8.5 s.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Kit changes automatic contact offsets, GPU CCD support or rigid shape tensor mapping. Repeat the drop and phase sweep on articulated supports.
   probe: test_physx_contact.py::test_kitchen_mug_drop
