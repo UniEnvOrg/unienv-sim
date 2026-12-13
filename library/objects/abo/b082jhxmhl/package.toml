@@ -1,0 +1,125 @@
+id = "objects/abo/b082jhxmhl"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b082jhxmhl/model.obj"
+"material.mtl" = "intake:objects/abo/b082jhxmhl/material.mtl"
+"texture.png" = "intake:objects/abo/b082jhxmhl/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b082jhxmhl/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_38.obj"
+"collision/hull_39.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_39.obj"
+"collision/hull_40.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_40.obj"
+"collision/hull_41.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_41.obj"
+"collision/hull_42.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_42.obj"
+"collision/hull_43.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_43.obj"
+"collision/hull_44.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_44.obj"
+"collision/hull_45.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_45.obj"
+"collision/hull_46.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_46.obj"
+"collision/hull_47.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_47.obj"
+"collision/hull_48.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_48.obj"
+"collision/hull_49.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_49.obj"
+"collision/hull_50.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_50.obj"
+"collision/hull_51.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_51.obj"
+"collision/hull_52.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_52.obj"
+"collision/hull_53.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_53.obj"
+"collision/hull_54.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_54.obj"
+"collision/hull_55.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_55.obj"
+"collision/hull_56.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_56.obj"
+"collision/hull_57.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_57.obj"
+"collision/hull_58.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_58.obj"
+"collision/hull_59.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_59.obj"
+"collision/hull_60.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_60.obj"
+"collision/hull_61.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_61.obj"
+"collision/hull_62.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_62.obj"
+"collision/hull_63.obj" = "intake:objects/abo/b082jhxmhl/collision/hull_63.obj"
+
+[metadata]
+"language_annotations" = ["light fixture", "pendant lights", "amazon brand – stone & beam contemporary outdoor pendant light with clear glass shade, vintage edison bulb included, matte black", "an oil-rubbed bronze base and clear glass shade are the perfect duo of industrial design. this pendant is sleek and subtle enough to blend with any style while still offering its modern charm", "clear glass shade with a metal base in a matte-black finish", "with a modern sense of flair, this pendant light is ideal for any space, indoors or out."]
+"tags" = ["light_fixture", "pendant_lights"]
+"category" = "ceiling_mounted"
+"material_class" = "glass"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.933368205], [0.30478046999999997, 0.30417918, 1.86673641], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.21529985394728748
+"mount" = { "surface" = "ceiling", "position_m" = [4.500000000406956e-08, -4.000000000670134e-08, 1.86673641], "normal" = "+z" }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 2, 9, 11, 13, 14, 15, 16, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 44, 46, 48, 49, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 86, 87, 102]
+"override_reasons" = []
+"original_obj_sha256" = "e4d55e1e4a20c10a17f237c7acf01f23a6135974301331ea9f516e365bc3e8f2"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B082JHXMHL: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B082JHXMHL.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B082JHXMHL.glb"
+"source_id" = "B082JHXMHL"
+"source_sha256" = "991a1eb1c7ad955082cf7421ffa5ab5a6a5f899584834c4c3a0eff6f4d251ba3"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj", "collision/hull_43.obj", "collision/hull_44.obj", "collision/hull_45.obj", "collision/hull_46.obj", "collision/hull_47.obj", "collision/hull_48.obj", "collision/hull_49.obj", "collision/hull_50.obj", "collision/hull_51.obj", "collision/hull_52.obj", "collision/hull_53.obj", "collision/hull_54.obj", "collision/hull_55.obj", "collision/hull_56.obj", "collision/hull_57.obj", "collision/hull_58.obj", "collision/hull_59.obj", "collision/hull_60.obj", "collision/hull_61.obj", "collision/hull_62.obj", "collision/hull_63.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the ceiling; mount.position_m is a local datum on the contact plane and mount.normal (+z) points into the ceiling. Not a floor-standing object. 64 bounded convex pieces from separated components with 5 axis-aligned cuts. Small trims omitted, thin parts thickened by up to 0.3 mm per side and vertices within 0.65 mm of the lowest point snapped to the visual base. Fixed, unlit assembly without articulation or cable dynamics."
+"lamp_recipe" = "ABO-lamp-v2"
+"lamp_profile" = "generic"
+"depth_gate" = "ABO-depth6-v3"
+"mount_gate" = "ABO-mount-grid-v2"
+"scale_basis" = "Height-only discrepancy on a pendant/adjustable listing: structured listing height 392.9 mm, scan height 1866.7 mm. Both footprint axes within 12% of max(scan, 250 mm); kept native metric scan including its fixed hanging length."
