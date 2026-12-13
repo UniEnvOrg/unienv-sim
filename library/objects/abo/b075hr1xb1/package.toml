@@ -1,0 +1,64 @@
+id = "objects/abo/b075hr1xb1"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075hr1xb1/model.obj"
+"material.mtl" = "intake:objects/abo/b075hr1xb1/material.mtl"
+"texture.png" = "intake:objects/abo/b075hr1xb1/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075hr1xb1/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_12.obj"
+
+[metadata]
+"language_annotations" = ["light fixture", "wall lamps & sconces", "amazon brand – rivet mid-century modern oval plug-in light wall sconce, faux wood and nickel", "this mid-century modern wall sconce has an oval-shaped glass diffuser that will provide warm, ambient light for a bedroom. the opal glass, faux wood socket and metal hardware with a brushed nickel", "faux wood socket, metal arm and wall plate, glass shade", "convenient plug-in sconce provides soft light. rotary on/off switch."]
+"tags" = ["light_fixture", "wall_lamps_sconces"]
+"category" = "wall_mounted"
+"material_class" = "glass"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[-6.938893903907228e-18, 0.0, 0.17145], [0.21590000000000004, 0.10794999, 0.3429], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.12069176684948327
+"mount" = { "surface" = "wall", "position_m" = [-0.10795000000000002, 2.000000000335067e-08, 0.15440535], "normal" = "-x" }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075HR1XB1: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B075HR1XB1.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B075HR1XB1.glb"
+"source_id" = "B075HR1XB1"
+"source_sha256" = "51759dccb4c1545976f6bda2ca66a449d03cc7dd4a52fdf4707e0547081242fa"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 13 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
