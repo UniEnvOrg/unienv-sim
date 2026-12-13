@@ -15,9 +15,10 @@ from unienv_sim.state import fields as f
 
 
 @pytest.fixture(params=['mujoco', 'genesis'])
-def physics(request):
+def physics(request, genesis_available):
     if request.param == 'genesis':
-        pytest.importorskip('genesis', minversion='1.5.0')
+        if not genesis_available:
+            pytest.skip('requires genesis-world==1.5.1')
     else:
         pytest.importorskip('mujoco', minversion='4.1.0')
     return request.param

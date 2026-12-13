@@ -565,14 +565,15 @@ def test_structural_consistency_cache_skips_mesh_payload_but_detects_changed_joi
 
 
 @pytest.mark.parametrize("physics", ["mujoco", "genesis"])
-def test_l0_composition_replays_across_collision_variants(tmp_path, physics, caplog):
+def test_l0_composition_replays_across_collision_variants(tmp_path, physics, caplog, genesis_available):
     pytest.importorskip("unienv_data.replay_buffer")
     pytest.importorskip("h5py")
     pytest.importorskip("mujoco")
     pytest.importorskip("unienv_sim_mujoco")
     if physics == "genesis":
+        if not genesis_available:
+            pytest.skip("requires genesis-world==1.5.1")
         pytest.importorskip("unienv_sim_genesis")
-        pytest.importorskip("genesis", minversion="1.5.0")
     from unienv_sim import CameraSpec, Intrinsics, RobotSpec, make_env, make_world
     from unienv_sim.assets._resources import fingerprint
     from unienv_sim.nodes import RecordingNode
