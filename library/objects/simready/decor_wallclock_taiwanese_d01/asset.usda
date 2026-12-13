@@ -21,13 +21,13 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (0.019897, -0.0035700153, -0.013659884)
-            float3 physics:diagonalInertia = (0.02886965, 0.0291341, 0.057188183)
+            float3 physics:diagonalInertia = (0.013717456, 0.013843111, 0.027173048)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/hoursArrow_01_obj_00>,
                 </RootNode/Geometry/minutesArrow_01_obj_00>,
                 </RootNode/Geometry/secondsArrow_01_obj_00>,
             ]
-            float physics:mass = 3.8827987
+            float physics:mass = 1.8449174
             quatf physics:principalAxes = (0.57366467, 0.41518357, 0.57281595, 0.41281155)
 
             over "glass_01_obj_00" (
@@ -223,9 +223,9 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (-3.9243693e-9, -0.011146729, 0.017825155)
-            float3 physics:diagonalInertia = (1.3326683e-8, 0.0000012574839, 0.0000012693858)
+            float3 physics:diagonalInertia = (1.9386052e-8, 0.0000018292359, 0.0000018465495)
             prepend rel physics:filteredPairs = </RootNode/Geometry/minutesArrow_01_obj_00>
-            float physics:mass = 0.002
+            float physics:mass = 0.0029093588
             quatf physics:principalAxes = (0.6799614, 0.19375671, -0.6797409, -0.19509785)
 
             over "hoursArrow_01_mesh_00" (
@@ -270,8 +270,8 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (-0.00049999455, 0.03204834, 0.01072603)
-            float3 physics:diagonalInertia = (9.393661e-9, 0.0000025449863, 0.000002552286)
-            float physics:mass = 0.002
+            float3 physics:diagonalInertia = (1.6339282e-8, 0.000004426735, 0.0000044394324)
+            float physics:mass = 0.003478789
             quatf physics:principalAxes = (0.41428512, 0.5730918, 0.41140595, 0.5750467)
 
             over "minutesArrow_01_mesh_00" (
@@ -321,15 +321,15 @@ def "RootNode" (
             }
         )
         {
-            float drive:angular:physics:damping = 7.2822405e-7
+            float drive:angular:physics:damping = 0.0000010593325
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0006187203
-            float physxJointAxis:angular:staticFrictionEffort = 0.0006187203
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0009000397
+            float physxJointAxis:angular:staticFrictionEffort = 0.0009000397
         }
 
         over "joint_glass_01_joint_00" (
@@ -346,15 +346,15 @@ def "RootNode" (
             }
         )
         {
-            float drive:angular:physics:damping = 0.0000013837385
+            float drive:angular:physics:damping = 0.000002406867
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0009946051
-            float physxJointAxis:angular:staticFrictionEffort = 0.0009946051
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0017300106
+            float physxJointAxis:angular:staticFrictionEffort = 0.0017300106
         }
 
         over "joint_secondsArrow_01_joint_00" (

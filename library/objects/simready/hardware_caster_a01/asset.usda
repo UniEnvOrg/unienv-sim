@@ -20,10 +20,10 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-1.2925459e-7, -3.6602387e-8, -1.2952804e-8)
-            float3 physics:diagonalInertia = (0.000243491, 0.00032075646, 0.00051080773)
+            float3 physics:diagonalInertia = (0.000043484823, 0.0000564354, 0.00009058542)
             prepend rel physics:filteredPairs = </RootNode/Geometry/part_caster_01_obj_00>
-            float physics:mass = 0.78257924
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float physics:mass = 0.1587105
+            quatf physics:principalAxes = (0.9999278, -0.00005169939, 0.00061932206, 0.012000723)
 
             over "part_body_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -101,10 +101,10 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.032324072, 0.0010096413, 0.011060168)
-            float3 physics:diagonalInertia = (0.00018474512, 0.00045238892, 0.00047598997)
+            float3 physics:diagonalInertia = (0.000040824674, 0.00009991206, 0.000105786225)
             prepend rel physics:filteredPairs = </RootNode/Geometry/part_wheel_01_obj_00>
-            float physics:mass = 0.6258354
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float physics:mass = 0.1540251
+            quatf physics:principalAxes = (0.99881315, -0.024957744, -0.041431695, -0.0057291994)
 
             over "part_caster_01_mesh_00" (
                 instanceable = false
@@ -216,9 +216,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-4.5992914e-7, 4.637691e-7, 4.9521145e-7)
-            float3 physics:diagonalInertia = (0.00007258614, 0.000072586445, 0.000120064666)
-            float physics:mass = 0.43643513
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            float3 physics:diagonalInertia = (0.000037486097, 0.000037975657, 0.0000625202)
+            float physics:mass = 0.1872038
+            quatf physics:principalAxes = (0.46541667, -0.46878865, -0.53112704, -0.5305927)
 
             over "part_wheel_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -302,15 +302,15 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.0000391735
+            float drive:angular:physics:damping = 0.00001851358
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0042814286
-            float physxJointAxis:angular:staticFrictionEffort = 0.0042814286
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0018364693
+            float physxJointAxis:angular:staticFrictionEffort = 0.0018364693
         }
 
         over "joint_part_caster_01_joint_00" (
@@ -321,15 +321,15 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000527685
+            float drive:angular:physics:damping = 0.00015811509
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.06209282
-            float physxJointAxis:angular:staticFrictionEffort = 0.06209282
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.019376943
+            float physxJointAxis:angular:staticFrictionEffort = 0.019376943
         }
     }
 }

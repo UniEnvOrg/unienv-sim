@@ -20,10 +20,10 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.024254229, 0.0000030266333, 0.01)
-            float3 physics:diagonalInertia = (0.0080175465, 0.062143654, 0.065258585)
+            float3 physics:diagonalInertia = (0.0033202174, 0.032501537, 0.03395124)
             prepend rel physics:filteredPairs = </RootNode/Geometry/trigger_01_obj_00>
-            float physics:mass = 5.121539
-            quatf physics:principalAxes = (0.5307267, -0.52414054, -0.47448123, -0.4674115)
+            float physics:mass = 1.562489
+            quatf physics:principalAxes = (0.50683576, -0.50388867, -0.49612853, -0.49302152)
 
             over "sprayGun_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -165,8 +165,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.0057778056, 2.7129062e-8, -0.023934292)
-            float3 physics:diagonalInertia = (0.000001070841, 0.000023079856, 0.000023541672)
-            float physics:mass = 0.028707525
+            float3 physics:diagonalInertia = (4.024968e-7, 0.000008675021, 0.000008848604)
+            float physics:mass = 0.010790291
             quatf physics:principalAxes = (0.6647764, -0.0033776734, -0.74702585, -0.0036480504)
 
             over "trigger_01_mesh_00" (
@@ -244,17 +244,17 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.000012946012
+            float drive:angular:physics:damping = 0.000004866015
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             custom float mjc:springref = 0
-            custom float mjc:stiffness = 0.34670067
+            custom float mjc:stiffness = 0.1303143
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.00034670066
-            float physxJointAxis:angular:staticFrictionEffort = 0.00034670066
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001303143
+            float physxJointAxis:angular:staticFrictionEffort = 0.0001303143
         }
     }
 }
