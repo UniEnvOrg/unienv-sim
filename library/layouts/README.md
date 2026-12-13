@@ -34,11 +34,17 @@ joint positions alongside the root pose in the object's world state.
 
 ### Backend notes for these versions
 
-- **Isaac Lab / Newton:** the loose kettle in `kitchen_0@0.5.0` stays on the
-  counter, but its power switch oscillates beyond the 0.05 rad hold limit.
-  In a one-second hold, peak-to-peak excursions (N=1 / N=16) were 0.059 / 0.089
-  rad at the default 5 ms step, 0.061 / 0.136 rad at 2.5 ms and 0.060 / 0.123
-  rad at 1.25 ms. A shorter step is not a reliable fix for this joint.
+- **Isaac Lab / Newton:** in all three `0.5.0` kitchens the loose kettle stays
+  on the counter, but its power switch can oscillate beyond the 0.05 rad
+  hold limit. A shorter step is not a reliable fix. Peak-to-peak excursions
+  over one second (rad, N=1 / N=16):
+
+  | Kitchen | 5 ms (default) | 2.5 ms | 1.25 ms |
+  |---|---|---|---|
+  | `kitchen_0` | 0.059 / 0.089 | 0.061 / 0.136 | 0.060 / 0.123 |
+  | `kitchen_1` | 0.063 / 0.106 | 0.041 / 0.127 | 0.062 / 0.087 |
+  | `kitchen_2` | 0.048 / 0.103 | 0.059 / 0.090 | 0.027 / 0.052 |
+
 - **MJX (JAX):** compared with the `0.4.2` kitchens, the failure modes for
   seeds 0 and 1 switched. `kitchen_0` and `kitchen_2` now raise
   `physics.mjx.model.unsupported` (mesh cooker: no edge face normals).
