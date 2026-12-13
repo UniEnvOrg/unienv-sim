@@ -577,6 +577,7 @@ def test_l0_composition_replays_across_collision_variants(tmp_path, physics, cap
     from unienv_sim.assets._resources import fingerprint
     from unienv_sim.nodes import RecordingNode
     from unienv_sim.recording import Episode, EpisodeRenderer, StateReplay
+    from unienv_sim.world.graphics import GraphicsUnavailable
 
     root = tmp_path / "arm"
     _part(root, "arm", "arm", {"flange": _frame("wrist", (0, 0, .25))}, '''
@@ -619,7 +620,11 @@ def test_l0_composition_replays_across_collision_variants(tmp_path, physics, cap
         record = episode.metadata["assets"]["physics"]["robot"]
         assert record["content_hash"] == canonical
         outputs = {"front": {"depth": None}}
-        with EpisodeRenderer(episode, "mujoco.gl", outputs=outputs) as renderer:
+        try:
+            renderer = EpisodeRenderer(episode, "mujoco.gl", outputs=outputs)
+        except GraphicsUnavailable as exc:
+            pytest.skip(str(exc))
+        with renderer:
             assert renderer.seek(0)["front"]["depth"].shape == (1, 24, 32)
         # A new recording must never accept the selected hash instead. Only
         # legacy manifests used that basis, and still require an exact match.

@@ -6,6 +6,7 @@ from unienv_sim import (Alternative, Alternatives, Asset, CameraSpec, Choice, In
 from unienv_sim.assets import AssetOverrides, GeomOverride, PBRMaterial
 from unienv_sim.assets.materials import MaterialResolver
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
+from unienv_sim.world.graphics import GraphicsUnavailable
 
 
 def test_complete_materials_rank_and_round_trip():
@@ -54,7 +55,10 @@ def test_variant_materials_keep_same_physics_and_report(tmp_path):
         for v in ("gl", "filament")])
     world = make_world(scene, physics="mujoco")
     try:
-        world.freeze_scene()
+        try:
+            world.freeze_scene()
+        except GraphicsUnavailable as exc:
+            pytest.skip(str(exc))
         pipeline = world.render_pipeline
         assert pipeline.renderer_for_route(("mujoco", "gl")) is pipeline.world
         assert pipeline.renderer_for_route(("mujoco", "filament")) is not pipeline.world
@@ -83,7 +87,10 @@ def test_single_variant_resolves_materials_without_hashing_for_comparison(tmp_pa
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", source)], cameras=[camera]), physics="mujoco")
     monkeypatch.setattr(AssetHandle, "representation_key", lambda self: pytest.fail("no other variant to compare"))
     try:
-        world.freeze_scene()
+        try:
+            world.freeze_scene()
+        except GraphicsUnavailable as exc:
+            pytest.skip(str(exc))
         assert world.asset_report()["materials"]["mujoco.gl"]["box"]["base/draw"]["option"] == "flat"
     finally:
         world.close()

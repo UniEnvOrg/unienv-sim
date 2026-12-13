@@ -22,6 +22,7 @@ from unienv_sim import (
 )
 from unienv_sim.world.backdrop import resolve_backdrop
 from unienv_sim.world.capabilities import LightingCapabilities, RenderCapabilities
+from unienv_sim.world.graphics import GraphicsUnavailable
 from unienv_sim.world.lighting import resolve
 
 
@@ -83,7 +84,10 @@ def test_mesh_backdrop_is_not_state_or_collision_and_gets_core_id(backend, tmp_p
         Alternative(0, MeshBackdrop(str(path), Pose((0, 0, 2))), 'room')))
     world = make_world(scene, physics=backend)
     try:
-        initialize(world)
+        try:
+            initialize(world)
+        except GraphicsUnavailable as exc:
+            pytest.skip(str(exc))
         assert '_backdrop' not in world.state()
         assert '_backdrop' not in world.physics_assets
         pipe = world.render_pipeline
@@ -123,7 +127,10 @@ def test_two_variants_share_ids_but_route_different_backdrops(tmp_path):
         overrides={'mujoco.gl': 'sky'}))
     world = make_world(scene, physics='mujoco')
     try:
-        initialize(world)
+        try:
+            initialize(world)
+        except GraphicsUnavailable as exc:
+            pytest.skip(str(exc))
         pipe = world.render_pipeline
         assert pipe.renderer_for_route(('mujoco', 'gl')) is world._composed_world
         assert pipe.renderer_for_route(('mujoco', 'filament')) is not world._composed_world
