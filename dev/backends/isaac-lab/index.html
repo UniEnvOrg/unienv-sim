@@ -1873,6 +1873,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Dense Newton rigid scenes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#newton-timestep-limitation-for-small-props" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Newton timestep limitation for small props
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -10102,6 +10119,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Dense Newton rigid scenes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#newton-timestep-limitation-for-small-props" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Newton timestep limitation for small props
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -10598,6 +10632,55 @@ pose. With the new defaults neither batch overflowed and the dropped plate
 settled within 0.1 mm of its original height. Increasing the budget alone
 is not a cure for single-point contact drift: multiple-contact convex collision
 also helps stabilize planar supports.</p>
+<h3 id="newton-timestep-limitation-for-small-props">Newton timestep limitation for small props<a class="headerlink" href="#newton-timestep-limitation-for-small-props" title="Permanent link">&para;</a></h3>
+<p>At the default 5 ms physics step with <code>control_dt=0.005</code>, dense rooms can
+still show contact jitter without any buffer overflow. In a 500-step,
+16-environment run of <code>release/2026-12-12.32</code>, <code>bedroom_2</code> reached 3.80 mm
+of book/dresser overlap. In <code>office_2</code> a mug drifted 7.36 mm and a separate
+prop/desk contact reached 4.41 mm of overlap. These are maxima over sampled
+poses and environments, using the canonical collision shapes. Results vary
+between runs: <code>office_0</code> was borderline (4.97 mm drift, 5.36 mm in a repeat).</p>
+<p>For more stable support contacts, opt into a <strong>2.5 ms physics step</strong>:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                   <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"timestep"</span><span class="p">:</span> <span class="mf">0.0025</span><span class="p">})</span>
+</code></pre></div>
+<p>Keep the 5 ms control interval. When driving <code>world.step()</code> directly, run
+it twice per interval. This is not a per-layout override or a change in the
+default timestep. With the shorter step, all three rooms stayed below 3 mm
+of overlap and 5 mm of drift in three equal-duration trials each.</p>
+<table>
+<thead>
+<tr>
+<th>Room</th>
+<th style="text-align: right;">1 × 5 ms step</th>
+<th style="text-align: right;">2 × 2.5 ms steps</th>
+<th style="text-align: right;">Cost ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bedroom_2</code></td>
+<td style="text-align: right;">1.20 ms</td>
+<td style="text-align: right;">2.06 ms</td>
+<td style="text-align: right;">1.71×</td>
+</tr>
+<tr>
+<td><code>office_2</code></td>
+<td style="text-align: right;">1.50 ms</td>
+<td style="text-align: right;">2.87 ms</td>
+<td style="text-align: right;">1.91×</td>
+</tr>
+<tr>
+<td><code>office_0</code></td>
+<td style="text-align: right;">1.62 ms</td>
+<td style="text-align: right;">3.10 ms</td>
+<td style="text-align: right;">1.92×</td>
+</tr>
+</tbody>
+</table>
+<p>Times are median wall time per 5 ms of simulation for the whole batch on a
+shared GeForce RTX 3080, N=16, no rendering, 500 control intervals per run.
+The first ten intervals were excluded from timing, not from stability checks.</p>
 <h2 id="massless-fixed-links-in-physx">Massless fixed links in PhysX<a class="headerlink" href="#massless-fixed-links-in-physx" title="Permanent link">&para;</a></h2>
 <p>A rigid body can represent a massless frame in the canonical model, such as
 Dex3's <code>g_palm</code> TCP or an empty hand wrapper. If that body owns no collider
@@ -10802,9 +10885,9 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 </tbody>
 </table>
 <h2 id="choose-a-newton-renderer">Choose a Newton renderer<a class="headerlink" href="#choose-a-newton-renderer" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">)</span>  <span class="c1"># OVRTX</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">,</span> <span class="n">renderer</span><span class="o">=</span><span class="s2">"warp"</span><span class="p">)</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">,</span> <span class="n">renderer</span><span class="o">=</span><span class="s2">"optix"</span><span class="p">)</span>  <span class="c1"># separate Lab 3.1 environment</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">)</span>  <span class="c1"># OVRTX</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">,</span> <span class="n">renderer</span><span class="o">=</span><span class="s2">"warp"</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">,</span> <span class="n">renderer</span><span class="o">=</span><span class="s2">"optix"</span><span class="p">)</span>  <span class="c1"># separate Lab 3.1 environment</span>
 </code></pre></div>
 <p>A camera output can also name <code>isaaclab-newton.ovrtx</code>, <code>isaaclab-newton.warp</code>
 or <code>isaaclab-newton.optix</code> explicitly. OVRTX draws in an RTX process without Kit; host Kit and Newton
@@ -10850,17 +10933,17 @@ uses it in the same scene. The Kit and OVRTX installation extras include
 Do not combine <code>[optix]</code> with <code>[newton]</code>, <code>[newton-warp]</code>, <code>[ovphysx]</code> or <code>[kit]</code>.
 From the unienv-sim checkout root, build the aggregate Lab wheel from the
 <code>release/3.1.0</code> branch (tested at <code>2a1c47fc2b8c2e34247431cdf4b1fa9924fc577e</code>):</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>micromamba<span class="w"> </span>create<span class="w"> </span>-y<span class="w"> </span>-n<span class="w"> </span>unienv-sim-newton-optix<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.12<span class="w"> </span>pip
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>micromamba<span class="w"> </span>activate<span class="w"> </span>unienv-sim-newton-optix
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nv">lab</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="k">)</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>git<span class="w"> </span>clone<span class="w"> </span>--filter<span class="o">=</span>blob:none<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>--sparse<span class="w"> </span>--branch<span class="w"> </span>release/3.1.0<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span>https://github.com/isaac-sim/IsaacLab.git<span class="w"> </span><span class="s2">"</span><span class="nv">$lab</span><span class="s2">/IsaacLab"</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$lab</span><span class="s2">/IsaacLab"</span><span class="w"> </span>sparse-checkout<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>tools<span class="w"> </span>apps<span class="w"> </span>examples<span class="w"> </span>scripts
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>wheel<span class="w"> </span>--no-deps<span class="w"> </span><span class="s2">"</span><span class="nv">$lab</span><span class="s2">/IsaacLab/tools/wheel_builder"</span><span class="w"> </span>-w<span class="w"> </span><span class="s2">"</span><span class="nv">$lab</span><span class="s2">"</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">torch</span><span class="o">==</span><span class="m">2</span>.11.0<span class="w"> </span><span class="nv">torchvision</span><span class="o">==</span><span class="m">0</span>.26.0<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cu130
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"</span><span class="nv">$lab</span><span class="s2">/isaaclab-3.1.0-py3-none-any.whl"</span><span class="w"> </span>-e<span class="w"> </span>packages/unienv-sim<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-isaaclab[optix]'</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>micromamba<span class="w"> </span>create<span class="w"> </span>-y<span class="w"> </span>-n<span class="w"> </span>unienv-sim-newton-optix<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.12<span class="w"> </span>pip
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>micromamba<span class="w"> </span>activate<span class="w"> </span>unienv-sim-newton-optix
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nv">lab</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="k">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>git<span class="w"> </span>clone<span class="w"> </span>--filter<span class="o">=</span>blob:none<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>--sparse<span class="w"> </span>--branch<span class="w"> </span>release/3.1.0<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span>https://github.com/isaac-sim/IsaacLab.git<span class="w"> </span><span class="s2">"</span><span class="nv">$lab</span><span class="s2">/IsaacLab"</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>git<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$lab</span><span class="s2">/IsaacLab"</span><span class="w"> </span>sparse-checkout<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>tools<span class="w"> </span>apps<span class="w"> </span>examples<span class="w"> </span>scripts
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>wheel<span class="w"> </span>--no-deps<span class="w"> </span><span class="s2">"</span><span class="nv">$lab</span><span class="s2">/IsaacLab/tools/wheel_builder"</span><span class="w"> </span>-w<span class="w"> </span><span class="s2">"</span><span class="nv">$lab</span><span class="s2">"</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">torch</span><span class="o">==</span><span class="m">2</span>.11.0<span class="w"> </span><span class="nv">torchvision</span><span class="o">==</span><span class="m">0</span>.26.0<span class="w"> </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cu130
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"</span><span class="nv">$lab</span><span class="s2">/isaaclab-3.1.0-py3-none-any.whl"</span><span class="w"> </span>-e<span class="w"> </span>packages/unienv-sim<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-isaaclab[optix]'</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
 </code></pre></div>
 <p>The stack uses Newton 1.9.0, MuJoCo Warp 4.1.0, Warp 1.20.0 and warp-optix
 0.3.2. Neither Kit nor OVRTX is needed. Select the route explicitly; the
@@ -10881,7 +10964,7 @@ The 3.1 setup is for renderer evaluation. Native option schemas still target
 3.0 and issue a version warning; use the pinned 3.0 stack for full native
 checkpoint and speed-clamp support.</p>
 <h2 id="kit-less-physx">Kit-less PhysX<a class="headerlink" href="#kit-less-physx" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"ovphysx"</span><span class="p">)</span>  <span class="c1"># OvPhysX + OVRTX</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"ovphysx"</span><span class="p">)</span>  <span class="c1"># OvPhysX + OVRTX</span>
 </code></pre></div>
 <p>Install <code>unienv-sim-isaaclab[ovphysx]</code> in a separate Python 3.12 environment
 with <code>--extra-index-url https://pypi.nvidia.com</code> and a supported RTX driver.
@@ -11287,10 +11370,10 @@ gate, and the Newton fit trades some bounce accuracy for compression.</p>
 <p>Run the CLI with the candidate's interpreter and, when the reference simulator
 is installed separately, <code>--reference-python</code> pointing at that interpreter.
 For example, with the two paths set by the caller:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="s2">"</span><span class="nv">$NEWTON_PYTHON</span><span class="s2">"</span><span class="w"> </span>scripts/calibrate_deformables.py<span class="w"> </span>isaaclab-newton<span class="w"> </span>cloth_sag<span class="w"> </span>cloth_drape<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>--device<span class="w"> </span>cuda:0<span class="w"> </span>--reference-device<span class="w"> </span>cpu<span class="w"> </span>--reference-python<span class="w"> </span><span class="s2">"</span><span class="nv">$MUJOCO_PYTHON</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">tri_ke</span><span class="o">=</span><span class="m">32</span>,2,2000<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">edge_ke</span><span class="o">=</span><span class="m">0</span>,0,.2<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>--evaluations<span class="w"> </span><span class="m">5</span><span class="w"> </span>--report<span class="w"> </span>/tmp/isaaclab-newton-cloth.json
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="s2">"</span><span class="nv">$NEWTON_PYTHON</span><span class="s2">"</span><span class="w"> </span>scripts/calibrate_deformables.py<span class="w"> </span>isaaclab-newton<span class="w"> </span>cloth_sag<span class="w"> </span>cloth_drape<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>--device<span class="w"> </span>cuda:0<span class="w"> </span>--reference-device<span class="w"> </span>cpu<span class="w"> </span>--reference-python<span class="w"> </span><span class="s2">"</span><span class="nv">$MUJOCO_PYTHON</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">tri_ke</span><span class="o">=</span><span class="m">32</span>,2,2000<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">edge_ke</span><span class="o">=</span><span class="m">0</span>,0,.2<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span>--evaluations<span class="w"> </span><span class="m">5</span><span class="w"> </span>--report<span class="w"> </span>/tmp/isaaclab-newton-cloth.json
 </code></pre></div>
 <p>Other fit starts and bounds (<code>initial,low,high</code>, five optimizer evaluations except rod: eight):</p>
 <table>
