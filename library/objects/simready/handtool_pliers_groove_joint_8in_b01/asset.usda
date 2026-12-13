@@ -20,10 +20,10 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.0033679113, -0.011733532, 0.0060743582)
-            float3 physics:diagonalInertia = (0.00003631122, 0.00071164913, 0.0007445787)
+            float3 physics:diagonalInertia = (0.0000047772432, 0.00021836915, 0.00022152835)
             prepend rel physics:filteredPairs = </RootNode/Geometry/handle_01_obj_00>
-            float physics:mass = 0.17651437
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float physics:mass = 0.061647654
+            quatf physics:principalAxes = (0.99868464, -0.0011443408, 0.00006433705, 0.051261272)
 
             over "handle_02_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -74,9 +74,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.05796868, 0.016030287, 0.0021609617)
-            float3 physics:diagonalInertia = (0.00004636176, 0.00091970206, 0.00096107135)
-            float physics:mass = 0.29951453
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float3 physics:diagonalInertia = (0.0000047764515, 0.0002948574, 0.00029789735)
+            float physics:mass = 0.068344675
+            quatf physics:principalAxes = (0.9990469, -0.0023886627, 0.0010342294, -0.04357167)
 
             over "handle_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -132,15 +132,15 @@ over "RootNode"
             }
         )
         {
-            float drive:angular:physics:damping = 0.00046445266
+            float drive:angular:physics:damping = 0.00011456089
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.035343654
-            float physxJointAxis:angular:staticFrictionEffort = 0.035343654
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.008064886
+            float physxJointAxis:angular:staticFrictionEffort = 0.008064886
         }
     }
 }

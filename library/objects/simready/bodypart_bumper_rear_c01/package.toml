@@ -1,5 +1,5 @@
 id = "objects/simready/bodypart_bumper_rear_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.36278
-mass_basis = "Estimate: 381.876 cm³ of watertight thin plastic rear bumper shell at 950 kg/m³ (physics material is molded plastic; estimate this closed 0.50 mm effective shell, not a complete reinforced bumper assembly); USD mass 3.48761 kg. Integrate COM and inertia from the same source surface."
+mass_kg = 3.487607002258301
+mass_basis = "Visual geometry (volumes in cm³, @ density in kg/m³): PP fascia 1.52968 m² ÷ 2 × 2.5 mm @950, not modeled 0.5 mm skin. 2 mm flips decision. E=1.81649263 kg; S=3.487607002 kg. Keep S (within 2× of E). S matches a synthetic area-based shell estimate, not a measured weight. Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

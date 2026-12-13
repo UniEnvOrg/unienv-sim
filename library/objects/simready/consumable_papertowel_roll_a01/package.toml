@@ -1,5 +1,5 @@
 id = "objects/simready/consumable_papertowel_roll_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.07042624801397324
-mass_basis = "Source (pinned USD collider; not a weighing): 0.0704262 kg. 70 g is plausible for a light dry tissue roll at the modeled core and ~12.4 cm diameter; effective density below solid paper is expected for plies and entrapped air. Keep the source COM, diagonal inertia and principal axes."
+mass_kg = 0.2348579817450874
+mass_basis = "Visual geometry (volumes in cm³, @ density in kg/m³): Wound annulus excl. bore 2389.08 @88.89 (Tork 120269 analogue, ply unknown) + core 32.645 @689. E=0.234857982 kg; S=0.07042624801 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Hull volume inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

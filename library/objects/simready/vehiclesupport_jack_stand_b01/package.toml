@@ -1,5 +1,5 @@
 id = "objects/simready/vehiclesupport_jack_stand_b01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 7.056
-mass_basis = "Estimate for vehicleSupport_jack_stand_b01: 7.056 kg from 22.24 × 24.75 × 30.52 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³. pinned USD mass outside type range 80–2400 kg/m³: body 8.5916 kg (6169 kg/m³), collider 8.5916 kg (6169 kg/m³). COM and inertia from convex pieces."
+mass_kg = 8.591585159301758
+mass_basis = "Visual geometry (volumes in cm³, @ density in kg/m³): Closed frame 579.207 @7800 + pad 152.357 (X/Y sections) @950. D+ sees only plastic. E=4.66255575 kg; S=8.591585159 kg. Keep S (within 2× of E). S matches a synthetic area-based shell estimate, not a measured weight. Hull volume inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

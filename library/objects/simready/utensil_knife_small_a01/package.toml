@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_knife_small_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -56,8 +56,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.12947599589824677
-mass_basis = "Source (pinned USD collider; not a weighing): 0.129476 kg. Pinned weight is consistent with the modeled ordinary kitchen utensil size and a mixed metal/grip exterior, as an inert prop. No cutting behavior, material purity or exact handle fill inferred. Keep the source COM, diagonal inertia and principal axes."
+mass_kg = 0.0630049893
+mass_basis = "Visual geometry (volumes in cm³, @ density in kg/m³): 6.253 + 0.655 metal @7850 + 12.539 wood @700 (shared boundary fan-capped); borderline. E=0.0630049893 kg; S=0.1294759959 kg. Use E (S outside 2×). S does not match the common synthetic shell constants. Hull volume inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

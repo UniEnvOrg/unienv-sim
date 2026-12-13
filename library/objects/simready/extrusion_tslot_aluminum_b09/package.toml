@@ -1,5 +1,5 @@
 id = "objects/simready/extrusion_tslot_aluminum_b09"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,8 +64,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 265.74906190197964
-mass_basis = "10 × 319 × 160 mm (46 mm slot), length 6.766 m. Profiles measure ~4–5× standard sizes; geometry scale unresolved. No rescale; use S=265.364075 kg pending review, not section or envelope fill. Add 0.384987 kg for three plastic rope bindings (0.000427764 m³ × 900 kg/m³). Hull shell inertia."
+mass_kg = 2371.4083585185303
+mass_basis = "Visual geometry (volumes in cm³, @ density in kg/m³): 10 × 12979.47 × 6.765737 (mm² × m) Al @2700 + straps 427.7635 @900. Three closed plastic straps; net profile sections exclude bores. Upstream cross-section dimensions ~2× heavy catalogue size (160 × 80 mm); no rescale. E=2371.40836 kg; S=265.3640747 kg. Use E (S outside 2×). Synthetic S = 1.35 kg/m² × metal area + 0.3375 kg/m² × strap area. Hull shell inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -20,8 +20,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.005266845, -0.014780513, 0.32101956)
-            float3 physics:diagonalInertia = (53.222847, 1142.8734, 1150.1053)
-            float physics:mass = 265.74905
+            float3 physics:diagonalInertia = (474.9334, 10198.417, 10262.95)
+            float physics:mass = 2371.4084
             quatf physics:principalAxes = (0.007073418, 0.70709217, 0.70705366, 0.0067633204)
 
             over "sm_extrusion_tSlot_aluminum_b09_mesh_00" (

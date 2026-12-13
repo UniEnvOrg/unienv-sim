@@ -1,5 +1,5 @@
 id = "objects/simready/consumable_lightbulb_h7_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -67,8 +67,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.386544
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_mesh_00: 0.344 kg estimated (Estimate for component: 0.344 kg from 9.31 × 4.30 × 4.78 cm overall, 40% of the bounding volume in metal at 4500 kg/m³.; rejected 0.31162 kg at 1.464e+04 kg/m³); glass_01_mesh_00: 0.042544 kg estimated (glass oriented solid 1.73649e-05 m³ at 2450 kg/m³; rejected 0.065618 kg at 3779 kg/m³)."
+mass_kg = 0.0283900885
+mass_basis = "Visual geometry (volumes in cm³, @ density in kg/m³): Mount/prongs 1.839 + collar 22.215 cm² × assumed 0.5 mm + leads ~0.02 @7850; cap 1.360 @950 (Y/Z sections); bulb net 9.450−7.934 @2500. E=0.0283900885 kg; S=0.3772409707 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Hull shell inertia."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

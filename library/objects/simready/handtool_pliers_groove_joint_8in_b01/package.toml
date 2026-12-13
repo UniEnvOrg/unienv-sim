@@ -1,5 +1,5 @@
 id = "objects/simready/handtool_pliers_groove_joint_8in_b01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,8 +63,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.4760289043188095
-mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_kg = 0.1299923255
+mass_basis = "Visual geometry (volumes in cm³, @ density in kg/m³): Closed: 13.382 steel @7850 + 26.253 grip @950. E=0.129992326 kg; S=0.4760289043 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Link split by collision volume. Hull volume inertia."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), 0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed."
 [attribution.physics.generated]

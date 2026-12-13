@@ -1,5 +1,5 @@
 id = "objects/simready/enginecomponent_engine_mount_d01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,8 +68,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.909
-mass_basis = "Estimate for engineComponent_engine_mount_d01: 1.909 kg from 16.62 × 14.01 × 14.90 cm overall, 50% of the bounding volume in rubber at 1100 kg/m³. pinned USD mass outside type range 100–2200 kg/m³: body 2.0476 kg (5943 kg/m³), collider 2.0476 kg (5943 kg/m³). COM and inertia from convex pieces."
+mass_kg = 0.887378705
+mass_basis = "Visual geometry (volumes in cm³, @ density in kg/m³): Core 202.251 (X/Y sections), assume 185.07 cm² × 3 mm steel @7800, rest rubber @1200; legs/fitting 29.65 @7800, hardware 5.983 @7850. 4 mm flips decision. E=0.887378705 kg; S=2.047595501 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Hull volume inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"
