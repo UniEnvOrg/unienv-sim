@@ -94,6 +94,20 @@
       <geom name="hull_40" type="mesh" mesh="hull_40" pos="-0.01322372 0.002665875 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_41" type="mesh" mesh="hull_41" pos="-0.01322372 0.002665875 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_42" type="mesh" mesh="hull_42" pos="-0.01322372 0.002665875 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_00" type="box" pos="-0.16433131 -0.25088274 0.59704682" size="0.15863969 0.005000005 0.01800719" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_01" type="box" pos="-0.16433131 -0.25088274 0.497786985" size="0.15863969 0.005000005 0.018007175" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_02" type="box" pos="-0.16433131 -0.25088274 0.6467526" size="0.15863969 0.005000005 0.01800716" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_03" type="box" pos="-0.16433131 -0.25088274 0.545586705" size="0.15863969 0.005000005 0.018007155" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_04" type="box" pos="0.169509635 -0.25088274 0.59704682" size="0.156909345 0.005000005 0.01800719" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_05" type="box" pos="0.169509635 -0.25088274 0.497786985" size="0.156909345 0.005000005 0.018007175" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_06" type="box" pos="0.169509635 -0.25088274 0.6467526" size="0.156909345 0.005000005 0.01800716" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_07" type="box" pos="0.169509635 -0.25088274 0.545586705" size="0.156909345 0.005000005 0.018007155" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_08" type="box" pos="-0.163576195 -0.250841315 0.70427164" size="0.158670485 0.00641502 0.01027164" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_09" type="box" pos="-0.27162334 -0.250841315 0.68667456" size="0.05062334 0.00641502 0.00732544" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_10" type="box" pos="-0.057452855 -0.250841315 0.68667456" size="0.052547145 0.00641502 0.00732544" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_11" type="box" pos="0.170264755 -0.250841315 0.70427164" size="0.156940145 0.00641502 0.01027164" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_12" type="box" pos="0.063912305 -0.250841315 0.68667456" size="0.050587695 0.00641502 0.00732544" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_13" type="box" pos="0.27460245 -0.250841315 0.68667456" size="0.05260245 0.00641502 0.00732544" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>

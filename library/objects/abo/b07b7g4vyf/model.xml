@@ -58,6 +58,14 @@
       <geom name="hull_22" type="mesh" mesh="hull_22" pos="-0 -0 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_23" type="mesh" mesh="hull_23" pos="-0 -0 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_24" type="mesh" mesh="hull_24" pos="-0 -0 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_00" type="box" pos="0 0 0.40244554" size="0.6489557 0.41321591 0.01024412" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_01" type="box" pos="0 0 0.17305629" size="0.6489557 0.41321591 0.01024413" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_02" type="box" pos="-0.600775 0 0.1914" size="0.047605 0.41275 0.0079" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_03" type="box" pos="-0.600775 0 0.38469" size="0.047605 0.41275 0.00791" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_04" type="box" pos="0 0 0.1914" size="0.04761 0.41275 0.0079" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_05" type="box" pos="0 0 0.38469" size="0.04761 0.41275 0.00791" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_06" type="box" pos="0.600755 0 0.1914" size="0.047605 0.41275 0.0079" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_07" type="box" pos="0.600755 0 0.38469" size="0.047605 0.41275 0.00791" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>

@@ -10,3 +10,5 @@ Fixed object: no free joint, mass or inertia is authored. Friction (0.8 / 0.005 
 
 Catalogue dielectric default; no reliable per-region finish masks. The scan remains a single material with its original base-colour atlas and UVs.
 See `package.toml` for source, attribution, edit history and per-file licence declarations.
+
+0.2.0: Restore the thickness between the paired upper and lower deck surfaces and add the three missing runners per deck. Retain the open pallet cavity. Changes are confined to collision and documentation; visual geometry and textures are unchanged.

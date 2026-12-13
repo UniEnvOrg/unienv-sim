@@ -5,9 +5,6 @@
     <texture name="base_color" type="2d" file="texture.png" />
     <material name="scan_finish" texture="base_color" metallic="0" roughness="0.66" />
     <mesh name="hull_00" file="collision/hull_00.obj" />
-    <mesh name="hull_01" file="collision/hull_01.obj" />
-    <mesh name="hull_02" file="collision/hull_02.obj" />
-    <mesh name="hull_03" file="collision/hull_03.obj" />
     <mesh name="hull_04" file="collision/hull_04.obj" />
     <mesh name="hull_05" file="collision/hull_05.obj" />
     <mesh name="hull_06" file="collision/hull_06.obj" />
@@ -35,9 +32,6 @@
     <body name="object">
       <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" />
       <geom name="hull_00" type="mesh" mesh="hull_00" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
-      <geom name="hull_01" type="mesh" mesh="hull_01" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
-      <geom name="hull_02" type="mesh" mesh="hull_02" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
-      <geom name="hull_03" type="mesh" mesh="hull_03" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_04" type="mesh" mesh="hull_04" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_05" type="mesh" mesh="hull_05" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_06" type="mesh" mesh="hull_06" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
@@ -60,6 +54,15 @@
       <geom name="hull_23" type="mesh" mesh="hull_23" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_24" type="mesh" mesh="hull_24" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_25" type="mesh" mesh="hull_25" pos="-0.00021854 3.08e-05 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_00" type="box" pos="-2.999999998e-08 0.22364821 0.38522774" size="0.49097866 0.0161821 0.00653368" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_01" type="box" pos="-2.999999998e-08 -0.223648225 0.38522774" size="0.49097866 0.016182095 0.00653368" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_02" type="box" pos="0 0 0.15551" size="0.4905 0.24275 0.00905" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_03" type="box" pos="-0.510145 0 0.15618" size="0.019645 0.2088 0.01386" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_04" type="box" pos="0.510145 0 0.15618" size="0.019645 0.2088 0.01386" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_05" type="box" pos="2.842170943e-17 -0.22499576 0.416364815" size="0.49608886 0.01209946 0.026382475" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_06" type="box" pos="2.842170943e-17 0.224995755 0.416364815" size="0.49608886 0.012099455 0.026382475" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_07" type="box" pos="-0.51050375 -5.000000002e-09 0.416364815" size="0.01344703 0.214020595 0.026382475" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_08" type="box" pos="0.510503755 -5.000000002e-09 0.416364815" size="0.013447035 0.214020595 0.026382475" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>

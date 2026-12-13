@@ -98,6 +98,14 @@
       <geom name="hull_42" type="mesh" mesh="hull_42" pos="-0 0.001339605 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_43" type="mesh" mesh="hull_43" pos="-0 0.001339605 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_44" type="mesh" mesh="hull_44" pos="-0 0.001339605 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_00" type="box" pos="-0.162218425 -0.21325033 0.23703958" size="0.043488935 0.002257175 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_01" type="box" pos="-0.162218425 -0.21325033 0.46038808" size="0.043488935 0.002257175 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_02" type="box" pos="-0.059972015 -0.21325033 0.23703958" size="0.041615145 0.002257175 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_03" type="box" pos="-0.059972015 -0.21325033 0.46038808" size="0.041615145 0.002257175 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_04" type="box" pos="0.078325205 -0.21325033 0.23703958" size="0.040214725 0.002257175 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_05" type="box" pos="0.078325205 -0.21325033 0.46038808" size="0.040214725 0.002257175 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_06" type="box" pos="0.173959615 -0.21325033 0.23703958" size="0.038277345 0.002257175 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_07" type="box" pos="0.173959615 -0.21325033 0.46038808" size="0.038277345 0.002257175 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>

@@ -98,6 +98,14 @@
       <geom name="hull_42" type="mesh" mesh="hull_42" pos="-0 0.000905095 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_43" type="mesh" mesh="hull_43" pos="-0 0.000905095 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_44" type="mesh" mesh="hull_44" pos="-0 0.000905095 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_00" type="box" pos="-0.162255455 -0.17073072 0.23703958" size="0.043489315 0.001815235 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_01" type="box" pos="-0.162255455 -0.17073072 0.46038808" size="0.043489315 0.001815235 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_02" type="box" pos="-0.060009045 -0.170753055 0.23703958" size="0.041615535 0.00181482 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_03" type="box" pos="-0.060009045 -0.170753055 0.46038808" size="0.041615535 0.00181482 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_04" type="box" pos="0.07828817 -0.170783235 0.23703958" size="0.04021512 0.00181453 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_05" type="box" pos="0.07828817 -0.170783235 0.46038808" size="0.04021512 0.00181453 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_06" type="box" pos="0.173922575 -0.170804115 0.23703958" size="0.038277735 0.0018141 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_07" type="box" pos="0.173922575 -0.170804115 0.46038808" size="0.038277735 0.0018141 0.10242902" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>

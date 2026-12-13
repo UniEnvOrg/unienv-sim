@@ -10,3 +10,5 @@ Fixed object: no free joint, mass or inertia is authored. Friction (0.8 / 0.005 
 
 Catalogue dielectric default; no reliable per-region finish masks. The scan remains a single material with its original base-colour atlas and UVs.
 See `package.toml` for source, attribution, edit history and per-file licence declarations.
+
+0.2.0: Restore the omitted thin side panels and both top drawer fronts of the closed dresser. Single-sheet scan panels are given 0.3 mm of collision thickness on each side. Changes are confined to collision and documentation; visual geometry and textures are unchanged.

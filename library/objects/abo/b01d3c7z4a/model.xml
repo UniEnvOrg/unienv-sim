@@ -29,6 +29,9 @@
       <geom name="component_18" type="box" pos="0.185076335 -0.000332825 0.40113029" size="0.007312265 0.13650952 0.01438713" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="component_19" type="box" pos="-0.18262869 -0.00033283 0.40113029" size="0.00713109 0.137367625 0.01438713" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="component_20" type="box" pos="0.20068565 -0.000229335 0.48830947" size="0.00836622 0.01756763 0.01357183" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_00" type="box" pos="-0.18645024 0.00173372 0.48697059" size="0.0003 0.151315265 0.08775039" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_01" type="box" pos="0.000657835 0.190193575 0.48697059" size="0.143883955 0.0003 0.08775039" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_02" type="box" pos="0.000657835 -0.191841545 0.48697059" size="0.134945095 0.0003 0.08775039" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>

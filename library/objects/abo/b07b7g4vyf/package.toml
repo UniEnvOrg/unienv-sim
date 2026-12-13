@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7g4vyf"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -11,6 +11,7 @@ kind = "object"
 "origin" = "base"
 
 [files]
+"CHANGELOG.md" = "repo:CHANGELOG.md"
 "model.xml" = "repo:model.xml"
 "DERIVATION.md" = "repo:DERIVATION.md"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
@@ -57,6 +58,7 @@ kind = "object"
 "radius" = 0.7698917156307249
 
 [licenses]
+"CHANGELOG.md" = "MIT"
 "model.xml" = "MIT"
 "DERIVATION.md" = "MIT"
 "LICENSE-UNIENV.txt" = "MIT"
@@ -72,4 +74,4 @@ kind = "object"
 "modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj"]
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
-"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 25 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 25 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release. 0.2.0: Restore the thickness between the paired upper and lower deck surfaces and add the three missing runners per deck. Retain the open pallet cavity. Changes are confined to collision and documentation; visual geometry and textures are unchanged."
