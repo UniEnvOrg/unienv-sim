@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_kettle_v01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -62,8 +62,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 9.687642395496368
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_kitchenware_kettle_v01_body_mesh_00: 8.76184 kg pinned (authored COM and inertia); sm_kitchenware_kettle_v01_lid_mesh_00: 0.925804 kg pinned (authored COM and inertia)."
+mass_kg = 2.221030181023113
+mass_basis = "area 0.42 × 0.52881671 m² × 10 kg/m² (physics_mat_m_opaque__metal__kettle_v01); scaled mass and inertia; prior [0.35, 2.5] kg. Primary sm_kitchenware_kettle_v01_body_mesh_00 bound to physics_mat_m_opaque__metal__kettle_v01. Previous: 9.687642395496368 kg (upstream USD); Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_kitchenware_kettle_v01_body_mesh_00: 8.76184 kg pinned (authored COM and inertia); sm_kitchenware_kettle_v01_lid_mesh_00: 0.925804 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

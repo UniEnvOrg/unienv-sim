@@ -20,10 +20,10 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.040277526, -0.0022044997, 0.0002556738)
-            float3 physics:diagonalInertia = (0.00006335508, 0.001062003, 0.0011121053)
+            float3 physics:diagonalInertia = (0.00002575508, 0.0007331908, 0.00075121416)
             prepend rel physics:filteredPairs = </RootNode/Geometry/lock_01_obj_00>
-            float physics:mass = 0.34610364
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float physics:mass = 0.23172021
+            quatf physics:principalAxes = (0.99788463, -0.007990947, 0.0016804187, -0.06449492)
 
             over "head_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -67,10 +67,10 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.00976217, -0.0043619266, 0.000010599866)
-            float3 physics:diagonalInertia = (0.00033703167, 0.0050994926, 0.0053611933)
+            float3 physics:diagonalInertia = (0.00019880387, 0.0040723043, 0.0042156684)
             prepend rel physics:filteredPairs = </RootNode/Geometry/head_01_obj_00>
-            float physics:mass = 0.6206
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float physics:mass = 0.84268445
+            quatf physics:principalAxes = (0.9982658, -0.0002858807, -0.00007564046, 0.05886699)
 
             over "body_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -163,9 +163,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.00006620368, 1.2449863e-8, 8.055941e-9)
-            float3 physics:diagonalInertia = (0.000017330587, 0.000017330747, 0.000026475944)
-            float physics:mass = 0.15150541
-            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+            float3 physics:diagonalInertia = (0.000003968911, 0.000004230981, 0.0000061934516)
+            float physics:mass = 0.0438044
+            quatf physics:principalAxes = (0.7046934, -0.05910142, -0.7045256, 0.0596484)
 
             over "lock_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

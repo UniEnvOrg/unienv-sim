@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.057065528, 1.0766229e-7, 0.03205654)
-            float3 physics:diagonalInertia = (0.12591815, 0.3130986, 0.42395762)
-            float physics:mass = 10.31591
+            float3 physics:diagonalInertia = (0.07323725, 0.18210624, 0.2465847)
+            float physics:mass = 6
             quatf physics:principalAxes = (0.9975927, -1.22542225e-8, 0.06934584, 0.0000034619814)
 
             over "fryingpan_01_mesh_00" (

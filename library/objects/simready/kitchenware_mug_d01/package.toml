@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_mug_d01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.11917
-mass_basis = "Estimate: 456.805 cm³ of watertight empty glazed ceramic mug scenario at 2450 kg/m³ (nominal ceramic from ordinary large rigid mug forms and glaze-like atlases, with original air cavity excluded by source shell and native cavity check required); USD mass 1.9628 kg. Integrate COM and inertia from the same source surface."
+mass_kg = 1.0
+mass_basis = "shell 0.00045680422 m³ × 2600 kg/m³ (clamped); scaled mass and inertia; prior [0.06, 1] kg. Primary sm_kitchenware_mug_d01_mesh_00 bound to physics_mat_m_opaque__ceramic__mug_d01. Previous: 1.11917 kg (UniEnv estimate); Estimate: 456.805 cm³ of watertight empty glazed ceramic mug scenario at 2450 kg/m³ (nominal ceramic from ordinary large rigid mug forms and glaze-like atlases, with original air cavity excluded by source shell and native cavity check required); USD mass 1.9628 kg. Integrate COM and inertia from the same source surface."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

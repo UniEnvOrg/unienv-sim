@@ -20,13 +20,13 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (2.7423264e-10, -1.0684389e-9, -1.3565612e-9)
-            float3 physics:diagonalInertia = (0.000019930245, 0.0003972491, 0.00041338502)
+            float3 physics:diagonalInertia = (0.0000029148785, 0.00014540924, 0.00014730821)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/handle_01_obj_00>,
                 </RootNode/Geometry/head_01_obj_00>,
             ]
-            float physics:mass = 0.21492662
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float physics:mass = 0.0844527
+            quatf physics:principalAxes = (0.9733491, -0.20927505, 0.015397155, -0.092511825)
 
             over "body_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -70,9 +70,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-5.2884226e-9, -2.463638e-9, 2.7842637e-9)
-            float3 physics:diagonalInertia = (0.000003195542, 0.000004498693, 0.0000064028145)
-            float physics:mass = 0.059474554
-            quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
+            float3 physics:diagonalInertia = (4.7295845e-7, 7.444771e-7, 0.0000010671199)
+            float physics:mass = 0.009537359
+            quatf physics:principalAxes = (0.704277, 0.70452315, -0.06050856, -0.06308568)
 
             over "head_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -129,9 +129,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.0038041158, -0.0050959904, -0.0029973662)
-            float3 physics:diagonalInertia = (0.000026307229, 0.00024347233, 0.00026876733)
-            float physics:mass = 0.13997516
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float3 physics:diagonalInertia = (0.000003199489, 0.00009112679, 0.000093987706)
+            float physics:mass = 0.04235477
+            quatf physics:principalAxes = (0.99265134, -0.026800476, -0.00080240757, 0.118001565)
 
             over "handle_01_mesh_00" (
                 instanceable = false

@@ -1,5 +1,5 @@
 id = "objects/simready/handtool_wrench_monkey_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 1.118209034204483
-mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_basis = "B+ reviewed split only, retained total; split by hull volume × density, volume inertia; no class prior.  Previous: 1.118209034204483 kg (upstream USD); Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
 collision = "Original CoACD base. UniEnv selectively modeled the indicated contact hulls in Blender 5.3, preserving piece slots, rigid-body ownership, physics materials and existing collision settings."
 joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
 [attribution.physics.generated]

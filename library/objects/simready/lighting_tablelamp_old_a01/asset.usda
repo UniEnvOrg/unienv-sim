@@ -21,10 +21,10 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (-0.00021986797, 2.3588524e-7, 0.32524195)
-            float3 physics:diagonalInertia = (0.33598915, 0.6174201, 0.6174928)
+            float3 physics:diagonalInertia = (0.04428193, 0.0869395, 0.08833247)
             prepend rel physics:filteredPairs = </RootNode/Geometry/button_01_obj_00>
-            float physics:mass = 21.544947
-            quatf physics:principalAxes = (0.5000421, -0.500044, -0.4999559, -0.49995804)
+            float physics:mass = 3.2588224
+            quatf physics:principalAxes = (0.6318049, -0.31669268, -0.6325697, -0.31683427)
 
             over "glass_01_obj_00" (
                 delete apiSchemas = ["PhysicsRigidBodyAPI"]
@@ -250,9 +250,9 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (2.9003392e-8, 9.302407e-11, -1.7510304e-9)
-            float3 physics:diagonalInertia = (1.9596284e-7, 1.9609998e-7, 3.1489384e-7)
-            float physics:mass = 0.012957083
-            quatf physics:principalAxes = (0.030843562, -0.7064338, -0.7064338, 0.030843562)
+            float3 physics:diagonalInertia = (2.0192436e-8, 2.0550676e-8, 3.4295415e-8)
+            float physics:mass = 0.002
+            quatf physics:principalAxes = (0.026828501, -0.49964496, -0.8657169, 0.013018199)
 
             over "button_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

@@ -1,5 +1,5 @@
 id = "objects/simready/dishware_mug_vintage_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -56,8 +56,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.56443
-mass_basis = "Estimate: 601.702 cm³ of watertight ceramic shell at 2600 kg/m³ (upstream ceramic density, applied to the solid shell rather than the filled collision envelope); USD mass 2.81306 kg. Integrate COM and inertia from the same source surface."
+mass_kg = 1.0
+mass_basis = "shell 0.000601858061 m³ × 2600 kg/m³ (clamped); scaled mass and inertia; prior [0.06, 1] kg. Primary mug_01_mesh_00 bound to physics_mat_m_opaque__ceramic__vintage_mug_a01. Previous: 1.56443 kg (UniEnv estimate); Estimate: 601.702 cm³ of watertight ceramic shell at 2600 kg/m³ (upstream ceramic density, applied to the solid shell rather than the filled collision envelope); USD mass 2.81306 kg. Integrate COM and inertia from the same source surface."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

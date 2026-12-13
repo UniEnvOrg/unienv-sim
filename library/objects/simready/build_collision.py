@@ -110,12 +110,28 @@ def _generated_diagonal_inertia(moments):
     return Gf.Vec3f(*map(float, rounded))
 
 
-def _mass(model, raw_mesh, surface, target_mass):
-    original = UsdPhysics.MassAPI(raw_mesh)
+def _shell_inertia(surface, mass):
+    """Integrate uniform area density exactly over the triangles, about their COM."""
+    areas = surface.area_faces
+    if not (np.isfinite(areas).all() and areas.sum() > 0):
+        raise Skip("mass_review", "invalid shell area")
+    center = np.average(surface.triangles_center, weights=areas, axis=0)
+    triangles = surface.triangles - center
+    # On a uniform triangle E[b_i b_j] = (1 + delta_ij) / 12 for
+    # barycentric coordinates b. Convert the second moment to inertia.
+    sums = triangles.sum(axis=1)
+    second = np.einsum("n,nij,nik->jk", areas, triangles, triangles)
+    second += np.einsum("n,nj,nk->jk", areas, sums, sums)
+    second *= mass / (12 * areas.sum())
+    return center, np.eye(3) * np.trace(second) - second
+
+
+def _mass(model, raw_mesh, surface, target_mass, *, inertia="volume", about=None):
     identity = Gf.Quatf(1, Gf.Vec3f(0))
     if model == "authored":
         # The scan is a closed box with no authored material thickness. Use
         # the upstream collider mass model instead of integrating a solid block.
+        original = UsdPhysics.MassAPI(raw_mesh)
         mass = original.GetMassAttr().Get()
         required = (
             original.GetMassAttr(),
@@ -132,13 +148,24 @@ def _mass(model, raw_mesh, surface, target_mass):
             original.GetDiagonalInertiaAttr().Get() * (target_mass / mass),
             original.GetPrincipalAxesAttr().Get(),
         )
-    properties = surface.mass_properties
-    tensor = properties.inertia * (target_mass / properties.mass)
+    if inertia == "shell":
+        center, tensor = _shell_inertia(surface, target_mass)
+    elif inertia == "volume":
+        properties = surface.mass_properties
+        center = properties.center_mass
+        tensor = properties.inertia * (target_mass / properties.mass)
+    else:
+        raise Skip("mass_review", f"unknown inertia model {inertia}")
+    if about is not None:
+        # Mass-only revisions must preserve the authored COM.
+        offset = center - np.asarray(about)
+        tensor += target_mass * (np.eye(3) * (offset @ offset) - np.outer(offset, offset))
+        center = about
     if model == "axisymmetric-volume":
         in_plane = 0.5 * (tensor[0, 0] + tensor[1, 1])
         return (
             target_mass,
-            Gf.Vec3f(0, 0, properties.center_mass[2]),
+            Gf.Vec3f(0, 0, center[2]),
             _generated_diagonal_inertia((in_plane, in_plane, tensor[2, 2])),
             identity,
         )
@@ -151,7 +178,7 @@ def _mass(model, raw_mesh, surface, target_mass):
     x, y, z, w = Rotation.from_matrix(axes).as_quat(canonical=True)
     return (
         target_mass,
-        Gf.Vec3f(*properties.center_mass),
+        Gf.Vec3f(*center),
         _generated_diagonal_inertia(diagonal),
         Gf.Quatf(w, Gf.Vec3f(x, y, z)),
     )
@@ -191,7 +218,7 @@ class Skip(ValueError):
         self.reason = reason
 
 
-def _build(name, source, dest, *, source_rel, fit, model, target_mass):
+def _build(name, source, dest, *, source_rel, fit, model, target_mass, mass_basis=""):
     if not (np.isfinite(target_mass) and target_mass > 0):
         raise Skip(
             "mass_review", "a finite positive mass with audited basis is required"
@@ -300,6 +327,21 @@ def _build(name, source, dest, *, source_rel, fit, model, target_mass):
             "source is not a watertight, consistently oriented surface",
         )
     pieces = _pieces(fit, name, surface)
+    if __name__ == "__main__":
+        import mass_policy
+    else:
+        from library.objects.simready import mass_policy
+
+    transform = np.asarray(cache.GetLocalToWorldTransform(body))
+    points = np.vstack([p.vertices for p in pieces])
+    dimensions = np.ptp(points @ transform[:3, :3], axis=0)
+    link_mass = mass_policy.Link(target_mass, sum(p.volume for p in pieces))
+    package = mass_policy.Package(name, dimensions, target_mass, (link_mass,),
+                                  (material.GetPrim().GetName(),), mass_basis)
+    try:
+        mass_policy.gate(package)
+    except ValueError as exc:
+        raise Skip("mass_review", str(exc)) from exc
     collision = _collision_layer(name, pieces)
 
     # Compose each source locally without embedding the upstream layer. Use an
@@ -559,6 +601,7 @@ def _run(row, output, receipts):
             lock.digest,
             sha256(recipe.encode()).hexdigest(),
             _digest(Path(__file__)),
+            _digest(Path(__file__).with_name("mass_policy.py")),
             {p: version(p) for p in ("numpy", "scipy", "trimesh", "usd-core", "coacd")},
         ]
         key = sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
@@ -583,6 +626,7 @@ def _run(row, output, receipts):
             fit=row["fit"],
             model=row["mass_model"],
             target_mass=row["mass_kg"],
+            mass_basis=row["mass_basis"],
         )
         (dest / "package.toml").write_text(recipe, encoding="utf-8")
         if not (dest / "package.lock.json").exists():

@@ -1,5 +1,5 @@
 id = "objects/simready/consumable_lubricant_grease_white_lithium_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -62,8 +62,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 2.8757423805236817
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_obj_00: 2.77897 kg pinned (authored COM and inertia); cap_01_obj_00: 0.096775 kg estimated (metal oriented solid 2.15056e-05 m³ at 4500 kg/m³; rejected 0.98596 kg at 4.585e+04 kg/m³)."
+mass_kg = 0.4251045304869191
+mass_basis = "area 0.42 × 0.10121536 m² × 10 kg/m² (physics_mat_m_opaque__metal__painted_consumableLubricant_a01); scaled mass and inertia; prior [0.1, 2] kg. Primary body_01_mesh_00 bound to physics_mat_m_opaque__metal__painted_consumableLubricant_a01. Previous: 2.8757423805236817 kg (mixed USD + estimate); Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_obj_00: 2.77897 kg pinned (authored COM and inertia); cap_01_obj_00: 0.096775 kg estimated (metal oriented solid 2.15056e-05 m³ at 4500 kg/m³; rejected 0.98596 kg at 4.585e+04 kg/m³)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

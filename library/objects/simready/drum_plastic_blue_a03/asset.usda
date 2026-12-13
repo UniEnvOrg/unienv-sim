@@ -20,8 +20,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.00008736502, 0.046119917, -0.0008208887)
-            float3 physics:diagonalInertia = (0.000032068856, 0.00008989424, 0.0001156254)
-            float physics:mass = 0.05618526
+            float3 physics:diagonalInertia = (0.000111617665, 0.00031288253, 0.00040244145)
+            float physics:mass = 0.19555633
             quatf physics:principalAxes = (1, 0, 0, 0)
 
             over "sm_drumhandl_a03_mesh_00" (
@@ -87,9 +87,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.00006245858, -0.01840996, 0.5238009)
-            float3 physics:diagonalInertia = (0.008814147, 0.03068363, 0.031098334)
+            float3 physics:diagonalInertia = (0.03067819, 0.106796294, 0.1082397)
             prepend rel physics:filteredPairs = </RootNode/Geometry/sm_drumhandl_a03_obj_00>
-            float physics:mass = 0.34933445
+            float physics:mass = 1.2158805
             quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
 
             over "sm_drum_a03_mesh_00" (

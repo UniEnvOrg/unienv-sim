@@ -20,8 +20,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.026213475, -0.00026438094, -0.017388737)
-            float3 physics:diagonalInertia = (0.00014041286, 0.00038937846, 0.00047451138)
-            float physics:mass = 0.16576308
+            float3 physics:diagonalInertia = (0.000013622388, 0.000037776204, 0.000046035515)
+            float physics:mass = 0.016081782
             quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
 
             over "sm_kitchenware_rollingPin_a01_handle_mesh_00" (
@@ -86,12 +86,12 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-2.4912878e-9, -8.440823e-9, 0.22204702)
-            float3 physics:diagonalInertia = (0.13576597, 0.31991547, 0.32243615)
+            float3 physics:diagonalInertia = (0.013171563, 0.031037135, 0.031281684)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_kitchenware_rollingPin_a01_handle_obj_00>,
                 </RootNode/Geometry/sm_kitchenware_rollingPin_a01_lid_obj_00>,
             ]
-            float physics:mass = 16.769197
+            float physics:mass = 1.6268917
             quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
 
             over "sm_kitchenware_rollingPin_a01_mesh_00" (
@@ -225,8 +225,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.031876054, 0.0008579247, -0.038909968)
-            float3 physics:diagonalInertia = (0.00075502554, 0.0008132136, 0.001179219)
-            float physics:mass = 1.0214818
+            float3 physics:diagonalInertia = (0.00007325007, 0.000078895275, 0.000114403905)
+            float physics:mass = 0.09910076
             quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
 
             over "sm_kitchenware_rollingPin_a01_lid_mesh_00" (

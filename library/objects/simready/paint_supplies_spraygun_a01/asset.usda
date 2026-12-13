@@ -20,13 +20,13 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.0073990705, -0.000004036444, 0.11628028)
-            float3 physics:diagonalInertia = (0.0015034592, 0.006788097, 0.008025773)
+            float3 physics:diagonalInertia = (0.0010323736, 0.011072086, 0.011536685)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/knob_01_obj_00>,
                 </RootNode/Geometry/switch_01_obj_00>,
             ]
-            float physics:mass = 1.2609005
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            float physics:mass = 1.2737695
+            quatf physics:principalAxes = (0.51706, -0.51657325, -0.4835205, -0.4816731)
 
             over "body_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -126,9 +126,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.003512798, -2.0898558e-9, -0.026847744)
-            float3 physics:diagonalInertia = (0.0000099736935, 0.00008119597, 0.000081290775)
-            float physics:mass = 0.14520219
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            float3 physics:diagonalInertia = (0.0000055534083, 0.00007421277, 0.00007625478)
+            float physics:mass = 0.13108493
+            quatf physics:principalAxes = (0.6279286, -0.013221783, -0.77810943, -0.008746974)
 
             over "switch_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -200,9 +200,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (7.10742e-11, 1.055812e-8, -1.8485555e-9)
-            float3 physics:diagonalInertia = (6.1194936e-7, 6.1194936e-7, 7.0533895e-7)
-            float physics:mass = 0.020056468
-            quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
+            float3 physics:diagonalInertia = (4.5090087e-7, 5.022563e-7, 5.077611e-7)
+            float physics:mass = 0.021304687
+            quatf physics:principalAxes = (0.48335254, 0.5652494, 0.5427592, 0.3902255)
 
             over "knob_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

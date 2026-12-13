@@ -1,5 +1,5 @@
 id = "objects/simready/handtool_wrench_adjustable_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,8 +64,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.7112913876771927
-mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_kg = 0.12027592188816974
+mass_basis = "B+ solid: sum of hull volume × bound density; split by hull volume × density, volume inertia; no class prior.  Previous: 0.7112913876771927 kg (upstream USD); Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Source servo drives replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic friction efforts of 0.0001 N m or 0.01 N using PhysxJointAxisAPI (absolute effort, not a legacy coefficient). No source drive qualified as a documented physical spring/latch in this asset."
 [attribution.physics.generated]

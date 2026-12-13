@@ -21,10 +21,10 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (0.000115716866, -0.000013154438, 0.08561605)
-            float3 physics:diagonalInertia = (0.00085974945, 0.0051373052, 0.0051384796)
+            float3 physics:diagonalInertia = (0.00008453677, 0.0005075955, 0.0005105867)
             prepend rel physics:filteredPairs = </RootNode/Geometry/sm_cleaning_soapDispenser_c01_push_obj_00>
-            float physics:mass = 1.9842143
-            quatf physics:principalAxes = (0.7071295, 0.00015529012, -0.70708406, 0.00012486451)
+            float physics:mass = 0.15937427
+            quatf physics:principalAxes = (0.6885499, -0.16295746, -0.6878306, -0.16196597)
 
             over "sm_cleaning_soapDispenser_c01_cap_obj_00" (
                 delete apiSchemas = ["PhysicsRigidBodyAPI"]
@@ -229,9 +229,9 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (0.000026170223, 0.0056212265, 0.003572479)
-            float3 physics:diagonalInertia = (0.000063023566, 0.00010567811, 0.00011467282)
-            float physics:mass = 0.55642706
-            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
+            float3 physics:diagonalInertia = (0.000002053718, 0.0000027100061, 0.0000032768046)
+            float physics:mass = 0.015958617
+            quatf physics:principalAxes = (0.53886396, 0.45781556, 0.5472593, 0.44781452)
 
             over "sm_cleaning_soapDispenser_c01_push_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

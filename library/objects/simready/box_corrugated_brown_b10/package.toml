@@ -1,5 +1,5 @@
 id = "objects/simready/box_corrugated_brown_b10"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,8 +63,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 19.25
-mass_basis = "Estimate for box_corrugated_brown_b10: 19.25 kg from 40.31 × 40.92 × 41.68 cm overall, 35% of the bounding volume in mixed household materials and voids at 800 kg/m³. pinned USD mass outside type range 25–2500 kg/m³: collider 1.2045 kg (17 kg/m³). COM and inertia from convex pieces."
+mass_kg = 0.6539202040653298
+mass_basis = "board 0.63 kg/m² × 1.0379686 m² × 1; scaled mass and inertia; prior [0.1, 3] kg/m². Primary sm_box_corrugated_b10_mesh_00 bound to physics_mat_opaque__nylon__tape_a. Previous: 19.25 kg (UniEnv estimate); Estimate for box_corrugated_brown_b10: 19.25 kg from 40.31 × 40.92 × 41.68 cm overall, 35% of the bounding volume in mixed household materials and voids at 800 kg/m³. pinned USD mass outside type range 25–2500 kg/m³: collider 1.2045 kg (17 kg/m³). COM and inertia from convex pieces."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

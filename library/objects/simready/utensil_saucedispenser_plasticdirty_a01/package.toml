@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_saucedispenser_plasticdirty_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,8 +60,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.7443847358226776
-mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_kg = 0.3621879138386453
+mass_basis = "shell 8.06532675e-05 m³ × 1050 kg/m³ + contents 0.277501983 kg; scaled mass and inertia; prior [0.05, 1.2] kg. Primary shell_01_mesh_00 bound to physics_mat_m_trans__glass__utensil_sauseDispenser_plastic_dirty_a01. ID specifies plastic; use 1050 kg/m³ instead of 2500.0 kg/m³. Liquid 0.000277501983 m³ at 1000 kg/m³, excluded from shell. Previous: 1.7443847358226776 kg (upstream USD); Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
 [attribution.physics.generated]

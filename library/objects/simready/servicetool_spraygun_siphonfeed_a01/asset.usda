@@ -20,10 +20,10 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.024254229, 0.0000030266333, 0.01)
-            float3 physics:diagonalInertia = (0.008024059, 0.038642023, 0.042003307)
+            float3 physics:diagonalInertia = (0.0080175465, 0.062143654, 0.065258585)
             prepend rel physics:filteredPairs = </RootNode/Geometry/trigger_01_obj_00>
-            float physics:mass = 5
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            float physics:mass = 5.121539
+            quatf physics:principalAxes = (0.5307267, -0.52414054, -0.47448123, -0.4674115)
 
             over "sprayGun_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -165,9 +165,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.0057778056, 2.7129062e-8, -0.023934292)
-            float3 physics:diagonalInertia = (0.000007952651, 0.00012192, 0.00012336124)
-            float physics:mass = 0.15024672
-            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+            float3 physics:diagonalInertia = (0.000001070841, 0.000023079856, 0.000023541672)
+            float physics:mass = 0.028707525
+            quatf physics:principalAxes = (0.6647764, -0.0033776734, -0.74702585, -0.0036480504)
 
             over "trigger_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

@@ -1,5 +1,5 @@
 id = "objects/simready/cookware_saucepan_aged_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -56,8 +56,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 9.837703704833984
-mass_basis = "Pinned USD collider: 9.8377 kg; 5119 kg/m³ over 0.00192197 m³ of convex pieces (type range 250–8800 kg/m³). Source COM and inertia."
+mass_kg = 1.9668562132157483
+mass_basis = "area 0.42 × 0.4682991 m² × 10 kg/m² (physics_mat_m_opaque__metal__cookware_saucePan_aged_a01); scaled mass and inertia; prior [0.2, 6] kg. Primary saucepan_01_mesh_00 bound to physics_mat_m_opaque__metal__cookware_saucePan_aged_a01. Previous: 9.837703704833984 kg (upstream USD); Pinned USD collider: 9.8377 kg; 5119 kg/m³ over 0.00192197 m³ of convex pieces (type range 250–8800 kg/m³). Source COM and inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -18,6 +18,41 @@ CoACD 1.0.14 runs offline with seed `20261209`; the exact options are in the pac
 
 For the box, the fitted hull's sampled source-to-collider mean/p95/max distances are **0.43/1.65/5.47 mm**; collider-to-source are **0.41/1.62/4.95 mm**. For comparison, the uncapped 137-vertex convex hull had 0.20/0.74/5.52 mm and 0.19/0.68/4.99 mm, and the axis-aligned box's sampled maximum was 9.61 mm in the worse direction. Each direction used all source-side vertices plus 25,000 area-weighted triangle samples; these are sampled surface distances, not global Hausdorff bounds. The fitted hull is a single GPU-compatible convex piece and does not change the datum.
 
+### Mass review
+
+`mass_policy.py` checks kg and metre-scale home collision bounds regardless of
+whether the mass is authored or estimated. `build_collision.py` runs the gate
+before writing the rigid override. For articulated intake, call
+`mass_policy.gate(package)` after fixed merges, with one `Link` per surviving
+body (sum of its convex-piece volumes, in m³), the real package name,
+all collision material binding basenames and the mass selection basis.
+W± (class interval), B+ (link density), V (large bounding-volume fallback)
+and S (oversize object) block intake. D± (total hull density) warn only.
+
+`check(package)` returns the flags. `correct(package)` returns new mass
+properties, or `None` if the rule does not justify a change. Supply the
+original diagonal moments, axes and COM; for redistribution include the
+body-local hulls and summed volume × bound density per link. Only supply a
+shell mesh after checking both walls in section. A closed wrapping around
+contents is not itself a shell measurement. Record explicit contents once.
+
+For B+ without a class prior, only explicitly reviewed IDs may use a
+split-only correction (retain total) or the solid rule (sum hull volume ×
+bound density for compact material parts). Both recompute solid inertia.
+All corrections floor links at 2 g for stability, paid by the heaviest
+link; this floor is exempt from B+ only, not the package density checks.
+Reviewed folded-carton bundles use counted blanks and straps, with a ±30%
+band, instead of the single-carton envelope interval.
+
+`revise(directory, source_tree, row, review)` previews a 0.1.0 mass-audit CSV
+row against the original package and pinned external files. The review is a
+dict: `both_walls` for a confirmed shell; `content_site` and `container_part`
+for a separately weighed filling and wrapper; `liquid_component_faces` and
+`liquid_density` for a reviewed, uniquely identifiable liquid component
+inside a combined mesh. Use `write=True` only for reviewed rows. Then stage
+as usual to regenerate the lock. No source-tree or temporary intake scripts
+are imported.
+
 ### Build and validate
 
 For new source assets, prepare an audited `--intake` and build the collision

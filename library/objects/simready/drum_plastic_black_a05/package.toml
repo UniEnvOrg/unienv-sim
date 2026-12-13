@@ -1,5 +1,5 @@
 id = "objects/simready/drum_plastic_black_a05"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,8 +60,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 72.7
-mass_basis = "Estimate for drum_plastic_black_a05: 72.7 kg from 48.51 × 48.51 × 73.56 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³. pinned USD mass outside type range 80–2400 kg/m³: collider 0.9377 kg (8 kg/m³). COM and inertia from convex pieces."
+mass_kg = 2.1934107020207625
+mass_basis = "area 0.42 × 1.9342246 m² × 2.7 kg/m² (physics_mat_opaque__plastic__black_a); scaled mass and inertia; prior [0.75, 16] kg. Primary sm_drum_a05_mesh_00 bound to physics_mat_opaque__plastic__black_a. Previous: 72.7 kg (UniEnv estimate); Estimate for drum_plastic_black_a05: 72.7 kg from 48.51 × 48.51 × 73.56 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³. pinned USD mass outside type range 80–2400 kg/m³: collider 0.9377 kg (8 kg/m³). COM and inertia from convex pieces."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_pepper_greeninbag_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -62,8 +62,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 12.034808268547058
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. bag_01_obj_00: 10.74 kg estimated (Estimate for grocery_pepper_greeninbag_a01: 10.74 kg from 35.28 × 36.36 × 24.91 cm overall, 70% of the bounding volume at 480 kg/m³ for packaged contents.; rejected 0.033202 kg at 3.814 kg/m³); pepper_01_obj_00: 1.29481 kg pinned (authored COM and inertia)."
+mass_kg = 1.302708248682774
+mass_basis = "area 0.42 × 0.62698255 m² × 0.03 kg/m² (film) + contents 1.29480827 kg; scaled mass and inertia; prior [0.1, 5] kg. Primary bag_01_mesh_00 bound to physics_mat_m_trans__glass__grocery_pepper_greenInBag_a01. Bag and 950 kg/m³ indicate plastic film despite glass label. Upstream contents pepper_01_obj_00 counted once. Previous: 12.034808268547058 kg (mixed USD + estimate); Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. bag_01_obj_00: 10.74 kg estimated (Estimate for grocery_pepper_greeninbag_a01: 10.74 kg from 35.28 × 36.36 × 24.91 cm overall, 70% of the bounding volume at 480 kg/m³ for packaged contents.; rejected 0.033202 kg at 3.814 kg/m³); pepper_01_obj_00: 1.29481 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

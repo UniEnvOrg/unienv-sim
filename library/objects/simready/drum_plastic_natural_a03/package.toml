@@ -1,5 +1,5 @@
 id = "objects/simready/drum_plastic_natural_a03"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -61,8 +61,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.40566137433052063
-mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_kg = 1.4115586539927347
+mass_basis = "area 0.42 × 1.2447607 m² × 2.7 kg/m² (physics_mat_opaque__plastic__white_a); scaled mass and inertia; prior [0.75, 16] kg. Primary sm_drum_a03_mesh_00 bound to physics_mat_opaque__plastic__white_a. Previous: 0.40566137433052063 kg (upstream USD); Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
 [attribution.physics.generated]

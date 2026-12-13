@@ -1,5 +1,5 @@
 id = "objects/simready/food_packaged_bread_loaf_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -70,8 +70,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 6.273586110114441
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. bread_01_mesh_00: 0.49763 kg pinned (authored COM and inertia); clamp_01_mesh_00: 0.00035611 kg estimated (plastic oriented solid 3.3915e-07 m³ at 1050 kg/m³; rejected 0.05 kg at 1.474e+05 kg/m³); package_01_mesh_00: 5.7756 kg estimated (plastic oriented solid 0.00550061 m³ at 1050 kg/m³; rejected 0.05421 kg at 9.855 kg/m³)."
+mass_kg = 0.5005933814938426
+mass_basis = "area 0.42 × 0.235189 m² × 0.03 kg/m² (film) + contents 0.49763 kg; scaled mass and inertia; prior [0.15, 2] kg. Primary package_01_mesh_00 bound to m_trans__plastic__food_packaged_bread_loaf_a01. Upstream contents bread_01_mesh_00 counted once. Previous: 6.273586110114441 kg (mixed USD + estimate); Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. bread_01_mesh_00: 0.49763 kg pinned (authored COM and inertia); clamp_01_mesh_00: 0.00035611 kg estimated (plastic oriented solid 3.3915e-07 m³ at 1050 kg/m³; rejected 0.05 kg at 1.474e+05 kg/m³); package_01_mesh_00: 5.7756 kg estimated (plastic oriented solid 0.00550061 m³ at 1050 kg/m³; rejected 0.05421 kg at 9.855 kg/m³)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

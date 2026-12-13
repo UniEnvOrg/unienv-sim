@@ -20,9 +20,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.04886547, -0.0068766917, 0.011354505)
-            float3 physics:diagonalInertia = (0.00012248252, 0.010755425, 0.010824333)
+            float3 physics:diagonalInertia = (0.000010940178, 0.00096067804, 0.00096683286)
             prepend rel physics:filteredPairs = </RootNode/Geometry/switch_01_obj_00>
-            float physics:mass = 0.8
+            float physics:mass = 0.07145625
             quatf physics:principalAxes = (0.99940795, 0.0042718546, -0.001520501, -0.034105733)
 
             over "body_01_mesh_00" (
@@ -88,8 +88,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.0051646708, 6.4204815e-11, 2.7878293e-8)
-            float3 physics:diagonalInertia = (8.588927e-8, 1.2347274e-7, 1.587253e-7)
-            float physics:mass = 0.01
+            float3 physics:diagonalInertia = (1.7177854e-8, 2.469455e-8, 3.174506e-8)
+            float physics:mass = 0.002
             quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
 
             over "switch_01_mesh_00" (

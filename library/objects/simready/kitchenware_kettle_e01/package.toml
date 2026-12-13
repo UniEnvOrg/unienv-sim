@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_kettle_e01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 10.0400460800156
-mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_kg = 2.1413647215120415
+mass_basis = "area 0.42 × 0.50984874 m² × 10 kg/m² (physics_mat_m_opaque__metal__kettle_e01); scaled mass and inertia; 2 g stability floor (B+ exempt), deficit from heaviest link; prior [0.35, 2.5] kg. Primary sm_kitchenware_kettle_e01_body_mesh_00 bound to physics_mat_m_opaque__metal__kettle_e01. Previous: 10.0400460800156 kg (upstream USD); Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
 [attribution.physics.generated]

@@ -170,3 +170,30 @@ def test_material_subsets_do_not_admit_an_unrelated_visual(authoring, tmp_path):
     with pytest.raises(authoring.Skip) as exc:
         build_tetrahedron(authoring, source)
     assert exc.value.reason == "visual_review"
+
+
+@pytest.mark.parametrize("shape", ["sphere", "open-cylinder"])
+def test_shell_principal_moments(authoring, shape):
+    mass, r, h = 1.4, .7, 1.1
+    if shape == "sphere":
+        surface = authoring.trimesh.creation.icosphere(subdivisions=5, radius=r)
+        expected = [2 / 3 * mass * r**2] * 3
+    else:
+        surface = authoring.trimesh.creation.cylinder(radius=r, height=h, sections=512)
+        surface.update_faces(abs(surface.face_normals[:, 2]) < .5)
+        expected = [mass * (r**2 / 2 + h**2 / 12)] * 2 + [mass * r**2]
+    surface.apply_translation([3., 4., 5.])
+    _, center, moments, _ = authoring._mass("volume", None, surface, mass, inertia="shell")
+    np.testing.assert_allclose(center, [3., 4., 5.])
+    np.testing.assert_allclose(moments, expected, rtol=5e-4)
+
+
+def test_intake_blocks_out_of_class_mass_before_writing(authoring, tmp_path):
+    source = tmp_path / "input" / "source.usda"
+    subset_tetrahedron(source, "partition")
+    dest = tmp_path / "output"
+    with pytest.warns(UserWarning, match=r"D\+"), pytest.raises(authoring.Skip, match=r"W\+") as exc:
+        authoring._build("kitchenware_kettle_test", source, dest, source_rel=source.name,
+                         fit="hull", model="volume", target_mass=15., mass_basis="authored")
+    assert exc.value.reason == "mass_review"
+    assert not dest.exists()

@@ -21,14 +21,14 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (0.019897, -0.0035700153, -0.013659884)
-            float3 physics:diagonalInertia = (0.011948908, 0.022261757, 0.032785982)
+            float3 physics:diagonalInertia = (0.02886965, 0.0291341, 0.057188183)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/hoursArrow_01_obj_00>,
                 </RootNode/Geometry/minutesArrow_01_obj_00>,
                 </RootNode/Geometry/secondsArrow_01_obj_00>,
             ]
-            float physics:mass = 3.7947648
-            quatf physics:principalAxes = (0.7146889, -0.0014907073, -0.6994409, 0.00021371164)
+            float physics:mass = 3.8827987
+            quatf physics:principalAxes = (0.57366467, 0.41518357, 0.57281595, 0.41281155)
 
             over "glass_01_obj_00" (
                 delete apiSchemas = ["PhysicsRigidBodyAPI"]
@@ -184,9 +184,9 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (0.000004584069, -0.0020763546, 0.0005699089)
-            float3 physics:diagonalInertia = (2.2986978e-7, 0.000002586581, 0.00000281263)
-            float physics:mass = 0.014949496
-            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
+            float3 physics:diagonalInertia = (6.996489e-9, 2.8349845e-7, 2.8965e-7)
+            float physics:mass = 0.002
+            quatf physics:principalAxes = (0.5628903, 0.42805758, 0.5622248, 0.4287476)
 
             over "secondsArrow_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -223,9 +223,9 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (-3.9243693e-9, -0.011146729, 0.017825155)
-            float3 physics:diagonalInertia = (0.0000060141847, 0.000015105525, 0.000021104033)
-            float physics:mass = 0.035243068
-            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+            float3 physics:diagonalInertia = (1.3326683e-8, 0.0000012574839, 0.0000012693858)
+            float physics:mass = 0.002
+            quatf physics:principalAxes = (0.6799614, 0.19375671, -0.6797409, -0.19509785)
 
             over "hoursArrow_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -269,9 +269,9 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (-0.00049999455, 0.03204834, 0.01072603)
-            float3 physics:diagonalInertia = (0.0000052065734, 0.000045047324, 0.000050235525)
-            float physics:mass = 0.043841302
-            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
+            float3 physics:diagonalInertia = (9.393661e-9, 0.0000025449863, 0.000002552286)
+            float physics:mass = 0.002
+            quatf physics:principalAxes = (0.41428512, 0.5730918, 0.41140595, 0.5750467)
 
             over "minutesArrow_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

@@ -21,13 +21,13 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (0.022615686, 0.0012526737, 0.13065831)
-            float3 physics:diagonalInertia = (0.31065246, 0.34434357, 0.43169373)
+            float3 physics:diagonalInertia = (0.015660297, 0.021813896, 0.025443392)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/arrow_01_obj_00>,
                 </RootNode/Geometry/basetop_01_obj_00>,
             ]
-            float physics:mass = 29.531572
-            quatf physics:principalAxes = (0.70709264, 0.70703685, 0.0070611024, -0.0083122635)
+            float physics:mass = 2.2652702
+            quatf physics:principalAxes = (0.27762207, -0.2799569, -0.65707856, -0.6424935)
 
             over "transparent_01_obj_00" (
                 delete apiSchemas = ["PhysicsRigidBodyAPI"]
@@ -197,9 +197,9 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (-0.004365076, -1.1176894e-10, 0.00032918944)
-            float3 physics:diagonalInertia = (0.0000012726086, 0.00008931356, 0.0000905772)
-            float physics:mass = 0.07298126
-            quatf physics:principalAxes = (0.5037465, -1.724251e-8, -0.8638515, -3.4529473e-16)
+            float3 physics:diagonalInertia = (4.7933682e-8, 0.000001741327, 0.0000017869261)
+            float physics:mass = 0.002
+            quatf physics:principalAxes = (0.99999976, 0.00019599868, -0.0006469505, 0.00017911775)
 
             over "arrow_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -236,9 +236,9 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (1.3849219e-10, 2.774845e-9, 0.0037358073)
-            float3 physics:diagonalInertia = (0.02094122, 0.0382046, 0.057200763)
-            float physics:mass = 6.285963
-            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+            float3 physics:diagonalInertia = (0.00052358443, 0.0007359231, 0.0012173537)
+            float physics:mass = 0.12313443
+            quatf physics:principalAxes = (0.0021336935, 0.68915826, 0.7246072, 0.0008618094)
 
             over "basetop_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

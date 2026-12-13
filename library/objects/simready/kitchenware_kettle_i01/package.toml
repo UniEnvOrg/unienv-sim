@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_kettle_i01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -62,8 +62,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 5.652098271942139
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_kitchenware_kettle_i01_lid_mesh_01: 0.3026 kg estimated (Estimate for component: 0.3026 kg from 13.07 × 13.07 × 4.22 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³.; rejected 0.68234 kg at 7258 kg/m³); sm_kitchenware_kettle_i01_body_mesh_00: 5.3495 kg pinned (authored COM and inertia)."
+mass_kg = 1.4562535131949819
+mass_basis = "area 0.42 × 0.34672703 m² × 10 kg/m² (physics_mat_m_opaque__metal__kettle_i01); scaled mass and inertia; prior [0.35, 2.5] kg. Primary sm_kitchenware_kettle_i01_body_mesh_00 bound to physics_mat_m_opaque__metal__kettle_i01. Previous: 5.652098271942139 kg (mixed USD + estimate); Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_kitchenware_kettle_i01_lid_mesh_01: 0.3026 kg estimated (Estimate for component: 0.3026 kg from 13.07 × 13.07 × 4.22 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³.; rejected 0.68234 kg at 7258 kg/m³); sm_kitchenware_kettle_i01_body_mesh_00: 5.3495 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

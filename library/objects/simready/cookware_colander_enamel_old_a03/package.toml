@@ -1,5 +1,5 @@
 id = "objects/simready/cookware_colander_enamel_old_a03"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -56,8 +56,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 6.503106117248535
-mass_basis = "Pinned USD collider: 6.50311 kg; 8118 kg/m³ over 0.000801092 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
+mass_kg = 0.9488631234610476
+mass_basis = "area 0.42 × 0.22591979 m² × 10 kg/m² (physics_mat_m_opaque__metal__colander_a03); scaled mass and inertia; prior [0.08, 2] kg. Primary colander_01_mesh_00 bound to physics_mat_m_opaque__metal__colander_a03. Previous: 6.503106117248535 kg (upstream USD); Pinned USD collider: 6.50311 kg; 8118 kg/m³ over 0.000801092 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

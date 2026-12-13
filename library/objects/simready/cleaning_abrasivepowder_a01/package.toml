@@ -1,5 +1,5 @@
 id = "objects/simready/cleaning_abrasivepowder_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 3.561215400695801
-mass_basis = "Pinned USD collider: 3.56122 kg; 5655 kg/m³ over 0.000629719 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
+mass_kg = 0.24186543885740372
+mass_basis = "area 0.42 × 0.057587009 m² × 10 kg/m² (physics_mat_m_opaque__metal__painted_cleaningAbrasivePowder_a01); scaled mass and inertia; prior [0.05, 1.5] kg. Primary body_01_mesh_01 bound to physics_mat_m_opaque__metal__painted_cleaningAbrasivePowder_a01. Previous: 3.561215400695801 kg (upstream USD); Pinned USD collider: 3.56122 kg; 5655 kg/m³ over 0.000629719 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

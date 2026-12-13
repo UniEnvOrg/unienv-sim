@@ -19,13 +19,13 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.000013468321, 0.000013352779, 0.004884821)
-            float3 physics:diagonalInertia = (0.0000022388929, 0.000002575223, 0.000002609721)
+            float3 physics:diagonalInertia = (1.3137088e-8, 2.8735647e-8, 2.8977217e-8)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_utensils_scissors_a01_right_handel_obj_00>,
                 </RootNode/Geometry/sm_utensils_scissors_a01_left_handel_obj_00>,
             ]
-            float physics:mass = 0.18730097
-            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+            float physics:mass = 0.002
+            quatf physics:principalAxes = (0.41171566, -0.57768553, -0.41003445, -0.5732725)
 
             over "sm_utensils_scissors_a01_reveat_mesh_00" (
                 instanceable = false
@@ -67,9 +67,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.012571165, -0.00017256849, 0.005851166)
-            float3 physics:diagonalInertia = (0.000025493093, 0.0005921801, 0.0006170723)
-            float physics:mass = 0.17714988
-            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+            float3 physics:diagonalInertia = (0.0000059000467, 0.00014348593, 0.00014930461)
+            float physics:mass = 0.05274111
+            quatf physics:principalAxes = (0.0068252063, -0.67833126, -0.73469007, 0.0071128127)
 
             over "sm_utensils_scissors_a01_right_handel_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -141,9 +141,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.0127102975, -0.00010090531, 0.005124898)
-            float3 physics:diagonalInertia = (0.000029321178, 0.0006234962, 0.0006521976)
-            float physics:mass = 0.18730097
-            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+            float3 physics:diagonalInertia = (0.0000062856784, 0.00015477597, 0.00016097924)
+            float physics:mass = 0.053481854
+            quatf physics:principalAxes = (0.0049534985, -0.7378758, -0.67487633, 0.007527848)
 
             over "sm_utensils_scissors_a01_left_handel_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

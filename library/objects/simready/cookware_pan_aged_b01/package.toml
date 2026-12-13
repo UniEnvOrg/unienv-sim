@@ -1,5 +1,5 @@
 id = "objects/simready/cookware_pan_aged_b01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -56,8 +56,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 10.31591
-mass_basis = "Estimate: 1413.138 cm³ of watertight wide aged iron pan at 7300 kg/m³ (dry cast-iron wall volume at nominal iron density, rather than the 18.5 t/m³ implied by the source); USD mass 26.1872 kg. Integrate COM and inertia from the same source surface."
+mass_kg = 6.0
+mass_basis = "shell 0.00141312523 m³ × 7874 kg/m³ (clamped); scaled mass and inertia; prior [0.2, 6] kg. Primary fryingpan_01_mesh_00 bound to physics_mat_m_opaque__metal__cookware_pan_aged_b01. Previous: 10.31591 kg (UniEnv estimate); Estimate: 1413.138 cm³ of watertight wide aged iron pan at 7300 kg/m³ (dry cast-iron wall volume at nominal iron density, rather than the 18.5 t/m³ implied by the source); USD mass 26.1872 kg. Integrate COM and inertia from the same source surface."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

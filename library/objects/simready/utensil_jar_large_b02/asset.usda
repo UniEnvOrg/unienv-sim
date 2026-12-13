@@ -21,9 +21,9 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (-0.00032459814, -0.0003123214, 0.18928808)
-            float3 physics:diagonalInertia = (0.05755778, 0.103927486, 0.1039586)
+            float3 physics:diagonalInertia = (0.018219523, 0.032897536, 0.032907385)
             prepend rel physics:filteredPairs = </RootNode/Geometry/handle_01_obj_01>
-            float physics:mass = 6.573905
+            float physics:mass = 2.0809247
             quatf physics:principalAxes = (0.7069917, -0.014973542, -0.70692736, -0.013865731)
 
             over "collar_01_obj_00" (
@@ -222,8 +222,8 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (0.000011749062, -0.0008544822, 0.045344505)
-            float3 physics:diagonalInertia = (0.000022738066, 0.00007119648, 0.00009260845)
-            float physics:mass = 0.026205584
+            float3 physics:diagonalInertia = (0.0000071975796, 0.00002253676, 0.000029314571)
+            float physics:mass = 0.008295199
             quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
 
             over "handle_01_mesh_01" (

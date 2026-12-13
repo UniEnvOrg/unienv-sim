@@ -1,5 +1,5 @@
 id = "objects/simready/box_multidepth_a03"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -62,8 +62,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 5.617
-mass_basis = "Estimate for box_multiDepth_a03: 5.617 kg from 25.48 × 25.56 × 30.81 cm overall, 35% of the bounding volume in mixed household materials and voids at 800 kg/m³. pinned USD mass outside type range 25–2500 kg/m³: collider 0.23231 kg (11 kg/m³). COM and inertia from convex pieces."
+mass_kg = 0.2904838044910987
+mass_basis = "board 0.63 kg/m² × 0.4610854 m² × 1; scaled mass and inertia; prior [0.1, 3] kg/m². Primary sm_box_multiDepth_a03_mesh_00 bound to physics_mat_opaque__nylon__unique_box_multidepth_a. Previous: 5.617 kg (UniEnv estimate); Estimate for box_multiDepth_a03: 5.617 kg from 25.48 × 25.56 × 30.81 cm overall, 35% of the bounding volume in mixed household materials and voids at 800 kg/m³. pinned USD mass outside type range 25–2500 kg/m³: collider 0.23231 kg (11 kg/m³). COM and inertia from convex pieces."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

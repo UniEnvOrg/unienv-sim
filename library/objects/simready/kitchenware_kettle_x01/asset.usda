@@ -19,12 +19,12 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.00017585047, 0.025787475, 0.10515285)
-            float3 physics:diagonalInertia = (0.016700529, 0.01879491, 0.024644911)
+            float3 physics:diagonalInertia = (0.0038877376, 0.004375291, 0.0057371208)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_kitchenware_kettle_x01_lid_obj_00>,
                 </RootNode/Geometry/sm_kitchenware_kettle_x01_switch_obj_00>,
             ]
-            float physics:mass = 3.4035273
+            float physics:mass = 0.7923115
             quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
 
             over "sm_kitchenware_kettle_x01_body_mesh_00" (
@@ -172,8 +172,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-9.245051e-8, -0.042137284, 0.0057403985)
-            float3 physics:diagonalInertia = (0.00001879804, 0.000025182435, 0.000042065247)
-            float physics:mass = 0.030015826
+            float3 physics:diagonalInertia = (0.000004385626, 0.00000587512, 0.00000981392)
+            float physics:mass = 0.0070027616
             quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
 
             over "sm_kitchenware_kettle_x01_lid_mesh_00" (
@@ -260,8 +260,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (9.688535e-9, 0.00068484177, 0.0019033955)
-            float3 physics:diagonalInertia = (2.3113543e-8, 5.665985e-8, 6.5583e-8)
-            float physics:mass = 0.0011174153
+            float3 physics:diagonalInertia = (4.1369656e-8, 1.0141235e-7, 1.173834e-7)
+            float physics:mass = 0.002
             quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
 
             over "sm_kitchenware_kettle_x01_switch_mesh_00" (
