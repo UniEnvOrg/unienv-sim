@@ -9,7 +9,7 @@
   <worldbody>
     <body name="object">
       <freejoint name="free" />
-      <inertial pos="-0.00156612701019 -0.00695444993475 0.0737498025033" mass="0.964375411137" fullinertia="0.00527559748914 0.0234018090261 0.0265790034369 5.09028315048e-05 1.1772271227e-05 2.41349973864e-05" />
+      <inertial pos="-0.00156612701019 -0.00695444993475 0.0737498025033" mass="0.377442" fullinertia="0.00206478933878 0.00915911532006 0.010402621323 1.99226009985e-05 4.60748951617e-06 9.44607419301e-06" />
       <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0 2.77555756156e-17 5.07383024484e-19" quat="0.707106781187 -0.707106781187 0 0" />
       <geom name="pillow_hull" type="mesh" mesh="pillow_hull" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>

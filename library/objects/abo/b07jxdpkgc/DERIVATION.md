@@ -6,7 +6,7 @@ The OBJ and atlas were regenerated using the legacy converter from the pinned-ha
 
 One circumscribed 60-vertex collision envelope, using support planes with extra directions along the underside. The pillow may settle at a slant; no designed upright pose or soft deformation is implied.
 
-Dynamic: 1.245018 kg from 65 kg/m³ and uniform effective density integrated over the exact convex hull of the visual volume (independent of the circumscribed collision proxy). Explicit COM and inertia tensor are estimates, not measurements. Friction (0.8 / 0.005 / 0.0001) is an unmeasured simulation default.
+Dynamic: 0.907185 kg. ABO item_weight for this ASIN (2 lb × 0.45359237 kg/lb), not shipping weight. The original uniform-density COM and inertia recipe is retained; the tensor is scaled in proportion to mass. Explicit COM and inertia tensor are estimates, not measurements. Friction (0.8 / 0.005 / 0.0001) is an unmeasured simulation default.
 
 Matte textile; single atlas preserved. The scan remains a single material with its original base-colour atlas and UVs.
 See `package.toml` for source, attribution, edit history and per-file licence declarations.

@@ -1,5 +1,5 @@
 id = "objects/abo/b07jkjp7q9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 "graspable" = false
 "obb" = [[0.0, 0.0, 0.06924572], [0.43625792, 0.42987520999999995, 0.13849144], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.30623261948038394
-"mass" = 0.9318560104405492
+"mass" = 0.635029
 
 [licenses]
 "model.xml" = "MIT"
@@ -49,4 +49,5 @@ kind = "object"
 "modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/pillow_hull.obj"]
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
-"simulation_model" = "Dynamic: 0.931856 kg from 65 kg/m³ and uniform effective density integrated over the convex pillow proxy. Explicit COM and inertia tensor are estimates, not measurements. One 52-vertex convex hull selected by directional support; the support flattens up to 2 mm of the underside to represent resting compression. No dynamic soft deformation; folds and corner recesses are omitted for collision."
+"simulation_model" = "Dynamic: 0.635029 kg. ABO item_weight for this ASIN (1.4 lb × 0.45359237 kg/lb), not shipping weight. The original uniform-density COM and inertia recipe is retained; the tensor is scaled in proportion to mass. Explicit COM and inertia tensor are estimates, not measurements. One 52-vertex convex hull selected by directional support; the support flattens up to 2 mm of the underside to represent resting compression. No dynamic soft deformation; folds and corner recesses are omitted for collision."
+"mass_basis" = "ABO item_weight for this ASIN (1.4 lb × 0.45359237 kg/lb), not shipping weight."

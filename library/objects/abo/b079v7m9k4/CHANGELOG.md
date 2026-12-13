@@ -1,0 +1,5 @@
+# Changelog
+
+## 0.1.1
+
+Correct mass from 1.852103 to 0.680389 kg, scaling the full inertia tensor in proportion. ABO item_weight for this ASIN (1.5 lb × 0.45359237 kg/lb), not shipping weight. Geometry, placement, collision, friction and centre of mass unchanged.
