@@ -9702,6 +9702,127 @@
 <ul>
 <li><strong>Breaking — recording:</strong> <code>RecordingNode</code> now writes one batched dataset per run and step schema. <code>record.episodes</code> contains <code>EpisodeRef(dataset, id)</code> instead of paths. Pass a ref to <code>Episode</code> or replay directly; use <code>export_episode(ref, path)</code> for a standalone legacy directory. Completed episodes are published at the next save (1,000 vector steps or 60 seconds by default) or close, not immediately. LeRobot video export runs once per dataset. Requires UniEnvPy nightly with <code>BatchedReplayBuffer</code>.</li>
 <li><strong>Recording extras and review:</strong> declare step and episode <code>Extras</code>, stage policy outputs and optionally accept or discard episodes before resetting their lanes. See <code>docs/guides/recording.md</code>.</li>
+<li><strong>SimReady density review:</strong> 15 patch releases update mass and inertia, including passive joint parameters on the five articulated objects. No new meshes, geometry scaling or collider changes. S = upstream mass (often a synthetic per-material surface estimate); E = independent estimate. Retain S only within 2× of E. The jack stand retains a density advisory because the collision tag is plastic but the frame is steel.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>SimReady object</th>
+<th>Version</th>
+<th style="text-align: right;">Before (kg)</th>
+<th style="text-align: right;">After (kg)</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>consumable_lightbulb_h7_a01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">0.386544</td>
+<td style="text-align: right;">0.028390089</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): Mount/prongs 1.839 + collar 22.215 cm² × assumed 0.5 mm + leads ~0.02 @7850; cap 1.360 @950 (Y/Z sections); bulb net 9.450−7.934 @2500. E=0.0283900885 kg; S=0.3772409707 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>decor_figure_pixiujade_a01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">41.18</td>
+<td style="text-align: right;">17.979213</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): Assume solid decorative casting: 26 closed pieces + main 2970.18 (X/Y/Z sections), total 6915.08 @2600 ceramic. Hollow alternative: 0.66979 m² × 3 mm × 2600 = 5.22 kg. E=17.9792132 kg; S=1 kg. Use E (S outside 2×). S does not match the common synthetic shell constants. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>enginecomponent_engine_mount_d01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">1.909</td>
+<td style="text-align: right;">0.88737871</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): Core 202.251 (X/Y sections), assume 185.07 cm² × 3 mm steel @7800, rest rubber @1200; legs/fitting 29.65 @7800, hardware 5.983 @7850. 4 mm flips decision. E=0.887378705 kg; S=2.047595501 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>handtool_pliers_groove_joint_8in_b01</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">0.4760289</td>
+<td style="text-align: right;">0.12999233</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): Closed: 13.382 steel @7850 + 26.253 grip @950. E=0.129992326 kg; S=0.4760289043 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Link split by collision volume. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>instrument_artery_forceps_b01</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">0.2625947</td>
+<td style="text-align: right;">0.045637405</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): Closed halves 2.86988 + 2.94380 steel @7850. E=0.0456374053 kg; S=0.2625947148 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Link split by collision volume. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>instrument_artery_forceps_curved_b01</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">0.2625896</td>
+<td style="text-align: right;">0.045636908</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): Closed halves 2.86981 + 2.94381 steel @7850. E=0.0456369079 kg; S=0.2625895739 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Link split by collision volume. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>instrument_bone_forceps_b01</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">0.3128539</td>
+<td style="text-align: right;">0.060622253</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): Halves 3.94655 + 3.77603 (X/Y/Z sections mean) steel @7850. E=0.060622253 kg; S=0.3128539026 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Link split by collision volume. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>tool_clamp_c01</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">0.7470999</td>
+<td style="text-align: right;">0.28133089</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): Frame 26.258 + press 8.023 incl. spindle 4.290 (Y/Z sections) + handle 1.558 @7850. E=0.28133089 kg; S=0.7470999472 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Link split by collision volume. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>utensil_knife_small_a01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">0.129476</td>
+<td style="text-align: right;">0.063004989</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): 6.253 + 0.655 metal @7850 + 12.539 wood @700 (shared boundary fan-capped); borderline. E=0.0630049893 kg; S=0.1294759959 kg. Use E (S outside 2×). S does not match the common synthetic shell constants. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>vehiclesupport_jack_stand_b01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">7.056</td>
+<td style="text-align: right;">8.5915852</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): Closed frame 579.207 @7800 + pad 152.357 (X/Y sections) @950. D+ sees only plastic. E=4.66255575 kg; S=8.591585159 kg. Keep S (within 2× of E). S matches a synthetic area-based shell estimate, not a measured weight. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>bodypart_bumper_rear_c01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">0.36278</td>
+<td style="text-align: right;">3.487607</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): PP fascia 1.52968 m² ÷ 2 × 2.5 mm @950, not modeled 0.5 mm skin. 2 mm flips decision. E=1.81649263 kg; S=3.487607002 kg. Keep S (within 2× of E). S matches a synthetic area-based shell estimate, not a measured weight. Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>consumable_papertowel_roll_a01</code></td>
+<td>0.1.1</td>
+<td style="text-align: right;">0.07042625</td>
+<td style="text-align: right;">0.23485798</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): Wound annulus excl. bore 2389.08 @88.89 (Tork 120269 analogue, ply unknown) + core 32.645 @689. E=0.234857982 kg; S=0.07042624801 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Hull volume inertia.</td>
+</tr>
+<tr>
+<td><code>extrusion_tslot_aluminum_b06</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">137.1568</td>
+<td style="text-align: right;">1260.3805</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): 2 × 21709.22 × 6.765743 + 2 × 12780.804 × 6.76573 (mm² × m) Al @2700 + straps 319.9530 @900. Three closed plastic straps; net profile sections exclude bores. Upstream cross-section dimensions ~2× heavy catalogue size (160 × 80 mm); no rescale. E=1260.38051 kg; S=137.1568298 kg. Use E (S outside 2×). Synthetic S = 1.35 kg/m² × metal area + 0.3375 kg/m² × strap area. Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>extrusion_tslot_aluminum_b08</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">265.364</td>
+<td style="text-align: right;">2371.4084</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): 10 × 12979.47 × 6.765737 (mm² × m) Al @2700 + straps 427.7669 @900. Three closed plastic straps; net profile sections exclude bores. Upstream cross-section dimensions ~2× heavy catalogue size (160 × 80 mm); no rescale. E=2371.40836 kg; S=265.3640137 kg. Use E (S outside 2×). Synthetic S = 1.35 kg/m² × metal area + 0.3375 kg/m² × strap area. Hull shell inertia.</td>
+</tr>
+<tr>
+<td><code>extrusion_tslot_aluminum_b09</code></td>
+<td>0.1.2</td>
+<td style="text-align: right;">265.7491</td>
+<td style="text-align: right;">2371.4084</td>
+<td>Visual geometry (volumes in cm³, @ density in kg/m³): 10 × 12979.47 × 6.765737 (mm² × m) Al @2700 + straps 427.7635 @900. Three closed plastic straps; net profile sections exclude bores. Upstream cross-section dimensions ~2× heavy catalogue size (160 × 80 mm); no rescale. E=2371.40836 kg; S=265.3640747 kg. Use E (S outside 2×). Synthetic S = 1.35 kg/m² × metal area + 0.3375 kg/m² × strap area. Hull shell inertia.</td>
+</tr>
+</tbody>
+</table>
+<ul>
 <li><strong>SimReady mass review:</strong> 28 objects. S is the upstream mass and E an independent engineering estimate. Retain S within a factor of two of E. The three articulated objects also update their joint dynamics from the new link properties.</li>
 </ul>
 <table>
