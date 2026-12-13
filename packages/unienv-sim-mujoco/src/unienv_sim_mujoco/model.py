@@ -38,8 +38,45 @@ def _name_unnamed(elements, kind):
             names.add(name)
 
 
+def _color_textures(spec):
+    # Native files bypass the IR exporter. MuJoCo AUTO treats ordinary
+    # PNGs as linear in classic GL; use the portable material convention
+    # for color layers, respecting explicit native encodings and builtins.
+    if not spec.textures:
+        return
+    role = mj.mjtTextureRole
+    color = (role.mjTEXROLE_RGB, role.mjTEXROLE_RGBA, role.mjTEXROLE_EMISSIVE)
+    targets, data = {}, set()
+    for mat in spec.materials:
+        for index, name in enumerate(mat.textures):
+            if not name:
+                continue
+            if index in color:
+                targets.setdefault(name, []).append((mat, index))
+            else:
+                data.add(name)
+    for tex in list(spec.textures):
+        if (tex.name not in targets or not tex.file or tex.type != mj.mjtTexture.mjTEXTURE_2D
+                or tex.colorspace == mj.mjtColorSpace.mjCOLORSPACE_LINEAR):
+            continue
+        if tex.name not in data:
+            tex.colorspace = mj.mjtColorSpace.mjCOLORSPACE_SRGB
+            continue
+        # The same image can supply both color and e.g. a roughness map.
+        tex.colorspace = mj.mjtColorSpace.mjCOLORSPACE_LINEAR
+        name = tex.name + "__srgb"
+        while spec.texture(name) is not None:
+            name += "_"
+        spec.add_texture(name=name, file=tex.file, content_type=tex.content_type, type=tex.type,
+                         colorspace=mj.mjtColorSpace.mjCOLORSPACE_SRGB, nchannel=tex.nchannel,
+                         hflip=tex.hflip, vflip=tex.vflip)
+        for mat, index in targets[tex.name]:
+            mat.textures[index] = name
+
+
 def native_spec(path):
     spec = mj.MjSpec.from_file(str(path))
+    _color_textures(spec)
     # Keep canonical bodies and align free-joint coordinates to authored link frames.
     spec.compiler.fusestatic = False
     spec.compiler.alignfree = False

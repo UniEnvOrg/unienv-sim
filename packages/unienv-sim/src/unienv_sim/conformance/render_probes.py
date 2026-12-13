@@ -50,3 +50,43 @@ def check_cloth_pixel(pipe, camera, frame, entity, *, row, pixel, depth, atol, b
     observed = float(host(frame["depth"])[row, y, x])
     np.testing.assert_allclose(observed, depth, rtol=0., atol=atol)
     return observed
+
+
+def check_mjcf_color_cards(tmp_path, route, *, native):
+    """Under unit diffuse gain an sRGB texture matches a linear color factor."""
+    from PIL import Image
+    from unienv_sim import Asset, CameraSpec, DistantLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec, make_world
+    from unienv_sim.world.light_texture import srgb_to_linear
+    from .scenes import initialize
+
+    levels = (32, 64, 128, 192)
+    assets, geoms = [], []
+    for col, value in enumerate(levels):
+        Image.new('RGB', (8, 8), (value,)*3).save(tmp_path / f'{value}.png')
+        assets.append(f'<texture name="t{col}" type="2d" file="{value}.png"/>')
+        linear = srgb_to_linear(value / 255.)
+        for row, source in enumerate((f'texture="t{col}"', f'rgba="{linear} {linear} {linear} 1"')):
+            name = f'm{row}_{col}'
+            assets.append(f'<material name="{name}" {source} specular="0" metallic="0" roughness="1"/>')
+            geoms.append(f'<geom type="box" size=".43 .43 .01" pos="{col-1.5} {.5-row} -.01" material="{name}"/>')
+    path = tmp_path / 'cards.xml'
+    path.write_text('<mujoco><asset>' + ''.join(assets) + '</asset><worldbody><body name="cards">'
+                    + ''.join(geoms) + '</body></worldbody></mujoco>')
+    cards = Asset.load({'*': path}) if native else str(path)
+    camera = CameraSpec('cam', (128, 64), Intrinsics(128., 128., 64., 32.), pose=Pose((0, 0, 4), (0, 1, 0, 0)),
+                        outputs={'rgb': route})
+    sun = DistantLight('sun', illuminance=np.pi * 1.2 * 2**9, angle=0., cast_shadows=False)
+    scene = SceneSpec(.02, objects=[ObjectSpec('cards', cards, fixed=True)], cameras=[camera],
+                      lighting=Lighting(dome=None, lights=[sun]))
+    world = make_world(scene, physics=route.split('.')[0])
+    try:
+        for _ in range(2):  # full reload must not decode a second time
+            initialize(world)
+            rgb = host(world.render_pipeline.render(['cam'])['cam']['rgb'])[0]
+            medians = np.array([[np.median(rgb[y-4:y+4, x-4:x+4], axis=(0, 1)) for x in (16, 48, 80, 112)]
+                                for y in (16, 48)])
+            # 8-bit linear quantization can round the darkest factor down
+            # to 3 (sRGB 28) or up to 4 (34), depending on the renderer.
+            np.testing.assert_allclose(medians, np.broadcast_to(np.array(levels)[:, None], medians.shape), atol=4)
+    finally:
+        world.close()

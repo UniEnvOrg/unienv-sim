@@ -71,3 +71,39 @@ def test_gl_metallic_lobe_leaves_dielectric_pixels_and_base_colors_unchanged():
     old, metal, dark = (rgb[:, :76, 0][subject].astype(int) for rgb in (old, metal, dark))
     assert np.median(metal) < np.median(old) - 10
     assert np.count_nonzero(metal > dark + 10) > 20  # localized highlight, not just darkened paint
+
+
+@pytest.mark.parametrize('native', [False, True])
+def test_gl_srgb_textures(tmp_path, native):
+    from unienv_sim.conformance.render_probes import check_mjcf_color_cards
+
+    try:
+        check_mjcf_color_cards(tmp_path, 'mujoco.gl', native=native)
+    except GraphicsUnavailable as exc:
+        if environ.get('UNIENV_SIM_REQUIRE_GPU') == '1':
+            raise
+        pytest.skip(str(exc))
+
+
+@pytest.mark.parametrize('encoding', ['', 'colorspace="sRGB"'])
+def test_native_mjcf_color_and_data_sharing_one_image(tmp_path, encoding):
+    import mujoco as mj
+    from PIL import Image
+    from unienv_sim_mujoco.model import native_spec
+
+    Image.new('RGB', (8, 8), (32, 64, 128)).save(tmp_path / 'map.png')
+    path = tmp_path / 'maps.xml'
+    path.write_text(f'''<mujoco><asset>
+      <texture name="map" type="2d" file="map.png" {encoding}/>
+      <texture name="raw" type="2d" file="map.png" colorspace="linear"/>
+      <material name="paint"><layer role="rgb" texture="map"/><layer role="roughness" texture="map"/></material>
+      <material name="lamp"><layer role="emissive" texture="map"/></material>
+      <material name="linear" texture="raw"/>
+    </asset></mujoco>''')
+    model = native_spec(path).compile()
+    role = mj.mjtTextureRole
+    color = model.mat_texid[0, role.mjTEXROLE_RGB]
+    assert model.mat_texid[1, role.mjTEXROLE_EMISSIVE] == color
+    assert model.tex_colorspace[color] == int(mj.mjtColorSpace.mjCOLORSPACE_SRGB)
+    assert model.tex_colorspace[model.mat_texid[0, role.mjTEXROLE_ROUGHNESS]] == int(mj.mjtColorSpace.mjCOLORSPACE_LINEAR)
+    assert model.tex_colorspace[model.mat_texid[2, role.mjTEXROLE_RGB]] == int(mj.mjtColorSpace.mjCOLORSPACE_LINEAR)

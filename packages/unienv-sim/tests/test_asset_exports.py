@@ -341,7 +341,11 @@ def test_textured_glb(target, textured_box, tmp_path):
         assert (data.mat_specular[0], data.mat_shininess[0], data.mat_reflectance[0]) == pytest.approx(expected, abs=1e-6)
         roles = mj.mjtTextureRole
         for role in (roles.mjTEXROLE_RGB, roles.mjTEXROLE_ORM, roles.mjTEXROLE_NORMAL, roles.mjTEXROLE_EMISSIVE):
-            assert data.mat_texid[0, int(role)] >= 0
+            idx = data.mat_texid[0, int(role)]
+            assert idx >= 0
+            space = mj.mjtColorSpace
+            color = role in (roles.mjTEXROLE_RGB, roles.mjTEXROLE_EMISSIVE)
+            assert data.tex_colorspace[idx] == int(space.mjCOLORSPACE_SRGB if color else space.mjCOLORSPACE_LINEAR)
         assert any(p.suffix == ".msh" for p in result.files)
         assert data.mesh_texcoordnum[0] > 0
     elif target == "usd":

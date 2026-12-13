@@ -24,7 +24,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "28"  # tint nearly clear Preview Surface panes for alpha-blended renderers
+    version = "29"  # declare sRGB color layers and linear data layers
 
     def cache_tags(self, ir, role):
         if role != "render" and any(g.mesh_approximation == "convex_decomposition" for link in ir.links for g in link.collisions):
@@ -807,11 +807,17 @@ def add_material(spec, out, geom, embedded):
         if img is None:
             return
         path = out.png(img, "RGBA" if role == "RGBA" else "RGB")
-        key = ("mj_texture", path)
+        # Color PNGs are sRGB, while numeric maps are already linear. One
+        # file can be sampled in both roles, so cannot key on path alone.
+        space = mj.mjtColorSpace
+        color = role in ("RGB", "RGBA", "EMISSIVE")
+        colorspace = space.mjCOLORSPACE_SRGB if color else space.mjCOLORSPACE_LINEAR
+        key = ("mj_texture", path, colorspace)
         name = out.memo.get(key)
         if name is None:
             name = f"tex_{_next_index(spec, out, 'textures')}"
-            spec.add_texture(name=name, type=mj.mjtTexture.mjTEXTURE_2D, file=path.relative_to(out.root).as_posix())
+            spec.add_texture(name=name, type=mj.mjtTexture.mjTEXTURE_2D, colorspace=colorspace,
+                             file=path.relative_to(out.root).as_posix())
             out.memo[key] = name
         texture_names[int(getattr(mj.mjtTextureRole, "mjTEXROLE_" + role))] = name
 
