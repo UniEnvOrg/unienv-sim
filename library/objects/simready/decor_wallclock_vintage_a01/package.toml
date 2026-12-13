@@ -1,5 +1,5 @@
 id = "objects/simready/decor_wallclock_vintage_a01"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -58,8 +58,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 7.810355495661497
-mass_basis = "B+ reviewed split only, retained total; split by hull volume × density, volume inertia; no class prior.  Previous: 7.810355495661497 kg (upstream USD); Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_kg = 3.33073137404362
+mass_basis = "Visual geometry (volumes in cm³, @ density in kg/m³): Open wood case: Y/Z sections of all wood together 3467.86/3750.41 (each <1% odd hits; discard X with 40%); mean 3609.135 @700. Glass 63.112 @2500; pendulum 18.408 section + 1.794 closed @8800. Steel 59.717 @7850: assume 210.62 cm² × 0.5 mm dial + bezel 45.863 + fittings 1.374 section + hands/fasteners 1.949 closed. E=3.33073137 kg; S=7.810355496 kg. Use E (S outside 2×). S matches a synthetic area-based shell estimate, not a measured weight. Moving links from visual volume × density (closed pieces and sectioned pendulum disk where present): pendolum 20.2024 @8800 → 177.78 g, hourhand 0.377324 @7850 → 2.962 g, minutehand 0.482763 @7850 → 3.7897 g; balance 3.1461985 kg to base. Shell inertia on base_01_obj_00, volume inertia on other links."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), 0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed."
 [attribution.physics.generated]

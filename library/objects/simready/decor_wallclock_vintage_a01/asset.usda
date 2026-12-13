@@ -21,14 +21,14 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (0.07669337, 0.0035171253, -0.14148268)
-            float3 physics:diagonalInertia = (0.06469125, 0.13641669, 0.17232694)
+            float3 physics:diagonalInertia = (0.02543436, 0.057082865, 0.07008661)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/minutehand_01_obj_00>,
                 </RootNode/Geometry/hourhand_01_obj_00>,
                 </RootNode/Geometry/pendolum_01_obj_00>,
             ]
-            float physics:mass = 7.5409966
-            quatf physics:principalAxes = (0.72964424, -0.017284134, -0.68358517, 0.0056394995)
+            float physics:mass = 3.1461985
+            quatf physics:principalAxes = (0.72795683, -0.002110913, -0.6855371, 0.01064518)
 
             over "glass_01_obj_00" (
                 delete apiSchemas = ["PhysicsRigidBodyAPI"]
@@ -191,8 +191,8 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (0.0025657585, -4.5253996e-9, -0.06252029)
-            float3 physics:diagonalInertia = (0.00005801911, 0.00020694941, 0.00026168083)
-            float physics:mass = 0.24468017
+            float3 physics:diagonalInertia = (0.00004215588, 0.00015036656, 0.00019013365)
+            float physics:mass = 0.1777812
             quatf physics:principalAxes = (0.68114, 0.00501561, -0.73211235, -0.0058828844)
 
             over "pendolum_01_mesh_00" (
@@ -239,13 +239,14 @@ def "RootNode" (
         }
 
         over "hourhand_01_obj_00" (
-            prepend apiSchemas = ["PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsMassAPI", "PhysicsFilteredPairsAPI"]
             instanceable = false
         )
         {
             point3f physics:centerOfMass = (0.00061475585, -0.0057750666, -0.008247557)
-            float3 physics:diagonalInertia = (7.284413e-8, 0.000001523505, 0.0000015908656)
-            float physics:mass = 0.008431567
+            float3 physics:diagonalInertia = (2.5590012e-8, 5.3520455e-7, 5.5886824e-7)
+            prepend rel physics:filteredPairs = </RootNode/Geometry/minutehand_01_obj_00>
+            float physics:mass = 0.0029619941
             quatf physics:principalAxes = (0.6739225, -0.21542646, -0.67408705, 0.21219476)
 
             over "hourhand_01_mesh_00" (
@@ -283,8 +284,8 @@ def "RootNode" (
         )
         {
             point3f physics:centerOfMass = (0.0006147567, 0.012759535, 4.9958317e-8)
-            float3 physics:diagonalInertia = (1.3405466e-7, 0.000008360839, 0.000008478142)
-            float physics:mass = 0.016247366
+            float3 physics:diagonalInertia = (3.126818e-8, 0.0000019501613, 0.0000019775223)
+            float physics:mass = 0.0037896894
             quatf physics:principalAxes = (0.50019234, 0.49974182, 0.49968684, 0.50037867)
 
             over "minutehand_01_mesh_00" (
@@ -327,15 +328,15 @@ def "RootNode" (
             }
         )
         {
-            float drive:angular:physics:damping = 0.0000036750712
+            float drive:angular:physics:damping = 8.572084e-7
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0030505494
-            float physxJointAxis:angular:staticFrictionEffort = 0.0030505494
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.000711539
+            float physxJointAxis:angular:staticFrictionEffort = 0.000711539
         }
 
         over "joint_hourhand_01_joint_00" (
@@ -346,15 +347,15 @@ def "RootNode" (
             }
         )
         {
-            float drive:angular:physics:damping = 0.000001102727
+            float drive:angular:physics:damping = 3.87386e-7
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.0012491972
-            float physxJointAxis:angular:staticFrictionEffort = 0.0012491972
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.00043884068
+            float physxJointAxis:angular:staticFrictionEffort = 0.00043884068
         }
 
         over "joint_glass_01_joint_00" (
@@ -371,15 +372,15 @@ def "RootNode" (
             }
         )
         {
-            float drive:angular:physics:damping = 0.00033021724
+            float drive:angular:physics:damping = 0.00023993124
             float drive:angular:physics:maxForce = inf
             float drive:angular:physics:stiffness = 0
             float drive:angular:physics:targetPosition = 0
             float drive:angular:physics:targetVelocity = 0
             uniform token drive:angular:physics:type = "force"
             bool physics:collisionEnabled = 0
-            float physxJointAxis:angular:dynamicFrictionEffort = 0.030013645
-            float physxJointAxis:angular:staticFrictionEffort = 0.030013645
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.021807496
+            float physxJointAxis:angular:staticFrictionEffort = 0.021807496
         }
     }
 }

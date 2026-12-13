@@ -208,3 +208,52 @@ def test_cube_holds_all_26_cubies_but_keeps_formula_damping():
         assert held.friction == pytest.approx(1.5 * held.gravity_effort)
         assert held.stiffness == 0
     assert p.classify(package, fixture("joint_cube_27_joint_00").joints[0]) == "free"
+
+
+def clock_pair():
+    sdf = pytest.importorskip("pxr.Sdf")
+    layer = sdf.Layer.CreateAnonymous()
+    package = "objects/simready/decor_wallclock_vintage_a01"
+    first, second, _ = p.CONTACT_EXCLUSIONS[package][0]
+    links = []
+    for name in (first, second):
+        path = f"/Root/{name}"
+        sdf.CreatePrimInLayer(layer, path)
+        links.append(Link(name, source=SourceLocation(element_path=path)))
+    base = Link("base")
+    joints = tuple(
+        Joint(name, "continuous", base.name, name) for name in (first, second)
+    )
+    return layer, AssetIR("clock", base.name, (*links, base), joints), package
+
+
+def test_add_missing_hand_exclusion():
+    layer, ir, package = clock_pair()
+    assert p.author_contact_exclusions(layer, ir, package)
+    first, second, _ = ir.links
+    prim = layer.GetPrimAtPath(first.source.element_path)
+    assert "PhysicsFilteredPairsAPI" in prim.GetInfo("apiSchemas").GetAppliedItems()
+    rel = prim.relationships["physics:filteredPairs"]
+    assert list(map(str, rel.targetPathList.GetAppliedItems())) == [
+        second.source.element_path
+    ]
+    before = layer.ExportToString()
+    assert not p.author_contact_exclusions(layer, ir, package)
+    assert layer.ExportToString() == before
+
+
+def test_existing_reverse_exclusion_leaves_override_unchanged():
+    layer, ir, package = clock_pair()
+    first, second, _ = ir.links
+    filt = replace(ir.collision_filter, exclude_pairs=((second.name, first.name),))
+    before = layer.ExportToString()
+    assert not p.author_contact_exclusions(
+        layer, replace(ir, collision_filter=filt), package
+    )
+    assert layer.ExportToString() == before
+
+
+def test_contact_exclusion_rejects_unknown_link():
+    layer, ir, package = clock_pair()
+    with pytest.raises(ValueError, match="Unknown contact exclusion link"):
+        p.author_contact_exclusions(layer, replace(ir, links=ir.links[:1]), package)

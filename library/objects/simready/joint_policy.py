@@ -71,6 +71,72 @@ RETURN_JOINTS = {
 }
 
 
+# Reviewed, not excluded (rest overlap; drift before -> after filtering):
+# socket_a04 switcher_02/switch_01: 0.081 mm; MuJoCo 2 ms peak drift rose
+# from 0.00255 to 0.00519 rad. No existing hold or drive failure.
+# utensils_scissors_a01 halves: 1.883 mm; left drift in OvPhysX rose from
+# <2e-6 to 0.457 / 1.501 rad at 2 / 5 ms. Open: assess pivot friction or
+# held behavior before removing the contact that holds the halves in place.
+#
+# Only reviewed siblings with overlapping collision hulls at rest. Clock
+# hands sit on different planes, so contact would couple independent hands.
+CONTACT_EXCLUSIONS = {
+    "objects/simready/decor_wallclock_taiwanese_d01": [
+        (
+            "hoursArrow_01_obj_00",
+            "minutesArrow_01_obj_00",
+            "Overlapping hand colliders destabilize OvPhysX.",
+        ),
+    ],
+    "objects/simready/decor_wallclock_vintage_a01": [
+        (
+            "hourhand_01_obj_00",
+            "minutehand_01_obj_00",
+            "Hand self-contact drives both hands together under gravity.",
+        ),
+    ],
+}
+
+
+def author_contact_exclusions(layer, ir, package):
+    """Author missing reviewed pairs in the override layer, not source USD."""
+    from pxr import Sdf
+
+    pairs = CONTACT_EXCLUSIONS.get(package, ())
+    if not pairs:
+        return False
+    paths = {link.name: link.source.element_path for link in ir.links if link.source}
+    excluded = {frozenset(pair) for pair in ir.collision_filter.exclude_pairs}
+    changed = False
+    for first, second, _reason in pairs:
+        for name in (first, second):
+            if not paths.get(name):
+                raise ValueError(f"Unknown contact exclusion link: {name}")
+        pair = frozenset((first, second))
+        if pair in excluded:
+            continue
+        prim = layer.GetPrimAtPath(paths[first])
+        target = Sdf.Path(paths[second])
+        if not prim or not layer.GetPrimAtPath(target):
+            raise ValueError(f"Missing link override for {first}, {second}")
+        schemas = prim.GetInfo("apiSchemas")
+        api = "PhysicsFilteredPairsAPI"
+        if api not in schemas.GetAppliedItems():
+            if schemas.isExplicit:
+                schemas.explicitItems = [*schemas.explicitItems, api]
+            else:
+                schemas.prependedItems = [*schemas.prependedItems, api]
+            prim.SetInfo("apiSchemas", schemas)
+            changed = True
+        key = "physics:filteredPairs"
+        rel = prim.relationships.get(key) or Sdf.RelationshipSpec(prim, key, False)
+        if target not in rel.targetPathList.GetAppliedItems():
+            rel.targetPathList.Prepend(target)
+            changed = True
+        excluded.add(pair)
+    return changed
+
+
 def classify(package, joint, retained=False):
     name = f"{joint.name} {joint.child}".lower()
     if retained or (package, joint.name) in RETURN_JOINTS:
@@ -273,9 +339,10 @@ def revise(directory: Path, tree: Path):
                 f" {name}: held worm; retain source damping {d.damping:.6g} N m s/rad"
                 " for OvPhysX contact stability at 2 and 5 ms."
             )
-    if not dynamics or physics["joint_policy"] == policy:
-        raise ValueError("No policy update")
     layer = Sdf.Layer.OpenAsAnonymous(str(directory / "asset.usda"))
+    added = author_contact_exclusions(layer, ir, package["id"])
+    if not dynamics or (not added and physics["joint_policy"] == policy):
+        raise ValueError("No policy update")
     author(layer, ir, dynamics)
     version = package["version"]
     prefix, patch = version.rsplit(".", 1)
