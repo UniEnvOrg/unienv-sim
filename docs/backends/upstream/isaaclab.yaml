@@ -110,7 +110,9 @@
   reason: >-
     Isaac Lab disables sweep CCD on CUDA. In kitchen_0@0.4.0, Kit chose 0.4905 mm for each A01 mug piece;
     at 5 ms a 120 mm drop penetrated 5.72 mm before contact and reached 37.53 rad/s. The 2 mm floor
-    generated contact at 2.01 mm separation without changing rest offsets. Other impact phases still fail.
+    generated contact at 2.01 mm separation without changing rest offsets. At 5 ms, drops onto fixed-base articulations such as drawer cabinets
+    can still penetrate and bounce at every tested offset; with the 2 mm floor the A01 mug landed cleanly
+    in 16/16 trials on an identical static box versus 8/16 on the cabinet (14/16 at 2.5 ms).
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Kit changes automatic contact offsets, GPU CCD support or rigid shape tensor mapping. Repeat the drop and phase sweep on articulated supports.
   probe: test_physx_contact.py::test_kitchen_mug_drop

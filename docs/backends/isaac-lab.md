@@ -44,19 +44,23 @@ rigid body once across all clones. `disabled` indicates an opt-out;
 `already_at_floor` means no write was needed. Both adapters apply the
 floor once, after initialization and before stepping.
 
-More candidate contacts can cost throughput. In an N=16 Kit benchmark with
-only hull compounds enabled, `office_2@0.5.0` was the worst room: 93.5 to
-80.1 steps/s (−14.3%), with about 514 to 712 narrow-phase pairs per step.
-Set the floor to 0 to opt out of this tradeoff.
+More candidate contacts can cost throughput. At N=16 and 5 ms across 15
+rooms, the largest slowdowns were `kitchen_2@0.5.0` in Kit (55.8 to 48.3
+steps/s, −13.5%) and `office_2@0.5.0` in OvPhysX (77.4 to 69.4, −10.4%).
+In Kit, `office_2` went from about 514 to 712 narrow-phase pairs per step
+(−11.6% throughput; −14.3% in an earlier hulls-only run). Set the floor
+to 0 to opt out of this tradeoff.
 
 At 5 ms, dropping the A01 mug 120 mm in `kitchen_0@0.4.0` originally
 produced the first contact at 5.72 mm penetration. The mug tipped in Kit
 and slid 78 mm in OvPhysX. With the floor, both generate contact at 2.01 mm
 separation; the mug finishes upright within 0.03 mm of its original height
-and 0.12 mm horizontally. **This is not continuous
-collision detection.** On the same drawer cabinet, varying height and
-impact phase still produced failures. Larger offsets did not consistently
-help. For drop-heavy tasks try `options={"timestep": 0.0025}` and verify
+and 0.12 mm horizontally. **This is not continuous collision detection.**
+At 5 ms in Kit, drops onto fixed-base articulations such as drawer cabinets
+can still penetrate and bounce at every offset tested; with the 2 mm floor
+the A01 mug landed cleanly in 16/16 trials on an identical static box versus
+8/16 on the cabinet, improving to 14/16 on the cabinet at 2.5 ms.
+For drop-heavy tasks try `options={"timestep": 0.0025}` and verify
 representative drops. With native offsets, halving the step improved the
 A01 result from 7/16 to 12/16 trials (60–300 mm, four phases per height),
 not a guarantee. For a 5 ms control period, take two physics steps if
