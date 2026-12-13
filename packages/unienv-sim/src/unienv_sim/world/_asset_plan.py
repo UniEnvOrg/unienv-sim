@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .._quality import quality_kwargs, scene_quality
+from ..assets._resources import replace_ir
 from ..assets.loss_policy import ASSET_RULES, attaches_converted_parts
 from ..assets.source_selection import consumer_keys
 from ..assets.asset import Asset, Assets, _prepare_usd_import
@@ -17,6 +18,7 @@ from ..assets.runtime_overrides import (
 )
 from ..errors import UnsupportedError
 from ..plugins.registry import load_symbol
+from ..scene.spec import ObjectSpec, Pose
 from ..scene.alternatives import SelectionError, check_override_keys
 from ..state.layout import slot_asset_key, slot_entity, split_slot_assets
 from .build_report import OVERRIDE_RULES
@@ -28,6 +30,20 @@ def _unique(names, what):
         raise ValueError(f"Empty or reserved {what} name")
     if len(set(names)) != len(names):
         raise ValueError(f"Duplicate {what} names: {names}")
+
+
+def _free_object(asset):
+    # USD may express a single actor's placement as a floating joint below
+    # an empty world. ObjectSpec already supplies that free placement. Export
+    # the physical subtree, not a native file that would add it a second time.
+    ir = asset._canonical_ir
+    base = ir.standalone_scene_base
+    if base is None or base.origin != Pose() or any(f.link == ir.root for f in ir.frames):
+        return asset  # True scene wrappers still go through the typed refusal.
+    physical = replace_ir(ir, root=base.child, scene_base=None,
+                          links=tuple(link for link in ir.links if link.name != ir.root),
+                          joints=tuple(joint for joint in ir.joints if joint is not base))
+    return Asset(physical, overrides=asset.overrides)
 
 
 def _sources(scene, *, physics=None):
@@ -60,7 +76,8 @@ def _sources(scene, *, physics=None):
                                       detail=str(exc), consumer=f"{physics}:physics", role="physics")
             raise SelectionError(str(item), items=(item,)) from exc
         patch = getattr(entity, "overrides", None)
-        key = (asset, id(patch))
+        free_object = isinstance(entity, ObjectSpec) and not entity.fixed
+        key = (asset, id(patch), free_object)
         if key not in prepared:
             authored = asset.with_overrides(patch) if patch is not None else asset
             # ObjectSpec.mass is a total mass after scene scaling (possibly
@@ -68,7 +85,8 @@ def _sources(scene, *, physics=None):
             # positive inertial baseline and its tensor together.
             # Finalize the same canonical IR for simulation and render-only
             # playback, before backend selection or recording fingerprints.
-            prepared[key] = authored._with_programmatic_inertia()
+            authored = authored._with_programmatic_inertia()
+            prepared[key] = _free_object(authored) if free_object else authored
         assets[name] = asset = prepared[key]
         if not getattr(entity, "fixed", getattr(entity, "fixed_base", False)):
             loose = asset.ir.provenance.mesh if asset.ir.provenance is not None else None
