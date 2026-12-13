@@ -1,5 +1,5 @@
 id = "fixtures/simready/appliance_toaster_b01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -59,10 +59,11 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 33.343767925398424
-mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_kg = 1.334811034379527
+mass_basis = "SimReady mass_policy.areal_mass per rigid link: 0.42 times the local collision AABB surface area times 10 kg/m² for bound metals or 2.7 kg/m² for the plastic lift, with a 2 g floor. Principal moments scaled by each link mass ratio; original COM and principal axes retained. Estimate for an empty two-slot toaster, not a measured mass."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
-joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+joint_policy = "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), 0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed."
+return_joints = ["joint_switch_01_joint_00", "joint_button_01_joint_00", "joint_button_02_joint_00", "joint_lift_01_joint_00"]
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"
