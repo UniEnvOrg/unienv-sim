@@ -99,6 +99,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._composed_usd = {}
         self._pid_layers = {}
         self._restitution = {}
+        self._limit_count = 0
         self._collider_paths = {}
         self._sdf_paths = {}
         self._replicated_groups = {}
@@ -359,6 +360,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._composed_usd = {}
         self._pid_layers = {}
         self._restitution = {}
+        self._limit_count = 0
         self._collider_paths = {}
         self._sdf_paths = {}
         self._replicated_groups = {}
@@ -409,12 +411,13 @@ class IsaacWorld(SimWorld, Renderer):
             if key not in self._composed_usd:
                 self._composed_usd[key] = composed_stage(handle, consumer=self.backend_name, newton=self.uses_newton)
             resolved = self._composed_usd[key]  # Own the anonymous layer for the lifetime of its references.
-        links, joints, mapped_restitution, mapped_groups, empty_frames, collider_paths, sdf_paths = spawn_physics(
+        links, joints, mapped_restitution, mapped_groups, empty_frames, collider_paths, sdf_paths, limit_count = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=self.uses_newton,
             isolate_clones=(self.batch_size > 1 and self.uses_ovphysx) or (batched_kit and bool(self.scene.deformables)),
             replicate_rigids=batched_kit and not self.scene.deformables, consumer=self.backend_name,
             overrides=self.physics_plan.override_bindings.get(name, ()), resolved=resolved,
             disable_gravity=spec.disable_gravity)
+        self._limit_count += limit_count
         self._collider_paths[name] = collider_paths
         if sdf_paths:
             self._sdf_paths[name] = sdf_paths
