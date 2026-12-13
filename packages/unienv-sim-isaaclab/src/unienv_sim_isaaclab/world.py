@@ -61,7 +61,9 @@ class IsaacWorld(SimWorld, Renderer):
             raise ValueError(f"{self.backend_name}: unknown options {sorted(unknown)}")
         self._dt = (float(self.options["timestep"]) if "timestep" in self.options else
                     physics_substep(scene.control_dt, .005, rounding="ceil") if scene else .005)
-        if not self.uses_newton:
+        if self.uses_newton:
+            self.options = _native_options.newton_contact_options(self.options)
+        else:
             from ._native_options import PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS
 
             self._tendon_limit_stiffness = float(self.options.get(PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS))
@@ -277,8 +279,9 @@ class IsaacWorld(SimWorld, Renderer):
 
             require_rgb(self.device, self.backend_name)
         options = self.options if "physics" in roles else None
-        if options is not None and self.uses_newton and not (scene.deformables or scene.slots):
-            options = _native_options.rigid_contact_options(options, physics_assets)
+        if options is not None and self.uses_newton:
+            options = _native_options.rigid_contact_options(
+                options, physics_assets, dense_defaults=not (scene.deformables or scene.slots))
         physics = launch(uses_kit=self.uses_kit, device=self.device, ovphysx=self.uses_ovphysx,
                          ovrtx=bool(ovrtx_outputs),
                          options=options,

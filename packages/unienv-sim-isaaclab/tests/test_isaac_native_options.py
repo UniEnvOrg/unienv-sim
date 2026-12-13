@@ -34,8 +34,11 @@ def test_native_solver_values(isaac_backend, isaac_world):
     else:
         assert native.solver_cfg.iterations == 21 and native.solver_cfg.cone == "elliptic"
         expected = values
-    report = world.build_report()["native_options"]["physics"]["effective"][group]
-    assert {key: report[key] for key in expected} == expected
+    report = world.build_report()["native_options"]["physics"]["effective"]
+    assert {key: report[group][key] for key in expected} == expected
+    if backend == "isaaclab-newton":
+        assert report["newton_contact_pipeline"] == "mujoco"
+        assert report["newton_contact_capacity"] == native.solver_cfg.nconmax
 
 
 @pytest.mark.parametrize("interval", [0, 2])
@@ -175,3 +178,94 @@ def test_newton_large_rigid_contact_defaults_do_not_override_explicit_budgets():
     for key, value in (("nconmax", 40), ("njmax", 300), ("enable_multiccd", False), ("use_mujoco_contacts", False)):
         explicit = {"solver": {key: value}}
         assert rigid_contact_options(explicit, assets) is explicit
+
+
+@pytest.mark.parametrize(("count", "capacity"), [(1, 256), (128, 256), (129, 512), (290, 768), (1179, 2560)])
+def test_newton_contact_pipeline_capacity(count, capacity):
+    from types import SimpleNamespace
+
+    from unienv_sim_isaaclab._native_options import (
+        newton_contact_options,
+        rigid_contact_options,
+    )
+
+    def asset(n):
+        return SimpleNamespace(ir=SimpleNamespace(links=[SimpleNamespace(collisions=range(n))]))
+
+    options = {"newton_contact_pipeline": "newton", "solver": {"iterations": 21}}
+    assets = {"cabinet": asset(count - 1), "prop": asset(1)}
+    solver = rigid_contact_options(newton_contact_options(options), assets)["solver"]
+    assert solver == {"use_mujoco_contacts": False, "nconmax": capacity, "njmax": capacity * 4 + 300,
+                      "iterations": 21}
+    assert options["solver"] == {"iterations": 21}
+    if count >= 128:
+        native = newton_contact_options({"newton_contact_pipeline": "mujoco"})
+        assert rigid_contact_options(native, assets)["solver"] == {
+            "use_mujoco_contacts": True, "enable_multiccd": True, "nconmax": 256, "njmax": 1024}
+
+
+def test_newton_contact_overrides():
+    from unienv_sim_isaaclab._native_options import (
+        adapter_keys,
+        newton_contact_options,
+        rigid_contact_options,
+    )
+
+    keys = {"newton_contact_pipeline", "newton_contact_capacity"}
+    assert keys.issubset(adapter_keys("isaaclab-newton"))
+    for backend in ("ovphysx", "isaaclab"):
+        assert keys.isdisjoint(adapter_keys(backend))
+    assert newton_contact_options({}) == {}
+    options = {"newton_contact_pipeline": "newton", "newton_contact_capacity": 513, "solver": {"njmax": 2700}}
+    assert rigid_contact_options(newton_contact_options(options), {})["solver"] == {
+        "use_mujoco_contacts": False, "nconmax": 513, "njmax": 2700}
+    manual = {"newton_contact_pipeline": "newton", "solver": {"nconmax": 900}}
+    assert rigid_contact_options(newton_contact_options(manual), {})["solver"]["nconmax"] == 900
+    with pytest.raises(ValueError, match="solver.nconmax"):
+        newton_contact_options({**manual, "solver": {"nconmax": -1}})
+    for value in (0, -1, True, 1.5, "256", None):
+        with pytest.raises(ValueError, match="newton_contact_capacity"):
+            newton_contact_options({"newton_contact_capacity": value})
+    for value in ("mjwarp", False, None):
+        with pytest.raises(ValueError, match="newton_contact_pipeline"):
+            newton_contact_options({"newton_contact_pipeline": value})
+    for key, value in (("nconmax", 100), ("use_mujoco_contacts", True)):
+        with pytest.raises(ValueError, match=f"conflicts with solver.{key}"):
+            newton_contact_options({**options, "solver": {key: value}})
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_newton_office_paper_rest(isaac_backend, isaac_world, monkeypatch):
+    """Opt in with the pinned room and all of its dependencies in the local cache."""
+    import os
+
+    if not os.getenv("UNIENV_TEST_NEWTON_ROOM"):
+        pytest.skip("Set UNIENV_TEST_NEWTON_ROOM=1 with office_0@0.5.0 and its pins cached")
+    import torch
+    from unienv_sim import SceneSpec
+    from unienv_sim_collection.scenes import build_room
+
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    monkeypatch.setenv("UNIENV_SIM_ASSETS_STRICT", "1")
+    ref = ("hf://UniEnvOrg/unienv-sim-assets/layouts/office_0@0.5.0"
+           "#sha256:61ceb1f8fa4087652cfeb072fe6672aea3c78179f751088d61447e9b21176267")
+    world = isaac_world(SceneSpec(.005), physics=isaac_backend, device="cuda", render=False, seed=1,
+                        options={"newton_contact_pipeline": "newton"})
+    build_room(world, ref)
+    initialize(world, seed=1)
+    opts = world.build_report()["native_options"]["physics"]["effective"]
+    assert opts["newton_contact_pipeline"] == "newton"
+    assert not opts["solver"]["use_mujoco_contacts"]
+    assert opts["newton_contact_capacity"] == opts["solver"]["nconmax"] == 768  # 290 colliders
+
+    def positions():
+        state = world.state()
+        return torch.stack([state[name]["root_pose"][0, :3] for name in ("paper_product_0", "paper_product_1")])
+
+    initial = positions()
+    distances = []
+    for _ in range(500):
+        world.step()
+        distances.append(torch.linalg.vector_norm(positions() - initial, dim=-1))
+    assert torch.stack(distances).max().item() < .001

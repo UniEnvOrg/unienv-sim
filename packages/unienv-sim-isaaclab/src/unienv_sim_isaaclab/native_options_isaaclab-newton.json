@@ -205,6 +205,8 @@
   },
   "physics_adapter_keys": [
     "env_spacing",
+    "newton_contact_capacity",
+    "newton_contact_pipeline",
     "timestep"
   ],
   "render": {
