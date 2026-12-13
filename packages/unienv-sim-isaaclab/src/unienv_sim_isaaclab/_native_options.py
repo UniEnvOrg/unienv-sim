@@ -38,6 +38,23 @@ def _configure(cls, values, name, group):
         raise ValueError(f'{name}: {group}: {exc}') from exc
 
 
+def rigid_contact_options(options, assets):
+    """Choose MJWarp manifold and buffer defaults for large rigid scenes."""
+    solver = options.get("solver", {})
+    if not solver.get("use_mujoco_contacts", True) or len(assets) < 2:
+        return options
+    count = sum(len(link.collisions) for asset in assets.values() for link in asset.ir.links)
+    if count < 128:
+        return options
+    # Single-point convex contacts can tip resting props. Multiple points
+    # need more than the default 300 constraint rows in dense scenes. Avoid
+    # changing the contact model behind an explicit memory budget.
+    defaults = {"nconmax": 256, "njmax": 1024, "enable_multiccd": True}
+    if solver.keys() & defaults.keys():
+        return options
+    return {**options, "solver": {**defaults, **solver}}
+
+
 def configure(*, uses_kit, options=None, kit_pair_hint=None, ovphysx=False):
     if ovphysx:
         from isaaclab_ov.physics import OvPhysxCfg

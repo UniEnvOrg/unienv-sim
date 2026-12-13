@@ -23,6 +23,24 @@ The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/ma
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
 
 
+## Dense Newton rigid scenes
+
+For two or more rigid assets with at least 128 collision shapes in total,
+the Newton adapter requests `solver.enable_multiccd=true`, `nconmax=256`
+and `njmax=1024` per environment. This is headroom, not a worst-case bound.
+Specifying **any** of these three keys selects manual sizing instead. The
+heuristic does not apply to slots, deformables or non-MuJoCo contacts. Check
+`build_report()["native_options"]["physics"]["effective"]["solver"]` for
+the actual settings. Additional contact rows cost GPU memory.
+
+On the 2026-12-12.32 `dining_0` layout, the native 300-row default overflowed
+103 times in 500 steps at N=16. A 12 cm plate drop at N=1 produced a non-finite
+pose. With the new defaults neither batch overflowed and the dropped plate
+settled within 0.1 mm of its original height. Increasing the budget alone
+is not a cure for single-point contact drift: multiple-contact convex collision
+also helps stabilize planar supports.
+
+
 ## Massless fixed links in PhysX
 
 A rigid body can represent a massless frame in the canonical model, such as

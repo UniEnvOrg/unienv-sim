@@ -275,9 +275,12 @@ class IsaacWorld(SimWorld, Renderer):
             from ._ovrtx import require_rgb
 
             require_rgb(self.device, self.backend_name)
+        options = self.options if "physics" in roles else None
+        if options is not None and self.uses_newton and not (scene.deformables or scene.slots):
+            options = _native_options.rigid_contact_options(options, physics_assets)
         physics = launch(uses_kit=self.uses_kit, device=self.device, ovphysx=self.uses_ovphysx,
                          ovrtx=bool(ovrtx_outputs),
-                         options=self.options if "physics" in roles else None,
+                         options=options,
                          physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies,
                          kit_pair_hint=kit_pair_hint)
         from isaaclab.sim import SimulationCfg, SimulationContext

@@ -156,3 +156,22 @@ def test_kit_clone_pair_capacity_preserves_user_override(isaac_backend, isaac_wo
     report = world.build_report()["native_options"]["physics"]["effective"]
     assert report["physx"]["gpu_found_lost_pairs_capacity"] == capacity
     assert report["deformable_clone_resources"]["pair_capacity_source"] == "user"
+
+
+def test_newton_large_rigid_contact_defaults_do_not_override_explicit_budgets():
+    from types import SimpleNamespace
+    from unienv_sim_isaaclab._native_options import rigid_contact_options
+
+    def asset(count):
+        link = SimpleNamespace(collisions=range(count))
+        return SimpleNamespace(ir=SimpleNamespace(links=[link]))
+
+    options = {"solver": {"iterations": 30}}
+    assert rigid_contact_options(options, {"robot": asset(20), "table": asset(1)}) is options
+    assets = {"fixture": asset(100), "plate": asset(40), "mug": asset(25)}
+    settings = rigid_contact_options(options, assets)["solver"]
+    assert settings["enable_multiccd"] and settings["njmax"] >= 4 * settings["nconmax"] > 300
+    assert settings["iterations"] == 30 and options == {"solver": {"iterations": 30}}
+    for key, value in (("nconmax", 40), ("njmax", 300), ("enable_multiccd", False), ("use_mujoco_contacts", False)):
+        explicit = {"solver": {key: value}}
+        assert rigid_contact_options(explicit, assets) is explicit
