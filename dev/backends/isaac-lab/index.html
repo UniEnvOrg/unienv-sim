@@ -1910,6 +1910,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#effect-of-matching-mujoco-joint-stops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Effect of matching MuJoCo joint stops
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -10195,6 +10206,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#effect-of-matching-mujoco-joint-stops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Effect of matching MuJoCo joint stops
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -10851,10 +10873,49 @@ and displacements in mm, not averages. Pairs are N=1 / N=16.</p>
 <p>At N=16 the <code>office_2</code> sliding case also moved 6.05 mm over one second
 at 5 ms, versus 0.65 mm at 2.5 ms. Halving the step cost about twice as
 much wall time per simulated second (median 2.03× at N=1, 1.94× at N=16).</p>
-<p>The <code>0.5.0</code> kitchens are a separate limitation. The kettle stays on the
-counter, but its switch exceeds the 0.05 rad peak-to-peak hold limit at
-N=16 in all three rooms: 0.089 / 0.106 / 0.103 rad for seeds 0 / 1 / 2
-over one second at 5 ms. Neither 2.5 ms nor 1.25 ms reliably fixes this.</p>
+<p>The <code>0.5.0</code> kitchens showed a separate limitation in the release audit.
+The kettle stays on the counter, but its switch exceeds the 0.05 rad
+peak-to-peak hold limit at N=16 in all three rooms: 0.089 / 0.106 / 0.103 rad
+for seeds 0 / 1 / 2 over one second at 5 ms. Neither 2.5 ms nor 1.25 ms
+reliably fixes this.</p>
+<h4 id="effect-of-matching-mujoco-joint-stops">Effect of matching MuJoCo joint stops<a class="headerlink" href="#effect-of-matching-mujoco-joint-stops" title="Permanent link">&para;</a></h4>
+<p>Matching MuJoCo's joint stops prevented the dish-dryer cover from diverging
+but increased switch motion in all six kitchen runs. Intermittent support
+contacts under the kettle base excite the passive switch; the switch itself
+makes no contact. With the default <code>mujoco</code> contact pipeline at 5 ms, these
+are peak-to-peak angles in radians over the last second of 500 steps
+(Newton's generic stops → MJCF stops, worst clone):</p>
+<table>
+<thead>
+<tr>
+<th>Room</th>
+<th style="text-align: right;">N=1</th>
+<th style="text-align: right;">N=16</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kitchen_0</code></td>
+<td style="text-align: right;">0.0612 → 0.1097</td>
+<td style="text-align: right;">0.0876 → 0.1189</td>
+</tr>
+<tr>
+<td><code>kitchen_1</code></td>
+<td style="text-align: right;">0.0475 → 0.0751</td>
+<td style="text-align: right;">0.0948 → 0.2062</td>
+</tr>
+<tr>
+<td><code>kitchen_2</code></td>
+<td style="text-align: right;">0.0624 → 0.1458</td>
+<td style="text-align: right;">0.1266 → 0.2362</td>
+</tr>
+</tbody>
+</table>
+<p><code>kitchen_1</code> at N=1 newly failed the 0.05 rad hold limit. At N=16 the
+<code>office_2</code> sliding case went from 2.24 to 6.56 mm peak-to-peak. Across
+15 rooms, the number passing the rest checks changed from 12 to 11 at N=1,
+from 9 to 10 at N=16 and from 9 to 10 when both sizes had to pass.
+Thin-prop contact failures vary between runs.</p>
 <h3 id="opt-in-newton-contact-generation">Opt-in Newton contact generation<a class="headerlink" href="#opt-in-newton-contact-generation" title="Permanent link">&para;</a></h3>
 <p><strong>Keep the default for drops or impacts.</strong> For resting scenes or controlled
 manipulation without drops, <code>make_world(..., physics="isaaclab-newton",
@@ -10862,7 +10923,8 @@ options={"newton_contact_pipeline": "newton"})</code> selects Newton's collision
 pipeline (<code>MJWarpSolverCfg.use_mujoco_contacts=False</code>). Both paths still
 solve with MJWarp. For thin props in scenes that include impacts, the safer
 fix is the native <code>"mujoco"</code> pipeline with <code>options={"timestep": 0.0025}</code>.</p>
-<p>Paired 500-step trials on the 15 lit rooms above at 5 ms (N=1 / N=16):</p>
+<p>These paired 500-step trials on the 15 lit rooms at 5 ms (N=1 / N=16)
+predate the change to MJCF stops:</p>
 <table>
 <thead>
 <tr>
@@ -12201,7 +12263,7 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <tr>
 <td><code>contact.rigid_pipeline</code></td>
 <td><strong>approximated</strong>: Keep newton_contact_pipeline=mujoco and use 2.5 ms steps for thin props. Opt in to newton only for resting or controlled manipulation without drops.</td>
-<td>Isaac Lab 3.0.0 exposes MJWarpSolverCfg.use_mujoco_contacts. False selects Newton's CollisionPipeline, not a different solver. Paired 5 ms holds on 15 layouts from release/2026-12-13.71 (N=1 / N=16, 500 steps) with sufficient buffers:  | Measure | mujoco (default) | newton | |---|---:|---:| | Rest passing | 12 / 9 | 14 / 14 | | Peak kettle switch excursion | 0.127 rad | 0.00138 rad | | Median paired relative step rate | 1× / 1× | 1.15× / 1.31× | | 120 mm drops losing support (N=1) | 0 / 15 | 4 / 15 |  Newton contacts stabilized all targeted books and paper and the kettle switch, but regressed the office_0 sliding case. An office_1 mug reached 62 m/s from a 120 mm drop without an overflow diagnostic even at 4096 contacts per clone. Separately, insufficient MJWarp capacity logs a limit warning without raising.</td>
+<td>Isaac Lab 3.0.0 exposes MJWarpSolverCfg.use_mujoco_contacts. False selects Newton's CollisionPipeline, not a different solver. Paired 5 ms holds on 15 layouts from release/2026-12-13.71 (N=1 / N=16, 500 steps) with sufficient buffers, before matching MuJoCo joint stops:  | Measure | mujoco (default) | newton | |---|---:|---:| | Rest passing | 12 / 9 | 14 / 14 | | Peak kettle switch excursion | 0.127 rad | 0.00138 rad | | Median paired relative step rate | 1× / 1× | 1.15× / 1.31× | | 120 mm drops losing support (N=1) | 0 / 15 | 4 / 15 |  Newton contacts stabilized all targeted books and paper and the kettle switch, but regressed the office_0 sliding case. An office_1 mug reached 62 m/s from a 120 mm drop without an overflow diagnostic even at 4096 contacts per clone. Separately, insufficient MJWarp capacity logs a limit warning without raising.  Matching MuJoCo's joint stops prevented the dish-dryer cover from diverging but increased switch motion in all six kitchen runs. Intermittent support contacts under the kettle base excite the passive switch; the switch itself makes no contact. With the default <code>mujoco</code> contact pipeline at 5 ms, these are peak-to-peak angles in radians over the last second of 500 steps (Newton's generic stops → MJCF stops, worst clone):  | Room | N=1 | N=16 | |---|---:|---:| | <code>kitchen_0</code> | 0.0612 → 0.1097 | 0.0876 → 0.1189 | | <code>kitchen_1</code> | 0.0475 → 0.0751 | 0.0948 → 0.2062 | | <code>kitchen_2</code> | 0.0624 → 0.1458 | 0.1266 → 0.2362 |  <code>kitchen_1</code> at N=1 newly failed the 0.05 rad hold limit. At N=16 the <code>office_2</code> sliding case went from 2.24 to 6.56 mm peak-to-peak. Across 15 rooms, the number passing the rest checks changed from 12 to 11 at N=1, from 9 to 10 at N=16 and from 9 to 10 when both sizes had to pass. Thin-prop contact failures vary between runs.</td>
 <td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code>, <code>mujoco-warp 3.12.0</code></td>
 <td>Newton changes manifold generation or MJWarp contact conversion. Recheck holds and impacts separately.</td>
 <td><code>test_isaac_native_options.py::test_newton_office_paper_rest</code></td>
