@@ -14,8 +14,8 @@ license audit](../scenes/replicacad/README.md).
 
 The public examples use three seeds (suffixes `_0`, `_1`, `_2`). Choose
 [bedroom](bedroom_0/layout.json) and [dining](dining_0/layout.json) at
-`0.2.0` or [kitchen](kitchen_0/layout.json), [living room](living_room_0/layout.json)
-and [office](office_0/layout.json) at `0.4.0`. Pass e.g. `"layouts/kitchen_0@0.4.0"` to
+`0.3.0` or [kitchen](kitchen_0/layout.json), [living room](living_room_0/layout.json)
+and [office](office_0/layout.json) at `0.5.0`. Pass e.g. `"layouts/kitchen_0@0.5.0"` to
 `build_room` before reload. Each recipe pins furniture, objects, materials and
 sky by digest, and contains the shell dimensions, physical lighting and settled
 poses. Loading needs neither the [generator](../../packages/unienv-sim-procgen)
@@ -26,6 +26,25 @@ The kitchens show U, L and galley runs respectively; the living rooms have a
 TV stand opposite the sofa. Older clients with fixed south/east openings can
 still use bedroom and dining `0.1.0` or kitchen, living room and office `0.3.0`
 by exact version.
+
+These versions add a ceiling fixture and two wall sconces per room. The
+carton on the dining-room sideboard, the kitchen kettle and the sliding
+case on the office desk are free objects with passive joints. Read their
+joint positions alongside the root pose in the object's world state.
+
+### Backend notes for these versions
+
+- **Isaac Lab / Newton:** the loose kettle in `kitchen_0@0.5.0` stays on the
+  counter, but its power switch oscillates beyond the 0.05 rad hold limit.
+  In a one-second hold, peak-to-peak excursions (N=1 / N=16) were 0.059 / 0.089
+  rad at the default 5 ms step, 0.061 / 0.136 rad at 2.5 ms and 0.060 / 0.123
+  rad at 1.25 ms. A shorter step is not a reliable fix for this joint.
+- **MJX (JAX):** compared with the `0.4.2` kitchens, the failure modes for
+  seeds 0 and 1 switched. `kitchen_0` and `kitchen_2` now raise
+  `physics.mjx.model.unsupported` (mesh cooker: no edge face normals).
+  `kitchen_1` built in 73 / 112 s on CUDA (N=1 / N=16), but neither run
+  completed the first step within a 360 s process budget. See the
+  [room-scale limitations](../../docs/backends/mjx.md#mjx-at-room-scale).
 
 ## Room recipe version 1
 
