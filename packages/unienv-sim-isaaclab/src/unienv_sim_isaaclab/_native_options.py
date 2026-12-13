@@ -1,6 +1,7 @@
 """Construct the exact Isaac Lab config classes used by the adapter."""
 from dataclasses import fields
 
+from unienv_sim.assets._mujoco_friction import friction_hold_options
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.native_options import check_versions, publish, schema_fields, validate
 
@@ -138,8 +139,10 @@ def validate_newton_sensors(options, native_plan):
                              f"{element.data['type']} element {element.name!r}")
 
 
-def _newton_contact_report(solver):
-    return {NEWTON_PIPELINE: "mujoco" if solver.use_mujoco_contacts else "newton",
+def _newton_report(world, solver):
+    assets = ((key, entry.ir) for key, entry in world._entries.items())
+    return {**friction_hold_options(assets),
+            NEWTON_PIPELINE: "mujoco" if solver.use_mujoco_contacts else "newton",
             NEWTON_CAPACITY: solver.nconmax}
 
 
@@ -158,7 +161,7 @@ def observe(world, cfg, *, kit_clone_resources=None):
             _, groups = schema_fields(get_backend(name), "physics")
             rigid = entries[0].solver_cfg
             settings["solver"] = {k: getattr(rigid, k) for k in groups[group] if hasattr(rigid, k)}
-            settings.update(_newton_contact_report(rigid))
+            settings.update(_newton_report(world, rigid))
             if cfg.solver_cfg.proxies:
                 settings["proxy"] = {"mode": cfg.solver_cfg.proxies[0].mode,
                                      "feedback": cfg.solver_cfg.proxies[0].proxy_relaxation}
@@ -170,7 +173,7 @@ def observe(world, cfg, *, kit_clone_resources=None):
     _, groups = schema_fields(get_backend(name), "physics")
     effective = {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}}
     if world.uses_newton:
-        effective.update(_newton_contact_report(target))
+        effective.update(_newton_report(world, target))
     else:
         effective["fixed_tendon_limit_stiffness"] = world._tendon_limit_stiffness
         effective[PHYSX_CONTACT_FLOOR] = world._convex_contact_floor

@@ -14,6 +14,7 @@ from ...scene.spec import Pose
 from .._export_quality import quality_export
 from ...state.kinematics import planar_axes
 from .._kinematics import compose, quaternion, tensor
+from .._mujoco_friction import HOLD_SOLIMP, holds_friction
 from .._mujoco_material import classic_metal
 from .._resources import resolve
 from ..convert import AssetError, Diagnostic, native_exception
@@ -247,6 +248,8 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             else:
                 scalar = j.type in ("revolute", "continuous", "prismatic")
                 kwargs = (dict(axis=j.axis, ref=j.default_position) if scalar else {})
+                if holds_friction(j):
+                    kwargs["solimp_friction"] = HOLD_SOLIMP
                 if scalar and (j.stiffness or j.springref):
                     kwargs.update(stiffness=(j.stiffness, 0., 0.), springref=j.springref)
                 if j.actuator_gravity_compensation:

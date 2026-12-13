@@ -6,6 +6,7 @@ from .family_spec import default_gl
 
 default_gl()
 import mujoco as mj
+from unienv_sim.assets._mujoco_friction import HOLD_SOLIMP, holds_friction
 from unienv_sim.assets.importers.mjcf import is_virtual_link, read_spec
 from unienv_sim.assets.exporters.mjcf import add_position_keyframes, direct_restitution_damping
 from .segmentation import canonical_geom_name
@@ -563,6 +564,14 @@ def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity
                      if child.body(source) is not None and child.body(canonical) is None}
     part.joint_map = {canonical: source for source, canonical in handle.joint_map.items()
                       if child.joint(source) is not None and child.joint(canonical) is None}
+    # Native and verbatim MJCF variants can bypass the canonical MJCF exporter.
+    if handle.native or composition is not None:
+        for joint in part.ir.joints:
+            if holds_friction(joint):
+                native = child.joint(part.joint_map.get(joint.name, joint.name))
+                if native is None:
+                    raise ValueError(f"mujoco: missing native friction_hold joint for {part.key}/{joint.name}")
+                native.solimp_friction = HOLD_SOLIMP
     if part.generated_geom_names:
         # An asset derivative is cached independently of the enclosing world.
         # Retime only exported portable values, never native authored solref.

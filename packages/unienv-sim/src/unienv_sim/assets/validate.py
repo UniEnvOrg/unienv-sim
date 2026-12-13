@@ -58,6 +58,9 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
             parents[j.child] += 1
         if not all(isfinite(a) for a in j.axis) or not any(j.axis):
             error("JOINT_AXIS_INVALID", "axis must be finite and nonzero", element, "Specify a direction vector.", j)
+        if not isinstance(j.friction_hold, bool) or (j.friction_hold and j.type not in SCALAR_JOINT_TYPES):
+            error("JOINT_FRICTION_HOLD_INVALID", "friction_hold requires a boolean on a scalar DoF", element,
+                  "Set friction_hold only on revolute, continuous or prismatic joints.", j)
         if (not isfinite(j.stiffness) or j.stiffness < 0. or not isfinite(j.springref)
                 or (j.stiffness or j.springref) and j.type not in SCALAR_JOINT_TYPES):
             error("JOINT_SPRING_INVALID", "joint springs need a scalar DoF, finite rest and finite nonnegative stiffness",

@@ -214,3 +214,23 @@ def test_physx_armature_validation_checks_the_effective_axis_opinion():
     assert not list(declared_joint_differences(prim, Joint('Hinge', 'revolute', 'a', 'b', armature=7.), newton=False))
     mismatches = list(declared_joint_differences(prim, Joint('Hinge', 'revolute', 'a', 'b', armature=3.), newton=False))
     assert len(mismatches) == 1 and 'authored 7.0' in mismatches[0]
+
+
+@pytest.mark.parametrize('newton, hold, friction', [(True, True, .3), (True, False, .3),
+                                                   (True, True, 0.), (False, True, .3)])
+def test_newton_friction_hold_authors_only_active_dofs(newton, hold, friction):
+    usd = pytest.importorskip('pxr.Usd')
+    from unienv_sim.assets import Joint
+    from unienv_sim_isaaclab._usd import _joint_dynamics
+
+    stage = usd.Stage.CreateInMemory()
+    prim = stage.DefinePrim('/slider', 'PhysicsPrismaticJoint')
+    joint = Joint('slider', 'prismatic', 'base', 'hand', friction=friction, friction_hold=hold)
+    _joint_dynamics(prim, joint, newton=newton)
+    assert not prim.GetAttribute('mjc:solreffriction')
+    imp = prim.GetAttribute('mjc:solimpfriction')
+    if newton and hold and friction:
+        assert list(imp.Get()) == [.9999, .9999, .001, .5, 2.]
+        assert prim.GetAttribute('newton:friction').Get() == pytest.approx(friction)
+    else:
+        assert not imp

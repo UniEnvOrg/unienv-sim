@@ -90,3 +90,23 @@ def test_host_open_resolves_mjx_implementation_before_adopting_capabilities(monk
         assert endpoint.obj.capabilities.native_checkpoint is False
     finally:
         endpoint.close()
+
+
+def test_friction_hold_reaches_compiled_jax_model():
+    pytest.importorskip('mujoco.mjx')
+    from unienv_sim import RobotSpec
+    from unienv_sim.assets import AssetIR, Inertial, Joint, Link
+
+    tip = Link('tip', Inertial(.003, com=(.02, 0., 0.), inertia=(1e-6, 2e-6, 2e-6, 0., 0., 0.)))
+    joint = Joint('hand', 'continuous', 'base', 'tip', axis=(0., 1., 0.), friction=.0009, friction_hold=True)
+    clock = Asset(AssetIR('clock', 'base', (Link('base'), tip), (joint,)))
+    scene = SceneSpec(.005, robots=[RobotSpec('clock', clock)])
+    world = make_world(scene, physics='mjx', device='cpu')
+    try:
+        initialize(world)
+        expected = [.9999, .9999, .001, .5, 2.]
+        assert world.native[0].dof_solimp[0].tolist() == pytest.approx(expected)
+        effective = world.build_report()['native_options']['physics']['effective']
+        assert effective['friction_hold'] == {'joints': {'clock': ['hand']}, 'solimpfriction': expected}
+    finally:
+        world.close()

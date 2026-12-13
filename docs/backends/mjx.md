@@ -88,6 +88,9 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   can filter dynamic contacts using a vmapped `geom_margin` in both implementations.
   Geometry sizes and types cannot differ by row. Positive,
   uniform object scale is supported at build, preserving density.
+- **Dry friction:** `Joint.friction_hold=True` stiffens positive joint friction without raising its
+  breakaway effort. MJX-JAX float32 can still creep under gravity (up to 0.106 rad over 10 s for
+  the SimReady cube). Use `JAX_ENABLE_X64=true` for longer holds (0.0034 rad in the same test).
 - **Per-env properties:** `Contact` provides per-body net force (NaN until after
   a physics step); `BodyProperties` supports mass with inertia scaling, sliding
   friction, and the MuJoCo-family [direct restitution mapping](mujoco.md#restitution-across-mujoco-family-solvers).

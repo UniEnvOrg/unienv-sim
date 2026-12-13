@@ -987,3 +987,20 @@ def test_usd_subset_corner_stream_and_first_use_remap(tmp_path, mode):
                        for face, corners in source_faces]
         assert geometry.texcoords == tuple(tuple(uv[count - 1 - i] for i in row) for row in source_rows)
         assert geometry.normals == tuple(tuple(basis[i % 3] for i in row) for row in source_rows)
+
+
+def test_friction_hold_is_opt_in_and_preserves_existing_hashes():
+    from dataclasses import replace
+    from unienv_sim.assets import Joint, Link
+
+    joint = Joint('hold', 'continuous', 'base', 'hand')
+    base = AssetIR('clock', 'base', (Link('base'), Link('hand')), (joint,))
+    assert 'friction_hold' not in base.to_dict()['joints'][0]
+    assert base.content_hash() == '95386a6737e116be65ef30a6d4c6cc67fdaf3a201eaef440f58b0c1905c66186'
+    assert AssetIR.from_dict(base.to_dict()) == base
+    held = replace(base, joints=(replace(joint, friction_hold=True),))
+    assert held.to_dict()['joints'][0]['friction_hold'] is True
+    assert AssetIR.from_dict(held.to_dict()) == held
+    assert held.content_hash() != base.content_hash()
+    invalid = replace(held, joints=(replace(held.joints[0], type='fixed'),))
+    assert 'JOINT_FRICTION_HOLD_INVALID' in {d.code for d in validate_ir(invalid)}

@@ -57,7 +57,8 @@ class _MeshArrays:
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "30"  # recognize material subset families without a mesh-level binding API
+    version = "31"  # recognize the opt-in dry friction hold marker
+    _with_subset_only_bindings = "30"
     _with_extended_textures = "29"
     _with_zero_area_subset_face = "28"
     _with_armature = "27"
@@ -403,10 +404,10 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if not self.has_subset_only_bindings and self.has_extended_textures:
-            version = USDImporter._with_extended_textures
-        elif not self.has_subset_only_bindings:
-            version = (USDImporter._with_zero_area_subset_face if self.has_zero_area_subset_face else
+        if not any(j.friction_hold for j in ordered):
+            version = (USDImporter._with_subset_only_bindings if self.has_subset_only_bindings else
+                       USDImporter._with_extended_textures if self.has_extended_textures else
+                       USDImporter._with_zero_area_subset_face if self.has_zero_area_subset_face else
                        USDImporter._with_armature if self.has_armature else
                        USDImporter._with_warped_fan_quad if self.has_warped_fan_quad else
                        USDImporter._with_repeated_fan_corner if self.has_repeated_fan_corner else
@@ -1291,7 +1292,8 @@ class _Reader:
             joints.append(Joint(name, kind, parent, child, origin, axis, limits, damping=damping, friction=friction,
                                 armature=armature, default_position=ref, pivot=pb.position,
                                 source=self.f.source(_loc(prim)), actuator_gravity_compensation=routed,
-                                stiffness=stiffness, springref=springref))
+                                stiffness=stiffness, springref=springref,
+                                friction_hold=prim.GetCustomDataByKey("unienvSimFrictionHold") is True))
             incoming.add(child)
             existing[child] = parent
         scene_base = None

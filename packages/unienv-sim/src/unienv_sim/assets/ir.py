@@ -235,6 +235,9 @@ class Joint:
     #: Scalar joints only; stiffness is N·m/rad or N/m, springref is rad or m.
     stiffness: float = 0.0
     springref: float = 0.0
+    #: Dry friction should hold a resting part. Backends with soft friction
+    #: constraints should stiffen them, without raising the breakaway effort.
+    friction_hold: bool = False
 
 
 @dataclass(frozen=True)
@@ -588,7 +591,8 @@ class AssetIR:
                         continue  # preserve old material hashes when no extra sampling is needed
                     if isinstance(value, Link) and f.name in ("gravity_compensation", "fixed_massless") and not item:
                         continue  # preserve hashes of links that use the defaults
-                    if isinstance(value, Joint) and f.name in ("actuator_gravity_compensation", "stiffness", "springref") and not item:
+                    if isinstance(value, Joint) and f.name in (
+                            "actuator_gravity_compensation", "stiffness", "springref", "friction_hold") and not item:
                         continue
                     if isinstance(value, JointLimits) and f.name in ("planning_velocity", "effort_range") and item is None:
                         continue  # keep canonical hashes when neither optional limit is authored
@@ -632,6 +636,9 @@ class AssetIR:
             for visual in link['visuals']:
                 if (mat := visual['material']) is not None and not mat['texture_samples']:
                     del mat['texture_samples']
+        for joint in data['joints']:
+            if not joint['friction_hold']:
+                del joint['friction_hold']
         for drive in data['actuators']:
             if drive['pid'] is None:
                 del drive['pid']
