@@ -92,6 +92,7 @@ def test_physx_checks_welded_observations_instead_of_skipping_inertia(backend, f
         masses[0, 0] *= .35
     bind.fixed, bind.welded_static, bind.scene_base = True, True, None
     bind.empty_frames = ()
+    bind.anchored = frozenset()  # An ordinary welded body, not an MJCF scene wrapper.
     world.index, world._rigids, world.native_assets = ({'peg': x} for x in (bind.index, bind, bind.native))
     world._sensor_paths = {'peg': {'world': root}}
     world.numbered_path = lambda value, row: value
