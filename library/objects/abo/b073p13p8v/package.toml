@@ -1,0 +1,50 @@
+id = "objects/abo/b073p13p8v"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p13p8v/model.obj"
+"material.mtl" = "intake:objects/abo/b073p13p8v/material.mtl"
+"texture.png" = "intake:objects/abo/b073p13p8v/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p13p8v/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["wall art", "amazon brand – rivet black and white print of the golden ferris wheel on canvas", "remember the breezes and the feeling of being on top of the world with this artsy, architectural photograph of a ferris wheel. this piece offers a sophisticated accent that will blend with existing", "fun, contemporary and cosmopolitan", "hand-stretched canvas on wood. arrives ready to hang, all hardware included."]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[1.734723475976807e-18, 0.0, 0.300376435], [0.0377542399999998, 0.8977123, 0.60075287], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.4492529232540584
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P13P8V: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/V/B073P13P8V.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/V/B073P13P8V.glb"
+"source_id" = "B073P13P8V"
+"source_sha256" = "3961f8acb9d595c7fe638314db7575d95a3d844cfcf92873325d4c9736ee05c2"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
