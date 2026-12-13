@@ -7,7 +7,7 @@
     Bundled `io_scene_gltf2/blender/imp/pbrMetallicRoughness.py` routes AO to the export-only `glTF Material Output`
     group. The adapter connects it to the Principled base color, not just indirect light. Other native shader graphs,
     including supplied USD, are left intact; the portable asset path bakes AO before Blender imports it.
-  checked_with: {bpy: '5.3.0'}
+  checked_with: {bpy: '5.3.1'}
   recheck_when: Native Blender glTF rendering shades the AO channel without modifying direct illumination.
   probe: test_pixels.py::test_native_gltf_occlusion_darkens_diffuse_color
 - feature: camera.horizontal_fov
@@ -15,11 +15,11 @@
   fallback: Rescale lens and sensor width together to preserve the calibrated projection; reject any remaining RNA clamp.
   reason: >-
     The Blender 5.3 Camera RNA lens minimum is 1 mm, but sensor_width is writable and the adapter preserves their ratio.
-    Installed bpy 5.3.0 `RenderSettings.pixel_aspect_x/y` still hard-clamp to [1, 200].
+    Installed bpy 5.3.1 `RenderSettings.pixel_aspect_x/y` still hard-clamp to [1, 200].
     See the [5.3 Camera API](https://docs.blender.org/api/5.3/bpy.types.Camera.html),
     [5.3 RenderSettings API](https://docs.blender.org/api/5.3/bpy.types.RenderSettings.html) and
     [5.3 camera release notes](https://developer.blender.org/docs/release_notes/5.3/eevee/).
-  checked_with: {bpy: '5.3.0'}
+  checked_with: {bpy: '5.3.1'}
   recheck_when: Blender broadens the RNA aspect limits or exposes a complete calibrated projection override.
   probe: test_build_contract.py::test_camera_rescales_lens_without_changing_intrinsics
 - feature: lighting.eevee.textured_dome_occlusion
@@ -31,7 +31,7 @@
     [5.3 release notes](https://developer.blender.org/docs/release_notes/5.3/eevee/) describe the screen/probe paths.
     Installed `SceneEEVEE.ray_tracing_method` and `World.use_sun_shadow` give view-dependent occlusion, not path tracing.
     Installed `World.cycles.use_shadows` (added in the [5.2 release notes](https://developer.blender.org/docs/release_notes/5.2/cycles/)) toggles textured visibility in Cycles.
-  checked_with: {bpy: '5.3.0'}
+  checked_with: {bpy: '5.3.1'}
   recheck_when: EEVEE supports a World lighting path with view-independent, scene-occluded environment illumination.
   probe: test_pixels.py::test_eevee_textured_dome_occlusion_pixels
 - feature: render.splats.depth
@@ -42,7 +42,7 @@
     the [5.3 ViewLayer API](https://docs.blender.org/api/5.3/bpy.types.ViewLayer.html) describes pass alpha thresholds.
     Installed `PointCloud.type` reports `GAUSSIAN_SPLAT`; native Cycles and EEVEE Depth targets an alpha-thresholded hit.
     The native Normal pass had no verified canonical geometric meaning, and raw object hashes do not provide canonical splat IDs.
-  checked_with: {bpy: '5.3.0'}
+  checked_with: {bpy: '5.3.1'}
   recheck_when: Native splat normal semantics and canonical splat ID mapping have their own verified portable contract.
   probe: test_pixels.py::test_splat_routing_explicit_geometry_exclusion
 - feature: native_options.eevee.ray_tracing_options
@@ -52,7 +52,7 @@
     Installed `bpy.types.RaytraceEEVEE` exposes writable fields via `SceneEEVEE.ray_tracing_options`.
     See the [5.3 RNA API](https://docs.blender.org/api/5.3/bpy.types.RaytraceEEVEE.html) and
     [5.3 EEVEE release notes](https://developer.blender.org/docs/release_notes/5.3/eevee/).
-  checked_with: {bpy: '5.3.0'}
+  checked_with: {bpy: '5.3.1'}
   recheck_when: The engine changes the group or adds scalar fields that affect portable visibility.
   probe: test_blender_native_options.py::test_eevee_nested_ray_tracing_options_are_validated_and_applied
 - feature: render.in_memory_geometry_passes
@@ -63,7 +63,11 @@
     Cryptomatte pixel buffers. The [5.3 Compositor release notes](https://developer.blender.org/docs/release_notes/5.3/compositor/)
     and [5.3 File Output API](https://docs.blender.org/api/5.3/bpy.types.CompositorNodeOutputFile.html) document the file route.
     EXR preserves the passes but incurs encoding, decoding and scratch storage overhead.
-  checked_with: {bpy: '5.3.0'}
+    On 5.3.1 the headless `Render Result` still returned zero pixels with depth, normals and Cryptomatte enabled.
+    Against 5.3.0, MuJoCo renders of 11 views per engine had identical depth and visual IDs where supported.
+    EEVEE RGB matched exactly. Cycles differed by one 8-bit level on 12 of 553,632 pixels (13 on retest);
+    repeating 5.3.0 alone changed 12. Both MuJoCo pairings passed, as did 75 backend tests (one Docker skip).
+  checked_with: {bpy: '5.3.1'}
   recheck_when: The public headless bpy API exposes render-pass pixels directly, including exact Cryptomatte IDs and metadata.
   probe: null
 - feature: recording.geometry_cache
@@ -71,9 +75,9 @@
   fallback: Bake canonical positions and particle activity into packed Geometry Nodes geometry, or a native relative cache directory.
   reason: >-
     The [Blender 4.3 release notes](https://developer.blender.org/docs/release_notes/4.3/geometry_nodes/#packed-bakes)
-    describe native packed bakes. Installed bpy 5.3.0 exposes `NodesModifierBake.bake_target` and the
+    describe native packed bakes. Installed bpy 5.3.1 exposes `NodesModifierBake.bake_target` and the
     `geometry_node_bake_single` operator; both PACKED and DISK reproduce recorded points after move and save.
-  checked_with: {bpy: '5.3.0'}
+  checked_with: {bpy: '5.3.1'}
   recheck_when: Blender changes the packed-bake or relative external playback API.
   probe: test_export.py::test_geometry_bake_round_trip_is_movable_and_survives_resave
 - feature: recording.per_env_light_linking
@@ -82,9 +86,9 @@
   reason: >-
     The [Blender 5.0 manual](https://docs.blender.org/manual/en/5.0/render/lights/light_linking.html) documents Cycles and EEVEE
     object light linking, and the [Cycles 4.0 notes](https://developer.blender.org/docs/release_notes/4.0/cycles/) introduce it.
-    Installed bpy 5.3.0 uses the `Object.light_linking` receiver and blocker collections. The installed engine reports its
+    Installed bpy 5.3.1 uses the `Object.light_linking` receiver and blocker collections. The installed engine reports its
     64-set limit (including the default) when evaluating larger grids; a shared sun and the World are scene-wide.
-  checked_with: {bpy: '5.3.0'}
+  checked_with: {bpy: '5.3.1'}
   recheck_when: Blender supports more linking sets or per-environment World shaders.
   probe: test_export.py::test_export_pixels_match_the_live_blender_renderer
 - feature: deformable.smooth_display_normals
@@ -94,8 +98,8 @@
     The Blender 5.3 [Mesh API](https://docs.blender.org/api/5.3/bpy.types.Mesh.html) and
     [Set Shade Smooth manual](https://docs.blender.org/manual/en/5.3/modeling/geometry_nodes/mesh/write/set_shade_smooth.html)
     apply smooth shading to the evaluated surface without changing its indexed topology.
-    Installed bpy 5.3.0 uses `Mesh.from_pydata(shade_flat=False)` for deformable meshes and
+    Installed bpy 5.3.1 uses `Mesh.from_pydata(shade_flat=False)` for deformable meshes and
     `GeometryNodeSetShadeSmooth` after particle reconstruction. Positions are baked; normals follow each evaluated frame.
-  checked_with: {bpy: '5.3.0'}
+  checked_with: {bpy: '5.3.1'}
   recheck_when: Blender changes smooth-face evaluation across baking or particle reconstruction.
   probe: test_export.py::test_deformed_cloth_keeps_shading_in_baked_frames

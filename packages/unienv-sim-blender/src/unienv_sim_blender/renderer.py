@@ -284,7 +284,6 @@ class BlenderRenderer(Renderer):
             self._scene.collection.objects.link(obj)
             material = bpy.data.materials.new('UniEnv Deformable Material')
             material.diffuse_color = spec.color
-            material.use_nodes = True
             material.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = spec.color
             mesh.materials.append(material)
             self._ids_by_object[obj.name] = {level: self.segmentation.geom_id(level, spec.name, 'surface', 'surface')
