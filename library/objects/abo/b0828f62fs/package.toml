@@ -1,0 +1,59 @@
+id = "objects/abo/b0828f62fs"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0828f62fs/model.obj"
+"material.mtl" = "intake:objects/abo/b0828f62fs/material.mtl"
+"texture.png" = "intake:objects/abo/b0828f62fs/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0828f62fs/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b0828f62fs/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b0828f62fs/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b0828f62fs/collision/hull_02.obj"
+
+[metadata]
+"language_annotations" = ["light fixture", "close to ceiling lights", "amazon brand - ravenna home single-light flush-mount ceiling light with frosted glass shade, brushed steel", "frosted glass shade, metal base in a brushed-steel finish", "this classic flush-mount ceiling light with frosted glass shade and brushed-steel base adds sophistication to any room with vintage or classic decor.", "1 60-watt e26 bulb required. bulb not included."]
+"tags" = ["close_to_ceiling_lights", "light_fixture"]
+"category" = "ceiling_mounted"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.067380905], [0.27936232, 0.28012394, 0.13476181], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.19780844749207882
+"mount" = { "surface" = "ceiling", "position_m" = [0.0, 9.999999994736442e-09, 0.13476181], "normal" = "+z" }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [1, 2]
+"override_reasons" = []
+"original_obj_sha256" = "0be4a0d0458ad7124bd4aa61b02e3475d86be8f7d39db3e5d1683d2c9f54aecd"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0828F62FS: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B0828F62FS.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B0828F62FS.glb"
+"source_id" = "B0828F62FS"
+"source_sha256" = "89ec08dab6594ded02347603b12fe9e05c1fcc7ec45758239ffe6f4d4b14b8c6"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the ceiling; mount.position_m is a local datum on the contact plane and mount.normal (+z) points into the ceiling. Not a floor-standing object. 3 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and lowermost vertices within 0.65 mm snapped to the visual base. Mount plane and openings checked against the scan. No joint motion."
