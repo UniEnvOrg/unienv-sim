@@ -1,0 +1,56 @@
+id = "objects/abo/b073nzglgm"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073nzglgm/model.obj"
+"material.mtl" = "intake:objects/abo/b073nzglgm/material.mtl"
+"texture.png" = "intake:objects/abo/b073nzglgm/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073nzglgm/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["home", "wall & tabletop frames", "amazon brand – rivet green and pink botanical anatomy print in gold frame wall art", "this vintage botanical print traces the different stages in the life of a plant, from seed to flower. deep greens in the print contrast nicely with the gold frame to make a sophisticated impression", "classic botanical print", "on paper and encased behind glass in gold finish frame; arrives ready to hang"]
+"tags" = ["box_gripper_graspable", "home", "wall_tabletop_frames", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "paper"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[4.336808689942018e-19, 0.0, 0.18943951], [0.01488683000000007, 0.30970102, 0.37887902], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.15502930327561407
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "7328643d5ac5e771baa9e793caf5dd379c763061de60a26e198a611aa0ec4d56"
+"derived_tags" = { "wall_art" = "wall_tabletop_frames and verified paper print substrate" }
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073NZGLGM: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B073NZGLGM.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv appended the derived room tag wall_art after all legacy tags: wall_tabletop_frames and a verified paper print substrate."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B073NZGLGM.glb"
+"source_id" = "B073NZGLGM"
+"source_sha256" = "6160d230246e3768618f7933b22c2a52de5cdb9d86b389cdd5c96e127fc5e12e"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."

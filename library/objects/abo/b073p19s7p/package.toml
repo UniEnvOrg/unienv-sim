@@ -1,0 +1,56 @@
+id = "objects/abo/b073p19s7p"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p19s7p/model.obj"
+"material.mtl" = "intake:objects/abo/b073p19s7p/material.mtl"
+"texture.png" = "intake:objects/abo/b073p19s7p/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p19s7p/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["home", "wall & tabletop frames", "amazon brand – rivet patterned modern pink and grey triangles in white frame wall art", "this striking series of three triangles gives a contemporary flair and hint of glam to your room with its pink and grey hues. the eclectic, modern piece arrives ready to hang and to add", "contemporary colors and shapes", "on paper and encased behind glass in wood frame with white finish"]
+"tags" = ["box_gripper_graspable", "home", "wall_tabletop_frames", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "paper"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.32799271], [0.013047430000000101, 0.45607206, 0.65598542], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.228129326995812
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "9cebe4ed92f5ede69a9567cfcad0d7e9dd0480b6f76ca7d50fda7940daf413c9"
+"derived_tags" = { "wall_art" = "wall_tabletop_frames and verified paper print substrate" }
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P19S7P: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B073P19S7P.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv appended the derived room tag wall_art after all legacy tags: wall_tabletop_frames and a verified paper print substrate."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B073P19S7P.glb"
+"source_id" = "B073P19S7P"
+"source_sha256" = "b0aabbffbb967247526984592fb7b2e14236b1c141ea42f5a46105315ab8fc98"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
