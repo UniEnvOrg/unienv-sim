@@ -9841,7 +9841,7 @@
 
 
 <h1 id="genesis-native-options">genesis native options<a class="headerlink" href="#genesis-native-options" title="Permanent link">&para;</a></h1>
-<p>Generated from <code>genesis-world 1.5.0</code>.</p>
+<p>Generated from <code>genesis-world 1.5.1</code>.</p>
 <p>See <a href="../../../guides/native-options/">Native Simulator Options</a> for precedence and recording. Defaults can be overridden by the adapter or derived from the scene; the build report gives the actual values.</p>
 <h2 id="coupler"><code>coupler</code><a class="headerlink" href="#coupler" title="Permanent link">&para;</a></h2>
 <p>Set in <code>SceneSpec.physics.backends["genesis"]</code>.</p>
@@ -10132,10 +10132,10 @@
 <tr>
 <td><code>vis</code></td>
 <td>object</td>
-<td><code>{"boundary": false, "n_support_neighbors": 12, "recon_backend": "splashsurf"}</code></td>
+<td><code>{"boundary": false, "muscle_groups": true, "n_support_neighbors": 12, "recon_backend": "splashsurf"}</code></td>
 <td>—</td>
 <td>yes</td>
-<td>Options configuring how the entities of a particle solver (MPM, SPH or PBD) are drawn.  Parameters ---------- boundary : bool, optional     Whether to draw the edges of the box confining the particles as a marker, which the interactive viewer and the     debug cameras draw. The box of a large domain clutters the view, and its thin edges render unevenly from one     renderer to the next. Defaults to False. recon_backend : str, optional     How the surface of the entities whose material draws one is reconstructed from their particles. 'splashsurf'     extracts a smooth surface from the density of the particles, but requires all of them to share the same radius.     'levelset' wraps the union of the spheres of the particles, which supports a radius per particle at the cost of     a bumpier surface. 'openvdb' is a deprecated alias of 'levelset'. Defaults to 'splashsurf'. n_support_neighbors : int, optional     The number of particles whose positions place each vertex of a visual mesh skinned on the particles of an MPM     or PBD entity. More neighbors deform the mesh more smoothly, at the cost of the memory and of the time of     skinning it at each frame drawn. Defaults to 12.</td>
+<td>Options configuring how the entities of the MPM solver are drawn.  Parameters ---------- boundary : bool, optional     See <code>ParticleVisOptions</code>. recon_backend : str, optional     See <code>ParticleVisOptions</code>. n_support_neighbors : int, optional     See <code>ParticleVisOptions</code>. muscle_groups : bool, optional     Whether a muscle holding several muscle groups draws the particles of each group in a color of its own in its     debug representation, in place of the color of its surface. The groups are read back from the device at each frame     drawn while the scene holds a muscle. Defaults to True.</td>
 </tr>
 </tbody>
 </table>
@@ -10451,11 +10451,11 @@
 </tr>
 <tr>
 <td><code>friction_cone</code></td>
-<td><code>"pyramidal"</code>, <code>"elliptic"</code></td>
+<td><code>"pyramidal"</code>, <code>"elliptic"</code> or <code>null</code></td>
 <td><code>"pyramidal"</code></td>
 <td>—</td>
 <td>yes</td>
-<td>Contact friction cone model, trading numerical robustness for physical accuracy.  'pyramidal' (the default) approximates the friction cone by a pyramid: robust and easy to solve, but the approximation makes friction anisotropic (the effective limit depends on the sliding direction). 'elliptic' is the exact cone: friction is isotropic and bounded by its true Euclidean limit sqrt(f_t1^2 + f_t2^2) &lt;= mu * f_n in every direction, and with a high 'impratio' it holds resting stacks without the slow tangential creep of regularized friction, in return for being harder to solve and more sensitive numerically. Prefer pyramidal for robustness; choose elliptic when isotropic friction or firm static friction matters - e.g. objects that must stay put at rest instead of slowly creeping.</td>
+<td>Genesis RigidOptions.friction_cone.</td>
 </tr>
 <tr>
 <td><code>gravity</code></td>
@@ -10596,10 +10596,10 @@
 <tr>
 <td><code>vis</code></td>
 <td>object</td>
-<td><code>{"constraints": false, "contact_force_scale": 0.01, "link_frame_size": 0.2, "link_frames": false}</code></td>
+<td><code>{"collision_wireframe": false, "constraints": false, "contact_force_scale": 0.01, "external_forces": true, "hibernation": false, "islands": false, "link_frame_size": 0.2, "link_frames": false}</code></td>
 <td>—</td>
 <td>yes</td>
-<td>Options configuring the markers of the rigid solver, which the interactive viewer and the debug cameras draw.  Parameters ---------- link_frames : bool, optional     See <code>KinematicVisOptions</code>. link_frame_size : float, optional     See <code>KinematicVisOptions</code>. constraints : bool, optional     Whether to draw the equality constraints between links and joints, as a line joining the two points each one     binds (the anchors of a connect constraint, the origins of the links or of the joints otherwise). Their poses     are read back at each frame drawn. Defaults to False. contact_force_scale : float, optional     The length of the arrow of a contact force per newton, in meters, e.g. the arrow of a 10 N force is 0.1 m long     at 0.01 (see <code>gs.options.Geom.visualize_contact</code>). A larger scale shows small forces at the cost of long     arrows crossing the scene under heavy loads. Defaults to 0.01.</td>
+<td>Options configuring the markers of the rigid solver and the colors of its links, which the interactive viewer and the debug cameras draw.  Parameters ---------- link_frames : bool, optional     See <code>KinematicVisOptions</code>. link_frame_size : float, optional     See <code>KinematicVisOptions</code>. constraints : bool, optional     Whether to draw the equality constraints between links and joints, as a line joining the two points each one     binds (the anchors of a connect constraint, the origins of the links or of the joints otherwise). Their poses     are read back at each frame drawn. Defaults to False. contact_force_scale : float, optional     The length of the arrow of a contact force per newton, in meters, e.g. the arrow of a 10 N force is 0.1 m long     at 0.01 (see <code>gs.options.Geom.visualize_contact</code>). A larger scale shows small forces at the cost of long     arrows crossing the scene under heavy loads. Defaults to 0.01. islands : bool, optional     Whether to color each link by its island: the links that contacts, joints and equality constraints couple     together, which the solver solves as one group. The links of one island share one hue, which changes only when     the island merges into another. Each geom keeps its own brightness, so the pieces of a convex decomposition     stay distinct. The links no constraint moves, such as fixed ones, keep their colors. The hues hide the colors     of the entities, and are computed at each frame drawn. Defaults to False. hibernation : bool, optional     Whether to fade the links that sleep toward grey (see <code>RigidOptions.use_hibernation</code>, which it requires).     With <code>islands</code>, a sleeping link keeps a faded version of the hue of its island. Defaults to False. external_forces : bool, optional     Whether to draw the external wrenches applied to each link over the last step (see     <code>RigidLink.apply_external_wrench</code>) as yellow arrows for linear forces and yellow circular arrows for torques,     scaled as the contact forces, placed along each force's line of action or at the link's position for a pure     torque. Defaults to True. collision_wireframe : bool, optional     Whether the debug views draw the edges of the triangles of the collision geoms over them, which shows how finely     each one is tessellated, at the cost of cluttering the view of finely tessellated geoms. The rasterizer alone     draws them. Defaults to False.</td>
 </tr>
 </tbody>
 </table>
@@ -10759,7 +10759,7 @@
 <td><code>{"boundary": false, "n_support_neighbors": 12, "recon_backend": "splashsurf"}</code></td>
 <td>—</td>
 <td>yes</td>
-<td>Options configuring how the entities of a particle solver (MPM, SPH or PBD) are drawn.  Parameters ---------- boundary : bool, optional     Whether to draw the edges of the box confining the particles as a marker, which the interactive viewer and the     debug cameras draw. The box of a large domain clutters the view, and its thin edges render unevenly from one     renderer to the next. Defaults to False. recon_backend : str, optional     How the surface of the entities whose material draws one is reconstructed from their particles. 'splashsurf'     extracts a smooth surface from the density of the particles, but requires all of them to share the same radius.     'levelset' wraps the union of the spheres of the particles, which supports a radius per particle at the cost of     a bumpier surface. 'openvdb' is a deprecated alias of 'levelset'. Defaults to 'splashsurf'. n_support_neighbors : int, optional     The number of particles whose positions place each vertex of a visual mesh skinned on the particles of an MPM     or PBD entity. More neighbors deform the mesh more smoothly, at the cost of the memory and of the time of     skinning it at each frame drawn. Defaults to 12.</td>
+<td>Options configuring how the entities of a particle solver (MPM, SPH or PBD) are drawn.  Parameters ---------- boundary : bool, optional     Whether to draw the edges of the box confining the particles as a marker, which the interactive viewer and the     debug cameras draw. The box of a large domain clutters the view, and its thin edges render unevenly from one     renderer to the next. Defaults to False. recon_backend : str, optional     How the surface of the entities whose material draws one is reconstructed from their particles. 'splashsurf'     extracts a smooth and finely tessellated surface from the density of the particles. 'levelset' wraps the union     of the spheres of the particles, which is faster at the cost of a coarser and bumpier surface. 'openvdb' is a     deprecated alias of 'levelset'. Defaults to 'splashsurf'. n_support_neighbors : int, optional     The number of particles whose positions place each vertex of a visual mesh skinned on the particles of an MPM     or PBD entity. More neighbors deform the mesh more smoothly, at the cost of the memory and of the time of     skinning it at each frame drawn. At least 4, since fewer particles span a plane at most, off which no vertex     can be placed. Defaults to 12.</td>
 </tr>
 </tbody>
 </table>

@@ -10087,8 +10087,8 @@ See the table for backend capability limits. Keys containing <code>/</code> or <
 <td>Bit-identical L0/L1 restore across processes. Tested sensors and continuation were bitwise at the same batch width. A changed width can change floating-point reductions (1.9×10⁻¹⁵ N immediate contact residual, up to 9.4×10⁻⁴ rad/s next-step joint-speed residual in the independent probe).</td>
 </tr>
 <tr>
-<td>Genesis 1.5.0</td>
-<td>Exact for the tested rigid, slot-free, same-device, same-width batch. Separate CPU and CUDA processes reproduced L0/L1, controller state, native IMU and rigid net-force/point observations at restore and for eight further steps. Managed IMU, Range and opt-in ContactForce snapshots bridge the upstream sensor cache reset; raw native element handles and arbitrary node/renderer histories are not rewound. <code>Scene.reset(state, envs_idx)</code> can restore selected rigid integration state, but drops the last contact solve; masked L2 writes remain unavailable.</td>
+<td>Genesis 1.5.1</td>
+<td>Exact for the tested rigid, slot-free, same-device, same-width batch. Packets must include per-solver input-staleness flags; 1.5.0 packets cannot be loaded. Separate CPU and CUDA processes reproduced L0/L1, controller state, native IMU and rigid net-force/point observations at restore and for eight further steps. Managed IMU, Range and opt-in ContactForce snapshots bridge the upstream sensor cache reset; raw native element handles and arbitrary node/renderer histories are not rewound. <code>Scene.reset(state, envs_idx)</code> can restore selected rigid integration state, but drops the last contact solve; masked L2 writes remain unavailable.</td>
 </tr>
 <tr>
 <td>Isaac Lab Newton</td>
