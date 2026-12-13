@@ -63,8 +63,6 @@ class GenesisCheckpoint(NativeCheckpoint):
 
     def restore(self, packet):
         w = self.world
-        # The 1.5 codec used a CUDA bool leaf for `modified`. Only those
-        # packets transfer to the CPU; freshly captured flags are already there.
         payload = self.validate(packet, 1, self.layout(), lambda value, leaf: torch.as_tensor(value, device=leaf.device))
         payload = _map(payload["batch"], lambda a: a[0])
         commit = w.stage_native_controller_write(payload.pop("controllers"))

@@ -192,7 +192,7 @@ def audit_friction_controls(world, ir):
     if ir.name not in ('robot_soccer_kit', 'talos', 'talos motor scene', 'talos position scene'):
         return None
     rigid = world.native.options.rigid
-    if version('genesis-world') != '1.5.0' or rigid.integrator.name != 'approximate_implicitfast' or rigid.noslip_iterations:
+    if version('genesis-world') != '1.5.1' or rigid.integrator.name != 'approximate_implicitfast' or rigid.noslip_iterations:
         return None
     identity = ir.content_hash()
     ledger = 'docs/backends/upstream/genesis.yaml:asset_parity.'
@@ -207,13 +207,13 @@ def audit_friction_controls(world, ir):
         }
     if identity in {'0377dff2cd7e82c77a6132872956c8e09a611be5f93a8a1dcfe73654cdf31340',
                     '3c7a08804ddc4d55a7adb784aa1ae711876d44a8d3e43ebc5f5231459e2bcf02'}:
-        drives = {'arm_left_2_joint_torque': [.00850622, .00330788],
+        drives = {'arm_left_2_joint_torque': [.00850619, .00330787],
                   'arm_right_2_joint_torque': [.00864273, .00328765]}
         delta = 2.5
     elif identity in {'9de5b5da8bb82788be826e45dcd3da7671ce74fa4952b1519e72a66858ca0312',
                       '8ddc27e511a795b216bc128a4ff83577d18413e84434bcc3256ebfbfe7b7a477'}:
-        drives = {'arm_left_3_joint_position': [.02272520, .01137710],
-                  'arm_right_3_joint_position': [.02365739, .01166605]}
+        drives = {'arm_left_3_joint_position': [.02272514, .01137712],
+                  'arm_right_3_joint_position': [.02365734, .01166605]}
         delta = .02
     else:
         return None
@@ -281,91 +281,44 @@ def install_glb_material(mesh, source, material, uv, path):
 
 
 # UPSTREAM(adapter.canonical_deformable_entities)
-@lru_cache(maxsize=1)
-def _canonical_entity_types():
+def add_canonical_deformable(scene, spec, rest, points, model, material, surface):
+    """Register the canonical mesh directly, without remeshing or tetrahedralizing."""
     import genesis as gs
     import numpy as np
-    import torch
     import trimesh
-    from genesis.engine.entities.fem_entity import FEMEntity, FEMVisGeom
-    from genesis.engine.entities.pbd_entity import PBD2DEntity
+    from genesis.engine.entities.fem_entity import FEMEntityDescription, FEMVisGeomDescription
+    from genesis.engine.entities.pbd_entity import PBDClothDescription
 
-    def _mesh(verts, faces, surface):
-        return gs.Mesh.from_trimesh(trimesh.Trimesh(verts, faces, process=False), surface=surface)
-
-
-    class _CanonicalCloth(PBD2DEntity):
-        def __init__(self, verts, rest, **kwargs):
-            self._canonical = verts, rest
-            super().__init__(**kwargs)
-            del self._canonical
-
-        def sample(self):
-            verts, rest = self._canonical
-            self._particles = self._vverts = np.array(verts, dtype=gs.np_float, order="C")
-            self._vfaces = np.array(rest.faces, dtype=gs.np_int, order="C")
-            self._mesh = self._vmesh = _mesh(self._vverts, self._vfaces, self.surface)
-            self._init_particles_offset = torch.tensor(self._particles, dtype=gs.tc_float, device=gs.device)
-            self._edges = np.array(self._mesh.get_unique_edges(), dtype=gs.np_int, order="C")
-            adjacency, inner = trimesh.graph.face_adjacency(mesh=self._mesh.trimesh, return_edges=True)
-            opp = self._vfaces[adjacency].sum(axis=-1) - inner.sum(axis=1)[:, None]
-            self._inner_edges = np.column_stack((inner, opp)).astype(gs.np_int)
-            self._edges_len_rest = np.linalg.norm(np.diff(self._particles[self._edges], axis=1)[:, 0], axis=-1)
-            self._inner_edges_len_rest = np.linalg.norm(self._particles[opp[:, 0]] - self._particles[opp[:, 1]], axis=-1)
-            self._mass = self._vmesh.area * self.material.rho
-            self._n_particles = len(self._particles)
-            self._particle_mass = self._mass / self._n_particles
-
-    class _CanonicalVolume(FEMEntity):
-        def __init__(self, verts, rest, **kwargs):
-            self._canonical = verts, rest
-            super().__init__(**kwargs)
-            del self._canonical
-
-        def sample(self):
-            verts, rest = self._canonical
-            # Core canonicalizes tetrahedron winding; retain every element and ID.
-            self.instantiate(verts, np.array(rest.elements, dtype=gs.np_int))
-            self._vgeoms = gs.List([FEMVisGeom(self, _mesh(verts, rest.faces, self.surface), np.arange(len(verts), dtype=gs.np_int))])
-
-
-    return _CanonicalCloth, _CanonicalVolume
-
-
-def add_canonical_deformable(scene, spec, rest, points, model, material, surface):
-    import genesis as gs
-
-    # In 1.5.0 both solver add_entity implementations ignore desc and
-    # instantiate their own class (remeshing); there is no insertion hook.
-    sim = scene.sim
-    is_pbd = model == "pbd"
-    solver = sim.pbd_solver if is_pbd else sim.fem_solver
-    fields = (("n_particles", "n_edges", "n_inner_edges") if is_pbd else
-              ("n_vertices", "n_elements", "n_surfaces"))
-    counters = {name: getattr(solver, f"_{name}", None) for name in fields}
-    if (version("genesis-world") != "1.5.0" or not all(type(v) is int for v in counters.values())
-            or getattr(solver, "_entities", None) is not solver.entities
-            or getattr(sim, "_entities", None) is not sim.entities):
-        raise RuntimeError("Genesis canonical mesh registration requires the verified 1.5.0 FEM/PBD layout")
-    _CanonicalCloth, _CanonicalVolume = _canonical_entity_types()
-    # Nyx only exports mesh/primitive morphs for FEM and PBD.
-    # The placeholder mesh is never used for simulation or drawing.
+    # Nyx only exports mesh/primitive morphs for FEM and PBD. The placeholder
+    # is at the canonical frame origin; points already include the authored pose.
     morph = gs.morphs.Box(size=(1., 1., 1.), collision=False)
     native_type = gs.entities.PBD if model == "pbd" else gs.entities.FEM
     native_spec = native_type(morph=morph, material=material, name=spec.name,
                               vis=gs.options.EntityVisOptions(debug_vis_mode="particle" if model == "pbd" else "tet"))
-    kw = dict(scene=scene, spec=native_spec, surface=surface, idx=sim.n_entities)
-    if is_pbd:
-        entity = _CanonicalCloth(points, rest, solver=solver, particle_size=solver.particle_size,
-            particle_start=solver.n_particles, edge_start=solver.n_edges, inner_edge_start=solver.n_inner_edges, **kw)
+    verts = np.array(points, dtype=gs.np_float, order="C")
+    faces = np.array(rest.faces, dtype=gs.np_int, order="C")
+    mesh = gs.Mesh.from_trimesh(trimesh.Trimesh(verts, faces, process=False), surface=surface)
+    if model == "pbd":
+        edges = np.asarray(mesh.get_unique_edges(), dtype=gs.np_int, order="C")
+        adjacency, shared = trimesh.graph.face_adjacency(mesh=mesh.trimesh, return_edges=True)
+        # Bend across the shared edge: the rest length joins the two opposite vertices.
+        opposite = faces[adjacency].sum(axis=-1) - shared.sum(axis=1)[:, None]
+        inner = np.column_stack((shared, opposite)).astype(gs.np_int)
+        desc = PBDClothDescription(
+            native_spec, surface, init_particles=verts, origin=np.asarray(morph.pos, dtype=gs.np_float),
+            vmesh=mesh, mesh=mesh, mass=mesh.area * material.rho, edges=edges,
+            edges_len_rest=np.linalg.norm(verts[edges[:, 0]] - verts[edges[:, 1]], axis=1),
+            inner_edges=inner, inner_edges_len_rest=np.linalg.norm(verts[inner[:, 2]] - verts[inner[:, 3]], axis=1),
+        )
     else:
-        entity = _CanonicalVolume(points, rest, solver=solver, v_start=solver.n_vertices, el_start=solver.n_elements,
-            s_start=solver.n_surfaces, **kw)
-    for name, count in counters.items():
-        setattr(solver, f"_{name}", count + getattr(entity, name))
-    solver.entities.append(entity)
-    sim.entities.append(entity)
-    return entity
+        # Core canonicalizes tetrahedron winding; retain every element and ID.
+        desc = FEMEntityDescription(
+            native_spec, surface,
+            vgeoms=[FEMVisGeomDescription(vmesh=mesh, sim_verts_idx=np.arange(len(verts), dtype=gs.np_int))],
+            init_positions=verts, init_positions_COM=verts.mean(axis=0),
+            elems=np.array(rest.elements, dtype=gs.np_int), fixed_verts_idx=np.empty(0, dtype=gs.np_int),
+        )
+    return scene.sim.add_entity(desc=desc)
 
 
 # UPSTREAM(adapter.mpm_stress_packet)
@@ -499,31 +452,34 @@ def fix_raster_materials(scene):
     # texels as sRGB; factors supplied by URDF/glTF are already linear.
     materials = {p.material for mesh in scene.visualizer.context._scene.meshes for p in mesh.primitives}
     for material in materials:
-        factor = getattr(material, "baseColorFactor", None)
-        if factor is not None:
-            factor = np.asarray(factor).copy()
-            factor[:3] = linear_to_srgb(factor[:3])
-            material.baseColorFactor = factor
-    # The offscreen JIT reads this spelling only when an
-    # occlusion map is bound. Install the alias on our scene materials,
-    # not on Genesis's shared class or its global renderer state.
-    for node in scene.visualizer.context._scene.mesh_nodes:
-        for primitive in node.mesh.primitives:
-            material = primitive.material
-            if material.occlusionTexture is not None and not hasattr(material, "occlusiontexture"):
-                material.occlusiontexture = material.occlusionTexture
+        factor = np.asarray(material.base_color_factor).copy()
+        factor[:3] = linear_to_srgb(factor[:3])
+        material.base_color_factor = factor
 
 
 # UPSTREAM(render.raster.intrinsics_node)
 def set_raster_intrinsics(scene, camera, intr):
-    # Keep native pose and clipping planes; replace only the projection.
-    from genesis.ext.pyrender import IntrinsicsCamera
+    import sys
+    import numpy as np
+    from genesis.ext.pyrender import PerspectiveCamera
+
+    # Genesis no longer ships a calibrated pinhole projection. Keep its
+    # perspective depth mapping, replacing only the pixel-to-clip transform.
+    class CalibratedCamera(PerspectiveCamera):
+        def get_projection_matrix(self, width, height):
+            projection = super().get_projection_matrix(width, height)
+            scale = 2.0 if sys.platform == "darwin" else 1.0
+            projection[0, 0] = 2 * scale * intr.fx / width
+            projection[1, 1] = 2 * scale * intr.fy / height
+            projection[0, 2] = 1 - 2 * scale * intr.cx / width
+            projection[1, 2] = 2 * scale * intr.cy / height - 1
+            return projection
 
     raster = scene.visualizer.rasterizer
     context = scene.visualizer.context
     context.remove_node(raster._camera_nodes[camera.uid])
     raster._camera_nodes[camera.uid] = context.add_node(
-        IntrinsicsCamera(intr.fx, intr.fy, intr.cx, intr.cy, camera.near, camera.far))
+        CalibratedCamera(np.deg2rad(camera.fov), camera.near, camera.far))
 
 
 # UPSTREAM(render.raster.live_lighting)
@@ -661,7 +617,7 @@ def bind_batch_geometry_reset(renderer):
     from genesis.vis.batch_renderer import GenesisGeomRetriever
 
     old = getattr(renderer, "_geom_retriever", None)
-    if (version("genesis-world") != "1.5.0" or version("gs-madrona") != "0.0.10"
+    if (version("genesis-world") != "1.5.1" or version("gs-madrona") != "0.0.10"
             or not isinstance(old, GenesisGeomRetriever)):
         raise RuntimeError("Genesis Madrona: missing geometry retriever or unverified layout; cannot rebuild runtime lighting")
     solver, level = old.rigid_solver, old.seg_level
@@ -703,34 +659,30 @@ def is_initialized(gs):
     return gs._initialized
 
 
-def _route(logger):
-    # Remove only Genesis's own console handler. Leave application handlers alone.
-    logger.removeHandler(logger.handler)
-    logging.getLogger("genesis").propagate = True
+def _route(logger, before=None):
+    from genesis.logging.logger import GenesisFormatter
+
+    for handler in list(logger.handlers):
+        if before is None:
+            owned = isinstance(handler.formatter, GenesisFormatter)
+        else:
+            owned = handler not in before
+        if owned:
+            logger.removeHandler(handler)
+    logger.propagate = True
 
 
 def initialize_native(gs, recover_cache, **options):
+    logger = logging.getLogger("genesis")
     if is_initialized(gs):
-        _route(gs.logger)
+        _route(logger)
         return
     recover_cache()
-    original = gs.Logger
-
-    class PythonLogger(original):
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, **kwargs)
-            _route(self)
-
-        def raw(self, message):
-            # Terminal cursor/progress output is not a log record.
-            pass
-
-    # Genesis constructs its logger inside init(), before emitting its first records.
-    gs.Logger = PythonLogger
+    before = list(logger.handlers)
     try:
         gs.init(theme="raw", **options)
     finally:
-        gs.Logger = original
+        _route(logger, before)
 
 
 # UPSTREAM(render.raster.gl_probe)
@@ -807,7 +759,8 @@ def _sim_checkpoint_arrays(saved):
 
     steps = torch.as_tensor(saved.steps)
     modified = torch.as_tensor(tuple(saved.solvers_is_modified.values()), dtype=torch.bool, device="cpu")
-    return {"steps": steps, "modified": modified,
+    input_stale = torch.as_tensor(tuple(saved.solvers_is_input_stale.values()), dtype=torch.bool, device="cpu")
+    return {"steps": steps, "modified": modified, "input_stale": input_stale,
             "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
                         for name, solver in saved.solvers.items()}}
 
@@ -817,6 +770,7 @@ def checkpoint_capture(scene, layout, *, device):
     """Fused STATE + current INFO and DERIVED, in the full scene schema."""
     import genesis as gs
     import torch
+    from genesis.engine.state_change import StateChange
     from genesis.utils.data import ArrayItem, ScalarItem, copy_data
     from genesis.utils.misc import data_to_array
 
@@ -872,7 +826,9 @@ def checkpoint_capture(scene, layout, *, device):
         steps = sim.steps.clone()
         modified = torch.as_tensor([s.changelog.is_modified() for s in sim.active_solvers],
                                    dtype=torch.bool, device="cpu")
-        return {"steps": steps, "modified": modified, "solvers": solvers}
+        input_stale = torch.as_tensor([s.changelog.is_stale(StateChange.INPUT) for s in sim.active_solvers],
+                                      dtype=torch.bool, device="cpu")
+        return {"steps": steps, "modified": modified, "input_stale": input_stale, "solvers": solvers}
 
     return capture
 
@@ -891,8 +847,10 @@ def restore_batch_checkpoint(scene, packet, template):
 
     solvers = {name: replace(solver, arrays=packet["solvers"][name]) for name, solver in template.sim.solvers.items()}
     modified = dict(zip(template.sim.solvers_is_modified, packet["modified"].tolist(), strict=True))
-    scene.__setstate__(replace(template, sim=replace(template.sim, solvers=solvers, steps=packet["steps"],
-                                                    solvers_is_modified=modified)))
+    input_stale = dict(zip(template.sim.solvers_is_input_stale, packet["input_stale"].tolist(), strict=True))
+    sim = replace(template.sim, solvers=solvers, steps=packet["steps"],
+                  solvers_is_modified=modified, solvers_is_input_stale=input_stale)
+    scene.__setstate__(replace(template, sim=sim))
 
 
 # UPSTREAM(adapter.rod_beam_rest_positions)
