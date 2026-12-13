@@ -1,0 +1,65 @@
+id = "objects/abo/b075hwdsv2_single"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075hwdsv2_single/model.obj"
+"material.mtl" = "intake:objects/abo/b075hwdsv2_single/material.mtl"
+"texture.png" = "intake:objects/abo/b075hwdsv2_single/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075hwdsv2_single/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b075hwdsv2_single/collision/piece_00.obj"
+"collision/piece_01.obj" = "intake:objects/abo/b075hwdsv2_single/collision/piece_01.obj"
+"collision/piece_02.obj" = "intake:objects/abo/b075hwdsv2_single/collision/piece_02.obj"
+"collision/piece_03.obj" = "intake:objects/abo/b075hwdsv2_single/collision/piece_03.obj"
+
+[metadata]
+"tags" = ["box_gripper_graspable", "drink_coaster"]
+"language_annotations" = ["drink coaster", "drink coaster", "Stone & Beam square medallion stoneware coaster"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[-3.469446951953614e-18, 0.0, 0.005], [0.10206425999999999, 0.1020103, 0.01], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.07215125514403335
+"mass" = 0.21129513919580262
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "35206ab8d2c87cba55e1eafae0983e909c05b2f805aac2a4927244f99b0e539b"
+"source_id" = "B075HWDSV2"
+"original_listing" = "Amazon Brand – Stone & Beam Medallion Square Stoneware 4-Coaster Set, 4\" x 4\", Blue Multicolor"
+"source_component" = "Extracted one item of a 4-piece set from B075HWDSV2. Source: node 0 (RootNode), mesh 0 (RootMesh), primitive 0, material 0 (\"AJPMIJFJBACAAAAAFMBAAAAAAAAADOPMKALB\"). Selected an isolated, watertight 316-triangle component at Z-up bounds [[0.007557, 0.005199, -0.0], [0.109622, 0.10721, 0.01]] m; nearest other object at least 10.40 mm away. UVs preserved; tags and language annotations describe only this item. Original listing: Amazon Brand – Stone & Beam Medallion Square Stoneware 4-Coaster Set, 4\" x 4\", Blue Multicolor"
+"source_face_index_sha256" = "f79314bd4a81cffe981a0a7682393a51ef7c647a4978ec50ba7fd3886f4b9507"
+"count_in_set" = 4
+"unit_title" = "Stone & Beam square medallion stoneware coaster"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075HWDSV2: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B075HWDSV2.glb. Extracted one item of a 4-piece set from B075HWDSV2. Source: node 0 (RootNode), mesh 0 (RootMesh), primitive 0, material 0 (\"AJPMIJFJBACAAAAAFMBAAAAAAAAADOPMKALB\"). Selected an isolated, watertight 316-triangle component at Z-up bounds [[0.007557, 0.005199, -0.0], [0.109622, 0.10721, 0.01]] m; nearest other object at least 10.40 mm away. UVs preserved; tags and language annotations describe only this item. Original listing: Amazon Brand – Stone & Beam Medallion Square Stoneware 4-Coaster Set, 4\" x 4\", Blue Multicolor Original UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B075HWDSV2.glb"
+"source_sha256" = "2851e5b592ead24eac28e341a63e21b3c40f6b48a57ca198fa04d121416af247"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj", "collision/piece_01.obj", "collision/piece_02.obj", "collision/piece_03.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Dynamic: 0.211295 kg. Single stoneware item estimated at 2300 kg/m³ × 91.867 cm³ of ceramic from the closed visual mesh; listing weight for the ASIN not used. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.00255026 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B075HWDSV2). Four coplanar quadrants support the flat central surface; peripheral bevel, small raised rim and underside recess are simplified."
