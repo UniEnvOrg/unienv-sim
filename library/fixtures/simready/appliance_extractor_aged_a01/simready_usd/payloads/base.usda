@@ -1,0 +1,291 @@
+#usda 1.0
+(
+    customLayerData = {
+        dictionary SimReady_Metadata = {
+            dictionary Variants = {
+                dictionary Physics = {
+                    dictionary MuJoCo = {
+                        string activateOption = "Enabled"
+                        string prim = "/RootNode"
+                        string variantSetName = "MuJoCo"
+                    }
+                    dictionary Newton = {
+                        string activateOption = "Enabled"
+                        string prim = "/RootNode"
+                        string variantSetName = "Newton"
+                    }
+                    dictionary PhysX = {
+                        string activateOption = "Enabled"
+                        string prim = "/RootNode"
+                        string variantSetName = "PhysX"
+                    }
+                }
+            }
+            string asset_location = "[redacted]"
+            string asset_type = "prop"
+            dictionary validation = {
+                string profile = "Robotics-Prop"
+                string profile_version = "4.0.0"
+            }
+        }
+    }
+    defaultPrim = "RootNode"
+    metersPerUnit = 1
+    subLayers = [
+        @./Physics/physics.usda@
+    ]
+    upAxis = "Z"
+)
+
+def Xform "RootNode" (
+    prepend apiSchemas = ["ColorSpaceAPI", "SemanticsLabelsAPI:wikidata_class", "SemanticsLabelsAPI:wikidata_qcode"]
+    customData = {
+        dictionary Blender = {
+            bool generated = 1
+        }
+    }
+    kind = "component"
+)
+{
+    uniform token colorSpace:name = "lin_rec709_scene"
+    custom string omni:simready:documentation = "type of that home appliance installed above a stove or a cooktop that clears airborne substances generated during cooking"
+    token[] semantics:labels:wikidata_class = ["exhaust hood"]
+    token[] semantics:labels:wikidata_qcode = ["Q1164342"]
+
+    def Scope "Materials"
+    {
+    }
+
+    def Scope "Geometry"
+    {
+        def Xform "cups_01_obj_00" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            instanceable = true
+            prepend references = @./instances.usda@</Instances/cups_01_mesh_00>
+        )
+        {
+            custom bool _renamed = 1
+            custom string _renamed_as = "cups_01_obj_00"
+            custom rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__plastic__appliance_extractor_aged_a01>
+            custom double4 pxr:physics:principalAxes = (0.7071068286895752, 0, 0, 0.7071067094802856)
+            custom double3 pxr:usd:physics_centerofmass = (-0.00010448486136738211, -0.34439730644226074, 0.19994427263736725)
+            custom double3 pxr:usd:physics_inertia = (0.0034725931973037198, 0.003938654925067898, 0.00554544817315933)
+            custom double pxr:usd:physics_mass = 0.2546273584889881
+            custom int selection_order = 1
+        }
+
+        def Xform "button1_01_obj_00" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            instanceable = true
+            prepend references = @./instances.usda@</Instances/button1_01_mesh_00>
+        )
+        {
+            custom bool _renamed = 1
+            custom string _renamed_as = "button1_01_obj_00"
+            custom rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__appliance_extractor_aged_a01>
+            custom double4 pxr:physics:principalAxes = (1, 0, 0, 0)
+            custom float3 pxr:usd:physics_centerofmass = (-3.0696393e-7, -4.4765574e-8, -6.177773e-8)
+            custom double3 pxr:usd:physics_inertia = (8.556538693443344e-8, 8.364926029718833e-8, 1.540389607199425e-8)
+            custom double pxr:usd:physics_mass = 0.0013980088922092549
+            custom int selection_order = 6
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0.6606680155, 0.13669613, 0.2084800005)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Xform "button2_01_obj_00" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            instanceable = true
+            prepend references = @./instances.usda@</Instances/button2_01_mesh_00>
+        )
+        {
+            custom bool _renamed = 1
+            custom string _renamed_as = "button2_01_obj_00"
+            custom rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__appliance_extractor_aged_a01>
+            custom double4 pxr:physics:principalAxes = (1, 0, 0, 0)
+            custom float3 pxr:usd:physics_centerofmass = (-1.2318294e-7, 7.816901e-8, -0.00085938716)
+            custom double3 pxr:usd:physics_inertia = (8.442005437958976e-8, 8.364921271773542e-8, 1.654928464241713e-8)
+            custom double pxr:usd:physics_mass = 0.001398009324649898
+            custom int selection_order = 2
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0.6606780291, 0.1578323096, 0.2125692517)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Xform "base_01_obj_00" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            instanceable = true
+            prepend references = @./instances.usda@</Instances/base_01_mesh_00>
+        )
+        {
+            custom bool _renamed = 1
+            custom string _renamed_as = "base_01_obj_00"
+            custom rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__appliance_extractor_aged_a01>
+            custom double4 pxr:physics:principalAxes = (0.7071068286895752, 0, 0, 0.7071067094802856)
+            custom double3 pxr:usd:physics_centerofmass = (0.0020253900438547134, -0.3133167028427124, 0.36159467697143555)
+            custom double3 pxr:usd:physics_inertia = (19.59240940281802, 15.635875485014322, 18.743864838853828)
+            custom double pxr:usd:physics_mass = 166.08598764428467
+            custom int selection_order = 5
+        }
+
+        def Xform "button3_01_obj_00" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+            instanceable = true
+            prepend references = @./instances.usda@</Instances/button3_01_mesh_00>
+        )
+        {
+            custom bool _renamed = 1
+            custom string _renamed_as = "button3_01_obj_00"
+            custom rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__appliance_extractor_aged_a01>
+            custom double4 pxr:physics:principalAxes = (1, 0, 0, 0)
+            custom float3 pxr:usd:physics_centerofmass = (-8.993916e-8, -4.0911672e-8, -7.922895e-8)
+            custom double3 pxr:usd:physics_inertia = (8.453824683932966e-8, 8.259399219902536e-8, 1.5350089397646116e-8)
+            custom double pxr:usd:physics_mass = 0.0013976966983972258
+            custom int selection_order = 7
+            quatd xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0.6606382728, 0.179264456, 0.208724007)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+    }
+
+    def Scope "ReferencePrims"
+    {
+        def Xform "button3_01_joint_00" (
+            prepend apiSchemas = ["CollectionAPI:button3_01_joint_00"]
+        )
+        {
+            custom bool _renamed = 1
+            custom string _renamed_as = "button3_01_joint_00"
+            rel collection:button3_01_joint_00:includes = </RootNode/Geometry/button3_01_obj_00>
+            custom double pxr:usd:physics:breakForce = inf
+            custom double pxr:usd:physics:breakTorque = inf
+            custom string pxr:usd:physics:joint:axis = "X"
+            custom string pxr:usd:physics:joint:body0 = "base_01_obj_00"
+            custom string pxr:usd:physics:joint:body1 = "button3_01_obj_00"
+            custom double pxr:usd:physics:joint:lowerLimit = -0.0006382465362548828
+            custom string pxr:usd:physics:joint:type = "prismatic"
+            custom double pxr:usd:physics:joint:upperLimit = 0.009361743927001953
+            custom double3 pxr:usd:physics:localPos0 = (0.6606382727622986, 0.17926445603370667, 0.2087240070104599)
+            custom double3 pxr:usd:physics:localPos1 = (0, 0, 0)
+            custom double4 pxr:usd:physics:localRot0 = (1, 0, 0, 0)
+            custom double4 pxr:usd:physics:localRot1 = (1, 0, 0, 0)
+            custom int selection_order = 0
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0.6606382727622986, 0.17926445603370667, 0.2087240070104599)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Xform "button1_01_joint_00" (
+            prepend apiSchemas = ["CollectionAPI:button1_01_joint_00"]
+        )
+        {
+            custom bool _renamed = 1
+            custom string _renamed_as = "button1_01_joint_00"
+            rel collection:button1_01_joint_00:includes = </RootNode/Geometry/button1_01_obj_00>
+            custom double pxr:usd:physics:breakForce = inf
+            custom double pxr:usd:physics:breakTorque = inf
+            custom string pxr:usd:physics:joint:axis = "X"
+            custom string pxr:usd:physics:joint:body0 = "base_01_obj_00"
+            custom string pxr:usd:physics:joint:body1 = "button1_01_obj_00"
+            custom double pxr:usd:physics:joint:lowerLimit = -0.0016680359840393066
+            custom string pxr:usd:physics:joint:type = "prismatic"
+            custom double pxr:usd:physics:joint:upperLimit = 0.004332005977630615
+            custom double3 pxr:usd:physics:localPos0 = (0.6606680154800415, 0.13669613003730774, 0.20848000049591064)
+            custom double3 pxr:usd:physics:localPos1 = (0, 0, 0)
+            custom double4 pxr:usd:physics:localRot0 = (1, 0, 0, 0)
+            custom double4 pxr:usd:physics:localRot1 = (1, 0, 0, 0)
+            custom int selection_order = 4
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0.6606680154800415, 0.13669613003730774, 0.20848000049591064)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Xform "base_01_joint_00" (
+            prepend apiSchemas = ["CollectionAPI:base_01_joint_00"]
+        )
+        {
+            custom bool _renamed = 1
+            custom string _renamed_as = "base_01_joint_00"
+            rel collection:base_01_joint_00:includes = </RootNode/Geometry/base_01_obj_00>
+            custom int selection_order = 3
+        }
+
+        def Xform "cups_01_joint_00" (
+            prepend apiSchemas = ["CollectionAPI:cups_01_joint_00"]
+        )
+        {
+            custom bool _renamed = 1
+            custom string _renamed_as = "cups_01_joint_00"
+            rel collection:cups_01_joint_00:includes = </RootNode/Geometry/cups_01_obj_00>
+            custom double pxr:usd:physics:breakForce = inf
+            custom double pxr:usd:physics:breakTorque = inf
+            custom string pxr:usd:physics:joint:body0 = "base_01_obj_00"
+            custom string pxr:usd:physics:joint:body1 = "cups_01_obj_00"
+            custom string pxr:usd:physics:joint:type = "fixed"
+            custom double3 pxr:usd:physics:localPos0 = (0, 0, 0)
+            custom double3 pxr:usd:physics:localPos1 = (0, 0, 0)
+            custom double4 pxr:usd:physics:localRot0 = (1, 0, 0, 0)
+            custom double4 pxr:usd:physics:localRot1 = (1, 0, 0, 0)
+            custom int selection_order = 8
+        }
+
+        def Xform "button2_01_joint_00" (
+            prepend apiSchemas = ["CollectionAPI:button2_01_joint_00"]
+        )
+        {
+            custom bool _renamed = 1
+            custom string _renamed_as = "button2_01_joint_00"
+            rel collection:button2_01_joint_00:includes = </RootNode/Geometry/button2_01_obj_00>
+            custom double pxr:usd:physics:breakForce = inf
+            custom double pxr:usd:physics:breakTorque = inf
+            custom string pxr:usd:physics:joint:axis = "X"
+            custom string pxr:usd:physics:joint:body0 = "base_01_obj_00"
+            custom string pxr:usd:physics:joint:body1 = "button2_01_obj_00"
+            custom double pxr:usd:physics:joint:lowerLimit = -0.0006780028343200684
+            custom string pxr:usd:physics:joint:type = "prismatic"
+            custom double pxr:usd:physics:joint:upperLimit = 0.009321987628936768
+            custom double3 pxr:usd:physics:localPos0 = (0.6606780290603638, 0.1578323096036911, 0.2125692516565323)
+            custom double3 pxr:usd:physics:localPos1 = (0, 0, 0)
+            custom double4 pxr:usd:physics:localRot0 = (1, 0, 0, 0)
+            custom double4 pxr:usd:physics:localRot1 = (1, 0, 0, 0)
+            custom int selection_order = 9
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0.6606780290603638, 0.1578323096036911, 0.2125692516565323)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+    }
+
+    def Scope "Grasp"
+    {
+    }
+
+    def Scope "PhysicsMaterials"
+    {
+        def Material "physics_mat_m_trans__plastic__appliance_extractor_aged_a01"
+        {
+        }
+
+        def Material "physics_mat_m_opaque__plastic__appliance_extractor_aged_a01"
+        {
+        }
+
+        def Material "physics_mat_m_opaque__metal__appliance_extractor_aged_a01"
+        {
+        }
+    }
+
+    def Scope "Joints"
+    {
+    }
+
+    def Scope "VisualMaterials"
+    {
+    }
+}
+

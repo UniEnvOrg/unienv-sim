@@ -1,0 +1,192 @@
+#usda 1.0
+(
+    customLayerData = {
+        dictionary SimReady_Metadata = {
+            dictionary Variants = {
+                dictionary Physics = {
+                    dictionary MuJoCo = {
+                        string activateOption = "Enabled"
+                        string prim = "/RootNode"
+                        string variantSetName = "MuJoCo"
+                    }
+                    dictionary Newton = {
+                        string activateOption = "Enabled"
+                        string prim = "/RootNode"
+                        string variantSetName = "Newton"
+                    }
+                    dictionary PhysX = {
+                        string activateOption = "Enabled"
+                        string prim = "/RootNode"
+                        string variantSetName = "PhysX"
+                    }
+                }
+            }
+            string asset_location = "[redacted]"
+            string asset_type = "prop"
+            dictionary validation = {
+                string profile = "Robotics-Prop"
+                string profile_version = "4.0.0"
+            }
+        }
+    }
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Scope "Instances"
+{
+    def Xform "cups_01_mesh_00" (
+        prepend references = @./geometries.usd@</Geometries/cups_01_mesh_00>
+    )
+    {
+        over "cups_01_mesh_00" (
+            prepend apiSchemas = ["ColorSpaceAPI", "MaterialBindingAPI", "PhysicsCollisionAPI", "PhysicsMassAPI", "PhysxCollisionAPI", "PhysxSDFMeshCollisionAPI", "PhysicsMeshCollisionAPI"]
+        )
+        {
+            token colorSpace:name = "lin_rec709_scene"
+            custom rel material:binding
+            prepend rel material:binding = </Instances/cups_01_mesh_00/VisualMaterials/m_trans__plastic__appliance_extractor_aged_a01>
+            token physics:approximation = "sdf"
+            point3f physics:centerOfMass = (-0.00010448486, -0.3443973, 0.19994427)
+            float3 physics:diagonalInertia = (0.0034725931, 0.003938655, 0.005545448)
+            float physics:mass = 0.25462735
+            quatf physics:principalAxes = (0.7071068, 0, 0, 0.7071067)
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "m_trans__plastic__appliance_extractor_aged_a01" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/m_trans__plastic__appliance_extractor_aged_a01>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "button1_01_mesh_00" (
+        prepend references = @./geometries.usd@</Geometries/button1_01_mesh_00>
+    )
+    {
+        over "button1_01_mesh_00" (
+            prepend apiSchemas = ["ColorSpaceAPI", "MaterialBindingAPI", "PhysicsCollisionAPI", "PhysicsMassAPI", "PhysxCollisionAPI", "PhysxSDFMeshCollisionAPI", "PhysicsMeshCollisionAPI"]
+        )
+        {
+            token colorSpace:name = "lin_rec709_scene"
+            custom rel material:binding
+            prepend rel material:binding = </Instances/button1_01_mesh_00/VisualMaterials/m_opaque__plastic__appliance_extractor_aged_a01>
+            token physics:approximation = "sdf"
+            point3f physics:centerOfMass = (-3.0696393e-7, -4.4765574e-8, -6.177773e-8)
+            float3 physics:diagonalInertia = (8.556539e-8, 8.364926e-8, 1.5403897e-8)
+            float physics:mass = 0.0013980089
+            quatf physics:principalAxes = (1, 0, 0, 0)
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "m_opaque__plastic__appliance_extractor_aged_a01" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/m_opaque__plastic__appliance_extractor_aged_a01>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "button2_01_mesh_00" (
+        prepend references = @./geometries.usd@</Geometries/button2_01_mesh_00>
+    )
+    {
+        over "button2_01_mesh_00" (
+            prepend apiSchemas = ["ColorSpaceAPI", "MaterialBindingAPI", "PhysicsCollisionAPI", "PhysicsMassAPI", "PhysxCollisionAPI", "PhysxSDFMeshCollisionAPI", "PhysicsMeshCollisionAPI"]
+        )
+        {
+            token colorSpace:name = "lin_rec709_scene"
+            custom rel material:binding
+            prepend rel material:binding = </Instances/button2_01_mesh_00/VisualMaterials/m_opaque__plastic__appliance_extractor_aged_a01>
+            token physics:approximation = "sdf"
+            point3f physics:centerOfMass = (-1.2318294e-7, 7.816901e-8, -0.00085938716)
+            float3 physics:diagonalInertia = (8.442005e-8, 8.364921e-8, 1.6549285e-8)
+            float physics:mass = 0.0013980094
+            quatf physics:principalAxes = (1, 0, 0, 0)
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "m_opaque__plastic__appliance_extractor_aged_a01" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/m_opaque__plastic__appliance_extractor_aged_a01>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "base_01_mesh_00" (
+        prepend references = @./geometries.usd@</Geometries/base_01_mesh_00>
+    )
+    {
+        over "base_01_mesh_00" (
+            prepend apiSchemas = ["ColorSpaceAPI", "MaterialBindingAPI", "PhysicsCollisionAPI", "PhysicsMassAPI", "PhysxCollisionAPI", "PhysxSDFMeshCollisionAPI", "PhysicsMeshCollisionAPI"]
+        )
+        {
+            token colorSpace:name = "lin_rec709_scene"
+            custom rel material:binding
+            prepend rel material:binding = </Instances/base_01_mesh_00/VisualMaterials/m_opaque__metal__appliance_extractor_aged_a01>
+            token physics:approximation = "sdf"
+            point3f physics:centerOfMass = (0.00202539, -0.3133167, 0.36159468)
+            float3 physics:diagonalInertia = (19.59241, 15.635876, 18.743864)
+            float physics:mass = 166.08598
+            quatf physics:principalAxes = (0.7071068, 0, 0, 0.7071067)
+            token subsetFamily:materialBind:familyType = "nonOverlapping"
+
+            over "m_opaque__metal__appliance_extractor_aged_a01" (
+                apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                custom rel material:binding
+                prepend rel material:binding = </Instances/base_01_mesh_00/VisualMaterials/m_opaque__metal__appliance_extractor_aged_a01>
+            }
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "m_opaque__metal__appliance_extractor_aged_a01" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/m_opaque__metal__appliance_extractor_aged_a01>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "button3_01_mesh_00" (
+        prepend references = @./geometries.usd@</Geometries/button3_01_mesh_00>
+    )
+    {
+        over "button3_01_mesh_00" (
+            prepend apiSchemas = ["ColorSpaceAPI", "MaterialBindingAPI", "PhysicsCollisionAPI", "PhysicsMassAPI", "PhysxCollisionAPI", "PhysxSDFMeshCollisionAPI", "PhysicsMeshCollisionAPI"]
+        )
+        {
+            token colorSpace:name = "lin_rec709_scene"
+            custom rel material:binding
+            prepend rel material:binding = </Instances/button3_01_mesh_00/VisualMaterials/m_opaque__plastic__appliance_extractor_aged_a01>
+            token physics:approximation = "sdf"
+            point3f physics:centerOfMass = (-8.993916e-8, -4.0911672e-8, -7.922895e-8)
+            float3 physics:diagonalInertia = (8.453825e-8, 8.259399e-8, 1.535009e-8)
+            float physics:mass = 0.0013976967
+            quatf physics:principalAxes = (1, 0, 0, 0)
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "m_opaque__plastic__appliance_extractor_aged_a01" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/m_opaque__plastic__appliance_extractor_aged_a01>
+            )
+            {
+            }
+        }
+    }
+}
+
