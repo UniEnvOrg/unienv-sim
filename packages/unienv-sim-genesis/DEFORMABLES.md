@@ -5,7 +5,7 @@ Raster uses Genesis's native smooth normals by default. For faceted faces, pass
 appearance; its dynamic meshes do not expose a portable flat override.
 
 
-The adapter targets Genesis 1.5.0. State is in world coordinates and uses the
+The adapter targets Genesis 1.5.1. State is in world coordinates and uses the
 shared canonical vertex order or fixed-capacity particle slots. The backend
 preserves cloth and volume simulation topology and particle numbering; rods use a separate FEM beam mesh. A repack into
 native frame buffers for masked reset does not change unselected rows.
@@ -31,7 +31,7 @@ native frame buffers for masked reset does not change unselected rows.
   MPM particles (including MPM liquid) use critically damped springs and report
   an approximation. Set `material.overrides["genesis"]["attachment_stiffness"]`
   in N/m (default 1000); moving links can lead the particles. SPH has no link
-  attachment API in 1.5.0. Choose PBD or MPM explicitly; the adapter does not
+  attachment API in 1.5.1. Choose PBD or MPM explicitly; the adapter does not
   change the liquid solver behind the caller's back.
 - **Volume self-contact is opt-in.** Set `self_collision=True` on every volume
   and `PhysicsSpec(backends={"genesis": {"adapter": {"sap_self_contact": True}}})`.

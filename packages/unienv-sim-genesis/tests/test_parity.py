@@ -488,6 +488,32 @@ def test_combined_drives_hold_clipped_transmission_force_across_substeps(genesis
         w.close()
 
 
+@pytest.mark.parametrize('variant', ['raster', pytest.param('batch', marks=[pytest.mark.gpu, pytest.mark.madrona])])
+def test_pinhole_refreshes_pose_before_next_step(variant, world_factory):
+    from unienv_sim.conformance.scenes import asset
+
+    outputs = {'seg_entity': f'genesis.{variant}'}
+    if variant == 'raster':
+        outputs['rgb_debug'] = 'genesis.raster'
+    camera = CameraSpec('view', (64, 48), Intrinsics(50., 50., 32., 24.), outputs=outputs)
+    marker = ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))
+    world = initialize(world_factory(SceneSpec(.02, objects=[marker], cameras=[camera])))
+    render = world.render_pipeline.render
+    before = render(['view'])['view']
+    labels = host(before['seg_entity'])[0]
+    assert labels[24, 32] and not labels[24, 48]
+    if variant == 'raster':
+        debug = host(before['rgb_debug']).copy()
+    # At unit depth a 0.32 m translation shifts the centre 16 pixels right.
+    world.write_state({'marker': {'root_pose': [[.32, 0., 1., 1., 0., 0., 0.]]}})
+    after = render(['view'])['view']
+    labels = host(after['seg_entity'])[0]
+    assert not labels[24, 32] and labels[24, 48]
+    if variant == 'raster':
+        np.testing.assert_array_equal(host(after['rgb_debug'])[0, 24, 32], debug[0, 24, 48])
+        assert not np.array_equal(host(after['rgb_debug'])[0, 24, 48], debug[0, 24, 48])
+
+
 @pytest.mark.parametrize('variant', ['raster',
                                      pytest.param('batch', marks=[pytest.mark.gpu, pytest.mark.madrona]),
                                      pytest.param('nyx', marks=[pytest.mark.gpu, pytest.mark.nyx])])
@@ -718,6 +744,38 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, m
     for _ in range(40):
         world.step()
     _assert_tree(world.state(), expected)
+
+
+def test_batch_checkpoint_preserves_consumed_input_after_state_write(world_factory):
+    from unienv_sim.conformance.scenes import contact_scene
+    from unienv_sim.conformance.test_checkpoint import _assert_tree
+    from unienv_sim.errors import NativeStateMismatch
+
+    live = initialize(world_factory(contact_scene()))
+    restored = initialize(world_factory(contact_scene()))
+    # One-step wrenches remain in the input buffers until the next step clears
+    # them. A state write marks the state modified independently of that flag.
+    live._rigids["box"].native.links[0].apply_external_wrench(force=(10., 0., 0.))
+    live.step()
+    live.write_state({"box": {"root_twist": np.zeros((1, 6))}})
+    packet = live.native_state()
+    scene = packet["_native"]["genesis"]["batch"]["scene"]
+    flags = scene.pop("input_stale")
+    assert flags.device.type == "cpu" and flags.all()
+    with pytest.raises(NativeStateMismatch, match="incompatible checkpoint keys"):
+        restored.write_native_state(packet)
+    scene["input_stale"] = flags
+    restored.write_native_state(packet)
+    for _ in range(3):
+        live.step()
+        restored.step()
+        _assert_tree(restored.state(), live.state())
+
+    flags.zero_()
+    restored.write_native_state(packet)
+    restored.step()
+    assert host(restored.state()["box"]["root_twist"])[0, 0] > 0.
+    assert host(live.state()["box"]["root_twist"])[0, 0] == 0.
 
 
 def test_batch_checkpoint_immediately_after_reset_restores_unsolved_observations(world_factory):

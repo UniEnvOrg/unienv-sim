@@ -354,8 +354,9 @@ def test_infinite_plane_uses_native_collision_and_no_stdout(capfd, caplog, genes
             world.step()
         np.testing.assert_allclose(as_np(world.state()["box"]["root_pose"])[0, 2], .35, atol=.015)
         assert not any("Falling back to legacy URDF parser" in record.message for record in caplog.records)
-        gs.logger.warning("test: Genesis logging routes through Python")
-        assert any(record.name == "genesis" and "routes through Python" in record.message for record in caplog.records)
+        with caplog.at_level("INFO", logger="genesis"):
+            gs.logger.info("test: Genesis logging routes through Python")
+        assert sum(r.name == "genesis" and "routes through Python" in r.message for r in caplog.records) == 1
         assert capfd.readouterr().out == ""
     finally:
         world.close()

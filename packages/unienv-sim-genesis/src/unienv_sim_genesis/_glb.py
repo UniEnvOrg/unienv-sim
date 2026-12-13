@@ -13,9 +13,10 @@ def material_groups(path, surface):
 
     model = pygltflib.GLTF2().load(path)
     model.path = path
-    prims = [part for node in model.scenes[model.scene or 0].nodes for part in gltf.parse_glb_tree(model, node)]
-    groups = [(material, [p for p in model.meshes[mid].primitives if p.material == material])
-              for mid, _ in prims for material in dict.fromkeys(p.material for p in model.meshes[mid].primitives)]
+    meshes = [model.meshes[part[-2]] for node in model.scenes[model.scene or 0].nodes
+              for part in gltf.parse_glb_tree(model, node)]
+    groups = [(material, [p for p in mesh.primitives if p.material == material])
+              for mesh in meshes for material in dict.fromkeys(p.material for p in mesh.primitives)]
     decoded = gltf.parse_mesh_glb(path, group_by_material=False, scale=None, is_mesh_zup=True,
                                   surface=surface)
     if len(decoded) != len(groups):

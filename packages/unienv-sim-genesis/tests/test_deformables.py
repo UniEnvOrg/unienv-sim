@@ -44,6 +44,35 @@ def test_alternative_liquid_solvers_keep_holes_and_reset_rows(model, genesis_dev
         world.close()
 
 
+@pytest.mark.parametrize("model", ["cloth", "volume"])
+def test_canonical_descriptions_preserve_mesh_and_rest_lengths(world_factory, model):
+    from unienv_sim.assets.deformables import prepare_deformable_asset, rest_geometry
+
+    grid = ClothGrid((.28, .28), (4, 4)) if model == "cloth" else VolumeGrid((.1, .1, .1), (2, 2, 2))
+    specs = [DeformableSpec(f"part{i}", model, grid, pose=Pose((.4 * i, 0., .5))) for i in range(2)]
+    rest = rest_geometry(prepare_deformable_asset(specs[0]).ir, model)
+    sim = initialize(world_factory(SceneSpec(.002, deformables=specs))).native.sim
+    assert sim.n_entities == 2
+    if model == "cloth":
+        solver = sim.pbd_solver
+        assert (solver.n_particles, solver.n_edges, solver.n_inner_edges) == (32, 66, 42)
+    else:
+        solver = sim.fem_solver
+        assert (solver.n_vertices, solver.n_elements, solver.n_surfaces) == (16, 12, 24)
+    for spec, entity in zip(specs, solver.entities, strict=True):
+        desc = entity.desc
+        if model == "cloth":
+            np.testing.assert_array_equal(desc.mesh.faces, rest.faces)
+            verts = desc.init_particles
+            for edges, lengths in ((desc.edges, desc.edges_len_rest), (desc.inner_edges[:, 2:], desc.inner_edges_len_rest)):
+                np.testing.assert_array_equal(lengths, np.linalg.norm(verts[edges[:, 0]] - verts[edges[:, 1]], axis=1))
+        else:
+            np.testing.assert_array_equal(desc.elems, rest.elements)
+            np.testing.assert_array_equal(desc.vgeoms[0].sim_verts_idx, np.arange(len(rest.vertices)))
+            verts = desc.init_positions
+        np.testing.assert_allclose(verts, rest.vertices + spec.pose.position, atol=1e-7)
+
+
 @pytest.mark.parametrize("model", ["cloth", "volume", "sph"])
 def test_native_masked_soft_reset_preserves_other_rows(world_factory, model):
     spec = (_particle("sph") if model == "sph" else
@@ -72,7 +101,7 @@ def test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched(genesis_devi
     try:
         initialize(world)
         whole = world.state(include_native=True)[f.NATIVE]["genesis"]
-        assert set(whole) == {"mpm"}  # the native scene exporter rejects MPM entities
+        assert set(whole) == {"mpm"}  # the adapter only offers full snapshots for rigid scenes
         initial = whole["mpm"]
         saved = world.state(mask, include_native=True)
         saved[f.NATIVE]["genesis"]["mpm"]["C"][..., 0, 1] = .125

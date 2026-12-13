@@ -185,7 +185,8 @@ class Raster(Pinhole):
                         poses[:, :3, 3] = transforms[:, :3, 3] + transforms[:, :3, 2] * (cam.far + radius + 1.)
                         poses[list(targets), :3, 3] = center
                         nodes.append(scene.draw_debug_mesh(mesh, T=poses))
-            native = cam.render(rgb=True, force_render=True)[0]
+            scene.visualizer.sync()
+            native = cam.render(rgb=True)[0]
         finally:
             for node in nodes:
                 scene.clear_debug_object(node)

@@ -26,7 +26,8 @@ _ADAPTER_KEYS = {
                'nconmax', 'nccdmax', 'njmax', 'njmax_nnz'),
     'mjx': ('timestep', 'substeps', 'iterations', 'ls_iterations', 'integrator', 'solver', 'cone', 'impratio',
             'compilation_cache_dir', 'debug_checks', 'impl', 'naconmax', 'njmax'),
-    'genesis': ('timestep', 'substeps', 'nyx_spp', 'nyx_denoise', 'logging_level', 'mesh_collision', 'sap_self_contact'),
+    'genesis': ('timestep', 'substeps', 'nyx_spp', 'nyx_denoise', 'logging_level', 'mesh_collision',
+                'runtime_body_properties', 'sap_self_contact'),
 }
 GENESIS_GROUPS = {'sim': 'SimOptions', 'rigid': 'RigidOptions', 'mpm': 'MPMOptions', 'sph': 'SPHOptions',
                   'pbd': 'PBDOptions', 'fem': 'FEMOptions', 'coupler': 'LegacyCouplerOptions'}

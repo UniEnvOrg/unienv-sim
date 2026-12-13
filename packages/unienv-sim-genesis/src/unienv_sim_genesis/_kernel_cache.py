@@ -20,9 +20,9 @@ def _cache_dir():
 
 
 def remove_stale_kernel_cache_lock():
-    """Remove only the known Quadrants 1.4 lock, never entries or fresh locks.
+    """Remove only the known Quadrants 1.5 lock, never entries or fresh locks.
 
-    Quadrants 1.4 creates an empty file for a short cache operation. Its
+    Quadrants 1.5 creates an empty file for a short cache operation. Its
     owner cannot be identified after a crash, so age is a conservative
     heuristic, not a liveness check. Set UNIENV_GENESIS_KEEP_KERNEL_CACHE_LOCKS
     to opt out (for example when using a slow shared filesystem).

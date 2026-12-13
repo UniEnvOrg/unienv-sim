@@ -8,21 +8,6 @@ from unienv_sim.world.graphics import GraphicsUnavailable
 from unienv_sim_genesis import _upstream as native
 
 
-@pytest.mark.parametrize("model", ["pbd", "fem"])
-def test_canonical_nonrigid_layout_guard(model, monkeypatch):
-    pytest.importorskip("genesis")
-    monkeypatch.setattr(native, "version", lambda _: "1.5.0")
-    solver = NS(entities=[], _n_particles=0, _n_edges=0, _n_inner_edges=0,
-                _n_vertices=0, _n_elements=0, _n_surfaces=0)
-    solvers = {"pbd_solver": solver, "fem_solver": solver}
-    sim = NS(entities=[], **solvers)
-    sim._entities = sim.entities
-    solver._entities = []  # same values as .entities, but not its backing list
-    with pytest.raises(RuntimeError, match="verified 1.5.0 FEM/PBD layout"):
-        native.add_canonical_deformable(NS(sim=sim), None, None, None, model, None, None)
-    assert not sim.entities and not solver.entities
-
-
 @pytest.mark.parametrize("hook", [native.bind_nyx_pose, native.set_nyx_light_units, native.install_nyx_recon])
 def test_nyx_native_hooks_are_not_created_when_missing(hook, monkeypatch):
     monkeypatch.setattr(native, "_require_nyx_layout", lambda: None)

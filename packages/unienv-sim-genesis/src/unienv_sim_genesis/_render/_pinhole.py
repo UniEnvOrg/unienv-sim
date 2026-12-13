@@ -92,8 +92,12 @@ class Pinhole(CameraAdapter):
         cameras = self.cameras
         with cameras.segmentation.use(self.name, level):
             camera = self.native[name] if camera is None else camera
+            # Invalidate the native frame cache once per capture group, not
+            # between cameras sharing a Madrona draw or split raster passes.
+            if force:
+                cameras.world.native.visualizer.sync()
             rgb, depth, ids, _ = camera.render(rgb="rgb" in passes, depth=bool({"depth", "normals"} & passes),
-                                              segmentation=bool(passes & SEG_OUTPUTS), force_render=force)
+                                              segmentation=bool(passes & SEG_OUTPUTS))
         for key, image in (("rgb", rgb), ("depth", depth), (seg, ids)):
             if key in want:
                 data[key] = cameras.pack(name, key, self.name, image, rows, host_rows=host_rows, mixed=mixed)

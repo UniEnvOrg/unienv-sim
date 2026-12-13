@@ -166,7 +166,7 @@ class StatePacking:
         from ._upstream import batch_checkpoint
 
         if self.scene.slots or self._soft:
-            self._batch_checkpoint_refusal = "requires a rigid scene without slots: Genesis 1.5 cannot export soft entities or restore adapter slot metadata"
+            self._batch_checkpoint_refusal = "requires a rigid scene without slots: the adapter does not restore soft bindings or slot metadata"
         elif any(not element.recordable for element, _, role, _, _ in self.native_inputs.bindings if role == "physics"):
             self._batch_checkpoint_refusal = "cannot capture effects of unrecordable physics callbacks"
         else:
