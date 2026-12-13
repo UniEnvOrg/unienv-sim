@@ -348,6 +348,48 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     assert "DEFERRED nightly" in capsys.readouterr().out
 
 
+def test_publish_scrubs_final_reports_without_changing_private_results(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", "/srv/staff/a.user")
+    monkeypatch.setenv("CONDA_PREFIX", "/opt/conda/envs/lab")
+    monkeypatch.setenv("UNIENV_SIM_CACHE", "/mnt/local-cache")
+    monkeypatch.setattr(nightly.getpass, "getuser", lambda: "a.user")
+    path = tmp_path / "mjwarp.json"
+    nightly.write_json(path, {
+        "environment": {"anchor_python": "~/.local/envs/lab/bin/python"},
+        "results": [{"id": "tests/old", "outcome": "passed", "path": "build/private/tmp/pytest-of-old/pytest-2/a"}],
+        "supplemental_probes": {"old": {"path": "/home/other/.cache/assets/test.obj"}},
+    })
+    job = {"timestamp": "now", "source_commit": "abc", "status": "passed", "tier": "verified",
+           "drift": {"status": "passed"}, "checks": {"asset": "passed"}}
+    raw = {"mjwarp": {"counts": {"passed": 1}, "results": [{
+        "id": "tests/current", "outcome": "passed", "seconds": 0.125,
+        "message": "a.user: ('/srv/staff/a.user/.cache/x', '/tmp/pytest-of-a.user/pytest-3/test_a/f.xml')",
+        "paths": [f"{nightly.ROOT}/packages/test.py", "/opt/conda/envs/lab/bin/python", "/mnt/local-cache/exports/x"],
+    }]}}
+    pair = {"physics": "mjwarp", "renderer": "test", "status": "failed", "deformable_reason": "/tmp/job/cache/x"}
+    private = json.dumps((raw, job, pair))
+    nightly.publish(tmp_path, {"mjwarp": job}, raw, [pair], "now")
+    report = nightly.load_json(path)
+    current, carried = report["results"]
+    assert current["message"] == "<user>: ('<home>/.cache/x', '<tmp>/pytest-3/test_a/f.xml')"
+    assert current["paths"] == ["packages/test.py", "<env>/bin/python", "<cache>/exports/x"]
+    assert current["seconds"] == 0.125 and report["counts"] == {"passed": 2}
+    assert carried["path"] == "<tmp>/pytest-2/a"
+    assert carried["environment"]["anchor_python"] == "<home>/.local/envs/lab/bin/python"
+    assert report["supplemental_probes"]["old"]["path"] == "<home>/.cache/assets/test.obj"
+    pairs = nightly.load_json(tmp_path / "nightly-pairings.json")
+    assert pairs["pairs"][0]["deformable_reason"] == "<tmp>/job/cache/x"
+    assert nightly.scrub_report(report) == report
+    assert json.dumps((raw, job, pair)) == private
+
+
+def test_scrub_preserves_nonlocal_paths_and_identifiers(monkeypatch):
+    monkeypatch.setattr(nightly.getpass, "getuser", lambda: "a.user")
+    data = ["https://example.org/tmp/asset", "assets/home/name/file", "/World/tmp/body", "robot/link[@name='base']",
+            "aXuser", "a.users", "data.user", "<home>/.cache/x", "<tmp>/pytest-1/x", 5, True, None]
+    assert nightly.scrub_report(data) == data
+
+
 def test_release_check_receives_spec_versions_and_timeout_is_advisory(tmp_path, monkeypatch):
     specs = {"mujoco": {"physics": True, "verified_with": {"mujoco": "4.0.1"}},
              "blender": {"physics": False, "verified_with": {"bpy": "5.2.0"}}}
