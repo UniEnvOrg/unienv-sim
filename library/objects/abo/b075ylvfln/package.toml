@@ -1,0 +1,50 @@
+id = "objects/abo/b075ylvfln"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075ylvfln/model.obj"
+"material.mtl" = "intake:objects/abo/b075ylvfln/material.mtl"
+"texture.png" = "intake:objects/abo/b075ylvfln/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075ylvfln/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["wall art", "amazon brand – stone & beam classic aqua sea fan coral coastal print wall art decor - picture frame, white", "bring an element of the ocean in to your home with this framed print of a sea fan, a type of coral. in keeping with the coastal theme, this piece is housed in a crisp white frame, ready to add a", "print on paper in polystyrene frame with white finish", "modern print of watercolor sea life"]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "paper"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.29209999], [0.012699970000000086, 0.5842000599999999, 0.58419998], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.2921690432532186
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075YLVFLN: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/N/B075YLVFLN.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/N/B075YLVFLN.glb"
+"source_id" = "B075YLVFLN"
+"source_sha256" = "55fd17134ff715ab67d2774b97fa8e1351aafd8044238de14dd45d9cffcd185e"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
