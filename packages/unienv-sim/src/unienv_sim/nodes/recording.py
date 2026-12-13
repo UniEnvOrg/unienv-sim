@@ -1,6 +1,7 @@
 """Passive environment node recording complete per-environment episodes."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -16,6 +17,7 @@ from ..recording.episode import (
     NP,
     SCHEMA_VERSION,
     EpisodeRef,
+    Extras,
     json_text,
     numpy_tree,
     plain,
@@ -113,6 +115,21 @@ def _zeros(space, n):
     return np.zeros((n, *space.shape), space.dtype)
 
 
+def _extras_batch(space, values, n, path="extras"):
+    """Validate before physics runs (or a lane is decided), and snapshot caller arrays."""
+    if isinstance(space, DictSpace):
+        if not isinstance(values, Mapping) or set(values) != set(space.keys()):
+            raise ValueError(f"{path} requires keys {list(space.keys())}")
+        return {key: _extras_batch(space[key], values[key], n, f"{path}.{key}") for key in space.keys()}
+    if isinstance(space, TextSpace):
+        values = np.asarray(values, object)
+        if values.shape != (n,) or not all(space.contains(v) and "\0" not in v for v in values):
+            raise ValueError(f"{path} requires {n} strings within the declared TextSpace without embedded NULs")
+    elif not isinstance(values, np.ndarray) or values.dtype != space.dtype or values.shape != (n, *space.shape):
+        raise ValueError(f"{path} requires a NumPy array of shape {(n, *space.shape)} and dtype {space.dtype}")
+    return values.copy()
+
+
 def _update_initial(initial, packet, ids):
     for key, value in packet.items():
         if isinstance(value, dict):
@@ -135,7 +152,9 @@ class RecordingNode(WorldNode):
     interval_fusable = True
 
     def __init__(self, world, name="recording", *, directory, mask=None, level="L1", canonical=True, observations=False,
-                 video=(), include_render=None, task="", save_steps=1000, save_seconds=60):
+                 video=(), include_render=None, task="", save_steps=1000, save_seconds=60,
+                 extras: Extras | None = None, strict=False, episode_decision="auto"):
+        self._writer = None
         if level not in {"L0", "L1", "L2"}:
             raise ValueError("Recording level must be L0, L1 or L2")
         if not canonical and level != "L2":
@@ -150,9 +169,15 @@ class RecordingNode(WorldNode):
         if save_seconds is not None and (not np.isfinite(save_seconds) or save_seconds <= 0):
             raise ValueError("save_seconds must be positive or None")
         self.save_steps, self.save_seconds = save_steps, save_seconds
+        if episode_decision not in ("auto", "manual"):
+            raise ValueError("episode_decision must be 'auto' or 'manual'")
+        if extras is not None and not isinstance(extras, Extras):
+            raise TypeError("extras must be an Extras schema")
+        self.episode_decision = episode_decision
+        self.extras, self.strict = extras or Extras(), strict
+        self._staged = None
         self.episodes: list[EpisodeRef] = []
         self._metadata = None
-        self._writer = None
         self._started = False
 
     def _observation_schema(self, env):
@@ -218,11 +243,16 @@ class RecordingNode(WorldNode):
             step["video"] = DictSpace(NP, {name: BoxSpace(NP, shape=(*cameras[name].resolution[::-1], 3), dtype=NP.uint8,
                                                         low=0, high=255, metadata={"kind": "image", "layout": "HWC"})
                                             for name in self.video})
+        if self.extras.step is not None:
+            step["extras"] = self.extras.step
         step_space = DictSpace(NP, step)
-        episode_space = DictSpace(NP, {
+        record = {
             "episode_index": BoxSpace(NP, shape=(), dtype=NP.int64, low=0, high=np.iinfo(np.int64).max),
             "manifest": TextSpace(NP, np.iinfo(np.int32).max), "initial": state_space,
-        })
+        }
+        if self.extras.episode is not None:
+            record["extras"] = self.extras.episode
+        episode_space = DictSpace(NP, record)
         if self._writer is not None and not spaces_equal_with_metadata(self._writer.single_space, step_space):
             self._close_dataset()
         packet = _batch(state_space, packet)
@@ -233,6 +263,7 @@ class RecordingNode(WorldNode):
             _update_initial(self._initial, packet, ids)
         self._render = include
         self._active[ids] = True
+        self._reasons[ids] = "accepted"
         for i in ids.tolist():
             seeds = {"world": w.sampler.seed, "reset": reset_seed, "stream_key": int(w.sampler._seeds[i]),
                      "simulator_env": w.sampler.env_seed(i), "simulator_global": w.sampler.global_seed,
@@ -261,13 +292,69 @@ class RecordingNode(WorldNode):
         )
         self._active = np.zeros(n, bool)
         self._manifests = np.empty(n, object)
+        self._reasons = np.empty(n, object)
         self._success = np.zeros(n, bool)
         self._returns = np.zeros(n, np.float64)
         self._lengths = np.zeros(n, np.int64)
         self._since_save, self._last_save = 0, monotonic()
 
+    def stage(self, extras):
+        """Supply a full-world batch of declared step extras for exactly the next step."""
+        if self.extras.step is None:
+            raise ValueError("Declare Extras(step=...) before staging")
+        if self._staged is not None:
+            raise RuntimeError("Step extras already staged; call clear_staged() to replace them")
+        self._staged = _extras_batch(self.extras.step, extras, self.world.batch_size)
+
+    def clear_staged(self):
+        """Cancel a pending step payload."""
+        self._staged = None
+
+    def abort_step(self):
+        self.clear_staged()
+
+    def before_reset(self, mask):
+        """Never mutate the world underneath an undecided manual episode."""
+        if self.episode_decision == "manual" and self._writer is not None:
+            ids = self.world.env_ids(mask)
+            pending = ids[self._lengths[ids] > 0]
+            if len(pending):
+                raise RuntimeError(f"Accept or discard undecided lanes {pending.tolist()} before reset or reload")
+
+    def _decision_lanes(self, lanes):
+        if self.episode_decision != "manual":
+            raise RuntimeError("accept/discard require episode_decision='manual'")
+        ids = np.asarray(list(lanes))
+        if not ids.size:
+            return np.empty(0, np.int64)
+        if (ids.ndim != 1 or ids.dtype.kind not in "iu" or np.unique(ids).size != len(ids)
+                or np.any(ids < 0) or np.any(ids >= self.world.batch_size)):
+            raise ValueError("Expected distinct, in-range lane indices")
+        if self._writer is None or np.any(self._lengths[ids] == 0):
+            raise ValueError("Each lane must have an undecided episode with at least one step")
+        return ids
+
+    def accept(self, lanes, records=None):
+        """End manual episodes with declared episode extras batched in lane-list order."""
+        ids = self._decision_lanes(lanes)
+        if self.extras.episode is not None:
+            records = _extras_batch(self.extras.episode, records, len(ids))
+        elif records is not None:
+            raise ValueError("Declare Extras(episode=...) before supplying records")
+        if len(ids):
+            self._finish(ids, self._reasons[ids], records)
+
+    def discard(self, lanes):
+        """Drop undecided episodes without publishing their rows."""
+        ids = self._decision_lanes(lanes)
+        if len(ids):
+            self._writer.discard_episodes(ids)
+            self._clear_lanes(ids)
+
     def before_step(self, env, action):
         """Capture the action before the solver runs, even if the caller reuses it."""
+        if self.strict and self.extras.step is not None and self._staged is None:
+            raise RuntimeError("Missing step extras: call stage() before env.step()")
         if not self._started:
             self._begin(env, self.world.env_ids(self.mask))
             self._started = True
@@ -282,15 +369,18 @@ class RecordingNode(WorldNode):
         if self._writer is not None:
             self._finish(ids, "reload" if rebuilt else "reset")
         selected = self.world.env_ids(self.mask)
-        self._begin(env, np.intersect1d(ids, selected, assume_unique=True), reset_seed=seed)
+        # Before the first step even lanes outside a partial initial reset are at a boundary.
+        starting = np.intersect1d(ids, selected, assume_unique=True) if self._started else selected
+        self._begin(env, starting, reset_seed=seed)
         self._started = True
 
     def after_step(self, action, result):
         """Append one time-major batch, leaving holes for inactive slots."""
+        staged, self._staged = self._staged, None
         if self._writer is None:
             return
         if self._active.any():
-            self._record_rows(action, result)
+            self._record_rows(action, result, staged)
         else:
             # No simulator read (in particular no rendering) for a step of holes.
             self._writer.append(_zeros(self._writer.single_space, self.world.batch_size), active=self._active)
@@ -300,7 +390,7 @@ class RecordingNode(WorldNode):
             self._writer.dumps()
             self._since_save, self._last_save = 0, monotonic()
 
-    def _record_rows(self, action, result):
+    def _record_rows(self, action, result, staged):
         w, active = self.world, self._active
         n = w.batch_size
         step = self._writer.single_space
@@ -329,15 +419,22 @@ class RecordingNode(WorldNode):
             frames, selected = w.render_pipeline.render_with_rows({name: {"rgb"} for name in self.video}, mask=active)
             rows["video"] = {name: _batch(step["video"][name], frames[name]["rgb"], lanes=n,
                                            ids=selected[name, "rgb"]) for name in self.video}
+        if self.extras.step is not None:
+            rows["extras"] = _zeros(self.extras.step, n) if staged is None else staged
         self._writer.append(rows, active=active)
         self._success |= success
         self._returns[active] += rows["reward"][active]
         self._lengths += active
         done = np.flatnonzero(active & (rows["terminated"] | rows["truncated"]))
         if len(done):
-            self._finish(done, np.where(rows["terminated"][done], "terminated", "truncated"))
+            reasons = np.where(rows["terminated"][done], "terminated", "truncated")
+            if self.episode_decision == "manual":
+                active[done] = False
+                self._reasons[done] = reasons
+            else:
+                self._finish(done, reasons)
 
-    def _finish(self, ids, reason):
+    def _finish(self, ids, reason, extras=None):
         self._active[ids] = False
         ids = ids[self._lengths[ids] > 0]
         if not len(ids):
@@ -348,8 +445,14 @@ class RecordingNode(WorldNode):
             manifests.append(self._manifests[i][:-1] + ',"outcome":' + json_text(outcome) + "}")
         records = {"episode_index": ids.astype(np.int64, copy=False), "manifest": manifests,
                    "initial": row(self._initial, ids)}
+        if self.extras.episode is not None:
+            records["extras"] = _zeros(self.extras.episode, len(ids)) if extras is None else extras
         assigned = self._writer.end_episodes(ids, records)
         self.episodes.extend(EpisodeRef(self._writer.cache_path, i) for i in assigned)
+        self._clear_lanes(ids)
+
+    def _clear_lanes(self, ids):
+        self._active[ids] = False
         self._lengths[ids] = 0
         self._returns[ids] = 0
         self._success[ids] = False
@@ -360,7 +463,10 @@ class RecordingNode(WorldNode):
         if writer is None:
             return
         try:
-            self._finish(np.flatnonzero(self._active), "closed")
+            if self.episode_decision == "manual":
+                self.discard(writer.open_lanes)
+            else:
+                self._finish(np.flatnonzero(self._active), "closed")
             writer.dumps()
         finally:
             if writer.open_lanes:
@@ -375,5 +481,9 @@ class RecordingNode(WorldNode):
             export_lerobot(writer.cache_path, writer.cache_path / "video", features=features)
 
     def close_recordings(self):
-        """End active episodes and save the dataset, including the last partial interval."""
+        """Save ended episodes, closing automatic episodes and dropping undecided ones."""
+        self.clear_staged()
         self._close_dataset()
+
+    def close(self):
+        self.close_recordings()

@@ -65,6 +65,9 @@ class _SimWorldEnv(WorldEnv):
 
     def reset(self, *, mask=None, seed=None, reload=False, **kwargs):
         rebuilt = reload and mask is None
+        first_rebuild = self._first_observation and (seed is not None or reload or bool(kwargs))
+        for recorder in self._recorders:
+            recorder.before_reset(None if first_rebuild else mask)
         self._inside_reset = True
         try:
             if not self._first_observation:
@@ -87,6 +90,9 @@ class _SimWorldEnv(WorldEnv):
         return result
 
     def reload(self, **kwargs):
+        if not self._initializing_spaces and not self._inside_reset:
+            for recorder in self._recorders:
+                recorder.before_reset(kwargs.get("mask"))
         try:
             result = super().reload(**kwargs)
         except Exception as exc:
@@ -104,6 +110,19 @@ class _SimWorldEnv(WorldEnv):
         return result
 
     def step(self, action):
+        if not self._recorders:
+            return self._step(action)
+        completed = False
+        try:
+            result = self._step(action)
+            completed = True
+            return result
+        finally:
+            if not completed:
+                for recorder in self._recorders:
+                    recorder.abort_step()
+
+    def _step(self, action):
         if self.world.viz.enabled:
             self.world.viz.end_frame()
         copies = [recorder.before_step(self, action) for recorder in self._recorders]

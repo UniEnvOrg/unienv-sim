@@ -797,3 +797,125 @@ def test_replay_importer_version_compatibility_keeps_resource_and_provenance_che
     assert not matches_recorded_asset(replace_ir(updated, provenance=replace(updated.provenance, importer='other')), recorded)
     mesh.write_bytes(b'v 2 0 0\n')
     assert not matches_recorded_asset(updated, recorded)
+
+
+def extras_env(tmp_path, *, manual=True, strict=False, **kwargs):
+    pytest.importorskip("h5py")
+    from unienv_interface.backends import NumpyComputeBackend as NP
+    from unienv_interface.space import BinarySpace, BoxSpace, DictSpace, TextSpace
+    from unienv_sim.recording import Extras
+
+    vector = BoxSpace(NP, -100., 100., dtype=np.float32, shape=(2,))
+    step = DictSpace(NP, {"data": DictSpace(NP, {"point": vector, "valid": BinarySpace(NP, shape=())}),
+                          "label": TextSpace(NP, 16)})
+    record = DictSpace(NP, {"json": TextSpace(NP, 65536), "goal": vector})
+    world = make_world(scene(), physics="reference", num_envs=2, seed=4)
+    recorder = RecordingNode(world, directory=tmp_path, episode_decision="manual" if manual else "auto",
+                             extras=Extras(step=step, episode=record), strict=strict, **kwargs)
+    env = make_env(world, [ActuatorTargetNode(world, "action", "arm"), Reach(world, "reach"), recorder])
+    return env, recorder
+
+
+def staged():
+    return {"data": {"point": np.asarray([[1, 2], [3, 4]], np.float32), "valid": np.array([True, False])},
+            "label": ["α", "β"]}
+
+
+def test_manual_accept_pauses_done_lanes_and_guards_reset_before_mutation(tmp_path):
+    env, rec = extras_env(tmp_path, save_steps=1)
+    with env:
+        env.reset()
+        rec.stage(staged())
+        env.step(np.array([[.5, 0.], [0., 0.]]))
+        assert not rec.episodes
+        before = env.world.state()["arm"]["joint_pos"].copy()
+        for operation in (env.reset, env.reload, lambda: env.reset(mask=[True, False]),
+                          lambda: env.reset(mask=[False, True], reload=True)):
+            with pytest.raises(RuntimeError, match="undecided"):
+                operation()
+            np.testing.assert_array_equal(env.world.state()["arm"]["joint_pos"], before)
+        env.step(np.zeros((2, 2)))
+        with pytest.raises(ValueError, match="distinct"):
+            rec.accept([1, 1])
+        with pytest.raises(ValueError, match="keys"):
+            rec.accept([0], {})
+        rec.accept([1, 0], {"goal": np.asarray([[5, 6], [7, 8]], np.float32), "json": ['{"x":1}', '{}']})
+        with pytest.raises(ValueError, match="undecided"):
+            rec.discard([1])
+        env.step(np.zeros((2, 2)))  # neither accepted lane resumes; publish the decisions
+        with Episode(rec.episodes[0]) as one, Episode(rec.episodes[1]) as zero:
+            assert one.metadata["outcome"]["reason"] == "accepted" and len(one) == 2
+            assert zero.metadata["outcome"]["reason"] == "terminated" and len(zero) == 1
+            assert one.extras["episode"]["json"] == '{"x":1}'
+            np.testing.assert_equal(one.extras["step"]["label"], ["β", ""])
+            np.testing.assert_equal(one.extras["step"]["data"]["point"], [[3, 4], [0, 0]])
+            np.testing.assert_equal(zero.extras["episode"]["goal"], [7, 8])
+        env.reset()
+        env.step(np.zeros((2, 2)))
+        rec.discard([0])
+        env.reset(mask=[True, False])
+        env.step(np.zeros((2, 2)))
+        with pytest.raises(RuntimeError, match="undecided"):
+            env.reset(mask=[False, True])
+    assert len(rec.episodes) == 2
+    with pytest.raises(IndexError):
+        Episode(rec.episodes[0].dataset, 2)
+
+
+def test_staging_consumed_once_and_cleared_on_failure(tmp_path, monkeypatch):
+    env, rec = extras_env(tmp_path, manual=False, strict=True)
+    action = np.zeros((2, 2))
+    with env:
+        env.reset()
+        with pytest.raises(ValueError, match="shape"):
+            rec.stage({**staged(), "data": {"point": action, "valid": np.ones(2, bool)}})
+        rec.stage(staged())
+        with pytest.raises(RuntimeError, match="already staged"):
+            rec.stage(staged())
+        rec.clear_staged()
+        with pytest.raises(RuntimeError, match="Missing"):
+            env.step(action)
+        rec.stage(staged())
+        with monkeypatch.context() as m:
+            def fail(*args):
+                raise RuntimeError("task failed")
+
+            m.setattr(Reach, "evaluate", fail)
+            with pytest.raises(RuntimeError, match="task failed"):
+                env.step(action)
+        with pytest.raises(RuntimeError, match="Missing"):
+            env.step(action)
+        payload = staged()
+        rec.stage(payload)
+        payload["data"]["point"][:] = 9
+        env.step(action)
+        with pytest.raises(RuntimeError, match="Missing"):
+            env.step(action)
+    with Episode(rec.episodes[0]) as ep:
+        assert len(ep) == 1
+        np.testing.assert_equal(ep.extras["step"]["data"]["point"], [[1, 2]])
+        np.testing.assert_equal(ep.extras["episode"]["goal"], [0, 0])
+        assert ep.extras["episode"]["json"] == ""
+
+
+def test_declared_extras_roundtrip_legacy_and_lerobot(tmp_path):
+    pytest.importorskip("av")
+    pq = pytest.importorskip("pyarrow.parquet")
+    env, rec = extras_env(tmp_path)
+    with env:
+        env.reset()
+        rec.stage(staged())
+        env.step(np.zeros((2, 2)))
+        rec.accept([0], {"goal": np.asarray([[5, 6]], np.float32), "json": ['{"object":"λ"}']})
+    ref, = rec.episodes
+    legacy = tmp_path / "legacy"
+    export_episode(ref, legacy)
+    with Episode(ref) as src, Episode(legacy) as dest:
+        np.testing.assert_equal(dest.extras, src.extras)
+    root = tmp_path / "lerobot"
+    writer = export_lerobot([ref], root, features={"action": "action"}, videos=False)
+    assert "extras.data.point" in writer.features and "extras.data.valid" in writer.features
+    frame = pq.read_table(next((root / "data").rglob("*.parquet")))
+    assert frame["extras.data.point"].to_pylist() == [[1., 2.]]
+    payload = json.loads((root / "meta/unienv_extras.json").read_text())
+    assert payload == [{"step": {"label": ["α"]}, "episode": {"goal": [5, 6], "json": '{"object":"λ"}'}}]

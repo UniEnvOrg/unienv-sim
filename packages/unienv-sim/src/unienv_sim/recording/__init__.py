@@ -1,5 +1,5 @@
 """Simulation episode I/O, playback, and verification."""
-from .episode import Episode, EpisodeRef, export_episode, export_lerobot
+from .episode import Episode, EpisodeRef, Extras, export_episode, export_lerobot
 from .render import EpisodeRenderer
 from .replay import (
     NativeReplay,
@@ -13,6 +13,7 @@ from .replay import (
 __all__ = (
     'Episode',
     'EpisodeRef',
+    'Extras',
     'export_episode',
     'export_lerobot',
     'EpisodeRenderer',

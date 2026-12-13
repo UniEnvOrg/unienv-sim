@@ -7,7 +7,7 @@ from .generic import (
     RootPoseNode,
 )
 from .native import HostNode, NativeNode, NodeVariants
-from .recording import RecordingNode
+from .recording import Extras, RecordingNode
 from .sensors import (
     ClothContactNode,
     ForceTorqueNode,
@@ -33,6 +33,7 @@ __all__ = (
     'NativeNode',
     'NodeVariants',
     'RecordingNode',
+    'Extras',
     'ClothContactNode',
     'ForceTorqueNode',
     'IMUNode',

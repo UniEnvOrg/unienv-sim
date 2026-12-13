@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend as NP
-from unienv_interface.space import DictSpace
+from unienv_interface.space import DictSpace, TextSpace
 from unienv_interface.space.space_utils import batch_utils as batches
 
 from ..state.arrays import to_numpy
@@ -92,6 +92,19 @@ def singleton_space(space):
 
 
 @dataclass(frozen=True)
+class Extras:
+    """Per-lane schemas for staged step data and accepted episode records."""
+
+    step: DictSpace | None = None
+    episode: DictSpace | None = None
+
+    def __post_init__(self):
+        for space in (self.step, self.episode):
+            if space is not None and not (isinstance(space, DictSpace) and space.backend is NP):
+                raise TypeError("Extras fields must be single-lane NumPy DictSpaces")
+
+
+@dataclass(frozen=True)
 class EpisodeRef:
     """The ID of one ended episode within a recording dataset."""
 
@@ -147,6 +160,15 @@ class Episode:
 
     def __len__(self):
         return len(self.buffer)
+
+    @property
+    def extras(self):
+        """The segment's batched step extras and its single episode record extras."""
+        step = {}
+        if "extras" in self.buffer.single_space.keys():
+            with closing(self._dataset.reader.get_column(["extras"])) as column:
+                step = column[self._dataset.segments[self.ref.id] if self.ref else slice(None)]
+        return {"step": step, "episode": self._episode.get("extras", {})}
 
     @property
     def initial(self):
@@ -284,6 +306,14 @@ def export_lerobot(episodes, root, *, task=None, features=None, videos=True, bat
         return _export_lerobot(opened, root, task, features, videos, batch_frames, options)
 
 
+def _extra_paths(space, path=("extras",)):
+    if isinstance(space, DictSpace):
+        for key in space.keys():
+            yield from _extra_paths(space[key], (*path, key))
+    else:
+        yield path, isinstance(space, TextSpace)
+
+
 def _export_lerobot(episodes, root, task, features, videos, batch_frames, options):
     from unienv_data.integrations.lerobot_writer import LeRobotDatasetWriter
 
@@ -297,15 +327,34 @@ def _export_lerobot(episodes, root, task, features, videos, batch_frames, option
     for ep in episodes:
         if ep.metadata["scene"]["control_dt"] != dt or ep.buffer.single_space != first.buffer.single_space:
             raise ValueError("LeRobot export requires episodes with the same control rate and step space")
+    space = first.buffer.single_space
+    extras = list(_extra_paths(space["extras"])) if "extras" in space.keys() else []
+    numeric = {".".join(path): path for path, text in extras if not text}
+    if features is not None:
+        features = {**features, **numeric}
+    sidecar = []
     # Text info is not a LeRobot feature. Let the writer select supported numeric/image leaves.
     with LeRobotDatasetWriter.create(root, first.buffer.single_space, fps, features=features,
                                      videos=videos, **options) as writer:
+        if numeric.keys() - writer.features.keys():
+            raise ValueError(f"Unsupported LeRobot numeric extras: {numeric.keys() - writer.features.keys()}")
         for ep in episodes:
+            strings = {".".join(path[1:]): [] for path, is_text in extras if is_text}
+            sidecar.append({"step": strings, "episode": ep._episode.get("extras", {})})
             text = task if task is not None else ep.metadata.get("task", "")
             for start in range(0, len(ep), batch_frames):
-                writer.add_frames(ep.buffer[start:min(start + batch_frames, len(ep))], text)
+                frames = ep.buffer[start:min(start + batch_frames, len(ep))]
+                writer.add_frames(frames, text)
+                for path, is_text in extras:
+                    if is_text:
+                        values = frames
+                        for key in path:
+                            values = values[key]
+                        strings[".".join(path[1:])].extend(values)
             writer.save_episode()
     root = Path(root)
+    if extras or any(item["episode"] for item in sidecar):
+        (root / "meta" / "unienv_extras.json").write_text(json_text(sidecar) + "\n", encoding="utf-8")
     metadata = _licence_metadata(episodes)
     info = root / "meta" / "info.json"
     info.write_text(json.dumps({**json.loads(info.read_text(encoding="utf-8")), **metadata}, indent=4) + "\n",
