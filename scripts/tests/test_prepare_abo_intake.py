@@ -1,0 +1,86 @@
+import sys
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("trimesh")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import prepare_abo_intake as abo
+
+TETRA = """v 0 0 0
+v 1 0 0
+v 0 1 0
+v 0 0 1
+v 0 0 0
+vt 0 0
+vt 1 0
+vt 0 1
+vn 0 0 1
+f 1/1/1 2/2/1 3/3/1
+f 5/1 4/2 2/3
+f 5/1 3/2 4/3
+f 2/1 4/2 3/3
+"""
+OPEN = """v 0 0 -1
+v 1 0 -1
+v 0 1 -1
+f 6/1/1 7/2/1 8/3/1
+"""
+
+
+def test_inverted_closed_part_preserves_uvs_and_open_sheet(tmp_path):
+    a, b, c = [tmp_path / s for s in ("a", "b", "c")]
+    a.write_text(TETRA + OPEN)
+    result = abo.convert_visual("example", a, b)
+    assert result["winding_flipped"] and result["flipped_components"] == [0]
+    assert result["open_or_nonmanifold_components"] == [1]
+    assert "f 3/3/2 2/2/2 1/1/2" in b.read_text()
+    assert "vn -0.0 -0.0 -1.0" in b.read_text()
+    assert b.read_text().endswith(OPEN)
+    assert not abo.convert_visual("example", b, c)["winding_flipped"]
+    assert b.read_bytes() == c.read_bytes()
+
+
+def test_nonmanifold_and_changed_override_input(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.write_text(TETRA + "f 1 2 3\n")
+    assert not abo.convert_visual("example", a, b)["winding_flipped"]
+    assert b.read_bytes() == a.read_bytes()
+    with pytest.raises(ValueError, match="override|component"):
+        abo.convert_visual("B073P18X3G", a, tmp_path / "c")
+
+
+def test_touching_solids_are_not_vertex_manifold(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.write_text(
+        TETRA
+        + """v -1 0 0
+v 0 -1 0
+v 0 0 -1
+f 1 7 6
+f 1 6 8
+f 1 8 7
+f 6 7 8
+"""
+    )
+    result = abo.convert_visual("example", a, b)
+    assert not result["winding_flipped"]
+    assert result["open_or_nonmanifold_components"] == [0]
+    assert b.read_bytes() == a.read_bytes()
+
+
+def test_only_reviewed_open_print_is_flipped(tmp_path, monkeypatch):
+    a, b, c = [tmp_path / s for s in ("a", "b", "c")]
+    a.write_text("v 0 0 0\nv 1 0 0\nv 1 0 1\nv 0 0 1\nf 3 2 1\nf 4 3 1\n")
+    (reviewed,) = abo.OVERRIDES
+    assert reviewed["asin"] == "B073P18X3G" and reviewed["component"] == 1
+    override = dict(
+        reviewed, component=0, sha256=abo.sha256(a.read_bytes()).hexdigest()
+    )
+    monkeypatch.setattr(abo, "OVERRIDES", (override,))
+    result = abo.convert_visual("B073P18X3G", a, b)
+    assert result["flipped_components"] == [0]
+    assert result["override_reasons"] == [reviewed["reason"]]
+    assert b.read_text().endswith("f 1 2 3\nf 1 3 4\n")
+    assert not abo.convert_visual("another", a, c)["winding_flipped"]
+    assert c.read_bytes() == a.read_bytes()
