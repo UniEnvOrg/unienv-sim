@@ -2530,3 +2530,24 @@ def test_kit_first_frame_tracks_fixed_fixture_joint(isaac_backend, isaac_world):
     check(48)
     world.write_state({'drawer': {'joint_pos': [[-.25]]}})
     check(15)
+
+
+@pytest.mark.gpu
+@pytest.mark.physx
+def test_remote_fixed_root_drop(isaac_backend):
+    """G7 must sample the physical link on the OvPhysX host, not the client proxy."""
+    if isaac_backend != "ovphysx":
+        pytest.skip("requires OvPhysX")
+    from pathlib import Path
+
+    from unienv_sim import Asset, HostConfig
+    from unienv_sim.assets._fixed_root_probe import fixed_root_drop
+
+    path = Path(__file__).resolve().parents[2] / "unienv-sim/tests/fixtures/free_articulation.usda"
+    result = fixed_root_drop(Asset.load(path), isaac_backend, device="cuda:0", host=HostConfig())
+    assert result["status"] == "passed", result
+    assert result["link"] == "Handle"
+    assert not result["exposed_free_placement"]
+    assert result["elapsed_s"] >= .25
+    assert result["max_shift_m"] <= 1e-4
+    assert result["max_rotation_rad"] <= 1e-3

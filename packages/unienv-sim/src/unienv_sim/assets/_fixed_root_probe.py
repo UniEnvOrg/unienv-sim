@@ -24,11 +24,15 @@ def fixed_root_drop(asset, backend, *, device=None, host=None, seed=0, duration=
     world = make_world(scene, physics=backend, render=False, device=device, physics_host=host, seed=seed)
     try:
         initialize(world, seed=seed)
-        built = world.asset_ir('fixture')
-        names = [link.name for link in built.links]
-        k = names.index(actor)
-        # Isaac advertises native body states through its public body_poses;
-        # avoid the canonical FK fallback on backends without this readback.
+        # A client-side asset_ir can still describe the authored free base.
+        # The host publishes the actual body order and movable joints after welding.
+        adapter = world._composed_world
+        index = world.index['fixture']
+        k = index.body_names.index(actor)
+        if host is not None:
+            exposed = base is not None and base.name in index.joint_names
+        else:
+            exposed = world.asset_ir('fixture').standalone_scene_base is not None
         from ..state import fields
         from ._loaded_model import link_poses
 
@@ -38,7 +42,7 @@ def fixed_root_drop(asset, backend, *, device=None, host=None, seed=0, duration=
                 return np.asarray(to_host(state[fields.BODY_POSE]))[0, k].astype(float)
             # Isaac's public state may omit body poses; use the same native
             # observation as the loaded audit, never a canonical FK guess.
-            poses = link_poses(world._composed_world, 'fixture')
+            poses = adapter._loaded_parity('fixture', 'poses') if host is not None else link_poses(adapter, 'fixture')
             if poses is None:
                 raise ValueError('backend does not report physical link poses')
             return np.asarray(poses[actor] if isinstance(poses, dict) else np.asarray(poses)[:, k])[0]
@@ -58,9 +62,9 @@ def fixed_root_drop(asset, backend, *, device=None, host=None, seed=0, duration=
             q0 = first[3:] / np.linalg.norm(first[3:])
             max_rotation = max(max_rotation, float(4. * np.arctan2(min(np.linalg.norm(q - q0), np.linalg.norm(q + q0)),
                                                                 max(np.linalg.norm(q - q0), np.linalg.norm(q + q0)))))
-        ok = max_shift <= 1e-4 and max_rotation <= 1e-3 and built.standalone_scene_base is None
+        ok = max_shift <= 1e-4 and max_rotation <= 1e-3 and not exposed
         return {'status': 'passed' if ok else 'failed', 'link': actor, 'elapsed_s': elapsed,
                 'max_shift_m': max_shift, 'max_rotation_rad': max_rotation,
-                'exposed_free_placement': built.standalone_scene_base is not None}
+                'exposed_free_placement': exposed}
     finally:
         world.close()
