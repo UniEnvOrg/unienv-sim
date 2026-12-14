@@ -1,5 +1,5 @@
 id = "objects/simready/misc_box_delivered_e02"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,3 +63,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "cardboard box"
+noun_aliases = ["shipping box", "parcel"]
+language_annotations = ["cardboard box", "brown cardboard box sealed with brown tape", "box with red printing and a dark marking on top"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The box with red printing and a dark marking on top matches the named cardboard box."
