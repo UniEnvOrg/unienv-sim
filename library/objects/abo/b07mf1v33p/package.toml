@@ -1,0 +1,101 @@
+id = "objects/abo/b07mf1v33p"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07mf1v33p/model.obj"
+"material.mtl" = "intake:objects/abo/b07mf1v33p/material.mtl"
+"texture.png" = "intake:objects/abo/b07mf1v33p/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07mf1v33p/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b07mf1v33p/collision/hull_25.obj"
+
+[metadata]
+"variant_of" = "objects/abo/b07mbfdx7l"
+"language_annotations" = ["chair", "dining chair", "white wooden dining chair with a slatted back"]
+"tags" = ["chair", "chairs"]
+"category" = "floor_furniture"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.49879378], [0.55529663, 0.44975743, 0.99758756], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.35729402917259956
+"noun" = "chair"
+"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact chair." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"depth_fill_count" = 0
+"depth_gate" = "ABO-depth6-v3"
+"flipped_components" = []
+"guided_split_count" = 0
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"listing_note" = "Original listing sold as a pack of 2. The scan depicts one intact item. No components were extracted; no pack weight is used."
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_listing_count" = 2
+"original_obj_sha256" = "5b733c29419bf1958b628dafe1a79b812df55bbc68d452ed7b98f76190808c70"
+"override_reasons" = []
+"representative_digest" = "sha256:de6d11af2387adbd8e90a71d8a6f831a9f4a384fb3cc3fbdbdd08b8d8bab6d5b"
+"scan_count" = 1
+"simulation_model" = "Base decomposition: Fixed object: no free joint, mass or inertia is authored. 26 bounded convex pieces. Connected components subdivided by 9 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion. seat-v1 (A6 fills; A8 support: fixed 7×7 grid plus centre, 40/15/40 mm p90/median/centre limits, ≥44 shared hits); 26 unchanged existing pieces + 0 deficit fills, ≤64 hulls. 5 mm grid; probe closing r=12 mm. Seat (+Z) and back (+X), slope <60°, anchored deficits >4 mm and ≤80 mm with a 3×3 core, ranked by integrated deficit; up to 2 mm overlap capped at total thickness 80 mm, 4 mm tile tolerance both ways, ≤52 vertices. Arms and base unchanged. No physical mass or support foot adjustment for fixed assets."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B07MF1V33P.glb"
+"source_id" = "B07MF1V33P"
+"source_sha256" = "47ee0fcc18a062fda6cd8886abec438699d18c666d2818b73b6b82f4d9b99ea2"
+"support_probe" = "ABO-visual-sweep-v1"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07MF1V33P: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B07MF1V33P.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"seat_recipe" = "seat-v1"
+"seat_grid" = "A8/fixed"
+"seat_fill_hulls" = 0
+"horizontal_gate" = "ABO-horizontal-v2"
+"original_listing" = "Amazon Brand – Ravenna Home Classic-Style Solid Pine Dining Chair, 40\"H, White Finish, Set of 2"
+"frame_rotation" = "Upright +Y back to -X via +90 degrees about Z; front +X, no scaling. Confirmed on G13 panel."
+"original_language_annotations" = ["chair", "chairs", "amazon brand – ravenna home classic-style solid pine dining chair, white finish, set of 2", "solid pine with white finish", "a simple modern piece that can blend with traditional and modern styles.", "easily cleaned solid-wood chair is both functional and attractive."]
+"pack_size" = 2
