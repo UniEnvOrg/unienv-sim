@@ -10232,14 +10232,17 @@ from the home pose, sparse Jacobians, showed no overflow:</p>
 MJWarp supplies any omitted capacities. Flex, height-field and SDF scenes also use native
 sizing unless overridden. Inspect <code>world.build_report()["native_options"]["physics"]["effective"]["solver_capacity"]</code>
 for the mode, capacities, automatic inputs and native <code>warn_overflow</code> mask.</p>
-<p>Overflow can drop contacts or constraints. By default the adapter raises <code>UnienvSimError</code>
-with flag names, world indices and sizing suggestions at reset, reload or close. MJWarp
-4.1 retains the flags until reset. A partial reset reads only the selected worlds before
-clearing them; other worlds keep their flags. The adapter does not synchronize <code>step()</code>.
-<code>debug_checks=True</code> also checks on <code>state()</code> reads.</p>
-<p>Set <code>options={"adapter": {"overflow": "warn"}}</code> for one Python warning per build instead
-of an exception. Both <code>"raise"</code> and <code>"warn"</code> preserve MJWarp's immediate device prints.
-<code>"ignore"</code> suppresses both forms of overflow notification, not the debug finite-state check.</p>
+<p>Overflow can drop contacts or constraints. The default <code>overflow="native"</code> keeps
+MJWarp's device prints and propagates native exceptions unchanged. The adapter does
+not read overflow flags at reset, reload or close.</p>
+<p>Set <code>options={"adapter": {"overflow": "raise"}}</code> to check at those boundaries and
+raise <code>UnienvSimError</code> with flag names, world indices and sizing suggestions. Use
+<code>"warn"</code> for one Python warning per build instead. Both keep the device prints.
+MJWarp 4.1 retains flags until reset. A partial reset checks only the selected worlds
+before clearing them; other worlds keep their flags. Neither mode synchronizes <code>step()</code>.</p>
+<p><code>debug_checks=True</code> checks overflow on <code>state()</code> reads and raises even in <code>"native"</code>
+mode. <code>"warn"</code> still warns once per build. <code>"ignore"</code> suppresses both Python and
+device overflow notifications, not the debug finite-state check.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <p>The default variant is <code>mjwarp.raytrace</code> (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:</p>
 <ul>
