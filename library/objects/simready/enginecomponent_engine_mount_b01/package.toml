@@ -1,5 +1,5 @@
 id = "objects/simready/enginecomponent_engine_mount_b01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,3 +72,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "engine mount"
+noun_aliases = ["motor mount"]
+language_annotations = ["engine mount", "silver and black engine mount", "mount with a square top and upright tab"]
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "Source name identifies the engine mount; visible mount with a square top and upright tab."

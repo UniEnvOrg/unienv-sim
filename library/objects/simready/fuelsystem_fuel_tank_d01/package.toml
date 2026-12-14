@@ -1,5 +1,5 @@
 id = "objects/simready/fuelsystem_fuel_tank_d01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,3 +70,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "fuel tank"
+noun_aliases = ["gas tank", "petrol tank"]
+language_annotations = ["fuel tank", "long gray fuel tank", "tank with round openings and an uneven top"]
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "Source name identifies the fuel tank; visible tank with round openings and an uneven top."
