@@ -1,5 +1,5 @@
 id = "objects/ycb/sugar_box"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ sugar_box_material = { metallic = 0, roughness = 0.83, rationale = "A rough diel
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "sugar box"
+noun_aliases = ["box of sugar"]
+language_annotations = ["sugar box", "tall yellow and white box", "rectangular sugar box with blue lettering"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The visible sugar label matches the named box."
