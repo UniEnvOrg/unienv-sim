@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4sdkww"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07b4sdkww/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["rug", "amazon brand – rivet contemporary diamond patterned area rug, ', taupe, ivory", "this modern rug brings sophistication to any room with its intricate diamond-within-a-diamond pattern. low- and high-pile loops are combined to create a three-dimensional look and feel. the durable", "'", "high-low medium pile is easy to clean", "pair with rug pad"]
+"language_annotations" = ["rug", "amazon brand – rivet contemporary diamond patterned runner rug, taupe, ivory", "this modern rug brings sophistication to any room with its intricate diamond-within-a-diamond pattern. low- and high-pile loops are combined to create a three-dimensional look and feel. the durable", "'", "high-low medium pile is easy to clean", "pair with rug pad"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -48,3 +48,6 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+"shape_correction" = "Corrected the public shape description to runner for the measured 0.6763 × 2.2770 m footprint. The source listing size conflicts with this scan."
+"original_annotations" = ["rug", "amazon brand – rivet contemporary diamond patterned area rug, ', taupe, ivory", "this modern rug brings sophistication to any room with its intricate diamond-within-a-diamond pattern. low- and high-pile loops are combined to create a three-dimensional look and feel. the durable", "'", "high-low medium pile is easy to clean", "pair with rug pad"]
+"original_listing" = "Amazon Brand – Rivet Contemporary Diamond Patterned Area Rug, 5'9\" x 3'9\", Taupe, Ivory"

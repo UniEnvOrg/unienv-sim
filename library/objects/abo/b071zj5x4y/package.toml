@@ -1,5 +1,5 @@
 id = "objects/abo/b071zj5x4y"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b071zj5x4y/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary speckle wool area rug, blue", "100% wool", "imported", "gradated tones of marine blue and white give this rug a beautiful texture and a calming feel. hand-tufted of 100% wool, this contemporary rug is durable and ready to blend with your existing styles.", "transitional style"]
+"language_annotations" = ["rug", "amazon brand – stone & beam contemporary speckle wool area rug", "100% wool", "imported", "gradated tones give this rug a beautiful texture and a calming feel. hand-tufted of 100% wool, this contemporary rug is durable and ready to blend with your existing styles.", "transitional style"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -56,3 +56,6 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 17.02 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:d962d40b51a2aec79ad03eff68ab5bfb5c642555600d41ebaf41571e2197a86e"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+"colour_correction" = "listing colour omitted: contradicts scan texture"
+"original_annotations" = ["rug", "amazon brand – stone & beam contemporary speckle wool area rug, blue", "100% wool", "imported", "gradated tones of marine blue and white give this rug a beautiful texture and a calming feel. hand-tufted of 100% wool, this contemporary rug is durable and ready to blend with your existing styles.", "transitional style"]
+"original_listing" = "Amazon Brand – Stone & Beam Contemporary Speckle Wool Area Rug, 5' x 7' 6\", Blue"
