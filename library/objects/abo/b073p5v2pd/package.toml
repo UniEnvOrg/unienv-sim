@@ -1,0 +1,66 @@
+id = "objects/abo/b073p5v2pd"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p5v2pd/model.obj"
+"material.mtl" = "intake:objects/abo/b073p5v2pd/material.mtl"
+"texture.png" = "intake:objects/abo/b073p5v2pd/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p5v2pd/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["wall art", "wood print", "framed print on wood depicting a turquoise and orange palm"]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.37847319], [0.0383123, 0.76029158, 0.75694638], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.38062813839434756
+"mount" = { "surface" = "wall", "normal" = "-x", "position_m" = [-0.01915615, 0.37914579, 0.37847319] }
+"noun" = "wall art"
+"language_provenance" = { "source" = "visual-review", "basis" = "Source texture, model and English ABO listing for this ASIN." }
+"variant_of" = "objects/abo/b073p58bz8"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "fa89c508b31ea0fecc2c22b97d8147d17add217e98ee706364efbe522d6b9dce"
+"mount_gate" = "ABO-mount-grid-v2"
+"depth_gate" = "ABO-depth6-v3"
+"original_listing" = "Amazon Brand – Stone & Beam Modern Turquoise and Orange Palm Print in White Frame Wall Art, 30\" x 30\""
+"original_language_annotations" = ["wall art", "amazon brand – stone & beam modern turquoise and orange palm print in white frame wall art", "beautiful variations of turquoise and orange comprise an arc of feathers in this modern piece with tropical overtones. with a classic weathered-look wood frame, this piece bridges contemporary and", "modern treatment of timeless subject", "printed on wood with satin finish, weathered-look white frame"]
+"wood_evidence" = "wall art amazon brand – stone & beam modern turquoise and orange palm print in white frame wall art beautiful variations of turquoise and orange comprise an arc of feathers in this modern piece with tropical overtones. with a classic weathered-look wood frame, this piece bridges contemporary and modern treatment of timeless subject printed on wood with satin finish, weathered-look white frame"
+"panel_count" = 1
+"representative_digest" = "sha256:62c5d8b2d0f8a5df6f3200679cb4a93065fffaee3bbc65f4a4dc17734378b6a7"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P5V2PD: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B073P5V2PD.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. The sloped outer frame defines the wall contact plane. The broad rear face is recessed by 1.508 mm. Separate variant of objects/abo/b073p58bz8. Print substrate identified from the ABO listing. Own fixed panel geometry, 41×41 mounting grid and 31×31 front panel check; six-view depth tested."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B073P5V2PD.glb"
+"source_id" = "B073P5V2PD"
+"source_sha256" = "8544e815f5b995e99d8225695eb167ccf1e6a63f3f9543b6733f902c6979c8df"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.82, "rationale" = "Print on wood; estimated low-gloss finish. No separate frame material." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. One fitted box; fine edge/trim features omitted. Measured front-depth difference from the scan (including any print recess): 1.656 mm at p95 across 961/961 shared rays (31×31). Wall decor, not a support surface."

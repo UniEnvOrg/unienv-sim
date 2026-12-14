@@ -1,0 +1,65 @@
+id = "objects/abo/b073p1ylpv"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p1ylpv/model.obj"
+"material.mtl" = "intake:objects/abo/b073p1ylpv/material.mtl"
+"texture.png" = "intake:objects/abo/b073p1ylpv/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p1ylpv/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["wall art", "wood print", "framed print on wood depicting a grid of succulents"]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.32769676999999997], [0.013915220000000145, 0.65720648, 0.6553935399999999], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3286768894756821
+"mount" = { "surface" = "wall", "position_m" = [-0.006957610000000074, 0.10886397666666665, 0.6508497666666667], "normal" = "-x" }
+"noun" = "wall art"
+"language_provenance" = { "source" = "visual-review", "basis" = "Source texture, model and English ABO listing for this ASIN." }
+"variant_of" = "objects/abo/b073nzs51h"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0]
+"override_reasons" = []
+"original_obj_sha256" = "8bb4ecbaa9dae008314e22d2af50e84284962a6f9ee7abe05e2173565bb570bb"
+"mount_gate" = "ABO-mount-grid-v2"
+"depth_gate" = "ABO-depth6-v3"
+"original_listing" = "Amazon Brand – Rivet Six Succulent Print in Birch Floater Frame Wall Art, 24 x 24\""
+"original_language_annotations" = ["wall art", "amazon brand – rivet six succulent print in birch floater frame wall art", "this modern take on botanical prints, accented with a birch wood floater frame, brings a nice touch of nature to your room. an array of pleasing greens and blues allow this piece to blend with a", "a sophisticated touch of the outdoors", "custom-printed on wood, encased in beautifully crafted floater frame"]
+"wood_evidence" = "wall art amazon brand – rivet six succulent print in birch floater frame wall art this modern take on botanical prints, accented with a birch wood floater frame, brings a nice touch of nature to your room. an array of pleasing greens and blues allow this piece to blend with a a sophisticated touch of the outdoors custom-printed on wood, encased in beautifully crafted floater frame"
+"panel_count" = 2
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P1YLPV: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/V/B073P1YLPV.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Separate variant of objects/abo/b073nzs51h. Print substrate identified from the ABO listing. Own fixed panel geometry, 41×41 mounting grid and 31×31 front panel check; six-view depth tested."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/V/B073P1YLPV.glb"
+"source_id" = "B073P1YLPV"
+"source_sha256" = "4bb10e9a41971b16552bec97e177489e7d1a67c0bff2d34f6394ea5b5b6f6972"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.82, "rationale" = "Print on wood; estimated low-gloss finish. No separate frame material." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. Two fitted boxes reproduce the stepped section: frame and backing, then the raised face of the smaller print. Fine trim is omitted. Measured front-depth difference from the scan (including any print recess): 0.000 mm at p95 across 961/961 shared rays (31×31). Wall decor, not a support surface."

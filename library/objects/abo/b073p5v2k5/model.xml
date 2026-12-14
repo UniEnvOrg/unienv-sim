@@ -1,0 +1,22 @@
+<mujoco model="abo_b073p5v2k5">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.82" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0.00633154 -0 0.76714677" quat="0.707106781187 0 0 0.707106781187" />
+      <geom name="panel_1" type="box" pos="-1.13624387676e-16 -0.51131359 0.251399715" size="0.00633154 0.24821827 0.251399715" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_2" type="box" pos="-1.13624387676e-16 -0.51131359 0.767146785" size="0.00633154 0.24821827 0.251399745" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_3" type="box" pos="-1.13624387676e-16 -0.51131359 1.282893825" size="0.00633154 0.24821827 0.251399715" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_4" type="box" pos="-4.33680868994e-19 -0.001074515 0.251399715" size="0.00633154 0.248218275 0.251399715" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_5" type="box" pos="-4.33680868994e-19 -0.001074515 0.767146785" size="0.00633154 0.248218275 0.251399745" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_6" type="box" pos="-4.33680868994e-19 -0.001074515 1.282893825" size="0.00633154 0.248218275 0.251399715" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_7" type="box" pos="1.13624387676e-16 0.511313605 0.251399715" size="0.00633154 0.248218255 0.251399715" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_8" type="box" pos="1.13624387676e-16 0.511313605 0.767146785" size="0.00633154 0.248218255 0.251399745" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="panel_9" type="box" pos="1.13624387676e-16 0.511313605 1.282893825" size="0.00633154 0.248218255 0.251399715" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+    </body>
+  </worldbody>
+</mujoco>

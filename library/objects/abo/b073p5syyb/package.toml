@@ -1,0 +1,65 @@
+id = "objects/abo/b073p5syyb"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p5syyb/model.obj"
+"material.mtl" = "intake:objects/abo/b073p5syyb/material.mtl"
+"texture.png" = "intake:objects/abo/b073p5syyb/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p5syyb/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["wall art", "wood print", "framed print on wood depicting a desert cactus"]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.25399998], [0.03810000000000011, 0.50799996, 0.50799996], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.2547133532816849
+"mount" = { "surface" = "wall", "position_m" = [-0.019050000000000053, -0.08085580333333334, 0.007490260000000008], "normal" = "-x" }
+"noun" = "wall art"
+"language_provenance" = { "source" = "visual-review", "basis" = "Source texture, model and English ABO listing for this ASIN." }
+"variant_of" = "objects/abo/b073p52ndx"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 1, 2]
+"override_reasons" = []
+"original_obj_sha256" = "2e314e3e79c340c9830ea120ae75de42797566362b63b73d2a954857f27451d2"
+"mount_gate" = "ABO-mount-grid-v2"
+"depth_gate" = "ABO-depth6-v3"
+"original_listing" = "Amazon Brand – Stone & Beam Modern Black and White Desert Cactus Photo on Wood, Grey Frame, 20\" x 20\""
+"original_language_annotations" = ["wall art", "amazon brand – stone & beam modern black and white desert cactus photo on wood, grey frame", "nature is perhaps the greatest of all the world's artists, as evidenced in this black and white photo. a cactus that appears perfectly symmetrical stands alone in the desert. this modern print is", "modern black and white print of classic desert scene", "printed on wood with satin finish; weathered-look grey wood frame"]
+"wood_evidence" = "wall art amazon brand – stone & beam modern black and white desert cactus photo on wood, grey frame nature is perhaps the greatest of all the world's artists, as evidenced in this black and white photo. a cactus that appears perfectly symmetrical stands alone in the desert. this modern print is modern black and white print of classic desert scene printed on wood with satin finish; weathered-look grey wood frame"
+"panel_count" = 1
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P5SYYB: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B073P5SYYB.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Separate variant of objects/abo/b073p52ndx. Print substrate identified from the ABO listing. Own fixed panel geometry, 41×41 mounting grid and 31×31 front panel check; six-view depth tested."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B073P5SYYB.glb"
+"source_id" = "B073P5SYYB"
+"source_sha256" = "3a48b7693d0b4acb31e0915fcd2d4ac1fbd2144356d92cd380462ebe99e4c6ad"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.82, "rationale" = "Print on wood; estimated low-gloss finish. No separate frame material." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. One fitted box; fine edge/trim features omitted. Measured front-depth difference from the scan (including any print recess): 10.628 mm at p95 across 958/961 shared rays (31×31). Wall decor, not a support surface."
