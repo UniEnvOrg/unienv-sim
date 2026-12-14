@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4mrlnc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,6 +63,7 @@ kind = "object"
 "collision/seat_fill_17.obj" = "intake:objects/abo/b07b4mrlnc/collision/seat_fill_17.obj"
 
 [metadata]
+"variant_of" = "objects/abo/b082vmtpjy"
 "language_annotations" = ["chair", "chairs", "navy blue armchair with channel upholstery and slim gold coloured legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -84,6 +85,7 @@ kind = "object"
 "**" = "CC-BY-4.0"
 
 [attribution]
+"representative_digest" = "sha256:cdede56644a5f6ce83aeb6bc87103b3e23525ea7d996262d7d52dafafc063b77"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter. Removed explicit identity base-colour factors on the two GLB materials before legacy atlas conversion. The two 2048 px base-colour tiles reproduce the source RGB exactly."
 "depth_fill_count" = 0
 "depth_gate" = "ABO-depth6-v3"

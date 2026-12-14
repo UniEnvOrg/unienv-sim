@@ -1,5 +1,5 @@
 id = "objects/abo/b07m6pkc6d"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,6 +41,7 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07m6pkc6d/collision/hull_20.obj"
 
 [metadata]
+"variant_of" = "objects/abo/b07m6pkcqr"
 "language_annotations" = ["bench", "storage bench", "dark brown wooden bench with a light seat cushion"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
@@ -62,6 +63,7 @@ kind = "object"
 "**" = "CC-BY-4.0"
 
 [attribution]
+"representative_digest" = "sha256:8f4097ba8a7a5e75be5bfd80b9730d9c731f17e51c7fdc0fd6a113b9eabb19be"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "depth_fill_count" = 0
 "depth_gate" = "ABO-depth6-v3"

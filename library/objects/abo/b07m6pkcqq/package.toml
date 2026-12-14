@@ -1,5 +1,5 @@
 id = "objects/abo/b07m6pkcqq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,6 +41,7 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07m6pkcqq/collision/hull_20.obj"
 
 [metadata]
+"variant_of" = "objects/abo/b07m6pkcqr"
 "language_annotations" = ["bench", "storage bench", "whitewashed wooden bench with a beige seat cushion"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
@@ -51,7 +52,6 @@ kind = "object"
 "graspable" = false
 "obb" = [[0.0, 0.0, 0.24317272], [1.18457878, 0.40237168, 0.48634544], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6255257498481399
-"variant_of" = "objects/abo/b07m6pkc6d"
 "noun" = "bench"
 "language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
 "noun_aliases" = ["storage bench"]
@@ -63,6 +63,7 @@ kind = "object"
 "**" = "CC-BY-4.0"
 
 [attribution]
+"representative_digest" = "sha256:8f4097ba8a7a5e75be5bfd80b9730d9c731f17e51c7fdc0fd6a113b9eabb19be"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "depth_fill_count" = 0
 "depth_gate" = "ABO-depth6-v3"
