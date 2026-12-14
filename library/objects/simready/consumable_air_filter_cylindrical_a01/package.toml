@@ -1,5 +1,5 @@
 id = "objects/simready/consumable_air_filter_cylindrical_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,3 +71,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "air filter"
+noun_aliases = ["cylindrical air filter"]
+language_annotations = ["air filter", "tall cylindrical air filter", "filter with olive pleats and two reddish rims"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The filter with olive pleats and two reddish rims matches the named air filter."

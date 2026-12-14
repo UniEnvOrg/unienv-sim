@@ -1,5 +1,5 @@
 id = "objects/simready/consumable_additive_egr_cleaner_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,3 +68,13 @@ retained_passive_springs = ["joint_nozzle_01_joint_00"]
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "cleaner can"
+noun_aliases = ["cleaning spray can"]
+language_annotations = ["cleaner can", "tall black cleaner can", "can with a wide red cap and white lettering"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The can with a wide red cap and white lettering matches the named cleaner can."
