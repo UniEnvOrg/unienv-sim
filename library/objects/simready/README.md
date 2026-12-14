@@ -95,6 +95,19 @@ if not report["ok"]:
     raise ValueError(report["reason"])  # hold for review
 ```
 
+For a reviewed object with **measured** late creep (over 10 µm on any
+OvPhysX row from 15 to 20 s), opt in with `mode="sole"` and supply
+`base_thickness_m` if the visual base is thinner than 5 mm. Pass only the
+base link's pieces and visual, with the whole object's home COM. If the
+projected visual band fills ≥90% of its convex hull, the last output piece
+is a single prism over that footprint, 1–5 mm thick. Intersect overlapping
+pieces with the half-space above it, keeping the side walls unchanged there.
+A separate piece still reaching the band is a hold. A low fill falls back
+to ordinary balancing (`sole_skipped`). Record the sole area, thickness and
+raised vertex count in `DERIVATION`. Keep the existing link inertials, never
+repeat volume-based mass attribution. Review a before/after sheet and run
+G8 for the version bump; don't apply this to the whole collection.
+
 Use a separate `--output` for review. The builder refuses to overwrite an
 existing in-repository recipe. A successful fit is **not** approval: rerun
 all existing depth, clearance, support, pose/settle and package checks on

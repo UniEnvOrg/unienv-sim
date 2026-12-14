@@ -121,14 +121,107 @@ def _support_polygon(pieces, z0, center):
     return xy[polygon.vertices].tolist(), float(margin), float(circle.x[2])
 
 
-def balance_support_foot(pieces, visual, com):
+def _check_support(pieces, result, report, support):
+    if support is None:
+        return pieces, dict(report, reason="no_support_polygon")
+    polygon, margin, radius = support
+    required = max(0.002, 0.1 * radius)
+    report.update(
+        polygon_xy_m=polygon,
+        com_margin_m=margin,
+        inradius_m=radius,
+        required_margin_m=required,
+    )
+    if margin < required:
+        return pieces, dict(report, reason="com_margin")
+    return result, dict(report, ok=True)
+
+
+def _sole(pieces, visual, center, report, thickness):
+    try:
+        from shapely import MultiPoint, polygons, union_all
+    except ImportError as e:
+        raise ImportError(
+            "Support sole fitting requires shapely>=2: install unienv-sim[mesh]"
+        ) from e
+
+    z0 = report["z0_m"]
+    # Count the *union*, not the sum of projected areas. In particular,
+    # tessellation and overlapping surfaces must not fill a recessed base.
+    band = visual.slice_plane([0, 0, z0 + _BAND], [0, 0, -1])
+    faces = polygons(band.triangles[:, :, :2])
+    patch = union_all([face for face in faces if face.area > 0])
+    footprint = patch.convex_hull
+    fill = patch.area / footprint.area if footprint.area else 0.0
+    report["band_fill"] = fill
+    if fill < 0.9:
+        report["sole_skipped"] = "visual band fills less than 90% of its convex hull"
+        return None  # ordinary levelling and per-hull fitting instead
+
+    # A narrow central recess or split between feet can pass the area
+    # test. Neither is a continuous, flat support around the centre.
+    if patch.geom_type != "Polygon" or not patch.contains(footprint.centroid):
+        report["sole_skipped"] = "disconnected or recessed visual band"
+        return None
+
+    report.update(raised_vertices=0, max_raise_m=0.0, band_shift_m=0.0, isolated_tips=0)
+    top = z0 + thickness
+    xy = np.asarray(footprint.exterior.coords)[:-1]
+    result = []
+    report.update(sole_area_m2=footprint.area, sole_thickness_m=thickness)
+    for i, piece in enumerate(pieces):
+        v = np.asarray(piece.vertices)
+        low = v[:, 2] < top
+        if not low.any():
+            result.append(piece)
+            continue
+        # Exact half-space cut, including chamfers that overhang the sole.
+        # Raising the old vertices vertically would change the sides above it.
+        edges = piece.edges_unique
+        crossing = edges[low[edges[:, 0]] != low[edges[:, 1]]]
+        a, b = v[crossing].transpose(1, 0, 2)
+        section = a + (b - a) * ((top - a[:, 2:]) / (b - a)[:, 2:])
+        section[:, 2] = top
+        projection = MultiPoint(np.vstack((v[low], section))[:, :2]).convex_hull
+        if not projection.intersection(footprint).area:
+            if v[:, 2].min() <= z0 + _BAND:
+                return pieces, dict(report, reason="unsupported_outside_sole")
+            result.append(piece)
+            continue
+        report["raised_vertices"] += int(low.sum())
+        report["max_raise_m"] = max(report["max_raise_m"], float(top - v[:, 2].min()))
+        report["changed_hulls"].append(i)
+        if v[:, 2].max() <= top:
+            if not footprint.covers(projection):
+                return pieces, dict(report, reason="partial_sole_coverage")
+            report["replaced_hulls"].append(i)
+            continue
+        clipped = _rebuild(np.vstack((v[~low], section)))
+        if not clipped.is_volume:
+            return pieces, dict(report, reason="degenerate_hull")
+        result.append(clipped)
+    sole = _rebuild(np.vstack([np.column_stack((xy, np.full(len(xy), z))) for z in (z0, top)]))
+    if not sole.is_volume:
+        return pieces, dict(report, reason="degenerate_hull")
+    return _check_support(pieces, [*result, sole], report, _support_polygon([sole], z0, center))
+
+
+def balance_support_foot(pieces, visual, com, *, mode="balance", base_thickness_m=0.005):
     """Return ``(convex pieces, JSON-ready report)`` without mutating inputs.
 
     Pass a sequence of closed convex trimeshes, the visual trimesh and the
     physical COM. A hold returns the original pieces, never a partial repair.
     Callers must check ``report['ok']`` before writing any output. The report
     describes the attempted fit; hull indices follow the input order.
+
+    For reviewed creeping objects only, pass ``mode="sole"`` with the base
+    link's pieces and visual, the whole object's upright COM and the measured
+    visual base thickness if below 5 mm. A filled foot gets a single support
+    prism (last piece); recessed feet retain the default balance algorithm.
+    Do not recompute inertia or mass from the result.
     """
+    if mode not in ("balance", "sole"):
+        raise ValueError("Expected mode 'balance' or 'sole'")
     center = np.asarray(com, dtype=float)
     if not pieces or center.shape != (3,) or not np.isfinite(center).all():
         raise ValueError("Expected convex pieces and a finite XYZ centre of mass")
@@ -168,6 +261,17 @@ def balance_support_foot(pieces, visual, com):
     report["max_raise_m"] = max(0.0, max(zr, z0) - float(points[:, 2].min()))
     if max(report["max_raise_m"], shift) > limit:
         return pieces, dict(report, reason="out of scope: large correction")
+    if mode == "sole":
+        if not np.isfinite(base_thickness_m) or base_thickness_m <= 0:
+            raise ValueError("Expected a positive finite visual base thickness")
+        thickness = float(np.clip(base_thickness_m, 0.001, 0.005))
+        report["mode"] = mode
+        try:
+            fit = _sole(pieces, visual, center, report, thickness)
+        except QhullError:
+            return pieces, dict(report, reason="degenerate_geometry")
+        if fit is not None:
+            return fit
     # A distributed foot already has independent contact pairs. Replacing
     # each wedge by a rectangle there would open holes in the underside.
     band_count = sum(float(h.vertices[:, 2].min()) <= z0 + shift + _BAND for h in pieces)
@@ -205,13 +309,4 @@ def balance_support_foot(pieces, visual, com):
         support = _support_polygon(result, z0, center)
     except QhullError:
         return pieces, dict(report, reason="degenerate_geometry")
-    if support is None:
-        return pieces, dict(report, reason="no_support_polygon")
-    polygon, margin, radius = support
-    required = max(0.002, 0.1 * radius)
-    report.update(
-        polygon_xy_m=polygon, com_margin_m=margin, inradius_m=radius, required_margin_m=required
-    )
-    if margin < required:
-        return pieces, dict(report, reason="com_margin")
-    return result, dict(report, ok=True)
+    return _check_support(pieces, result, report, support)

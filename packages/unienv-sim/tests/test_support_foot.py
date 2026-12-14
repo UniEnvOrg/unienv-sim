@@ -136,3 +136,67 @@ def test_near_equal_principal_moments_choose_square(ratio, expected):
     assert report["ok"] and report["replaced_hulls"] == [0]
     sides = np.ptp(report["polygon_xy_m"], axis=0)
     assert sides == pytest.approx([0.08 * expected, 0.08])
+
+
+@pytest.mark.parametrize("measured,t", [(0.0008, 0.001), (0.002, 0.002), (0.012, 0.005)])
+def test_opt_in_sole_clips_overhang_at_plane_without_changing_sides(measured, t):
+    pytest.importorskip("shapely", minversion="2")
+    base = box()
+    base.vertices[base.vertices[:, 2] == 0, :2] *= 1.2
+    high = box(0.008)
+    original = base.vertices.copy()
+    pieces = [base, high]
+    assert balance_support_foot(pieces, box(), COM)[0] == pieces
+    result, report = balance_support_foot(
+        pieces, box(), COM, mode="sole", base_thickness_m=measured
+    )
+    assert report["ok"] and report["raised_vertices"] == 4
+    assert report["band_fill"] == pytest.approx(1)
+    assert report["sole_area_m2"] == pytest.approx(0.008)
+    assert report["sole_thickness_m"] == t
+    assert report["com_margin_m"] == pytest.approx(0.04)
+    clipped, upper, sole = result
+    assert upper is high and clipped.is_volume and sole.is_volume
+    np.testing.assert_array_equal(original, base.vertices)
+    np.testing.assert_allclose(sole.bounds, [[-0.05, -0.04, 0], [0.05, 0.04, t]])
+    assert clipped.bounds[0, 2] == t
+    assert clipped.bounds[1, 0] == pytest.approx(0.06 - 0.01 * t / 0.1)
+    json.dumps(report, allow_nan=False)
+
+
+def test_sole_does_not_bridge_recess_or_double_count_overlapping_faces():
+    pytest.importorskip("shapely", minversion="2")
+    ring = tm.creation.annulus(r_min=0.03, r_max=0.04, height=0.1).apply_translation([0, 0, 0.05])
+    result, report = balance_support_foot(
+        [box()], tm.util.concatenate([ring] * 3), COM, mode="sole"
+    )
+    assert report["ok"] and "sole_skipped" in report and len(result) == 1
+    assert report["band_fill"] == pytest.approx(1 - (3 / 4) ** 2)
+
+
+def test_sole_skips_even_a_broad_ring_with_a_central_recess():
+    pytest.importorskip("shapely", minversion="2")
+    ring = tm.creation.annulus(r_min=0.01, r_max=0.04, height=0.1).apply_translation([0, 0, 0.05])
+    result, report = balance_support_foot([box()], ring, COM, mode="sole")
+    assert report["band_fill"] > 0.9
+    assert report["ok"] and "sole_skipped" in report and len(result) == 1
+
+
+def test_sole_holds_disjoint_low_piece_and_insufficient_com_margin():
+    pytest.importorskip("shapely", minversion="2")
+    pieces = [box(), box().apply_translation([0.2, 0, 0])]
+    result, report = balance_support_foot(pieces, box(), COM, mode="sole")
+    assert result is pieces and report["reason"] == "unsupported_outside_sole"
+    pieces = [box()]
+    result, report = balance_support_foot(pieces, box(), (0.048, 0, 0.04), mode="sole")
+    assert result is pieces and report["reason"] == "com_margin"
+
+
+def test_sole_requires_mesh_extra_only_for_opt_in(monkeypatch):
+    import sys
+
+    pieces = [box()]
+    monkeypatch.setitem(sys.modules, "shapely", None)
+    assert balance_support_foot(pieces, box(), COM)[1]["ok"]
+    with pytest.raises(ImportError, match=r"unienv-sim\[mesh\]"):
+        balance_support_foot(pieces, box(), COM, mode="sole")
