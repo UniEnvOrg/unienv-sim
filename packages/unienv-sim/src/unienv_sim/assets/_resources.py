@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import fields, replace
+from functools import lru_cache
 from hashlib import sha256
 import json
 import os
@@ -12,6 +13,7 @@ import struct
 from time import time_ns
 from urllib.parse import unquote, urlsplit
 
+from ._stat_cache import snapshot
 from .ir import Mesh
 
 
@@ -299,8 +301,12 @@ def _resource_hashes(path, root):
     return [(p, digest) for p, _, digest in result]
 
 
+def _document_bytes(data, *, sort_keys=True):
+    return json.dumps(data, sort_keys=sort_keys, separators=(",", ":"), allow_nan=False).encode()
+
+
 def _ir_document(ir, *, sort_keys=True):
-    return json.dumps(ir.to_dict(), sort_keys=sort_keys, separators=(",", ":"), allow_nan=False).encode()
+    return _document_bytes(ir.to_dict(), sort_keys=sort_keys)
 
 
 def fingerprint(ir, *, resource_cache=None, _document=None):
@@ -313,6 +319,52 @@ def fingerprint(ir, *, resource_cache=None, _document=None):
             h.update(os.path.relpath(relative, path.parent).encode())
             h.update(b"missing\0" if digest is None else bytes.fromhex(digest))
     return h.hexdigest()
+
+
+@lru_cache(maxsize=1024)
+def _file_digest(path, state):
+    """Share a digest only across identical stat snapshots, including ctime."""
+    from .ir import file_hash
+
+    return file_hash(path)
+
+
+def _portable_value(value):
+    if isinstance(value, dict):
+        return {key: _portable_value(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_portable_value(item) for item in value]
+    if not isinstance(value, str):
+        return value
+
+    suffix = ""
+    try:
+        if value.startswith("file:"):
+            uri = urlsplit(value)
+            if uri.netloc not in ("", "localhost") or uri.query:
+                return value
+            path = unquote(uri.path)
+            if "#" in value:
+                suffix = "#" + uri.fragment
+        else:
+            path = value
+        if not os.path.isabs(path):
+            return value
+        path = Path(path)
+        if not path.is_file():
+            return value
+        state = snapshot(path)
+    except (OSError, ValueError):
+        return value
+    if state is None:
+        return value
+    return "sha256:" + _file_digest(path, tuple(state)) + suffix
+
+
+def portable_fingerprint(ir, *, resource_cache=None):
+    """Recording identity independent of where identical source files are stored."""
+    document = b"portable-v1\0" + _document_bytes(_portable_value(ir.to_dict()))
+    return fingerprint(ir, resource_cache=resource_cache, _document=document)
 
 
 def source_fingerprint(path, ir):
