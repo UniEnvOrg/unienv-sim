@@ -3306,3 +3306,23 @@ def test_support_hold_new_version_review_and_publication(project, monkeypatch):
     assert hold['reason'].startswith('Existing') and hold['parent_backends']['ovphysx']['depth_m'] == .003
     assert calls[-2:] == [('mujoco', '0.1.0'), ('ovphysx', '0.1.0')]
     p.publish(second, dry_run=True)
+
+
+@pytest.mark.parametrize('reuse', [True, False])
+def test_publish_checks_legacy_support_placement(project, reuse):
+    project.author(xml=XML.replace('size=".02', 'pos="6 0 0" size="6'))
+    envelope, = project.stage()
+    report, = project.verify()
+    assert report['ok'], report['gates']
+    # The mocked runner returns old measurements without placement fields.
+    if reuse:
+        report['gates']['G8']['evidence'].update(previous='old', same_physics=True)
+        report['gates']['G7']['support_hold'] = dict(status='not run (physics unchanged)')
+        write(envelope / REPORT, report)
+    with pytest.raises(ValueError, match='support_hold placement'):
+        project.publish(dry_run=True)
+    if not reuse:
+        for row in report['gates']['G7']['support_hold']['backends'].values():
+            row.update(offset_m=[-6., 0., .02], slab_size_m=[13., 6., .022])
+        write(envelope / REPORT, report)
+        project.publish(dry_run=True)

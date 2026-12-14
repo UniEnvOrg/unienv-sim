@@ -1,6 +1,10 @@
 """Binding G7 support-hold policy, including the reviewed non-regression exception."""
 from dataclasses import replace
 from math import isfinite
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from unienv_sim import Asset
 
 from .. import bump
 from . import parity
@@ -9,6 +13,8 @@ from . import parity
 DESCRIPTIVE = 'not run (descriptive-only)'
 UNCHANGED = 'not run (physics unchanged)'
 MAX_DEPTH = .002
+HALF_WIDTH = 3.
+THICKNESS = .022
 
 
 def required(spec):
@@ -33,7 +39,32 @@ def same_physics(old, new):
         for g, h in zip(x.collisions, y.collisions, strict=True):
             if replace(g, geometry=h.geometry) != h or not bump._geometry_equal(a, b, g, h):
                 return False
-    return True
+    # Older runs centered the datum rather than the collider. An identical
+    # package is not evidence of support if the test could miss the slab.
+    from .support_hold import legacy_fits
+
+    return legacy_fits(new)
+
+
+def check_placement(receipt, tree, sidecar, catalog):
+    """Validate pre-centering receipts at publish, including a reviewed parent."""
+    def legacy(rows):
+        return any('offset_m' not in r or 'slab_size_m' not in r for r in rows.values())
+
+    current = receipt['status'] == UNCHANGED or legacy(receipt['backends'])
+    parent = receipt['status'] == 'reviewed' and legacy(receipt['parent_backends'])
+    if not (current or parent):
+        return
+    from .support_hold import legacy_fits
+
+    with TemporaryDirectory(prefix='unienv-hold-') as tmp:
+        work = Path(tmp)
+        if current and not legacy_fits(Asset.load(catalog.recipe_tree(tree, sidecar, work))):
+            raise ValueError('Stale G7 support_hold placement; rerun verify')
+        if parent:
+            prior, meta = catalog.locate(receipt['parent'], work, published=True)
+            if not legacy_fits(Asset.load(catalog.recipe_tree(prior, meta, work))):
+                raise ValueError('Stale parent G7 support_hold placement; rerun verify')
 
 
 def reviews(entries, ids):
@@ -56,6 +87,15 @@ def _check_rows(rows):
     if not isinstance(rows, dict) or set(rows) != set(parity.RELEASE_BACKENDS):
         raise ValueError('G7 support_hold requires MuJoCo and OvPhysX')
     for backend, row in rows.items():
+        if 'offset_m' in row or 'slab_size_m' in row:
+            for key in ('offset_m', 'slab_size_m'):
+                values = row.get(key)
+                if not isinstance(values, list) or len(values) != 3 or not all(
+                        type(x) in (float, int) and isfinite(x) for x in values):
+                    raise ValueError(f'Invalid {backend} G7 support_hold {key}')
+            x, y, z = row['slab_size_m']
+            if min(x, y) < 2 * HALF_WIDTH or z != THICKNESS:
+                raise ValueError(f'Invalid {backend} G7 support_hold slab')
         if row.get('inconclusive') and backend == 'ovphysx' and row.get('articulated') is True:
             continue
         if (not all(isinstance(row.get(k), bool) for k in ('lost', 'articulated', 'passed'))

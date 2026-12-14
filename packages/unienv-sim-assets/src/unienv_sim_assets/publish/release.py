@@ -164,6 +164,8 @@ def _check_bump(envelope, sidecar, report, inventory, catalog, snapshot):
         stale = status in {support.DESCRIPTIVE, support.UNCHANGED, 'reviewed'}
         if receipt.get("status") != status and status != support.DESCRIPTIVE:
             raise ValueError("Missing or stale G7 support_hold; verify against the latest parent")
+        if status != support.DESCRIPTIVE:
+            support.check_placement(receipt, envelope / "tree", sidecar, catalog)
     if evidence.get("previous") == pin:
         return  # Same predecessor bytes, declared version, and bound staged inputs.
     tree = envelope / "tree"
