@@ -60,6 +60,8 @@ above instead of `[newton]`; Isaac Lab also pins `ovphysx==0.6.4.72118723`.
 The same NVIDIA licences and index apply. OVRTX is the fused renderer for
 OvPhysX; the Warp ray tracer belongs to the Newton backend.
 
+On OvPhysX, native `ARTICULATION_LINK_POSE` can lag a nonzero home joint configuration until the first step; read `world.body_poses(entity)` instead for the current poses from forward kinematics.
+
 The fused Newton OVRTX path can keep a render-only native USD mesh when a
 single body's nonidentity source pose caused its normal transport to be
 rebased. It references the mesh and tested shading graphs under the existing
