@@ -1056,3 +1056,18 @@ def test_pinned_ikeacabinet_support_matches_each_top_hull(tmp_path):
                 assert np.count_nonzero(abs(vertices[:, 2] - top) < 0.00025) >= 4
                 expected.remove(geom.name)
     assert not expected
+
+
+def test_sole_case_review_does_not_extend_to_other_articulated_props(carton, tmp_path):
+    _, _, sidecar = carton
+
+    def reviewed(name, version):
+        pid = 'objects/simready/' + name
+        (tmp_path / 'package.json').write_text(json.dumps({'id': pid, 'kind': 'object', 'version': version}))
+        return inspect(pin(pid).replace('@0.1.0', '@' + version), tmp_path, sidecar)
+
+    for version in ('0.1.3', '0.2.0', '0.2.1'):
+        case = reviewed('instrument_storage_a01', version)
+        assert case.articulated and not case.fixed and 'sliding_case' in case.tags
+    assert reviewed('instrument_storage_a01', '0.3.0') is None
+    assert reviewed('food_processed_eggcontainer_a01', '0.2.0') is None
