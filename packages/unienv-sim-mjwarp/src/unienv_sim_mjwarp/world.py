@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+import warnings
 from collections.abc import Sequence
 
 import numpy as np
@@ -84,22 +85,35 @@ _INTEGRATION = ("time", "qpos", "qvel", "act", "history", "plastic", "qacc_warms
 _CAPACITY = {"nconmax", "nccdmax", "njmax", "njmax_nnz"}
 
 
-def _solver_capacity(model, data, options):
+def _solver_capacity(model, data, options, warp_model=None, *, report=None):
+    """Budget ordinary rigid contacts formed after the initial host forward pass."""
     explicit = {key: options[key] for key in _CAPACITY & options.keys()}
     if explicit or model.nflex or model.nhfield or np.any(model.geom_type == mj.mjtGeom.mjGEOM_SDF):
+        if report is not None:
+            report["mode"] = "manual" if explicit else "native"
         return explicit
-    # For ordinary rigid scenes Warp 4.1 can allocate just 48 contacts,
-    # even when hundreds of moving shapes generate broadphase candidates.
-    # The host's initial manifold also misses constraints formed after reset.
+
     collidable = (model.geom_contype | model.geom_conaffinity) != 0
     moving = model.body_dofnum[model.body_weldid[model.geom_bodyid]] > 0
     count = int(np.count_nonzero(collidable & moving))
-    if count < 48:
-        return {}
-    # Bound the heuristic per row; this is headroom, not a worst-case bound.
-    # Leave explicit sizing (including sparse or CCD budgets) to the caller.
-    contacts = min(256, max(128, count))
-    return {"nconmax": max(contacts, data.ncon), "njmax": max(4 * contacts, data.nefc)}
+    contacts = min(256, max(128, 2 * count))  # headroom, not a worst-case bound
+    cmax = int(max(model.geom_condim[collidable].max(initial=1), model.pair_dim.max(initial=1)))
+    elliptic = model.opt.cone == mj.mjtCone.mjCONE_ELLIPTIC
+    rows_per_contact = cmax if elliptic else max(1, 2 * (cmax - 1))
+    eq = mj.mjtEq
+    widths = {eq.mjEQ_CONNECT: 3, eq.mjEQ_WELD: 6, eq.mjEQ_JOINT: 1, eq.mjEQ_TENDON: 1}
+    fixed_rows = int(np.count_nonzero(model.jnt_limited) + np.count_nonzero(model.dof_frictionloss > 0)
+                     + np.count_nonzero(model.tendon_limited) + np.count_nonzero(model.tendon_frictionloss > 0)
+                     + sum(width * np.count_nonzero(model.eq_type == kind) for kind, width in widths.items()))
+    njmax = max(contacts * rows_per_contact + fixed_rows, data.nefc)
+    capacity = {"nconmax": max(contacts, data.ncon), "njmax": njmax}
+    if warp_model is not None and warp_model.is_sparse:
+        capacity["njmax_nnz"] = njmax * min(model.nv, int(warp_model.max_efc_J_rownnz))
+    if report is not None:
+        report.update(mode="automatic", count=count, contacts=contacts, cmax=cmax,
+                      cone="elliptic" if elliptic else "pyramidal", rows_per_contact=rows_per_contact,
+                      fixed_rows=fixed_rows, initial_ncon=data.ncon, initial_nefc=data.nefc)
+    return capacity
 
 
 class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
@@ -124,6 +138,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._debug_checks = self.options.get("debug_checks", False)
             if type(self._debug_checks) is not bool:
                 raise ValueError("mjwarp: debug_checks must be a boolean")
+            self._overflow = self.options.get("overflow", "raise")
+            if self._overflow not in ("raise", "warn", "ignore"):
+                raise ValueError("mjwarp: overflow must be 'raise', 'warn' or 'ignore'")
             self.capabilities = select_capabilities(BACKEND.physics.capabilities, self.options)
             self._defer_step_graph = self.options.get("defer_step_graph", False)
             if type(self._defer_step_graph) is not bool:
@@ -134,6 +151,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._all_rows = torch.arange(num_envs, device=self.device)
 
     def _dispose(self):
+        message = self._overflow_message()
         if self._data is not None or self._contexts:
             torch.cuda.synchronize(self.device)
         self._contexts.clear()
@@ -149,6 +167,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._parts = self._ordinary = self._slots = self._split_owner = {}
         self._visuals = []
         self._dispose_render()
+        self._report_overflow(message)
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
@@ -360,8 +379,18 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 # Select upstream's public flag before allocating data and capturing graphs.
                 self._model.opt.deterministic = mjw.DeterminismType.ALL
             observe(self, mj, m.opt, "mjwarp", self._model.opt)
-        capacity = {} if self._render_only else _solver_capacity(m, d, self.options)
+            # Warp 4.1's device printf is independent of its sticky flags.
+            if self._overflow == "ignore":
+                self._model.opt.warn_overflow = 0
+        report = {}
+        capacity = {} if self._render_only else _solver_capacity(m, d, self.options, self._model, report=report)
         self._data = mjw.put_data(m, d, nworld=self.batch_size, **capacity)
+        if not self._render_only:
+            self._overflow_warned = False
+            report.update(nconmax=self._data.naconmax // self.batch_size, njmax=self._data.njmax,
+                          njmax_nnz=self._data.njmax_nnz, sparse=self._model.is_sparse,
+                          overflow=self._overflow, warn_overflow=int(self._model.opt.warn_overflow))
+            self._native_effective["physics"]["solver_capacity"] = report
         if any(role == "physics" and element.kind == "sensor" and element.data.get("type") == "partner_net_contact"
                for element, _, role, _, _ in self.native_inputs.bindings):
             # Size the match buffer from both solver allocations. This is
@@ -472,9 +501,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._native_sensor_rows[self._reset_mask] = False
             if mask is None:
                 self._native_sensor_rows_dirty = False
+        # Snapshot only the rows about to be cleared; other worlds retain their
+        # sticky flags. Launch reset before raising so a retry can proceed.
+        message = self._overflow_message(mask)
         self._launch(self._graphs["reset"])
         self._invalidate_render_transforms()
         self._cached = None
+        self._report_overflow(message)
 
     def _read(self, p, field, rows=slice(None)):
         if not p.present:
@@ -524,13 +557,42 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             out = torch.where(flag, read(part, rows), out)
         return out
 
+    def _overflow_message(self, mask=None):
+        if self._render_only or self._data is None or self._overflow == "ignore" or self._overflow_warned:
+            return None
+        rows = self._rows(mask)
+        values = self._data_view("overflow")[rows].cpu().numpy()
+        bits = int(np.bitwise_or.reduce(values, initial=0))
+        if not bits:
+            return None
+        indices = np.flatnonzero(values)
+        if mask is not None:
+            indices = rows.cpu().numpy()[indices]
+        flags = mjw.OverflowType(bits)
+        ncon = self._data.naconmax // self.batch_size
+        nj = self._data.njmax
+        current = f"nconmax={ncon}, njmax={nj}"
+        suggested_nj = max(512, 2 * nj)
+        suggested = f"nconmax={max(128, 2 * ncon)}, njmax={suggested_nj}"
+        if self._model.is_sparse:
+            nnz = self._data.njmax_nnz
+            width = min(self._model.nv, self._model.max_efc_J_rownnz)
+            current += f", njmax_nnz={nnz}"
+            suggested += f", njmax_nnz={max(2 * nnz, suggested_nj * width)}"
+        return (f"mjwarp: native overflow ({flags.name or hex(bits)}) in worlds {indices.tolist()}; "
+                f"current {current}; for capacity overflow try {suggested}")
+
+    def _report_overflow(self, message):
+        if message is None:
+            return
+        if self._overflow == "warn":
+            warnings.warn(message, RuntimeWarning, stacklevel=3)
+            self._overflow_warned = True
+        else:
+            raise UnienvSimError(message)
+
     def _check_step_state(self):
-        # Inspect the public per-world flags only in opt-in debug reads.
-        bits = int(np.bitwise_or.reduce(self._data_view("overflow").cpu().numpy()))
-        if bits:
-            flags = mjw.OverflowType(bits)
-            raise UnienvSimError(f"mjwarp: native overflow ({flags.name or hex(bits)}); "
-                                 "for contact or constraint capacity, increase nconmax or njmax respectively.")
+        self._report_overflow(self._overflow_message())
         positions, velocities = self._data_view("qpos"), self._data_view("qvel")
         check_warp_state(torch.isfinite(positions).all() & torch.isfinite(velocities).all(), "mjwarp",
                          pyramidal_newton=uses_pyramidal_newton(self._host))
@@ -929,5 +991,5 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def close(self) -> None:
         if not self._render_only:
             SimWorld.close(self)
-        self._dispose()
         self._spec = None
+        self._dispose()

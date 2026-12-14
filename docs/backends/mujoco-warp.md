@@ -36,7 +36,7 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 
 - `step` (with all substeps, body poses and net contact forces) and the native reset run as CUDA graphs. For repeated scene editing or render-only inspection, `options={"adapter": {"defer_step_graph": True}}` defers capture of the step graph until the first `step()` after each full build. It reduces build latency at the cost of a slower first step; pose and reset graphs are still captured during the build. Masks are `(N,)` boolean arrays; selected rows are packed in environment order.
 - `world.tensor(name)` gives zero-copy, **live** PyTorch views of native buffers for extensions; they are not snapshots. Use `write_state` to set canonical state and refresh derived poses. Use a world on one ordered CUDA stream at a time.
-- Options: `timestep`, `substeps`, `iterations`, `integrator`, `cone`, `impratio`, and the MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`, `njmax_nnz`. A capacity warning from MJWarp means the model needs larger buffers to simulate without dropping contacts or constraints.
+- Options: `timestep`, `substeps`, `iterations`, `integrator`, `cone`, `impratio`, and the MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`, `njmax_nnz`. See [solver capacity and overflow](#solver-capacity-and-overflow).
 - **Randomization and determinism.** Scene draws are the core's, per environment. MJWarp exposes no seeded RNG (`seeding="none"`) and offers no determinism guarantee (`deterministic="none"`).
 - **Components.** `Contact`, and `BodyProperties` with per-environment mass (scaling inertia and recomputing derived constants), sliding friction and restitution (direct `solref` at the physics substep; rebound still depends on solver and contact geometry). Per-body friction and restitution need contact geoms with a uniform scalar value and no overriding explicit contact pairs.
 - **Object scale.** The shared MuJoCo build path supports one positive uniform `ObjectSpec.scale` per object or slot choice, with the same density and mass semantics. Geometry is shared across environments; scale variation per row is not supported.
@@ -56,6 +56,38 @@ Portable scalar metallic and roughness map to the ray tracer's Phong specular an
 Native MJCF with consecutive cylinder idlers, spools, or pull-only cables
 (`springlength="0 L"`) with damping or stiffness that can push is refused during model build on the standalone 4.1.0 wheel.
 Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.
+
+### Solver capacity and overflow
+
+For rigid scenes the adapter budgets `min(256, max(128, 2 * count))` contacts per world,
+where `count` is the number of moving collidable geoms. The largest contact dimension
+`cmax` among collidable geoms and explicit pairs costs `cmax` rows with an elliptic cone
+or `max(1, 2 * (cmax - 1))` with a pyramidal cone. The constraint budget adds joint and
+tendon limits, friction loss and equality rows. Neither budget goes below the initial
+host count. Sparse Jacobians get `njmax * min(nv, max_efc_J_rownnz)` nonzeros.
+
+These are estimates, not bounds. GPU measurements at N=1, seed 0, 1,000 steps of 2 ms
+from the home pose, sparse Jacobians, showed no overflow:
+
+| Scene | Moving geoms | Contacts: peak / budget | Constraint rows: peak / budget |
+| --- | ---: | ---: | ---: |
+| FR3 + Franka Hand 0.2.1, grasp one of four blocks, pyramidal | 24 | 48 / 128 (2.67×) | 200 / 529 (2.65×) |
+| FR3 + Dex3 Right 0.1.1, sweep eight blocks, elliptic | 23 | 42 / 128 (3.05×) | 144 / 412 (2.86×) |
+
+Setting **any** of `nconmax`, `nccdmax`, `njmax`, `njmax_nnz` disables automatic sizing;
+MJWarp supplies any omitted capacities. Flex, height-field and SDF scenes also use native
+sizing unless overridden. Inspect `world.build_report()["native_options"]["physics"]["effective"]["solver_capacity"]`
+for the mode, capacities, automatic inputs and native `warn_overflow` mask.
+
+Overflow can drop contacts or constraints. By default the adapter raises `UnienvSimError`
+with flag names, world indices and sizing suggestions at reset, reload or close. MJWarp
+4.1 retains the flags until reset. A partial reset reads only the selected worlds before
+clearing them; other worlds keep their flags. The adapter does not synchronize `step()`.
+`debug_checks=True` also checks on `state()` reads.
+
+Set `options={"adapter": {"overflow": "warn"}}` for one Python warning per build instead
+of an exception. Both `"raise"` and `"warn"` preserve MJWarp's immediate device prints.
+`"ignore"` suppresses both forms of overflow notification, not the debug finite-state check.
 
 ## Rendering
 

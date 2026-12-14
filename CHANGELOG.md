@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **MJWarp:** Automatically budget rigid contact and constraint buffers even in small scenes. Native overflow now raises on reset, reload or close by default; the `overflow` adapter option also accepts `"warn"` or `"ignore"`.
 - **Breaking — recording:** `RecordingNode` now writes one batched dataset per run and step schema. `record.episodes` contains `EpisodeRef(dataset, id)` instead of paths. Pass a ref to `Episode` or replay directly; use `export_episode(ref, path)` for a standalone legacy directory. Completed episodes are published at the next save (1,000 vector steps or 60 seconds by default) or close, not immediately. LeRobot video export runs once per dataset. Requires UniEnvPy nightly with `BatchedReplayBuffer`.
 - **Recording extras and review:** declare step and episode `Extras`, stage policy outputs and optionally accept or discard episodes before resetting their lanes. See `docs/guides/recording.md`.
 - **SimReady dish-dryer knob:** `appliance_dishdryer_vintage_a01` 0.1.1 uses held friction (0.000582117 N·m), formula damping (0.000032262 N·m·s/rad) and the dry friction hold marker on the knob only. In MuJoCo at 2 ms its 10 s drift from a quarter turn fell from 1.069 to 0.00115 rad. The package records the per-backend trials, including MJX float32 creep and pre-existing Isaac Lab Newton top-cover instability at 5 ms. Use 2 ms for the Newton fixture.
