@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_cuttingboard_h01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "cutting board"
+noun_aliases = ["chopping board"]
+language_annotations = ["cutting board", "light brown cutting board", "board with a slotted handle and grooved edge"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The board with a slotted handle and grooved edge matches the named cutting board."
