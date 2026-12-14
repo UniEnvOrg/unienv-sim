@@ -457,10 +457,11 @@ def add_constraints(spec, out, bodies, joints, prefix, root_offset):
         name = prefix + f"__coupling_{i}"
         while spec.equality(name) is not None:
             name += "_"
-        spec.add_equality(name=name, name1=prefix+c.follower, name2=prefix+c.leader if leader else None,
-                          type=mj.mjtEq.mjEQ_JOINT, objtype=mj.mjtObj.mjOBJ_JOINT,
-                          data=[offset, c.multiplier if leader else 0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0.],
-                          **solver_kwargs(c))
+        eq = spec.add_equality(name=name, name1=prefix+c.follower, name2=prefix+c.leader if leader else None,
+                               type=mj.mjtEq.mjEQ_JOINT, objtype=mj.mjtObj.mjOBJ_JOINT, **solver_kwargs(c))
+        # Set only the polynomial coefficients; mjNEQDATA differs across MuJoCo
+        # releases (11 in 3.x, 12 in 4.x), so keep the spec's defaults for the rest.
+        eq.data[:5] = [offset, c.multiplier if leader else 0., 0., 0., 0.]
     for t in out.ir.tendons:
         if not t.joints or any(j not in joints or joints[j].type not in ("revolute", "continuous", "prismatic")
                                for j, _ in t.joints):

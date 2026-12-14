@@ -982,3 +982,22 @@ def test_export_usd_scene_names_unmapped_adapter_fields(tmp_path):
     assert {e.item for e in result.loss.entries if e.feature == 'physics_option'} == {
         'mujoco.timestep', 'mujoco.iterations',
     }
+
+
+def test_mjcf_joint_coupling_exports_on_any_mujoco_release(tmp_path, monkeypatch):
+    """mjNEQDATA is 11 in MuJoCo 3.x and 12 in 4.x; only the polynomial is ours to set."""
+    mj = pytest.importorskip("mujoco")
+    from unienv_sim import Asset
+
+    monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
+    src = tmp_path / "pair.xml"
+    src.write_text("""<mujoco><worldbody><body name="base"><geom size=".05"/>
+      <body name="a"><joint name="lead" type="hinge" range="-1 1"/><geom size=".02" pos=".1 0 0"/></body>
+      <body name="b"><joint name="follow" type="hinge" range="-1 1"/><geom size=".02" pos="-.1 0 0"/></body>
+      </body></worldbody>
+      <equality><joint joint1="follow" joint2="lead" polycoef="0 -0.5 0 0 0"/></equality></mujoco>""")
+    result = export_cached(Asset.load(src).ir, get_exporter("mjcf"), "physics", False)
+    model = mj.MjModel.from_xml_path(str(result.path))
+    eq = [i for i in range(model.neq) if model.eq_type[i] == mj.mjtEq.mjEQ_JOINT]
+    assert len(eq) == 1
+    np.testing.assert_allclose(model.eq_data[eq[0], :5], [0., -.5, 0., 0., 0.])
