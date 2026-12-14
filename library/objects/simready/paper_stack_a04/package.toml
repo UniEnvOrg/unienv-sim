@@ -1,5 +1,5 @@
 id = "objects/simready/paper_stack_a04"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -50,6 +50,7 @@ include = [
 [files]
 "asset.usda" = "repo:asset.usda"
 "collision.usda" = "repo:collision.usda"
+"DERIVATION.md" = "repo:DERIVATION.md"
 
 [licenses]
 "**/*.mdl" = "BSD-3-Clause"
@@ -67,8 +68,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.9331980496644974
 mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_paper2_a04_mesh_00: 0.184932 kg pinned (authored COM and inertia); sm_paper3_a04_mesh_00: 0.191156 kg pinned (authored COM and inertia); sm_paper1_a04_mesh_00: 0.183834 kg pinned (authored COM and inertia); sm_paper5_a04_mesh_00: 0.186579 kg pinned (authored COM and inertia); sm_paper4_a04_mesh_00: 0.186697 kg pinned (authored COM and inertia)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "Build-time CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts. In 0.2.0: collider regenerated with CoACD preprocessing off (same recipe otherwise) to remove ~2 mm preprocessing inflation; reviewed soles re-applied where present (none on this asset). Improved, uneven top: Uneven multi-part pile: hulls 10/09 bridge dips (16 pieces; only part 2 at its cap of 6). Residual local air can remain. Median visual gap in a two-high self-stack after 20 s: 12.454 → 7.624 mm. See DERIVATION.md."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "off", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
