@@ -53,6 +53,55 @@ inside a combined mesh. Use `write=True` only for reviewed rows. Then stage
 as usual to regenerate the lock. No source-tree or temporary intake scripts
 are imported.
 
+### Support fit for free objects
+
+`build_collision.py` applies `unienv_sim.assets.support_foot` after fitting
+and computing mass from the source, **not** when loading an existing asset.
+Fixed objects bypass it. The visual, mass, COM, inertia, frame, contact
+parameters and materials are unchanged. The `support_foot` receipt gives
+metre values and zero-based hull indices; the resume key includes the fitter.
+
+* Starting at the lowest visual vertex `z0`, use a 0.25 mm support band.
+  Independently find the lowest collider vertex level `zr` whose band spans
+  at least three quadrants about the physical COM. Raise lower tips to `zr`.
+  If `zr` is more than 0.05 mm above `z0`, lower just the band to align it.
+  Clamp every vertex to at least `z0`, including sub-tolerance negatives.
+  A raise or shift over max(3 mm, 1% visual height) is a hold, not a refit.
+* With fewer than three contributing hulls, replace asymmetric sets of more
+  than four sites **per hull** with four coplanar corners at `z0`. Use the
+  largest inscribed rectangle centred on the band polygon's area centroid
+  and aligned to its principal axes. When the principal moments are within
+  1.25×, use the largest centred square over all orientations. Do not bridge
+  separate hulls or fill a recessed base. Distributed feet (three or more
+  hulls) keep their individual sites after levelling.
+* Require the COM projection to be inside the final support polygon by at
+  least max(2 mm, 10% of its inradius). An unsuccessful fit returns the
+  original hulls and a reason; the builder records `support_review` and
+  writes no candidate. Retain the receipt even for a hold.
+
+For other free-object recipes such as ABO sector-v1.1, call the same helper
+on convex `trimesh` pieces **after** the sector fit and **before** OBJ
+serialization. Supply the upright visual and physical COM in the same
+metre, Z-up frame as the hulls. Store the report in `DERIVATION`:
+
+```python
+from unienv_sim.assets.support_foot import balance_support_foot
+
+candidate, report = balance_support_foot(pieces, visual, com)
+derivation["support_foot"] = report
+if not report["ok"]:
+    raise ValueError(report["reason"])  # hold for review
+```
+
+Use a separate `--output` for review. The builder refuses to overwrite an
+existing in-repository recipe. A successful fit is **not** approval: rerun
+all existing depth, clearance, support, pose/settle and package checks on
+the serialized candidate. For a live recipe keep the original on any hold
+or regression and record the attempted change as a no-op fallback in the
+review receipt. New or previously held objects remain held on failure.
+Check the geometric visual datum (≤0.1 mm sink) separately from soft-contact
+compliance in the dynamic checks. Do not move the visual to pass a gate.
+
 ### Build and validate
 
 For new source assets, prepare an audited `--intake` and build the collision
