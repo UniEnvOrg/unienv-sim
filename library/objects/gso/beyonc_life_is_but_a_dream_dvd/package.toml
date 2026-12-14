@@ -1,5 +1,5 @@
 id = "objects/gso/beyonc_life_is_but_a_dream_dvd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "dvd case"
+noun_aliases = []
 source_id = "Beyonc_Life_is_But_a_Dream_DVD"
 language_annotations = ["household item", "beyonc? - life is but a dream"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.062338109455957275
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "A flat rectangular case with a cover portrait matches the named DVD."

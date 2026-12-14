@@ -1,5 +1,5 @@
 id = "objects/gso/canon_pixma_ink_cartridge_8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "ink cartridge box"
+noun_aliases = ["printer ink box"]
 source_id = "Canon_Pixma_Ink_Cartridge_8"
 language_annotations = ["household item", "canon pixma ink cartridge, 8"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.027929105123347155
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package identifies printer ink and the still shows a retail box with a hanging tab."

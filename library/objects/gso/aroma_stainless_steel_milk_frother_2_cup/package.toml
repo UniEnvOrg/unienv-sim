@@ -1,5 +1,5 @@
 id = "objects/gso/aroma_stainless_steel_milk_frother_2_cup"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "milk frother"
+noun_aliases = []
 source_id = "Aroma_Stainless_Steel_Milk_Frother_2_Cup"
 language_annotations = ["household item", "aroma stainless steel milk frother - 2 cup"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.5
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The package identifies a milk frother and the still shows a metal cylinder with a handle and cord."

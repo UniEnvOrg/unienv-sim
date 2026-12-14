@@ -1,5 +1,5 @@
 id = "objects/gso/big_o_sponges_assorted_cellulose_12_pack"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "sponge"
+noun_aliases = []
 source_id = "Big_O_Sponges_Assorted_Cellulose_12_pack"
 language_annotations = ["household item", "big o sponges, assorted cellulose - 12 pack"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.028161110532091683
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "A single porous purple pad matches the named sponge."

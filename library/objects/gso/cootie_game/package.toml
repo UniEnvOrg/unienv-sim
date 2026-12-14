@@ -1,5 +1,5 @@
 id = "objects/gso/cootie_game"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "toy bugs"
+noun_aliases = ["toy insects"]
 source_id = "Cootie_Game"
 language_annotations = ["household item", "cootie game"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.18443411653798306
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The game pieces are four brightly colored insects with yellow legs."

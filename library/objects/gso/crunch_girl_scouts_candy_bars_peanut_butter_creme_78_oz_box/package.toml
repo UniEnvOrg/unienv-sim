@@ -1,5 +1,5 @@
 id = "objects/gso/crunch_girl_scouts_candy_bars_peanut_butter_creme_78_oz_box"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of candy bars"
+noun_aliases = ["candy bar box"]
 source_id = "Crunch_Girl_Scouts_Candy_Bars_Peanut_Butter_Creme_78_oz_box"
 language_annotations = ["household item", "crunch girl scouts candy bars, peanut butter creme - 7.8 oz box"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.2605096466286257
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package identifies candy bars and the box shows layered chocolate bars."

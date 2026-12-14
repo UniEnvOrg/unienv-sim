@@ -1,5 +1,5 @@
 id = "objects/gso/central_garden_flower_pot_goo_425"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "flowerpot"
+noun_aliases = ["plant pot", "planter"]
 source_id = "Central_Garden_Flower_Pot_Goo_425"
 language_annotations = ["household item", "central garden flower pot, goo, 4.25\""]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.05492753334457665
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The tapered brown pot has a broad rim."

@@ -1,5 +1,5 @@
 id = "objects/gso/eat_to_live_the_amazing_nutrientrich_program_for_fast_and_sustained_weight_loss_revised_edition_book"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "book"
+noun_aliases = []
 source_id = "Eat_to_Live_The_Amazing_NutrientRich_Program_for_Fast_and_Sustained_Weight_Loss_Revised_Edition_Book"
 language_annotations = ["household item", "eat to live: the amazing nutrient-rich program for fast and sustained weight loss, revised edition"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.2090942224707615
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The upright book has a printed front cover and a thick page block."

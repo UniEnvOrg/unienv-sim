@@ -1,5 +1,5 @@
 id = "objects/gso/black_elderberry_syrup_54_oz_gaia_herbs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of elderberry syrup"
+noun_aliases = []
 source_id = "Black_Elderberry_Syrup_54_oz_Gaia_Herbs"
 language_annotations = ["household item", "black elderberry syrup, 5.4 oz, gaia herbs"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.08878613870563383
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The tall box has an elderberry syrup label."

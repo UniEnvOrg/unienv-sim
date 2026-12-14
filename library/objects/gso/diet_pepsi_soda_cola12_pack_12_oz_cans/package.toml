@@ -1,5 +1,5 @@
 id = "objects/gso/diet_pepsi_soda_cola12_pack_12_oz_cans"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "case of soda"
+noun_aliases = ["case of cola", "soda carton"]
 source_id = "Diet_Pepsi_Soda_Cola12_Pack_12_oz_Cans"
 language_annotations = ["household item", "diet pepsi soda cola,12 pack 12 oz cans"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 1.3300290638537853
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package names a multipack of soda cans and the still shows the long carton."

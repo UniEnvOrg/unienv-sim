@@ -1,5 +1,5 @@
 id = "objects/gso/brisk_iced_tea_lemon_12_12_fl_oz_355_ml_cans_144_fl_oz_426_lt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "case of iced tea"
+noun_aliases = ["iced tea carton"]
 source_id = "Brisk_Iced_Tea_Lemon_12_12_fl_oz_355_ml_cans_144_fl_oz_426_lt"
 language_annotations = ["household item", "brisk iced tea, lemon - 12 - 12 fl oz cans"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 1.365846793413823
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package names a pack of iced tea cans and the still shows the blue and yellow carton."

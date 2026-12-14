@@ -1,5 +1,5 @@
 id = "objects/gso/2_of_jenga_classic_game"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ base_color_source = "Pinned GSO texture.png."
 
 [attribution.materials]
 material_0 = { metallic = 0, roughness = 0.72, rationale = "Dielectric scan estimate without licensed surface masks or measured material factors." }
+
+[metadata]
+noun = "stacking blocks"
+noun_aliases = ["stacking game", "jenga blocks"]
+language_annotations = ["stacking blocks", "stack of light brown wooden blocks", "rectangular blocks arranged in alternating rows"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named stacking game appears as interlocking rows of wooden blocks."

@@ -1,5 +1,5 @@
 id = "objects/gso/crayola_washable_sidewalk_chalk_16_pack_wdzeciw7j6s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "chalk box"
+noun_aliases = ["box of chalk"]
 source_id = "Crayola_Washable_Sidewalk_Chalk_16_pack_wDZECiw7J6s"
 language_annotations = ["household item", "crayola washable sidewalk chalk - 16 pack"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.18395752713669541
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The carton shows colored sticks of the named sidewalk chalk."

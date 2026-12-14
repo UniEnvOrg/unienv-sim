@@ -1,5 +1,5 @@
 id = "objects/gso/crayola_model_magic_modeling_material_white_3_oz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of modeling compound"
+noun_aliases = []
 source_id = "Crayola_Model_Magic_Modeling_Material_White_3_oz"
 language_annotations = ["household item", "crayola model magic modeling material, white - 3 oz"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.21534439076440257
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The package name identifies modeling material and the box shows small modeled figures."

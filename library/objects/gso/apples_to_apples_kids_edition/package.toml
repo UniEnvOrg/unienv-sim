@@ -1,5 +1,5 @@
 id = "objects/gso/apples_to_apples_kids_edition"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "game box"
+noun_aliases = []
 source_id = "Apples_to_Apples_Kids_Edition"
 language_annotations = ["household item", "apples to apples - kids edition"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.4391552218412996
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "A green box with the game title and apple illustrations."

@@ -1,5 +1,5 @@
 id = "objects/gso/geometric_peg_board"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -46,3 +46,13 @@ base_color_source = "Pinned Google Scanned Objects scan (CC-BY-4.0), see attribu
 
 [attribution.materials]
 material_0 = { metallic = 0, roughness = 0.71, rationale = "Painted wood and blocks are rough dielectrics; keep the upstream GSO base colour scan." }
+
+[metadata]
+noun = "pegboard"
+noun_aliases = ["peg board"]
+language_annotations = ["pegboard", "square wooden pegboard", "board with red, green, yellow and blue pegs", "pegboard with round and angular pegs"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named board has rows of colored pegs of different shapes."

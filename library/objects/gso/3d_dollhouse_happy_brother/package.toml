@@ -1,5 +1,5 @@
 id = "objects/gso/3d_dollhouse_happy_brother"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "doll"
+noun_aliases = ["dollhouse doll"]
 source_id = "3D_Dollhouse_Happy_Brother"
 language_annotations = ["household item", "3d dollhouse happy brother"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.1
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Dollhouse figure in a yellow hood and blue pants."

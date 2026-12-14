@@ -1,5 +1,5 @@
 id = "objects/gso/arm_hammer_diaper_pail_refills_12_pack_mfwkmoweejt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of diaper pail refills"
+noun_aliases = []
 source_id = "Arm_Hammer_Diaper_Pail_Refills_12_Pack_MFWkmoweejt"
 language_annotations = ["household item", "arm hammer diaper pail refills 12 pack"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.25533739038713393
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The name and printed carton identify diaper pail refills."

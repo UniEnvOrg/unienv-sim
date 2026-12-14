@@ -1,5 +1,5 @@
 id = "objects/gso/dell_series_9_color_ink_cartridge_mk993_high_yield"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "ink cartridge box"
+noun_aliases = ["printer ink box"]
 source_id = "Dell_Series_9_Color_Ink_Cartridge_MK993_High_Yield"
 language_annotations = ["household item", "dell series 9 color ink cartridge , high yield"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.05178120109810099
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package identifies printer ink and the still shows a retail box with a hanging tab."

@@ -1,5 +1,5 @@
 id = "objects/gso/black_forest_fruit_snacks_28_pack_grape"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of fruit snacks"
+noun_aliases = ["fruit snack box"]
 source_id = "Black_Forest_Fruit_Snacks_28_Pack_Grape"
 language_annotations = ["household item", "black forest fruit snacks 28 pack grape"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.8714291928800969
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The fruit snack label and pictures of fruit are visible on the box."

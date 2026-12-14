@@ -1,5 +1,5 @@
 id = "objects/gso/cole_hardware_butter_dish_square_red"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "butter dish"
+noun_aliases = []
 source_id = "Cole_Hardware_Butter_Dish_Square_Red"
 language_annotations = ["household item", "cole hardware butter dish, square, red"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.09656719343382643
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named dish has a square tray and a red lid with a knob."
