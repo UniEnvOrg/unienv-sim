@@ -94,7 +94,37 @@ def _snapshot(envelope, sidecar, work):
     return inventory
 
 
-def _bump(sidecar, spec, catalog, snapshot, asset, work):
+# package.json metadata keys that only describe an object; no recipe or loader reads them.
+_DESCRIPTIVE = frozenset({"category", "tags", "noun", "noun_aliases", "part_nouns",
+                          "language_annotations", "language_provenance"})
+
+
+def _descriptive_only(before, after):
+    """True when two package trees differ only in version and descriptive metadata.
+
+    Every other file is byte-identical, so the asset is too, and G8 need not load either side.
+    """
+    names = store._file_stats(before).keys()
+    if names != store._file_stats(after).keys() or not {"package.json", "manifest.json"} <= names:
+        return False
+    if any(record(before / name) != record(after / name) for name in names - {"package.json", "manifest.json"}):
+        return False
+
+    def package(tree):
+        doc = store.read_json(tree / "package.json")
+        doc.pop("version", None)
+        doc["metadata"] = {k: v for k, v in doc.get("metadata", {}).items() if k not in _DESCRIPTIVE}
+        return doc
+
+    def manifest(tree):
+        doc = store.read_json(tree / "manifest.json")
+        doc.get("hashes", {}).pop("package.json", None)
+        return doc
+
+    return package(before) == package(after) and manifest(before) == manifest(after)
+
+
+def _bump(sidecar, spec, catalog, snapshot, asset, work, tree=None):
     tier = catalog.tier
     checks.check_published_digest(snapshot.index, spec.id, spec.version, sidecar["digest"])
     versions = snapshot.index["packages"].get(spec.id, {})
@@ -109,6 +139,8 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
         result = {"required": "major", "findings": [{"detail": "Package kind changed"}]}
     elif asset is None:
         result = {"required": "revision" if sidecar["digest"] != metadata["digest"] else "none", "findings": []}
+    elif tree is not None and _descriptive_only(prior, tree):
+        result = {"required": "none", "findings": [], "descriptive_only": True}
     else:
         from unienv_sim.assets import Asset
 
@@ -387,7 +419,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                 asset = gate("G6", lambda: checks.canonical(scratch, spec.kind, inventory.hashes))
                 if gates["G6"]["status"] == "passed":
                     sidecar["physics_class"] = physics_class = checks.physics_class(asset)
-                    gate("G8", lambda: _bump(sidecar, spec, catalog, snapshot, asset, work))
+                    gate("G8", lambda: _bump(sidecar, spec, catalog, snapshot, asset, work, tree))
                     if spec.kind in frame.NO_FRAME:
                         gates["G13"] = {"status": "skipped", "detail": "No physical asset frame"}
                     else:

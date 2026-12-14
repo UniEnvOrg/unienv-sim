@@ -165,7 +165,7 @@ def _check_bump(envelope, sidecar, report, inventory, catalog, snapshot):
         work = Path(tmp)
         recipe = catalog.recipe_tree(tree, sidecar, work)
         asset = checks.canonical(recipe, spec.kind, inventory.hashes)
-        _bump(sidecar, spec, catalog, snapshot, asset, work)
+        _bump(sidecar, spec, catalog, snapshot, asset, work, tree)
 
 
 def _check_parts(sidecars, catalog):
