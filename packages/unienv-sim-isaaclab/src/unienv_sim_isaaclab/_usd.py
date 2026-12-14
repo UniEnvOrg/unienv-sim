@@ -861,7 +861,8 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
             anchor_pose = (*matrix.ExtractTranslation(), q.GetReal(), *q.GetImaginary())
         _author_articulation(stage, base, root, canonical_root, roots, prims, anchor_pose,
                              fixed and (scene_base is None or pinned_base),
-                             explicit_root=scene_base is not None or (consumer == 'isaaclab' and not handle.native),
+                             explicit_root=(scene_base is not None or consumer == 'ovphysx'
+                                            or (consumer == 'isaaclab' and not handle.native)),
                              ovphysx=consumer == "ovphysx")
         joints, limit_count = _author_drives(stage, root, prims, handle, newton, overrides, consumer)
     else:
