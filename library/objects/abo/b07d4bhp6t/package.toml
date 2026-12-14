@@ -1,0 +1,109 @@
+id = "objects/abo/b07d4bhp6t"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07d4bhp6t/model.obj"
+"material.mtl" = "intake:objects/abo/b07d4bhp6t/material.mtl"
+"texture.png" = "intake:objects/abo/b07d4bhp6t/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07d4bhp6t/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_38.obj"
+"collision/hull_39.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_39.obj"
+"collision/hull_40.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_40.obj"
+"collision/hull_41.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_41.obj"
+"collision/hull_42.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_42.obj"
+"collision/hull_43.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_43.obj"
+"collision/hull_44.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_44.obj"
+"collision/hull_45.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_45.obj"
+"collision/hull_46.obj" = "intake:objects/abo/b07d4bhp6t/collision/hull_46.obj"
+
+[metadata]
+"category" = "floor_furniture"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["bed frame", "metal bed frame", "black metal bed frame"]
+"material_class" = "mixed"
+"obb" = [[0.0, 0.0, 0.112255885], [1.3556264, 1.80136698, 0.22451177], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.1272362144878154
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["bed_frame", "bed_frames"]
+"noun" = "bed frame"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"variant_of" = "objects/abo/b07d4bd47f"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"guided_split_count" = 0
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj", "collision/hull_43.obj", "collision/hull_44.obj", "collision/hull_45.obj", "collision/hull_46.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [4, 7, 12, 16, 21, 22, 25, 28, 34, 35, 36, 42, 45, 66, 67]
+"original_obj_sha256" = "b9978c205f625c43e6a29c3ebe2ae22401889242476ca45cced682364d73c396"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 47 bounded convex pieces. Connected components subdivided by 4 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B07D4BHP6T.glb"
+"source_id" = "B07D4BHP6T"
+"source_sha256" = "f8b338a5f2ed44bf146986cf3e60827cced6fe7cb6ea45b6af8dc575f7dc1190"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07D4BHP6T: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B07D4BHP6T.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Basics 9-Leg Support Metal Bed Frame - Strong Support for Box Spring and Mattress Set - Tool-Free Easy Assembly - Full Size Bed"
+"source_model" = "AMZ-7ADSTBF-F"
