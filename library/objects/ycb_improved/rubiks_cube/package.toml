@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/rubiks_cube"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -49,3 +49,13 @@ rubiks_cube_material = { metallic = 0, roughness = 0.62, rationale = "A neutral 
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "puzzle cube"
+noun_aliases = ["cube puzzle", "rubik's cube"]
+language_annotations = ["puzzle cube", "puzzle cube with red, white and blue faces", "cube with rounded square tiles"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Each visible face is a grid of nine colored squares."

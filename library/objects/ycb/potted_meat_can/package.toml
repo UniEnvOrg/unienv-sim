@@ -1,5 +1,5 @@
 id = "objects/ycb/potted_meat_can"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ potted_meat_can_material = { metallic = 0, roughness = 0.62, rationale = "A neut
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "meat can"
+noun_aliases = ["can of potted meat"]
+language_annotations = ["meat can", "rectangular can with a gold-colored pull tab", "can with a dark blue and yellow label", "meat can with rounded corners"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package specifies potted meat and the still shows a rectangular can."

@@ -1,5 +1,5 @@
 id = "objects/ycb/plate"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ plate_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin 
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "plate"
+noun_aliases = []
+language_annotations = ["plate", "dark red plate", "round plate with a wide rim"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "A flat round dish with a raised rim."

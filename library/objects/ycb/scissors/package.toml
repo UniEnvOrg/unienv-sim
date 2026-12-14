@@ -1,5 +1,5 @@
 id = "objects/ycb/scissors"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ scissors_material = { metallic = 0, roughness = 0.55, rationale = "A satin appro
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "scissors"
+noun_aliases = ["pair of scissors"]
+language_annotations = ["scissors", "scissors with dark gray blades", "scissors with gray handles and orange finger loops"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Two loop handles and paired blades identify the scissors."

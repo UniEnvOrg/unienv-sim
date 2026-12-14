@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/wood_block"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -49,3 +49,13 @@ wood_block_material = { metallic = 0, roughness = 0.83, rationale = "A rough die
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "wooden block"
+noun_aliases = ["block of wood"]
+language_annotations = ["wooden block", "tall rectangular wooden block", "light brown block with visible wood grain"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named wooden block has a visible grain and knots."

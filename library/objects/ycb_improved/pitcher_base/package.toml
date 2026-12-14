@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/pitcher_base"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -66,3 +66,13 @@ pitcher_base_material = { metallic = 0, roughness = 0.62, rationale = "A neutral
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "pitcher"
+noun_aliases = ["jug"]
+language_annotations = ["pitcher", "tall blue pitcher", "jug with a short spout and a large handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named pitcher has a spout opposite a large handle."

@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/a_toy_airplane"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -49,3 +49,13 @@ a_toy_airplane_material = { metallic = 0, roughness = 0.62, rationale = "A neutr
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "toy airplane"
+noun_aliases = ["toy plane", "toy biplane"]
+language_annotations = ["toy airplane", "red toy airplane with green wings", "toy biplane with a yellow tail and black wheels"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The toy airplane has two levels of wings and a propeller."

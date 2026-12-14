@@ -1,5 +1,5 @@
 id = "objects/ycb/e_toy_airplane"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ e_toy_airplane_material = { metallic = 0, roughness = 0.62, rationale = "A neutr
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "toy screwdriver bit"
+noun_aliases = []
+language_annotations = ["toy screwdriver bit", "blue toy screwdriver bit", "toy bit with a flat tip and a wide round base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The toy tool piece has a flat screwdriver tip and round base."

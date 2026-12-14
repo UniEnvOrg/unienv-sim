@@ -1,5 +1,5 @@
 id = "objects/ycb/tomato_soup_can"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ tomato_soup_can_material = { metallic = 0, roughness = 0.62, rationale = "A neut
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "tomato soup can"
+noun_aliases = ["can of tomato soup"]
+language_annotations = ["tomato soup can", "red and white soup can", "cylindrical can with a silver pull tab"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named soup can has a tomato soup label."

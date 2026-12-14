@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/b_toy_airplane"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -49,3 +49,13 @@ b_toy_airplane_material = { metallic = 0, roughness = 0.62, rationale = "A neutr
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "toy drill"
+noun_aliases = []
+language_annotations = ["toy drill", "red toy drill", "toy drill with a dark red grip and a short tip"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The toy set piece has a drill-shaped body, a handgrip and a short projecting tip."

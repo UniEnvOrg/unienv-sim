@@ -1,5 +1,5 @@
 id = "objects/ycb/windex_bottle"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ windex_bottle_material = { metallic = 0, roughness = 0.62, rationale = "A neutra
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "spray bottle"
+noun_aliases = []
+language_annotations = ["spray bottle", "dark bottle with a blue label", "spray bottle with a red and white trigger head"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The bottle and trigger spray head are visible."

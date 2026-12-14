@@ -1,5 +1,5 @@
 id = "objects/ycb/skillet_lid"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ skillet_lid_material = { metallic = 0, roughness = 0.62, rationale = "A neutral 
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "skillet lid"
+noun_aliases = ["pan lid", "frying pan lid"]
+language_annotations = ["skillet lid", "skillet lid with a dark circular rim", "round pan lid with an arched handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named lid has a round rim and raised handle."

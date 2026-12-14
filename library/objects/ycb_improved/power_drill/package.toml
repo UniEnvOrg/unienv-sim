@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/power_drill"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -50,3 +50,13 @@ power_drill_material = { metallic = 0, roughness = 0.53, rationale = "Moulded po
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "power drill"
+noun_aliases = ["electric drill"]
+language_annotations = ["power drill", "red and black power drill", "drill with a black grip and a rectangular red base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named power drill has a handgrip, a chuck and a broad base."

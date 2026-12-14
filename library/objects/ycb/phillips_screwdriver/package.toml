@@ -1,5 +1,5 @@
 id = "objects/ycb/phillips_screwdriver"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ phillips_screwdriver_material = { metallic = 0, roughness = 0.55, rationale = "A
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "phillips screwdriver"
+noun_aliases = ["crosshead screwdriver", "cross-tip screwdriver"]
+language_annotations = ["phillips screwdriver", "screwdriver with a dark gray shaft", "screwdriver with a blue and black handle"]
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The source name identifies a Phillips screwdriver."

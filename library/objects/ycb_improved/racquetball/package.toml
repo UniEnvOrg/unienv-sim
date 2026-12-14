@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/racquetball"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -50,3 +50,13 @@ racquetball_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse 
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "racquetball"
+noun_aliases = []
+language_annotations = ["racquetball", "blue racquetball", "small smooth round ball"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package identifies the plain blue ball as a racquetball."

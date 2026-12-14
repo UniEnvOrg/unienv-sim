@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/tennis_ball"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -49,3 +49,13 @@ tennis_ball_material = { metallic = 0, roughness = 0.83, rationale = "A rough di
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "tennis ball"
+noun_aliases = []
+language_annotations = ["tennis ball", "bright yellow-green tennis ball", "ball with a white seam and black lettering"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named tennis ball has a curved pale seam."

@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/strawberry"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -52,3 +52,13 @@ strawberry_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse d
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "strawberry"
+noun_aliases = []
+language_annotations = ["strawberry", "red strawberry", "small strawberry with a dimpled surface"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named berry has a tapered shape and dimpled surface."

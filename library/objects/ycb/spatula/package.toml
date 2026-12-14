@@ -1,5 +1,5 @@
 id = "objects/ycb/spatula"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ spatula_material = { metallic = 0, roughness = 0.62, rationale = "A neutral sati
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "spatula"
+noun_aliases = ["turner"]
+language_annotations = ["spatula", "black spatula", "spatula with a broad flat blade and a curved neck"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named spatula has a flat paddle and angled neck."

@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/spoon"
-version = "0.4.0"
+version = "0.4.1"
 kind = "object"
 
 [frame]
@@ -84,3 +84,13 @@ spoon_steel = { metallic = 1, roughness = 0.36, rationale = "Neutral mid-grey st
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "spoon"
+noun_aliases = []
+language_annotations = ["spoon", "spoon with a shiny silver bowl", "spoon with a rounded red handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named spoon has a long handle and a curved bowl."

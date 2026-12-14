@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/pudding_box"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -49,3 +49,13 @@ pudding_box_material = { metallic = 0, roughness = 0.83, rationale = "A rough di
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "pudding box"
+noun_aliases = ["box of pudding mix"]
+language_annotations = ["pudding box", "small brown pudding box", "flat rectangular box with red and white lettering"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The name and chocolate pudding label identify the box."

@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/windex_bottle"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [frame]
@@ -69,3 +69,13 @@ windex_bottle_pet = { metallic = 0, roughness = 0.46, rationale = "Blue PET with
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "spray bottle"
+noun_aliases = []
+language_annotations = ["spray bottle", "blue spray bottle with a dark blue label", "spray bottle with a red and white trigger head"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The bottle and trigger spray head are visible."

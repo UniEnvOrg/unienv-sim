@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/skillet_lid"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -86,3 +86,13 @@ skillet_lid_fastener = { metallic = 1, roughness = 0.29, rationale = "Small stai
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "skillet lid"
+noun_aliases = ["pan lid", "frying pan lid"]
+language_annotations = ["skillet lid", "reflective gray lid with a dark rim", "round pan lid with an arched handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named lid has a round rim and raised handle."

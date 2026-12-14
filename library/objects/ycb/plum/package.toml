@@ -1,5 +1,5 @@
 id = "objects/ycb/plum"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ plum_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse dielect
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "plum"
+noun_aliases = []
+language_annotations = ["plum", "dark purple plum", "rounded plum with a slightly pointed top"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The dark rounded fruit matches the named plum."

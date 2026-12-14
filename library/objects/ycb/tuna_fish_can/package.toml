@@ -1,5 +1,5 @@
 id = "objects/ycb/tuna_fish_can"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ tuna_fish_can_material = { metallic = 0, roughness = 0.62, rationale = "A neutra
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "tuna can"
+noun_aliases = ["can of tuna", "tuna tin"]
+language_annotations = ["tuna can", "short wide tuna can", "round can with a blue label and a silver rim"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package specifies tuna and the still shows a short can."

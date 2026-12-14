@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/scissors"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -53,3 +53,13 @@ scissors_metal = { metallic = 1, roughness = 0.41, rationale = "Real metal regio
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "scissors"
+noun_aliases = ["pair of scissors"]
+language_annotations = ["scissors", "scissors with shiny silver blades", "scissors with gray handles and orange finger loops"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Two loop handles and paired blades identify the scissors."

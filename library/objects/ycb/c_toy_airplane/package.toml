@@ -1,5 +1,5 @@
 id = "objects/ycb/c_toy_airplane"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ c_toy_airplane_material = { metallic = 0, roughness = 0.62, rationale = "A neutr
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "toy socket bit"
+noun_aliases = []
+language_annotations = ["toy socket bit", "blue toy socket bit", "toy bit with a wide hexagonal opening and a round base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "This toy tool piece has a hollow hexagonal socket at the top."
