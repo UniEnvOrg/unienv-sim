@@ -1,0 +1,70 @@
+id = "objects/abo/b07gfwf2gm"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07gfwf2gm/model.obj"
+"material.mtl" = "intake:objects/abo/b07gfwf2gm/material.mtl"
+"texture.png" = "intake:objects/abo/b07gfwf2gm/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07gfwf2gm/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07gfwf2gm/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07gfwf2gm/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07gfwf2gm/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07gfwf2gm/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07gfwf2gm/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07gfwf2gm/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07gfwf2gm/collision/hull_06.obj"
+
+[metadata]
+"variant_of" = "objects/abo/b07gft639n"
+"language_annotations" = ["desk", "desks", "amazon brand - movian indre classic 1-drawer desk, dark grey", "minimalist grey melamine finish", "sturdy particle board construction", "stylish yet perfectly practical design"]
+"tags" = ["desk", "desks"]
+"category" = "floor_furniture"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.364688605], [1.09944868, 0.55747083, 0.72937721], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.6163524004688048
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "bf23c8b0b0646005eeb7b60b68b7398039e300a5932c81eb4b98f29c6f3bccfe"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07GFWF2GM: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B07GFWF2GM.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B07GFWF2GM.glb"
+"source_id" = "B07GFWF2GM"
+"source_sha256" = "df298f4a43cf5cf693bada1a73c4ea88c111b5e409493a02002be4c3eb295d67"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 7 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+"support_probe" = "ABO-visual-sweep-v1"
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"guided_split_count" = 0
+"depth_gate" = "ABO-depth6-v3"
+"horizontal_gate" = "ABO-horizontal-v2"
+"depth_fill_count" = 0
+"representative_digest" = "sha256:5f0775835c4b3787f77271c4320899a7bfa015cb44d103235e86b68b41255350"
