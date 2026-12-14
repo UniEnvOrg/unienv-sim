@@ -1,0 +1,60 @@
+id = "objects/abo/b07jx8k4w4"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07jx8k4w4/model.obj"
+"material.mtl" = "intake:objects/abo/b07jx8k4w4/material.mtl"
+"texture.png" = "intake:objects/abo/b07jx8k4w4/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07jx8k4w4/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07jx8k4w4/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07jx8k4w4/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07jx8k4w4/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07jx8k4w4/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07jx8k4w4/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07jx8k4w4/collision/hull_05.obj"
+
+[metadata]
+"language_annotations" = ["stool", "gray stool", "square cushioned stool with four splayed wooden legs"]
+"tags" = ["chair", "sillas"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.21996401], [0.34975798, 0.34975798, 0.43992802], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.24731623943210887
+"noun" = "stool"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: square cushioned stool with four splayed wooden legs." }
+"variant_of" = "objects/abo/b07jj9fb4g"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07JX8K4W4: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B07JX8K4W4.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B07JX8K4W4.glb"
+"source_id" = "B07JX8K4W4"
+"source_sha256" = "84d115e94c71769ed93b1d93d7f72dc4e8208e1c52a0872e699cde7592a716d2"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 6 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are approximate."
+"original_listing" = "Marca Amazon - Movian Vardar - Taburete, gris oscuro"

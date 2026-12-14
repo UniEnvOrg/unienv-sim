@@ -1,0 +1,98 @@
+id = "objects/abo/b0861srj8t"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0861srj8t/model.obj"
+"material.mtl" = "intake:objects/abo/b0861srj8t/material.mtl"
+"texture.png" = "intake:objects/abo/b0861srj8t/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0861srj8t/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b0861srj8t/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b0861srj8t/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b0861srj8t/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b0861srj8t/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b0861srj8t/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b0861srj8t/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b0861srj8t/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b0861srj8t/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b0861srj8t/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b0861srj8t/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b0861srj8t/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b0861srj8t/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b0861srj8t/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b0861srj8t/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b0861srj8t/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b0861srj8t/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b0861srj8t/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b0861srj8t/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b0861srj8t/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b0861srj8t/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b0861srj8t/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b0861srj8t/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b0861srj8t/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b0861srj8t/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b0861srj8t/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b0861srj8t/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b0861srj8t/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b0861srj8t/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b0861srj8t/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b0861srj8t/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b0861srj8t/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b0861srj8t/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b0861srj8t/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b0861srj8t/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b0861srj8t/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b0861srj8t/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b0861srj8t/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b0861srj8t/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b0861srj8t/collision/hull_38.obj"
+
+[metadata]
+"language_annotations" = ["bar stool", "white and brown bar stool", "stool with a round wooden seat and white metal legs"]
+"tags" = ["furniture", "stool_seating"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.304800035], [0.45466, 0.45466, 0.60960007], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3214931691342757
+"noun" = "bar stool"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a round wooden seat and white metal legs." }
+"noun_aliases" = ["stool"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [1, 2, 3, 4, 5, 6, 7, 14, 15, 16, 17, 20, 21, 22, 24, 26]
+"override_reasons" = []
+"original_obj_sha256" = "42f3483d6f48060943fac1c7756877b39193508e8a2a581ac9c01158ed28d2e8"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0861SRJ8T: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B0861SRJ8T.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B0861SRJ8T.glb"
+"source_id" = "B0861SRJ8T"
+"source_sha256" = "56c808666bcbc81e6e88bbabb16d076ba6b122f03f425fad3665ad6f7951c392"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 39 bounded convex pieces. Connected components subdivided by 12 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Seat height and openings checked against the scan. No joint motion."
+"original_listing" = "Ravenna Home Caleb Round Bar Stool with Metal Legs, 24\" H, 18\" W, Set of 2, White"
