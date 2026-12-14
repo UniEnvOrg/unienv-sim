@@ -51,6 +51,7 @@ class ScaledAsset:
     decisions: dict = field(default_factory=dict, repr=False, compare=False)
     export_quality: dict = field(default_factory=dict, repr=False, compare=False)
     canonical_source_path: Path | None = None  # native MJCF stop parameters survive uniform scaling
+    ranked: bool = True
     body_map = joint_map = MappingProxyType({})
     supplied = native = False
     source_key = source_path = selected_target = None
@@ -66,7 +67,8 @@ class ScaledAsset:
             result = export_cached(self.ir, get_exporter(target), self.role, False, **self.export_quality)
             restore = transport_rules(backend, self.role, target, self.ir)
             items = tuple(replace(item, subject_id=f"entity/{self.key}/{item.subject_id}")
-                          for item in loss_fallbacks(result.loss, self.role, restored=restore, consumer=self.consumer))
+                          for item in loss_fallbacks(result.loss, self.role, restored=restore, consumer=self.consumer,
+                                                     ranked=self.ranked))
             if refused := tuple(item for item in items if item.category == "refused"):
                 raise SelectionError(f"{self.consumer}: scaled asset {self.key!r}: " + "; ".join(map(str, refused)),
                                      items=refused)
@@ -82,5 +84,5 @@ def scaled(handle: AdapterAssetHandle, scale, key, consumer) -> AdapterAssetHand
     if handle.native:
         raise NotImplementedError(f"Isaac Lab: scaling verbatim native USD for {key!r} is unsupported; use the canonical export")
     return ScaledAsset(scale_ir(handle.ir, scale, preserve_density=True), handle.role, consumer, key,
-                       export_quality=getattr(handle, "export_quality", {}),
+                       ranked=getattr(handle, "ranked", True), export_quality=getattr(handle, "export_quality", {}),
                        canonical_source_path=getattr(handle, "canonical_source_path", None))
