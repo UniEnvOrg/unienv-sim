@@ -1,5 +1,5 @@
 id = "objects/simready/handtool_pry_bar_wide_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -44,6 +44,7 @@ include = [
 [files]
 "asset.usda" = "repo:asset.usda"
 "collision.usda" = "repo:collision.usda"
+"DERIVATION.md" = "repo:DERIVATION.md"
 
 [licenses]
 "**/*.mdl" = "BSD-3-Clause"
@@ -61,7 +62,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.009439947083592415
 mass_basis = "Source (pinned USD body; not a weighing): 0.00943995 kg. 9.44 g and apparent 1,768 kg/m³ are plausible for a filled/reinforced plastic trim lever at 127 mm. Its exact material closure has orange plastic and no separate metal texture slot. Keep the source COM, diagonal inertia and principal axes."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends. In 0.1.1, fit a flat support sole; see DERIVATION.md."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"

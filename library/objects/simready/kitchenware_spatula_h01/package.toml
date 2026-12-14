@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_spatula_h01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,6 +44,7 @@ include = [
 [files]
 "asset.usda" = "repo:asset.usda"
 "collision.usda" = "repo:collision.usda"
+"DERIVATION.md" = "repo:DERIVATION.md"
 
 [licenses]
 "**/*.mdl" = "BSD-3-Clause"
@@ -60,8 +61,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.5015134811401367
-mass_basis = "Pinned USD collider: 0.501513 kg; 3738 kg/m³ over 0.000134159 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_basis = "Pinned USD collider: 0.501513 kg; 3738 kg/m³ over 0.000134159 m³ of 0.1.1 convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
+collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends. In 0.1.2, fit disconnected support pads; see DERIVATION.md."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"

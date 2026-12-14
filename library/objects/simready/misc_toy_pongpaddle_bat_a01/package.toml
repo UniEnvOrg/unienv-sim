@@ -1,5 +1,5 @@
 id = "objects/simready/misc_toy_pongpaddle_bat_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -44,6 +44,7 @@ include = [
 [files]
 "asset.usda" = "repo:asset.usda"
 "collision.usda" = "repo:collision.usda"
+"DERIVATION.md" = "repo:DERIVATION.md"
 
 [licenses]
 "**/*.mdl" = "BSD-3-Clause"
@@ -60,8 +61,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.3415
-mass_basis = "Estimate for misc_toy_pongPaddle_bat_a01: 0.3415 kg from 26.18 × 15.24 × 3.11 cm overall, 50% of the bounding volume in wood at 550 kg/m³. pinned USD mass outside type range 90–1400 kg/m³: collider 0.54246 kg (1719 kg/m³). COM and inertia from convex pieces."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_basis = "Estimate for misc_toy_pongPaddle_bat_a01: 0.3415 kg from 26.18 × 15.24 × 3.11 cm overall, 50% of the bounding volume in wood at 550 kg/m³. pinned USD mass outside type range 90–1400 kg/m³: collider 0.54246 kg (1719 kg/m³). COM and inertia retained from the 0.1.0 convex pieces."
+collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends. In 0.1.1, fit disconnected support pads; see DERIVATION.md."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"

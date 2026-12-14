@@ -1,5 +1,5 @@
 id = "objects/simready/decor_book_cooking_a08"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,6 +41,7 @@ include = [
 [files]
 "asset.usda" = "repo:asset.usda"
 "collision.usda" = "repo:collision.usda"
+"DERIVATION.md" = "repo:DERIVATION.md"
 
 [licenses]
 "**/*.mdl" = "BSD-3-Clause"
@@ -58,7 +59,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.52111
 mass_basis = "Estimate: 755.239 cm³ of watertight closed paper cookbook at 690 kg/m³ (nominal whole closed book bulk density combining paper, fastening and page gaps, not the low source opinions from 43 to 114 kg/m³); USD mass 0.0786624 kg. Integrate COM and inertia from the same source surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends. In 0.1.1, fit a flat cover sole; see DERIVATION.md."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"
