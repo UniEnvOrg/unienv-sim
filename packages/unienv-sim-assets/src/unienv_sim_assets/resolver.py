@@ -234,6 +234,10 @@ def _select_cached(repo, ref, policy):
 
 
 def _recipe_parts(root, manifest, kind=None):
+    if "alias" in manifest:
+        from .layout import _ref
+
+        return {"alias": _ref(manifest["alias"]["of"], pinned=True)}
     if kind == "layout":
         if (manifest.get("composition") is not None or manifest.get("interface") is not None
                 or manifest.get("sources") != {"*": LAYOUT_FILE}):
@@ -278,7 +282,21 @@ def _validate_tree(root, entry):
             _, metadata = read_local_package(root)
         if metadata.get("kind") == "layout":
             raise ValueError("A layout must be in the layouts/ namespace")
-    if _recipe_parts(root, manifest, metadata.get("kind")) != entry.parts:
+    parts = _recipe_parts(root, manifest, metadata.get("kind"))
+    if "alias" in manifest or "alias" in metadata:
+        declared = _mapping(metadata.get("alias"), "package alias")
+        target = parse_ref(_exact_ref(declared.get("of"), "alias.of", published_part=True))
+        actual = _mapping(manifest.get("alias"), "manifest alias")
+        pin = parse_ref(parts["alias"])
+        listing = _mapping(metadata.get("metadata", {}), "metadata")
+        if (metadata.get("kind") not in {"object", "fixture"} or target.id != pin.id or _repo(target.repo) != _repo(pin.repo)
+                or target.digest not in (None, pin.digest) or not target.matches(Version.parse(pin.spec.removeprefix("=")))
+                or declared.get("scale", 1.) != actual.get("scale", 1.)
+                or declared.get("mass") != actual.get("mass")
+                or listing.get("scale", 1.) != 1.
+                or ("mass" in actual and listing.get("mass", actual["mass"]) != actual["mass"])):
+            raise IntegrityError("Alias metadata disagrees with the manifest")
+    if parts != entry.parts:
         raise IntegrityError(f"Recipe parts do not match the declared lock for {entry.package.ref}")
     if entry.sidecar is not None:
         if metadata.get("id") != entry.package.id or metadata.get("version") != str(entry.package.version):
@@ -346,7 +364,7 @@ def _local_candidate(path, ref, policy, *, metadata_only=False):
             specs = spec.external if spec is not None else ()
             hashes = locked.all_files(specs)
             digest, parts = locked.digest, dict(locked.parts)
-            if package_digest(hashes) != digest:
+            if package_digest(hashes, alias_parts=parts if "alias" in manifest else None) != digest:
                 raise ValueError("Local lock does not match its digest")
         elif metadata_only:
             parts, digest = _recipe_parts(path, manifest, metadata.get("kind")), ""
@@ -361,7 +379,7 @@ def _local_candidate(path, ref, policy, *, metadata_only=False):
                 if file.is_file():
                     with file.open("rb") as stream:
                         hashes[file.relative_to(path).as_posix()] = store._hashed(stream)[0]
-            digest = package_digest(hashes)
+            digest = package_digest(hashes, alias_parts=parts if "alias" in manifest else None)
         exact = str(AssetRef(ref.id, str(version), local=True))
         return _Candidate(ResolvedPackage(exact, id, version, "local", "", digest, tier, licenses, path, attribution=attribution), parts,
                           hashes=hashes)
@@ -440,6 +458,16 @@ class _Resolver:
                 store.materialize(package.path, digest=package.digest, sidecar=entry.sidecar, inventory=entry.inventory,
                                   fetch=None if self.offline else fetch, validate=lambda path: _validate_tree(path, entry),
                                   strict=self.strict or layout, layout=layout)
+            if entry.parts.keys() == {"alias"}:
+                _, metadata = read_local_package(package.path)
+                if "alias" in metadata:
+                    target = self.selected[parse_ref(entry.parts["alias"])].package
+                    _, other = read_local_package(target.path)
+                    if "alias" in other or other.get("kind") != metadata["kind"]:
+                        raise IntegrityError("Alias chains and mismatched target kinds are forbidden")
+                    if "mass" in metadata["alias"] and (metadata["kind"] == "fixture" or any(
+                            doc.get("metadata", {}).get("fixed") for doc in (metadata, other))):
+                        raise IntegrityError("alias.mass cannot be set on a fixture or fixed object")
             self.done.add(package.ref)
         return result
 

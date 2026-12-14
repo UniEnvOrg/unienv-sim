@@ -171,7 +171,7 @@ def _check_bump(envelope, sidecar, report, inventory, catalog, snapshot):
 def _check_parts(sidecars, catalog):
     for sidecar in sidecars:
         for value in sidecar["parts"].values():
-            catalog.select(value, allow_yanked_exact=False)
+            catalog.select(value, allow_yanked_exact=False, published="alias" in sidecar["manifest"])
 
 
 @lossless_exports()

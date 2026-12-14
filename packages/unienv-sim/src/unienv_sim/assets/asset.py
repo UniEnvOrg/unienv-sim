@@ -233,6 +233,7 @@ class Asset:
         self._strict_sources = {}
         self.physics_provenance = MappingProxyType({})
         self._manifest = None
+        self._alias_manifest = None
         self._interface = self._composition = None
         self._composition_names = MappingProxyType({})
         self._replaying_composition = False
@@ -305,11 +306,11 @@ class Asset:
         if (isinstance(source, str) and (match := _ASSET_SCHEME.match(source))
                 and not Path(source).drive and not Path(source).exists()):
             source = _resolve_ref(source, match[1].lower(), None)
+        options = {"canonical": canonical, "canonical_option": canonical_option, "strict": strict,
+                   "strict_sources": strict_sources, "joint_map": joint_map, "body_map": body_map,
+                   "overrides": overrides, "name": name, "known_backends": known_backends, "repair": repair, "mesh": mesh}
         if isinstance(source, ResolvedAssetSource) and source.retry is not None:
             stamp = source.stamp()
-            options = dict(canonical=canonical, canonical_option=canonical_option, strict=strict,
-                           strict_sources=strict_sources, joint_map=joint_map, body_map=body_map,
-                           overrides=overrides, name=name, known_backends=known_backends, repair=repair, mesh=mesh)
             if stamp is not None:
                 try:
                     return cls.load(replace(source, retry=None), **options)
@@ -330,6 +331,22 @@ class Asset:
                     manifest = manifest.with_local_provenance()
                 if verified is not None:
                     manifest = replace(manifest, package=MappingProxyType({**(manifest.package or {}), **verified}))
+                if manifest.alias is not None:
+                    pin = manifest.alias["of"]
+                    with source.context() if isinstance(source, ResolvedAssetSource) else nullcontext():
+                        target = (_resolve_ref(pin, "hf", None) if pin.startswith("hf://")
+                                  else ResolvedAssetSource(manifest.path.parent / pin))
+                        if read_manifest(target.manifest_path).alias is not None:
+                            raise AssetError("Alias chains are not supported")
+                        result = cls.load(target, **options)
+                    # Keep target-relative paths and source hashes. Record/replay the alias, not the target.
+                    result._alias_manifest = manifest
+                    package = {**(manifest.package or {}), "alias_of": pin}
+                    result._manifest = replace(result.manifest, package=MappingProxyType(package),
+                                               resolved_digest=manifest.resolved_digest,
+                                               resolved_licenses=manifest.resolved_licenses,
+                                               local_provenance=manifest.local_provenance)
+                    return result
                 if manifest.composition is not None:
                     import json
 
@@ -511,6 +528,40 @@ class Asset:
         return patched, diagnostics
 
     @property
+    def intrinsic_scale(self) -> float:
+        """Uniform package scale, applied together with ObjectSpec.scale at scene freeze."""
+        return self._alias_manifest.alias["scale"] if self._alias_manifest else 1.
+
+    @property
+    def intrinsic_mass(self) -> float | None:
+        """Listing mass in kg, used only when ObjectSpec.mass is not specified."""
+        return self._alias_manifest.alias.get("mass") if self._alias_manifest else None
+
+    @property
+    def intrinsic_ir(self) -> AssetIR:
+        """IR at package size and mass for inspections outside a scene."""
+        return self._at_package_size(self.ir)
+
+    def _at_package_size(self, ir):
+        from .scaling import scale_ir
+
+        ir = scale_ir(ir, self.intrinsic_scale, preserve_density=True)
+        if self.intrinsic_mass is None:
+            return ir
+        total = sum(link.inertial.mass for link in ir.links if link.inertial)
+        if total <= 0:
+            raise ValueError("An alias mass requires positive target inertia")
+        ratio = self.intrinsic_mass / total
+
+        def adjusted(link):
+            i = link.inertial
+            if i is None:
+                return link
+            return replace(link, inertial=replace(i, mass=i.mass * ratio, inertia=tuple(v * ratio for v in i.inertia)))
+
+        return replace_ir(ir, links=tuple(map(adjusted, ir.links)))
+
+    @property
     def ir(self) -> AssetIR:
         """Canonical IR with build-time overrides applied on first access."""
         return self._patched[0]
@@ -632,7 +683,7 @@ class Asset:
                 form["strict_sources"] = dict(self._strict_sources)
         elif self._sources:
             if ref is None and self._manifest is not None:
-                form["manifest"] = str(self._manifest.path)
+                form["manifest"] = str((self._alias_manifest or self._manifest).path)
             if self._strict_sources:
                 form["strict_sources"] = dict(self._strict_sources)
             if ref is None:

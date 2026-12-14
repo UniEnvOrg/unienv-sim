@@ -486,7 +486,8 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
     render = _resolve_lighting(scene, placement.default_render, specs, caps, routes, discovered, num_envs, render_options)
     hosts = _resolve_hosts(placement, spec, render)
     scene, options = _plan_options(scene, spec, render, options)
-    assets = _plan_assets(scene, spec, render, hosts, device, ledger, simulate=simulate)
+    authored = scene
+    scene, assets = _plan_assets(scene, spec, render, hosts, device, ledger, simulate=simulate)
     if simulate:
         from ._runtime_writes import check_physics_writes
 
@@ -495,10 +496,14 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
     for check in checks:
         check(scene, assets.handles[spec.name][0])
     instances = _plan_instances(spec, render, assets, hosts, render_options, simulate=simulate)
-    return _construct(scene, spec=spec, render=render, hosts=hosts, options=options, assets=assets, native=native,
-                      instances=instances, modes=modes, simulate=simulate, num_envs=num_envs, device=device,
-                      seed=seed, render_mask=render_mask, sensor_choices=sensor_choices, sensor_nodes=sensor_nodes,
-                      ledger=ledger)
+    world = _construct(scene, spec=spec, render=render, hosts=hosts, options=options, assets=assets, native=native,
+                       instances=instances, modes=modes, simulate=simulate, num_envs=num_envs, device=device,
+                       seed=seed, render_mask=render_mask, sensor_choices=sensor_choices, sensor_nodes=sensor_nodes,
+                       ledger=ledger)
+    if assets.alias_scales:
+        world._alias_scales = assets.alias_scales
+        world._before_aliases = authored
+    return world
 
 
 def _compose(scene, *, spec, discovered, num_envs, device, seed, placement, render_mask, options,

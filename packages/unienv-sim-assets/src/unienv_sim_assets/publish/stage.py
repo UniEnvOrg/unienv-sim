@@ -22,8 +22,9 @@ def sidecar_manifest(manifest, sidecar):
     return {**manifest, "package": {**package, **({"ref": key} if key else {})}}
 
 
-def manifest_document(spec, hashes, labels):
-    return {"version": 1, "sources": spec.sources, "hashes": dict(hashes), "licenses": labels,
+def manifest_document(spec, hashes, labels, parts=None):
+    recipe = ({"alias": {**spec.alias, "of": parts["alias"]}} if spec.alias else {"sources": spec.sources})
+    return {"version": 1, **recipe, "hashes": dict(hashes), "licenses": labels,
             **({"composition": "composition.json"} if spec.composition is not None else {}),
             **({"interface": spec.interface} if spec.interface is not None else {}),
             **({"controllers": spec.controllers} if spec.controllers else {}),
@@ -127,6 +128,11 @@ def stage(ids, *, library, intake, out, catalog):
             store._check_paths(our.keys() | upstream.keys() | generated)
             parts = {}
             part_labels = set()
+            if spec.alias:
+                parts["alias"] = catalog.select(spec.alias["of"], allow_yanked_exact=False, published=True)
+                _, part = catalog.alias_target(parts["alias"], spec.kind, Path(tmp),
+                                               listing=spec.metadata if "mass" in spec.alias else None)
+                part_labels.update(part["licenses"])
             if selectors:
                 parts = {name: catalog.select(text) for name, text in selectors.items()}
                 for ref in parts.values():
@@ -149,11 +155,11 @@ def stage(ids, *, library, intake, out, catalog):
             (tree / "package.json").write_bytes(package_json(replace(spec, licenses=licences)))
             our["package.json"] = record(tree / "package.json")
             hashes = {p: r["sha256"] for p, r in (our | upstream).items()}
-            manifest = manifest_document(spec, hashes, {p: licences[p] for p in hashes if p in licences})
+            manifest = manifest_document(spec, hashes, {p: licences[p] for p in hashes if p in licences}, parts)
             write(tree / "manifest.json", manifest)
             our["manifest.json"] = record(tree / "manifest.json")
             hashes["manifest.json"] = our["manifest.json"]["sha256"]
-            digest = package_digest(hashes)
+            digest = package_digest(hashes, alias_parts=parts if spec.alias else None)
             if tier in catalog.transports:
                 checks.check_published_digest(catalog.snapshot(tier).index, spec.id, spec.version, digest)
             sidecar = {"schema": 1, "id": id, "version": str(spec.version), "kind": spec.kind, "tier": tier,

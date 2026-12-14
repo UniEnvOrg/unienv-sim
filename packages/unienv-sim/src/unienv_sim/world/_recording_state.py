@@ -10,7 +10,10 @@ class RecordingState:
         """Snapshot of the authored scene plus native settings observed at build."""
         from dataclasses import replace
 
-        scene = self.scene.snapshot() if hasattr(self.scene, "snapshot") else self.scene
+        # Replay resolves the same alias pins. Do not bake in their size/mass twice.
+        scene = getattr(self, "_before_aliases", self.scene)
+        if hasattr(scene, "snapshot"):
+            scene = scene.snapshot()
         report = self.build_report() if build_report is None else build_report
         physics = scene.physics
         if options := self.physics_plan.recorded_options:

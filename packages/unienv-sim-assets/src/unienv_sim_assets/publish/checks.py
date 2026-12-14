@@ -178,6 +178,10 @@ def canonical(tree, kind, hashes):
 
     manifest = read_manifest(tree)
     asset = Asset.load(tree)
+    if manifest.alias is not None:
+        manifest = asset.manifest
+        tree, hashes = manifest.path.parent, manifest.hashes
+        _ = asset.intrinsic_ir  # Validate density-preserving conversion before native checks.
     for file in manifest.files():
         if file == manifest.composition:
             continue

@@ -35,7 +35,7 @@ class Catalog:
                 raise ValueError(f"Duplicate staged package {key}")
             self.local[key] = (envelope / "tree", sidecar)
 
-    def select(self, text, *, allow_yanked_exact=True):
+    def select(self, text, *, allow_yanked_exact=True, published=False):
         ref = parse_ref(text)
         if ref.local:
             raise PackageNotFound(f"Local-only part cannot be published: {text}")
@@ -47,7 +47,7 @@ class Catalog:
                     raise LicensePolicyError("public-only policy refuses NC parts")
                 continue
             candidates = []
-            for key in self.local:
+            for key in (() if published else self.local):
                 pin = parse_ref(key)
                 version = Version.parse(pin.spec)
                 if pin.repo == repo and pin.id == ref.id and _matches(ref, version) and ref.digest in (None, pin.digest):
@@ -103,6 +103,17 @@ class Catalog:
             write(folder / "sidecar.json", sidecar)
         return tree, store.read_json(folder / "sidecar.json")
 
+    def alias_target(self, pin, kind, work, *, listing=None):
+        tree, sidecar = self.locate(pin, work, published=True)
+        metadata = store.read_json(tree / "package.json")
+        if "alias" in metadata:
+            raise ValueError("Alias chains are not supported")
+        if kind not in {"object", "fixture"} or kind != sidecar["kind"] or kind != metadata["kind"]:
+            raise ValueError("Alias kind must match its target")
+        if listing is not None and (kind == "fixture" or listing.get("fixed") or metadata.get("metadata", {}).get("fixed")):
+            raise ValueError("alias.mass cannot be set on a fixture or fixed object")
+        return tree, sidecar
+
     def recipe_tree(self, tree, sidecar, work, visiting=frozenset()):
         """Use verified part paths for core's subprocess runner, without any network hook.
 
@@ -111,6 +122,22 @@ class Catalog:
         from unienv_sim.assets.manifest import read_manifest
 
         manifest = read_manifest(tree)
+        if manifest.alias is not None:
+            pin = manifest.alias["of"]
+            if sidecar["parts"] != {"alias": pin}:
+                raise IntegrityError("Alias target differs from the sidecar")
+            listing = (store.read_json(tree / "package.json").get("metadata", {}) if "mass" in manifest.alias else None)
+            part, metadata = self.alias_target(pin, sidecar["kind"], work, listing=listing)
+            if metadata["tier"] == "nc" and sidecar["tier"] == "public":
+                raise LicensePolicyError(f"Public alias cannot use NC target {pin}")
+            target = work / ("recipe-" + sha256(str(tree).encode()).hexdigest())
+            if not target.exists():
+                shutil.copytree(tree, target)
+                shutil.copytree(self.recipe_tree(part, metadata, work), target / "target")
+                doc = store.read_json(tree / "manifest.json")
+                doc["alias"]["of"] = "target/manifest.json"
+                write(target / "manifest.json", doc)
+            return target
         if manifest.composition is None:
             if sidecar["parts"]:
                 raise ValueError("Parts require a composition recipe")

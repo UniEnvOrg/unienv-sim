@@ -465,6 +465,8 @@ def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTo
     def compare(before, after, *, consumer=None, physics=True):
         key = after.key or before.key or "*"
         try:
+            before = replace(before, ir=old._at_package_size(before.ir))
+            after = replace(after, ir=new._at_package_size(after.ir))
             for rung, detail in _changes(before, after, tolerances, physics=physics):
                 findings.append(BumpFinding(rung, key, after.option, detail, consumer, before.key, before.option))
         except (OSError, ValueError) as exc:
