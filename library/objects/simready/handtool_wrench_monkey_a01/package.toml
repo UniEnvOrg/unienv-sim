@@ -1,5 +1,5 @@
 id = "objects/simready/handtool_wrench_monkey_a01"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -75,3 +75,13 @@ joint_policy = "Original anchors, axes and limits; adjacent collisions filtered.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "pipe wrench"
+noun_aliases = ["monkey wrench"]
+language_annotations = ["pipe wrench", "red pipe wrench", "wrench with a black adjustment wheel and silver jaws"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The visible hooked jaw and red frame resemble a pipe wrench; the source calls it a monkey wrench."
