@@ -1,5 +1,5 @@
 id = "objects/simready/food_processed_eggcontainer_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,3 +64,13 @@ joint_policy = "Original anchors, axes and limits; adjacent collisions filtered.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "egg carton"
+noun_aliases = ["egg box"]
+language_annotations = ["egg carton", "off-white egg carton", "long carton with a closed lid", "egg carton with two front tabs"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Egg container in the package name, with rows of egg-shaped pockets."

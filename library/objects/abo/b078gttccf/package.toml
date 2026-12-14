@@ -1,5 +1,5 @@
 id = "objects/abo/b078gttccf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b078gttccf/LICENSE-ABO.txt"
 
 [metadata]
+noun = "planner"
+noun_aliases = ["daily planner", "journal"]
 "language_annotations" = ["paper product", "diaries", "amazonbasics daily planner and journal - - soft cover", "stay on task and organized with daily, weekly and monthly calendars", "includes task, goal and review sections for extra productivity", "features sturdy paper that can be written on with pencil, ink or permanent marker without bleeding", "improves peace of mind and personal organization"]
 "tags" = ["box_gripper_graspable", "diaries", "paper_product"]
 "category" = "tabletop_object"
@@ -49,3 +51,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.902529 kg from 650 kg/m³ and uniform effective density integrated over the notebook envelope (cover, pages and elastic band together). Explicit COM and inertia tensor are estimates, not measurements. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "source-metadata"
+reviewed = "2026-12-13"
+basis = "Package describes a daily planner and journal; the still shows a dark bound book."

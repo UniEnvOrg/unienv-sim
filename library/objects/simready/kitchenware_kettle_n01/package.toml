@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_kettle_n01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,3 +67,13 @@ joint_policy = "Original anchors, axes and limits; adjacent collisions filtered.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "kettle"
+noun_aliases = ["electric kettle"]
+language_annotations = ["kettle", "silver kettle with a black base", "kettle with a short pointed spout", "kettle with a curved handle and a blue band"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Kettle in the package name, with a spout and loop handle in the still and a switch in the model."
