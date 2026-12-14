@@ -1,5 +1,5 @@
 id = "objects/simready/instrument_bone_hook_b01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "bone hook"
+noun_aliases = ["surgical hook"]
+language_annotations = ["bone hook", "shiny silver bone hook", "hook with a thick rounded handle and a fine curved tip"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The hook with a thick rounded handle and a fine curved tip matches the named bone hook."

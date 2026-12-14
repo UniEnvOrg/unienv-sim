@@ -1,5 +1,5 @@
 id = "objects/simready/instrument_artery_forceps_b01"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -67,3 +67,13 @@ joint_policy = "Original anchors, axes and limits; adjacent collisions filtered.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "artery forceps"
+noun_aliases = ["hemostat", "forceps"]
+language_annotations = ["artery forceps", "slender silver forceps", "forceps with two finger rings and straight tips"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The forceps with two finger rings and straight tips matches the named artery forceps."

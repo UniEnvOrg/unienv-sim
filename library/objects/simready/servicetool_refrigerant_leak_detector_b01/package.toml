@@ -1,5 +1,5 @@
 id = "objects/simready/servicetool_refrigerant_leak_detector_b01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,3 +69,13 @@ retained_passive_springs = ["joint_button_03_joint_00", "joint_button_05_joint_0
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "leak detector"
+noun_aliases = ["refrigerant leak detector"]
+language_annotations = ["leak detector", "yellow handheld leak detector", "meter with a black probe and red buttons"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The meter with a black probe and red buttons matches the named leak detector."

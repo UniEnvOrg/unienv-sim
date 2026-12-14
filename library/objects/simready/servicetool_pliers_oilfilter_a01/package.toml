@@ -1,5 +1,5 @@
 id = "objects/simready/servicetool_pliers_oilfilter_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -72,3 +72,13 @@ joint_policy = "Original anchors, axes and limits; adjacent collisions filtered.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "oil filter pliers"
+noun_aliases = ["pliers"]
+language_annotations = ["oil filter pliers", "blue-handled oil filter pliers", "pliers with wide curved jaws and black tips"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The pliers with wide curved jaws and black tips matches the named oil filter pliers."

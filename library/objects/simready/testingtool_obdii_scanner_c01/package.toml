@@ -1,5 +1,5 @@
 id = "objects/simready/testingtool_obdii_scanner_c01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,3 +70,13 @@ retained_passive_springs = ["joint_button_09_joint_00", "joint_button_02_joint_0
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "diagnostic scanner"
+noun_aliases = ["code reader"]
+language_annotations = ["diagnostic scanner", "black handheld diagnostic scanner", "scanner with orange buttons and a coiled cord"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The scanner with orange buttons and a coiled cord matches the named diagnostic scanner."
