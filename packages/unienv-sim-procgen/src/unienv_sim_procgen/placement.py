@@ -583,6 +583,11 @@ def ceiling_items(program, scene, placed, pool, rng):
     return result
 
 
+# Local +X of ikeacabinet_1 0.2.x's worktop front edge (m), measured from its collider;
+# the package bounds reach further only because of the door handles.
+_IKEACABINET_WORKTOP_FRONT = 0.175900
+
+
 def supports(placed, scene):
     result = {}
     for p in placed:
@@ -621,7 +626,7 @@ def supports(placed, scene):
                 # Handles extend beyond the 0.2.x worktop. Clip only local +X,
                 # retaining the generic inset on the rear and sides.
                 front = rotation(p.quat)[:2, 0]
-                excess = max(0.0, p.item.bounds[1][0] - 0.025 - 0.175900)
+                excess = max(0.0, p.item.bounds[1][0] - 0.025 - _IKEACABINET_WORKTOP_FRONT)
                 center[:2] -= front * (excess / 2)
                 size[:2] -= abs(front) * excess
         result[p.name] = (center, size[:2], p)
