@@ -1,0 +1,61 @@
+id = "objects/abo/b07b4wh9ds"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07b4wh9ds/model.obj"
+"material.mtl" = "intake:objects/abo/b07b4wh9ds/material.mtl"
+"texture.png" = "intake:objects/abo/b07b4wh9ds/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07b4wh9ds/LICENSE-ABO.txt"
+
+[metadata]
+"category" = "rug"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["rug", "area rug", "slate blue rug with fine stripes"]
+"material_class" = "fabric"
+"obb" = [[0.0, 0.0, 0.015021855], [2.34919882, 1.62371606, 0.03004371], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.427864571606085
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "rug"]
+"noun" = "rug"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"variant_of" = "objects/abo/b07b4zm2dq"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Matte textile; single atlas preserved.", "roughness" = 0.88 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2]
+"original_obj_sha256" = "3fdbd1f1f051024842b0be9d37d7ec54bac846f7a98bf4b13b232093a25c09a8"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Pile proxy fitted on 75×75 downward rays: median central top 18.04 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B07B4WH9DS.glb"
+"source_id" = "B07B4WH9DS"
+"source_sha256" = "5ebfa25c5c19f5c2c37cf0ab99dae2af68c2ab2f0890ea9c1ed0a3997b485e21"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07B4WH9DS: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B07B4WH9DS.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Contemporary Striated Jute Area Rug, 7' 5\" x 5' 3\", Aegean Blue"
+"source_model" = "WDN01AGEAB5'3\"X7'5\" _99446010681"
+"collision_note" = "The fixed box approximates the scan. It does not follow local height changes, lifted edges or individual fibres."

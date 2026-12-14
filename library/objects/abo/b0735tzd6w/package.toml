@@ -1,0 +1,56 @@
+id = "objects/abo/b0735tzd6w"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0735tzd6w/model.obj"
+"material.mtl" = "intake:objects/abo/b0735tzd6w/material.mtl"
+"texture.png" = "intake:objects/abo/b0735tzd6w/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0735tzd6w/LICENSE-ABO.txt"
+
+[metadata]
+"category" = "rug"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["runner", "runner rug", "taupe runner with a subtle diamond pattern"]
+"material_class" = "fabric"
+"obb" = [[0.0, 0.0, 0.025360035], [2.45247102, 0.75150319, 0.05072007], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.2825142444160236
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "rug", "runner"]
+"noun" = "runner"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"variant_of" = "objects/abo/b0735v67rd"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Matte textile; single atlas preserved.", "roughness" = 0.88 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B0735TZD6W.glb"
+"source_id" = "B0735TZD6W"
+"source_sha256" = "cd1dbe4cca6755467d68c63e6a37ef667dfbf1e262f55a178408eca182a733a1"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0735TZD6W: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B0735TZD6W.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"original_listing" = "Amazon Brand – Stone & Beam Shooting Star Modern Diamond Pattern Wool Runner Rug, 2'6\" x 8', Taupe"
+"source_model" = "I51I8021TPE000I6A"
+"collision_note" = "The fixed box approximates the scan. It does not follow local height changes, lifted edges or individual fibres."
