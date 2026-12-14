@@ -1,0 +1,79 @@
+id = "objects/abo/b07j2w23yz"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07j2w23yz/model.obj"
+"material.mtl" = "intake:objects/abo/b07j2w23yz/material.mtl"
+"texture.png" = "intake:objects/abo/b07j2w23yz/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07j2w23yz/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b07j2w23yz/collision/hull_18.obj"
+
+[metadata]
+"category" = "floor_furniture"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["chair", "accent chair", "beige accent chair"]
+"material_class" = "fabric"
+"obb" = [[0.0, 0.0, 0.458038], [0.91156756, 1.00137711, 0.916076], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.677073026503845
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["ottoman", "ottomans", "chair"]
+"noun" = "chair"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"variant_of" = "objects/abo/b07hz7s676"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+"original_obj_sha256" = "e4bf629cd61408a7e193c9ac25b767f1e0f8f3d1b2fb4da0e150cbceb562136d"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 19 bounded convex pieces. Connected components subdivided by 4 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Z/B07J2W23YZ.glb"
+"source_id" = "B07J2W23YZ"
+"source_sha256" = "443437baff5d647ede1ab4718347446a910a149b210a31c50ab389ef172def0b"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07J2W23YZ: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Z/B07J2W23YZ.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Stone & Beam Genesse Living Room Accent Chair, 37\"W, Fawn"
+"source_model" = "KF.1013(1s）"

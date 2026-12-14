@@ -1,0 +1,85 @@
+id = "objects/abo/b07bwkh16k"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07bwkh16k/model.obj"
+"material.mtl" = "intake:objects/abo/b07bwkh16k/material.mtl"
+"texture.png" = "intake:objects/abo/b07bwkh16k/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07bwkh16k/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b07bwkh16k/collision/hull_18.obj"
+"collision/seat_fill_00.obj" = "intake:objects/abo/b07bwkh16k/collision/seat_fill_00.obj"
+"collision/seat_fill_01.obj" = "intake:objects/abo/b07bwkh16k/collision/seat_fill_01.obj"
+"collision/seat_fill_02.obj" = "intake:objects/abo/b07bwkh16k/collision/seat_fill_02.obj"
+
+[metadata]
+"category" = "floor_furniture"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["ottoman", "upholstered ottoman", "teal upholstered ottoman"]
+"material_class" = "mixed"
+"obb" = [[0.0, 0.0, 0.251699475], [0.8349125399999999, 0.62946925, 0.50339895], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.52280744212014
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["ottoman", "ottomans"]
+"noun" = "ottoman"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"variant_of" = "objects/abo/b07124wmzz"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"depth_fill_count" = 0
+"flipped_components" = []
+"guided_split_count" = 0
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/seat_fill_00.obj", "collision/seat_fill_01.obj", "collision/seat_fill_02.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+"original_obj_sha256" = "e65d184e3a0e5946655aa45a59b403e0fd549617d69ef574768419086afcb50c"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 19 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. seat-v1/A6 calibration only; 19 unchanged existing pieces + 3 deficit fills, ≤64 hulls. 5 mm grid; probe closing r=12 mm. Seat (+Z) only, slope <60°, anchored deficits >4 mm and ≤80 mm with a 3×3 core, ranked by integrated deficit; up to 2 mm overlap capped at total thickness 80 mm, 4 mm tile tolerance both ways, ≤52 vertices. Arms and base unchanged. No physical mass or support foot adjustment for fixed assets."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B07BWKH16K.glb"
+"source_id" = "B07BWKH16K"
+"source_sha256" = "759c16bcbb1aa271da8af9589fedc3f22aee7343ae0bf6257dd13c9dea32d2d3"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07BWKH16K: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B07BWKH16K.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Sloane Mid-Century Modern Ottoman with Tapered Legs, 32\"W, Denim"
+"source_model" = "AS-6020-O-PoppyMidnightJade"

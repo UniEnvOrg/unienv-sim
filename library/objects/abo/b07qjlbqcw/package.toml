@@ -1,0 +1,76 @@
+id = "objects/abo/b07qjlbqcw"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07qjlbqcw/model.obj"
+"material.mtl" = "intake:objects/abo/b07qjlbqcw/material.mtl"
+"texture.png" = "intake:objects/abo/b07qjlbqcw/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07qjlbqcw/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b07qjlbqcw/collision/hull_15.obj"
+
+[metadata]
+"category" = "tabletop_lighting"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["lamp", "table lamp", "blue table lamp"]
+"material_class" = "mixed"
+"obb" = [[0.0, 0.0, 0.20186724], [0.21627651, 0.21627649, 0.40373448], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.1529305797612925
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["lamp", "table_lamps"]
+"noun" = "lamp"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"variant_of" = "objects/abo/b07qhjzdh4"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 2, 4, 7, 9, 10, 11, 13, 14, 15]
+"original_obj_sha256" = "2b25e47460535c6d906c8faf826895f23bae724e07d60009a5d00154f47794d0"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 16 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B07QJLBQCW.glb"
+"source_id" = "B07QJLBQCW"
+"source_sha256" = "bc071fff6b0ff598a2e6447245469f95e128886925de9d24fdfd9ca21033e24c"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07QJLBQCW: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B07QJLBQCW.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Stone & Beam Table Lamp, 16\"H, White and Blue Stripe"
+"source_model" = "22176-000"

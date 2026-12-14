@@ -1,0 +1,66 @@
+id = "objects/abo/b07374qgd7"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07374qgd7/model.obj"
+"material.mtl" = "intake:objects/abo/b07374qgd7/material.mtl"
+"texture.png" = "intake:objects/abo/b07374qgd7/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07374qgd7/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07374qgd7/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07374qgd7/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07374qgd7/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07374qgd7/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07374qgd7/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07374qgd7/collision/hull_05.obj"
+
+[metadata]
+"category" = "ceiling_mounted"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["light", "pendant light", "grey pendant light"]
+"material_class" = "concrete"
+"mount" = { "normal" = "+z", "position_m" = [-0.0011602449999999973, -9.999999994736442e-09, 0.75938141], "surface" = "ceiling" }
+"obb" = [[0.0, 0.0, 0.379690705], [0.17025892, 0.17025892999999998, 0.75938141], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.12039124042503185
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["light_fixture", "pendant_lights", "light"]
+"noun" = "light"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts.", "roughness" = 0.54 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [1, 3, 4, 7]
+"original_obj_sha256" = "72d776e81174409ec04a9bcd160f1c591c0de3ea028b9d3320785c0aeba19fd7"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the ceiling; mount.position_m is a local datum on the contact plane and mount.normal (+z) points into the ceiling. Not a floor-standing object. 6 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and lowermost vertices within 0.65 mm snapped to the visual base. Mount plane and openings checked against the scan. No joint motion."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/7/B07374QGD7.glb"
+"source_id" = "B07374QGD7"
+"source_sha256" = "6c947d2f3e0fec4b457a7dce1be10681fc72b9c81c4bae32d09899b4c7b7cf7c"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07374QGD7: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/7/B07374QGD7.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Concrete Dome Ceiling Hanging Pendant Chandelier Light Fixture - 8 x 8 x 30 Inches, Concrete and Metal"
+"source_model" = "ALT0316016"
