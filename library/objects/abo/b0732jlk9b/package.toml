@@ -1,0 +1,58 @@
+id = "objects/abo/b0732jlk9b"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0732jlk9b/model.obj"
+"material.mtl" = "intake:objects/abo/b0732jlk9b/material.mtl"
+"texture.png" = "intake:objects/abo/b0732jlk9b/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0732jlk9b/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["rug", "amazon brand – stone & beam contemporary mode tone wool area rug, rust", "80% wool 20% cotton", "imported", "this simply designed tone-on-tone rust rug will blend with any existing style, bringing warmth to a space without overwhelming other décor. a medium pile makes it easy to vacuum, and the dark color", "easy contemporary style"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.00690355], [2.4383999100000002, 1.52399993, 0.0138071], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.43773866781554
+"variant_of" = "objects/abo/b0732d26bz"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "0858bd5c4a56fab4fd2267c5211c9ff93212e3c9103d922dce42882d6e603675"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0732JLK9B: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B0732JLK9B.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B0732JLK9B.glb"
+"source_id" = "B0732JLK9B"
+"source_sha256" = "66f57133cad559478ec90aeab24a4f11d34b419af2fedcf8e237aaf78c318411"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 13.81 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+"representative_digest" = "sha256:714fc09cdddf15efb97bddab4b6687a0599154b05113fc6dea2c4f17923aab7e"
+"floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"

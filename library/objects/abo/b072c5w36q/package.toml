@@ -1,0 +1,58 @@
+id = "objects/abo/b072c5w36q"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b072c5w36q/model.obj"
+"material.mtl" = "intake:objects/abo/b072c5w36q/material.mtl"
+"texture.png" = "intake:objects/abo/b072c5w36q/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b072c5w36q/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["rug", "amazon brand – rivet modern wave cosmopolitan area rug, beige", "90% polyethylene terephthalate, 10% viscose", "imported", "with bold, graphics and gorgeous hues, this cosmopolitan collection is infinitely soft and chic, even as your space—and style—changes.", "area rug with vivid prints and tranquil colors"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.00745663], [2.1318963699999998, 1.52570194, 0.01491326], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.3107963745505
+"variant_of" = "objects/abo/b07121zwnc"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "b69c5cfd90fca37ab2dac6c9d0b64ed4f7d9f89c58649ccbf6731e87e23a243e"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B072C5W36Q: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B072C5W36Q.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B072C5W36Q.glb"
+"source_id" = "B072C5W36Q"
+"source_sha256" = "c4beba89adb39ff0d3cff1d4887eb2452e6cb5024e16d2df2a4cf4218ff551ec"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 14.91 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+"representative_digest" = "sha256:41266c56143b8f92655d5048b3d9f240d1ff67404f7bcb66508931db5edab0b0"
+"floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
