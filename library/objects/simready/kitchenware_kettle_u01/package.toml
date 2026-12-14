@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_kettle_u01"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -67,3 +67,13 @@ joint_policy = "Original anchors, axes and limits; adjacent collisions filtered.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "kettle"
+noun_aliases = ["tea kettle", "stovetop kettle"]
+language_annotations = ["kettle", "pale green kettle", "kettle with a wire handle and brown grip"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The rendered kettle has a wire handle and brown grip."
