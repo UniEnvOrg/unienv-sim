@@ -259,3 +259,22 @@ def test_level_desk_annotation_is_limited_to_reviewed_series(tmp_path, monkeypat
             assert item is None
         else:
             assert item.fixed and item.tags == ['desk'] and item.material == 'laminate'
+
+
+def test_flat_book_remains_a_loose_paper_prop_only_in_reviewed_series(tmp_path, monkeypatch):
+    body = Link('body', inertial=Inertial(0.3031), collisions=(CollisionGeom('sole', Box((0.18, 0.18, 0.002))),))
+    asset = SimpleNamespace(ir=AssetIR('book', 'body', (body,), ()), physics_provenance={})
+    monkeypatch.setattr(catalog.Asset, 'load', lambda path: asset)
+    sidecar = {
+        'tier': 'public',
+        'frame': {'up': '+z', 'front': '+x'},
+        'frame_check': {'bounds_m': [[-0.09, -0.09, 0], [0.09, 0.09, 0.014]]},
+    }
+    for version in ('0.1.0', '0.2.0', '0.2.1', '0.3.0'):
+        pkg = {'id': 'objects/simready/decor_book_cooking_a03', 'version': version, 'kind': 'object'}
+        (tmp_path / 'package.json').write_text(json.dumps(pkg))
+        item = catalog.inspect('book', tmp_path, sidecar)
+        if version == '0.3.0':
+            assert item is None
+        else:
+            assert not item.fixed and item.tags == ['book'] and item.material == 'paper'

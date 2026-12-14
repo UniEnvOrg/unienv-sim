@@ -119,6 +119,7 @@ CEILING_MATERIALS = {
 # Additional series reviewed for these IDs only. The end table opens the
 # upper bay; the cabinet levels the top, whose height comes from G13 bounds.
 _REVIEWED_SERIES = {
+    'objects/simready/decor_book_cooking_a03': '^0.2.0',  # Flat cover sole; same frame and mass.
     'objects/abo/b07177355j': '^0.2.0',
     'objects/simready/desk_a01': '^0.2.0',  # Level worktop and feet; same datum and front.
     'objects/simready/instrument_storage_a01': '^0.2.0',  # Base sole; unchanged lid and frame.
