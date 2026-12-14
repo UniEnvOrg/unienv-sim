@@ -1,5 +1,5 @@
 id = "objects/simready/dishware_cup_paper_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "paper cup"
+noun_aliases = []
+language_annotations = ["paper cup", "tall white paper cup", "cup with green leaves and a rolled rim"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The cup with green leaves and a rolled rim matches the named paper cup."
