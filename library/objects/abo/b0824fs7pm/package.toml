@@ -1,0 +1,117 @@
+id = "objects/abo/b0824fs7pm"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0824fs7pm/model.obj"
+"material.mtl" = "intake:objects/abo/b0824fs7pm/material.mtl"
+"texture.png" = "intake:objects/abo/b0824fs7pm/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0824fs7pm/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_38.obj"
+"collision/hull_39.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_39.obj"
+"collision/hull_40.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_40.obj"
+"collision/hull_41.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_41.obj"
+"collision/hull_42.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_42.obj"
+"collision/hull_43.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_43.obj"
+"collision/hull_44.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_44.obj"
+"collision/hull_45.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_45.obj"
+"collision/hull_46.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_46.obj"
+"collision/hull_47.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_47.obj"
+"collision/hull_48.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_48.obj"
+"collision/hull_49.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_49.obj"
+"collision/hull_50.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_50.obj"
+"collision/hull_51.obj" = "intake:objects/abo/b0824fs7pm/collision/hull_51.obj"
+
+[metadata]
+"language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home traditional ceramic table lamp with tonal geometric design, led bulb included, cloud dancer ivory", "white linen drum shade, glossy textured ceramic base, bronze accents", "elegantly shaped base and visual texturing are highlighted when lamp is lit.", "uses 1 60-watt incandescent or led-equivalent bulb. an energy-efficient 9-watt warm-white led bulb is included."]
+"tags" = ["lamp", "table_lamps"]
+"category" = "tabletop_lighting"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.283652425], [0.31750009, 0.31750022, 0.56730485], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.22450651262828464
+"variant_of" = "objects/abo/b0824f7klc"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+"override_reasons" = []
+"original_obj_sha256" = "f5fbddff9212edd3ca1847eea041486ee54d806508763a9cfdd5a485e56d24f5"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0824FS7PM: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B0824FS7PM.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B0824FS7PM.glb"
+"source_id" = "B0824FS7PM"
+"source_sha256" = "58a3beaea89391071cdc28880c97456359d4b1681c5e71f0fffc63a5c637ccae"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj", "collision/hull_43.obj", "collision/hull_44.obj", "collision/hull_45.obj", "collision/hull_46.obj", "collision/hull_47.obj", "collision/hull_48.obj", "collision/hull_49.obj", "collision/hull_50.obj", "collision/hull_51.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 0.28112–0.53334 m height. 28 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."
+"representative_digest" = "sha256:41a563fda9db7cd51749518a12e71df59d29bcf700c242a51e25ea9631deb195"
+"lamp_recipe" = "ABO-lamp-v2"
+"lamp_profile" = "band"
+"depth_gate" = "ABO-depth6-v3"
+"joint_split_recipe" = "ABO-joint-v1"
+"guided_fitting_splits" = 0
+"horizontal_gate" = "ABO-horizontal-v2"
+"support_probe" = "ABO-visual-sweep-v1"
+"lamp_support" = "ABO-lamp-support-v2"
