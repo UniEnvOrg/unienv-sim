@@ -795,6 +795,25 @@ def _compare_pair_ids(a, check, rows, observed, detail):
     a.item(check, a.ir.name, 'passed' if want == got else 'failed', detail=detail, expected=want, actual=got)
 
 
+def _correspondence_cost(u, v):
+    """Assignment cost between a canonical and a native collider point cloud.
+
+    Bounding-box centre and extent alone tie for congruent pieces with equal
+    boxes (e.g. two crossed diagonal braces), and the assignment may then swap
+    them. Near-coincident boxes are disambiguated by the symmetric mean
+    nearest-point distance between the clouds.
+    """
+    if u is None or v is None:
+        return 0. if u is None and v is None else 1e9
+    cost = (np.linalg.norm((u.min(0)+u.max(0))-(v.min(0)+v.max(0)))
+            + np.linalg.norm(np.ptp(u, axis=0)-np.ptp(v, axis=0)))
+    if cost < .01:
+        from scipy.spatial import cKDTree
+
+        cost += max(cKDTree(v).query(u)[0].mean(), cKDTree(u).query(v)[0].mean())
+    return cost
+
+
 def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_explicit_pairs=None):
     canonical_pairs = ()
     if asset is not None and 'explicit_pairs' in model:
@@ -864,10 +883,6 @@ def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_expli
         if hasattr(out, 'meshes'):
             out.meshes.clear()
         got = [_native_cloud(r) if r['type'] != 'plane' else None for r in native]
-        def center_distance(u, v):
-            if u is None or v is None:
-                return 0. if u is None and v is None else 1e9
-            return np.linalg.norm((u.min(0)+u.max(0))-(v.min(0)+v.max(0))) + np.linalg.norm(np.ptp(u, axis=0)-np.ptp(v, axis=0))
         # Match any unavailable native representation by its original geom
         # identity before assigning other hulls geometrically. Otherwise an
         # omitted shape can steal the correspondence of a measurable one.
@@ -885,7 +900,7 @@ def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_expli
         unmatched_j = [j for j in range(len(got)) if j not in used_j]
         if unmatched_i and unmatched_j:
             decided.extend((unmatched_i[i], unmatched_j[j]) for i, j in zip(*linear_sum_assignment(
-                [[center_distance(want[i], got[j]) for j in unmatched_j] for i in unmatched_i])))
+                [[_correspondence_cost(want[i], got[j]) for j in unmatched_j] for i in unmatched_i])))
         for i,j in decided:
             u,v = want[i],got[j]
             subject, geom, pose = expected[i]
