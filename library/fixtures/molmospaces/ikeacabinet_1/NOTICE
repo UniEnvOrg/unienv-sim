@@ -6,8 +6,14 @@ Texture files are unchanged. The source USD differs only by the removal of the
 converter's private filesystem path in layer documentation. UniEnv authored
 asset.usda for canonical standing placement and equivalent parent-first joint
 coordinates. The empty exporter anchor is collapsed without moving the joint
-anchors or editing visual or collision geometry. Link masses and inertias are
+anchors or editing visual geometry. Link masses and inertias are
 estimated by thin-shell area integration. Dry contact is a simulation estimate,
 not a measurement. For the board cabinet, the source metallic factor is replaced by a non-metallic matte finish. The separate board_normals.usda layer restores hard
 panel normals on the cabinet, doors and drawer only; visual points, topology,
-UVs, textures, handles and collision geometry are unchanged.
+UVs, textures and handles are unchanged.
+
+Version 0.2.0: in asset.usda, UniEnv replaced the upper surface of fixed
+cabinet collision hulls 0, 2, 4, 6, 8 and 19 with coplanar patches spanning
+the visual top at Z = 0.903001 m. Each convex hull uses the original points
+below this plane plus the four corners of its patch. The lower geometry, joint
+frames, moving links, contact parameters and source layer were not refitted.

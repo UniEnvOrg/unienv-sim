@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/ikeacabinet_1"
-version = "0.1.0"
+version = "0.2.0"
 kind = "fixture"
 
 [sources]
@@ -22,7 +22,7 @@ reason = "Keeps the upstream actor datum; floor placement uses bounds. The root 
 "**" = "CC-BY-4.0"
 
 [attribution]
-text = "MolmoSpaces THOR ikeacabinet_1. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. UniEnv orients the original stage, normalizes joint ordering and coordinates, and collapses the empty exporter frame without moving the source joint anchors. A converter filesystem path was removed from source metadata. Visual and collision topology and textures are unchanged. Link masses, inertia and dry contact values are estimates. For the board cabinet, the source metallic factor is replaced by a non-metallic matte finish. A generated layer replaces the overly smoothed source normals on the cabinet, doors and drawer with geometric panel face normals. Positions, topology, UVs, textures and handles are unchanged."
+text = "MolmoSpaces THOR ikeacabinet_1. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. UniEnv orients the original stage, normalizes joint ordering and coordinates, and collapses the empty exporter frame without moving the source joint anchors. A converter filesystem path was removed from source metadata. Visual topology and textures are unchanged. Link masses, inertia and dry contact values are estimates. For the board cabinet, the source metallic factor is replaced by a non-metallic matte finish. A generated layer replaces the overly smoothed source normals on the cabinet, doors and drawer with geometric panel face normals. Visual positions, UVs and handles are unchanged. Version 0.2.0 aligns the six fixed cabinet top hulls with the visual support plane to remove the step between them."
 source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
 license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md#license"
 notices = ["NOTICE"]
