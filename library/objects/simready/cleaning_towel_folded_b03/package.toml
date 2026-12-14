@@ -1,5 +1,5 @@
 id = "objects/simready/cleaning_towel_folded_b03"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "folded towel"
+noun_aliases = ["towel"]
+language_annotations = ["folded towel", "black folded towel", "towel with a pale checkered border"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The towel with a pale checkered border matches the named folded towel."

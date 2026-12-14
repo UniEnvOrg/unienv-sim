@@ -1,5 +1,5 @@
 id = "objects/simready/cleaning_barsoap_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "bar of soap"
+noun_aliases = ["soap bar"]
+language_annotations = ["bar of soap", "white bar of soap", "soap with a curved outline and recessed lettering"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The soap with a curved outline and recessed lettering matches the named bar of soap."
