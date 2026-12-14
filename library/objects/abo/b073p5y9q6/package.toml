@@ -1,0 +1,49 @@
+id = "objects/abo/b073p5y9q6"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b073p5kycm@0.1.0"
+"scale" = 0.6030149121213323
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p5y9q6/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["wall art", "wood print", "nine-panel set printed on Baltic birch wood depicting Radio City"]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.4585763512255013], [0.010019870654132769, 0.9209295355993464, 0.9171527024510026], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.46049202146919804
+"mount" = { "surface" = "wall", "position_m" = [-0.005009935327066385, 0.0, 0.4585763512255013], "normal" = "-x" }
+"noun" = "wall art"
+"language_provenance" = { "source" = "visual-review", "basis" = "ABO listing and uniform match to the pinned wood print." }
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P5Y9Q6: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/6/B073P5Y9Q6.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b073p5kycm@0.1.0#sha256:dad9d6d1e4e033651a9591bdac53e91d4bce0ca4383a99aade63495f75968358. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/6/B073P5Y9Q6.glb"
+"source_id" = "B073P5Y9Q6"
+"source_sha256" = "707f4b7768b612e7acf1bb75c2123fa30700f6056269f17f7c10ee45d1430fed"
+"original_listing" = "Amazon Brand – Rivet 9-Piece Modern Radio City Color Tinted Print on Wood, 36\" x 36\""
+"original_annotations" = ["wall art", "amazon brand – rivet 9-piece modern radio city color tinted print on wood", "this clever print is actually nine baltic birch wood squares, each. a classic black and white downtown scene of the past has been color tinted for a modern twist. this timeless piece will blend with", "classic scene with contemporary printing techniques on wood", "constructed of solid wood. key holes on back of pieces for hanging; mounting hardware not included"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b073p5kycm@0.1.0#sha256:dad9d6d1e4e033651a9591bdac53e91d4bce0ca4383a99aade63495f75968358"
+"alias_evidence" = "Uniform resize of the same wood artwork: axis spread 1.0020128, normalized surface p95 0.00000005, texture ΔE 0.0000. Target finish at the scaled dimensions. Fixed wall mount; not floor standing."
+"mass_basis" = "Fixed; no free-body mass."

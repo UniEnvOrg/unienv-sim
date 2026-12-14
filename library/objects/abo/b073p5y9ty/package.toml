@@ -1,0 +1,49 @@
+id = "objects/abo/b073p5y9ty"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b073p5v2pr@0.1.0"
+"scale" = 2.510690985883625
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p5y9ty/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["wall art", "wood print", "framed print on wood depicting an abstract topographic design"]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[-1.0888386485339196e-18, 0.0, 0.38096047505725744], [0.037457576277324725, 0.7634177236526593, 0.7619209501145149], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3821680555748935
+"mount" = { "surface" = "wall", "position_m" = [-0.018728788138662356, 1.255345492281054e-08, 0.3809604876107124], "normal" = "-x" }
+"noun" = "wall art"
+"language_provenance" = { "source" = "visual-review", "basis" = "ABO listing and uniform match to the pinned wood print." }
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P5Y9TY: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Y/B073P5Y9TY.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b073p5v2pr@0.1.0#sha256:8348fdb754371fe40794979e8663faad12a871ff8d51548c49c4f0a332d66f7b. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Y/B073P5Y9TY.glb"
+"source_id" = "B073P5Y9TY"
+"source_sha256" = "4ae3f92c925de53f17ee88341882fa6ecd68b2e000510c8d29b7de43fef22297"
+"original_listing" = "Amazon Brand – Stone & Beam Abstract Topographic Print in Black Wood Frame, 30\" x 30\""
+"original_annotations" = ["wall art", "amazon brand – stone & beam abstract topographic print in black wood frame", "the once unsettled wilderness of the wild west is depicted in this artistic treatment of the united states map. various browns and greens bring a bit of nature and an antique feel to this piece", "modern treatment of antique-look map", "printed on wood with a satin finish, with a weathered black wood frame"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b073p5v2pr@0.1.0#sha256:8348fdb754371fe40794979e8663faad12a871ff8d51548c49c4f0a332d66f7b"
+"alias_evidence" = "Uniform resize of the same wood artwork: axis spread 1.0212497, normalized surface p95 0.00095924, texture ΔE 2.5593. Target finish at the scaled dimensions. Fixed wall mount; not floor standing."
+"mass_basis" = "Fixed; no free-body mass."
