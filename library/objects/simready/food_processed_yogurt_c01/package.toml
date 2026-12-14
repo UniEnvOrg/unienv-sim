@@ -1,5 +1,5 @@
 id = "objects/simready/food_processed_yogurt_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "dessert cup"
+noun_aliases = ["yogurt cup"]
+language_annotations = ["dessert cup", "tall red and white dessert cup", "tapered cup with a gold band and a pink lid"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The sealed cup label mentions mochi rather than the yogurt in the source name."

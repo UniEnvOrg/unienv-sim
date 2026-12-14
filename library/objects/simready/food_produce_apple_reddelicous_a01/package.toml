@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_apple_reddelicous_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "apple"
+noun_aliases = []
+language_annotations = ["apple", "dark red apple", "fruit with pale speckles and a narrow base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The fruit with pale speckles and a narrow base matches the named apple."
