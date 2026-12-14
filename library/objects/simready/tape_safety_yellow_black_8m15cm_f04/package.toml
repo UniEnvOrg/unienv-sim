@@ -1,5 +1,5 @@
 id = "objects/simready/tape_safety_yellow_black_8m15cm_f04"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -44,6 +44,7 @@ include = [
 [files]
 "asset.usda" = "repo:asset.usda"
 "collision.usda" = "repo:collision.usda"
+"DERIVATION.md" = "repo:DERIVATION.md"
 
 [licenses]
 "**/*.mdl" = "BSD-3-Clause"
@@ -51,7 +52,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "tape_safety_yellow_black_8m15cm_f04 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "tape_safety_yellow_black_8m15cm_f04 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and fitted an analytic box to the previous mesh collider. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/tape_safety_yellow_black_8m15cm_f04"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/tape_safety_yellow_black_8m15cm_f04"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,12 +62,13 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.036
 mass_basis = "Applied floor film: 8 m × 15 cm = 1.2 m² × 0.03 kg/m². Replaced inflated 96.6 mm envelope with a 1 mm strip hull. Hull shell inertia."
-collision = "Applied tape: 1 thin convex strip(s), 1 mm thick in the original body frame."
+collision = "True-thickness analytic box fitted to the 0.2.1 collision hull for reliable thin-surface contacts. Mass, inertial frame, contact material and visuals unchanged. See DERIVATION.md."
 [attribution.physics.generated]
-tool = "trimesh.creation.box"
-version = "5.2.2"
-params = { thickness_m = 0.001, strips = 1 }
-
+tool = "box_collider"
+version = "1"
+source_mesh_digest = "sha256:891279ca4323e1c238e9acde9f25e6019c6ba8e4d0908b8184f33622d8e5f372"
+obb_method = "aabb"
+tolerances = { thin_m = 0.0001, planar_min_m = 0.001, planar_fraction = 0.02 }
 [metadata]
 noun = "strip of safety tape"
 noun_aliases = ["marking tape", "safety tape"]

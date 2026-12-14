@@ -8,17 +8,18 @@ def Scope "CollisionPieces"
 {
     token visibility = "invisible"
 
-    def Mesh "hull_00" (
-        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+    def Cube "hull_00" (
+        delete apiSchemas = ["PhysicsMeshCollisionAPI"]
+        prepend apiSchemas = ["PhysicsCollisionAPI"]
     )
     {
-        float3[] extent = [(0, -0.050000627, 0), (2, -3.053248e-7, 0.0010002326)]
-        int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
-        int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
-        uniform token physics:approximation = "convexHull"
+        float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
         bool physics:collisionEnabled = 1
-        point3f[] points = [(0, -3.053248e-7, 0.0010002326), (0, -3.053248e-7, 0), (0, -0.04999573, 0.0010002326), (2, -0.000005200356, 0.0010002326), (2, -0.000005200356, 0), (0, -0.04999573, 0), (2, -0.050000627, 0.0010002326), (2, -0.050000627, 0)]
-        uniform token subdivisionScheme = "none"
+        double size = 1
+        quatd xformOp:orient:obb = (0.707106781186018, 8.653274584108953e-7, 0.7071067811860184, -8.653274584109043e-7)
+        double3 xformOp:scale:obb = (0.0010002326453104615, 0.04999542623757894, 2.0000001223705786)
+        double3 xformOp:translate:obb = (1, -0.025000465959308698, 0.0005001163226552308)
+        uniform token[] xformOpOrder = ["xformOp:translate:obb", "xformOp:orient:obb", "xformOp:scale:obb"]
     }
 }
 

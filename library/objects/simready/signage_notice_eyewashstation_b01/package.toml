@@ -1,5 +1,5 @@
 id = "objects/simready/signage_notice_eyewashstation_b01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,6 +41,7 @@ include = [
 [files]
 "asset.usda" = "repo:asset.usda"
 "collision.usda" = "repo:collision.usda"
+"DERIVATION.md" = "repo:DERIVATION.md"
 
 [licenses]
 "**/*.mdl" = "BSD-3-Clause"
@@ -48,7 +49,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "signage_notice_eyeWashStation_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "signage_notice_eyeWashStation_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and fitted an analytic box to the previous mesh collider. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/signage_notice_eyeWashStation_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/signage_notice_eyeWashStation_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -58,8 +59,10 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.018925918266177177
 mass_basis = "Source (pinned USD collider; not a weighing): 0.0189259 kg. The pinned 18.9 g is plausible for a lightweight printed plaque or label backing (634 kg/m³ apparent); no exact polymer/paper claim. Keep the source COM, diagonal inertia and principal axes."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "True-thickness analytic box fitted to the 0.1.0 collision hull for reliable thin-surface contacts. Mass, inertial frame, contact material and visuals unchanged. See DERIVATION.md."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "box_collider"
+version = "1"
+source_mesh_digest = "sha256:7ea039a203768cfbe40dd835726d876f44aa50e94fc71fbbe373b419bc7e6fe7"
+obb_method = "trimesh.bounds.oriented_bounds"
+tolerances = { thin_m = 0.0001, planar_min_m = 0.001, planar_fraction = 0.02 }

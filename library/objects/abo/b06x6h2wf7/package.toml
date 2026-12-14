@@ -1,5 +1,5 @@
 id = "objects/abo/b06x6h2wf7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,3 +50,13 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.074276 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.9 / 0.003 / 0.0001 estimated for rubber; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B06X6H2WF7). Single fitted solid for the closed body. Small fittings and ports are visual only."
+
+[attribution.physics]
+collision = "True-thickness analytic box fitted to the 0.1.0 collision hull for reliable thin-surface contacts. Mass, inertial frame, contact material and visuals unchanged. See DERIVATION.md."
+
+[attribution.physics.generated]
+tool = "box_collider"
+version = "1"
+source_mesh_digest = "sha256:3aa7c03bcba25b73c4bbad87d75488fd76a0ba26e5ddbc4d7d7289aa34113cbc"
+obb_method = "aabb"
+tolerances = { thin_m = 0.0001, planar_min_m = 0.001, planar_fraction = 0.02 }

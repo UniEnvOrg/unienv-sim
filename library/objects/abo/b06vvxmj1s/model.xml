@@ -11,7 +11,7 @@
       <freejoint name="free" />
       <inertial pos="-2.87887571237e-08 -3.57425183499e-07 0.00105693553575" mass="0.249476" fullinertia="0.00318565880168 0.00419255999867 0.00737804632534 8.90490956484e-08 7.83419290249e-11 2.12574600303e-11" />
       <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="2.00000000034e-08 -4.99999999737e-09 -0" quat="1 0 0 0" />
-      <geom name="piece_00" type="mesh" mesh="piece_00" group="3" contype="1" conaffinity="1" friction="0.9 0.003 0.0001" />
+      <geom name="piece_00" type="box" group="3" contype="1" conaffinity="1" friction="0.9 0.003 0.0001" pos="8.4492414334041531e-18 0 0.0010569999999999918" quat="1.000000000000004 0 0 0" size="0.22551065000000001 0.19660488500000001 0.001057" />
     </body>
   </worldbody>
 </mujoco>
