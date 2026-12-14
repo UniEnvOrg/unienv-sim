@@ -201,6 +201,8 @@ def _public_nc_card(card):
     fields = ("id", "kind", "title", "version", "licenses", "license_complete", "group", "min_unienv_sim",
               "asset_spec", "render_key", "digest", "media", "correction_pending", "layout_parts", "no_public_preview",
               "alias_of", "scale", "variant_of")
+    if "alias_of" in card:
+        fields += ("mass",)
     if "no_public_preview" not in card:
         fields += ("license_rows", "keyframes")
     return {**{k: deepcopy(card[k]) for k in fields if k in card}, "tier": "nc", "nc": True, "published": True}
