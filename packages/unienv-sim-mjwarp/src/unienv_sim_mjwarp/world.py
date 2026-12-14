@@ -138,9 +138,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._debug_checks = self.options.get("debug_checks", False)
             if type(self._debug_checks) is not bool:
                 raise ValueError("mjwarp: debug_checks must be a boolean")
-            self._overflow = self.options.get("overflow", "raise")
-            if self._overflow not in ("raise", "warn", "ignore"):
-                raise ValueError("mjwarp: overflow must be 'raise', 'warn' or 'ignore'")
+            self._overflow = self.options.get("overflow", "native")
+            if self._overflow not in ("native", "raise", "warn", "ignore"):
+                raise ValueError("mjwarp: overflow must be 'native', 'raise', 'warn' or 'ignore'")
             self.capabilities = select_capabilities(BACKEND.physics.capabilities, self.options)
             self._defer_step_graph = self.options.get("defer_step_graph", False)
             if type(self._defer_step_graph) is not bool:
@@ -557,8 +557,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             out = torch.where(flag, read(part, rows), out)
         return out
 
-    def _overflow_message(self, mask=None):
+    def _overflow_message(self, mask=None, *, debug=False):
         if self._render_only or self._data is None or self._overflow == "ignore" or self._overflow_warned:
+            return None
+        if self._overflow == "native" and not debug:
             return None
         rows = self._rows(mask)
         values = self._data_view("overflow")[rows].cpu().numpy()
@@ -592,7 +594,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             raise UnienvSimError(message)
 
     def _check_step_state(self):
-        self._report_overflow(self._overflow_message())
+        self._report_overflow(self._overflow_message(debug=True))
         positions, velocities = self._data_view("qpos"), self._data_view("qvel")
         check_warp_state(torch.isfinite(positions).all() & torch.isfinite(velocities).all(), "mjwarp",
                          pyramidal_newton=uses_pyramidal_newton(self._host))

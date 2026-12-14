@@ -79,15 +79,19 @@ MJWarp supplies any omitted capacities. Flex, height-field and SDF scenes also u
 sizing unless overridden. Inspect `world.build_report()["native_options"]["physics"]["effective"]["solver_capacity"]`
 for the mode, capacities, automatic inputs and native `warn_overflow` mask.
 
-Overflow can drop contacts or constraints. By default the adapter raises `UnienvSimError`
-with flag names, world indices and sizing suggestions at reset, reload or close. MJWarp
-4.1 retains the flags until reset. A partial reset reads only the selected worlds before
-clearing them; other worlds keep their flags. The adapter does not synchronize `step()`.
-`debug_checks=True` also checks on `state()` reads.
+Overflow can drop contacts or constraints. The default `overflow="native"` keeps
+MJWarp's device prints and propagates native exceptions unchanged. The adapter does
+not read overflow flags at reset, reload or close.
 
-Set `options={"adapter": {"overflow": "warn"}}` for one Python warning per build instead
-of an exception. Both `"raise"` and `"warn"` preserve MJWarp's immediate device prints.
-`"ignore"` suppresses both forms of overflow notification, not the debug finite-state check.
+Set `options={"adapter": {"overflow": "raise"}}` to check at those boundaries and
+raise `UnienvSimError` with flag names, world indices and sizing suggestions. Use
+`"warn"` for one Python warning per build instead. Both keep the device prints.
+MJWarp 4.1 retains flags until reset. A partial reset checks only the selected worlds
+before clearing them; other worlds keep their flags. Neither mode synchronizes `step()`.
+
+`debug_checks=True` checks overflow on `state()` reads and raises even in `"native"`
+mode. `"warn"` still warns once per build. `"ignore"` suppresses both Python and
+device overflow notifications, not the debug finite-state check.
 
 ## Rendering
 
