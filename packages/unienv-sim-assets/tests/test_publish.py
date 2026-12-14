@@ -3267,6 +3267,10 @@ def test_no_alias_mass_for_static_objects(project, fixed):
 
 
 def test_support_hold_new_version_review_and_publication(project, monkeypatch):
+    # Isolate the receipt policy from G8's installed B7 source-selection plugins.
+    from unienv_sim_assets.bump import BumpReport
+
+    monkeypatch.setattr(verify.bump, "required_bump", lambda *a, **kw: BumpReport("minor", ()))
     p = project
     p.author()
     envelope, = p.stage()
@@ -3293,7 +3297,7 @@ def test_support_hold_new_version_review_and_publication(project, monkeypatch):
     p.author(version='0.2.0', xml=XML.replace('mass="1"', 'mass="1.1"'))
     p.stage(out=second)
     result, = p.verify(second)
-    assert not result['ok'] and result['gates']['G7']['support_hold']['status'] == 'failed'
+    assert not result['ok'] and result['gates']['G7']['support_hold']['status'] == 'failed', result['gates']
     assert main(['verify', str(second), '--target', p.uri, '--ovrtx-store', str(p.base / 'renders'),
                  '--review-support-hold', ID + '=Existing 3 mm dip, approved']) == 0
     result, = store.read_json(second / REPORT)['packages']
