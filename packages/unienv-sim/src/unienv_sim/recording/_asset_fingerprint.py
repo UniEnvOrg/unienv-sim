@@ -1,14 +1,63 @@
 """Compatibility checks for canonical asset hashes in recorded episodes."""
 from collections.abc import Mapping
 from dataclasses import replace
+import json
+from pathlib import Path
+import re
+from urllib.parse import quote
 
-from ..assets._resources import fingerprint, replace_ir
+from ..assets._resources import _ir_document, fingerprint, portable_fingerprint, replace_ir
+from ..assets.cache_store import cache_home
 from ..assets.convert import AssetError
 from ..errors import SelectionError
 
 
-def matches_recorded_asset(ir, record):
-    """Compare the exact IR and resource bytes using the recorded importer version."""
+def recorded_cache_roots(assets):
+    """Only this episode's export paths can anchor a legacy cache relocation."""
+    roots = set()
+
+    def collect(path):
+        if isinstance(path, str) and (match := re.match(r"^(.+)/exports/[0-9a-f]{64}/", path)):
+            if Path(match[1]).is_absolute():
+                roots.add(match[1])
+
+    for records in (assets["physics"], *assets.get("render", {}).values()):
+        for record in records.values():
+            collect(record.get("source_path"))
+            if isinstance(record.get("source"), Mapping):
+                collect(record["source"].get("source_path"))
+            for artifact in record.get("artifacts", ()):
+                collect(artifact.get("path"))
+                for file in artifact.get("files", ()):
+                    collect(file.get("path"))
+    return sorted(roots)
+
+
+def _rebased_documents(document, roots):
+    # Match the start of a JSON path value, not text containing a path or a
+    # sibling cache whose name merely starts with the same characters.
+    def literal(path):
+        return json.dumps(path).encode()[1:-1]
+
+    current = str(cache_home())
+    plain = re.compile(rb'([:,\[]")' + re.escape(literal(current)) + rb'(?=/)')
+    uri_start = rb'([:,\[]"file:(?://(?:localhost)?)?)'
+    for root in roots:
+        if root == current:
+            continue
+        old = literal(root)
+        paths = plain.sub(lambda m: m[1] + old, document)
+        # Importers can emit literal file:/ paths or percent-escaped file URIs.
+        previous = document
+        for src, dst in ((literal(current), old), (quote(current).encode(), quote(root).encode())):
+            rebased = re.sub(uri_start + re.escape(src) + rb'(?=/)', lambda m: m[1] + dst, paths)
+            if rebased != previous and rebased != document:
+                yield rebased
+            previous = rebased
+
+
+def matches_recorded_asset(ir, record, *, roots=(), comparisons=None):
+    """Require a full hash match, using the recorded importer version."""
     source = record.get("source")
     if ir.provenance is not None and isinstance(source, Mapping):
         version = source.get("importer_version")
@@ -17,12 +66,25 @@ def matches_recorded_asset(ir, record):
             # All other IR fields (including the rest of provenance) and the
             # resource closure must still match the original recorded hash.
             ir = replace_ir(ir, provenance=replace(ir.provenance, importer_version=version))
-    return fingerprint(ir) == record["content_hash"]
+
+    def matches(key, actual, *, rebased=False):
+        if comparisons is not None:
+            label = f"rebased {key}" if rebased else key
+            comparisons.append(f"{label}: recorded={record[key]}, actual={actual}")
+        return actual == record[key]
+
+    document = _ir_document(ir)
+    if matches("content_hash", fingerprint(ir, _document=document)):
+        return True
+    if "portable_hash" in record:
+        return matches("portable_hash", portable_fingerprint(ir))
+    return any(matches("content_hash", fingerprint(ir, _document=data), rebased=True)
+               for data in _rebased_documents(document, roots))
 
 
-def matches_recorded_physics(handle, record, backend):
+def matches_recorded_physics(handle, record, backend, *, roots=(), comparisons=None):
     """Verify portable identity, or exactly reconstruct a legacy selected IR."""
-    if matches_recorded_asset(handle.canonical_ir, record):
+    if matches_recorded_asset(handle.canonical_ir, record, roots=roots, comparisons=comparisons):
         return True
     if "hash_basis" in record:
         return False
@@ -33,4 +95,17 @@ def matches_recorded_physics(handle, record, backend):
         selected = handle.physics_ir_for(backend)
     except (AssetError, SelectionError, OSError):
         return False
-    return matches_recorded_asset(selected, record)
+    return matches_recorded_asset(selected, record, roots=roots, comparisons=comparisons)
+
+
+def physics_mismatches(handles, metadata):
+    """Yield asset names and the failed comparisons for one episode."""
+    assets = metadata["assets"]
+    roots = recorded_cache_roots(assets)
+    backend = metadata["backends"]["physics"]
+    for name, record in assets["physics"].items():
+        comparisons = []
+        if name not in handles:
+            yield name, "missing physics asset"
+        elif not matches_recorded_physics(handles[name], record, backend, roots=roots, comparisons=comparisons):
+            yield name, "; ".join(comparisons)

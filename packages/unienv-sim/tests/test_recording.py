@@ -724,6 +724,7 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
             assert metadata["backend"] == "mujoco"
             assert "fingerprint" not in metadata and "mujoco" in metadata["engine_versions"]
             assert "content_hash" not in episode.metadata["assets"]["physics"]["arm"]
+            assert "portable_hash" not in episode.metadata["assets"]["physics"]["arm"]
             # Neither version provenance nor legacy asset hashes gate native playback.
             metadata["engine_versions"] = {"mujoco": "0.0.0"}
             episode.metadata["assets"]["physics"]["arm"]["content_hash"] = "not-the-same-asset"
@@ -754,6 +755,136 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
             NativeReplay(target, episode, env_index=2, restore_render=False).seek(0)
     finally:
         target.close()
+
+
+def test_portable_fingerprint_canonicalizes_only_files(tmp_path):
+    from unienv_sim.assets._resources import fingerprint, portable_fingerprint
+    from unienv_sim.assets.ir import SourceLocation, file_hash
+
+    def model(path):
+        visual = VisualGeom('mesh', Box((1., 1., 1.)), source=SourceLocation(path))
+        return AssetIR('asset', 'base', (Link('base', visuals=(visual,)),))
+
+    source = tmp_path / 'shape #1.xml'
+    source.write_text('source')
+    digest = 'sha256:' + file_hash(source)
+    expected = portable_fingerprint(model(digest))
+    assert expected != fingerprint(model(digest))
+    assert portable_fingerprint(model(str(source))) == portable_fingerprint(model(source.as_uri())) == expected
+    assert portable_fingerprint(model(source.as_uri() + '#link')) == portable_fingerprint(model(digest + '#link'))
+    assert portable_fingerprint(model(source.as_uri() + '#other')) != portable_fingerprint(model(digest + '#link'))
+    source.write_text('Source')
+    assert portable_fingerprint(model(str(source))) != expected
+    for path in (str(tmp_path), str(tmp_path / 'missing'), 'ordinary text', 'file://elsewhere/x'):
+        assert portable_fingerprint(model(path)) != portable_fingerprint(model(path + '/.'))
+
+
+def test_legacy_rebase_requires_an_export_root_and_whole_path_prefix(tmp_path, monkeypatch):
+    from unienv_sim.assets._resources import fingerprint
+    from unienv_sim.assets.ir import Provenance
+    from unienv_sim.recording._asset_fingerprint import matches_recorded_physics, recorded_cache_roots
+
+    old, new = tmp_path / 'old cache', tmp_path / 'new cache'
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(new))
+    assets = {'physics': {'box': {'source_path': str(old / 'model.xml')}}, 'render': {}}
+    assert not recorded_cache_roots(assets)
+    export = old / 'exports' / ('a' * 64) / 'file.xml'
+    assets['render']['ref'] = {'other': {'artifacts': [{'files': [{'path': str(export)}]}]}}
+    roots = recorded_cache_roots(assets)
+    assert roots == [str(old)]
+
+    def model(path):
+        source = Provenance(path, 'mjcf', 'unchanged', 'mjcf+test', 'old')
+        return AssetIR('asset', 'base', (Link('base'),), provenance=source)
+
+    handle = SimpleNamespace(canonical_ir=model(new.as_uri() + '/file#frag'))
+    record = {'hash_basis': 'canonical', 'content_hash': fingerprint(model(old.as_uri() + '/file#frag'))}
+    assert matches_recorded_physics(handle, record, 'mujoco', roots=roots)
+
+    for template, accepted in [('file:{}/a#b', True), ('file://{}/a', True), ('{}-other/a', False),
+                               ('text {}/a', False), ('/unrelated{}/a', False)]:
+        # Exercise the legacy selected-physics-IR branch as well as the canonical one.
+        selected = model(template.format(new))
+        handle = SimpleNamespace(canonical_ir=model('different'), physics_ir_for=lambda backend: selected)
+        record = {'content_hash': fingerprint(model(template.format(old)))}
+        assert not matches_recorded_physics(handle, record, 'mujoco')
+        assert matches_recorded_physics(handle, record, 'mujoco', roots=roots) is accepted
+        record['portable_hash'] = '0' * 64  # no legacy rebase for a failed portable comparison
+        assert not matches_recorded_physics(handle, record, 'mujoco', roots=roots)
+
+
+def test_portable_l0_recording_replays_from_a_copied_cache(tmp_path, monkeypatch, caplog):
+    pytest.importorskip('h5py')
+    pytest.importorskip('mujoco')
+    import importlib.metadata as metadata
+    import shutil
+    from unienv_sim.assets._resources import fingerprint, portable_fingerprint
+    from unienv_sim.assets.cache_store import cache_home
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.recording._asset_fingerprint import recorded_cache_roots
+
+    old, new = tmp_path / 'record cache', tmp_path / 'replay cache'
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(old))
+    package = old / 'packages/box'
+    package.mkdir(parents=True)
+    (package / 'manifest.json').write_text(json.dumps({
+        'sources': {'*': 'model.xml'}, 'package': {'ref': 'test-box:box@1.0.0'}}))
+    (package / 'model.xml').write_text('''<mujoco model="box"><asset><mesh name="mesh" file="mesh.obj"/></asset>
+      <worldbody><body name="box"><freejoint/><inertial mass="1" diaginertia=".01 .01 .01" pos="0 0 0"/>
+      <geom name="body" type="mesh" mesh="mesh"/></body></worldbody></mujoco>''')
+    (package / 'mesh.obj').write_text('v 0 0 0\nv 0 .1 0\nv 0 0 .1\nv .1 0 0\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n')
+
+    def resolve(uri, package):
+        return cache_home() / 'packages/box'
+
+    resolver = SimpleNamespace(name='test-box', load=lambda: resolve)
+    original = metadata.entry_points
+    monkeypatch.setattr(metadata, 'entry_points', lambda *, group: [resolver] if group == 'unienv_sim.asset_resolvers'
+                        else original(group=group))
+    # The exported support anchors the old cache; the verbatim package need not have any artifacts itself.
+    support = Asset(AssetIR('table', 'root', (Link('root', visuals=(VisualGeom('top', Box((1., 1., .1))),)),)))
+    spec = SceneSpec(.02, objects=[ObjectSpec('box', Asset.load(package)), ObjectSpec('table', support, fixed=True)],
+                     cameras=[CameraSpec('front', (32, 24), Intrinsics(15, 15, 16, 12), outputs={'rgb': None})])
+    world = make_world(spec, physics='mujoco', render='reference-camera')
+    recorder = RecordingNode(world, directory=tmp_path / 'episodes', level='L0')
+    env = make_env(world, [recorder])
+    try:
+        env.reset()
+        env.step(None)
+    finally:
+        env.close()
+
+    shutil.copytree(old, new)
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(new))
+    with Episode(recorder.episodes[0]) as episode:
+        assets = episode.metadata['assets']
+        record = assets['physics']['box']
+        current = episode.scene().objects[0].asset.ir
+        assert record['content_hash'] != fingerprint(current)
+        assert record['portable_hash'] == portable_fingerprint(current)
+        assert recorded_cache_roots(assets) == [str(old)]
+        for legacy in (False, True):
+            if legacy:
+                del record['portable_hash']
+            with EpisodeRenderer(episode, 'reference-camera') as renderer:
+                assert renderer.seek(0)['front']['rgb'].shape == (1, 24, 32, 3)
+            target = initialize(make_world(episode.scene(), physics='mujoco', render='reference-camera'))
+            try:
+                StateReplay(target, episode).seek(0)
+                assert 'differs from the recording (canonical content hash)' not in caplog.text
+            finally:
+                target.close()
+
+    mesh = new / 'packages/box/mesh.obj'
+    mesh.write_bytes(mesh.read_bytes().replace(b'v .1', b'v .2'))
+    with Episode(recorder.episodes[0]) as episode:
+        record = episode.metadata['assets']['physics']['box']
+        for basis in ('portable_hash', 'rebased content_hash'):
+            if basis == 'rebased content_hash':
+                del record['portable_hash']
+            with pytest.raises(ValueError, match='no longer matches its recorded content hash') as problem:
+                EpisodeRenderer(episode, 'reference-camera')
+            assert record['content_hash'] in str(problem.value) and basis in str(problem.value)
 
 
 def test_real_mjcf_episode_renders_after_importer_version_change(tmp_path, monkeypatch, caplog):

@@ -31,7 +31,7 @@ from ..state.arrays import to_numpy
 
 
 def _asset_record(handle, *, canonical=True, physics=False):
-    from ..assets._resources import fingerprint
+    from ..assets._resources import fingerprint, portable_fingerprint
     from ..assets.ir import file_hash
 
     # Backend-specific collision variants (including composed part sources)
@@ -50,6 +50,7 @@ def _asset_record(handle, *, canonical=True, physics=False):
                           "files": [artifact_file(path) for path in result.files if path.is_file()]})
     source_path = getattr(handle, "source_path", None) or (Path(ir.provenance.source_path) if ir.provenance is not None else None)
     hashes = {"ir_hash": ir.content_hash(), "content_hash": fingerprint(ir),
+              "portable_hash": portable_fingerprint(ir),
               "source_sha256": file_hash(source_path) if source_path is not None and source_path.is_file() else None
               } if canonical else {}
     if canonical and physics:

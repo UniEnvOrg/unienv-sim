@@ -629,6 +629,7 @@ def test_l0_composition_replays_across_collision_variants(tmp_path, physics, cap
             assert renderer.seek(0)["front"]["depth"].shape == (1, 24, 32)
         # A new recording must never accept the selected hash instead. Only
         # legacy manifests used that basis, and still require an exact match.
+        del record["portable_hash"]
         record["content_hash"] = selected
         with pytest.raises(ValueError, match="recorded content hash"):
             EpisodeRenderer(episode, "mujoco.gl", outputs=outputs)
