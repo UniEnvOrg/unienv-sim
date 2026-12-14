@@ -1,0 +1,87 @@
+id = "objects/abo/b07dvtzlr4"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07dvtzlr4/model.obj"
+"material.mtl" = "intake:objects/abo/b07dvtzlr4/material.mtl"
+"texture.png" = "intake:objects/abo/b07dvtzlr4/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07dvtzlr4/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07dvtzlr4/collision/hull_10.obj"
+"collision/seat_fill_00.obj" = "intake:objects/abo/b07dvtzlr4/collision/seat_fill_00.obj"
+"collision/seat_fill_01.obj" = "intake:objects/abo/b07dvtzlr4/collision/seat_fill_01.obj"
+
+[metadata]
+"language_annotations" = ["stool seating", "bar stool", "backless stool"]
+"tags" = ["barstools", "stool_seating"]
+"category" = "floor_furniture"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.37989101], [0.50215816, 0.36576862, 0.75978202], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3106241704340191
+"variant_of" = "objects/abo/b07dbfwcrh"
+"noun" = "stool"
+"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"noun_aliases" = ["bar stool"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"depth_fill_count" = 0
+"depth_gate" = "ABO-depth6-v2"
+"flipped_components" = []
+"guided_split_count" = 0
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"listing_note" = "Original listing sold as a pack of 2. The scan depicts one intact item. No components were extracted; no pack weight is used."
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/seat_fill_00.obj", "collision/seat_fill_01.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70]
+"original_listing_count" = 2
+"original_obj_sha256" = "090b1ddde0c5ac66bbc14515220ea878ce542de890a30ebdff49eefcb22411d1"
+"override_reasons" = []
+"scan_count" = 1
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 11 bounded convex pieces. Connected components subdivided by 2 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. seat-v1/A6 deficit fills; 11 unchanged existing pieces + 2 deficit fills, ≤64 hulls. 5 mm grid; probe closing r=12 mm. Seat (+Z) only, slope <60°, anchored deficits >4 mm and ≤80 mm with a 3×3 core, ranked by integrated deficit; up to 2 mm overlap capped at total thickness 80 mm, 4 mm tile tolerance both ways, ≤52 vertices. Arms and base unchanged. No physical mass or support foot adjustment for fixed assets."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B07DVTZLR4.glb"
+"source_id" = "B07DVTZLR4"
+"source_sha256" = "c6e103792c6ed7190f68c9a2df0915368b532277edc14ec72cfd0bbfd490eb12"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07DVTZLR4: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B07DVTZLR4.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"representative_digest" = "sha256:adf83229777f62515bed8b7cd0e4cd09895cbaba149d481fb38c308d5cabbdd2"
+"original_listing" = "Ravenna Home Dawn Nailhead Saddle Stool 2-Pack"
+"original_language_annotations" = ["stool seating", "barstools", "ravenna home dawn nailhead saddle stool 2-pack"]
+"original_tags" = ["barstools", "stool_seating"]
+"classification_note" = "Listing and native scan geometry."
+"seat_recipe" = "seat-v1"
+"seat_fill_hulls" = 2
+"baseline_stop" = "pass"

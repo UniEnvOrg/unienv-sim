@@ -1,0 +1,99 @@
+id = "objects/abo/b07p6jtvzv"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07p6jtvzv/model.obj"
+"material.mtl" = "intake:objects/abo/b07p6jtvzv/material.mtl"
+"texture.png" = "intake:objects/abo/b07p6jtvzv/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07p6jtvzv/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07p6jtvzv/collision/hull_14.obj"
+"collision/seat_fill_00.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_00.obj"
+"collision/seat_fill_01.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_01.obj"
+"collision/seat_fill_02.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_02.obj"
+"collision/seat_fill_03.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_03.obj"
+"collision/seat_fill_04.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_04.obj"
+"collision/seat_fill_05.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_05.obj"
+"collision/seat_fill_06.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_06.obj"
+"collision/seat_fill_07.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_07.obj"
+"collision/seat_fill_08.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_08.obj"
+"collision/seat_fill_09.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_09.obj"
+"collision/seat_fill_10.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_10.obj"
+"collision/seat_fill_11.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_11.obj"
+"collision/seat_fill_12.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_12.obj"
+
+[metadata]
+"language_annotations" = ["chair", "chairs", "chair with a raised back"]
+"tags" = ["chair", "chairs"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.447865755], [0.86763188, 0.83058005, 0.89573151], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.6005514754478455
+"variant_of" = "objects/abo/b071w5vjfk"
+"noun" = "chair"
+"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"depth_fill_count" = 0
+"depth_gate" = "ABO-depth6-v2"
+"flipped_components" = []
+"guided_split_count" = 0
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/seat_fill_00.obj", "collision/seat_fill_01.obj", "collision/seat_fill_02.obj", "collision/seat_fill_03.obj", "collision/seat_fill_04.obj", "collision/seat_fill_05.obj", "collision/seat_fill_06.obj", "collision/seat_fill_07.obj", "collision/seat_fill_08.obj", "collision/seat_fill_09.obj", "collision/seat_fill_10.obj", "collision/seat_fill_11.obj", "collision/seat_fill_12.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [5, 6, 10, 11]
+"original_obj_sha256" = "49f28fa4e0c56d456462f206c8800ffac101e74fbd1d94f30e21272907752387"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 15 bounded convex pieces. Connected components subdivided by 2 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. seat-v1/A6 deficit fills; 15 unchanged existing pieces + 13 deficit fills, ≤64 hulls. 5 mm grid; probe closing r=12 mm. Seat (+Z) and back (+X), slope <60°, anchored deficits >4 mm and ≤80 mm with a 3×3 core, ranked by integrated deficit; up to 2 mm overlap capped at total thickness 80 mm, 4 mm tile tolerance both ways, ≤52 vertices. Arms and base unchanged. No physical mass or support foot adjustment for fixed assets."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/V/B07P6JTVZV.glb"
+"source_id" = "B07P6JTVZV"
+"source_sha256" = "7b99c79cbea2767cdd3c0f43a2a2a4ac434604fb1553aa7930591bd249fde3da"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07P6JTVZV: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/V/B07P6JTVZV.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"representative_digest" = "sha256:08ca242112a3e5971011979278aebd692df4296ea6a3ee87fb87754634789940"
+"frame_rotation" = "Rotate +90 degrees about Z; front +X, no scaling."
+"original_listing" = "Amazon Brand – Rivet Cove Modern Tufted Accent Chair with Tapered Legs, Mid-Century, 32.7\"W, Caramel"
+"original_language_annotations" = ["chair", "chairs", "amazon brand – rivet cove modern tufted accent chair with tapered legs, mid-century, caramel", "this modern armchair comes with tufted back and seat cushions atop tall tapered legs. the design offers simple lines that fit well with most decors, and the solid wood frame give this beautiful piece", "solid wood frame and legs; leather upholstery", "add style when you add extra seating with this gorgeous modern armchair."]
+"original_tags" = ["chair", "chairs"]
+"classification_note" = "Listing and native scan geometry."
+"seat_recipe" = "seat-v1"
+"seat_fill_hulls" = 13
+"baseline_stop" = "pass"

@@ -1,0 +1,135 @@
+id = "objects/abo/b075x4pt66"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075x4pt66/model.obj"
+"material.mtl" = "intake:objects/abo/b075x4pt66/material.mtl"
+"texture.png" = "intake:objects/abo/b075x4pt66/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075x4pt66/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b075x4pt66/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b075x4pt66/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b075x4pt66/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b075x4pt66/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b075x4pt66/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b075x4pt66/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b075x4pt66/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b075x4pt66/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b075x4pt66/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b075x4pt66/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b075x4pt66/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b075x4pt66/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b075x4pt66/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b075x4pt66/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b075x4pt66/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b075x4pt66/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b075x4pt66/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b075x4pt66/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b075x4pt66/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b075x4pt66/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b075x4pt66/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b075x4pt66/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b075x4pt66/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b075x4pt66/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b075x4pt66/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b075x4pt66/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b075x4pt66/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b075x4pt66/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b075x4pt66/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b075x4pt66/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b075x4pt66/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b075x4pt66/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b075x4pt66/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b075x4pt66/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b075x4pt66/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b075x4pt66/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b075x4pt66/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b075x4pt66/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b075x4pt66/collision/hull_38.obj"
+"collision/hull_39.obj" = "intake:objects/abo/b075x4pt66/collision/hull_39.obj"
+"collision/hull_40.obj" = "intake:objects/abo/b075x4pt66/collision/hull_40.obj"
+"collision/hull_41.obj" = "intake:objects/abo/b075x4pt66/collision/hull_41.obj"
+"collision/hull_42.obj" = "intake:objects/abo/b075x4pt66/collision/hull_42.obj"
+"collision/hull_43.obj" = "intake:objects/abo/b075x4pt66/collision/hull_43.obj"
+"collision/hull_44.obj" = "intake:objects/abo/b075x4pt66/collision/hull_44.obj"
+"collision/hull_45.obj" = "intake:objects/abo/b075x4pt66/collision/hull_45.obj"
+"collision/hull_46.obj" = "intake:objects/abo/b075x4pt66/collision/hull_46.obj"
+"collision/hull_47.obj" = "intake:objects/abo/b075x4pt66/collision/hull_47.obj"
+"collision/seat_fill_00.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_00.obj"
+"collision/seat_fill_01.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_01.obj"
+"collision/seat_fill_02.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_02.obj"
+"collision/seat_fill_03.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_03.obj"
+"collision/seat_fill_04.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_04.obj"
+"collision/seat_fill_05.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_05.obj"
+"collision/seat_fill_06.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_06.obj"
+"collision/seat_fill_07.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_07.obj"
+"collision/seat_fill_08.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_08.obj"
+"collision/seat_fill_09.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_09.obj"
+"collision/seat_fill_10.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_10.obj"
+"collision/seat_fill_11.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_11.obj"
+"collision/seat_fill_12.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_12.obj"
+"collision/seat_fill_13.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_13.obj"
+"collision/seat_fill_14.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_14.obj"
+"collision/seat_fill_15.obj" = "intake:objects/abo/b075x4pt66/collision/seat_fill_15.obj"
+
+[metadata]
+"language_annotations" = ["sofa", "sofas", "upholstered seating"]
+"tags" = ["accent_furniture", "home_furniture_and_decor", "sofa"]
+"category" = "floor_furniture"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.501650275], [1.0843993400000003, 2.2462244, 1.00330055], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.2471413295761427
+"variant_of" = "objects/abo/b075x2x4ry"
+"noun" = "sofa"
+"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"depth_fill_count" = 0
+"depth_gate" = "ABO-depth6-v2"
+"flipped_components" = []
+"guided_split_count" = 0
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj", "collision/hull_43.obj", "collision/hull_44.obj", "collision/hull_45.obj", "collision/hull_46.obj", "collision/hull_47.obj", "collision/seat_fill_00.obj", "collision/seat_fill_01.obj", "collision/seat_fill_02.obj", "collision/seat_fill_03.obj", "collision/seat_fill_04.obj", "collision/seat_fill_05.obj", "collision/seat_fill_06.obj", "collision/seat_fill_07.obj", "collision/seat_fill_08.obj", "collision/seat_fill_09.obj", "collision/seat_fill_10.obj", "collision/seat_fill_11.obj", "collision/seat_fill_12.obj", "collision/seat_fill_13.obj", "collision/seat_fill_14.obj", "collision/seat_fill_15.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 358, 359, 360, 361, 363, 364, 365, 366, 373, 374, 375, 376, 377, 378, 379]
+"original_obj_sha256" = "74fe19bb9eee0d4b555719124194060003537a94f693c63eb7cfe1c74411d985"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 33 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. seat-v1/A6 deficit fills; 48 unchanged existing pieces + 16 deficit fills, ≤64 hulls. 5 mm grid; probe closing r=12 mm. Seat (+Z) and back (+X), slope <60°, anchored deficits >4 mm and ≤80 mm with a 3×3 core, ranked by integrated deficit; up to 2 mm overlap capped at total thickness 80 mm, 4 mm tile tolerance both ways, ≤52 vertices. Arms and base unchanged. No physical mass or support foot adjustment for fixed assets."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/6/B075X4PT66.glb"
+"source_id" = "B075X4PT66"
+"source_sha256" = "e37d9d6c052be31cf403a9ac3c5292e053d6d65fb6aea4d7e6dd1b0b508c83fa"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075X4PT66: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/6/B075X4PT66.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"representative_digest" = "sha256:07c73e653c5339517b73f0265184e4976a36ba497d9190ea3f7c45436debae73"
+"frame_rotation" = "Rotate +90 degrees about Z; front +X, no scaling."
+"original_listing" = "Amazon Brand – Stone & Beam Marin Nailhead Studded Sofa Couch, 87\"W, Charcoal"
+"original_language_annotations" = ["home furniture and decor", "accent furniture", "amazon brand – stone & beam marin nailhead studded sofa couch, charcoal", "this item is made to order just for you", "sturdy hardwood frame with durable performance fabric upholstery", "removable and reversible back and seat cushions add lasting style."]
+"original_tags" = ["accent_furniture", "home_furniture_and_decor"]
+"classification_note" = "Listing and native scan geometry."
+"seat_recipe" = "seat-v1"
+"seat_fill_hulls" = 16
+"baseline_stop" = "pass"
