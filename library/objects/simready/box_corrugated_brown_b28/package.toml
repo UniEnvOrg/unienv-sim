@@ -1,5 +1,5 @@
 id = "objects/simready/box_corrugated_brown_b28"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -48,6 +48,7 @@ include = [
 [files]
 "asset.usda" = "repo:asset.usda"
 "collision.usda" = "repo:collision.usda"
+"DERIVATION.md" = "repo:DERIVATION.md"
 
 [licenses]
 "**/*.mdl" = "BSD-3-Clause"
@@ -55,7 +56,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "box_corrugated_brown_b28 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "box_corrugated_brown_b28 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived one replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_corrugated_brown_b28"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_corrugated_brown_b28"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -64,12 +65,12 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.3497479259967804
-mass_basis = "Pinned USD collider: 0.349748 kg; 35 kg/m³ over 0.0100922 m³ of convex pieces (type range 2–1100 kg/m³). Source COM and inertia."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_basis = "Pinned USD collider: 0.349748 kg; 35 kg/m³ over 0.0100922 m³ of convex pieces (type range 2–1100 kg/m³). Source COM and inertia. Mass properties retained from 0.1.1, not recalculated from the envelope."
+collision = "One reduced convex envelope of the original USD visual in body coordinates (recipe E), replacing the inflated CoACD contact geometry. See DERIVATION.md."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "Visual convex envelope"
+version = "E1"
+params = { rule = "Inscribed, farthest-point subset with cold cook reduction", vertices = 22, hausdorff_mm = 0.6989045981135634 }
 
 [metadata]
 noun = "cardboard box"

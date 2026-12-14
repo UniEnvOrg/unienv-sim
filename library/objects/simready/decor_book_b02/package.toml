@@ -1,5 +1,5 @@
 id = "objects/simready/decor_book_b02"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.7181
 mass_basis = "Estimate for decor_book_b02: 0.7181 kg from 18.65 × 24.28 × 2.32 cm overall, 90% of the bounding volume in bound paper at 760 kg/m³. pinned USD mass outside type range 330–1200 kg/m³: collider 0.15421 kg (138 kg/m³). COM and inertia retained from the 0.1.0 convex pieces."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends. In 0.2.0: collider regenerated with CoACD preprocessing off (same recipe otherwise) to remove ~2 mm preprocessing inflation; reviewed soles re-applied where present (none on this asset). See DERIVATION.md."
+collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends. In 0.2.0: collider regenerated with CoACD preprocessing off (same recipe otherwise) to remove ~2 mm preprocessing inflation; reviewed soles re-applied where present (none on this asset). See DERIVATION.md. In 0.2.2: thicken only hull_00 inward by 1.801211 mm to avoid oblong-hull GPU fallback, preserving its outward face."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"
