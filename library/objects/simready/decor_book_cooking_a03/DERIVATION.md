@@ -1,4 +1,20 @@
-# Cookbook — flat cover contact proxy, 0.2.0
+# decor_book_cooking_a03 — contact geometry, 0.3.0
+
+Revision of `decor_book_cooking_a03@0.2.0`: collider regenerated with CoACD preprocessing off (same recipe otherwise) to remove ~2 mm preprocessing inflation; reviewed soles re-applied.
+
+Use the original USD mesh in its body frame and the recorded CoACD 1.0.14
+parameters. The preprocessing resolution is retained but inactive. Keep the
+4 resulting convex pieces and the original physics material.
+Preserve the visual, frame, mass, COM, principal axes and inertia. Do not
+recompute mass properties from these revised contact surfaces.
+
+Reapply `balance_support_foot(mode="sole")` with the
+centre-ray base thickness (1.745341 mm). Merge the sole into
+`hull_00` instead of adding a separate contact prism.
+
+## Previous derivation (historical)
+
+### Cookbook — flat cover contact proxy, 0.2.0
 
 In bedroom_1, the 0.1.x CoACD proxy rocked on alternating sets of two
 and three contacts. Its lowest point sat 1.5314 mm below the visual.

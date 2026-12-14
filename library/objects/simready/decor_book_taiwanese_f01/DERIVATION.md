@@ -1,4 +1,20 @@
-# decor_book_taiwanese_f01 — flat cover contact proxy, 0.2.0
+# decor_book_taiwanese_f01 — contact geometry, 0.3.0
+
+Revision of `decor_book_taiwanese_f01@0.2.0`: collider regenerated with CoACD preprocessing off (same recipe otherwise) to remove ~2 mm preprocessing inflation; reviewed soles re-applied.
+
+Use the original USD mesh in its body frame and the recorded CoACD 1.0.14
+parameters. The preprocessing resolution is retained but inactive. Keep the
+2 resulting convex pieces and the original physics material.
+Preserve the visual, frame, mass, COM, principal axes and inertia. Do not
+recompute mass properties from these revised contact surfaces.
+
+Reapply `balance_support_foot(mode="sole", sole_band_m=0.001)` with the
+centre-ray base thickness (24.747420 mm). Merge the sole into
+`hull_00` instead of adding a separate contact prism.
+
+## Previous derivation (historical)
+
+### decor_book_taiwanese_f01 — flat cover contact proxy, 0.2.0
 
 Collider-only revision of `decor_book_taiwanese_f01@0.1.0`. The lowest point of
 the CoACD proxy was 1.831 mm below the visual back cover.
