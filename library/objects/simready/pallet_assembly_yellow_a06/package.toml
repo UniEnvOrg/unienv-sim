@@ -1,8 +1,11 @@
 id = "objects/simready/pallet_assembly_yellow_a06"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
+noun = "pallet of boxes"
+noun_aliases = ["loaded pallet", "pallet"]
+language_annotations = ["pallet of boxes", "pallet of boxes in amber wrapping", "pallet with an uneven top layer and wrinkled corners"]
 description = "The source parts are rigidly joined and represented as one body."
 
 [sources]
@@ -80,3 +83,8 @@ collision = "Build-time manifold-preprocessed CoACD per part, in the unified bod
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The pallet with an uneven top layer and wrinkled corners matches the named pallet of boxes."

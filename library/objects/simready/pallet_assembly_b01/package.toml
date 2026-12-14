@@ -1,5 +1,5 @@
 id = "objects/simready/pallet_assembly_b01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -77,3 +77,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "covered pallet"
+noun_aliases = ["loaded pallet", "pallet"]
+language_annotations = ["covered pallet", "low wide covered pallet", "pallet with a dark green cover over a wooden base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The pallet with a dark green cover over a wooden base matches the named covered pallet."
