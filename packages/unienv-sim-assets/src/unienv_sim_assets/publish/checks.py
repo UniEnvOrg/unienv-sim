@@ -296,9 +296,12 @@ def version_transition(versions, new: Version):
         if new != INITIAL_VERSION:
             raise ValueError(f"First published version must be {INITIAL_VERSION}")
         return None, "none"
-    old = max(map(Version.parse, versions), key=lambda v: (v.precedence, str(v)))
-    if new.precedence <= old.precedence:
-        raise ValueError(f"{new} must be newer than published {old}")
+    published = sorted(map(Version.parse, versions), key=lambda v: (v.precedence, str(v)))
+    if new.precedence <= published[-1].precedence:
+        raise ValueError(f"{new} must be newer than published {published[-1]}")
+    # A stable release answers to the previous stable one: caret pins never resolve pre-releases.
+    stable = [v for v in published if not v.prerelease]
+    old = stable[-1] if stable and not new.prerelease else published[-1]
     if old.major == 0 and new.major > 0 and new != Version(1, 0, 0):
         raise ValueError("Leaving 0.x requires an explicit, human-validated 1.0.0 release")
     declared = ("major" if new.major != old.major else "minor" if new.minor != old.minor
