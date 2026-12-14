@@ -1,5 +1,5 @@
 id = "objects/abo/b07p65599s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,8 +66,10 @@ kind = "object"
 "collision/hull_45.obj" = "intake:objects/abo/b07p65599s/collision/hull_45.obj"
 
 [metadata]
-"language_annotations" = ["headboard", "headboards", "amazonbasics functional bookcase storage headboard - queen, white", "multi-compartment storage headboard for placing books, lights, alarm clocks, and more", "made of sturdy, long-lasting composite wood with a strong mdf backing and laminated finish", "space-saving design provides extra storage in bedrooms where a traditional bookcase won’t fit", "convenient for placing your glasses, devices, and other essentials overnight"]
-"tags" = ["headboard", "headboards"]
+"language_annotations" = ["bed", "beds", "amazonbasics bed with bookcase storage, white"]
+"tags" = ["bed"]
+"noun" = "bed"
+"language_provenance" = { "source" = "visual-review", "basis" = "listing describes headboard; scan is a complete bed" }
 "category" = "floor_furniture"
 "material_class" = "mixed"
 "fixed" = true
@@ -94,3 +96,7 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 46 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+"original_listing" = "AmazonBasics Functional Bookcase Storage Headboard - Queen, White"
+"original_tags" = ["headboard", "headboards"]
+"original_annotations" = ["headboard", "headboards", "amazonbasics functional bookcase storage headboard - queen, white", "multi-compartment storage headboard for placing books, lights, alarm clocks, and more", "made of sturdy, long-lasting composite wood with a strong mdf backing and laminated finish", "space-saving design provides extra storage in bedrooms where a traditional bookcase won’t fit", "convenient for placing your glasses, devices, and other essentials overnight"]
+"language_correction" = "listing describes headboard; scan is a complete bed"

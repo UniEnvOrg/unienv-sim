@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2cvqk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,8 +54,10 @@ kind = "object"
 "collision/hull_33.obj" = "intake:objects/abo/b075x2cvqk/collision/hull_33.obj"
 
 [metadata]
-"language_annotations" = ["headboard", "headboards", "amazon brand – rivet mid-century leather headboard queen platform wood bed, mahogany", "this handsome platform bed's headboard is upholstered in top grain leather. it will acquire a beautiful patina over time, and attractive stitching adds visual interest for now. tapered wood legs", "solid hardwood frame. top grain leather covers front of headboard.", "mid-century modern style with classic leather and mahogany finish can blend with most styles"]
-"tags" = ["headboard", "headboards"]
+"language_annotations" = ["bed", "beds", "rivet mid-century queen platform wood bed, mahogany"]
+"tags" = ["bed"]
+"noun" = "bed"
+"language_provenance" = { "source" = "visual-review", "basis" = "legacy category describes headboard; listing and scan show a complete bed" }
 "category" = "floor_furniture"
 "material_class" = "leather"
 "fixed" = true
@@ -82,3 +84,7 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 34 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+"original_listing" = "Amazon Brand – Rivet Mid-Century Leather Headboard Queen Platform Wood Bed, 65\"W, Mahogany"
+"original_tags" = ["headboard", "headboards"]
+"original_annotations" = ["headboard", "headboards", "amazon brand – rivet mid-century leather headboard queen platform wood bed, mahogany", "this handsome platform bed's headboard is upholstered in top grain leather. it will acquire a beautiful patina over time, and attractive stitching adds visual interest for now. tapered wood legs", "solid hardwood frame. top grain leather covers front of headboard.", "mid-century modern style with classic leather and mahogany finish can blend with most styles"]
+"language_correction" = "legacy category describes headboard; listing and scan show a complete bed"

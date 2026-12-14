@@ -1,5 +1,5 @@
 id = "objects/abo/b07dvrnrcw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -47,8 +47,10 @@ kind = "object"
 "collision/hull_26.obj" = "intake:objects/abo/b07dvrnrcw/collision/hull_26.obj"
 
 [metadata]
-"language_annotations" = ["headboard", "headboards", "amazon brand – ravenna home wolcott adjustable height arched tufted headboard"]
-"tags" = ["headboard", "headboards"]
+"language_annotations" = ["bed", "beds", "ravenna home wolcott bed with arched tufted upholstery"]
+"tags" = ["bed"]
+"noun" = "bed"
+"language_provenance" = { "source" = "visual-review", "basis" = "listing describes headboard; scan is a complete bed" }
 "category" = "floor_furniture"
 "material_class" = "fabric"
 "fixed" = true
@@ -75,3 +77,7 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 27 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+"original_listing" = "Amazon Brand – Ravenna Home Wolcott Adjustable Height Arched Tufted Headboard"
+"original_tags" = ["headboard", "headboards"]
+"original_annotations" = ["headboard", "headboards", "amazon brand – ravenna home wolcott adjustable height arched tufted headboard"]
+"language_correction" = "listing describes headboard; scan is a complete bed"

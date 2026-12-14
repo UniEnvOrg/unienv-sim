@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4xk5v7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,8 +80,10 @@ kind = "object"
 "collision/hull_59.obj" = "intake:objects/abo/b07b4xk5v7/collision/hull_59.obj"
 
 [metadata]
-"language_annotations" = ["headboard", "headboards", "amazon brand – stone & beam corsa contemporary metal bed with headboard, queen, dark bronze", "sturdy metal construction with a deep bronze finish", "true transitional design with a mix of traditional and contemporary elements", "assemble in 30 minutes-1 hour with two people"]
-"tags" = ["headboard", "headboards"]
+"language_annotations" = ["bed", "beds", "stone & beam corsa contemporary metal bed, queen, dark bronze"]
+"tags" = ["bed"]
+"noun" = "bed"
+"language_provenance" = { "source" = "visual-review", "basis" = "legacy category describes headboard; listing and scan show a complete bed" }
 "category" = "floor_furniture"
 "material_class" = "mixed"
 "fixed" = true
@@ -118,3 +120,7 @@ kind = "object"
 "guided_split_count" = 11
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 1
+"original_listing" = "Amazon Brand – Stone & Beam Corsa Contemporary Metal Bed with Headboard, Queen, 65\"W, Dark Bronze"
+"original_tags" = ["headboard", "headboards"]
+"original_annotations" = ["headboard", "headboards", "amazon brand – stone & beam corsa contemporary metal bed with headboard, queen, dark bronze", "sturdy metal construction with a deep bronze finish", "true transitional design with a mix of traditional and contemporary elements", "assemble in 30 minutes-1 hour with two people"]
+"language_correction" = "legacy category describes headboard; listing and scan show a complete bed"
