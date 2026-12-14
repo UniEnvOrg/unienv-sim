@@ -168,15 +168,20 @@ def _sole(pieces, visual, center, report, thickness):
         return None
 
     report.update(raised_vertices=0, max_raise_m=0.0, band_shift_m=0.0, isolated_tips=0)
-    top = z0 + thickness
+    # Use the full cover on box-like bases, but never square off round feet.
+    rectangle = footprint.envelope
+    report["band_rectangularity"] = patch.area / rectangle.area
+    if report["band_rectangularity"] >= 0.95:
+        footprint = rectangle
     xy = np.asarray(footprint.exterior.coords)[:-1]
-    result = []
-    report.update(sole_area_m2=footprint.area, sole_thickness_m=thickness)
+    bottom = np.column_stack((xy, np.full(len(xy), z0)))
+    report["sole_area_m2"] = footprint.area
+    top = z0 + thickness
+    cuts = {}
     for i, piece in enumerate(pieces):
         v = np.asarray(piece.vertices)
         low = v[:, 2] < top
         if not low.any():
-            result.append(piece)
             continue
         # Exact half-space cut, including chamfers that overhang the sole.
         # Raising the old vertices vertically would change the sides above it.
@@ -189,8 +194,38 @@ def _sole(pieces, visual, center, report, thickness):
         if not projection.intersection(footprint).area:
             if v[:, 2].min() <= z0 + _BAND:
                 return pieces, dict(report, reason="unsupported_outside_sole")
+            continue
+        cuts[i] = low, section, projection
+
+    # A thin, separate convex prism can force CPU cooking on PhysX. For a
+    # single supporting hull join the base directly to its upper vertices.
+    # Never do this across vessel walls: the wedge would fill the cavity.
+    if len(cuts) == 1:
+        i = next(iter(cuts))
+        vertices = np.asarray(pieces[i].vertices)
+        upper = vertices[vertices[:, 2] > z0 + _BAND]
+        if not len(upper):
+            return pieces, dict(report, reason="degenerate_hull")
+        merged = _rebuild(np.vstack((upper, bottom)))
+        if not merged.is_volume:
+            return pieces, dict(report, reason="degenerate_hull")
+        result = list(pieces)
+        result[i] = merged
+        report.update(
+            changed_hulls=[i], merged_hull=i, sole_thickness_m=0.0,
+            raised_vertices=int(np.count_nonzero(vertices[:, 2] < z0)),
+            max_raise_m=max(0.0, float(z0 - vertices[:, 2].min())),
+        )
+        return _check_support(pieces, result, report, _support_polygon([merged], z0, center))
+
+    result = []
+    report["sole_thickness_m"] = thickness
+    for i, piece in enumerate(pieces):
+        if i not in cuts:
             result.append(piece)
             continue
+        v = np.asarray(piece.vertices)
+        low, section, projection = cuts[i]
         report["raised_vertices"] += int(low.sum())
         report["max_raise_m"] = max(report["max_raise_m"], float(top - v[:, 2].min()))
         report["changed_hulls"].append(i)
@@ -203,7 +238,7 @@ def _sole(pieces, visual, center, report, thickness):
         if not clipped.is_volume:
             return pieces, dict(report, reason="degenerate_hull")
         result.append(clipped)
-    sole = _rebuild(np.vstack([np.column_stack((xy, np.full(len(xy), z))) for z in (z0, top)]))
+    sole = _rebuild(np.vstack((bottom, np.column_stack((xy, np.full(len(xy), top))))))
     if not sole.is_volume:
         return pieces, dict(report, reason="degenerate_hull")
     return _check_support(pieces, [*result, sole], report, _support_polygon([sole], z0, center))
@@ -220,7 +255,8 @@ def balance_support_foot(pieces, visual, com, *, mode="balance", base_thickness_
     For reviewed creeping objects only, pass ``mode="sole"`` with the base
     link's pieces and visual, the whole object's upright COM and the measured
     visual base thickness if below 5 mm. A filled foot gets a single support
-    prism (last piece); recessed feet retain the default balance algorithm.
+    base merged into a single overlapping hull, or a separate 3–5 mm prism
+    (last piece) for distributed feet. Recessed feet retain ordinary balancing.
     Do not recompute inertia or mass from the result.
     """
     if mode not in ("balance", "sole"):
@@ -267,7 +303,7 @@ def balance_support_foot(pieces, visual, com, *, mode="balance", base_thickness_
     if mode == "sole":
         if not np.isfinite(base_thickness_m) or base_thickness_m <= 0:
             raise ValueError("Expected a positive finite visual base thickness")
-        thickness = float(np.clip(base_thickness_m, 0.001, 0.005))
+        thickness = float(np.clip(base_thickness_m, 0.003, 0.005))
         report["mode"] = mode
         try:
             fit = _sole(pieces, visual, center, report, thickness)
