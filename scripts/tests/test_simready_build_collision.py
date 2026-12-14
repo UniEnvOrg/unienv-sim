@@ -197,3 +197,39 @@ def test_intake_blocks_out_of_class_mass_before_writing(authoring, tmp_path):
                          fit="hull", model="volume", target_mass=15., mass_basis="authored")
     assert exc.value.reason == "mass_review"
     assert not dest.exists()
+
+
+def test_free_support_report_and_fixed_bypass(authoring, tmp_path):
+    source = tmp_path / "input" / "source.usda"
+    subset_tetrahedron(source)
+    free = build_tetrahedron(authoring, source)
+    assert free["support_foot"]["ok"]
+    assert free["support_foot"]["changed_hulls"] == []
+    fixed = authoring._build("tetrahedron", source, source.parent, source_rel=source.name,
+                             fit="hull", model="volume", target_mass=.15, fixed=True)
+    assert fixed == {**free, "support_foot": None}
+
+
+def test_support_hold_before_writing(authoring, tmp_path):
+    from pxr import Usd, UsdGeom
+
+    source = tmp_path / "input" / "source.usda"
+    subset_tetrahedron(source)
+    stage = Usd.Stage.Open(str(source))
+    # A single low corner, far outside a foot adjustment.
+    mesh = UsdGeom.Mesh.Get(stage, "/Body/Mesh")
+    mesh.GetPointsAttr().Set([(0, 0, -.02), (.1, 0, 0), (0, .1, 0), (0, 0, .1)])
+    stage.GetRootLayer().Save()
+    with pytest.raises(authoring.Skip) as exc:
+        build_tetrahedron(authoring, source)
+    assert exc.value.reason == "support_review"
+    assert not exc.value.support_foot["ok"]
+    assert not (source.parent / "collision.usda").exists()
+
+
+def test_in_tree_recipe_requires_staged_review(authoring, tmp_path):
+    pytest.importorskip("unienv_sim_assets")
+    library = Path(authoring.__file__).resolve().parent
+    row = {"id": "objects/simready/dishware_bowl_a01"}
+    receipt = authoring._run(row, library, tmp_path)
+    assert receipt["status"] == "skipped" and receipt["reason"] == "existing_recipe"

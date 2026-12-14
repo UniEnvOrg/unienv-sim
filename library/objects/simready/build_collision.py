@@ -18,6 +18,7 @@ import trimesh
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation
+from unienv_sim.assets import support_foot
 from unienv_sim.assets.convert import AssetError
 from unienv_sim.assets.importers.usd import USDImporter
 
@@ -213,12 +214,13 @@ def _collision_layer(name, pieces):
 
 
 class Skip(ValueError):
-    def __init__(self, reason, detail):
+    def __init__(self, reason, detail, *, support_foot=None):
         super().__init__(detail)
         self.reason = reason
+        self.support_foot = support_foot
 
 
-def _build(name, source, dest, *, source_rel, fit, model, target_mass, mass_basis=""):
+def _build(name, source, dest, *, source_rel, fit, model, target_mass, mass_basis="", fixed=False):
     if not (np.isfinite(target_mass) and target_mass > 0):
         raise Skip(
             "mass_review", "a finite positive mass with audited basis is required"
@@ -327,12 +329,23 @@ def _build(name, source, dest, *, source_rel, fit, model, target_mass, mass_basi
             "source is not a watertight, consistently oriented surface",
         )
     pieces = _pieces(fit, name, surface)
+    # Keep mass properties independent of the support fit. Work only on
+    # unjointed free objects, in the unchanged body-local metre frame.
+    m, center, inertia, axes = _mass(model, raw_mesh, surface, target_mass)
+    transform = np.asarray(cache.GetLocalToWorldTransform(body))
+    foot = None
+    if not fixed:
+        if not np.allclose(transform[:3, 2], (0, 0, 1), atol=1e-9, rtol=0):
+            raise Skip("frame_review", "support fit requires body-local +Z up")
+        pieces, foot = support_foot.balance_support_foot(pieces, surface, center)
+        if not foot["ok"]:
+            raise Skip("support_review", foot["reason"], support_foot=foot)
+
     if __name__ == "__main__":
         import mass_policy
     else:
         from library.objects.simready import mass_policy
 
-    transform = np.asarray(cache.GetLocalToWorldTransform(body))
     points = np.vstack([p.vertices for p in pieces])
     dimensions = np.ptp(points @ transform[:3, :3], axis=0)
     link_mass = mass_policy.Link(target_mass, sum(p.volume for p in pieces))
@@ -356,7 +369,6 @@ def _build(name, source, dest, *, source_rel, fit, model, target_mass, mass_basi
     UsdPhysics.SetStageKilogramsPerUnit(stage, 1)
     layer.documentation = f"UniEnv physics overrides for NVIDIA SimReady {name}; upstream visuals are unchanged."
     mass = UsdPhysics.MassAPI.Apply(stage.GetPrimAtPath(body.GetPath()))
-    m, center, inertia, axes = _mass(model, raw_mesh, surface, target_mass)
     mass.CreateMassAttr(m)
     mass.CreateCenterOfMassAttr(center)
     mass.CreateDiagonalInertiaAttr(inertia)
@@ -393,6 +405,7 @@ def _build(name, source, dest, *, source_rel, fit, model, target_mass, mass_basi
     )
     (dest / "asset.usda").write_text(package_layer.ExportToString(), encoding="utf-8")
     return {
+        "support_foot": foot,
         "pieces": len(pieces),
         "max_vertices": max(len(p.vertices) for p in pieces),
         "mass_kg": m,
@@ -508,7 +521,7 @@ def _recipe(row, source_spec):
     out += '\n[attribution.physics]\nauthor = "UniEnv"\n'
     out += f"mass_kg = {float(row['mass_kg'])}\nmass_basis = {json.dumps(row['mass_basis'], ensure_ascii=False)}\n"
     if row["fit"] == "hull":
-        out += 'collision = "One 30-vertex inscribed convex hull, fitted from the original USD in its original body frame; replaces upstream SDF."\n'
+        out += 'collision = "One convex hull fitted from the original USD in its original body frame (30 vertices maximum); replaces upstream SDF."\n'
         out += '[attribution.physics.generated]\ntool = "build_collision.py:greedy-support-hull"\nversion = "1"\nparams = { max_vertices = 30 }\n'
     else:
         out += 'collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."\n'
@@ -516,6 +529,8 @@ def _recipe(row, source_spec):
             f"{key} = {json.dumps(value)}" for key, value in COACD.items()
         )
         out += f'[attribution.physics.generated]\ntool = "CoACD"\nversion = "{COACD_VERSION}"\nparams = {{ {params} }}\n'
+    if not parsed.get("metadata", {}).get("fixed", False):
+        out += 'support_foot = "balanced-v1: level isolated tips, align to visual datum, balance single- or two-hull feet"\n'
     from unienv_sim_assets.spec import _parse_spec
 
     rebuilt = _parse_spec(tomllib.loads(out))
@@ -553,6 +568,10 @@ def _run(row, output, receipts):
     dest = output / name
     result = {"id": row["id"]}
     try:
+        if dest.resolve() == Path(__file__).resolve().parent / name and dest.exists():
+            raise Skip(
+                "existing_recipe", "use a separate --output and review against the live recipe"
+            )
         if (
             row.get("mass_model") not in {"authored", "volume", "axisymmetric-volume"}
             or not row.get("mass_basis", "").strip()
@@ -602,6 +621,7 @@ def _run(row, output, receipts):
             sha256(recipe.encode()).hexdigest(),
             _digest(Path(__file__)),
             _digest(Path(__file__).with_name("mass_policy.py")),
+            _digest(Path(support_foot.__file__)),
             {p: version(p) for p in ("numpy", "scipy", "trimesh", "usd-core", "coacd")},
         ]
         key = sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
@@ -627,6 +647,7 @@ def _run(row, output, receipts):
             model=row["mass_model"],
             target_mass=row["mass_kg"],
             mass_basis=row["mass_basis"],
+            fixed=spec.metadata.get("fixed", False),
         )
         (dest / "package.toml").write_text(recipe, encoding="utf-8")
         if not (dest / "package.lock.json").exists():
@@ -643,6 +664,8 @@ def _run(row, output, receipts):
         )
     except Skip as exc:
         result.update(status="skipped", reason=exc.reason, detail=str(exc))
+        if exc.support_foot is not None:
+            result["support_foot"] = exc.support_foot
     except AssetError as exc:
         result.update(status="skipped", reason="usd_import_review", detail=str(exc))
     except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
