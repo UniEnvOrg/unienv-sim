@@ -2540,6 +2540,7 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
         "media": media, "render_key": digest, "digest": own,
         **({"group": group} if (group := _catalog_group(meta)) else {}),
         **({"alias_of": part_pins[0], "scale": alias.get("scale", 1.)} if alias else {}),
+        **({"mass": alias["mass"]} if alias and "mass" in alias else {}),
         **({"variant_of": variant} if (variant := meta.get("metadata", {}).get("variant_of")) else {}),
         **({"layout_parts": part_pins} if meta.get("kind") == "layout" else {}),
     }

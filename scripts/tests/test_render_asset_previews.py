@@ -1510,9 +1510,10 @@ def test_layout_camera_uses_spec_pose_for_loose_articulation_and_rigid_robot(mon
     np.testing.assert_allclose(np.mean(subjects, axis=1), [[1, 0, 0.1], [-1, 0, 0.1]])
 
 
-def test_alias_card_reuses_exact_design_still_and_links_variants(tmp_path):
+@pytest.mark.parametrize('listing', [{}, {'mass': 1.875}])
+def test_alias_card_reuses_exact_design_still_and_links_variants(tmp_path, listing):
     pytest.importorskip('unienv_sim_assets')
-    from _asset_catalogue import link_designs
+    from _asset_catalogue import _public_nc_card, link_designs
 
     version = '0.1.0'
     packages = {}
@@ -1526,7 +1527,7 @@ def test_alias_card_reuses_exact_design_still_and_links_variants(tmp_path):
 
     design = add('objects/table', DIGEST, {})
     pin = design[0].ref
-    alias = add('objects/half', 'c' * 64, {'alias': pin}, alias={'of': pin, 'scale': .5})
+    alias = add('objects/half', 'c' * 64, {'alias': pin}, alias={'of': pin, 'scale': .5, **listing})
     variant = add('objects/blue', 'd' * 64, {}, metadata={'variant_of': 'objects/table'})
     assert not any(rap._applies(alias[0], r) for r in rap.RENDERERS)
     route = 'mujoco.gl'
@@ -1542,6 +1543,11 @@ def test_alias_card_reuses_exact_design_still_and_links_variants(tmp_path):
     original, copy, blue = cards = [rap._card(*pair, packages, None, files) for pair in (design, alias, variant)]
     link_designs(cards)
     assert copy['alias_of'] == pin and copy['scale'] == .5
+    for card in (copy, _public_nc_card(copy)):
+        if listing:
+            assert card['mass'] == listing['mass']
+        else:
+            assert 'mass' not in card
     assert blue['variant_of'] == 'objects/table'
     assert original['aliases'] == ['objects/half'] and original['variants'] == ['objects/blue']
     assert copy['render_key'] == original['render_key'] == DIGEST and copy['digest'] != DIGEST
