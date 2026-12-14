@@ -116,6 +116,19 @@ CEILING_MATERIALS = {
 }
 
 
+# Additional series reviewed for these IDs only. The end table opens the
+# upper bay; the cabinet levels the top, whose height comes from G13 bounds.
+_REVIEWED_SERIES = {
+    'objects/abo/b07177355j': '^0.2.0',
+    'fixtures/molmospaces/ikeacabinet_1': '^0.2.0',
+}
+
+
+def _reviewed(pid, version):
+    extra = _REVIEWED_SERIES.get(pid)
+    return AssetRef(pid, '^0.1.0').matches(version) or (extra is not None and AssetRef(pid, extra).matches(version))
+
+
 def canonical(value):
     return json.dumps(value, allow_nan=False, sort_keys=True, separators=(',', ':'))
 
@@ -231,12 +244,7 @@ def inspect(ref, path, sidecar):
     category, material = meta.get('category'), meta.get('material_class')
     tags, fixed = meta.get('tags'), meta.get('fixed')
     version = Version.parse(package['version'])
-    # B07177355J 0.2.x opens the upper bay collider; the fixed body,
-    # frame, material and top support are unchanged from 0.1.x.
-    annotated = pid in ANNOTATIONS and (
-        AssetRef(pid, '^0.1.0').matches(version)
-        or (pid == 'objects/abo/b07177355j' and AssetRef(pid, '^0.2.0').matches(version))
-    )
+    annotated = pid in ANNOTATIONS and _reviewed(pid, version)
     articulated = annotated and pid in ARTICULATED_PROPS
     if annotated:
         category, tag, material = ANNOTATIONS[pid]
@@ -255,7 +263,7 @@ def inspect(ref, path, sidecar):
         ceiling
         and material == 'mixed'
         and pid in CEILING_MATERIALS
-        and AssetRef(pid, '^0.1.0').matches(version)
+        and _reviewed(pid, version)
     ):
         material = CEILING_MATERIALS[pid]
     frame = sidecar.get('frame') or {}
@@ -435,13 +443,13 @@ class RoomCatalog:
             row = versions[version]
             ref = str(AssetRef(pid, version, PUBLIC, row['digest']))
             if pid in CEILING_MATERIALS:
-                if not AssetRef(pid, '^0.1.0').matches(Version.parse(version)):
+                if not _reviewed(pid, Version.parse(version)):
                     raise ValueError(f'Ceiling material for {ref} requires review outside ^0.1.0')
                 if cached:
                     continue
             if annotated:
-                if not AssetRef(pid, '^0.1.0').matches(Version.parse(version)):
-                    raise ValueError(f'Annotated fixture {ref} requires review outside ^0.1.0')
+                if not _reviewed(pid, Version.parse(version)):
+                    raise ValueError(f'Annotated fixture {ref} requires review for this version')
                 required[ref] = ANNOTATIONS[pid][1]
                 if cached:
                     continue
