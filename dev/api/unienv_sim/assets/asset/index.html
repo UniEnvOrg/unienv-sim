@@ -3348,6 +3348,8 @@
       
         
       
+        
+      
     
     
     
@@ -3649,6 +3651,39 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;name
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.assets.asset.Asset.intrinsic_scale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;intrinsic_scale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.assets.asset.Asset.intrinsic_mass" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;intrinsic_mass
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.assets.asset.Asset.intrinsic_ir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;intrinsic_ir
       
     </span>
   </a>
@@ -5431,6 +5466,34 @@
     
   
     source_selection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../support_foot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    support_foot
   
 
     
@@ -10657,6 +10720,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.assets.asset.Asset.intrinsic_scale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;intrinsic_scale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.assets.asset.Asset.intrinsic_mass" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;intrinsic_mass
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.assets.asset.Asset.intrinsic_ir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;intrinsic_ir
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.assets.asset.Asset.ir" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11962,6 +12058,59 @@ forward kinematics at random configurations, joint limits, and inertia for physi
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            intrinsic_scale
+
+
+  
+      property
+   (unienv_sim.assets.asset.Asset.intrinsic_scale)" href="#unienv_sim.assets.asset.Asset.intrinsic_scale">intrinsic_scale</a></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Uniform package scale, applied together with ObjectSpec.scale at scene freeze.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            intrinsic_mass
+
+
+  
+      property
+   (unienv_sim.assets.asset.Asset.intrinsic_mass)" href="#unienv_sim.assets.asset.Asset.intrinsic_mass">intrinsic_mass</a></code></td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Listing mass in kg, used only when ObjectSpec.mass is not specified.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            intrinsic_ir
+
+
+  
+      property
+   (unienv_sim.assets.asset.Asset.intrinsic_ir)" href="#unienv_sim.assets.asset.Asset.intrinsic_ir">intrinsic_ir</a></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="            AssetIR
+
+
+  
+      dataclass
+   (unienv_sim.assets.ir.AssetIR)" href="../ir/#unienv_sim.assets.ir.AssetIR">AssetIR</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>IR at package size and mass for inspections outside a scene.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><a class="autorefs autorefs-internal" title="            ir
 
 
@@ -12252,6 +12401,83 @@ forward kinematics at random configurations, joint limits, and inertia for physi
 </code></pre></div>
 
     <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.assets.asset.Asset.intrinsic_scale" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">intrinsic_scale</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#unienv_sim.assets.asset.Asset.intrinsic_scale" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">intrinsic_scale</span><span class="p">:</span> <span class="n"><span title="float">float</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Uniform package scale, applied together with ObjectSpec.scale at scene freeze.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.assets.asset.Asset.intrinsic_mass" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">intrinsic_mass</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#unienv_sim.assets.asset.Asset.intrinsic_mass" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">intrinsic_mass</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Listing mass in kg, used only when ObjectSpec.mass is not specified.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.assets.asset.Asset.intrinsic_ir" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">intrinsic_ir</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#unienv_sim.assets.asset.Asset.intrinsic_ir" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">intrinsic_ir</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            AssetIR
+
+
+  
+      dataclass
+   (unienv_sim.assets.ir.AssetIR)" href="../ir/#unienv_sim.assets.ir.AssetIR">AssetIR</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>IR at package size and mass for inspections outside a scene.</p>
 
     </div>
 
