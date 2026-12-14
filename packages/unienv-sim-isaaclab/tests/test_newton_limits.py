@@ -100,3 +100,21 @@ def test_dishdryer_cover_at_upper_limit(isaac_backend, isaac_world):
     # Both rows previously crossed 1,000 rad. Compare peak and rest to the MJCF reference.
     np.testing.assert_allclose(np.max(np.abs(trace), axis=0), .00292437, atol=1e-5)
     np.testing.assert_allclose(trace[-1], .00135122, atol=1e-5)
+
+
+@pytest.mark.parametrize('role', ['physics', 'render'])
+def test_supplied_wildcard_mjcf_scales_through_ir(tmp_path, monkeypatch, role):
+    pytest.importorskip('mujoco')
+    from unienv_sim import Asset
+    from unienv_sim_isaaclab._scale import ScaledAsset, scaled
+
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
+    path = tmp_path / 'can.xml'
+    path.write_text('<mujoco><worldbody><body name="can"><freejoint/>'
+                    '<geom type="cylinder" size=".03 .05" mass=".1"/></body></worldbody></mujoco>')
+    handle = Asset.load({'*': path}).handle('isaaclab-newton', role)
+    assert handle.supplied and not handle.native
+    result = scaled(handle, .6, 'can', f'isaaclab-newton:{role}')
+    assert isinstance(result, ScaledAsset)
+    geom = next(g for link in result.ir.links for g in (link.collisions or link.visuals))
+    assert geom.geometry.radius == pytest.approx(.018)

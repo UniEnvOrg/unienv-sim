@@ -77,7 +77,9 @@ class ScaledAsset:
 def scaled(handle: AdapterAssetHandle, scale, key, consumer) -> AdapterAssetHandle:
     if scale == 1.:
         return handle
-    if handle.supplied:
+    # A supplied source that still needs conversion (e.g. a wildcard MJCF) is
+    # scaled through its imported IR; only a file consumed verbatim is refused.
+    if handle.native:
         raise NotImplementedError(f"Isaac Lab: scaling verbatim native USD for {key!r} is unsupported; use the canonical export")
     return ScaledAsset(scale_ir(handle.ir, scale, preserve_density=True), handle.role, consumer, key,
                        export_quality=getattr(handle, "export_quality", {}),
