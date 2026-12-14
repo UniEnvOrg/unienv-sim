@@ -1,0 +1,93 @@
+id = "objects/abo/b07qdnrbc8"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07qdnrbc8/model.obj"
+"material.mtl" = "intake:objects/abo/b07qdnrbc8/material.mtl"
+"texture.png" = "intake:objects/abo/b07qdnrbc8/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07qdnrbc8/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07qdnrbc8/collision/hull_11.obj"
+"collision/seat_fill_00.obj" = "intake:objects/abo/b07qdnrbc8/collision/seat_fill_00.obj"
+"collision/seat_fill_01.obj" = "intake:objects/abo/b07qdnrbc8/collision/seat_fill_01.obj"
+"collision/seat_fill_02.obj" = "intake:objects/abo/b07qdnrbc8/collision/seat_fill_02.obj"
+"collision/seat_fill_03.obj" = "intake:objects/abo/b07qdnrbc8/collision/seat_fill_03.obj"
+"collision/seat_fill_04.obj" = "intake:objects/abo/b07qdnrbc8/collision/seat_fill_04.obj"
+"collision/seat_fill_05.obj" = "intake:objects/abo/b07qdnrbc8/collision/seat_fill_05.obj"
+
+[metadata]
+"variant_of" = "objects/abo/b07qk2jk3y"
+"language_annotations" = ["chair", "dining chair", "black dining chair with nailhead trim"]
+"tags" = ["chair", "chairs"]
+"category" = "floor_furniture"
+"material_class" = "leather"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.495633005], [0.63309062, 0.49989285, 0.99126601], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.40332883439357115
+"noun" = "chair"
+"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact chair." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"depth_fill_count" = 0
+"depth_gate" = "ABO-depth6-v3"
+"flipped_components" = []
+"guided_split_count" = 0
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"listing_note" = "Original listing sold as a pack of 2. The scan depicts one intact item. No components were extracted; no pack weight is used."
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/seat_fill_00.obj", "collision/seat_fill_01.obj", "collision/seat_fill_02.obj", "collision/seat_fill_03.obj", "collision/seat_fill_04.obj", "collision/seat_fill_05.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 76, 77]
+"original_listing_count" = 2
+"original_obj_sha256" = "a7c17c06b8f2ed45ed7082d9484a4132ffeb86c731de1f1e0fe130e3dfef8085"
+"override_reasons" = []
+"representative_digest" = "sha256:7f082c9c0050a8db98e8b98c062b2e201bce70aadccb68fde6ab12678a8d6c12"
+"scan_count" = 1
+"simulation_model" = "Base decomposition: Fixed object: no free joint, mass or inertia is authored. 12 bounded convex pieces. Connected components subdivided by 6 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion. seat-v1 (A6 fills; A8 support: fixed 7×7 grid plus centre, 40/15/40 mm p90/median/centre limits, ≥44 shared hits); 12 unchanged existing pieces + 6 deficit fills, ≤64 hulls. 5 mm grid; probe closing r=12 mm. Seat (+Z) and back (+X), slope <60°, anchored deficits >4 mm and ≤80 mm with a 3×3 core, ranked by integrated deficit; up to 2 mm overlap capped at total thickness 80 mm, 4 mm tile tolerance both ways, ≤52 vertices. Arms and base unchanged. No physical mass or support foot adjustment for fixed assets."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/8/B07QDNRBC8.glb"
+"source_id" = "B07QDNRBC8"
+"source_sha256" = "49a6bf8e67bbd80a70c3e563180f17139e4fd73d1883fca955c0eef5a203e510"
+"support_probe" = "ABO-visual-sweep-v1"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07QDNRBC8: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/8/B07QDNRBC8.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"seat_recipe" = "seat-v1"
+"seat_grid" = "A8/fixed"
+"seat_fill_hulls" = 6
+"horizontal_gate" = "ABO-horizontal-v2"
+"original_listing" = "Amazon Brand – Stone & Beam Leather Parsons Dining Chair, 39\"H, Black, Set of 2"
+"frame_rotation" = "Upright +Y back to -X via +90 degrees about Z; front +X, no scaling. Confirmed on G13 panel."
+"original_language_annotations" = ["chair", "chairs", "amazon brand – stone & beam leather parsons dining chair, black, set of 2", "this parsons-style chair features an eye-catching brushed-brass nail border along the sides and seat. chic black leather upholstery can blend into a number of decoration schemes or become a standout", "set of 2", "solid wood frame; top grain leather"]
+"pack_size" = 2
