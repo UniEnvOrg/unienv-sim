@@ -1,0 +1,128 @@
+id = "objects/abo/b07qgg6c67"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07qgg6c67/model.obj"
+"material.mtl" = "intake:objects/abo/b07qgg6c67/material.mtl"
+"texture.png" = "intake:objects/abo/b07qgg6c67/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07qgg6c67/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_00.obj"
+"collision/piece_01.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_01.obj"
+"collision/piece_02.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_02.obj"
+"collision/piece_03.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_03.obj"
+"collision/piece_04.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_04.obj"
+"collision/piece_05.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_05.obj"
+"collision/piece_06.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_06.obj"
+"collision/piece_07.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_07.obj"
+"collision/piece_08.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_08.obj"
+"collision/piece_09.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_09.obj"
+"collision/piece_10.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_10.obj"
+"collision/piece_11.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_11.obj"
+"collision/piece_12.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_12.obj"
+"collision/piece_13.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_13.obj"
+"collision/piece_14.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_14.obj"
+"collision/piece_15.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_15.obj"
+"collision/piece_16.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_16.obj"
+"collision/piece_17.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_17.obj"
+"collision/piece_18.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_18.obj"
+"collision/piece_19.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_19.obj"
+"collision/piece_20.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_20.obj"
+"collision/piece_21.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_21.obj"
+"collision/piece_22.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_22.obj"
+"collision/piece_23.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_23.obj"
+"collision/piece_24.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_24.obj"
+"collision/piece_25.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_25.obj"
+"collision/piece_26.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_26.obj"
+"collision/piece_27.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_27.obj"
+"collision/piece_28.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_28.obj"
+"collision/piece_29.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_29.obj"
+"collision/piece_30.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_30.obj"
+"collision/piece_31.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_31.obj"
+"collision/piece_32.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_32.obj"
+"collision/piece_33.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_33.obj"
+"collision/piece_34.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_34.obj"
+"collision/piece_35.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_35.obj"
+"collision/piece_36.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_36.obj"
+"collision/piece_37.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_37.obj"
+"collision/piece_38.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_38.obj"
+"collision/piece_39.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_39.obj"
+"collision/piece_40.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_40.obj"
+"collision/piece_41.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_41.obj"
+"collision/piece_42.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_42.obj"
+"collision/piece_43.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_43.obj"
+"collision/piece_44.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_44.obj"
+"collision/piece_45.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_45.obj"
+"collision/piece_46.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_46.obj"
+"collision/piece_47.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_47.obj"
+"collision/piece_48.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_48.obj"
+"collision/piece_49.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_49.obj"
+"collision/piece_50.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_50.obj"
+"collision/piece_51.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_51.obj"
+"collision/piece_52.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_52.obj"
+"collision/piece_53.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_53.obj"
+"collision/piece_54.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_54.obj"
+"collision/piece_55.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_55.obj"
+"collision/piece_56.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_56.obj"
+"collision/piece_57.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_57.obj"
+"collision/piece_58.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_58.obj"
+"collision/piece_59.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_59.obj"
+"collision/piece_60.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_60.obj"
+"collision/piece_61.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_61.obj"
+"collision/piece_62.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_62.obj"
+"collision/piece_63.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_63.obj"
+
+[metadata]
+"language_annotations" = ["planter", "planters", "amazon brand – stone & beam mid-century two-toned planter, teal green", "the reactive teal glaze used on this 100% stoneware planter makes each item unique. placed inside or outside, this modern pot looks fantastic holding anything from succulents to budding flowers. the", "diameter", "100% stoneware", "this mid-century stoneware planter comes with a drainage hole on the bottom."]
+"tags" = ["planter", "planters"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.10712753], [0.1946278, 0.1946278, 0.21425506], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.13762263718741913
+"mass" = 1.930485818565463
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "3eba884886b5ecb134f87891e69695cbc7271f542c83d2403818b3d6a2be9c3b"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07QGG6C67: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/7/B07QGG6C67.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/7/B07QGG6C67.glb"
+"source_id" = "B07QGG6C67"
+"source_sha256" = "fb7a00ab059c23a369008373a4faf830cf66cbc9bb29077b04890b3f84f4667a"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj", "collision/piece_01.obj", "collision/piece_02.obj", "collision/piece_03.obj", "collision/piece_04.obj", "collision/piece_05.obj", "collision/piece_06.obj", "collision/piece_07.obj", "collision/piece_08.obj", "collision/piece_09.obj", "collision/piece_10.obj", "collision/piece_11.obj", "collision/piece_12.obj", "collision/piece_13.obj", "collision/piece_14.obj", "collision/piece_15.obj", "collision/piece_16.obj", "collision/piece_17.obj", "collision/piece_18.obj", "collision/piece_19.obj", "collision/piece_20.obj", "collision/piece_21.obj", "collision/piece_22.obj", "collision/piece_23.obj", "collision/piece_24.obj", "collision/piece_25.obj", "collision/piece_26.obj", "collision/piece_27.obj", "collision/piece_28.obj", "collision/piece_29.obj", "collision/piece_30.obj", "collision/piece_31.obj", "collision/piece_32.obj", "collision/piece_33.obj", "collision/piece_34.obj", "collision/piece_35.obj", "collision/piece_36.obj", "collision/piece_37.obj", "collision/piece_38.obj", "collision/piece_39.obj", "collision/piece_40.obj", "collision/piece_41.obj", "collision/piece_42.obj", "collision/piece_43.obj", "collision/piece_44.obj", "collision/piece_45.obj", "collision/piece_46.obj", "collision/piece_47.obj", "collision/piece_48.obj", "collision/piece_49.obj", "collision/piece_50.obj", "collision/piece_51.obj", "collision/piece_52.obj", "collision/piece_53.obj", "collision/piece_54.obj", "collision/piece_55.obj", "collision/piece_56.obj", "collision/piece_57.obj", "collision/piece_58.obj", "collision/piece_59.obj", "collision/piece_60.obj", "collision/piece_61.obj", "collision/piece_62.obj", "collision/piece_63.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Dynamic: 1.930486 kg. Listing weight absent or inconsistent with scan dimensions. Empty stoneware vessel estimated at 380 kg/m³ effective convex-envelope density including air, based on comparable ABO pottery. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07QGG6C67). ABO-sector-v1.1: 64 convex hulls of clipped scan faces across five height bands and twelve angular sectors per band with shared boundaries. Exterior radial p90 error <3%, centre inside XY footprint hull and radius ≤60% of largest XY extent at 100.00% of 192 heights. Z cuts (mm): 0.0000, 17.8546, 35.7092, 53.5638, 89.2729, 214.2551. High-vertex cells bounded with support planes; fine details simplified. Separate inner floor cells, Original M5 prototype merge: five paired bottom-wall sectors merged, leaving eight floor-ring hulls instead of the three in the production fit. No rim merges. Sampled aperture radius 85.6362 mm; worst radius loss 3.8926 mm (limit 4.2818 mm: larger of 2 mm or 5% of radius). No fluid model. Applied balance_support_foot after the sector fit and before OBJ serialization. Visual unchanged. Receipt: {\"band_hulls\": 1, \"band_shift_m\": 0.0, \"changed_hulls\": [59], \"clamped_vertices\": 0, \"com_margin_m\": 0.011112500812260976, \"correction_limit_m\": 0.003, \"inradius_m\": 0.01150859055261998, \"isolated_tips\": 0, \"max_raise_m\": 0.0, \"ok\": true, \"polygon_xy_m\": [[-0.012981340039391696, -0.010188921014358822], [0.011320187883500917, -0.013622190253857134], [0.01454003287263676, 0.00916866809499301], [-0.009761495050255854, 0.012601937334491322]], \"raised_vertices\": 0, \"replaced_hulls\": [59], \"required_margin_m\": 0.002, \"z0_m\": 0.0, \"zr_m\": 0.0}"
+"sector_recipe" = "ABO-sector-v1.1"
+"horizontal_gate" = "ABO-horizontal-v2"
+"depth_gate" = "ABO-depth6-v3"
+"upright_gate" = "ABO-upright-v2"
+"aperture_radius_loss_mm" = 3.8925560000000052
+"aperture_scan_radius_mm" = 85.63623199999999
+"aperture_loss_limit_mm" = 4.2818116
+"sector_merge" = "Original M5 prototype merge: five paired bottom-wall sectors merged, leaving eight floor-ring hulls instead of the three in the production fit. No rim merges."
