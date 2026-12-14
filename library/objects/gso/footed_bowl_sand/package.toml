@@ -1,5 +1,5 @@
 id = "objects/gso/footed_bowl_sand"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "bowl"
+noun_aliases = ["footed bowl"]
 source_id = "Footed_Bowl_Sand"
 language_annotations = ["household item", "footed bowl sand"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.4
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "A round bowl sits on a short raised foot."

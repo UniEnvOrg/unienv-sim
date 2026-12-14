@@ -1,5 +1,5 @@
 id = "objects/gso/marc_anthony_strictly_curls_curl_envy_perfect_curl_cream_6_fl_oz_bottle"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of curl cream"
+noun_aliases = []
 source_id = "Marc_Anthony_Strictly_Curls_Curl_Envy_Perfect_Curl_Cream_6_fl_oz_bottle"
 language_annotations = ["household item", "marc anthony strictly curls curl envy perfect curl cream - 6 fl oz bottle"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.1845987644083029
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named curl cream appears as a tall yellow box with pictures of curly hair."

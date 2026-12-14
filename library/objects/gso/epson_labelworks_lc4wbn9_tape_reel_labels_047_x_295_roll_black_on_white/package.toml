@@ -1,5 +1,5 @@
 id = "objects/gso/epson_labelworks_lc4wbn9_tape_reel_labels_047_x_295_roll_black_on_white"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of label tape"
+noun_aliases = ["label tape box"]
 source_id = "Epson_LabelWorks_LC4WBN9_Tape_reel_labels_047_x_295_Roll_Black_on_White"
 language_annotations = ["household item", "epson labelworks lc-4wbn9 tape reel labels, 0.47\" x 29.5' roll, black on white"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.05843365798203435
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The name specifies label tape and the still shows its blue and gray carton."

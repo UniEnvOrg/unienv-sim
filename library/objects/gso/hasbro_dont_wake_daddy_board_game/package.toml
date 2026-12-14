@@ -1,5 +1,5 @@
 id = "objects/gso/hasbro_dont_wake_daddy_board_game"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "board game box"
+noun_aliases = ["game box"]
 source_id = "Hasbro_Dont_Wake_Daddy_Board_Game"
 language_annotations = ["household item", "hasbro don't wake daddy board game"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 1.885754467633532
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The illustrated carton matches the named board game."

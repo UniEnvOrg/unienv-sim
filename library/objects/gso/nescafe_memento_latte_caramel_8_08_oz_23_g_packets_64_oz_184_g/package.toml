@@ -1,5 +1,5 @@
 id = "objects/gso/nescafe_memento_latte_caramel_8_08_oz_23_g_packets_64_oz_184_g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of coffee mix"
+noun_aliases = []
 source_id = "Nescafe_Memento_Latte_Caramel_8_08_oz_23_g_packets_64_oz_184_g"
 language_annotations = ["household item", "nescafe memento latte, caramel - 8 - 0.8 oz packets"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.17294736887422227
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named coffee mix is shown in a box with a coffee cup illustration."

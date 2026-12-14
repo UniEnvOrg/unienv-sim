@@ -1,5 +1,5 @@
 id = "objects/gso/melissa_doug_traffic_signs_and_vehicles"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "toy vehicle set"
+noun_aliases = ["toy traffic set"]
 source_id = "Melissa_Doug_Traffic_Signs_and_Vehicles"
 language_annotations = ["household item", "melissa & doug traffic signs and vehicles"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.5
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The wooden tray contains small vehicles and road signs."

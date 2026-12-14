@@ -1,5 +1,5 @@
 id = "objects/gso/kotex_u_barely_there_liners_thin_60_count"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of panty liners"
+noun_aliases = []
 source_id = "Kotex_U_Barely_There_Liners_Thin_60_count"
 language_annotations = ["household item", "kotex u barely there liners, thin - 60 count"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.13763182197041213
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The name identifies liners and the still shows the black box."

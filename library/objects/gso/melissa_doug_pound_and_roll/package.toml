@@ -1,5 +1,5 @@
 id = "objects/gso/melissa_doug_pound_and_roll"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "ball tower"
+noun_aliases = ["ball ramp toy"]
 source_id = "Melissa_Doug_Pound_and_Roll"
 language_annotations = ["household item", "melissa & doug pound and roll"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.8
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named rolling toy has colored balls on top of stacked ramps."

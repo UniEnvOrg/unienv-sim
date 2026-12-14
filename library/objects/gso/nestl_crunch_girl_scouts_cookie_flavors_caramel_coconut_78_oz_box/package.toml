@@ -1,5 +1,5 @@
 id = "objects/gso/nestl_crunch_girl_scouts_cookie_flavors_caramel_coconut_78_oz_box"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of candy bars"
+noun_aliases = ["candy bar box"]
 source_id = "Nestl_Crunch_Girl_Scouts_Cookie_Flavors_Caramel_Coconut_78_oz_box"
 language_annotations = ["household item", "nestl? crunch girl scouts cookie flavors, caramel & coconut - 7.8 oz box"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.4
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The carton shows layered chocolate bars."

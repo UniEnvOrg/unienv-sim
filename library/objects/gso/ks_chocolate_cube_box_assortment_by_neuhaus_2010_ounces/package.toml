@@ -1,5 +1,5 @@
 id = "objects/gso/ks_chocolate_cube_box_assortment_by_neuhaus_2010_ounces"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of chocolates"
+noun_aliases = ["chocolate box"]
 source_id = "KS_Chocolate_Cube_Box_Assortment_By_Neuhaus_2010_Ounces"
 language_annotations = ["household item", "ks chocolate cube box assortment by neuhaus 20.10 ounces"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.6833256673514511
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package identifies a chocolate assortment and the still shows a gift box with a bow."

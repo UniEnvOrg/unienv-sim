@@ -1,5 +1,5 @@
 id = "objects/gso/leap_frog_paint_dabber_dot_art_5_paint_bottles"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "paint kit"
+noun_aliases = ["painting kit"]
 source_id = "Leap_Frog_Paint_Dabber_Dot_Art_5_paint_bottles"
 language_annotations = ["household item", "leap frog paint dabber dot art - 5 paint bottles"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.47035456720549557
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package names paint bottles and the box shows a dot painting activity."

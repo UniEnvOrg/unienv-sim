@@ -1,5 +1,5 @@
 id = "objects/gso/nescafe_16count_dolce_gusto_cappuccino_capsules"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of coffee pods"
+noun_aliases = ["box of coffee capsules"]
 source_id = "Nescafe_16Count_Dolce_Gusto_Cappuccino_Capsules"
 language_annotations = ["household item", "nescafe 16-count dolce gusto cappuccino capsules"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.3541416924186857
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The source names cappuccino capsules and the box shows a foamy coffee drink."

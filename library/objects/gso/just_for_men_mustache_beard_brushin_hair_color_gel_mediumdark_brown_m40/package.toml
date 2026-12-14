@@ -1,5 +1,5 @@
 id = "objects/gso/just_for_men_mustache_beard_brushin_hair_color_gel_mediumdark_brown_m40"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "beard dye box"
+noun_aliases = ["box of beard dye"]
 source_id = "Just_For_Men_Mustache_Beard_Brushin_Hair_Color_Gel_MediumDark_Brown_M40"
 language_annotations = ["household item", "just for men mustache & beard brush-in hair color gel medium-dark brown m-40"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.09403574729839931
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "A bearded face on the box matches the named facial hair coloring kit."

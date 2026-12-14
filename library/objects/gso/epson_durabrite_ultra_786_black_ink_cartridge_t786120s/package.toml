@@ -1,5 +1,5 @@
 id = "objects/gso/epson_durabrite_ultra_786_black_ink_cartridge_t786120s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "ink cartridge box"
+noun_aliases = ["printer ink box"]
 source_id = "Epson_DURABrite_Ultra_786_Black_Ink_Cartridge_T786120S"
 language_annotations = ["household item", "epson durabrite ultra 786 black ink cartridge"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.05
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named printer ink is pictured in a labeled retail box."

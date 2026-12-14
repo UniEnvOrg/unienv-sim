@@ -1,5 +1,5 @@
 id = "objects/gso/hasbro_dont_wake_daddy_board_game_njnjgna4u1a"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "board game"
+noun_aliases = []
 source_id = "Hasbro_Dont_Wake_Daddy_Board_Game_NJnjGna4u1a"
 language_annotations = ["household item", "hasbro don't wake daddy board game"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.6820006764296221
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The open game board has a colored track and a figure in a bed."

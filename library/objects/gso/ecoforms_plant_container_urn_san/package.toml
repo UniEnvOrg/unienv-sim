@@ -1,5 +1,5 @@
 id = "objects/gso/ecoforms_plant_container_urn_san"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "plant pot"
+noun_aliases = ["planter", "flowerpot"]
 source_id = "Ecoforms_Plant_Container_URN_SAN"
 language_annotations = ["household item", "ecoforms plant container, urn san"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.07270390873406338
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named plant container has a wide opening and a narrow base."
