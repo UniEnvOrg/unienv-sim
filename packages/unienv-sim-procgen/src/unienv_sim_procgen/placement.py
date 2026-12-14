@@ -7,7 +7,7 @@ from math import cos, pi, sin
 import numpy as np
 from unienv_sim.assets.importers.primitives import quat_product, rotation
 from unienv_sim_assets.layout import WALLS
-from unienv_sim_assets.ref import parse_ref
+from unienv_sim_assets.ref import AssetRef, Version, parse_ref
 
 from .catalog import Item, corners
 
@@ -613,6 +613,17 @@ def supports(placed, scene):
         center[2] = p.bounds[1, 2]
         # Inset to avoid support edges and cabinet handles.
         size[:2] -= 0.08 if 'pantry' in p.item.tags else 0.05
+        if 'cabinet' in p.item.tags:
+            ref = parse_ref(p.item.ref)
+            if ref.id == 'fixtures/molmospaces/ikeacabinet_1' and AssetRef(ref.id, '^0.2.0').matches(
+                Version.parse(ref.spec.removeprefix('='))
+            ):
+                # Handles extend beyond the 0.2.x worktop. Clip only local +X,
+                # retaining the generic inset on the rear and sides.
+                front = rotation(p.quat)[:2, 0]
+                excess = max(0.0, p.item.bounds[1][0] - 0.025 - 0.175900)
+                center[:2] -= front * (excess / 2)
+                size[:2] -= abs(front) * excess
         result[p.name] = (center, size[:2], p)
     result['shell'] = (np.zeros(3), np.array(scene['size'][:2]) - 0.2, None)
     return result

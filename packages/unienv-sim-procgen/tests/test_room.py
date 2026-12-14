@@ -1009,6 +1009,22 @@ def test_mug_inset_at_exposed_counter_ends(catalog, turn):
         assert np.all(abs(prop.bounds[:, axis] - center[axis]) <= size[axis] / 2 - 0.20)
 
 
+@pytest.mark.parametrize('turn', [0, np.pi / 2, np.pi, -np.pi / 2])
+def test_cabinet_support_clips_handle_overhang_on_front_only(catalog, turn):
+    from unienv_sim_procgen.placement import floor_piece, rotation, supports
+
+    item = replace(catalog.items[1], bounds=[[-0.209179, -0.606605, 0], [0.203414, 0.606602, 0.903]])
+    for version, end in [('0.1.0', 0.178414), ('0.2.0', 0.175900), ('0.2.1', 0.175900)]:
+        ref = pin('fixtures/molmospaces/ikeacabinet_1').replace('0.1.0', version)
+        piece = floor_piece('cabinet', replace(item, ref=ref), turn, np.array([0.2, -0.5]))
+        center, size, _ = supports([piece], {'size': [4, 4, 2.7]})['cabinet']
+        axes = rotation(piece.quat)[:2, :2].T
+        local = axes @ (center[:2] - piece.position[:2])
+        half = abs(axes) @ size / 2
+        np.testing.assert_allclose(local + half, [end, 0.581602])
+        np.testing.assert_allclose(local - half, [-0.184179, -0.581605])
+
+
 def test_pinned_ikeacabinet_support_matches_each_top_hull(tmp_path):
     import os
 
@@ -1025,7 +1041,8 @@ def test_pinned_ikeacabinet_support_matches_each_top_hull(tmp_path):
     index = {'schema': 1, 'tier': 'public', 'packages': {pid: {'0.2.0': row}}}
     (item,) = RoomCatalog.build(index, tmp_path, offline=True).items
     cabinet = floor_piece('cabinet', item, 0, np.zeros(2))
-    center, _, _ = supports([cabinet], {'size': [4, 4, 2.7]})['cabinet']
+    center, size, _ = supports([cabinet], {'size': [4, 4, 2.7]})['cabinet']
+    assert center[0] + size[0] / 2 - cabinet.position[0] == pytest.approx(0.175900, abs=1e-6)
     top = center[2] - cabinet.position[2]
     assert top == pytest.approx(0.903001, abs=0.00025)
     ir = load(item.ref, offline=True).ir
