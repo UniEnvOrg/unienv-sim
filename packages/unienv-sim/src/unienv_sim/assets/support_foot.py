@@ -10,6 +10,7 @@ from scipy.optimize import linprog
 from scipy.spatial import ConvexHull, QhullError
 
 _BAND = 0.00025
+_SOLE_CLOSING = 0.003
 _SHIFT_THRESHOLD = 0.00005
 
 
@@ -158,9 +159,11 @@ def _sole(pieces, visual, center, report, thickness):
         report["sole_skipped"] = "visual band fills less than 90% of its convex hull"
         return None  # ordinary levelling and per-hull fitting instead
 
-    # A narrow central recess or split between feet can pass the area
-    # test. Neither is a continuous, flat support around the centre.
-    if patch.geom_type != "Polygon" or not patch.contains(footprint.centroid):
+    # A shallow groove such as a book hinge can split an otherwise flat base.
+    # Close gaps up to 6 mm for connectivity and centre coverage only: neither
+    # the 90% fill test nor the sole footprint should gain any material.
+    closed = patch.buffer(_SOLE_CLOSING).buffer(-_SOLE_CLOSING)
+    if closed.geom_type != "Polygon" or not closed.contains(footprint.centroid):
         report["sole_skipped"] = "disconnected or recessed visual band"
         return None
 

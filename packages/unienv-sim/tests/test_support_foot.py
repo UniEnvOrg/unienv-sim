@@ -200,3 +200,20 @@ def test_sole_requires_mesh_extra_only_for_opt_in(monkeypatch):
     assert balance_support_foot(pieces, box(), COM)[1]["ok"]
     with pytest.raises(ImportError, match=r"unienv-sim\[mesh\]"):
         balance_support_foot(pieces, box(), COM, mode="sole")
+
+
+@pytest.mark.parametrize("gap, expected", [(0.005, True), (0.020, False)])
+def test_sole_closes_grooves_but_not_split_feet(gap, expected):
+    pytest.importorskip("shapely", minversion="2")
+    # Both clear the area gate; only the 5 mm groove closes over the centre.
+    width = (0.25 - gap) / 2
+    halves = [
+        tm.creation.box((width, 0.08, 0.1)).apply_translation([sign * (width + gap) / 2, 0, 0.05])
+        for sign in (-1, 1)
+    ]
+    result, report = balance_support_foot([box()], tm.util.concatenate(halves), COM, mode="sole")
+    assert report["ok"] and report["band_fill"] == pytest.approx(1 - gap / 0.25)
+    if expected:
+        assert len(result) == 2 and report["sole_area_m2"] == pytest.approx(0.25 * 0.08)
+    else:
+        assert len(result) == 1 and report["sole_skipped"] == "disconnected or recessed visual band"
