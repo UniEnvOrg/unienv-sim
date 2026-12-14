@@ -28,6 +28,10 @@ def room_ref(tmp_path, monkeypatch):
     ids = ('layouts/drawer_room', 'scenes/room_shell', 'fixtures/ours/simple_drawer_1')
     for id in ids:
         shutil.copytree(src / id, library / id)
+    # drawer_room pins the pre-language 0.1.0 manifest. Reuse the unchanged
+    # drawer.xml and LICENSE; staging checks the result against the layout digest.
+    shutil.copyfile(Path(__file__).with_name('data') / 'simple_drawer_1-0.1.0.toml',
+                    library / ids[2] / 'package.toml')
     results = stage.stage(ids, library=library, intake=None, out=tmp_path / 'stage',
                           catalog=Catalog('public', f'dir://{tmp_path}/registry'))
     monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
