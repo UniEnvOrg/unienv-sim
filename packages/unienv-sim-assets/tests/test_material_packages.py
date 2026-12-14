@@ -8,7 +8,7 @@ from unienv_sim_assets.publish.stage import manifest_document
 
 
 def test_material_table():
-    assert len(MATERIALS) == 15
+    assert len(MATERIALS) == 16
     for p in MATERIALS.values():
         assert p.source and p.density > 0
         assert p.static_friction >= p.dynamic_friction > 0 and 0 <= p.restitution <= 1

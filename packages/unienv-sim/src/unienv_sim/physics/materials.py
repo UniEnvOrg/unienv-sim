@@ -29,6 +29,8 @@ MATERIALS = MappingProxyType({
     'hardwood': PhysicalMaterial(700, .50, .30, .35, _WOOD),
     'softwood': PhysicalMaterial(450, .50, .30, .30, _WOOD),
     'laminate': PhysicalMaterial(800, .45, .30, .25, _WOOD),
+    # Unspecified species or engineered wood: density between the two families above.
+    'wood': PhysicalMaterial(600, .50, .30, .30, _WOOD),
     'ceramic_tile': PhysicalMaterial(2300, .60, .40, .40, _BUILDING),
     'carpet': PhysicalMaterial(200, .75, .60, .05, _FIBRE),
     'concrete': PhysicalMaterial(2300, .80, .60, .25, _BUILDING),

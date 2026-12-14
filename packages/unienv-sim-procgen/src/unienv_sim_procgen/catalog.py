@@ -96,6 +96,7 @@ ANNOTATIONS = {
     'objects/simready/fixture_countertop_laminatedbrown_a01': ('floor_furniture', 'countertop', 'laminate'),
 }
 # The wood ABO releases below describe individual solid wood pieces in their listings.
+# Other ABO wood falls back to the generic 'wood' prior (species unspecified).
 WOOD = {
     'b07mbfdx7l': 'softwood',
     'b07mbfdl34': 'softwood',
@@ -258,7 +259,7 @@ def inspect(ref, path, sidecar):
         if category == 'rug':
             category = 'floor_furniture'
         if material == 'wood':
-            material = WOOD.get(pid.split('/')[-1])
+            material = WOOD.get(pid.split('/')[-1], 'wood')
         elif material == 'ceramic':
             material = 'ceramic_tile'
     ceiling = category == 'ceiling_mounted'
