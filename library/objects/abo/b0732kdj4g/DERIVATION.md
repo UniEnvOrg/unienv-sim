@@ -1,0 +1,12 @@
+# ABO B0732KDJ4G: amazon brand – stone & beam contemporary mode tone wool area rug
+
+Keep the scan orientation (after the legacy Y-up → +Z conversion). The wrapper puts the visual base at Z=0 and centres its XY bounds.
+The source stays at metric scale 1 and the placed frame uses identity standing pose.
+The OBJ and atlas were regenerated using the legacy converter from the pinned-hash upstream GLB. Listing colour omitted where it contradicts the scan texture; no replacement inferred. Separate variant of `objects/abo/b0732jf3zt`. Own scan, materials and collision fit; not a rescaled copy. Check the pile against the floor using the 12 mm floor probe on a 1 mm grid.
+
+Walkable pile fitted on 75×75 downward rays: median central top 11.59 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation.
+
+Fixed object: no free joint, mass or inertia is authored. Friction (0.8 / 0.005 / 0.0001) is an unmeasured simulation default.
+
+Matte textile; single atlas preserved. The scan remains a single material with its original base-colour atlas and UVs.
+See `package.toml` for source, attribution, edit history and per-file licence declarations.

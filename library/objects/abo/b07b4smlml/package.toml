@@ -1,0 +1,58 @@
+id = "objects/abo/b07b4smlml"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07b4smlml/model.obj"
+"material.mtl" = "intake:objects/abo/b07b4smlml/material.mtl"
+"texture.png" = "intake:objects/abo/b07b4smlml/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07b4smlml/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["rug", "amazon brand – stone & beam casual plaid area rug, flatweave, light grey, beige", "if you ever wanted to try something classy for your room, a transitional plaid rug in light grey and beige could make a fresh statement. made from environmentally sensitive pet, it offers durability", "low pile is easy to maintain.", "pair with rug pad"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.015015805], [3.0659667199999996, 2.46219301, 0.03003161], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.9661222206821487
+"variant_of" = "objects/abo/b07b4smjr5"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "916e3d40dac3e63636cbedc3ecdaf4a231c6c711b77f3efe2911635b5ce5913b"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07B4SMLML: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B07B4SMLML.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B07B4SMLML.glb"
+"source_id" = "B07B4SMLML"
+"source_sha256" = "d0be40c73d737fba1f49c8664d7bbbb241009d6084c0d771ee22ecf068afb2cf"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 29.17 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+"representative_digest" = "sha256:4602a619406ba5f8db16bea21f88ff80222ab85bcd6a25b6270a220ccfba1454"
+"floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"

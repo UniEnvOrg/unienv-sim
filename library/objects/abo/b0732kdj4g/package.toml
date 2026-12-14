@@ -1,0 +1,60 @@
+id = "objects/abo/b0732kdj4g"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0732kdj4g/model.obj"
+"material.mtl" = "intake:objects/abo/b0732kdj4g/material.mtl"
+"texture.png" = "intake:objects/abo/b0732kdj4g/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0732kdj4g/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["rug", "amazon brand – stone & beam contemporary mode tone wool area rug", "80% wool 20% cotton", "imported", "this simply designed tone-on-tone rug will blend with any existing style, bringing color to a space without overwhelming other décor. a medium pile makes it easy to vacuum, and the dark", "easy contemporary style"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.00635], [1.82880026, 1.21920014, 0.0127], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.0989721757569761
+"variant_of" = "objects/abo/b0732jf3zt"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "eb0be721635548ef90c6e93a5c070dc6e47e8882df3acf64d9953130a929b648"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0732KDJ4G: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B0732KDJ4G.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Listing colour omitted where it contradicts the scan texture; no replacement inferred."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B0732KDJ4G.glb"
+"source_id" = "B0732KDJ4G"
+"source_sha256" = "e861339c8044b9521b0935f8f30d1d06b7f397c67e3572cafdd1b166f6c8da7a"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 11.59 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+"original_annotations" = ["rug", "amazon brand – stone & beam contemporary mode tone wool area rug, dusty blue", "80% wool 20% cotton", "imported", "this simply designed tone-on-tone dusty blue rug will blend with any existing style, bringing color to a space without overwhelming other décor. a medium pile makes it easy to vacuum, and the dark", "easy contemporary style"]
+"original_listing" = "Amazon Brand – Stone & Beam Contemporary Mode Tone Wool Area Rug, 4 x 6 Foot, Dusty Blue"
+"representative_digest" = "sha256:2b52731d665d22d220b4218ff35cdcf0d1dafe88eaf6e5411607d99a96912105"
+"floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
