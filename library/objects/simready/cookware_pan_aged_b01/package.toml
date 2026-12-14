@@ -1,5 +1,5 @@
 id = "objects/simready/cookware_pan_aged_b01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,3 +63,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "frying pan"
+noun_aliases = ["skillet"]
+language_annotations = ["frying pan", "dark gray frying pan", "pan with a curved handle and two pouring lips"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The pan with a curved handle and two pouring lips matches the named frying pan."

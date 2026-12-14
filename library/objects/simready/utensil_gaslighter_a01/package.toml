@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_gaslighter_a01"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -64,3 +64,13 @@ joint_policy = "Original anchors, axes and limits; adjacent collisions filtered.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "gas lighter"
+noun_aliases = ["kitchen lighter", "utility lighter"]
+language_annotations = ["gas lighter", "long black gas lighter", "lighter with a red handle and black barrel"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The lighter with a red handle and black barrel matches the named gas lighter."
