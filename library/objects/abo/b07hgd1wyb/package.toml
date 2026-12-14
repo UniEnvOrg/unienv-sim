@@ -1,0 +1,80 @@
+id = "objects/abo/b07hgd1wyb"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07hgd1wyb/model.obj"
+"material.mtl" = "intake:objects/abo/b07hgd1wyb/material.mtl"
+"texture.png" = "intake:objects/abo/b07hgd1wyb/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hgd1wyb/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07hgd1wyb/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07hgd1wyb/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07hgd1wyb/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07hgd1wyb/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07hgd1wyb/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07hgd1wyb/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07hgd1wyb/collision/hull_06.obj"
+
+[metadata]
+"variant_of" = "objects/abo/b082qch6cr"
+"language_annotations" = ["ottoman", "footstool", "navy tweed ottoman with a raised square cushion"]
+"tags" = ["footstools_ottomans", "home_furniture_and_decor", "ottoman"]
+"category" = "floor_furniture"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.229870005], [0.44958002, 0.44958002, 0.45974001], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3179010808279837
+"noun" = "ottoman"
+"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy department label “home furniture and decor” narrowed to ottoman by visual review: backless upholstered seat." }
+"noun_aliases" = ["footstool"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"depth_fill_count" = 0
+"depth_gate" = "ABO-depth6-v3"
+"flipped_components" = []
+"guided_split_count" = 0
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 2, 3, 4, 5, 6]
+"original_obj_sha256" = "89ea3d2d985f98b73b41957c5843d6f2c0ef5ba8fe138f563fae917a50ca9fb0"
+"override_reasons" = []
+"representative_digest" = "sha256:b1fecfd0df54b6002622b3ed69b80b93a7420dc58394286580e0e170fe5f4ba0"
+"simulation_model" = "Base decomposition: Fixed object: no free joint, mass or inertia is authored. 7 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion. seat-v1 (A6 fills; A8 support: fixed 7×7 grid plus centre, 75/35/75 mm p90/median/centre limits, ≥44 shared hits); 7 unchanged existing pieces + 0 deficit fills, ≤64 hulls. 5 mm grid; probe closing r=12 mm. Seat (+Z) only, slope <60°, anchored deficits >4 mm and ≤80 mm with a 3×3 core, ranked by integrated deficit; up to 2 mm overlap capped at total thickness 80 mm, 4 mm tile tolerance both ways, ≤52 vertices. Arms and base unchanged. No physical mass or support foot adjustment for fixed assets."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B07HGD1WYB.glb"
+"source_id" = "B07HGD1WYB"
+"source_sha256" = "aa093816d77a79761738625e6c30ba2e538b9f51020e0e90bea1e09b30f759a6"
+"support_probe" = "ABO-visual-sweep-v1"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HGD1WYB: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B07HGD1WYB.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"seat_recipe" = "seat-v1"
+"seat_grid" = "A8/fixed"
+"seat_fill_hulls" = 0
+"horizontal_gate" = "ABO-horizontal-v2"
+"original_listing" = "Amazon Brand - Rivet Ross Tweed Lift-Top Storage Ottoman/Footstool with inner tray, 45 x 45 x 46cm, Navy Blue"
+"original_language_annotations" = ["home furniture and decor", "footstools & ottomans", "amazon brand - rivet ross tweed lift-top storage ottoman/footstool with inner tray, navy blue", "it's a footstool, a storage space, an end table, an extra seat for company. turn over the lid and voila -- it's an extra tray for snacks! an ottoman couldn't be more clever and multi-tasking than", "wood frame, synthetic legs", "compact and modern"]
+"seat_height_m" = 0.4595
+"classification_note" = "Legacy department label “home furniture and decor” narrowed to ottoman by visual review: backless upholstered seat."
