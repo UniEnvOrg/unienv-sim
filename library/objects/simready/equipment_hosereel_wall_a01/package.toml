@@ -1,5 +1,5 @@
 id = "objects/simready/equipment_hosereel_wall_a01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -63,3 +63,13 @@ collision = "Build-time CoACD convex pieces from the ×0.01 corrected mesh in it
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "hose reel"
+noun_aliases = []
+language_annotations = ["hose reel", "dark circular hose reel", "open reel with a green hose wound around it"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The open reel with a green hose wound around it matches the named hose reel."
