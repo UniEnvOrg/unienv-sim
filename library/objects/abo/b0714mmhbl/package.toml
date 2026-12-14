@@ -1,0 +1,58 @@
+id = "objects/abo/b0714mmhbl"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0714mmhbl/model.obj"
+"material.mtl" = "intake:objects/abo/b0714mmhbl/material.mtl"
+"texture.png" = "intake:objects/abo/b0714mmhbl/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0714mmhbl/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["rug", "rivet woven bordered sisal area rug, natural", "100% sisal", "imported", "rich natural texture and calm neutral hues ground your space. woven from the fibers of the agave leaf in 100% sisal, it's beautifully long-lasting, even in the most well-traveled spaces.", "area rug features a modern, natural design"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.005902955], [1.66785753, 1.06119639, 0.01180591], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.9884187521651353
+"variant_of" = "objects/abo/b0723dgnp6"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 1, 2]
+"override_reasons" = []
+"original_obj_sha256" = "419250474c10985d6795d7d7d26e7ad03d9c88e0b85414cee25c5472cafe6201"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0714MMHBL: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B0714MMHBL.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B0714MMHBL.glb"
+"source_id" = "B0714MMHBL"
+"source_sha256" = "de746ac15c8c06169f88afa7f37eb1cd91ebbed41e53abe8bd13f1793b2f4170"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 11.14 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+"representative_digest" = "sha256:bd66aa7b4a7f659e82ba3451d6adb22e98d9a12582b0e03eb451a59934db3aad"
+"floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
