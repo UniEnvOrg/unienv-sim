@@ -87,6 +87,7 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
             docs[name] = dict(ir=bundles[key], role=role, files=files, losses=losses, target=selected,
                               selection=report.to_metadata() if report is not None else None,
                               consistency_passed=bool(consistency is not None and consistency.ok),
+                              ranked=getattr(handle, "ranked", True),
                               source_key=handle.source_key, source_path=str(handle.source_path.absolute()) if handle.source_path else None,
                               joint_map=dict(handle.joint_map), body_map=dict(handle.body_map), overrides=handle.overrides.to_dict())
             if quality := getattr(handle, 'export_quality', {}):
@@ -115,6 +116,7 @@ class FileHandle:
         self.target = doc["target"]
         self.export_quality = doc.get("export_quality", {})
         self.selection = doc["selection"]
+        self.ranked = doc.get("ranked", True)  # Older senders used the strict policy for all scaled exports.
         self.consistency_passed = doc.get("consistency_passed", False)
         self.source_key = doc["source_key"]
         self.source_path = Path(doc["source_path"]) if doc["source_path"] else None

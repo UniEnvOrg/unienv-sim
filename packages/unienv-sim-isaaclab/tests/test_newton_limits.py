@@ -118,3 +118,30 @@ def test_supplied_wildcard_mjcf_scales_through_ir(tmp_path, monkeypatch, role):
     assert isinstance(result, ScaledAsset)
     geom = next(g for link in result.ir.links for g in (link.collisions or link.visuals))
     assert geom.geometry.radius == pytest.approx(.018)
+
+
+@pytest.mark.parametrize('backend', ['ovphysx', 'isaaclab-newton'])
+def test_scaled_wildcard_keeps_unranked_contact_policy(tmp_path, monkeypatch, backend):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('pxr.Usd')
+    from unienv_sim import Asset
+    from unienv_sim.assets import Assets
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.remote.documents import archive_assets, open_assets
+    from unienv_sim.scene.alternatives import SelectionError
+    from unienv_sim_isaaclab._scale import scaled
+
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache'))
+    path = tmp_path / 'box.xml'
+    path.write_text('<mujoco><worldbody><body name="box"><geom type="box" size=".02 .02 .02" '
+                    'friction=".9 .01 .001" mass="1"/></body></worldbody></mujoco>')
+    handle = Asset.load({'*': path}).handle(backend, 'physics')
+    archive = archive_assets(get_backend(backend), Assets({'box': handle}, 'physics'), Assets({}, 'render'), {'physics'})
+    remote = open_assets(json.loads(json.dumps(archive)))[0]['box']
+    for source in handle, remote:
+        resized = scaled(source, .5, 'box', f'{backend}:physics')
+        assert resized.file('usd').is_file()
+        assert any(i.feature == 'asset.contact_parameter' and i.category == 'approximated'
+                   for i in resized.decisions['usd'][1])
+        with pytest.raises(SelectionError, match='friction'):
+            replace(resized, ranked=True, decisions={}).file('usd')
