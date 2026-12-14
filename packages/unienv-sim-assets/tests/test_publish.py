@@ -1279,6 +1279,15 @@ def test_publish_rechecks_g8_when_the_predecessor_changes(project, monkeypatch):
     assert checks_run[-1] == ("intermediate", "later")
 
 
+def test_stable_release_compares_against_previous_stable_not_prerelease():
+    versions = {"0.1.0": {}, "0.1.1-lod.1": {}}
+    assert checks.version_transition(versions, Version.parse("0.1.1")) == (Version.parse("0.1.0"), "revision")
+    assert checks.version_transition(versions, Version.parse("0.1.1-lod.2")) == (Version.parse("0.1.1-lod.1"), "none")
+    assert checks.version_transition({"0.1.0-rc.1": {}}, Version.parse("0.1.0")) == (Version.parse("0.1.0-rc.1"), "none")
+    with pytest.raises(ValueError, match="must be newer than published 0.1.1-lod.1"):
+        checks.version_transition(versions, Version.parse("0.1.0"))
+
+
 def test_digest_binding(project):
     p = project
     p.author()
