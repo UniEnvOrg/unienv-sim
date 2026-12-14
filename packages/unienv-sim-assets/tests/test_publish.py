@@ -1251,6 +1251,26 @@ mounts = []
         p.publish(assembly)
 
 
+@pytest.mark.parametrize("metadata, fast", [('tags = ["mug", "cup"]\ngraspable = true', True),
+                                            ('tags = ["mug"]\ngraspable = false', False)])
+def test_g8_skips_asset_comparison_when_only_descriptive_metadata_changes(project, monkeypatch, metadata, fast):
+    p = project
+    first, second = p.base / "first", p.base / "second"
+    p.author(extra='[metadata]\ntags = ["mug"]\ngraspable = true')
+    p.stage(out=first)
+    assert p.verify(first)[0]["ok"]
+    p.publish(first)
+    calls, real = [], verify.bump.required_bump
+    monkeypatch.setattr(verify.bump, "required_bump", lambda *a, **k: calls.append(1) or real(*a, **k))
+    p.author(version="0.1.1", extra=f"[metadata]\n{metadata}")
+    p.stage(out=second)
+    row, = p.verify(second)
+    assert row["ok"], row["gates"]
+    assert row["gates"]["G8"]["evidence"].get("descriptive_only", False) is fast
+    assert (not calls) is fast
+    p.publish(second)
+
+
 def test_publish_rechecks_g8_when_the_predecessor_changes(project, monkeypatch):
     p = project
     first, intermediate, later = (p.base / name for name in ("first", "intermediate", "later"))
