@@ -1,0 +1,51 @@
+id = "objects/abo/b07qgg6c74"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07qb8l7yc@0.1.0"
+"scale" = 0.7594727806285313
+"mass" = 1.814369
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07qgg6c74/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["planter", "ceramic plant pot", "chevron pattern on stoneware"]
+"tags" = ["planter", "planters"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.09072234254212941], [0.18999197403091964, 0.18999197403091964, 0.18144468508425882], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.13434461320828173
+"mass" = 1.814369
+"noun" = "planter"
+"noun_aliases" = ["plant pot"]
+"language_provenance" = { "source" = "visual-review", "basis" = "ABO listing and uniform match to the pinned planter." }
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07QGG6C74: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B07QGG6C74.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07qb8l7yc@0.1.0#sha256:fb25998b6e246e4d7399c31c8801ca24bf57fbd692a0e3edc14e504f15e7fe26. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B07QGG6C74.glb"
+"source_id" = "B07QGG6C74"
+"source_sha256" = "e9ad8ae72e7d0b7dc447d44caedf0a70c8c90bfd245b6f98694af2cc168ea907"
+"original_listing" = "Amazon Brand – Rivet Rustic Chevron-Patterned Stoneware Planter, 6.3\"H, White and Gray"
+"original_annotations" = ["planter", "planters", "amazon brand – rivet rustic chevron-patterned stoneware planter, white and gray", "this stoneware planter is a perfect addition to rustic-style home decor. patterned with geometric lines, this planter is stunning whether it’s housing your favorite plant or displayed on its own, and", "diameter", "100% stoneware", "bring this durable stoneware planter to life with colorful flowers, or use it as a simple home-decor piece."]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07qb8l7yc@0.1.0#sha256:fb25998b6e246e4d7399c31c8801ca24bf57fbd692a0e3edc14e504f15e7fe26"
+"alias_evidence" = "Uniform resize with identical base texture bytes: axis spread 1.000000048, normalized surface p95 0.0000000438. Rigid ceramic body, no contents."
+"mass_basis" = "ABO item_weight for B07QGG6C74, at package size: 1.814369 kg, converted from pounds. Original target mass 4.309128 kg at unit scale."
