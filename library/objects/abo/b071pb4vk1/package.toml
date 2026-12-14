@@ -1,0 +1,62 @@
+id = "objects/abo/b071pb4vk1"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b071pb4vk1/model.obj"
+"material.mtl" = "intake:objects/abo/b071pb4vk1/material.mtl"
+"texture.png" = "intake:objects/abo/b071pb4vk1/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b071pb4vk1/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["rug", "flat textile floor covering"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.00639241], [2.11520326, 1.51666635, 0.01278482], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.301380195056094
+"variant_of" = "objects/abo/b071lqhvq8"
+"noun" = "rug"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product listing and native scan geometry." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 1, 2]
+"override_reasons" = []
+"original_obj_sha256" = "7d19ea8873f9dc5db0b84f1da7296d5544ed2e345a87ae3171bc7974b5748677"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B071PB4VK1: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B071PB4VK1.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B071PB4VK1.glb"
+"source_id" = "B071PB4VK1"
+"source_sha256" = "0d7b722c118cf66b648420e25c250beeca7a68129d02be829f8dd5e8c796a902"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 11.10 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+"original_listing" = "Amazon Brand – Rivet Woven Bordered Sisal Area Rug, 5 x 7 Foot, Grey"
+"original_language_annotations" = ["rug", "amazon brand – rivet woven bordered sisal area rug, grey", "100% sisal", "imported", "rich natural texture and calm neutral hues ground your space. woven from the fibers of the agave leaf in 100% sisal, it's beautifully long-lasting, even in the most well-traveled spaces.", "area rug features a modern, natural design"]
+"original_tags" = ["box_gripper_graspable", "rug"]
+"representative_digest" = "sha256:2aabc9e1cc1c7e76745c38ac5aecf3274da6c8aa47bd0a4a4977224d9a5f3b38"

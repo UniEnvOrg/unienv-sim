@@ -1,0 +1,71 @@
+id = "objects/abo/b073pb3fxd"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073pb3fxd/model.obj"
+"material.mtl" = "intake:objects/abo/b073pb3fxd/material.mtl"
+"texture.png" = "intake:objects/abo/b073pb3fxd/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073pb3fxd/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b073pb3fxd/collision/piece_00.obj"
+"collision/piece_01.obj" = "intake:objects/abo/b073pb3fxd/collision/piece_01.obj"
+"collision/piece_02.obj" = "intake:objects/abo/b073pb3fxd/collision/piece_02.obj"
+"collision/piece_03.obj" = "intake:objects/abo/b073pb3fxd/collision/piece_03.obj"
+"collision/piece_04.obj" = "intake:objects/abo/b073pb3fxd/collision/piece_04.obj"
+
+[metadata]
+"language_annotations" = ["storage cube", "open fabric storage bin"]
+"tags" = ["storage_box"]
+"category" = "tabletop_object"
+"material_class" = "fabric"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.13995198], [0.270002, 0.270002, 0.27990396], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.19092024513393022
+"mass" = 0.4036972093
+"variant_of" = "objects/abo/b071225bbs"
+"noun" = "storage cube"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product listing and native scan geometry." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "a5c45d63ee80044cf660b112da5770b5cca447031b2cab0343618e0430977b18"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073PB3FXD: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B073PB3FXD.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B073PB3FXD.glb"
+"source_id" = "B073PB3FXD"
+"source_sha256" = "4a27461f6fa19817e98d16e6616ca8dc67bc4dbe9a5e256c48cb041ea613493b"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj", "collision/piece_01.obj", "collision/piece_02.obj", "collision/piece_03.obj", "collision/piece_04.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Dynamic: 0.403697 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.67 / 0.003 / 0.0001 estimated for fabric; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B073PB3FXD). One open storage cube. Five fitted panels with estimated 6 mm fabric wall and floor thickness, handle omitted. Listing sold as a pack of 6; weight matches a single unit."
+"original_listing" = "AmazonBasics Foldable Storage Cubes (6 Pack), Navy"
+"original_language_annotations" = ["storage box", "drawer organisers", "amazonbasics foldable storage cubes, navy", "set of 6 cloth storage cubes for organizing and reducing home or office clutter", "made of stylish, sturdy, breathable fabric with sewn-in, easy-to-grab handles", "function as open-top bins or as drawers when used with a storage-cube organizer", "lightweight and easy to carry; collapsible for compact storage; navy colour"]
+"original_tags" = ["drawer_organisers", "storage_box"]
+"representative_digest" = "sha256:8a93c039b76c8ba03c540e42cef0499027d4406bcd9c9fbac4ebb4649065eabb"
+"original_listing_count" = 6
+"scan_count" = 1
+"listing_note" = "One organizer from listing sold as a pack of 6."

@@ -1,0 +1,62 @@
+id = "objects/abo/b071j4vyxf"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b071j4vyxf/model.obj"
+"material.mtl" = "intake:objects/abo/b071j4vyxf/material.mtl"
+"texture.png" = "intake:objects/abo/b071j4vyxf/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b071j4vyxf/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["rug", "flat textile floor covering"]
+"tags" = ["222425_area_rugs_runners_pads", "box_gripper_graspable", "home_furniture_and_decor"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.00718213], [2.27564383, 0.6781831700000001, 0.01436426], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.1872749526845412
+"variant_of" = "objects/abo/b0719sx5p1"
+"noun" = "rug"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product listing and native scan geometry." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "e70d70a53f668baacee3c3a545d8100fce6a8060422b3f05448766b3673e3ea2"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B071J4VYXF: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/F/B071J4VYXF.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/F/B071J4VYXF.glb"
+"source_id" = "B071J4VYXF"
+"source_sha256" = "b765ebd4d8296ccd80b117bd67e62b401498ccfd595c7a9be23823fce0c94963"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 14.36 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+"original_listing" = "Amazon Brand – Stone & Beam Contemporary Interlocking Rings Wool Runner Rug, 2' 3\" x 7' 6\", Navy"
+"original_language_annotations" = ["home furniture and decor", "222425 - area rugs, runners & pads", "amazon brand – stone & beam contemporary interlocking rings wool runner rug, navy", "100% wool", "imported", "this soft runner's rich blue color is enlivened with a classic interlocking pattern in bone white. the dynamic design and simple two-tone color palette is contemporary yet classic enough to blend", "modern neutral colors"]
+"original_tags" = ["222425_area_rugs_runners_pads", "box_gripper_graspable", "home_furniture_and_decor"]
+"representative_digest" = "sha256:d15845dd95507e53fc3af9a36ff40e9bb8a9e2e263943967b5c272e1c9820a25"

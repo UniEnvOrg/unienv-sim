@@ -1,0 +1,25 @@
+<mujoco model="abo_b073pb1h88">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.66" />
+    <mesh name="piece_00" file="collision/piece_00.obj" />
+    <mesh name="piece_01" file="collision/piece_01.obj" />
+    <mesh name="piece_02" file="collision/piece_02.obj" />
+    <mesh name="piece_03" file="collision/piece_03.obj" />
+    <mesh name="piece_04" file="collision/piece_04.obj" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <freejoint name="free" />
+      <inertial pos="-0.000554428134886 0.00736262982999 0.104681956774" mass="0.4036972093" fullinertia="0.0067442445015 0.0071179876875 0.00726142849576 9.54735170327e-06 1.76048763787e-05 1.45880317487e-05" />
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0 -0 -0" quat="1 0 0 0" />
+      <geom name="piece_00" type="mesh" mesh="piece_00" group="3" contype="1" conaffinity="1" friction="0.67 0.003 0.0001" />
+      <geom name="piece_01" type="mesh" mesh="piece_01" group="3" contype="1" conaffinity="1" friction="0.67 0.003 0.0001" />
+      <geom name="piece_02" type="mesh" mesh="piece_02" group="3" contype="1" conaffinity="1" friction="0.67 0.003 0.0001" />
+      <geom name="piece_03" type="mesh" mesh="piece_03" group="3" contype="1" conaffinity="1" friction="0.67 0.003 0.0001" />
+      <geom name="piece_04" type="mesh" mesh="piece_04" group="3" contype="1" conaffinity="1" friction="0.67 0.003 0.0001" />
+    </body>
+  </worldbody>
+</mujoco>
