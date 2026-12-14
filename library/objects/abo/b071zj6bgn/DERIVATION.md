@@ -10,3 +10,5 @@ Fixed object: no free joint, mass or inertia is authored. Friction (0.8 / 0.005 
 
 Matte textile; single atlas preserved. The scan remains a single material with its original base-colour atlas and UVs.
 See `package.toml` for source, attribution, edit history and per-file licence declarations.
+
+Corrected the public shape description to area rug for the measured 2.4383 × 3.1971 m footprint. The source listing size conflicts with this scan. Original listing: amazon brand – stone & beam contemporary speckle wool runner rug, 2' 3" x 7' 6", blue. Retained the original metric scan, placement, UVs, texture and collision unchanged from 0.1.0.

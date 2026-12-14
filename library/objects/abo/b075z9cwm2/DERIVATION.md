@@ -10,3 +10,5 @@ Fixed object: no free joint, mass or inertia is authored. Friction (0.8 / 0.005 
 
 Matte textile; single atlas preserved. The scan remains a single material with its original base-colour atlas and UVs.
 See `package.toml` for source, attribution, edit history and per-file licence declarations.
+
+Corrected the public shape description to area rug for the measured 1.6114 × 2.2267 m footprint. The source listing size conflicts with this scan. Original listing: amazon brand – stone & beam herring medallion traditional runner, 3'11" x 5'11", blue and ivory. Retained the original metric scan, placement, UVs, texture and collision unchanged from 0.1.0.
