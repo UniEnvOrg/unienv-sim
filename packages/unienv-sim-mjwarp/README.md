@@ -78,10 +78,12 @@ world.close()
 - **Physics options:** `timestep`, `substeps`, `iterations`, `integrator`, `cone`,
   `impratio`, `deterministic` and MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`,
   `njmax_nnz`, under `PhysicsSpec.backends["mjwarp"]["adapter"]`. Specifying any
-  capacity disables automatic rigid-scene sizing. `overflow` defaults to `"raise"`
-  at reset, reload or close (also on `state()` with `debug_checks=True`). Use
-  `"warn"` for one Python warning per build or `"ignore"` to silence both Python
-  and device notifications. Rod, cloth and volume
+  capacity disables automatic rigid-scene sizing. `overflow` defaults to `"native"`:
+  MJWarp keeps its device prints and native exceptions, and the adapter reads no
+  flags at reset, reload or close. At those boundaries, opt into `"raise"` for
+  an exception or `"warn"` for one Python warning per build. `debug_checks=True`
+  checks on `state()` even in native mode. `"ignore"` silences Python and device
+  overflow notifications. Rod, cloth and volume
   are supported; only cloth self-collision is claimed. Particles and native IK
   are not declared. Some native
   actuators (e.g. site/thruster transmissions) can exist and run in the native

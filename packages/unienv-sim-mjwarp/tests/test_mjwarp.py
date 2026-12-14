@@ -569,7 +569,7 @@ def _overflow_world(*, sparse=False, **options):
     world.step()
     world.tensor("qpos")[:, 2] = .2
     world.step()
-    assert world.tensor("overflow").all()
+    assert world.native[1].overflow.numpy().all()
     return world
 
 
@@ -584,10 +584,36 @@ def test_invalid_overflow_option():
 
 
 @needs_gpu
-def test_default_overflow_partial_reset_and_close():
+def test_default_native_overflow_never_reads_flags(monkeypatch):
+    from unienv_sim_mjwarp.world import MjWarpWorld
+
+    data_view = MjWarpWorld._data_view
+
+    def checked_view(self, name):
+        assert name != "overflow"
+        return data_view(self, name)
+
+    monkeypatch.setattr(MjWarpWorld, "_data_view", checked_view)
+    world = _overflow_world()
+    try:
+        report = world.build_report()["native_options"]["physics"]["effective"]["solver_capacity"]
+        assert report["overflow"] == "native" and report["warn_overflow"]
+        world.state()
+        world.reset(mask=np.array([False, True]))
+        assert world.native[1].overflow.numpy().astype(bool).tolist() == [True, False]
+        initialize(world)  # reload with a sticky flag still set
+        world.tensor("qpos")[:, 2] = .089
+        world.step()
+        assert world.native[1].overflow.numpy().all()
+    finally:
+        world.close()
+
+
+@needs_gpu
+def test_raise_overflow_partial_reset_and_close():
     from unienv_sim.errors import UnienvSimError
 
-    world = _overflow_world()
+    world = _overflow_world(overflow="raise")
     world.state()  # no check in ordinary reads
     with pytest.raises(UnienvSimError, match=r"NEFC.*worlds \[1\].*nconmax=.*njmax=4.*try nconmax=.*njmax="):
         world.reset(mask=np.array([False, True]))
@@ -601,7 +627,7 @@ def test_default_overflow_partial_reset_and_close():
 def test_sparse_overflow_on_full_reload():
     from unienv_sim.errors import UnienvSimError
 
-    world = _overflow_world(sparse=True, njmax_nnz=2)
+    world = _overflow_world(sparse=True, njmax_nnz=2, overflow="raise")
     try:
         with pytest.raises(UnienvSimError, match="NJMAX_NNZ.*njmax_nnz=2.*try .*njmax_nnz="):
             world.reload()
@@ -610,15 +636,17 @@ def test_sparse_overflow_on_full_reload():
 
 
 @needs_gpu
-def test_debug_overflow_state_and_full_reset():
+@pytest.mark.parametrize("mode", ["native", "raise"])
+def test_debug_overflow_state_and_full_reset(mode):
     from unienv_sim.errors import UnienvSimError
 
-    world = _overflow_world(debug_checks=True)
+    world = _overflow_world(debug_checks=True, overflow=mode)
     try:
         with pytest.raises(UnienvSimError, match="NEFC"):
             world.state()
-        with pytest.raises(UnienvSimError, match=r"NEFC.*worlds \[0, 1\]"):
-            world.reset()
+        if mode == "raise":
+            with pytest.raises(UnienvSimError, match=r"NEFC.*worlds \[0, 1\]"):
+                world.reset()
         world.reset()
     finally:
         world.close()
@@ -626,10 +654,11 @@ def test_debug_overflow_state_and_full_reset():
 
 @needs_gpu
 @pytest.mark.parametrize("mode", ["warn", "ignore"])
-def test_overflow_notification(mode):
+@pytest.mark.parametrize("debug", [False, True])
+def test_overflow_notification(mode, debug):
     import warnings
 
-    world = _overflow_world(overflow=mode, debug_checks=True)
+    world = _overflow_world(overflow=mode, debug_checks=debug)
     report = world.build_report()["native_options"]["physics"]["effective"]["solver_capacity"]
     assert report["mode"] == "manual" and report["overflow"] == mode
     assert bool(report["warn_overflow"]) == (mode == "warn")
