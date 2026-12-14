@@ -91,3 +91,20 @@ def test_online_only_requests_metadata(tmp_path, pinned, monkeypatch):
 def test_requires_exact_object_ref(ref):
     with pytest.raises(ValueError):
         language_for(ref)
+
+
+def test_authored_library_package_without_manifest_is_discovered(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from unienv_sim_collection.objects import language_for, load_catalog
+
+    source = Path(__file__).resolve().parents[3] / "library" / "objects" / "ycb"
+    package = next(p for p in sorted(source.glob("*")) if (p / "package.lock.json").is_file())
+    assert not (package / "manifest.json").exists()
+    monkeypatch.chdir(source.parents[2])
+    monkeypatch.delenv("UNIENV_SIM_ASSETS_LOCAL", raising=False)
+    assert package.name in load_catalog("ycb", tier=None)
+    import tomllib
+
+    version = tomllib.loads((package / "package.toml").read_text())["version"]
+    assert language_for(f"local://objects/ycb/{package.name}@{version}")["matched"] == "exact"

@@ -172,6 +172,12 @@ class _CatalogPackage:
     external: tuple[ExternalSpec, ...]
 
 
+def _is_package(path):
+    """A staged package, or an authored library package with its lock."""
+    return (path / "manifest.json").is_file() or ((path / "package.toml").is_file()
+                                                   and (path / "package.lock.json").is_file())
+
+
 def _discover(collection, *, name=None, tier=None) -> dict[str, _CatalogPackage]:
     """Select stable local packages, restricting the scan to one id when given."""
     public_only = os.environ.get("UNIENV_SIM_ASSETS_POLICY") == "public-only"
@@ -180,7 +186,7 @@ def _discover(collection, *, name=None, tier=None) -> dict[str, _CatalogPackage]
     for root_name in (*filter(None, roots), "library"):
         root = Path(root_name).expanduser().resolve()
         for path in sorted((root / "objects" / collection).glob(name or "*")):
-            if not _COLLECTION.fullmatch(path.name) or not path.resolve().is_relative_to(root) or not (path / "manifest.json").is_file():
+            if not _COLLECTION.fullmatch(path.name) or not path.resolve().is_relative_to(root) or not _is_package(path):
                 continue
             id = f"objects/{collection}/{path.name}"
             if (path / "package.toml").is_file():
