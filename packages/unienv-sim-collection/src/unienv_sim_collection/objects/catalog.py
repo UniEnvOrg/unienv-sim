@@ -1,18 +1,25 @@
-"""Read object catalogue entries from staged local package metadata only."""
-from dataclasses import dataclass, field
+"""Read local object catalogue entries and match language to pinned packages."""
 import json
-from math import isfinite
 import os
-from pathlib import Path
 import re
-from typing import Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
+from math import isfinite
+from pathlib import Path
 
 from unienv_sim.scene.spec import Pose
+from unienv_sim_assets.errors import IntegrityError
 from unienv_sim_assets.licenses import Tier, package_tier
-from unienv_sim_assets.ref import Version
-from unienv_sim_assets.spec import read_spec
+from unienv_sim_assets.ref import AssetRef, Version, _version_spec, parse_ref
+from unienv_sim_assets.resolver import _digest, _Resolver
+from unienv_sim_assets.spec import ExternalSpec, package_digest, read_lock, read_spec
 
-from .affordances import OrientedBounds, functional_poses, oriented_bounds, standing_poses
+from .affordances import (
+    OrientedBounds,
+    functional_poses,
+    oriented_bounds,
+    standing_poses,
+)
 
 GRASPABLE = "box_gripper_graspable"
 _COLLECTION = re.compile(r"[a-z0-9_]+")
@@ -54,7 +61,7 @@ def _noun(value, label):
 
 
 def _language(metadata):
-    """Validated everyday noun, synonyms, part nouns and their provenance."""
+    """Validated everyday noun, synonyms, part nouns, provenance and annotations."""
     noun = metadata.get("noun")
     aliases = _strings(metadata.get("noun_aliases", ()))
     parts = metadata.get("part_nouns", {})
@@ -79,7 +86,8 @@ def _language(metadata):
         provenance = dict(provenance)
     elif noun is not None:
         raise ValueError("Object noun requires language_provenance")
-    return {"noun": noun, "noun_aliases": aliases, "part_nouns": parts, "language_provenance": provenance}
+    return {"noun": noun, "noun_aliases": aliases, "part_nouns": parts, "language_provenance": provenance,
+            "language_annotations": _strings(metadata.get("language_annotations", ()))}
 
 
 def _pose_values(pose):
@@ -129,7 +137,6 @@ class ObjectEntry:
                    mass=None if mass is None else _number(mass, "mass"), standing=standing_poses(metadata),
                    obb=oriented_bounds(metadata), radius=None if radius is None else _number(radius, "radius", zero=True),
                    tags=tags, graspable=graspable, functional=functional_poses(metadata),
-                   language_annotations=_strings(metadata.get("language_annotations", ())),
                    **_language(metadata),
                    category=_room_label(metadata.get("category"), "category"),
                    material_class=_room_label(metadata.get("material_class"), "material_class"),
@@ -155,6 +162,45 @@ class ObjectEntry:
         return result
 
 
+@dataclass(frozen=True)
+class _CatalogPackage:
+    version: Version
+    tier: Tier
+    metadata: Mapping
+    frame: Mapping | None
+    path: Path
+    external: tuple[ExternalSpec, ...]
+
+
+def _discover(collection, *, name=None, tier=None) -> dict[str, _CatalogPackage]:
+    """Select stable local packages, restricting the scan to one id when given."""
+    public_only = os.environ.get("UNIENV_SIM_ASSETS_POLICY") == "public-only"
+    found = {}
+    roots = os.environ.get("UNIENV_SIM_ASSETS_LOCAL", "").split(os.pathsep)
+    for root_name in (*filter(None, roots), "library"):
+        root = Path(root_name).expanduser().resolve()
+        for path in sorted((root / "objects" / collection).glob(name or "*")):
+            if not _COLLECTION.fullmatch(path.name) or not path.resolve().is_relative_to(root) or not (path / "manifest.json").is_file():
+                continue
+            id = f"objects/{collection}/{path.name}"
+            if (path / "package.toml").is_file():
+                doc = read_spec(path / "package.toml")
+                package_id, version, licenses, metadata = doc.id, doc.version, doc.licenses, doc.metadata
+                frame, external = doc.frame, doc.external
+            else:
+                doc = json.loads((path / "package.json").read_text(encoding="utf-8"))
+                package_id, version = doc["id"], Version.parse(doc["version"])
+                licenses, metadata = doc.get("licenses", {}), doc.get("metadata", {})
+                frame, external = doc.get("frame"), ()
+            if package_id != id:
+                raise ValueError(f"Package {path} declares {package_id!r}, expected {id!r}")
+            previous = found.get(path.name)
+            if not version.prerelease and (previous is None or version.precedence > previous.version.precedence):
+                found[path.name] = _CatalogPackage(version, package_tier(licenses.values()), metadata, frame, path, external)
+    return {key: package for key, package in sorted(found.items())
+            if (not public_only or package.tier == "public") and (tier is None or package.tier == tier)}
+
+
 def load_catalog(collection: str, *, tier: Tier | None = "public") -> dict[str, ObjectEntry]:
     """Read staged ``objects/<collection>`` packages; no Hub or mesh reads.
 
@@ -166,28 +212,71 @@ def load_catalog(collection: str, *, tier: Tier | None = "public") -> dict[str, 
         raise ValueError(f"Invalid object collection {collection!r}")
     if tier not in (None, "public", "nc", "local"):
         raise ValueError(f"Invalid object catalogue tier {tier!r}")
-    public_only = os.environ.get("UNIENV_SIM_ASSETS_POLICY") == "public-only"
-    found = {}
-    roots = os.environ.get("UNIENV_SIM_ASSETS_LOCAL", "").split(os.pathsep)
-    for name in (*filter(None, roots), "library"):
-        root = Path(name).expanduser().resolve()
-        for path in sorted((root / "objects" / collection).glob("*")):
-            if not _COLLECTION.fullmatch(path.name) or not path.resolve().is_relative_to(root) or not (path / "manifest.json").is_file():
-                continue
-            id = f"objects/{collection}/{path.name}"
-            if (path / "package.toml").is_file():
-                doc = read_spec(path / "package.toml")
-                package_id, version, licenses, metadata = doc.id, doc.version, doc.licenses, doc.metadata
-                frame = doc.frame
-            else:
-                doc = json.loads((path / "package.json").read_text(encoding="utf-8"))
-                package_id, version = doc["id"], Version.parse(doc["version"])
-                licenses, metadata = doc.get("licenses", {}), doc.get("metadata", {})
-                frame = doc.get("frame")
-            if package_id != id:
-                raise ValueError(f"Package {path} declares {package_id!r}, expected {id!r}")
-            if not version.prerelease and (path.name not in found or version.precedence > found[path.name][0].precedence):
-                found[path.name] = (version, package_tier(licenses.values()), metadata, frame)
-    return {name: ObjectEntry.from_metadata(name, f"local://objects/{collection}/{name}@{version}", metadata, frame=frame)
-            for name, (version, license_tier, metadata, frame) in sorted(found.items())
-            if (not public_only or license_tier == "public") and (tier is None or license_tier == tier)}
+    return {name: ObjectEntry.from_metadata(name, f"local://objects/{collection}/{name}@{package.version}",
+                                            package.metadata, frame=package.frame)
+            for name, package in _discover(collection, tier=tier).items()}
+
+
+def _object_pin(ref: str) -> tuple[AssetRef, Version]:
+    # Local resolver refs do not carry digests; check an optional lock digest here.
+    if isinstance(ref, str) and ref.startswith("local://") and "#" in ref:
+        text, digest = ref.split("#", 1)
+        pin = replace(parse_ref(text), digest=_digest(digest))
+    else:
+        pin = parse_ref(ref)
+    parts = pin.id.split("/")
+    if not (pin.local or pin.repo) or len(parts) != 3 or parts[0] != "objects" or pin.spec is None:
+        raise ValueError(f"Expected a pinned hf:// or local:// object reference, got {ref!r}")
+    kind, version = _version_spec(pin.spec)
+    if kind != "exact":
+        raise ValueError(f"Expected an exact object version, got {ref!r}")
+    return pin, version
+
+
+def _geometry(hashes):
+    return {path: digest for path, digest in hashes.items() if path not in ("package.json", "manifest.json")}
+
+
+def _matches_inventory(current, pin, *, exact, offline):
+    if exact and pin.digest is None:
+        return True
+    try:
+        lock = read_lock(current.path / "package.lock.json")
+        files = lock.all_files(current.external)
+        if package_digest(files, alias_parts=lock.parts if "alias" in lock.parts else None) != lock.digest:
+            return False
+        if exact:
+            return lock.digest == pin.digest
+        # Select just this version, without resolving parts or materializing any archives.
+        resolver = _Resolver(policy=None, offline=offline, token=None, metadata_only=True)
+        entry = resolver._select(pin, prefer_cached=True)
+    except (FileNotFoundError, IntegrityError, ValueError):
+        return False
+    if pin.digest and entry.package.digest != pin.digest:
+        return False
+    pinned = entry.inventory.hashes if entry.inventory is not None else entry.hashes
+    return pinned is not None and _geometry(files) == _geometry(pinned)
+
+
+def language_for(ref: str, *, offline: bool = True) -> dict:
+    """Return language for an exact object pin or a geometry-identical newer patch.
+
+    Accept ``hf://`` or ``local://`` references to ``objects/<collection>/<name>``
+    with an exact version and optional SHA-256 digest. Malformed pins raise
+    ValueError. Missing inventories and digest mismatches return ``{}``.
+    With ``offline=False`` only resolver metadata may be fetched, never archives.
+    """
+    pin, version = _object_pin(ref)
+    _, collection, name = pin.id.split("/")
+    current = _discover(collection, name=name).get(name)
+    if current is None:
+        return {}
+    exact = current.version == version
+    if not exact and ((current.version.major, current.version.minor) != (version.major, version.minor)
+                      or current.version.precedence <= version.precedence):
+        return {}
+    if not _matches_inventory(current, pin, exact=exact, offline=offline):
+        return {}
+    metadata = current.metadata
+    fields = {key: metadata[key] for key in _language(metadata) if key in metadata}
+    return {**fields, "source_version": str(current.version), "matched": "exact" if exact else "geometry"}

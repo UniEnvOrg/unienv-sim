@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from unienv_sim import ObjectSpec, Pose
 from unienv_sim.scene import ObjectSlot
 
-from .catalog import ObjectEntry, load_catalog
+from .catalog import ObjectEntry, language_for, load_catalog
 
-__all__ = ["ObjectEntry", "ObjectSet", "load_catalog"]
+__all__ = ["ObjectEntry", "ObjectSet", "language_for", "load_catalog"]
 
 
 def _selected(value):
