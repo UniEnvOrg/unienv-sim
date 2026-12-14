@@ -95,6 +95,8 @@ class Project:
 def project(tmp_path, monkeypatch):
     prj = Project(tmp_path)
     monkeypatch.setattr(parity, "run", prj.run)
+    monkeypatch.setattr(parity, "run_hold", lambda *args, **kwargs: dict(
+        passed=True, articulated=False, depth_m=0., lost=False, late_motion_m=0., tip_deg=0.))
     # Acceptance uses a synthetic card artifact, not a simulator startup.
     stock_bind = ovrtx.bind
 
@@ -1267,6 +1269,7 @@ def test_g8_skips_asset_comparison_when_only_descriptive_metadata_changes(projec
     row, = p.verify(second)
     assert row["ok"], row["gates"]
     assert row["gates"]["G8"]["evidence"].get("descriptive_only", False) is fast
+    assert row["gates"]["G7"]["support_hold"]["status"] == ("not run (descriptive-only)" if fast else "not run (physics unchanged)")
     assert (not calls) is fast
     p.publish(second)
 
@@ -3261,3 +3264,41 @@ def test_no_alias_mass_for_static_objects(project, fixed):
             stream.write('fixed = true\n')
     with pytest.raises(ValueError, match='alias.mass'):
         project.stage(copy, out=project.base / 'copies')
+
+
+def test_support_hold_new_version_review_and_publication(project, monkeypatch):
+    p = project
+    p.author()
+    envelope, = p.stage()
+    assert p.verify()[0]['ok']
+    report = store.read_json(envelope / REPORT)
+    hold = report['gates']['G7'].pop('support_hold')
+    assert hold['status'] == 'passed'
+    write(envelope / REPORT, report)
+    with pytest.raises(ValueError, match='support_hold'):
+        p.publish(dry_run=True)
+    report['gates']['G7']['support_hold'] = hold
+    write(envelope / REPORT, report)
+    p.publish()
+
+    calls = []
+
+    def fail_ov(tree, output, backend, **kwargs):
+        calls.append((backend, store.read_json(tree / 'package.json')['version']))
+        depth = .003 if backend == 'ovphysx' else 0.
+        return dict(passed=depth <= .002, articulated=False, depth_m=depth, lost=False, late_motion_m=0., tip_deg=0.)
+
+    monkeypatch.setattr(parity, 'run_hold', fail_ov)
+    second = p.base / 'second'
+    p.author(version='0.2.0', xml=XML.replace('mass="1"', 'mass="1.1"'))
+    p.stage(out=second)
+    result, = p.verify(second)
+    assert not result['ok'] and result['gates']['G7']['support_hold']['status'] == 'failed'
+    assert main(['verify', str(second), '--target', p.uri, '--ovrtx-store', str(p.base / 'renders'),
+                 '--review-support-hold', ID + '=Existing 3 mm dip, approved']) == 0
+    result, = store.read_json(second / REPORT)['packages']
+    hold = result['gates']['G7']['support_hold']
+    assert hold['status'] == 'reviewed' and hold['parent'] == result['gates']['G8']['evidence']['previous']
+    assert hold['reason'].startswith('Existing') and hold['parent_backends']['ovphysx']['depth_m'] == .003
+    assert calls[-2:] == [('mujoco', '0.1.0'), ('ovphysx', '0.1.0')]
+    p.publish(second, dry_run=True)

@@ -142,25 +142,8 @@ class SupervisedRunner:
                     path = Path(tmp) / f"{backend}-{tag}.json"
                     command = _command(tree, path, interpreter=cell.interpreter, backends=(backend,),
                                        host_python=cell.host_python, device=cell.device, timeout=timeout, ovphysx_smoke=ovphysx_smoke)
-                    if self.before is not None:
-                        self.before(backend)
-                    start = monotonic()
-                    with output.with_name(f"{backend}-{tag}.log").open("wb") as log:
-                        with subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, cwd=cwd, env=env,
-                                              start_new_session=os.name == "posix") as child:
-                            deadline = monotonic() + timeout + 120.
-                            try:
-                                while (code := child.poll()) is None:
-                                    if self.observe(backend, child.pid):
-                                        raise ValueError(f"{backend} G7 resource supervisor stopped its child")
-                                    if monotonic() >= deadline:
-                                        raise ValueError(f"{backend} G7 runner exceeded its dispatch deadline")
-                                    sleep(.5)
-                            finally:
-                                _stop_owned(child)
-                        log.write(f'G7 process: {monotonic() - start:.3f}s including imports\n'.encode())
-                    if code < 0:
-                        raise ValueError(f"{backend} G7 runner was terminated by signal {-code}; discarded its output")
+                    code = self._execute(backend, command, output.with_name(f"{backend}-{tag}.log"),
+                                         cwd, env, timeout)
                     return _collect(path, code)["reports"]
 
                 measured = attempt(cell.timeout, "first")
@@ -178,6 +161,56 @@ class SupervisedRunner:
                                                   for item in row["items"] if item["status"] == "failed"))}
         write(output, payload)
         return payload
+
+    def _execute(self, backend, command, log_path, cwd, env, timeout):
+        if self.before is not None:
+            self.before(backend)
+        start = monotonic()
+        with log_path.open("wb") as log:
+            with subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, cwd=cwd, env=env,
+                                  start_new_session=os.name == "posix") as child:
+                deadline = monotonic() + timeout + 120.
+                try:
+                    while (code := child.poll()) is None:
+                        if self.observe(backend, child.pid):
+                            raise ValueError(f"{backend} G7 resource supervisor stopped its child")
+                        if monotonic() >= deadline:
+                            raise ValueError(f"{backend} G7 runner exceeded its dispatch deadline")
+                        sleep(.5)
+                finally:
+                    _stop_owned(child)
+            log.write(f'G7 process: {monotonic() - start:.3f}s including imports\n'.encode())
+        if code < 0:
+            raise ValueError(f"{backend} G7 runner was terminated by signal {-code}; discarded its output")
+        return code
+
+
+def run_hold(tree, output, backend, *, host_env, supervisor):
+    """Isolate each support world; use the same interpreter, admission and limits as loaded parity."""
+    if supervisor is None:
+        cell = Cell(sys.executable, 'cpu' if backend == 'mujoco' else 'cuda:0')
+    else:
+        cell = supervisor.cells[backend]
+    command = [cell.interpreter, '-m', 'unienv_sim_assets.publish.support_hold', str(tree), str(output),
+               backend, '--device', cell.device]
+    hosts = dict(value.split('=', 1) for value in host_env)
+    if backend in hosts:
+        command.extend(('--host-env', hosts[backend]))
+    if cell.host_python:
+        command.extend(('--host-python', cell.host_python))
+    log_path = output.with_suffix('.log')
+    if supervisor is None:
+        with log_path.open('wb') as log:
+            code = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, timeout=cell.timeout + 120.).returncode
+    else:
+        cwd, base_env = supervisor._context
+        code = supervisor._execute(backend, command, log_path, cwd, {**base_env, **dict(cell.env)}, cell.timeout)
+    if code or not output.is_file():
+        with log_path.open('rb') as log:
+            log.seek(max(0, log_path.stat().st_size - 1024))
+            tail = log.read().decode(errors='replace').strip()
+        raise ValueError(f'{backend} G7 support_hold failed (exit {code}): {tail}')
+    return read_json(output)
 
 
 def _stop_owned(child):

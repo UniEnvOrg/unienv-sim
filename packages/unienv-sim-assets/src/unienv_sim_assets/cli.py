@@ -29,6 +29,8 @@ def _parser():
     v.add_argument("--frame-sheets", action="store_true", help="also generate CPU orthographic frame sheets for advisory versions")
     v.add_argument("--disposition-row", type=Path, action="append", default=[], metavar="FILE",
                    help="use a digest-bound administrative gave_up JSON row instead of running that backend")
+    v.add_argument("--review-support-hold", action="append", default=[], metavar="ID=REASON",
+                   help="review a pre-existing support failure against fresh measurements of its exact parent")
     v.add_argument("--host-env", action="append", default=[], metavar="BACKEND=ENV")
     p = commands.add_parser("publish", help="Publish one verified immutable release after confirmation")
     p.add_argument("staging", type=Path)
@@ -92,7 +94,8 @@ def main(argv=None, *, supervisor=None):
                 rows.append(document["row"])
             reports = verify.verify(args.staging.resolve(), catalog=catalog, backends=backends,
                                     host_env=args.host_env, library=args.library, frame_sheets=args.frame_sheets,
-                                    supervisor=supervisor, disposition_rows=rows, ovrtx_store=args.ovrtx_store)
+                                    supervisor=supervisor, disposition_rows=rows, ovrtx_store=args.ovrtx_store,
+                                    review_support_hold=args.review_support_hold)
             for report in reports:
                 for gate, result in report["gates"].items():
                     if result["status"] == "failed":
