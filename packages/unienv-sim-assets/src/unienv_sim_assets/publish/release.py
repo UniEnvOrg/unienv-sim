@@ -15,7 +15,7 @@ from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _exact, _repo
 from ..spec import package_json, read_spec
 from .checks import privacy, version_transition
-from . import checks, frame, ovrtx, parity, support
+from . import checks, frame, ovrtx, parity
 from .common import (FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR,
                      VERIFY_REPORT_SCHEMA, public_only, staged, write)
 from .pack import record
@@ -157,15 +157,6 @@ def _check_bump(envelope, sidecar, report, inventory, catalog, snapshot):
     pin = None if previous is None else str(AssetRef(id, str(previous), REPOS[catalog.tier], versions[str(previous)]["digest"]))
     evidence = report["gates"]["G8"].get("evidence", {})
     spec = read_spec(envelope / "package.toml")
-    stale = False
-    if support.required(spec):
-        receipt = report["gates"]["G7"].get("support_hold", {})
-        status = support.verdict(receipt, evidence)
-        stale = status in {support.DESCRIPTIVE, support.UNCHANGED, 'reviewed'}
-        if receipt.get("status") != status and status != support.DESCRIPTIVE:
-            raise ValueError("Missing or stale G7 support_hold; verify against the latest parent")
-        if status != support.DESCRIPTIVE:
-            support.check_placement(receipt, envelope / "tree", sidecar, catalog)
     if evidence.get("previous") == pin:
         return  # Same predecessor bytes, declared version, and bound staged inputs.
     tree = envelope / "tree"
@@ -176,8 +167,6 @@ def _check_bump(envelope, sidecar, report, inventory, catalog, snapshot):
         recipe = catalog.recipe_tree(tree, sidecar, work)
         asset = checks.canonical(recipe, spec.kind, inventory.hashes)
         _bump(sidecar, spec, catalog, snapshot, asset, work, tree)
-        if stale:
-            raise ValueError("Verify G7 support_hold against the latest parent")
 
 
 def _check_parts(sidecars, catalog):

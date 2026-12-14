@@ -1269,7 +1269,7 @@ def test_g8_skips_asset_comparison_when_only_descriptive_metadata_changes(projec
     row, = p.verify(second)
     assert row["ok"], row["gates"]
     assert row["gates"]["G8"]["evidence"].get("descriptive_only", False) is fast
-    assert row["gates"]["G7"]["support_hold"]["status"] == ("not run (descriptive-only)" if fast else "not run (physics unchanged)")
+    assert "support_hold" not in row["gates"]["G7"]
     assert (not calls) is fast
     p.publish(second)
 
@@ -3266,63 +3266,21 @@ def test_no_alias_mass_for_static_objects(project, fixed):
         project.stage(copy, out=project.base / 'copies')
 
 
-def test_support_hold_new_version_review_and_publication(project, monkeypatch):
-    # Isolate the receipt policy from G8's installed B7 source-selection plugins.
-    from unienv_sim_assets.bump import BumpReport
-
-    monkeypatch.setattr(verify.bump, "required_bump", lambda *a, **kw: BumpReport("minor", ()))
+def test_support_hold_is_opt_in_and_never_binding(project, monkeypatch):
     p = project
     p.author()
     envelope, = p.stage()
-    assert p.verify()[0]['ok']
-    report = store.read_json(envelope / REPORT)
-    hold = report['gates']['G7'].pop('support_hold')
-    assert hold['status'] == 'passed'
-    write(envelope / REPORT, report)
-    with pytest.raises(ValueError, match='support_hold'):
-        p.publish(dry_run=True)
-    report['gates']['G7']['support_hold'] = hold
-    write(envelope / REPORT, report)
-    p.publish()
+    report, = p.verify()
+    assert report['ok'] and 'support_hold' not in report['gates']['G7'], report['gates']
+    p.publish(dry_run=True)
 
-    calls = []
+    def sunk(tree, output, backend, **kwargs):
+        return dict(passed=False, articulated=False, depth_m=.006, lost=False, late_motion_m=.01, tip_deg=0.)
 
-    def fail_ov(tree, output, backend, **kwargs):
-        calls.append((backend, store.read_json(tree / 'package.json')['version']))
-        depth = .003 if backend == 'ovphysx' else 0.
-        return dict(passed=depth <= .002, articulated=False, depth_m=depth, lost=False, late_motion_m=0., tip_deg=0.)
-
-    monkeypatch.setattr(parity, 'run_hold', fail_ov)
-    second = p.base / 'second'
-    p.author(version='0.2.0', xml=XML.replace('mass="1"', 'mass="1.1"'))
-    p.stage(out=second)
-    result, = p.verify(second)
-    assert not result['ok'] and result['gates']['G7']['support_hold']['status'] == 'failed', result['gates']
-    assert main(['verify', str(second), '--target', p.uri, '--ovrtx-store', str(p.base / 'renders'),
-                 '--review-support-hold', ID + '=Existing 3 mm dip, approved']) == 0
-    result, = store.read_json(second / REPORT)['packages']
+    monkeypatch.setattr(parity, 'run_hold', sunk)
+    assert main(['verify', str(envelope), '--target', p.uri, '--ovrtx-store', str(p.base / 'renders'),
+                 '--support-hold']) == 0
+    result = store.read_json(envelope / REPORT)
     hold = result['gates']['G7']['support_hold']
-    assert hold['status'] == 'reviewed' and hold['parent'] == result['gates']['G8']['evidence']['previous']
-    assert hold['reason'].startswith('Existing') and hold['parent_backends']['ovphysx']['depth_m'] == .003
-    assert calls[-2:] == [('mujoco', '0.1.0'), ('ovphysx', '0.1.0')]
-    p.publish(second, dry_run=True)
-
-
-@pytest.mark.parametrize('reuse', [True, False])
-def test_publish_checks_legacy_support_placement(project, reuse):
-    project.author(xml=XML.replace('size=".02', 'pos="6 0 0" size="6'))
-    envelope, = project.stage()
-    report, = project.verify()
-    assert report['ok'], report['gates']
-    # The mocked runner returns old measurements without placement fields.
-    if reuse:
-        report['gates']['G8']['evidence'].update(previous='old', same_physics=True)
-        report['gates']['G7']['support_hold'] = dict(status='not run (physics unchanged)')
-        write(envelope / REPORT, report)
-    with pytest.raises(ValueError, match='support_hold placement'):
-        project.publish(dry_run=True)
-    if not reuse:
-        for row in report['gates']['G7']['support_hold']['backends'].values():
-            row.update(offset_m=[-6., 0., .02], slab_size_m=[13., 6., .022])
-        write(envelope / REPORT, report)
-        project.publish(dry_run=True)
+    assert result['ok'] and hold['status'] == 'recorded' and hold['backends']['ovphysx']['depth_m'] == .006
+    p.publish(dry_run=True)

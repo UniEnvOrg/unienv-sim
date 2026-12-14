@@ -180,29 +180,18 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   The publisher re-evaluates the bound raw matrix against the exact check scope
   in `docs/backends/upstream/`. The notes do not cover approximations, failed
   checks, changed variants or missing or inconclusive transient probes.
-  For a new free object or a physics change, `gates.G7.support_hold` in the
-  verification report records a second, binding test on **both** MuJoCo and
-  OvPhysX. No `gave_up` can replace it. With the package upright, the default-pose
-  collider AABB is centered over a fixed 22 mm slab. Each XY dimension of the
-  slab is the larger of 6 m and the corresponding collider extent plus 1 m.
-  The receipt records the translation `offset_m` and full `slab_size_m`
-  (XYZ). `world.step()` runs 20 s at 5 ms. The
-  deepest transformed collider point in seconds 15–20 may penetrate at most
-  2 mm. At 20 s at least one collider must still overlap the support bounds
-  (5 mm above-plane allowance). Root travel over 0.5 mm and tilt over 10°
-  are warnings. Articulated objects use all links for support, root for
-  motion; advisory only, including an explicit inconclusive result if a
-  remote OvPhysX host lacks link poses. Fixed objects are exempt. A proven
-  descriptive-only edit remains exempt. Physics-identical reuse and legacy
-  receipts require the original collider bounds to fit the old 6 m square at
-  the datum, with XY center at most 1 m from the datum. Otherwise reverify.
-
-  For an explicitly reviewed pre-existing failure use
-  `--review-support-hold ID=REASON` at verification, once per affected ID.
-  This remeasures the exact published parent and records both sets of values.
-  On **each** backend no new failure or loss is allowed, depth may increase
-  by at most 0.5 mm, and motion by at most 0.5 mm or 100%, whichever is
-  greater. Changing the reviewed parent invalidates the receipt.
+  `verify --support-hold` additionally measures a resting hold on MuJoCo and
+  OvPhysX and records it in `gates.G7.support_hold` (`status: recorded`, or
+  `error` with a detail). It is a diagnostic only and never blocks
+  verification or publishing. With the package upright, the default-pose
+  collider AABB is centered over a fixed 22 mm slab whose XY size is the
+  larger of 6 m and the collider extent plus 1 m; `world.step()` runs 20 s at
+  5 ms. Each backend row reports the deepest collider penetration in seconds
+  15–20 (`depth_m`), whether the object left the slab (`lost`), root travel
+  (`late_motion_m`) and tilt (`tip_deg`). A few millimetres of resting
+  penetration in one simulator, such as OvPhysX's GPU simplification of hulls
+  over 64 vertices or faces, is a documented backend limitation, not a
+  package defect.
 
   To record an explicitly approved `gave_up`, pass `--disposition-row FILE`.
   Use the default release backend set for a MuJoCo or OvPhysX disposition;

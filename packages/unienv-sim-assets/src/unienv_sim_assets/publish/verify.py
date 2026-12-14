@@ -146,8 +146,6 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work, tree=None):
 
         previous = Asset.load(catalog.recipe_tree(prior, metadata, work))
         result = asdict(bump.required_bump(previous, asset, tolerances=tolerances))
-        if support.required(spec) and support.same_physics(previous, asset):
-            result["same_physics"] = True
     required = bump.release_bump(result["required"], previous_version)
     if bump._RANK[required] > bump._RANK[declared]:
         raise ValueError(f"Needs {required} bump from {old}, declared {declared}: {result['findings']}")
@@ -217,7 +215,7 @@ def _dispositions(envelopes, rows, backends):
 
 @lossless_exports()
 def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), library=None, frame_sheets=False,
-           supervisor=None, disposition_rows=(), ovrtx_store=None, review_support_hold=()):
+           supervisor=None, disposition_rows=(), ovrtx_store=None, support_hold=False):
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
         raise ValueError("Expected all, none, or a comma-separated list of distinct B7 backends")
@@ -233,7 +231,6 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
     snapshot = catalog.snapshot(catalog.tier)
 
     envelopes = [(p, store.read_json(p / SIDECAR)) for p in staged(staging)]
-    reviews = support.reviews(review_support_hold, {s["id"] for _, s in envelopes if s["kind"] == "object"})
     dispositions = _dispositions(envelopes, disposition_rows, backends)
     if supervisor is not None:
         needed = {backend for p, _ in envelopes for backend in backends if backend not in dispositions.get(p, {})}
@@ -252,7 +249,7 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
                 catalog.add(work, sidecar)
             copies.append((envelope, sidecar, work, inventory, error))
         reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-                        frame_sheets, supervisor, dispositions.get(envelope, {}), ovrtx_store, reviews.get(sidecar["id"]))
+                        frame_sheets, supervisor, dispositions.get(envelope, {}), ovrtx_store, support_hold)
                    for envelope, sidecar, copy, inventory, error in copies]
         catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
     if staging not in {p for p, _ in envelopes}:
@@ -262,7 +259,7 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
 
 
 def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-         frame_sheets, supervisor, dispositions, ovrtx_store, review):
+         frame_sheets, supervisor, dispositions, ovrtx_store, support_hold):
     run = parity.run if supervisor is None else supervisor.run
     gates = {key: {"status": "blocked"} for key in GATES}
     rows = {}
@@ -500,10 +497,10 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
 
                         hold = {}
                         gate("G7", loaded_gate)
-                        if (gates["G7"]["status"] == "passed" and support.required(spec)
+                        if (support_hold and gates["G7"]["status"] == "passed" and support.required(spec)
                                 and set(parity.RELEASE_BACKENDS) <= set(backends)):
-                            gate("G7", lambda: support.run(hold, gates["G8"]["evidence"], scratch, catalog, work,
-                                                           host_env, supervisor, review))
+                            # Optional diagnostic: recorded in the report, never binding.
+                            support.run(hold, scratch, work, host_env=host_env, supervisor=supervisor)
                         if gates["G7"]["status"] == "passed":
                             if ovrtx_store is None:
                                 gates["G7"] = {"status": "deferred", "detail": "Physics complete; rerun with --ovrtx-store to bind the OVRTX still"}

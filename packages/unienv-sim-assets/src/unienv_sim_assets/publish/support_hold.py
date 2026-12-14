@@ -18,7 +18,9 @@ from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import link_pose_map
 
-from .support import HALF_WIDTH, MAX_DEPTH, THICKNESS
+MAX_DEPTH = .002  # Reported as `passed`; informational only.
+HALF_WIDTH = 3.
+THICKNESS = .022
 
 DT = .005
 STEPS = 4000
@@ -158,15 +160,6 @@ def _prepare(asset):
         ir = replace_ir(ir, joints=tuple(replace(j, origin=Pose()) if j is base else j for j in ir.joints))
         asset = Asset(ir)
     return asset, _clouds(ir), {k: matrix(v) for k, v in link_pose_map(ir).items()}
-
-
-def legacy_fits(asset):
-    """The old 6 m square had to cover the collider at the original datum."""
-    _, clouds, frames = _prepare(asset)
-    offset, _ = _placement(clouds, frames)
-    return bool(np.linalg.norm(offset[:2]) <= 1. and all(
-        _lowest(clouds, frames, axis, sign) >= -HALF_WIDTH
-        for axis in (0, 1) for sign in (-1, 1)))
 
 
 def measure(asset, backend, *, device=None, physics_host=None):
