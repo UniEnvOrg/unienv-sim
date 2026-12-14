@@ -138,19 +138,21 @@ def test_near_equal_principal_moments_choose_square(ratio, expected):
     assert sides == pytest.approx([0.08 * expected, 0.08])
 
 
-@pytest.mark.parametrize("measured,t", [(0.0008, 0.001), (0.002, 0.002), (0.012, 0.005)])
+@pytest.mark.parametrize("measured,t", [(0.0017, 0.003), (0.004, 0.004), (0.012, 0.005)])
 def test_opt_in_sole_clips_overhang_at_plane_without_changing_sides(measured, t):
     pytest.importorskip("shapely", minversion="2")
     base = box()
     base.vertices[base.vertices[:, 2] == 0, :2] *= 1.2
     high = box(0.008)
     original = base.vertices.copy()
-    pieces = [base, high]
+    foot = box(height=0.002)
+    pieces = [base, high, foot]
     assert balance_support_foot(pieces, box(), COM)[0] == pieces
     result, report = balance_support_foot(
         pieces, box(), COM, mode="sole", base_thickness_m=measured
     )
-    assert report["ok"] and report["raised_vertices"] == 4
+    assert report["ok"] and report["raised_vertices"] == 12
+    assert report["replaced_hulls"] == [2]
     assert report["band_fill"] == pytest.approx(1)
     assert report["sole_area_m2"] == pytest.approx(0.008)
     assert report["sole_thickness_m"] == t
@@ -200,3 +202,53 @@ def test_sole_requires_mesh_extra_only_for_opt_in(monkeypatch):
     assert balance_support_foot(pieces, box(), COM)[1]["ok"]
     with pytest.raises(ImportError, match=r"unienv-sim\[mesh\]"):
         balance_support_foot(pieces, box(), COM, mode="sole")
+
+
+@pytest.mark.parametrize("gap, expected", [(0.005, True), (0.020, False)])
+def test_sole_closes_grooves_but_not_split_feet(gap, expected):
+    pytest.importorskip("shapely", minversion="2")
+    # Both clear the area gate; only the 5 mm groove closes over the centre.
+    width = (0.25 - gap) / 2
+    halves = [
+        tm.creation.box((width, 0.08, 0.1)).apply_translation([sign * (width + gap) / 2, 0, 0.05])
+        for sign in (-1, 1)
+    ]
+    result, report = balance_support_foot([box()], tm.util.concatenate(halves), COM, mode="sole")
+    assert report["ok"] and report["band_fill"] == pytest.approx(1 - gap / 0.25)
+    if expected:
+        assert len(result) == 1 and report["merged_hull"] == 0
+        assert report["sole_area_m2"] == pytest.approx(0.25 * 0.08)
+    else:
+        assert len(result) == 1 and report["sole_skipped"] == "disconnected or recessed visual band"
+
+
+@pytest.mark.parametrize("measured", [0.0017, 0.005])
+def test_sole_merges_a_single_overlap_with_all_four_cover_corners(measured):
+    pytest.importorskip("shapely", minversion="2")
+    high = box(0.12)
+    base = box(-0.001)
+    base.vertices[base.vertices[:, 2] < 0, :2] *= 0.8
+    # The visual has one chamfer but fills >95% of its bounding rectangle.
+    corners = [(-0.05, -0.04), (0.05, -0.04), (0.05, 0.03), (0.04, 0.04), (-0.05, 0.04)]
+    visual = tm.convex.convex_hull(np.array([[x, y, z] for x, y in corners for z in (0, 0.1)]))
+    result, report = balance_support_foot(
+        [high, base], visual, COM, mode="sole", base_thickness_m=measured
+    )
+    assert 0.95 < report["band_rectangularity"] < 1
+    assert report["ok"] and report["merged_hull"] == 1
+    assert report["changed_hulls"] == [1] and report["sole_thickness_m"] == 0
+    upper, merged = result
+    assert upper is high and merged.is_volume
+    assert merged.vertices[:, 2].max() == pytest.approx(0.099)
+    xy = merged.vertices[merged.vertices[:, 2] == 0, :2]
+    assert len(xy) == 4
+    np.testing.assert_allclose(abs(xy), [[0.05, 0.04]] * 4)
+
+
+def test_sole_preserves_round_base_outline():
+    pytest.importorskip("shapely", minversion="2")
+    (merged,), report = balance_support_foot([box()], prism(16), COM, mode="sole")
+    assert report["ok"] and report["band_rectangularity"] < 0.95
+    xy = merged.vertices[merged.vertices[:, 2] == 0, :2]
+    assert len(xy) == 16
+    np.testing.assert_allclose(np.linalg.norm(xy, axis=1), 0.04)
