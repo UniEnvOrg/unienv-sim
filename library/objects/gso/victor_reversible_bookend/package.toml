@@ -1,5 +1,5 @@
 id = "objects/gso/victor_reversible_bookend"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "bookend"
+noun_aliases = []
 source_id = "Victor_Reversible_Bookend"
 language_annotations = ["household item", "victor reversible bookend"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.6480137356779799
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The source names a bookend and the still shows a stepped upright support with drawers."

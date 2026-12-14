@@ -1,5 +1,5 @@
 id = "objects/gso/swiss_miss_hot_cocoa_kcups_milk_chocolate_12_count"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of cocoa pods"
+noun_aliases = ["box of hot chocolate pods"]
 source_id = "Swiss_Miss_Hot_Cocoa_KCups_Milk_Chocolate_12_count"
 language_annotations = ["household item", "swiss miss hot cocoa k-cups, milk chocolate - 12 count"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.28058812410974643
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The source names hot cocoa pods and the box shows a cup of cocoa."

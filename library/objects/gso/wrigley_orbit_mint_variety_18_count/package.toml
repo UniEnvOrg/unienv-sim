@@ -1,5 +1,5 @@
 id = "objects/gso/wrigley_orbit_mint_variety_18_count"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of gum"
+noun_aliases = ["box of chewing gum"]
 source_id = "Wrigley_Orbit_Mint_Variety_18_Count"
 language_annotations = ["household item", "wrigley orbit mint variety 18 count"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.40898640427372795
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The box shows several packs of mint gum."

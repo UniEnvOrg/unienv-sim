@@ -1,5 +1,5 @@
 id = "objects/gso/readytouse_rolled_fondant_pure_white_24_oz_box"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of fondant"
+noun_aliases = []
 source_id = "ReadytoUse_Rolled_Fondant_Pure_White_24_oz_box"
 language_annotations = ["household item", "ready-to-use rolled fondant, pure white - 24 oz box"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.18225679391168423
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The printed carton identifies rolled fondant."

@@ -1,5 +1,5 @@
 id = "objects/gso/polar_herring_fillets_smoked_peppered_705_oz_total"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "tin of herring"
+noun_aliases = ["can of herring"]
 source_id = "Polar_Herring_Fillets_Smoked_Peppered_705_oz_total"
 language_annotations = ["household item", "polar herring fillets, smoked peppered - 7.05 oz total"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.04902441658952945
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The label on the pull-tab can identifies herring."

@@ -1,5 +1,5 @@
 id = "objects/gso/snack_catcher_snack_dispenser"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "snack cup"
+noun_aliases = ["snack dispenser"]
 source_id = "Snack_Catcher_Snack_Dispenser"
 language_annotations = ["household item", "snack catcher snack dispenser"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.09371890443760074
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named snack dispenser has two handles and a slitted lid."

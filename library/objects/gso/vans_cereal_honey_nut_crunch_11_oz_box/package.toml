@@ -1,5 +1,5 @@
 id = "objects/gso/vans_cereal_honey_nut_crunch_11_oz_box"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "cereal box"
+noun_aliases = ["box of cereal"]
 source_id = "Vans_Cereal_Honey_Nut_Crunch_11_oz_box"
 language_annotations = ["household item", "van's cereal, honey nut crunch - 11 oz box"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.5757914431028163
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The name and cereal illustration identify a box of cereal."

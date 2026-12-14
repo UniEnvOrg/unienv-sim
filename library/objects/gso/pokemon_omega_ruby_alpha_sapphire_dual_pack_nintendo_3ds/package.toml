@@ -1,5 +1,5 @@
 id = "objects/gso/pokemon_omega_ruby_alpha_sapphire_dual_pack_nintendo_3ds"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "video game box"
+noun_aliases = ["game box"]
 source_id = "Pokémon_Omega_Ruby_Alpha_Sapphire_Dual_Pack_Nintendo_3DS"
 language_annotations = ["household item", "pokémon: omega ruby + alpha sapphire dual pack"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.1050340539985501
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The video game titles and console logo are printed on the box."

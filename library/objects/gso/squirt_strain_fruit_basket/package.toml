@@ -1,5 +1,5 @@
 id = "objects/gso/squirt_strain_fruit_basket"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "toy fruit basket"
+noun_aliases = []
 source_id = "Squirt_Strain_Fruit_Basket"
 language_annotations = ["household item", "squirt & strain fruit basket"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.0901050565804966
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The green basket contains colorful fruit figures."

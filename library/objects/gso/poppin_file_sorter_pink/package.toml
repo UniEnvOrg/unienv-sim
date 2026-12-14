@@ -1,5 +1,5 @@
 id = "objects/gso/poppin_file_sorter_pink"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "file organizer"
+noun_aliases = ["file sorter", "file rack"]
 source_id = "Poppin_File_Sorter_Pink"
 language_annotations = ["household item", "poppin file sorter, pink"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.15797232030507471
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named sorter has several upright wire dividers on a flat base."

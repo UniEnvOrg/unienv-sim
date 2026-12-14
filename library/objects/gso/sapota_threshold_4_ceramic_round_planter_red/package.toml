@@ -1,5 +1,5 @@
 id = "objects/gso/sapota_threshold_4_ceramic_round_planter_red"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "plant pot"
+noun_aliases = ["flowerpot", "planter"]
 source_id = "Sapota_Threshold_4_Ceramic_Round_Planter_Red"
 language_annotations = ["household item", "sapota threshold 4\" ceramic round planter red"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.04482204165913748
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The red pot has a round opening and tapered sides."

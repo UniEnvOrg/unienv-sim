@@ -1,5 +1,5 @@
 id = "objects/gso/u_by_kotex_sleek_regular_unscented_tampons_36_ct_box"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of tampons"
+noun_aliases = ["tampon box"]
 source_id = "U_By_Kotex_Sleek_Regular_Unscented_Tampons_36_Ct_Box"
 language_annotations = ["household item", "u by kotex sleek regular unscented tampons 36 ct box"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.2821657817614796
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The source identifies tampons and the still shows a black carton."

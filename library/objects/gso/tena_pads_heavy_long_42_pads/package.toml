@@ -1,5 +1,5 @@
 id = "objects/gso/tena_pads_heavy_long_42_pads"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "pack of pads"
+noun_aliases = []
 source_id = "Tena_Pads_Heavy_Long_42_pads"
 language_annotations = ["household item", "tena pads, heavy, long - 42 pads"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 2.507641364810327
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The soft package shows the named pads."

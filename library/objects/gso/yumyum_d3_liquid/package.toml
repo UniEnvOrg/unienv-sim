@@ -1,5 +1,5 @@
 id = "objects/gso/yumyum_d3_liquid"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "vitamin d box"
+noun_aliases = []
 source_id = "YumYum_D3_Liquid"
 language_annotations = ["household item", "yum-yum d3 liquid"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.02
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The name identifies liquid vitamin D and the box has a supplement facts panel."

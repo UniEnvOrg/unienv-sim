@@ -1,5 +1,5 @@
 id = "objects/gso/shaxon_100_molded_category_6_rj45rj45_shielded_patch_cord_white"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "network cable"
+noun_aliases = ["ethernet cable", "network patch cord"]
 source_id = "Shaxon_100_Molded_Category_6_RJ45RJ45_Shielded_Patch_Cord_White"
 language_annotations = ["household item", "shaxon 100' molded category 6 rj45/rj45 shielded patch cord, white"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.27233639063347165
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The source identifies a network patch cord, visible as a coiled white cable."

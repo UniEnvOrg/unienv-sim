@@ -1,5 +1,5 @@
 id = "objects/gso/remington_tstudio_silk_ceramic_hair_straightener_2_inch_floating_plates"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "hair straightener"
+noun_aliases = ["flat iron"]
 source_id = "Remington_TStudio_Silk_Ceramic_Hair_Straightener_2_Inch_Floating_Plates"
 language_annotations = ["household item", "remington tstudio silk ceramic hair straightener 2 inch floating plates"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.09110438501715755
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named styling tool has two long flat plates and a cord."

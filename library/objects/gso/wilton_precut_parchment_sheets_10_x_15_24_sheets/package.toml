@@ -1,5 +1,5 @@
 id = "objects/gso/wilton_precut_parchment_sheets_10_x_15_24_sheets"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of parchment paper"
+noun_aliases = ["box of baking paper"]
 source_id = "Wilton_PreCut_Parchment_Sheets_10_x_15_24_sheets"
 language_annotations = ["household item", "wilton pre-cut parchment sheets, 10\" x 15\" - 24 sheets"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.14121213918808873
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The long box is labeled as precut parchment sheets."

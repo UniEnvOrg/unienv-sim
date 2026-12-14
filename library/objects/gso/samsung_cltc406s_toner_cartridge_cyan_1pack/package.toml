@@ -1,5 +1,5 @@
 id = "objects/gso/samsung_cltc406s_toner_cartridge_cyan_1pack"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "toner cartridge box"
+noun_aliases = ["toner box"]
 source_id = "Samsung_CLTC406S_Toner_Cartridge_Cyan_1pack"
 language_annotations = ["household item", "samsung clt-c406s toner cartridge, cyan - 1-pack"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 1.06844178598113
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The name specifies a toner cartridge and the still shows its blue box."

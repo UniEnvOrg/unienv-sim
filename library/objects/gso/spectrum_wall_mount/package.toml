@@ -1,5 +1,5 @@
 id = "objects/gso/spectrum_wall_mount"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "wall rack"
+noun_aliases = ["hook rack"]
 source_id = "Spectrum_Wall_Mount"
 language_annotations = ["household item", "spectrum wall mount"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.02
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named wall mount has two bent hooks on a wire frame."

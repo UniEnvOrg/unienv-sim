@@ -1,5 +1,5 @@
 id = "objects/gso/squirtin_barnyard_friends_4pk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "toy farm animals"
+noun_aliases = ["farm animal toys"]
 source_id = "Squirtin_Barnyard_Friends_4pk"
 language_annotations = ["household item", "squirtin' barnyard friends - 4pk"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.06685769142112706
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The toy set shows a sheep, cow, pig and chicken."

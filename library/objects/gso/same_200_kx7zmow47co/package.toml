@@ -1,5 +1,5 @@
 id = "objects/gso/same_200_kx7zmow47co"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "supplement box"
+noun_aliases = ["box of supplements"]
 source_id = "SAMe_200_KX7ZmOw47co"
 language_annotations = ["household item", "sam-e 200"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.09584673968952011
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The carton identifies dietary supplements."
