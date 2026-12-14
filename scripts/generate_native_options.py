@@ -23,7 +23,7 @@ from unienv_sim.world.native_options import json_value
 _ADAPTER_KEYS = {
     'mujoco': ('timestep', 'substeps', 'iterations', 'integrator', 'threads', 'cone', 'impratio', 'render_gpu'),
     'mjwarp': ('timestep', 'substeps', 'iterations', 'integrator', 'cone', 'impratio', 'defer_step_graph', 'debug_checks',
-               'nconmax', 'nccdmax', 'njmax', 'njmax_nnz'),
+               'nconmax', 'nccdmax', 'njmax', 'njmax_nnz', 'overflow'),
     'mjx': ('timestep', 'substeps', 'iterations', 'ls_iterations', 'integrator', 'solver', 'cone', 'impratio',
             'compilation_cache_dir', 'debug_checks', 'impl', 'naconmax', 'njmax'),
     'genesis': ('timestep', 'substeps', 'nyx_spp', 'nyx_denoise', 'logging_level', 'mesh_collision',

@@ -477,7 +477,8 @@ def test_mjwarp_debug_state_checks_are_opt_in(debug):
     runpy.run_path(str(suite))['check_debug_state']('mjwarp', debug)
 
 
-def test_large_rigid_scene_keeps_headroom_beyond_initial_manifold():
+def test_rigid_scene_keeps_headroom_beyond_initial_manifold():
+    from types import SimpleNamespace
     pytest.importorskip("mujoco_warp")
     import mujoco as mj
     from unienv_sim_mjwarp.world import _solver_capacity
@@ -489,14 +490,158 @@ def test_large_rigid_scene_keeps_headroom_beyond_initial_manifold():
             f'<mujoco><worldbody><body>{joint}<body>{shapes}</body></body></worldbody></mujoco>')
         return model, mj.MjData(model)
 
-    assert _solver_capacity(*build(1, False), {}) == {}
-    assert _solver_capacity(*build(500, True), {}) == {}
+    for case in [(1, False), (500, True)]:
+        assert _solver_capacity(*build(*case), {}) == {"nconmax": 128, "njmax": 512}
+    assert _solver_capacity(*build(80, False), {}) == {"nconmax": 160, "njmax": 640}
     model, data = build(500, False)
     capacity = _solver_capacity(model, data, {})
-    assert capacity["nconmax"] > 48 and capacity["njmax"] > 96
+    assert capacity == {"nconmax": 256, "njmax": 1024}
+    initial = SimpleNamespace(ncon=320, nefc=1410)
+    assert _solver_capacity(model, initial, {}) == {"nconmax": 320, "njmax": 1410}
     assert all(isinstance(x, int) for x in _solver_capacity(*build(217, False), {}).values())
     explicit = {"nconmax": 64, "njmax": 256}
     assert _solver_capacity(model, data, explicit) == explicit
+    for key in ("njmax", "njmax_nnz", "nccdmax", "nconmax"):
+        assert _solver_capacity(model, data, {key: 2}) == {key: 2}
+
+
+@pytest.mark.parametrize("cone, dim, rows", [("elliptic", 6, 6), ("pyramidal", 6, 10), ("pyramidal", 1, 1)])
+def test_solver_capacity_pair_override_and_non_contact_rows(cone, dim, rows):
+    pytest.importorskip("mujoco_warp")
+    import mujoco as mj
+    from unienv_sim_mjwarp.world import _solver_capacity
+
+    model = mj.MjModel.from_xml_string(f'''<mujoco><option cone="{cone}"/>
+      <worldbody><geom name="floor" type="plane" size="0 0 .1" condim="1"/>
+        <body name="arm"><joint name="j" range="0 1" frictionloss=".01"/>
+          <geom name="pad" size=".1" condim="1"/>
+          <geom size=".1" condim="6" contype="0" conaffinity="0"/>
+        </body></worldbody>
+      <contact><pair geom1="pad" geom2="floor" condim="{dim}"/></contact>
+      <tendon><fixed name="t" range="0 1" frictionloss=".02"><joint joint="j" coef="1"/></fixed></tendon>
+      <equality><connect body1="arm" anchor="0 0 0"/><weld body1="arm"/>
+        <joint joint1="j"/><tendon tendon1="t"/></equality></mujoco>''')
+    # 2 limits, 2 dry friction, 3+6+1+1 equality rows. Ignore the visual geom.
+    assert _solver_capacity(model, mj.MjData(model), {}) == {"nconmax": 128, "njmax": 128 * rows + 15}
+
+
+@needs_gpu
+def test_small_grasp_solver_capacity():
+    """Offline two-pad regression; library rollouts (1,000 x 2 ms, N=1, seed 0):
+
+    FR3 + Franka Hand 0.2.1 closing on one of four blocks (pyramidal, 24
+    moving geoms): peak ncon/nefc 48/200 vs 128/529 allocated (2.67x/2.65x).
+    FR3 + Dex3 Right 0.1.1 sweeping eight blocks (elliptic, 23 moving geoms):
+    42/144 vs 128/412 (3.05x/2.86x). Both sparse, no overflow.
+    """
+    objects = [ObjectSpec("floor", asset("floor.xml"), fixed=True),
+               ObjectSpec("fingers", asset("finger.xml"), pose=Pose((0, 0, .1)), fixed=True)]
+    objects.extend(ObjectSpec(f"box{i}", asset("box.urdf"), pose=Pose((0, .32*i, .10), (.8, 0., 0., .6)))
+                   for i in range(6))
+    world = initialize(make_world(SceneSpec(.02, objects=objects), physics="mjwarp", num_envs=1,
+                                  options={"option": {"jacobian": "sparse"}}))
+    try:
+        m, d = world.native
+        report = world.build_report()["native_options"]["physics"]["effective"]["solver_capacity"]
+        assert report["mode"] == "automatic" and report["count"] == 8
+        assert report["cone"] == "pyramidal" and report["cmax"] == 3 and report["rows_per_contact"] == 4
+        assert report["fixed_rows"] == 3
+        assert report["nconmax"] == d.naconmax == 128 and report["njmax"] == d.njmax == 515
+        assert report["njmax_nnz"] == d.njmax_nnz == 515 * min(m.nv, m.max_efc_J_rownnz)
+        world.set_actuator_targets("fingers", "position", [[.075]])
+        peak = 0
+        for _ in range(180):
+            world.step()
+            peak = max(peak, int(d.nefc.numpy()[0]))
+        assert 64 < peak <= d.njmax // 2
+    finally:
+        world.close()
+
+
+def _overflow_world(*, sparse=False, **options):
+    config = {"adapter": {"njmax": 4, **options}}
+    if sparse:
+        config["option"] = {"jacobian": "sparse"}
+    world = initialize(make_world(contact_scene(), physics="mjwarp", num_envs=2, options=config))
+    # Four box-floor contacts need 16 rows. A subsequent clean step must
+    # not hide overflow at the boundary, even with debug reads disabled.
+    world.tensor("qpos")[:, 2] = .089
+    world.step()
+    world.tensor("qpos")[:, 2] = .2
+    world.step()
+    assert world.tensor("overflow").all()
+    return world
+
+
+@needs_gpu
+def test_invalid_overflow_option():
+    world = make_world(contact_scene(), physics="mjwarp", options={"adapter": {"overflow": "silent"}})
+    try:
+        with pytest.raises(ValueError, match="overflow must be"):
+            world.freeze_scene()
+    finally:
+        world.close()
+
+
+@needs_gpu
+def test_default_overflow_partial_reset_and_close():
+    from unienv_sim.errors import UnienvSimError
+
+    world = _overflow_world()
+    world.state()  # no check in ordinary reads
+    with pytest.raises(UnienvSimError, match=r"NEFC.*worlds \[1\].*nconmax=.*njmax=4.*try nconmax=.*njmax="):
+        world.reset(mask=np.array([False, True]))
+    assert world.tensor("overflow").bool().tolist() == [True, False]
+    with pytest.raises(UnienvSimError, match=r"NEFC.*worlds \[0\]"):
+        world.close()
+    world.close()  # disposed even when reporting an overflow
+
+
+@needs_gpu
+def test_sparse_overflow_on_full_reload():
+    from unienv_sim.errors import UnienvSimError
+
+    world = _overflow_world(sparse=True, njmax_nnz=2)
+    try:
+        with pytest.raises(UnienvSimError, match="NJMAX_NNZ.*njmax_nnz=2.*try .*njmax_nnz="):
+            world.reload()
+    finally:
+        world.close()
+
+
+@needs_gpu
+def test_debug_overflow_state_and_full_reset():
+    from unienv_sim.errors import UnienvSimError
+
+    world = _overflow_world(debug_checks=True)
+    try:
+        with pytest.raises(UnienvSimError, match="NEFC"):
+            world.state()
+        with pytest.raises(UnienvSimError, match=r"NEFC.*worlds \[0, 1\]"):
+            world.reset()
+        world.reset()
+    finally:
+        world.close()
+
+
+@needs_gpu
+@pytest.mark.parametrize("mode", ["warn", "ignore"])
+def test_overflow_notification(mode):
+    import warnings
+
+    world = _overflow_world(overflow=mode, debug_checks=True)
+    report = world.build_report()["native_options"]["physics"]["effective"]["solver_capacity"]
+    assert report["mode"] == "manual" and report["overflow"] == mode
+    assert bool(report["warn_overflow"]) == (mode == "warn")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        world.state()
+        world.state()
+        world.reset()
+        world.close()
+    assert len(caught) == (1 if mode == "warn" else 0)
+    if caught:
+        assert "NEFC" in str(caught[0].message)
 
 
 @needs_gpu
