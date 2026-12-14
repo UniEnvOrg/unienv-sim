@@ -1,17 +1,10 @@
-# kitchenware_pan_c01 — support collider, 0.2.0
+# kitchenware_pan_c01 — 0.3.0 collider reversal
 
-Collider-only revision of `kitchenware_pan_c01@0.1.1`: trim the pan base against the visual profile.
-The CoACD settings in the recipe describe the original decomposition.
+Reverted .74 collider: precesses in OvPhysX; MuJoCo sinking issue reopened.
 
-Only the base (`hull_07`, eighth piece) changes. It previously extended
-4.13 mm below the visual. Intersect its convex solid with the lower planes
-of the pan body: visual vertices with radius <131 mm and Z <15 mm,
-keeping planes with outward normal Z <−0.15. Sample 24 azimuthal extrema
-on the floor and 24 on the curved edge (half-sector offset); complete the
-64 vertices by adding the largest remaining outward deviations. This trim
-only removes material.
-The unchanged authored COM makes the pan rest at about 10° on its base and handle, so G13 reports the upright (+Z) support check as failed.
-
-Keep the body frame, visual meshes, materials and source transforms.
-Preserve the previous mass, COM, inertia and axes; the revised contact
-geometry is not used to recompute mass properties.
+Restore `collision.usda` byte for byte from `kitchenware_pan_c01@0.1.1` (SHA-256
+`9c8d45f104de0762c0bfd6875294c291ff1e89239124b5118e1e52b6e10b4b1d`). This reverses the
+contact-geometry change in `kitchenware_pan_c01@0.2.0` (release 2026-12-14.74).
+Keep the body frame, visuals, physics materials, mass properties and
+language annotations unchanged. The comparison is a centred, unforced
+20 s hold on a 22 mm slab at a 5 ms timestep.
