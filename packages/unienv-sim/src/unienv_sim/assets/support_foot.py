@@ -4,6 +4,8 @@ Build-time tooling for mesh recipes, never an import- or simulation-time repair.
 All inputs must share the same Z-up, metre frame. Requires the mesh extra.
 """
 
+from itertools import pairwise
+
 import numpy as np
 import trimesh
 from scipy.optimize import linprog
@@ -105,6 +107,10 @@ def _rebuild(vertices):
 def _support_polygon(pieces, z0, center):
     vertices = np.vstack([p.vertices for p in pieces])
     xy = vertices[vertices[:, 2] <= z0 + _BAND, :2]
+    return _polygon_margin(xy, center)
+
+
+def _polygon_margin(xy, center):
     if len(xy) < 3:
         return None
     polygon = ConvexHull(xy)
@@ -244,8 +250,217 @@ def _sole(pieces, visual, center, report, thickness, sole_band_m):
     return _check_support(pieces, [*result, sole], report, _support_polygon([sole], z0, center))
 
 
+def _rest_rotation(visual, center):
+    """Shortest rotation from a stable lower face's outward normal to -Z."""
+    planes = ConvexHull(visual.vertices).equations
+    normals, offsets = planes[:, :3], planes[:, 3]
+    for i in normals[:, 2].argsort():
+        normal = normals[i]
+        if normal[2] >= 0:
+            break
+        foot = center - (normal @ center + offsets[i]) * normal
+        # A face is the intersection of its plane with all the *other*
+        # halfspaces. Ignore coplanar triangles, including internal diagonals.
+        distances = normals @ foot + offsets
+        if distances.max() > 1e-12:
+            continue
+        if np.any(abs(planes[distances >= -1e-12] - planes[i]) > 1e-10):
+            continue  # on an edge or vertex, not strictly inside
+        # Rodrigues' formula for two unit vectors, never antiparallel here.
+        x, y, _ = normal
+        skew = np.array([[0.0, 0.0, x], [0.0, 0.0, y], [-x, -y, 0.0]])
+        return np.eye(3) + skew + (skew @ skew) / (1 - normal[2])
+    return None
+
+
+def _inscribed_pad(island):
+    from shapely import affinity
+
+    rectangle = island.oriented_envelope
+    center = island.centroid
+    rectangle = affinity.translate(
+        rectangle, center.x - rectangle.centroid.x, center.y - rectangle.centroid.y
+    )
+    low, high = 0.0, 1.0
+    for _ in range(36):
+        scale = (low + high) / 2
+        if island.covers(affinity.scale(rectangle, scale, scale)):
+            low = scale
+        else:
+            high = scale
+    return affinity.scale(rectangle, 0.995 * low, 0.995 * low)
+
+
+def _cut_hull(piece, normal, offset):
+    """Keep normal·x >= offset, including exact intersections on crossing edges."""
+    vertices = np.asarray(piece.vertices)
+    distance = vertices @ normal - offset
+    low = distance < 0
+    if not low.any():
+        return piece
+    if distance.max() <= 0:
+        raise QhullError("Cut removes the entire hull")
+    edges = piece.edges_unique
+    a, b = edges[low[edges[:, 0]] != low[edges[:, 1]]].T
+    t = distance[a] / (distance[a] - distance[b])
+    section = vertices[a] + (vertices[b] - vertices[a]) * t[:, None]
+    return _rebuild(np.vstack((vertices[~low], section)))
+
+
+def _split_islands(piece, owned, band):
+    """Partition one parent into consecutive pad owners, never cutting a foot."""
+    if len(owned) > 1:
+        centers = np.array([pad.centroid.coords[0] for pad, _, _ in owned])
+        axis = np.ptp(centers, axis=0).argmax()
+        owned.sort(key=lambda item: item[0].centroid.coords[0][axis])
+    result = []
+    for j, ((a, left, _), (b, right, _)) in enumerate(pairwise(owned)):
+        direction = np.subtract(b.centroid.coords[0], a.centroid.coords[0])
+        if not direction.any():
+            return None
+        direction /= np.linalg.norm(direction)
+        start = (np.asarray(left.exterior.coords) @ direction).max()
+        stop = (np.asarray(right.exterior.coords) @ direction).min()
+        middle = (start + stop) / 2
+        for component in band:
+            span = np.asarray(component.exterior.coords) @ direction
+            if span.min() <= middle <= span.max():
+                return None
+        # A bent chain can place a later island in the piece just split
+        # off. Never merge its pad back across the cut.
+        if any(
+            np.dot(pad.centroid.coords[0], direction) <= middle
+            for pad, _, _ in owned[j + 2 :]
+        ):
+            return None
+        normal = np.r_[direction, 0.0]
+        result.append(_cut_hull(piece, -normal, -middle))
+        piece = _cut_hull(piece, normal, middle)
+    return [*result, piece]
+
+
+def _islands(pieces, visual, center, report, width, clearance, tilt_limit):
+    try:
+        from shapely import MultiPoint, get_parts, polygons, set_precision, union_all
+    except ImportError as e:
+        raise ImportError(
+            "Island soles require shapely>=2: install unienv-sim[mesh]"
+        ) from e
+
+    rotation = _rest_rotation(visual, center)
+    if rotation is None:
+        return pieces, dict(report, reason="no_rest_face")
+    tilt = float(np.degrees(np.arccos(np.clip(rotation[2, 2], -1.0, 1.0))))
+    report.update(rest_tilt_deg=tilt, rest_normal=rotation[2].tolist(), islands=[])
+    if tilt > tilt_limit:
+        return pieces, dict(report, reason="rest_tilt")
+    visual = visual.copy()
+    visual.vertices = visual.vertices @ rotation.T
+    z0 = float(visual.bounds[0, 2])
+    top = z0 + clearance
+    report.update(
+        z0_m=z0, correction_limit_m=max(0.003, float(visual.extents[2]) * 0.01)
+    )
+    sliced = visual.slice_plane([0, 0, z0 + width], [0, 0, -1])
+    triangles = polygons(sliced.triangles[:, :, :2])
+    patch = union_all(set_precision(triangles, 1e-9))
+    band = list(get_parts(patch))
+    islands = [p for p in band if p.area > 1e-6]
+    if len(islands) < 2:
+        return pieces, dict(report, reason="single_island_use_sole")
+
+    rotated = []
+    projections = {}
+    for i, piece in enumerate(pieces):
+        hull = piece.copy()
+        hull.vertices = piece.vertices @ rotation.T
+        rotated.append(hull)
+        if hull.bounds[0, 2] <= top:
+            projections[i] = MultiPoint(hull.vertices[:, :2]).convex_hull
+    owners = [[] for _ in pieces]
+    for island in islands:
+        pad = _inscribed_pad(island)
+        info = {
+            "area_m2": island.area,
+            "pad_area_m2": pad.area,
+            "owner": None,
+            "split_pieces": [],
+        }
+        report["islands"].append(info)
+        if pad.area < 1e-6:
+            continue
+        overlaps = {
+            i: projection.intersection(pad).area
+            for i, projection in projections.items()
+        }
+        if not any(overlaps.values()):
+            return pieces, dict(report, reason="no_island_owner")
+        owner = max(overlaps, key=overlaps.get)
+        info["owner"] = owner
+        owners[owner].append((pad, island, info))
+    if sum(map(len, owners)) < 2:
+        return pieces, dict(report, reason="insufficient_pads")
+
+    result, corners = [], []
+    up = np.array([0.0, 0.0, 1.0])
+    for i, (hull, owned) in enumerate(zip(rotated, owners)):
+        if i not in projections:
+            result.append(hull)
+            continue
+        report["changed_hulls"].append(i)
+        report["raised_vertices"] += int(np.count_nonzero(hull.vertices[:, 2] < top))
+        report["max_raise_m"] = max(
+            report["max_raise_m"], float(top - hull.bounds[0, 2])
+        )
+        if report["max_raise_m"] > report["correction_limit_m"]:
+            return pieces, dict(report, reason="out of scope: large correction")
+        parts = _split_islands(hull, owned, band)
+        if parts is None:
+            return pieces, dict(report, reason="cut_crosses_band")
+        indices = list(range(len(result), len(result) + len(parts)))
+        for j, part in enumerate(parts):
+            clipped = _cut_hull(part, up, top)
+            if owned:
+                pad, _, info = owned[j]
+                info.update(split_pieces=indices, output_hull=indices[j])
+                xy = np.asarray(pad.exterior.coords)[:-1]
+                corners.append(xy)
+                clipped = _rebuild(
+                    np.vstack(
+                        (clipped.vertices, np.column_stack((xy, np.full(len(xy), z0))))
+                    )
+                )
+            if not clipped.is_volume:
+                return pieces, dict(report, reason="degenerate_hull")
+            result.append(clipped)
+    support = _polygon_margin(np.vstack(corners), rotation @ center)
+    _, report = _check_support(pieces, result, report, support)
+    if not report["ok"]:
+        return pieces, report
+    error = 0.0
+    for hull in result:
+        vertices = np.asarray(hull.vertices)
+        hull.vertices = vertices @ rotation
+        error = max(
+            error,
+            float(np.linalg.norm(hull.vertices @ rotation.T - vertices, axis=1).max()),
+        )
+    report["round_trip_error_m"] = error
+    if error > 1e-9:
+        return pieces, dict(report, ok=False, reason="round_trip_error")
+    return result, report
+
+
 def balance_support_foot(
-    pieces, visual, com, *, mode="balance", base_thickness_m=0.005, sole_band_m=_BAND
+    pieces,
+    visual,
+    com,
+    *,
+    mode="balance",
+    base_thickness_m=0.005,
+    sole_band_m=_BAND,
+    island_clearance_m=0.0005,
+    max_rest_tilt_deg=5.0,
 ):
     """Return ``(convex pieces, JSON-ready report)`` without mutating inputs.
 
@@ -263,10 +478,15 @@ def balance_support_foot(
     up to 1 mm for a reviewed, slightly warped cover). It never moves the
     datum or widens the collider band. Do not recompute inertia or mass
     from the result.
+
+    ``mode="islands"`` fits separate inscribed pads in the nearest stable
+    rest frame, then rotates back. It can split an owner into multiple
+    hulls. Clearance is 0.25–1 mm and the default tilt limit is 5 degrees.
+    Review the resulting contacts under load before adopting this fit.
     """
-    if mode not in ("balance", "sole"):
-        raise ValueError("Expected mode 'balance' or 'sole'")
-    if mode == "sole" and not 0 < sole_band_m <= 0.001:
+    if mode not in ("balance", "sole", "islands"):
+        raise ValueError("Expected mode 'balance', 'sole' or 'islands'")
+    if mode in ("sole", "islands") and not 0 < sole_band_m <= 0.001:
         raise ValueError("Expected sole_band_m in (0, 0.001]")
     center = np.asarray(com, dtype=float)
     if not pieces or center.shape != (3,) or not np.isfinite(center).all():
@@ -279,7 +499,7 @@ def balance_support_foot(
     ):
         raise ValueError("Expected finite hull and visual coordinates")
     z0 = float(visual.vertices[:, 2].min())
-    zr = _support_level(points, center)
+    zr = None if mode == "islands" else _support_level(points, center)
     limit = max(0.003, 0.01 * float(np.ptp(visual.vertices[:, 2])))
     report = {
         "ok": False,
@@ -298,6 +518,26 @@ def balance_support_foot(
         "inradius_m": None,
         "required_margin_m": None,
     }
+    if mode == "islands":
+        if not 0.00025 <= island_clearance_m <= 0.001:
+            raise ValueError("Expected island_clearance_m in [0.00025, 0.001]")
+        if not 0 <= max_rest_tilt_deg <= 90:
+            raise ValueError("Expected max_rest_tilt_deg in [0, 90]")
+        report.update(
+            mode=mode, island_clearance_m=island_clearance_m, sole_band_m=sole_band_m
+        )
+        try:
+            return _islands(
+                pieces,
+                visual,
+                center,
+                report,
+                sole_band_m,
+                island_clearance_m,
+                max_rest_tilt_deg,
+            )
+        except QhullError:
+            return pieces, dict(report, reason="degenerate_geometry")
     if zr is None:
         return pieces, dict(report, reason="no_support_level")
     shift = zr - z0 if zr > z0 + _SHIFT_THRESHOLD else 0.0
