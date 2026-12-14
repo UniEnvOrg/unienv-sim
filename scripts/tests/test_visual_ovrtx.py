@@ -112,7 +112,7 @@ def test_ovphysx_still_requires_actual_ovphysx_and_native_ovrtx(tmp_path, monkey
         output_metadata=lambda *_: native)
     world = SimpleNamespace(backend_name='ovphysx', device='cuda:0', render_pipeline=pipeline,
                             backend=SimpleNamespace(asarray=lambda q, **_: q), write_state=lambda _: None,
-                            close=lambda: None)
+                            asset_ir={'asset': a.ir}.__getitem__, close=lambda: None)
 
     def make_world(scene, *, physics, seed):
         assert scene.cameras[0].outputs['rgb'] == ray and physics == 'ovphysx'

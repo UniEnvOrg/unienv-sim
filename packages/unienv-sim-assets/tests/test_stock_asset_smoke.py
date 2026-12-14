@@ -1,6 +1,7 @@
 """Offline CPU proof of the PR smoke contract, using the actual publisher."""
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from unienv_sim_assets.publish.catalog import Catalog
@@ -95,6 +96,7 @@ def test_stock_lock_and_native_landmarks(tmp_path, empty, mode, capsys):
     assert (author / LOCK).read_bytes() == original
 
 
+@patch.dict('os.environ')  # The CLI sets public-only policy, token handling and a temporary cache.
 def test_doc_only_diff_and_unexercised_native_check_are_not_success(tmp_path, monkeypatch, capsys):
     from subprocess import check_call, check_output
 
