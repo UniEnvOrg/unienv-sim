@@ -26,6 +26,9 @@ def render_key(sidecar, catalog, work):
     keys = {}
 
     def visit(metadata, stack):
+        if 'alias' in metadata.get('manifest', {}):
+            _, target = catalog.alias_target(metadata['parts']['alias'], metadata['kind'], work)
+            return visit(target, stack)
         digest = metadata['digest'].removeprefix('sha256:')
         parts = []
         for ref in metadata['parts'].values():
@@ -123,5 +126,10 @@ def check(envelope, sidecar, inputs, catalog):
     check_inputs(envelope, inputs)
     with TemporaryDirectory(prefix='unienv-publish-render-') as tmp:
         key = render_key(sidecar, catalog, Path(tmp))
-    expected = render_realization.expected(_staged_asset(envelope, sidecar))
+        if 'alias' in sidecar.get('manifest', {}):
+            tree, sidecar = catalog.alias_target(sidecar['parts']['alias'], sidecar['kind'], Path(tmp))
+            source = tree.parent
+        else:
+            source = envelope
+        expected = render_realization.expected(_staged_asset(source, sidecar))
     _check_still(envelope / STILL, envelope / METADATA, key, expected_visual=expected, source_required=True)

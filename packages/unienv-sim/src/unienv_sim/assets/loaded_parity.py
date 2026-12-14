@@ -546,6 +546,15 @@ def _same_representation(canonical, selected):
     return canonical.content_hash() == selected.content_hash()
 
 
+def _selected_ir(handle):
+    """Compare the selected source at the same package size as the canonical IR."""
+    from .asset import Asset
+
+    asset = getattr(handle, '_asset', None)
+    selected = handle.selected_part_ir()
+    return asset._at_package_size(selected) if isinstance(asset, Asset) else selected
+
+
 def _publication_evidence(a, handle, model, seed, *, assembled, transport_losses=()):
     if assembled:
         a.evidence['realization'] = model.get('realization') or {
@@ -556,7 +565,7 @@ def _publication_evidence(a, handle, model, seed, *, assembled, transport_losses
         if getattr(handle, 'composition', None) is not None:
             a.evidence['part_selections'] = list(_publication_part_selections(handle, {link.name: link.name for link in a.ir.links}))
 
-    selected = handle.selected_part_ir()
+    selected = _selected_ir(handle)
     if a.ir.scene_base is None and (base := selected.standalone_scene_base) is not None and any(
             joint.name == base.name and joint.type == 'fixed' for joint in a.ir.joints):
         selected = selected.with_pinned_scene_base()
@@ -1753,7 +1762,7 @@ def _audit_kit_repx(a, adapter, host, seed, *, losses=(), handle=None):
         if handle is not None and 'geoms' in observed:
             # Retain the worker's realization from the nonterminal snapshot;
             # the terminal packet adds only the selected cooked shape observation.
-            selected = handle.selected_part_ir()
+            selected = _selected_ir(handle)
             if a.ir.content_hash() != selected.content_hash():
                 _publication_evidence(a, handle, observed, seed, assembled=False, transport_losses=losses)
         # Only word1's nonzero incidence is comparable. The value itself is
@@ -1818,8 +1827,16 @@ def _pin_identity(world):
     return (source.source_key, source.resolved_path, source_fingerprint(source.resolved_path, handle.ir))
 
 
+def _pinned_entities(asset):
+    from .. import ObjectSpec, RobotSpec
+
+    if asset.intrinsic_scale == 1 and asset.intrinsic_mass is None:
+        return {'robots': [RobotSpec('asset', asset, fixed_base=True)]}
+    return {'objects': [ObjectSpec('asset', asset, fixed=True)]}
+
+
 def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed, clock, options):
-    from .. import PhysicsSpec, RobotSpec, SceneSpec, make_world
+    from .. import PhysicsSpec, SceneSpec, make_world
     from ..conformance.scenes import initialize
 
     if original is None:
@@ -1827,7 +1844,7 @@ def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed, c
                detail='cannot identify the selected MJCF source for the isolated base pin')
         return
     a.evidence['actuator_probe_pin'] = {'mode': 'isolated_entity_root', 'source_match': False}
-    scene = SceneSpec(clock.control_dt_s, robots=[RobotSpec('asset', asset, fixed_base=True)],
+    scene = SceneSpec(clock.control_dt_s, **_pinned_entities(asset),
                       physics=PhysicsSpec(gravity=(0., 0., 0.)), visual_quality='lossless', collision_quality='lossless')
     audit_world = make_world(scene, physics=backend, render=False, device=device, physics_host=host,
                              options=options)
@@ -1850,14 +1867,19 @@ def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed, c
 
 def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, tolerances=None):
     """Diagnostic only: this alternate model contributes no loaded parity checks."""
-    from .. import Asset, PhysicsSpec, RobotSpec, SceneSpec, make_world
+    from .. import Asset, PhysicsSpec, SceneSpec, make_world
     from ..conformance.scenes import initialize
     from ..remote.launch import HostCallUncertain
-
     from ._probe_clock import ProbeClock
-    from ._probe_configurations import FLOOR_CLEARANCE_M, FLOOR_DROP_M, ProbeUnavailable, _blocking_source_losses, pinned_surrogate
+    from ._probe_configurations import (
+        FLOOR_CLEARANCE_M,
+        FLOOR_DROP_M,
+        ProbeUnavailable,
+        _blocking_source_losses,
+        pinned_surrogate,
+    )
 
-    reference, floors = pinned_surrogate(asset.ir)
+    reference, floors = pinned_surrogate(asset.intrinsic_ir)
     ir = reference.with_pinned_scene_base()
     probe = Audit(backend, ir, tolerances or ParityTolerances())
     if asset.ir.scene_base is not None and (loss := next(_blocking_source_losses(asset), None)) is not None:
@@ -1875,7 +1897,7 @@ def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, to
     try:
         clock = ProbeClock.source(asset)  # Never infer timing from the diagnostic replacement.
         probe.evidence['timestep'] = asdict(clock)
-        scene = SceneSpec(clock.control_dt_s, robots=[RobotSpec('asset', pinned)],
+        scene = SceneSpec(clock.control_dt_s, **_pinned_entities(pinned),
                           physics=PhysicsSpec(gravity=(0., 0., 0.)), native_elements=sensors,
                           visual_quality='lossless', collision_quality='lossless')
         options = _rigid_probe_options(backend, ir)
@@ -1971,7 +1993,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         raise ValueError('samples must be a positive integer')
     if ovphysx_smoke and (backend != 'ovphysx' or visual):
         raise ValueError('The OvPhysX smoke is a physics-only OvPhysX profile')
-    a = Audit(backend, asset.ir, tolerances or ParityTolerances())
+    a = Audit(backend, asset.intrinsic_ir, tolerances or ParityTolerances())
     from ._usd_joint_audit import compare_source_joint_owners
 
     compare_source_joint_owners(a, asset)
@@ -1985,12 +2007,16 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         outputs = spec.render.capabilities.outputs
         if 'rgb' in outputs and 'seg_entity' in outputs:
             cams = [camera({o: None for o in ('rgb', 'seg_entity', 'seg_visual') if o in outputs})]
-    free_base = any(d.code in {'MJCF_FREE_BASE', 'USD_FREE_BASE'} for d in asset.diagnostics)
+    # An alias listing mass describes a movable object. Even a source without a
+    # placement joint must be probed loose: a welded static has no simulated mass.
+    free_base = asset.intrinsic_mass is not None or any(
+        d.code in {'MJCF_FREE_BASE', 'USD_FREE_BASE'} for d in asset.diagnostics)
     movable_joints = a.ir.movable_joints
     scalar = (all(j.type in SCALAR_JOINT_TYPES for j in movable_joints)
               and all(loop.kind == 'point' for loop in a.ir.loop_closures))
     placement = Pose()
-    kwargs = ({'robots': [RobotSpec('asset', asset, base_pose=placement, fixed_base=not free_base)]} if movable_joints
+    kwargs = ({'robots': [RobotSpec('asset', asset, base_pose=placement, fixed_base=not free_base)]}
+              if movable_joints and asset.intrinsic_scale == 1 and asset.intrinsic_mass is None
               else {'objects': [ObjectSpec('asset', asset, pose=placement, fixed=not free_base)]})
     pin = not ovphysx_smoke and bool(a.ir.actuators) and ((free_base and scalar)
                                   or (a.ir.scene_base is not None and not a.ir.loop_closures

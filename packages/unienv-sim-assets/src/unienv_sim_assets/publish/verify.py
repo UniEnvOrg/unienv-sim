@@ -86,7 +86,7 @@ def _snapshot(envelope, sidecar, work):
         with (live / name).open("rb") as stream:
             store._copy(stream, tree / name, inventory.hashes[name])
     hashes = {name: record(tree / name)["sha256"] for name in store._file_stats(tree)}
-    if package_digest(hashes) != sidecar["digest"]:
+    if package_digest(hashes, alias_parts=inventory.parts if "alias" in sidecar["manifest"] else None) != sidecar["digest"]:
         raise ValueError("Extracted content differs from the staged digest")
     with TemporaryDirectory(dir=work, prefix="repack-") as tmp:
         if pack_tree(tree, inventory.files, Path(tmp)) != sidecar["archives"]:
@@ -121,6 +121,13 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
 
 
 def _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, backends):
+    locked = inventory.external
+    if spec.alias:
+        _, target = catalog.alias_target(inventory.parts["alias"], spec.kind, work)
+        sources = target["manifest"]["sources"]
+        spec = replace(spec, sources=sources, variants=_variants(target.get("variants", {}), sources))
+        locked = store.Inventory.read(target).external
+
     @cache
     def resolve_part(path):
         if not path:
@@ -140,7 +147,7 @@ def _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, backends):
 
     def evaluate(payload):
         return parity.evaluate(payload, spec, asset, checks.physics_class(asset), selected=backends,
-                               digest=sidecar["digest"], locked=inventory.external,
+                               digest=sidecar["digest"], locked=locked,
                                resolve_part=resolve_part if spec.composition is not None else None)
 
     return evaluate
@@ -280,7 +287,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                 if (tree / "package.json").read_bytes() != package_json(replace(spec, licenses=licences)):
                     raise ValueError("package.toml and digested package.json disagree")
                 hashes = {name: sha for name, sha in inventory.hashes.items() if name != "manifest.json"}
-                expected = manifest_document(spec, hashes, {name: licences[name] for name in hashes if name in licences})
+                expected = manifest_document(spec, hashes, {name: licences[name] for name in hashes if name in licences},
+                                             inventory.parts)
                 if store.read_json(tree / "manifest.json") != expected:
                     raise ValueError("Staged manifest differs from authored sources or file hashes")
                 if sidecar["manifest"] != sidecar_manifest(expected, sidecar):
@@ -344,9 +352,14 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 raise LicensePolicyError(f"Public layout cannot use NC part {placement.ref}")
                             if part["kind"] not in {"scene", "fixture", "object"}:
                                 raise ValueError(f"{placement.name}: layout requires a scene, fixture or object package")
-                            assets[placement.ref] = part["kind"], Asset.load(catalog.recipe_tree(root, part, work)).ir
+                            assets[placement.ref] = part["kind"], Asset.load(catalog.recipe_tree(root, part, work)).intrinsic_ir
                         layout.validate_asset(placement, *assets[placement.ref])
                     return tree
+                if spec.alias:
+                    pin = catalog.select(spec.alias["of"], allow_yanked_exact=False, published=True)
+                    if inventory.parts != {"alias": pin} or sidecar["composition"] is not None:
+                        raise ValueError("Alias target differs from published pin")
+                    return catalog.recipe_tree(tree, sidecar, work)
                 if spec.composition is None:
                     if inventory.parts or sidecar["composition"] is not None:
                         raise ValueError("Unexpected composition or parts")

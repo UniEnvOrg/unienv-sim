@@ -130,3 +130,55 @@ def test_read_lock(tmp_path):
     lock.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="exact part reference"):
         read_lock(lock)
+
+
+ALIAS_TARGET = 'hf://UniEnvOrg/unienv-sim-assets/objects/abo/original@1.2.3'
+ALIAS_SPEC = f'''id = "objects/abo/copy"
+kind = "object"
+[alias]
+of = "{ALIAS_TARGET}"
+'''
+
+
+@pytest.mark.parametrize('extra', ['[sources]', '[variants]', 'external = []', '[composition]', '[physics]',
+                                   '[files]\n"box.xml" = "repo:box.xml"', '[metadata]\nscale = 0.5',
+                                   'scale = false', 'scale = -1', 'scale = nan', 'scale = inf', 'scale = 0',
+                                   'mass = false', 'mass = 0', 'mass = nan', 'mass = inf',
+                                   'mass = 1.0\n[metadata]\nmass = 0.5'])
+def test_invalid_alias_fields(tmp_path, extra):
+    path = tmp_path / 'package.toml'
+    path.write_text(extra + '\n' + ALIAS_SPEC if extra.startswith('external') else ALIAS_SPEC + extra)
+    with pytest.raises(ValueError, match='alias'):
+        read_spec(path)
+
+
+@pytest.mark.parametrize('bad', [ALIAS_SPEC.replace('@1.2.3', '@^1.2'),
+                                 ALIAS_SPEC.replace('hf://UniEnvOrg/unienv-sim-assets/', ''),
+                                 ALIAS_SPEC.replace('object', 'scene')])
+def test_invalid_alias_target_or_kind(tmp_path, bad):
+    path = tmp_path / 'package.toml'
+    path.write_text(bad)
+    with pytest.raises(ValueError):
+        read_spec(path)
+
+
+def test_alias_lock_and_recipe_digest(tmp_path):
+    path = tmp_path / 'package.toml'
+    lock = tmp_path / 'package.lock.json'
+    parts = {'alias': ALIAS_TARGET + '#sha256:' + HASH}
+    digests = set()
+    for extra in ('', 'scale = 0.5', 'scale = 0.5\nmass = 0.3'):
+        path.write_text(ALIAS_SPEC + extra)
+        spec = read_spec(path)
+        assert spec.alias['scale'] == (.5 if extra else 1.)
+        if 'mass' in extra:
+            assert spec.metadata['mass'] == spec.alias['mass'] == .3
+        files = {'package.json': sha256(package_json(spec)).hexdigest()}
+        digest = package_digest(files, alias_parts=parts)
+        digests.add(digest)
+    assert len(digests) == 3
+    lock.write_text(json.dumps({'files': files, 'digest': digest, 'parts': parts}))
+    assert read_lock(lock).parts == parts
+    lock.write_text(json.dumps({'files': files, 'digest': digest, 'parts': {'alias': ALIAS_TARGET}}))
+    with pytest.raises(ValueError, match='digest'):
+        read_lock(lock)

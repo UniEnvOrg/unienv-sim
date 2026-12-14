@@ -10,7 +10,11 @@ def generate(asset, findings, work, dest, *, title):
     """Export the canonical asset and render in a clean OSMesa subprocess."""
     from .frame import _home, _home_name
 
-    ir = asset.ir
+    ir = asset.intrinsic_ir
+    if asset.intrinsic_scale != 1 or asset.intrinsic_mass is not None:
+        from unienv_sim.assets import Asset
+
+        asset = Asset(ir)
     poses = _home(ir)
     model = asset.export("mjcf", work / "frame-model", visual_quality="lossless", collision_quality="lossless").path
     request = work / "frame-sheet-input.json"

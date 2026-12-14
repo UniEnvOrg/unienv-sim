@@ -525,11 +525,11 @@ def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hi
     dexterous = kind == "eef" and ("palm" in declaration or asset.ir.name in DEXTEROUS or
                                    (package_id or "").rsplit("/", 1)[-1] in DEXTEROUS)
     expected, declared = _declared(kind, declaration)
-    checks = {"declaration": declared, "transforms": _orientation(asset.ir, asset)}
+    ir = asset.intrinsic_ir
+    checks = {"declaration": declared, "transforms": _orientation(ir, asset)}
     findings = {"declared": declaration or None, "expected": expected, "inferred": {}, "checks": checks}
     up = front = opening = None
     if checks["transforms"]["status"] == "passed":
-        ir = asset.ir
         poses = _home(ir)
         frames = _frames(ir, asset, poses)
         for key, action in (

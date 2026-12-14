@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+import math
 from pathlib import PurePosixPath, Path
 import re
 from typing import Iterable, Mapping
@@ -97,6 +98,7 @@ class PackageSpec:
     controllers: Mapping | None = None
     urdf_mesh_axes: str | None = None
     physics: Mapping | None = None
+    alias: Mapping | None = None
 
 
 @dataclass(frozen=True)
@@ -273,6 +275,36 @@ def check_material(metadata, sources, external):
         raise ValueError('Material maps must be distinct SHA-pinned external files')
 
 
+def _alias(data, kind, files, metadata):
+    from .layout import is_notice_filename
+
+    if kind not in {"object", "fixture"}:
+        raise ValueError("An alias must be an object or fixture")
+    forbidden = data.keys() & {"sources", "variants", "external", "composition", "physics", "interface",
+                               "controllers", "urdf_mesh_axes"}
+    if forbidden:
+        raise ValueError(f"An alias cannot declare {sorted(forbidden)}")
+    if any(PurePosixPath(path).suffix.lower() not in {".txt", ".md"} and not is_notice_filename(path)
+           for path in files):
+        raise ValueError("An alias may only carry its own documents")
+    if metadata.get("scale", 1) != 1 or isinstance(metadata.get("scale"), bool):
+        raise ValueError("Use alias.scale; metadata.scale must stay 1")
+    alias = _mapping(data["alias"], "alias")
+    if alias.keys() - {"of", "scale", "mass"}:
+        raise ValueError("Expected alias.of and optional scale and mass")
+    pin = _exact_ref(alias.get("of"), "alias.of", published_part=True)
+    scale = alias.get("scale", 1.)
+    if type(scale) not in (float, int) or not 0 < scale < math.inf:
+        raise ValueError("alias.scale must be positive and finite")
+    result = {"of": pin, "scale": float(scale)}
+    if "mass" in alias:
+        mass = alias["mass"]
+        if type(mass) not in (float, int) or not 0 < mass < math.inf:
+            raise ValueError("alias.mass must be positive and finite")
+        if isinstance(metadata.get("mass"), bool) or metadata.get("mass", mass) != mass:
+            raise ValueError("metadata.mass must match alias.mass")
+        result["mass"] = float(mass)
+    return result
 
 
 def _parse_spec(data) -> PackageSpec:
@@ -298,6 +330,9 @@ def _parse_spec(data) -> PackageSpec:
         _path(glob, "licenses glob")
         _string(label, "licenses label")
     tables = {name: _mapping(data.get(name, {}), name) for name in ("sources", "attribution", "parity", "metadata")}
+    alias = _alias(data, kind, files, tables["metadata"]) if "alias" in data else None
+    if alias and "mass" in alias:
+        tables["metadata"] = {**tables["metadata"], "mass": alias["mass"]}
     optional = {name: _mapping(data[name], name) if name in data else None for name in ("interface", "composition")}
     variants = _variants(data.get("variants", {}), tables["sources"], assembled=kind == "assembled" and optional["composition"] is not None)
     urdf_mesh_axes = data.get("urdf_mesh_axes")
@@ -325,7 +360,7 @@ def _parse_spec(data) -> PackageSpec:
         physics = validate_physics(data['physics'])
     return PackageSpec(id, version, kind, variants=variants, external=external, files=files, licenses=licenses,
                        frame=_frame(data.get("frame")), controllers=controllers,
-                       urdf_mesh_axes=urdf_mesh_axes, physics=physics, **tables, **optional)
+                       urdf_mesh_axes=urdf_mesh_axes, physics=physics, alias=alias, **tables, **optional)
 
 
 def _json_bytes(data) -> bytes:
@@ -336,13 +371,22 @@ def package_json(spec: PackageSpec) -> bytes:
     """Canonical metadata bytes written by stage before hashing the package."""
     return _json_bytes({"id": spec.id, "version": str(spec.version), "kind": spec.kind, "variants": spec.variants,
                         "licenses": spec.licenses, "attribution": spec.attribution, "parity": spec.parity,
-                        "metadata": spec.metadata, **({"physics": spec.physics} if spec.physics else {}),
+                        "metadata": spec.metadata, **({"alias": spec.alias} if spec.alias else {}),
+                        **({"physics": spec.physics} if spec.physics else {}),
                         **({"frame": spec.frame} if spec.frame is not None else {})})
 
 
-def package_digest(files: Mapping[str, str]) -> str:
-    """Hash the sorted staged file map, including ``package.json`` with variant provenance."""
-    return "sha256:" + sha256(_json_bytes(files)).hexdigest()
+def package_digest(files: Mapping[str, str], *, alias_parts: Mapping[str, str] | None = None) -> str:
+    """Bind alias locks to their exact target, preserving all non-alias digests."""
+    payload = files
+    if alias_parts is not None:
+        from .layout import _ref
+
+        if alias_parts.keys() != {"alias"}:
+            raise ValueError("An alias requires exactly one alias part")
+        _ref(alias_parts["alias"], pinned=True)
+        payload = {"files": files, "parts": alias_parts}
+    return "sha256:" + sha256(_json_bytes(payload)).hexdigest()
 
 
 def read_lock(path: Path) -> PackageLock:
@@ -357,6 +401,10 @@ def read_lock(path: Path) -> PackageLock:
         external[name] = ExternalLock(_rev(rev, f"external.{name}.rev") if rev is not None else None,
                                       _hashes(item.get("files"), f"external.{name}.files"))
     parts = {name: _exact_ref(value, f"parts.{name}") for name, value in _mapping(data.get("parts", {}), "parts").items()}
+    if parts.keys() == {"alias"}:
+        from .layout import _ref
+
+        _ref(parts["alias"], pinned=True)
     digest = _string(data.get("digest"), "digest")
     if not digest.startswith("sha256:"):
         raise ValueError("digest must start with 'sha256:'")

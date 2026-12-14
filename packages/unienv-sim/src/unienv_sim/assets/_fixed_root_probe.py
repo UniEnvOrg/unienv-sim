@@ -3,7 +3,7 @@ from math import isfinite
 
 import numpy as np
 
-from .. import Pose, RobotSpec, SceneSpec, make_world
+from .. import ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
 from ..conformance.scenes import host as to_host, initialize
 
 
@@ -13,14 +13,16 @@ def fixed_root_drop(asset, backend, *, device=None, host=None, seed=0, duration=
     Sample the physical link, not the scene anchor's root state. Do not add a
     floor: it could catch a wrongly free chassis and mask the regression.
     """
-    ir = asset.ir
+    ir = asset.intrinsic_ir
     base = ir.standalone_scene_base
     if not any(j is not ir.scene_base_joint for j in ir.movable_joints):
         return {'status': 'skipped', 'detail': 'no internal moving joints'}
     if ir.scene_base and base is None:
         return {'status': 'skipped', 'detail': 'anchored scene containing a separate floating actor'}
     actor = base.child if base else ir.root
-    scene = SceneSpec(.02, robots=[RobotSpec('fixture', asset, base_pose=Pose((.1, -.2, .8)), fixed_base=True)])
+    pose = Pose((.1, -.2, .8))
+    scene = (SceneSpec(.02, robots=[RobotSpec('fixture', asset, base_pose=pose, fixed_base=True)])
+             if asset.intrinsic_scale == 1 and asset.intrinsic_mass is None else SceneSpec(.02, objects=[ObjectSpec('fixture', asset, pose=pose, fixed=True)]))
     world = make_world(scene, physics=backend, render=False, device=device, physics_host=host, seed=seed)
     try:
         initialize(world, seed=seed)

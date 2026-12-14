@@ -125,3 +125,27 @@ def test_catalogue_slot_builds(catalogue, collection_backend, record_property):
         record_property("slot_choice", host(actual[fields.SLOT_CHOICE]).tolist())
         world.step()
         assert np.isfinite(host(world.state()["tool"][fields.ROOT_POSE])).all()
+
+
+def test_catalogue_alias_lists_package_size_once(tmp_path, monkeypatch):
+    monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', str(tmp_path))
+    folder = tmp_path / 'objects' / 'test' / 'mini'
+    folder.mkdir(parents=True)
+    target = 'hf://UniEnvOrg/unienv-sim-assets/objects/test/original@0.1.0'
+    alias = {'of': target + '#sha256:' + 'a' * 64, 'scale': .5, 'mass': .3}
+    (folder / 'manifest.json').write_text(json.dumps({'version': 1, 'alias': alias}))
+    (folder / 'package.toml').write_text(f'''id = "objects/test/mini"
+kind = "object"
+version = "0.1.0"
+[alias]
+of = "{target}"
+scale = 0.5
+mass = 0.3
+[licenses]
+"**" = "MIT"
+[metadata]
+radius = 0.02
+scale = 1.0
+''')
+    entry = load_catalog('test')['mini']
+    assert entry.scale == 1. and entry.radius == .02 and entry.mass == .3

@@ -199,7 +199,8 @@ def _public_nc_card(card):
     # Only public-facing card metadata and exact renders, never gated evidence
     # or an archive location. The client links to the gated repo's access page.
     fields = ("id", "kind", "title", "version", "licenses", "license_complete", "group", "min_unienv_sim",
-              "asset_spec", "render_key", "digest", "media", "correction_pending", "layout_parts", "no_public_preview")
+              "asset_spec", "render_key", "digest", "media", "correction_pending", "layout_parts", "no_public_preview",
+              "alias_of", "scale", "variant_of")
     if "no_public_preview" not in card:
         fields += ("license_rows", "keyframes")
     return {**{k: deepcopy(card[k]) for k in fields if k in card}, "tier": "nc", "nc": True, "published": True}
@@ -361,6 +362,20 @@ def _version_rows(versions, card):
     return [by_version[v] for v in sorted(by_version, key=lambda v: (Version.parse(v).precedence, v), reverse=True)]
 
 
+def link_designs(cards):
+    """Rebuild reverse links from the current cards, including unchanged designs in a live delta."""
+    by_id = {card["id"]: card for card in cards}
+    for card in by_id.values():
+        card.pop("aliases", None)
+        card.pop("variants", None)
+    for pid, card in sorted(by_id.items()):
+        for field, reverse in (("alias_of", "aliases"), ("variant_of", "variants")):
+            if ref := card.get(field):
+                design = by_id.get(parse_ref(ref).id)
+                if design is not None:
+                    design.setdefault(reverse, []).append(pid)
+
+
 def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, repo, available, excluded=(),
             preview_pending=None):
     """Merge a release delta against the live catalogue; do not downgrade or lose untouched cards."""
@@ -417,6 +432,7 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
                     entry["motion"] = None
     if approvals:
         raise ValueError("Unused preview pending approvals must not be carried to a different release")
+    link_designs(checked.values())
     return list(checked.values())
 
 

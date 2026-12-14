@@ -118,7 +118,11 @@ class Inventory:
                              {name: pair[1] for name, pair in external.items()}, parts, sidecar["digest"])
         hashes = locked.all_files(spec for spec, _ in external.values())
         _check_paths(hashes)
-        if package_digest(hashes) != locked.digest:
+        alias = sidecar.get("manifest", {}).get("alias")
+        if alias is not None and (sidecar.get("kind") not in {"object", "fixture"} or external
+                                  or _mapping(alias, "alias").get("of") != parts.get("alias")):
+            raise ValueError("Invalid alias sidecar or target pin")
+        if package_digest(hashes, alias_parts=parts if alias is not None else None) != locked.digest:
             raise ValueError("Sidecar file inventory does not match its content digest")
         for spec, item in external.values():
             list(external_files(spec, item))  # validate globs before downloading

@@ -3050,3 +3050,185 @@ def test_g6_reuses_already_read_sources_but_checks_unselected_ranked_options(tmp
     monkeypatch.setattr(checks, "_read", read)
     checks.canonical(tmp_path, "object", {})
     assert sorted(parsed) == ["alternate.urdf", "canonical.urdf"]
+
+
+ALIAS = 'objects/ycb/half'
+
+
+def _alias(project, name=ALIAS, *, target=ID, scale=.5, mass=None, kind='object'):
+    root = project.library / name
+    root.mkdir(parents=True)
+    (root / 'DERIVATION.md').write_text('Uniform duplicate of the original.')
+    (root / 'package.toml').write_text(f'''id = "{name}"
+kind = "{kind}"
+version = "0.1.0"
+[alias]
+of = "hf://{REPOS['public']}/{target}@0.1.0"
+scale = {scale}
+{f"mass = {mass}" if mass is not None else ""}
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+[licenses]
+"**" = "MIT"
+[metadata]
+scale = 1.0
+''')
+
+
+def test_alias_flow(project, monkeypatch):
+    from unienv_sim_assets import resolver
+    from unienv_sim_assets.errors import IntegrityError, PackageNotFound
+    from unienv_sim_assets.spec import package_digest
+
+    p = project
+    p.author()
+    _alias(p)
+    with pytest.raises(PackageNotFound):
+        p.stage(ID, ALIAS, out=p.base / 'unpublished')
+    original, = p.stage()
+    p.verify()
+    p.publish()
+    target = store.read_json(original / SIDECAR)
+    pin = exact(target)
+    other = 'objects/ycb/duplicate'
+    _alias(p, other, scale=1.)
+    out = p.base / 'aliases'
+    weighed_id = 'objects/ycb/weighed'
+    _alias(p, weighed_id, mass=.3)
+    half, same, weighed = p.stage(ALIAS, other, weighed_id, out=out)
+    sidecar = store.read_json(half / SIDECAR)
+    assert sidecar['parts'] == {'alias': pin}
+    assert sidecar['manifest']['alias'] == {'of': pin, 'scale': .5}
+    assert 'sources' not in sidecar['manifest'] and 'model.xml' not in sidecar['files']
+    hashes = store.Inventory.read(sidecar).hashes
+    assert package_digest(hashes, alias_parts={'alias': pin}) == sidecar['digest']
+    wrong = pin.split('#')[0] + '#sha256:' + '0' * 64
+    assert package_digest(hashes, alias_parts={'alias': wrong}) != sidecar['digest']
+    with pytest.raises(ValueError, match='digest'):
+        package_digest(hashes, alias_parts={'alias': pin.split('#')[0]})
+    assert ovrtx.render_key(sidecar, p.catalog(), p.base) == target['digest'][7:]
+    for report in p.verify(out):
+        assert report['ok'], {k: v for k, v in report['gates'].items() if v['status'] == 'failed'}
+        assert all(report['gates'][k]['status'] == 'passed' for k in ('G1', 'G12', 'G6', 'G7', 'G8'))
+        assert report['gates']['G13']['status'] in ('passed', 'reported')
+        bound = .02 if report['id'] == other else .01
+        assert report['gates']['G13']['evidence']['bounds_m'] == [[-bound] * 3, [bound] * 3]
+    p.publish(out, dry_run=True)
+    p.publish(out)
+    chain = 'objects/ycb/chain'
+    _alias(p, chain, target=ALIAS)
+    with pytest.raises(ValueError, match='chains'):
+        p.stage(chain, out=p.base / 'chain')
+    _alias(p, 'fixtures/ycb/mismatch', kind='fixture')
+    with pytest.raises(ValueError, match='kind'):
+        p.stage('fixtures/ycb/mismatch', out=p.base / 'mismatch')
+    monkeypatch.setattr(store, 'cache_home', lambda: p.base / 'cache')
+
+    def download(repo, filename, revision, token, destination):
+        destination.mkdir(exist_ok=True, parents=True)
+        return shutil.copyfile(p.target / filename, destination / Path(filename).name)
+
+    monkeypatch.setattr(resolver, '_download', download)
+    ref = exact(sidecar)
+    alias = resolver.load(ref, offline=False, strict=True)
+    assert alias.intrinsic_scale == .5
+    assert alias.manifest.package['ref'] == ref
+    assert alias.manifest.package['alias_of'] == pin
+    assert resolver.load(ref, offline=True, strict=True).intrinsic_scale == .5
+    plain = resolver.load(pin, offline=True, strict=True)
+    duplicate = resolver.load(exact(store.read_json(same / SIDECAR)), offline=False, strict=True)
+    assert duplicate.intrinsic_scale == plain.intrinsic_scale == 1.
+    assert duplicate.sources == plain.sources and duplicate.ir == plain.ir
+    with pytest.raises(IntegrityError):
+        resolver.load(wrong, offline=False, strict=True)
+    listed = resolver.load(exact(store.read_json(weighed / SIDECAR)), offline=False, strict=True)
+    assert listed.intrinsic_mass == .3 and alias.intrinsic_mass is plain.intrinsic_mass is None
+    _check_alias_size(alias, duplicate, listed)
+    from unienv_sim_assets.bump import required_bump
+
+    assert required_bump(plain, duplicate).required == 'none'
+    assert required_bump(plain, alias).required != 'none'
+    assert required_bump(alias, listed).required != 'none'
+
+    # A local recipe cannot bypass the same policy by pinning a second alias or a wrong digest.
+    local = p.base / 'local'
+    monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', str(local))
+    tree = shutil.copytree(half / 'tree', local / chain)
+    meta, manifest = (store.read_json(tree / name) for name in ('package.json', 'manifest.json'))
+    meta['id'] = chain
+    for invalid, match in ((ref, 'chains'), (wrong, 'digest')):
+        meta['alias']['of'] = manifest['alias']['of'] = invalid
+        write(tree / 'package.json', meta)
+        manifest['hashes']['package.json'] = record(tree / 'package.json')['sha256']
+        write(tree / 'manifest.json', manifest)
+        with pytest.raises(IntegrityError, match=match):
+            resolver.load(f'local://{chain}@0.1.0', offline=True, strict=True)
+
+
+def _check_alias_size(alias, duplicate, listed):
+    from contextlib import closing
+
+    from unienv_sim import (
+        Asset,
+        ObjectSlot,
+        ObjectSpec,
+        RobotSpec,
+        SceneSpec,
+        make_world,
+    )
+    from unienv_sim.assets.loaded_parity import run_loaded
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.scene.dist import Fixed
+
+    assert Asset.from_dict(alias.to_dict()).intrinsic_scale == .5
+    assert alias.intrinsic_ir.links[-1].inertial.mass == pytest.approx(.125)
+    assert listed.intrinsic_ir.links[-1].inertial.mass == pytest.approx(.3)
+    for asset, scale, mass, size, expected in ((alias, 2., None, .02, 1.), (alias, 1., None, .01, .125),
+                                                (alias, 1., 7., .01, 7.), (duplicate, 1., None, .02, 1.),
+                                                (listed, 1., None, .01, .3), (listed, 2., None, .02, 2.4),
+                                                (listed, 1., 2., .01, 2.)):
+        scene = SceneSpec(.01, objects=[ObjectSpec('box', asset, scale=scale, mass=mass)])
+        with closing(make_world(scene, physics='mujoco', render=False, device='cpu')) as world:
+            initialize(world, seed=0)
+            model, _ = world.native
+            assert model.body_mass.sum() == pytest.approx(expected)
+            assert model.geom_size[-1] == pytest.approx([size] * 3)
+            row = world.build_report()['assets_provenance']['mujoco:physics']['box']
+            assert row['intrinsic_scale'] == asset.intrinsic_scale and row['object_scale'] == scale
+            assert row['effective_scale'] == scale * asset.intrinsic_scale
+            assert row['alias_of'] == asset.manifest.package['alias_of']
+            assert row['mass_source'] == ('object_spec' if mass else 'alias_listing' if asset is listed else 'density_scaled')
+            assert model.body_inertia[-1] == pytest.approx([expected * (size * 2) ** 2 / 6] * 3)
+            assert scene.objects[0].scale == scale and scene.objects[0].mass == mass
+            recorded, = world.recorded_scene().objects
+            assert recorded.scale == scale and recorded.mass == mass
+    choice = ObjectSpec('box', alias, scale=Fixed(2.))
+    scene = SceneSpec(.01, slots=[ObjectSlot('slot', [choice], mode='reload')])
+    with closing(make_world(scene, physics='mujoco', render=False, device='cpu')) as world:
+        initialize(world, seed=0)
+        assert world.native[0].geom_size[-1] == pytest.approx([.02] * 3)
+        row = world.build_report()['assets_provenance']['mujoco:physics']['slot/box']
+        assert row['intrinsic_scale'] == .5 and row['effective_scale'] == 1.
+    with pytest.raises(ValueError, match='RobotSpec'):
+        scene = SceneSpec(.01, robots=[RobotSpec('robot', alias)])
+        make_world(scene, physics='mujoco', render=False, device='cpu').freeze_scene()
+    for asset in (alias, listed):
+        result = run_loaded(asset, 'mujoco', device='cpu')
+        assert result['status'] == 'passed', result
+        assert not {'publication_evidence_error', 'selected_representation'} & result['evidence'].keys()
+
+
+@pytest.mark.parametrize('fixed', ['target', 'alias', 'fixture'])
+def test_no_alias_mass_for_static_objects(project, fixed):
+    kind = 'fixture' if fixed == 'fixture' else 'object'
+    original, copy = [f'{kind}s/ycb/{pid}' for pid in ('original', 'copy')]
+    project.author(id=original, kind=kind, extra='[metadata]\nfixed = true' if fixed == 'target' else '')
+    project.stage(original)
+    project.verify()
+    project.publish()
+    _alias(project, copy, target=original, kind=kind, mass=.3)
+    if fixed == 'alias':
+        with (project.library / copy / 'package.toml').open('a') as stream:
+            stream.write('fixed = true\n')
+    with pytest.raises(ValueError, match='alias.mass'):
+        project.stage(copy, out=project.base / 'copies')

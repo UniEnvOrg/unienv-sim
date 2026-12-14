@@ -114,6 +114,7 @@ class AssetManifest:
     controllers: Mapping = field(default_factory=dict)
     physics: Mapping | None = None
     urdf_mesh_axes: Literal["urdf"] | None = None
+    alias: Mapping | None = None
 
     def with_local_provenance(self):
         """Read sibling declarations without adding identity fields to replay."""
@@ -149,7 +150,7 @@ def read_manifest(path):
         if not isinstance(data, dict) or data.get("version", 1) != 1:
             raise ValueError("expected a version 1 asset manifest")
         invalid = data.keys() - {"version", "name", "canonical", "canonical_option", "sources", "licenses", "hashes",
-                                 "package", "interface", "composition", "controllers", "urdf_mesh_axes", "physics"}
+                                 "package", "interface", "composition", "controllers", "urdf_mesh_axes", "physics", "alias"}
         if invalid:
             raise ValueError(f"unknown manifest fields: {sorted(invalid)}")
         package = data.get("package")
@@ -190,6 +191,28 @@ def read_manifest(path):
                 if actual.hexdigest() != digest.lower():
                     raise ValueError(f"SHA-256 mismatch for {file!r}")
 
+        alias = None
+        if "alias" in data:
+            value = data["alias"]
+            if (data.keys() & {"sources", "composition", "interface", "physics", "controllers", "urdf_mesh_axes"}
+                    or not isinstance(value, dict) or value.keys() - {"of", "scale", "mass"}):
+                raise ValueError("alias must replace the model recipe")
+            pin, factor = value.get("of"), value.get("scale", 1.)
+            if pin == "target/manifest.json":  # private, materialized verification recipe
+                resolve(pin)
+            elif not isinstance(pin, str) or not re.fullmatch(
+                    r"hf://[^#@/]+/[^#@/]+/[^#@]+@=?[0-9]+\.[0-9]+\.[0-9]+"
+                    r"(?:-[A-Za-z0-9.-]+)?(?:\+[A-Za-z0-9.-]+)?#sha256:[a-f0-9]{64}", pin):
+                raise ValueError("alias.of must pin the target version and digest")
+            if type(factor) not in (int, float) or not 0 < factor < float("inf"):
+                raise ValueError("alias.scale must be positive and finite")
+            recipe = {"of": pin, "scale": float(factor)}
+            if "mass" in value:
+                mass = value["mass"]
+                if type(mass) not in (int, float) or not 0 < mass < float("inf"):
+                    raise ValueError("alias.mass must be positive and finite")
+                recipe["mass"] = float(mass)
+            alias = MappingProxyType(recipe)
         composition = resolve(data["composition"]) if "composition" in data else None
         physics = None
         if 'physics' in data:
@@ -211,8 +234,8 @@ def read_manifest(path):
 
             interface = decode_interface(data["interface"])
         sources, strict = {}, {}
-        authored = data.get("sources", {} if composition is not None else None)
-        if not isinstance(authored, dict) or not authored and composition is None:
+        authored = data.get("sources", {} if composition is not None or alias else None)
+        if not isinstance(authored, dict) or not authored and composition is None and not alias:
             raise ValueError("sources must be a nonempty object (unless a composition is provided)")
         for key, value in authored.items():
             if isinstance(value, str):
@@ -234,12 +257,12 @@ def read_manifest(path):
             else:
                 raise ValueError(f"{key}: expected either a file or ranked options")
         canonical = data.get("canonical", "*")
-        if composition is None and canonical not in sources:
+        if composition is None and not alias and canonical not in sources:
             raise ValueError(f"canonical source {canonical!r} is not in sources")
         return AssetManifest(path, canonical, MappingProxyType(sources), MappingProxyType(strict),
                              MappingProxyType(licenses), MappingProxyType(hashes), data.get("canonical_option"), data.get("name"),
                              MappingProxyType(package) if package is not None else None, interface, composition,
-                             controllers=controllers, physics=physics, urdf_mesh_axes=urdf_mesh_axes)
+                             controllers=controllers, physics=physics, urdf_mesh_axes=urdf_mesh_axes, alias=alias)
     except (OSError, ValueError, TypeError) as exc:
         raise ValueError(f"{path}: {exc}") from exc
 

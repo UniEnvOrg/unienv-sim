@@ -88,7 +88,7 @@ def _collect(id, library, catalog, planned, visiting=frozenset()):
     if package_tier(spec.licenses.values()) != 'public':
         raise Unsupported('not a public package')
     lock = read_lock(library / id / LOCK)
-    if package_digest(lock.all_files(spec.external)) != lock.digest:
+    if package_digest(lock.all_files(spec.external), alias_parts=lock.parts if spec.alias else None) != lock.digest:
         raise ValueError(f'{id}: committed lock digest does not match its file inventory')
     published_ref = AssetRef(id, str(spec.version), REPOS['public'], lock.digest)
     published = _published(catalog, published_ref)
@@ -133,7 +133,7 @@ def _recover_inputs(spec, lock, catalog, work):
 
 
 def _frames(asset):
-    frames = {f.name: f for f in asset.ir.frames}
+    frames = {f.name: f for f in asset.intrinsic_ir.frames}
     if asset.interface:
         frames.update(asset.interface.frames)
     return frames
@@ -152,11 +152,12 @@ def _pads(asset):
 
 
 def _native_home(asset, spec):
-    ir = asset.ir
+    ir = asset.intrinsic_ir
     key = ir.default_keyframe or 'home'
     home = ir.keyframes.get(key, {})
-    scene = (SceneSpec(.01, robots=[RobotSpec('asset', asset, initial_joint_positions=home)]) if ir.movable_joints
-             else SceneSpec(.01, objects=[ObjectSpec('asset', asset, fixed=True)]))
+    scene = (SceneSpec(.01, robots=[RobotSpec('asset', asset, initial_joint_positions=home)])
+             if ir.movable_joints and asset.intrinsic_scale == 1 and asset.intrinsic_mass is None
+             else SceneSpec(.01, objects=[ObjectSpec('asset', asset, fixed=asset.intrinsic_mass is None)]))
     frames, declaration = _frames(asset), spec.frame or {}
     mount = [declaration[k] for k in ('mount_face', 'mount_to') if declaration.get(k)]
     tcp = [name for name in frames if name == 'tcp' or name.startswith('tcp_') or name.endswith('_tcp')]

@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Asset packages:** Objects and fixtures can reference a published design by exact version and digest. Aliases reuse its model and stills, optionally resize it uniformly, and can specify a listing mass for movable objects.
 - **MJWarp:** Automatically budget rigid contact and constraint buffers even in small scenes. The `overflow` adapter option defaults to `"native"` (device prints, no adapter checks at reset, reload or close). Opt into `"raise"` or `"warn"` for boundary checks, or `"ignore"` to silence overflow notifications.
 - **Breaking — recording:** `RecordingNode` now writes one batched dataset per run and step schema. `record.episodes` contains `EpisodeRef(dataset, id)` instead of paths. Pass a ref to `Episode` or replay directly; use `export_episode(ref, path)` for a standalone legacy directory. Completed episodes are published at the next save (1,000 vector steps or 60 seconds by default) or close, not immediately. LeRobot video export runs once per dataset. Requires UniEnvPy nightly with `BatchedReplayBuffer`.
 - **Recording extras and review:** declare step and episode `Extras`, stage policy outputs and optionally accept or discard episodes before resetting their lanes. See `docs/guides/recording.md`.

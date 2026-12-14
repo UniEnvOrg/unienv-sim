@@ -1,6 +1,6 @@
 # UniEnv Sim — asset packages
 
-The library holds versioned, sources-only asset packages. Package IDs are
+The library holds versioned asset packages and pinned aliases. Package IDs are
 paths under `library/`; for example, `robots/parts/arms/fr3` is an arm part,
 and `robots/assembled/fr3__franka_hand` is an assembled robot. The local resolver
 uses `local://<id>@<spec>` against configured roots such as `library/`, with
@@ -401,3 +401,45 @@ raw verification reports are local, not additional files in the version.
 
 The version-relative **`renders/`** directory is reserved for A8's renderer
 images and metadata. A4 creates no renders and does not put them in archives.
+
+## Aliases and size variants
+
+Publish a duplicate object or fixture as its own listing, not a second copy of
+the model. The target must already be published, have the same kind and not
+itself be an alias. Use an explicit repository and exact version:
+
+```toml
+id = "objects/example/mini"
+kind = "object"
+version = "0.1.0"
+
+[alias]
+of = "hf://UniEnvOrg/unienv-sim-assets/objects/example/original@0.1.0"
+scale = 0.5       # optional; defaults to 1
+mass = 0.3        # optional listing mass in kg for a movable object
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+
+[licenses]
+"**" = "MIT"
+
+[metadata]
+scale = 1.0
+```
+
+Include the listing's own notices, licences and attribution, naming its source
+and the pinned target. Do not include model files or declare sources, variants,
+external files, composition or physics. Stage pins the target digest in the
+manifest and in `parts.alias` in the lock. Changing the pin, size or mass changes
+the digest. A different design needs a regular package with `metadata.variant_of`.
+
+Give dimensions, radius and standing poses at the **final** size. Keep
+`metadata.scale` at 1. The packager mirrors `alias.mass` into the listing;
+fixtures and fixed objects cannot use it. With no listing mass, leave the
+mass unset to preserve density. For example, halving all dimensions divides
+mass by eight. The effective size in a scene is `ObjectSpec.scale` times
+`asset.intrinsic_scale`; an explicit `ObjectSpec.mass` overrides even a listing
+mass. The build report records both size factors and the mass source. Use
+`asset.intrinsic_ir` to inspect the package at its listed size outside a scene;
+`asset.ir` describes the target before scene scaling.

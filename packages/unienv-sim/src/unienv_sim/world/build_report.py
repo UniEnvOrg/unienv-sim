@@ -290,6 +290,8 @@ def _asset_provenance(asset, handle=None, *, selected_part=False):
     package = (manifest.package or {}) if manifest is not None else getattr(asset, "_recorded_package", None) or {}
     local = (manifest.local_provenance or {}) if manifest is not None else {}
     row = {key: package.get(key) for key in ("ref", "id", "version", "digest", "tier")}
+    if "alias_of" in package:
+        row["alias_of"] = package["alias_of"]
     labels = set(license_labels(package.get("licenses"))) | set(local.get("licenses", ()))
     if manifest is not None:
         labels.update(manifest.resolved_licenses)
@@ -314,7 +316,9 @@ def _assets_provenance(world):
     consumers = [(f"{world.backend_name}:physics", world.physics_assets)]
     if world.render_pipeline is not None:
         consumers.extend(world.render_pipeline._routed_visual_assets())
-    return {consumer: {name: _asset_provenance(getattr(handle, "_asset", None), handle) for name, handle in assets.items()}
+    scales = getattr(world, "_alias_scales", {})
+    return {consumer: {name: {**_asset_provenance(getattr(handle, "_asset", None), handle), **scales.get(name, {})}
+                       for name, handle in assets.items()}
             for consumer, assets in consumers if assets}
 
 

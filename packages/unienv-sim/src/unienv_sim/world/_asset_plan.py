@@ -43,7 +43,11 @@ def _free_object(asset):
     physical = replace_ir(ir, root=base.child, scene_base=None,
                           links=tuple(link for link in ir.links if link.name != ir.root),
                           joints=tuple(joint for joint in ir.joints if joint is not base))
-    return Asset(physical, overrides=asset.overrides)
+    result = Asset(physical, overrides=asset.overrides)
+    if asset._alias_manifest:
+        result._alias_manifest = asset._alias_manifest
+        result._manifest = asset.manifest
+    return result
 
 
 def _sources(scene, *, physics=None):
@@ -97,6 +101,53 @@ def _sources(scene, *, physics=None):
         assets[deformable.name] = asset = prepare_deformable_asset(deformable)
         validate_deformable(deformable, asset.ir, assets, {e.name for e in entities})
     return assets
+
+
+def _alias_scales(scene, assets, backend):
+    """Plan one effective scene for validation, sampling, simulation and rendering."""
+    import math
+    from numbers import Real
+
+    from ..scene.dist import Dist, Fixed
+    from ._runtime_writes import scale_refusal
+
+    if not any(asset._alias_manifest for asset in assets.values()):
+        return scene, {}
+    factors = {}
+    for robot in scene.robots:
+        if assets[robot.name].intrinsic_scale != 1 or assets[robot.name].intrinsic_mass is not None:
+            raise ValueError(f"{robot.name}: a scaled alias requires ObjectSpec, not RobotSpec")
+
+    def scaled(obj, key):
+        asset = assets[key]
+        if not asset._alias_manifest:
+            return obj
+        factor = asset.intrinsic_scale
+        value = obj.scale.value if isinstance(obj.scale, Fixed) else obj.scale
+        if isinstance(value, Dist):
+            raise scale_refusal(backend, key)
+
+        def multiply(x):
+            if not isinstance(x, Real) or isinstance(x, bool):
+                raise TypeError(f"{key}: expected a numeric object scale")
+            return x * factor
+
+        effective = tuple(map(multiply, value)) if isinstance(value, (tuple, list)) else multiply(value)
+        # alias.mass is the listing mass at package size; ObjectSpec.scale on top preserves that density.
+        mass = obj.mass
+        if mass is None and asset.intrinsic_mass is not None:
+            mass = asset.intrinsic_mass * (math.prod(value) if isinstance(value, (tuple, list)) else value ** 3)
+        source = "object_spec" if obj.mass is not None else "alias_listing" if mass is not None else "density_scaled"
+        factors[key] = {"intrinsic_scale": factor, "object_scale": value, "effective_scale": effective,
+                        "intrinsic_mass": asset.intrinsic_mass, "mass_source": source}
+        if factor == 1 and mass is obj.mass:
+            return obj
+        return replace(obj, scale=Fixed(effective) if isinstance(obj.scale, Fixed) else effective, mass=mass)
+
+    objects = [scaled(obj, obj.name) for obj in scene.objects]
+    slots = [replace(slot, choices=[scaled(obj, slot_asset_key(slot.name, obj.name)) for obj in slot.choices])
+             for slot in scene.slots]
+    return (replace(scene, objects=objects, slots=slots) if factors else scene), factors
 
 
 def _quality_options(scene):
@@ -166,6 +217,7 @@ class _AssetPlan:
     backdrops: dict[str, dict[str, BackdropPlan]]
     variants: dict[str, dict[str, Assets]]
     groups: dict[str, tuple[tuple[str, ...], ...]]
+    alias_scales: dict[str, dict]
 
 
 def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
@@ -196,6 +248,7 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
             _prepare_usd_import.reset(token)
     else:
         assets = _sources(scene, physics=physics)
+    scene, factors = _alias_scales(scene, assets, physics)
     ranked = any(asset.needs_variant_resolution for asset in assets.values())
     composed = any(asset.composition is not None for asset in assets.values())
     for name in preparation:
@@ -232,7 +285,7 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
             except SelectionError as exc:
                 items = tuple(replace(item, subject_id=f"entity/{entity}/{item.subject_id}") for item in exc.items)
                 raise SelectionError(f"Asset for {entity!r}: {exc}", items=items) from exc
-    return assets, handles
+    return scene, assets, handles, factors
 
 
 def _plan_backdrops(scene, render):
@@ -329,7 +382,7 @@ def _check_physics_assets(spec, handles, scene, *, simulate=True):
 def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate):
     physics = spec.name
     capabilities, plans = render.capabilities, render.lighting
-    assets, handles = _source_handles(scene, spec, render, hosts, device, ledger, simulate=simulate)
+    scene, assets, handles, factors = _source_handles(scene, spec, render, hosts, device, ledger, simulate=simulate)
     backdrop_plans = _plan_backdrops(scene, render)
     render_asset_variants, render_groups = {}, {}
     if (backdrop_plans or any(asset.needs_variant_resolution for asset in assets.values())
@@ -350,5 +403,5 @@ def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate):
              *(element.name for element in scene.native_elements),
              *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
             "scene/state entity")
-    return _AssetPlan(handles, {entity: asset.overrides for entity, asset in assets.items()},
-                      override_plans, split, backdrop_plans, render_asset_variants, render_groups)
+    return scene, _AssetPlan(handles, {entity: asset.overrides for entity, asset in assets.items()},
+                             override_plans, split, backdrop_plans, render_asset_variants, render_groups, factors)

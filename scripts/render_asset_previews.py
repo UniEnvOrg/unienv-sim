@@ -354,6 +354,8 @@ def part_refs(package: Package) -> list[str]:
 
         return list(read_layout(package.path / "layout.json", pinned=True).parts.values())
     manifest = json.loads((package.path / "manifest.json").read_text(encoding="utf-8"))
+    if "alias" in manifest:
+        return [manifest["alias"]["of"]]
     if "composition" not in manifest:
         return []
     recipe = json.loads((package.path / manifest["composition"]).read_text(encoding="utf-8"))
@@ -371,7 +373,11 @@ def content_hash(ref: str) -> str:
 
     package = resolve(ref, offline=True)
     digest = package.digest.removeprefix("sha256:")
-    return combine(digest, map(content_hash, part_refs(Package(ref, package.path, {}))))
+    parts = part_refs(Package(ref, package.path, {}))
+    if (parts and not package.id.startswith("layouts/")
+            and "alias" in json.loads((package.path / "manifest.json").read_bytes())):
+        return content_hash(parts[0])
+    return combine(digest, map(content_hash, parts))
 
 
 def combine(digest: str, part_hashes) -> str:
@@ -1824,6 +1830,8 @@ def render_frame(ref: str, store: Path) -> dict:
 
 def _applies(package, renderer) -> bool:
     """Keyframes are for robot cards; other routes split geometry and image packages."""
+    if "alias" in package.metadata:
+        return False  # An alias reuses the target stills and never produces its own motion.
     kind = package.metadata.get("kind")
     if kind == "layout":
         return renderer in _card_routes(kind).values()
@@ -2128,7 +2136,9 @@ def _published(roots, *, owners=None):
             pin = parse_ref(ref)
             key = _key(ref)
             repo = pin.repo if not pin.repo or "/" in pin.repo else f"UniEnvOrg/{pin.repo}"
-            if key in found or not pin.digest or not key[1] or not Version.parse(key[1]).prerelease:
+            # A target can have advanced since publication of a stable alias.
+            if (key in found or not pin.digest or not key[1]
+                    or (not Version.parse(key[1]).prerelease and "alias" not in sidecar.get("manifest", {}))):
                 continue
             for base, tier, index in mirrors.get(repo, ()):
                 row = index.get(key[0], {}).get(key[1], {})
@@ -2173,6 +2183,14 @@ def _render_key(package, sidecar, packages):
     if sidecar is None:
         return content_hash(package.ref)
     parts = [packages[_key(ref)] for ref in _part_refs(package, sidecar)]
+    if "alias" in package.metadata:
+        from unienv_sim_assets.ref import parse_ref
+
+        target, = parts
+        if ("alias" in target[0].metadata or sidecar["parts"].keys() != {"alias"}
+                or parse_ref(sidecar["parts"]["alias"]).digest != "sha256:" + _own_digest(*target)):
+            raise ValueError("Alias requires its exact non-alias render target")
+        return _render_key(*target, packages)
     return combine(sidecar["digest"].removeprefix("sha256:"), (_render_key(*part, packages) for part in parts))
 
 
@@ -2435,8 +2453,12 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
     except (OSError, ValueError, KeyError) as exc:  # a broken package still gets a card, without renders
         _say(f"cannot hash {pid}: {type(exc).__name__}")
         digest = own = None
-    # A published version's own renders/ are complete as shipped; in the store, only committed outputs count.
-    roots = ([*([(package.path / "renders", Path.is_file)] if published else []),
+    alias = meta.get("alias")
+    media_package, media_sidecar = (package, sidecar)
+    if alias:
+        media_package, media_sidecar = packages.get(_key(part_pins[0]), (None, None))
+    # Only read target media after verifying the exact dependency above.
+    roots = ([*([(media_package.path / "renders", Path.is_file)] if media_sidecar and digest else []),
               *([(store / digest, _committed)] if store and digest else [])] if public_preview else [])
     media = {}
     is_layout = meta.get("kind") == "layout"
@@ -2452,7 +2474,7 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
                 if not ready(local["still"]):
                     continue
                 try:
-                    hashes = ((sidecar or {}).get("manifest") or {}).get("hashes")
+                    hashes = ((media_sidecar or {}).get("manifest") or {}).get("hashes")
                     _aligned_still(local["still"], digest, hashes=hashes)
                 except (OSError, ValueError, TypeError, OverflowError):
                     continue
@@ -2489,7 +2511,7 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
             raw = json.loads(hit["still"].with_suffix(".json").read_bytes())
             entry.update(_frame_appearance(raw))
         files[entry["still"]] = hit["still"]
-        if "motion" in hit and _ready_render(hit["motion"], ready, digest, route, epoch):
+        if not alias and "motion" in hit and _ready_render(hit["motion"], ready, digest, route, epoch):
             entry["motion"] = (folder / "motion.webm").as_posix()
             files[entry["motion"]] = hit["motion"]
         media[key] = entry
@@ -2517,6 +2539,8 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
                     "local": None if published else f"local://{pid}@{meta['version']}"},
         "media": media, "render_key": digest, "digest": own,
         **({"group": group} if (group := _catalog_group(meta)) else {}),
+        **({"alias_of": part_pins[0], "scale": alias.get("scale", 1.)} if alias else {}),
+        **({"variant_of": variant} if (variant := meta.get("metadata", {}).get("variant_of")) else {}),
         **({"layout_parts": part_pins} if meta.get("kind") == "layout" else {}),
     }
 
@@ -2854,7 +2878,12 @@ def _hub_render_key(api, pid, version, recipes, cache):
         if child_key is None:
             return None
         children.append(child_key)
-    cache[key] = combine(pin.digest, children)
+    if "alias" in sidecar.get("manifest", {}):
+        if parts.keys() != {"alias"} or sidecar["manifest"]["alias"].get("of") != parts["alias"]:
+            return None
+        cache[key] = children[0]
+    else:
+        cache[key] = combine(pin.digest, children)
     return cache[key]
 
 
@@ -2960,6 +2989,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             if card.get("nc") or card.get("tier") == "nc":
                 restricted.add(card["id"])
         cards.append(card)
+    catalogue.link_designs(cards)
     for card in cards:  # held: listed, but no media uploaded or shown yet
         if any(fnmatch(card["id"], pattern) for pattern in hold):
             prefix = f"{MEDIA}/{card['id']}/"
