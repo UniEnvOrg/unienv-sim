@@ -1,5 +1,5 @@
 id = "objects/simready/tape_safety_yellow_black_8m15cm_f04"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Applied tape: 1 thin convex strip(s), 1 mm thick in the original bo
 tool = "trimesh.creation.box"
 version = "5.2.2"
 params = { thickness_m = 0.001, strips = 1 }
+
+[metadata]
+noun = "strip of safety tape"
+noun_aliases = ["marking tape", "safety tape"]
+language_annotations = ["strip of safety tape", "long wide strip of yellow and black safety tape", "flat strip with alternating diagonal stripes"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Length and width compared across the rendered tape family using the package bounds."

@@ -1,5 +1,5 @@
 id = "objects/simready/tape_safety_yellow_black_12m15cm_f06"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "strip of safety tape"
+noun_aliases = ["marking tape", "safety tape"]
+language_annotations = ["strip of safety tape", "extra-long wide strip of yellow and black safety tape", "flat strip with alternating diagonal stripes"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Length and width compared across the rendered tape family using the package bounds."

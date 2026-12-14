@@ -1,5 +1,5 @@
 id = "objects/simready/sign_wetfloor_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,3 +70,13 @@ joint_policy = "Original anchors, axes and limits; adjacent collisions filtered.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "wet floor sign"
+noun_aliases = ["caution sign"]
+language_annotations = ["wet floor sign", "yellow folding wet floor sign", "sign with a rectangular handle and slipping figure"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The sign with a rectangular handle and slipping figure matches the named wet floor sign."
