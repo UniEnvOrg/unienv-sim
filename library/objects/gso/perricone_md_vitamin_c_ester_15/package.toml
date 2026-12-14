@@ -1,5 +1,5 @@
 id = "objects/gso/perricone_md_vitamin_c_ester_15"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "vitamin c treatment box"
+noun_aliases = []
 source_id = "Perricone_MD_Vitamin_C_Ester_15"
 language_annotations = ["household item", "perricone md vitamin c ester 15"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.1247031363429962
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The box shows a tube labeled as a vitamin C treatment."

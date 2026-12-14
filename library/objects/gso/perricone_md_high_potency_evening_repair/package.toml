@@ -1,5 +1,5 @@
 id = "objects/gso/perricone_md_high_potency_evening_repair"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "skincare box"
+noun_aliases = []
 source_id = "Perricone_MD_High_Potency_Evening_Repair"
 language_annotations = ["household item", "perricone md high potency evening repair"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.05721015472623186
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The carton and source name identify a facial skin care treatment."

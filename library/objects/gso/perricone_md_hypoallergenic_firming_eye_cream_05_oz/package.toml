@@ -1,5 +1,5 @@
 id = "objects/gso/perricone_md_hypoallergenic_firming_eye_cream_05_oz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "eye cream box"
+noun_aliases = ["box of eye cream"]
 source_id = "Perricone_MD_Hypoallergenic_Firming_Eye_Cream_05_oz"
 language_annotations = ["household item", "perricone md hypoallergenic firming eye cream 0.5 oz"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.030691523637734797
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The green panel on the box identifies eye cream."

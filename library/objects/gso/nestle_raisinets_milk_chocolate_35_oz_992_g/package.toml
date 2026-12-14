@@ -1,5 +1,5 @@
 id = "objects/gso/nestle_raisinets_milk_chocolate_35_oz_992_g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "candy box"
+noun_aliases = ["box of candy"]
 source_id = "Nestle_Raisinets_Milk_Chocolate_35_oz_992_g"
 language_annotations = ["household item", "nestle raisinets, milk chocolate - 3.5 oz"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 1.0
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The carton has illustrations of the named sweets."

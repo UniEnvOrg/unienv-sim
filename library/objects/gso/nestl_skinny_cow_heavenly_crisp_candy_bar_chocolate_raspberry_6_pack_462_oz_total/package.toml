@@ -1,5 +1,5 @@
 id = "objects/gso/nestl_skinny_cow_heavenly_crisp_candy_bar_chocolate_raspberry_6_pack_462_oz_total"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "box of candy bars"
+noun_aliases = ["candy bar box"]
 source_id = "Nestl_Skinny_Cow_Heavenly_Crisp_Candy_Bar_Chocolate_Raspberry_6_pack_462_oz_total"
 language_annotations = ["household item", "nestl? skinny cow heavenly crisp candy bar ,chocolate raspberry - 6 pack, 4.62 oz total"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.16819190300881715
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The printed carton shows the named striped candy bar."

@@ -1,5 +1,5 @@
 id = "objects/gso/nestle_skinny_cow_dreamy_clusters_candy_dark_chocolate_6_pack_1_oz_pouches"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "candy box"
+noun_aliases = ["box of candy"]
 source_id = "Nestle_Skinny_Cow_Dreamy_Clusters_Candy_Dark_Chocolate_6_pack_1_oz_pouches"
 language_annotations = ["household item", "nestle skinny cow dreamy clusters candy, dark chocolate - 6 pack, 1 oz pouches"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.2508340361539551
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The carton has illustrations of the named sweets."

@@ -1,5 +1,5 @@
 id = "objects/gso/perricone_md_health_weight_management_supplements"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "supplement box"
+noun_aliases = ["box of supplements"]
 source_id = "Perricone_MD_Health_Weight_Management_Supplements"
 language_annotations = ["household item", "perricone md health & weight management supplements"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 0.7937634838307805
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The supplement facts panel identifies the box."

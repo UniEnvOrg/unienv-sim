@@ -1,5 +1,5 @@
 id = "objects/gso/nips_hard_candy_rich_creamy_butter_rum_4_oz_1133_g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "candy box"
+noun_aliases = ["box of candy"]
 source_id = "Nips_Hard_Candy_Rich_Creamy_Butter_Rum_4_oz_1133_g"
 language_annotations = ["household item", "nips hard candy, rich & creamy, butter rum - 4 oz"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.10380856479350874
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The carton has illustrations of the named sweets."

@@ -1,5 +1,5 @@
 id = "objects/gso/perricoen_md_no_concealer_concealer"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "concealer box"
+noun_aliases = []
 source_id = "Perricoen_MD_No_Concealer_Concealer"
 language_annotations = ["household item", "perricoen md no concealer concealer"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.04604139068503396
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The source identifies concealer and the still shows the beige makeup box."

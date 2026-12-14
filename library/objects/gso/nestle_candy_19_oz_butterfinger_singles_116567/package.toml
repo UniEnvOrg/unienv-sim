@@ -1,5 +1,5 @@
 id = "objects/gso/nestle_candy_19_oz_butterfinger_singles_116567"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "candy bar"
+noun_aliases = []
 source_id = "Nestle_Candy_19_oz_Butterfinger_Singles_116567"
 language_annotations = ["household item", "nestle candy 1.9 oz. butterfinger singles 116567"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.6
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named single candy bar is in a yellow wrapper."

@@ -1,5 +1,5 @@
 id = "objects/gso/perricone_md_no_foundation_serum"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "foundation serum box"
+noun_aliases = []
 source_id = "Perricone_MD_No_Foundation_Serum"
 language_annotations = ["household item", "perricone md no foundation serum"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.05
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "The package name identifies foundation serum and the box shows a tan swatch."

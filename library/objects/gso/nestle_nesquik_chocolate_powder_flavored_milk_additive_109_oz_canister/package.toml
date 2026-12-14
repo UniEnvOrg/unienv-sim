@@ -1,5 +1,5 @@
 id = "objects/gso/nestle_nesquik_chocolate_powder_flavored_milk_additive_109_oz_canister"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "chocolate powder tub"
+noun_aliases = ["tub of chocolate powder"]
 source_id = "Nestle_Nesquik_Chocolate_Powder_Flavored_Milk_Additive_109_Oz_Canister"
 language_annotations = ["household item", "nestle nesquik chocolate powder flavored milk additive 10.9 oz canister"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.15076227934303943
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The name specifies chocolate powder and the still shows a yellow lidded container."

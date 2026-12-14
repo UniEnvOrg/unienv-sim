@@ -1,5 +1,5 @@
 id = "objects/gso/netgear_n750_wireless_dual_band_gigabit_router"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "router box"
+noun_aliases = ["wireless router box"]
 source_id = "Netgear_N750_Wireless_Dual_Band_Gigabit_Router"
 language_annotations = ["household item", "netgear n750 wireless dual band gigabit router"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 1.0498876070268595
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The labeled box shows a wireless router."

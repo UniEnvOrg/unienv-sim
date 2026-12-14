@@ -1,5 +1,5 @@
 id = "objects/gso/netgear_nighthawk_x6_ac3200_triband_gigabit_wireless_router"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "router box"
+noun_aliases = ["wireless router box"]
 source_id = "Netgear_Nighthawk_X6_AC3200_TriBand_Gigabit_Wireless_Router"
 language_annotations = ["household item", "netgear nighthawk x6 ac3200 tri-band gigabit wireless router"]
 tags = ["consumer_goods"]
 graspable = false
 mass = 1.9922523520911493
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The labeled box shows a wireless router."
