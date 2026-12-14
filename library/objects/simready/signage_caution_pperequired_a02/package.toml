@@ -1,5 +1,5 @@
 id = "objects/simready/signage_caution_pperequired_a02"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ version = "1"
 source_mesh_digest = "sha256:028bf92f2967a490ec40067144d99154a5727ab156368fa3094612c5b2a3ce7b"
 obb_method = "trimesh.bounds.oriented_bounds"
 tolerances = { thin_m = 0.0001, planar_min_m = 0.001, planar_fraction = 0.02 }
+
+[metadata]
+noun = "protective equipment sign"
+noun_aliases = ["caution sign", "warning sign"]
+language_annotations = ["protective equipment sign", "tall yellow and black sign", "sign with four round black and white icons"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The printed words and design identify a protective equipment sign."

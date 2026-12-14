@@ -1,5 +1,5 @@
 id = "objects/simready/signage_notice_general_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ version = "1"
 source_mesh_digest = "sha256:67b146477b4f27deb4d35060b667cad536ef2b43acc0ee5638bffdf0e30db57f"
 obb_method = "aabb"
 tolerances = { thin_m = 0.0001, planar_min_m = 0.001, planar_fraction = 0.02 }
+
+[metadata]
+noun = "cleaning supplies sign"
+noun_aliases = ["notice sign"]
+language_annotations = ["cleaning supplies sign", "tall blue and white sign", "sign with a mop and bucket in a blue circle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The printed words and design identify a cleaning supplies sign."

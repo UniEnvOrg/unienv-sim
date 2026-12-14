@@ -1,5 +1,5 @@
 id = "objects/simready/signage_notice_firstaidkit_a02"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ version = "1"
 source_mesh_digest = "sha256:028bf92f2967a490ec40067144d99154a5727ab156368fa3094612c5b2a3ce7b"
 obb_method = "trimesh.bounds.oriented_bounds"
 tolerances = { thin_m = 0.0001, planar_min_m = 0.001, planar_fraction = 0.02 }
+
+[metadata]
+noun = "first aid kit sign"
+noun_aliases = ["notice sign"]
+language_annotations = ["first aid kit sign", "tall green and white sign", "sign with a large white cross"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The printed words and design identify a first aid kit sign."

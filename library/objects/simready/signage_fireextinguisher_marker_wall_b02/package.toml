@@ -1,5 +1,5 @@
 id = "objects/simready/signage_fireextinguisher_marker_wall_b02"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ version = "1"
 source_mesh_digest = "sha256:4619b49adae55f6e07ac0d3a5e3443852b1113094e521d249786ff08b6f41be3"
 obb_method = "trimesh.bounds.oriented_bounds"
 tolerances = { thin_m = 0.0001, planar_min_m = 0.001, planar_fraction = 0.02 }
+
+[metadata]
+noun = "fire extinguisher sign"
+noun_aliases = ["fire safety sign"]
+language_annotations = ["fire extinguisher sign", "wide red and white sign", "sign with bold red lettering and a red bottom band"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The printed words and design identify a fire extinguisher sign."

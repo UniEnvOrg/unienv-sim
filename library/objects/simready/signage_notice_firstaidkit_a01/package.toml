@@ -1,5 +1,5 @@
 id = "objects/simready/signage_notice_firstaidkit_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ version = "1"
 source_mesh_digest = "sha256:0160eb3eed118991ea26fb6545bd3bdf30d86969fd4276e1fe9e472dca86526c"
 obb_method = "aabb"
 tolerances = { thin_m = 0.0001, planar_min_m = 0.001, planar_fraction = 0.02 }
+
+[metadata]
+noun = "emergency phone sign"
+noun_aliases = ["notice sign"]
+language_annotations = ["emergency phone sign", "tall green and white sign", "sign with a white phone handset and cross"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The printed notice and pictogram identify an emergency phone sign rather than the subject in the source name."

@@ -1,5 +1,5 @@
 id = "objects/simready/signage_caution_movingparts_b02"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ version = "1"
 source_mesh_digest = "sha256:c3f2c868dfd239bea3583a412584c4672e835593e0332a4444f68ed72041ad18"
 obb_method = "trimesh.bounds.oriented_bounds"
 tolerances = { thin_m = 0.0001, planar_min_m = 0.001, planar_fraction = 0.02 }
+
+[metadata]
+noun = "moving parts sign"
+noun_aliases = ["caution sign", "warning sign"]
+language_annotations = ["moving parts sign", "wide white and yellow sign", "sign with a triangle beside a keep clear message"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The printed words and design identify a moving parts sign."
