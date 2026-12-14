@@ -252,3 +252,27 @@ def test_sole_preserves_round_base_outline():
     xy = merged.vertices[merged.vertices[:, 2] == 0, :2]
     assert len(xy) == 16
     np.testing.assert_allclose(np.linalg.norm(xy, axis=1), 0.04)
+
+
+def test_wider_visual_band_finds_full_cover_without_moving_datum():
+    pytest.importorskip("shapely", minversion="2")
+    # The two outer strips are below the rest of the cover by 0.6 mm.
+    low = [
+        tm.creation.box((0.01, 0.08, 0.01)).apply_translation([x, 0, 0.005])
+        for x in (-0.045, 0.045)
+    ]
+    visual = tm.util.concatenate([box(0.0006), *low])
+    pieces = [box(-0.001)]
+    _, default = balance_support_foot(pieces, visual, COM, mode="sole")
+    assert default["band_fill"] == pytest.approx(0.2) and "sole_skipped" in default
+    (merged,), wide = balance_support_foot(pieces, visual, COM, mode="sole", sole_band_m=0.001)
+    assert wide["ok"] and wide["merged_hull"] == 0
+    assert wide["band_rectangularity"] == pytest.approx(1)
+    assert merged.bounds[0, 2] == wide["z0_m"] == default["z0_m"] == 0
+    np.testing.assert_allclose(abs(merged.vertices[merged.vertices[:, 2] == 0, :2]), [[0.05, 0.04]] * 4)
+
+
+@pytest.mark.parametrize("band", [-0.001, 0, 0.00101, np.nan, np.inf])
+def test_sole_visual_band_is_bounded(band):
+    with pytest.raises(ValueError, match="sole_band_m"):
+        balance_support_foot([box()], box(), COM, mode="sole", sole_band_m=band)

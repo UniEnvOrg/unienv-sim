@@ -138,7 +138,7 @@ def _check_support(pieces, result, report, support):
     return result, dict(report, ok=True)
 
 
-def _sole(pieces, visual, center, report, thickness):
+def _sole(pieces, visual, center, report, thickness, sole_band_m):
     try:
         from shapely import MultiPoint, polygons, union_all
     except ImportError as e:
@@ -149,7 +149,7 @@ def _sole(pieces, visual, center, report, thickness):
     z0 = report["z0_m"]
     # Count the *union*, not the sum of projected areas. In particular,
     # tessellation and overlapping surfaces must not fill a recessed base.
-    band = visual.slice_plane([0, 0, z0 + _BAND], [0, 0, -1])
+    band = visual.slice_plane([0, 0, z0 + sole_band_m], [0, 0, -1])
     faces = polygons(band.triangles[:, :, :2])
     patch = union_all([face for face in faces if face.area > 0])
     footprint = patch.convex_hull
@@ -244,7 +244,9 @@ def _sole(pieces, visual, center, report, thickness):
     return _check_support(pieces, [*result, sole], report, _support_polygon([sole], z0, center))
 
 
-def balance_support_foot(pieces, visual, com, *, mode="balance", base_thickness_m=0.005):
+def balance_support_foot(
+    pieces, visual, com, *, mode="balance", base_thickness_m=0.005, sole_band_m=_BAND
+):
     """Return ``(convex pieces, JSON-ready report)`` without mutating inputs.
 
     Pass a sequence of closed convex trimeshes, the visual trimesh and the
@@ -257,10 +259,15 @@ def balance_support_foot(pieces, visual, com, *, mode="balance", base_thickness_
     visual base thickness if below 5 mm. A filled foot gets a single support
     base merged into a single overlapping hull, or a separate 3–5 mm prism
     (last piece) for distributed feet. Recessed feet retain ordinary balancing.
-    Do not recompute inertia or mass from the result.
+    ``sole_band_m`` controls only the visual footprint slice (default 0.25 mm,
+    up to 1 mm for a reviewed, slightly warped cover). It never moves the
+    datum or widens the collider band. Do not recompute inertia or mass
+    from the result.
     """
     if mode not in ("balance", "sole"):
         raise ValueError("Expected mode 'balance' or 'sole'")
+    if mode == "sole" and not 0 < sole_band_m <= 0.001:
+        raise ValueError("Expected sole_band_m in (0, 0.001]")
     center = np.asarray(com, dtype=float)
     if not pieces or center.shape != (3,) or not np.isfinite(center).all():
         raise ValueError("Expected convex pieces and a finite XYZ centre of mass")
@@ -306,7 +313,7 @@ def balance_support_foot(pieces, visual, com, *, mode="balance", base_thickness_
         thickness = float(np.clip(base_thickness_m, 0.003, 0.005))
         report["mode"] = mode
         try:
-            fit = _sole(pieces, visual, center, report, thickness)
+            fit = _sole(pieces, visual, center, report, thickness, sole_band_m)
         except QhullError:
             return pieces, dict(report, reason="degenerate_geometry")
         if fit is not None:
