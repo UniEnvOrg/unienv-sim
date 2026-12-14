@@ -1839,6 +1839,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Physics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#solver-capacity-and-overflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Solver capacity and overflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9884,6 +9901,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Physics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#solver-capacity-and-overflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Solver capacity and overflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -10143,7 +10177,7 @@
 <ul>
 <li><code>step</code> (with all substeps, body poses and net contact forces) and the native reset run as CUDA graphs. For repeated scene editing or render-only inspection, <code>options={"adapter": {"defer_step_graph": True}}</code> defers capture of the step graph until the first <code>step()</code> after each full build. It reduces build latency at the cost of a slower first step; pose and reset graphs are still captured during the build. Masks are <code>(N,)</code> boolean arrays; selected rows are packed in environment order.</li>
 <li><code>world.tensor(name)</code> gives zero-copy, <strong>live</strong> PyTorch views of native buffers for extensions; they are not snapshots. Use <code>write_state</code> to set canonical state and refresh derived poses. Use a world on one ordered CUDA stream at a time.</li>
-<li>Options: <code>timestep</code>, <code>substeps</code>, <code>iterations</code>, <code>integrator</code>, <code>cone</code>, <code>impratio</code>, and the MJWarp buffer capacities <code>nconmax</code>, <code>nccdmax</code>, <code>njmax</code>, <code>njmax_nnz</code>. A capacity warning from MJWarp means the model needs larger buffers to simulate without dropping contacts or constraints.</li>
+<li>Options: <code>timestep</code>, <code>substeps</code>, <code>iterations</code>, <code>integrator</code>, <code>cone</code>, <code>impratio</code>, and the MJWarp buffer capacities <code>nconmax</code>, <code>nccdmax</code>, <code>njmax</code>, <code>njmax_nnz</code>. See <a href="#solver-capacity-and-overflow">solver capacity and overflow</a>.</li>
 <li><strong>Randomization and determinism.</strong> Scene draws are the core's, per environment. MJWarp exposes no seeded RNG (<code>seeding="none"</code>) and offers no determinism guarantee (<code>deterministic="none"</code>).</li>
 <li><strong>Components.</strong> <code>Contact</code>, and <code>BodyProperties</code> with per-environment mass (scaling inertia and recomputing derived constants), sliding friction and restitution (direct <code>solref</code> at the physics substep; rebound still depends on solver and contact geometry). Per-body friction and restitution need contact geoms with a uniform scalar value and no overriding explicit contact pairs.</li>
 <li><strong>Object scale.</strong> The shared MuJoCo build path supports one positive uniform <code>ObjectSpec.scale</code> per object or slot choice, with the same density and mass semantics. Geometry is shared across environments; scale variation per row is not supported.</li>
@@ -10161,6 +10195,51 @@ bitwise guarantee.</p>
 <p>Native MJCF with consecutive cylinder idlers, spools, or pull-only cables
 (<code>springlength="0 L"</code>) with damping or stiffness that can push is refused during model build on the standalone 4.1.0 wheel.
 Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.</p>
+<h3 id="solver-capacity-and-overflow">Solver capacity and overflow<a class="headerlink" href="#solver-capacity-and-overflow" title="Permanent link">&para;</a></h3>
+<p>For rigid scenes the adapter budgets <code>min(256, max(128, 2 * count))</code> contacts per world,
+where <code>count</code> is the number of moving collidable geoms. The largest contact dimension
+<code>cmax</code> among collidable geoms and explicit pairs costs <code>cmax</code> rows with an elliptic cone
+or <code>max(1, 2 * (cmax - 1))</code> with a pyramidal cone. The constraint budget adds joint and
+tendon limits, friction loss and equality rows. Neither budget goes below the initial
+host count. Sparse Jacobians get <code>njmax * min(nv, max_efc_J_rownnz)</code> nonzeros.</p>
+<p>These are estimates, not bounds. GPU measurements at N=1, seed 0, 1,000 steps of 2 ms
+from the home pose, sparse Jacobians, showed no overflow:</p>
+<table>
+<thead>
+<tr>
+<th>Scene</th>
+<th style="text-align: right;">Moving geoms</th>
+<th style="text-align: right;">Contacts: peak / budget</th>
+<th style="text-align: right;">Constraint rows: peak / budget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR3 + Franka Hand 0.2.1, grasp one of four blocks, pyramidal</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">48 / 128 (2.67×)</td>
+<td style="text-align: right;">200 / 529 (2.65×)</td>
+</tr>
+<tr>
+<td>FR3 + Dex3 Right 0.1.1, sweep eight blocks, elliptic</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">42 / 128 (3.05×)</td>
+<td style="text-align: right;">144 / 412 (2.86×)</td>
+</tr>
+</tbody>
+</table>
+<p>Setting <strong>any</strong> of <code>nconmax</code>, <code>nccdmax</code>, <code>njmax</code>, <code>njmax_nnz</code> disables automatic sizing;
+MJWarp supplies any omitted capacities. Flex, height-field and SDF scenes also use native
+sizing unless overridden. Inspect <code>world.build_report()["native_options"]["physics"]["effective"]["solver_capacity"]</code>
+for the mode, capacities, automatic inputs and native <code>warn_overflow</code> mask.</p>
+<p>Overflow can drop contacts or constraints. By default the adapter raises <code>UnienvSimError</code>
+with flag names, world indices and sizing suggestions at reset, reload or close. MJWarp
+4.1 retains the flags until reset. A partial reset reads only the selected worlds before
+clearing them; other worlds keep their flags. The adapter does not synchronize <code>step()</code>.
+<code>debug_checks=True</code> also checks on <code>state()</code> reads.</p>
+<p>Set <code>options={"adapter": {"overflow": "warn"}}</code> for one Python warning per build instead
+of an exception. Both <code>"raise"</code> and <code>"warn"</code> preserve MJWarp's immediate device prints.
+<code>"ignore"</code> suppresses both forms of overflow notification, not the debug finite-state check.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <p>The default variant is <code>mjwarp.raytrace</code> (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:</p>
 <ul>
