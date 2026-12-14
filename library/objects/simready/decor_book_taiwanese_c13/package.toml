@@ -1,5 +1,5 @@
 id = "objects/simready/decor_book_taiwanese_c13"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -41,6 +41,7 @@ include = [
 [files]
 "asset.usda" = "repo:asset.usda"
 "collision.usda" = "repo:collision.usda"
+"DERIVATION.md" = "repo:DERIVATION.md"
 
 [licenses]
 "**/*.mdl" = "BSD-3-Clause"
@@ -57,8 +58,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.7073
-mass_basis = "Estimate for decor_book_taiwanese_c13: 0.7073 kg from 25.12 × 16.18 × 2.54 cm overall, 90% of the bounding volume in bound paper at 760 kg/m³. pinned USD mass outside type range 330–1200 kg/m³: collider 0.034727 kg (30 kg/m³). COM and inertia from convex pieces."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_basis = "Estimate for decor_book_taiwanese_c13: 0.7073 kg from 25.12 × 16.18 × 2.54 cm overall, 90% of the bounding volume in bound paper at 760 kg/m³. pinned USD mass outside type range 330–1200 kg/m³: collider 0.034727 kg (30 kg/m³). COM and inertia retained from the 0.1.0 convex proxy."
+collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends. In 0.2.0 the single hull incorporates the flat cover sole; see DERIVATION.md."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"
