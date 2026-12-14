@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdthp"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -34,6 +34,32 @@ kind = "object"
 "collision/hull_13.obj" = "intake:objects/abo/b075hwdthp/collision/hull_13.obj"
 "collision/hull_14.obj" = "intake:objects/abo/b075hwdthp/collision/hull_14.obj"
 "collision/hull_15.obj" = "intake:objects/abo/b075hwdthp/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b075hwdthp/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b075hwdthp/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b075hwdthp/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b075hwdthp/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b075hwdthp/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b075hwdthp/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b075hwdthp/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b075hwdthp/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b075hwdthp/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b075hwdthp/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b075hwdthp/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b075hwdthp/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b075hwdthp/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b075hwdthp/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b075hwdthp/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b075hwdthp/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b075hwdthp/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b075hwdthp/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b075hwdthp/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b075hwdthp/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b075hwdthp/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b075hwdthp/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b075hwdthp/collision/hull_38.obj"
+"collision/hull_39.obj" = "intake:objects/abo/b075hwdthp/collision/hull_39.obj"
+"collision/hull_40.obj" = "intake:objects/abo/b075hwdthp/collision/hull_40.obj"
+"collision/hull_41.obj" = "intake:objects/abo/b075hwdthp/collision/hull_41.obj"
 
 [metadata]
 "language_annotations" = ["planter", "planters", "amazon brand – rivet geometric ceramic planter, white and grey", "with or without a plant, this beautiful stoneware pot will add a stylish touch to your office or any room in your home. its compact size makes it fit a window sill or desk top. white geometric", "neutral colors allow this planter to fit any style.", "planter is 100% stoneware.", "diameter; interior diameter"]
@@ -61,7 +87,7 @@ kind = "object"
 "source_sha256" = "b5641620ab8b317d72da3b84d71526cad5326569134b76462fad3c3d94c689a5"
 "legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
 "notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
-"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj"]
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
-"simulation_model" = "Dynamic: 2.938116 kg from 1900 kg/m³ and uniform effective density integrated over the closed visual shell (not overlapping collision hulls). Explicit COM and inertia tensor are estimates, not measurements. 16 packaged CoACD convex hulls (threshold 0.045, max 16, max 48 vertices, seed 42; watertight welded input, no voxel preprocessing). Small rim details can be smoothed. These are an approximation; not a guarantee of grasp or insertion clearance."
+"simulation_model" = "Dynamic: 2.938116 kg from 1900 kg/m³ and uniform effective density integrated over the closed visual shell (not overlapping collision hulls). Explicit COM and inertia tensor are estimates, not measurements. Version 0.2.0 replaces the CoACD proxy with 42 scan-derived convex pieces: 40 wall sectors, a cavity floor and a level foot. The foot flattens the shallow crown to resist rocking. This is an approximation, not a guarantee of grasp or insertion clearance."
