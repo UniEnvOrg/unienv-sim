@@ -1,5 +1,5 @@
 id = "objects/simready/container_recycle_blue_wheeled_a02"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -79,3 +79,13 @@ wheel_contact = "Wheel contact material not authored upstream; simulator default
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "recycling bin"
+noun_aliases = ["recycle bin"]
+language_annotations = ["recycling bin", "wheeled blue recycling bin", "bin with a black lid and black wheels"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The bin with a black lid and black wheels matches the named recycling bin."
