@@ -44,6 +44,44 @@ def _strings(values):
     return tuple(values)
 
 
+_PROVENANCE_SOURCES = frozenset({"visual-review", "source-metadata", "source-name"})
+
+
+def _noun(value, label):
+    if not isinstance(value, str) or not value or value != value.strip() or value != value.lower():
+        raise ValueError(f"Object {label} must be a nonempty lower-case phrase")
+    return value
+
+
+def _language(metadata):
+    """Validated everyday noun, synonyms, part nouns and their provenance."""
+    noun = metadata.get("noun")
+    aliases = _strings(metadata.get("noun_aliases", ()))
+    parts = metadata.get("part_nouns", {})
+    provenance = metadata.get("language_provenance")
+    if noun is not None:
+        _noun(noun, "noun")
+    for alias in aliases:
+        _noun(alias, "noun alias")
+    if (aliases or parts) and noun is None:
+        raise ValueError("Object noun_aliases and part_nouns require a noun")
+    if len(set(aliases)) != len(aliases) or noun in aliases:
+        raise ValueError("Object noun_aliases must be distinct synonyms of the noun")
+    if not isinstance(parts, Mapping) or any(not isinstance(k, str) or not k for k in parts):
+        raise ValueError("Object part_nouns must map part names to nouns")
+    parts = {key: _noun(value, f"part noun {key!r}") for key, value in parts.items()}
+    if provenance is not None:
+        if (not isinstance(provenance, Mapping) or provenance.get("source") not in _PROVENANCE_SOURCES
+                or provenance.keys() - {"source", "reviewed", "basis"}
+                or any(not isinstance(provenance.get(k, ""), str) for k in ("reviewed", "basis"))):
+            raise ValueError(f"Object language_provenance needs source in {sorted(_PROVENANCE_SOURCES)} "
+                             "and optional string reviewed/basis")
+        provenance = dict(provenance)
+    elif noun is not None:
+        raise ValueError("Object noun requires language_provenance")
+    return {"noun": noun, "noun_aliases": aliases, "part_nouns": parts, "language_provenance": provenance}
+
+
 def _pose_values(pose):
     return [*pose.position, *pose.quat]
 
@@ -63,6 +101,13 @@ class ObjectEntry:
     graspable: bool = False
     functional: Mapping[str, Pose] = field(default_factory=dict)
     language_annotations: tuple[str, ...] = ()
+    #: Validated everyday noun for instructions; never a generic class such as "household item".
+    noun: str | None = None
+    noun_aliases: tuple[str, ...] = ()
+    #: Articulated fixtures: link or part name -> everyday part noun (door, handle, drawer).
+    part_nouns: Mapping[str, str] = field(default_factory=dict)
+    #: How the noun was established: source, reviewed date, basis.
+    language_provenance: Mapping[str, str] | None = None
     category: str | None = None
     material_class: str | None = None
     front: str | None = None
@@ -85,6 +130,7 @@ class ObjectEntry:
                    obb=oriented_bounds(metadata), radius=None if radius is None else _number(radius, "radius", zero=True),
                    tags=tags, graspable=graspable, functional=functional_poses(metadata),
                    language_annotations=_strings(metadata.get("language_annotations", ())),
+                   **_language(metadata),
                    category=_room_label(metadata.get("category"), "category"),
                    material_class=_room_label(metadata.get("material_class"), "material_class"),
                    front=_axis(frame.get("front", metadata.get("front")), "front"),
@@ -98,6 +144,9 @@ class ObjectEntry:
                   "language_annotations": list(self.language_annotations)}
         if self.obb is not None:
             result["obb"] = [list(vector) for vector in self.obb]
+        if self.noun is not None:
+            result.update(noun=self.noun, noun_aliases=list(self.noun_aliases), part_nouns=dict(self.part_nouns),
+                          language_provenance=dict(self.language_provenance))
         for key in ("mass", "radius", "category", "material_class", "front", "up"):
             if (value := getattr(self, key)) is not None:
                 result[key] = value

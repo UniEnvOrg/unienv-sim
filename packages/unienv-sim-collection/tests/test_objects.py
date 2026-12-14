@@ -149,3 +149,24 @@ scale = 1.0
 ''')
     entry = load_catalog('test')['mini']
     assert entry.scale == 1. and entry.radius == .02 and entry.mass == .3
+
+
+def test_object_noun_aliases_parts_and_provenance():
+    base = {"language_annotations": ["microwave", "white countertop microwave"]}
+    provenance = {"source": "visual-review", "reviewed": "2026-12-13", "basis": "render and model link names"}
+    doc = {**base, "noun": "microwave", "noun_aliases": ["microwave oven"], "part_nouns": {"door": "door"},
+           "language_provenance": provenance}
+    entry = ObjectEntry.from_metadata("microwave_1", "local://x@0.1.0", doc)
+    assert entry.noun == "microwave" and entry.noun_aliases == ("microwave oven",)
+    assert entry.part_nouns == {"door": "door"} and entry.language_provenance == provenance
+    assert ObjectEntry.from_metadata(entry.id, entry.ref, json.loads(json.dumps(entry.to_metadata()))) == entry
+    legacy = ObjectEntry.from_metadata("old", "local://y@0.1.0", base)
+    assert legacy.noun is None and "noun" not in legacy.to_metadata()
+    for bad in ({"noun": "Microwave", "language_provenance": provenance},
+                {"noun": "microwave"},
+                {"noun_aliases": ["oven"]},
+                {"noun": "microwave", "noun_aliases": ["microwave"], "language_provenance": provenance},
+                {"noun": "microwave", "language_provenance": {"source": "guess"}},
+                {"noun": "microwave", "part_nouns": {"door": ""}, "language_provenance": provenance}):
+        with pytest.raises(ValueError):
+            ObjectEntry.from_metadata("bad", "local://z@0.1.0", {**base, **bad})
