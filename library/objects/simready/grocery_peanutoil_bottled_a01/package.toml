@@ -1,8 +1,11 @@
 id = "objects/simready/grocery_peanutoil_bottled_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
+noun = "peanut oil bottle"
+noun_aliases = ["oil bottle"]
+language_annotations = ["peanut oil bottle", "clear ribbed peanut oil bottle", "bottle with a yellow label and a red cap"]
 description = "The source parts are rigidly joined and represented as one body."
 
 [sources]
@@ -70,3 +73,8 @@ filter_repair = "The source fill-to-label pairs are internal to the welded body.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The bottle with a yellow label and a red cap matches the named peanut oil bottle."

@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_reddates_driedjarred_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,3 +68,13 @@ collision = "One inscribed convex hull of up to 30 vertices fitted from the orig
 tool = "build_collision.py:greedy-support-hull"
 version = "1"
 params = { max_vertices = 30 }
+
+[metadata]
+noun = "date jar"
+noun_aliases = ["red date jar"]
+language_annotations = ["date jar", "clear cylindrical date jar", "jar with a shiny rim and a small white label"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The jar label and source name specify red dates."

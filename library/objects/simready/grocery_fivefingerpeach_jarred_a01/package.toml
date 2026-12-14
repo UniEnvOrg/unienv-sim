@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_fivefingerpeach_jarred_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,3 +69,13 @@ collision = "One inscribed convex hull of up to 30 vertices fitted from the orig
 tool = "build_collision.py:greedy-support-hull"
 version = "1"
 params = { max_vertices = 30 }
+
+[metadata]
+noun = "storage jar"
+noun_aliases = ["screw-top jar"]
+language_annotations = ["storage jar", "clear cylindrical storage jar", "jar with a red lid and diagonal ridges"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The jar with a red lid and diagonal ridges matches the named storage jar."

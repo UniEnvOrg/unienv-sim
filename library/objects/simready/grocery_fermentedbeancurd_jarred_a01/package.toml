@@ -1,8 +1,11 @@
 id = "objects/simready/grocery_fermentedbeancurd_jarred_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
+noun = "fermented bean curd jar"
+noun_aliases = ["fermented tofu jar"]
+language_annotations = ["fermented bean curd jar", "dark bean curd jar with a red lid", "ribbed jar with a red and cream label"]
 description = "The source parts are rigidly joined and represented as one body."
 
 [sources]
@@ -70,3 +73,8 @@ filter_repair = "The source fill-to-label pairs are internal to the welded body.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The ribbed jar with a red and cream label matches the named fermented bean curd jar."
