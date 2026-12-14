@@ -1,5 +1,5 @@
 id = "fixtures/artvip/wardrobe_4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -39,4 +39,15 @@ contact_basis = "Nominal equal static and dynamic dry friction, zero restitution
 collision = "Portable boxes for sides, back, cap, hollow plinth, divider, shelves and each framed sliding panel. Ignores shallow trim and grooves. 18 mm clear between door tracks; 15 mm behind inner door to shelf edges."
 
 [metadata]
+noun = "wardrobe"
+noun_aliases = ["armoire"]
 language_annotations = ["furniture", "wardrobe", "sliding door wardrobe", "shelved wardrobe"]
+
+[metadata.part_nouns]
+"left" = "door"
+"right" = "door"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Wardrobe in the package metadata, with two sliding doors."

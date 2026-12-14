@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/fridge_21"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -39,4 +39,17 @@ friction = 0.32
 contact_basis = "Nominal dry rigid contact estimate for this material class; scalar static and dynamic friction are set equal for portability, with zero restitution. Not a measured material pair."
 
 [metadata]
+noun = "refrigerator"
+noun_aliases = ["fridge"]
 language_annotations = ["articulated fixture", "kitchen", "refrigerator"]
+
+[metadata.part_nouns]
+"Fridge_21_Mesh_029b925f" = "freezer door"
+"Fridge_21_Mesh_d74ef569" = "door"
+"Fridge_21_fridge_freezerdoor_handle_a5_fec90446" = "handle"
+"Fridge_21_fridge_maindoor_door_handle_a5_618043ad" = "handle"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Refrigerator in the metadata; two doors with separate freezer and fridge handles in the model."

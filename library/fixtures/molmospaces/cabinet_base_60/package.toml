@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/cabinet_base_60"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -39,4 +39,15 @@ contact_basis = "Nominal equal static and dynamic dry friction, zero restitution
 collision = "Board-aligned boxes; decorative edges simplified. Three boxes per pull, including the offset grip. Individually hinged panels stop at 80 degrees to keep the pulls within the module width. No physical hinges or latch."
 
 [metadata]
+noun = "base cabinet"
+noun_aliases = ["lower cabinet"]
 language_annotations = ["kitchen", "base cabinet", "countertop"]
+
+[metadata.part_nouns]
+"door_left" = "door"
+"door_right" = "door"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Base cabinet in the metadata, with a countertop above two doors."

@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/microwave_2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -41,4 +41,14 @@ friction = 0.32
 contact_basis = "Nominal dry rigid contact estimate for this material class; scalar static and dynamic friction are set equal for portability, with zero restitution. Not a measured material pair."
 
 [metadata]
+noun = "microwave"
+noun_aliases = ["microwave oven"]
 language_annotations = ["articulated fixture", "kitchen", "microwave oven"]
+
+[metadata.part_nouns]
+"Microwave_2_doormesh_6492c58c" = "door"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Microwave in the package name, with a windowed door and side controls."

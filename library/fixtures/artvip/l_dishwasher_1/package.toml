@@ -1,5 +1,5 @@
 id = "fixtures/artvip/l_dishwasher_1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -41,4 +41,15 @@ friction = 0.32
 contact_basis = "Nominal dry contact estimate, static equals dynamic, zero restitution; not measured."
 
 [metadata]
+noun = "dishwasher"
+noun_aliases = []
 language_annotations = ["articulated fixture", "dishwasher"]
+
+[metadata.part_nouns]
+"E_drawer_1_2" = "drawer"
+"E_drawer_2_3" = "drawer"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Dishwasher in the package name, with two drawers below a control panel."

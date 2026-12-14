@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/cabinet_drawers_60"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -39,4 +39,16 @@ contact_basis = "Nominal equal static and dynamic dry friction, zero restitution
 collision = "Board-aligned boxes; decorative edges simplified. Three boxes per pull, including the offset grip. Open-top trays with individual pans, side rails, backs and fronts. Passive 440 mm slides, no physical hardware."
 
 [metadata]
+noun = "drawer unit"
+noun_aliases = ["drawer cabinet"]
 language_annotations = ["kitchen", "drawer unit", "base cabinet", "countertop"]
+
+[metadata.part_nouns]
+"drawer_1" = "drawer"
+"drawer_2" = "drawer"
+"drawer_3" = "drawer"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Three stacked drawers below a countertop."

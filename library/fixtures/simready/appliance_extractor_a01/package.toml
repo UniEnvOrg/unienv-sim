@@ -1,5 +1,5 @@
 id = "fixtures/simready/appliance_extractor_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -85,3 +85,20 @@ retained_passive_springs = ["joint_button_04_joint_00", "joint_button_03_joint_0
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "range hood"
+noun_aliases = ["extractor hood", "stove hood"]
+language_annotations = ["range hood", "silver range hood with a tall rectangular duct", "flared hood with a row of small buttons"]
+
+[metadata.part_nouns]
+"button_01_obj_00" = "button"
+"button_02_obj_00" = "button"
+"button_03_obj_00" = "button"
+"button_04_obj_00" = "button"
+"button_05_obj_00" = "button"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Extractor in the package name, with a flared hood below a tall duct."

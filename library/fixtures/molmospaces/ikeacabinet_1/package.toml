@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/ikeacabinet_1"
-version = "0.2.0"
+version = "0.2.1"
 kind = "fixture"
 
 [sources]
@@ -39,4 +39,19 @@ friction = 0.38
 contact_basis = "Nominal dry rigid contact estimate for this material class; scalar static and dynamic friction are set equal for portability, with zero restitution. Not a measured material pair."
 
 [metadata]
+noun = "cabinet"
+noun_aliases = ["cupboard"]
 language_annotations = ["articulated fixture", "kitchen", "cabinet"]
+
+[metadata.part_nouns]
+"IKEACabinet_1_door_1" = "door"
+"IKEACabinet_1_door_1_handle" = "handle"
+"IKEACabinet_1_door_2" = "door"
+"IKEACabinet_1_door_2_handle" = "handle"
+"IKEACabinet_1_drawer" = "drawer"
+"IKEACabinet_1_drawer_handle" = "handle"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Cabinet with two doors, a drawer and open shelves."

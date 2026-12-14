@@ -1,5 +1,5 @@
 id = "fixtures/simready/cabinet_file_c04"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -74,3 +74,21 @@ collider_repair = "UniEnv-authored, per-source-mesh convex pieces. Retuned CoACD
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "filing cabinet"
+noun_aliases = ["file cabinet"]
+language_annotations = ["filing cabinet", "off-white filing cabinet with six drawers", "filing cabinet with black recessed pulls"]
+
+[metadata.part_nouns]
+"drawer_01_obj_01" = "drawer"
+"drawer_02_obj_00" = "drawer"
+"drawer_03_obj_00" = "drawer"
+"drawer_04_obj_00" = "drawer"
+"drawer_05_obj_00" = "drawer"
+"drawer_06_obj_00" = "drawer"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "File cabinet in the package name; filing cabinet with black recessed pulls."

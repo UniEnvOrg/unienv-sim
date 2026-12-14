@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/toaster_2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "fixture"
 
 [sources]
@@ -42,4 +42,14 @@ joint_policy = "Original anchors, axes and limits; adjacent collisions filtered.
 return_joints = ["Toaster_2_joint"]
 
 [metadata]
+noun = "toaster"
+noun_aliases = []
 language_annotations = ["articulated fixture", "kitchen", "toaster"]
+
+[metadata.part_nouns]
+"Toaster_2_toaster_lever_2_eac422a5" = "lever"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Two slots and a lever on the front of the toaster."

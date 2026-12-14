@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/dresser_96"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -39,4 +39,17 @@ contact_basis = "Nominal equal static and dynamic dry friction, zero restitution
 collision = "Board boxes with open-top trays and three-part pull contacts. Passive +X travel 350 mm; no slide hardware or latch."
 
 [metadata]
+noun = "dresser"
+noun_aliases = ["chest of drawers"]
 language_annotations = ["furniture", "dresser", "chest of drawers"]
+
+[metadata.part_nouns]
+"drawer_1" = "drawer"
+"drawer_2" = "drawer"
+"drawer_3" = "drawer"
+"drawer_4" = "drawer"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Dresser in the metadata, with four wide drawers."

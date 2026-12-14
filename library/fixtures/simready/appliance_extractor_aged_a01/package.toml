@@ -1,5 +1,5 @@
 id = "fixtures/simready/appliance_extractor_aged_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -66,3 +66,18 @@ joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "range hood"
+noun_aliases = ["extractor hood", "stove hood"]
+language_annotations = ["range hood", "worn silver hood with a curved front", "range hood with a bent ribbed duct", "hood with two circular grilles"]
+
+[metadata.part_nouns]
+"button1_01_obj_00" = "button"
+"button2_01_obj_00" = "button"
+"button3_01_obj_00" = "button"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Extractor in the package name, with a curved hood and a ribbed duct."

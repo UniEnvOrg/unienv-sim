@@ -1,5 +1,5 @@
 id = "fixtures/ours/simple_drawer_1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -28,3 +28,17 @@ base_color_source = "Original UniEnv authored cabinet, drawer and handle colours
 cabinet = { metallic = 0, roughness = 0.71, rationale = "Satin coated wood cabinet; procedural UniEnv colour." }
 tray = { metallic = 0, roughness = 0.65, rationale = "Smoother sealed wood; procedural UniEnv colour." }
 handle = { metallic = 0.85, roughness = 0.35, rationale = "Satin brushed hardware; procedural UniEnv colour." }
+
+[metadata]
+noun = "drawer"
+noun_aliases = []
+language_annotations = ["drawer", "beige drawer in a brown cabinet", "drawer with a silver bar handle"]
+
+[metadata.part_nouns]
+"cabinet" = "cabinet"
+"tray" = "drawer"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Sliding drawer with a bar handle in a box-shaped housing."
