@@ -1007,3 +1007,35 @@ def test_mug_inset_at_exposed_counter_ends(catalog, turn):
     for seed in range(8):
         (prop,), _ = scatter(program, scene, [counter], catalog, Random(seed))
         assert np.all(abs(prop.bounds[:, axis] - center[axis]) <= size[axis] / 2 - 0.20)
+
+
+def test_pinned_ikeacabinet_support_matches_each_top_hull(tmp_path):
+    import os
+
+    from unienv_sim.state.kinematics import link_pose_map
+    from unienv_sim_assets import load
+    from unienv_sim_procgen.catalog import transform
+    from unienv_sim_procgen.placement import floor_piece, supports
+
+    if os.getenv('UNIENV_TEST_IKEACABINET') != '1':
+        pytest.skip('Set UNIENV_TEST_IKEACABINET=1 with the public ikeacabinet_1@0.2.0 cache')
+    pid = 'fixtures/molmospaces/ikeacabinet_1'
+    digest = 'sha256:c4fd7bdbb01f176c45cb810f9eab54be98eb5b20c3d52070fc0e7faa7d0ce638'
+    row = {'kind': 'fixture', 'digest': digest}
+    index = {'schema': 1, 'tier': 'public', 'packages': {pid: {'0.2.0': row}}}
+    (item,) = RoomCatalog.build(index, tmp_path, offline=True).items
+    cabinet = floor_piece('cabinet', item, 0, np.zeros(2))
+    center, _, _ = supports([cabinet], {'size': [4, 4, 2.7]})['cabinet']
+    top = center[2] - cabinet.position[2]
+    assert top == pytest.approx(0.903001, abs=0.00025)
+    ir = load(item.ref, offline=True).ir
+    poses = link_pose_map(ir, {})
+    expected = {f'skruvby_sideboard_cabinet_collision_{i}' for i in (0, 2, 4, 6, 8, 19)}
+    for link in ir.links:
+        for geom in link.collisions:
+            if geom.name in expected:
+                vertices = transform(transform(geom.geometry.vertices, geom.origin), poses[link.name])
+                assert vertices[:, 2].max() == pytest.approx(top, abs=0.00025)
+                assert np.count_nonzero(abs(vertices[:, 2] - top) < 0.00025) >= 4
+                expected.remove(geom.name)
+    assert not expected

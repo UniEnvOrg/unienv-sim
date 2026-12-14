@@ -216,3 +216,27 @@ def test_open_bay_end_table_annotation_is_version_and_id_specific(tmp_path, monk
         assert item.fixed and item.material == 'hardwood' and item.tags == ['end_tables', 'table']
     assert inspect('b07177355j', '0.3.0') is None
     assert inspect('b07hsh278q', '0.2.0') is None
+
+
+def test_cabinet_annotation_requires_review_beyond_02(tmp_path, monkeypatch):
+    pid = 'fixtures/molmospaces/ikeacabinet_1'
+    body = Link('body', inertial=Inertial(1), collisions=(CollisionGeom('top', Box((0.37, 1.2, 0.03))),))
+    asset = catalog.Asset(AssetIR('cabinet', 'body', (body,)))
+    monkeypatch.setattr(catalog.Asset, 'load', lambda path: asset)
+    monkeypatch.setattr(catalog, 'resolve', lambda *a, **kw: SimpleNamespace(path=tmp_path))
+    sidecar = {
+        'tier': 'public',
+        'frame': {'up': '+z', 'front': '+x'},
+        'frame_check': {'bounds_m': [[-0.185, -0.6, 0], [0.185, 0.6, 0.903]]},
+    }
+    (tmp_path / '.sidecar.json').write_text(json.dumps({'sidecar': sidecar}))
+    row = {'kind': 'fixture', 'digest': 'sha256:' + '1' * 64}
+    for version in ('0.1.0', '0.2.0', '0.2.5'):
+        package = {'id': pid, 'kind': 'fixture', 'version': version}
+        (tmp_path / 'package.json').write_text(json.dumps(package))
+        index = {'schema': 1, 'tier': 'public', 'packages': {pid: {version: row}}}
+        (item,) = catalog.RoomCatalog.build(index, tmp_path / 'cache').items
+        assert item.tags == ['cabinet'] and item.fixed and item.material == 'laminate'
+    index['packages'][pid]['0.3.0'] = row
+    with pytest.raises(ValueError, match='requires review'):
+        catalog.RoomCatalog.build(index, tmp_path / 'cache')
