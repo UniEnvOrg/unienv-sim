@@ -21,6 +21,33 @@ def test_mujoco_box_holds():
     pytest.importorskip('mujoco')
     result = hold.measure(_box(), 'mujoco', device='cpu')
     assert result['passed'] and not result['lost'] and result['depth_m'] <= .002
+    assert result['offset_m'] == pytest.approx([0., 0., .02])
+    assert result['slab_size_m'] == [6., 6., .022]
+    assert hold.legacy_fits(_box())
+
+
+def test_mujoco_off_datum_long_strip():
+    pytest.importorskip('mujoco')
+    center = (6., -.05, .0005)
+    hit = CollisionGeom('strip', Box((12., .1, .001)), origin=Pose(center))
+    link = Link('base', Inertial(.1, com=center, inertia=(.000084, 1.2, 1.200083, 0., 0., 0.)),
+                collisions=(hit,))
+    asset = Asset(AssetIR('strip', 'base', (link,)))
+    assert not hold.legacy_fits(asset)
+    result = hold.measure(asset, 'mujoco', device='cpu')
+    assert result['offset_m'] == pytest.approx([-6., .05, 0.])
+    assert result['slab_size_m'] == [13., 6., .022]
+    assert result['passed'] and not result['lost']
+
+
+@pytest.mark.parametrize('half_x,x,y,fits', [(3., 0., 0., True), (3.01, 0., 0., False),
+                                              (.1, .8, .8, False), (2.1, 1., 0., False), (2., 1., 0., True)])
+def test_unchanged_physics_respects_legacy_bounds(tmp_path, half_x, x, y, fits):
+    path = tmp_path / 'model.xml'
+    path.write_text(f'<mujoco><worldbody><body><geom type="box" size="{half_x} .1 .1" '
+                    f'pos="{x} {y} 0" mass="1"/></body></worldbody></mujoco>')
+    asset = Asset.load(path)
+    assert support.same_physics(asset, asset) == fits
 
 
 def _trace(asset, start, end, **kwargs):
@@ -77,6 +104,12 @@ def test_review_is_per_backend_including_the_passing_one(old, new, ok):
     else:
         with pytest.raises(ValueError, match='ovphysx regression'):
             support.verdict(receipt, dict(previous='pin'))
+
+
+def test_invalid_placement_cannot_be_presented_as_centered():
+    row = dict(_row(.001), offset_m=[0., 0., 0.], slab_size_m=[4., 6., .022])
+    with pytest.raises(ValueError, match='support_hold slab'):
+        support.verdict(dict(backends=dict(mujoco=row, ovphysx=row)), {})
 
 
 def test_advisory_inconclusive_requires_articulated_on_both():

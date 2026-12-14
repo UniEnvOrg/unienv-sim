@@ -18,13 +18,11 @@ from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import link_pose_map
 
-from .support import MAX_DEPTH
+from .support import HALF_WIDTH, MAX_DEPTH, THICKNESS
 
 DT = .005
 STEPS = 4000
 LATE = 3000
-HALF_WIDTH = 3.
-THICKNESS = .022
 
 
 def _clouds(ir):
@@ -79,20 +77,21 @@ def _sample(clouds, names, poses):
     return _lowest(clouds, frames), frames
 
 
-def _overlaps(clouds, frames, thickness):
+def _overlaps(clouds, frames, half_extents, thickness):
     # Conservative per-piece bounds. A handle can stay supported even when
     # the blade has gone through: that is a depth failure, not a full loss.
     for name, pieces in clouds.items():
         for piece in pieces:
             cloud = {name: [piece]}
             if (_lowest(cloud, frames) <= .005 and _lowest(cloud, frames, sign=-1) <= thickness
-                    and all(_lowest(cloud, frames, axis, sign) <= HALF_WIDTH
+                    and all(_lowest(cloud, frames, axis, sign) <= half_extents[axis]
                             for axis in (0, 1) for sign in (-1, 1))):
                 return True
     return False
 
 
-def _metrics(clouds, names, root, samples, *, articulated, thickness=THICKNESS):
+def _metrics(clouds, names, root, samples, *, articulated,
+             half_extents=(HALF_WIDTH, HALF_WIDTH), thickness=THICKNESS):
     start = samples[0, names.index(root), :3]
     depth = motion = tip = 0.
     for poses in samples:
@@ -101,14 +100,23 @@ def _metrics(clouds, names, root, samples, *, articulated, thickness=THICKNESS):
         depth = max(depth, -z)
         motion = max(motion, np.linalg.norm(position - start))
         tip = max(tip, np.arccos(np.clip(frames[root][2, 2], -1., 1.)))
-    lost = not _overlaps(clouds, frames, thickness)
+    lost = not _overlaps(clouds, frames, half_extents, thickness)
     return dict(depth_m=float(depth), lost=bool(lost), late_motion_m=float(motion), tip_deg=float(np.degrees(tip)),
                 articulated=articulated, passed=bool(not lost and depth <= MAX_DEPTH),
                 motion_warning=bool(motion > .0005), tip_warning=bool(tip > np.radians(10)))
 
 
-def _slab():
-    geom = CollisionGeom('top', Box((2 * HALF_WIDTH, 2 * HALF_WIDTH, THICKNESS)),
+def _placement(clouds, frames):
+    """Place the default-pose collider bounds, not the asset datum, on the slab."""
+    lo = np.array([_lowest(clouds, frames, axis) for axis in (0, 1)])
+    hi = -np.array([_lowest(clouds, frames, axis, -1) for axis in (0, 1)])
+    offset = np.r_[-(lo + hi) / 2, -_lowest(clouds, frames)]
+    half_extents = np.maximum(HALF_WIDTH, (hi - lo) / 2 + .5)
+    return offset, half_extents
+
+
+def _slab(size):
+    geom = CollisionGeom('top', Box(size),
                          origin=Pose((0., 0., -THICKNESS / 2)), contact=ContactParams(.38, 0.))
     return Asset(AssetIR('slab', 'slab', (Link('slab', collisions=(geom,)),)))
 
@@ -142,16 +150,33 @@ def _poses(world, names, *, native_links, remote):
         links.destroy()
 
 
-def measure(asset, backend, *, device=None, physics_host=None):
+def _prepare(asset):
     ir = asset.intrinsic_ir
     base = ir.standalone_scene_base
     if base is not None and base.origin != Pose():
         # The slab, not an empty standalone USD wrapper, places this free actor.
         ir = replace_ir(ir, joints=tuple(replace(j, origin=Pose()) if j is base else j for j in ir.joints))
         asset = Asset(ir)
-    z = _lowest(_clouds(ir), {k: matrix(v) for k, v in link_pose_map(ir).items()})
-    scene = SceneSpec(DT, objects=[ObjectSpec('slab', _slab(), fixed=True),
-                                  ObjectSpec('item', asset, pose=Pose((0., 0., -z)))])
+    return asset, _clouds(ir), {k: matrix(v) for k, v in link_pose_map(ir).items()}
+
+
+def legacy_fits(asset):
+    """The old 6 m square had to cover the collider at the original datum."""
+    _, clouds, frames = _prepare(asset)
+    offset, _ = _placement(clouds, frames)
+    return bool(np.linalg.norm(offset[:2]) <= 1. and all(
+        _lowest(clouds, frames, axis, sign) >= -HALF_WIDTH
+        for axis in (0, 1) for sign in (-1, 1)))
+
+
+def measure(asset, backend, *, device=None, physics_host=None):
+    asset, clouds, frames = _prepare(asset)
+    offset, half_extents = _placement(clouds, frames)
+    size = [*(2 * half_extents).tolist(), THICKNESS]
+    slab = _slab(tuple(size))
+    placement = dict(offset_m=offset.tolist(), slab_size_m=size)
+    scene = SceneSpec(DT, objects=[ObjectSpec('slab', slab, fixed=True),
+                                  ObjectSpec('item', asset, pose=Pose(tuple(offset)))])
     world = make_world(scene, physics=backend, device=device, physics_host=physics_host,
                        render=False, num_envs=1, seed=0, options={'timestep': DT})
     try:
@@ -163,20 +188,24 @@ def measure(asset, backend, *, device=None, physics_host=None):
         with _poses(world, names, native_links=articulated and backend == 'ovphysx',
                     remote=physics_host is not None) as read:
             if read is None:
-                return dict(articulated=True, inconclusive='Remote OvPhysX did not expose native body poses')
+                return dict(**placement, articulated=True, inconclusive='Remote OvPhysX did not expose native body poses')
             # Use the actual default configuration, including native articulation root selection.
-            initial = _sample(clouds, names, read())[0]
-            if abs(initial) > 1e-6:
+            _, frames = _sample(clouds, names, read())
+            correction, _ = _placement(clouds, frames)
+            if np.max(np.abs(correction)) > 1e-6:
                 pose = host(world.state()['item'][f.ROOT_POSE]).copy()
-                pose[:, 2] -= initial
+                pose[:, :3] += correction
+                placement['offset_m'] = (offset + correction).tolist()
                 world.write_state({'item': {f.ROOT_POSE: pose}})
         # A persistent native link binding may cache children across a root write.
         with _poses(world, names, native_links=articulated and backend == 'ovphysx',
                     remote=physics_host is not None) as read:
             if read is None:
                 raise ValueError('Lost access to native link poses')
-            if abs(initial) > 1e-6 and abs(_sample(clouds, names, read())[0]) > 1e-6:
-                raise ValueError('Could not place the lowest collider point on the slab')
+            _, frames = _sample(clouds, names, read())
+            residual, _ = _placement(clouds, frames)
+            if np.max(np.abs(residual)) > 1e-6:
+                raise ValueError('Could not center the lowest collider bounds on the slab')
             samples = np.empty((STEPS - LATE + 1, len(names), 7))
             for step in range(1, STEPS + 1):
                 if not np.isclose(world.step(), DT, rtol=0., atol=1e-9):
@@ -185,7 +214,8 @@ def measure(asset, backend, *, device=None, physics_host=None):
                     samples[step - LATE] = read()
             if not np.isfinite(samples).all():
                 raise ValueError('Nonfinite support hold pose')
-            return _metrics(clouds, names, effective.root, samples, articulated=articulated)
+            return placement | _metrics(clouds, names, effective.root, samples, articulated=articulated,
+                                        half_extents=half_extents)
     finally:
         world.close()
 
