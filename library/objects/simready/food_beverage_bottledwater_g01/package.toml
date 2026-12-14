@@ -1,8 +1,11 @@
 id = "objects/simready/food_beverage_bottledwater_g01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
+noun = "water bottle"
+noun_aliases = []
+language_annotations = ["water bottle", "tall white water bottle", "bottle with a gray spout and flower pattern"]
 description = "The source parts are rigidly joined and represented as one body."
 
 [sources]
@@ -70,3 +73,8 @@ weld_anchor_repair = "At the untouched source rest pose, the fixed-joint frames 
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The bottle with a gray spout and flower pattern matches the named water bottle."
