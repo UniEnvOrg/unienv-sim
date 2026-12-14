@@ -105,6 +105,7 @@ def _sources(scene, *, physics=None):
 
 def _alias_scales(scene, assets, backend):
     """Plan one effective scene for validation, sampling, simulation and rendering."""
+    import math
     from numbers import Real
 
     from ..scene.dist import Dist, Fixed
@@ -132,7 +133,10 @@ def _alias_scales(scene, assets, backend):
             return x * factor
 
         effective = tuple(map(multiply, value)) if isinstance(value, (tuple, list)) else multiply(value)
-        mass = asset.intrinsic_mass if obj.mass is None else obj.mass
+        # alias.mass is the listing mass at package size; ObjectSpec.scale on top preserves that density.
+        mass = obj.mass
+        if mass is None and asset.intrinsic_mass is not None:
+            mass = asset.intrinsic_mass * (math.prod(value) if isinstance(value, (tuple, list)) else value ** 3)
         source = "object_spec" if obj.mass is not None else "alias_listing" if mass is not None else "density_scaled"
         factors[key] = {"intrinsic_scale": factor, "object_scale": value, "effective_scale": effective,
                         "intrinsic_mass": asset.intrinsic_mass, "mass_source": source}

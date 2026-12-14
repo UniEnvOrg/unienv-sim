@@ -3185,7 +3185,7 @@ def _check_alias_size(alias, duplicate, listed):
     assert listed.intrinsic_ir.links[-1].inertial.mass == pytest.approx(.3)
     for asset, scale, mass, size, expected in ((alias, 2., None, .02, 1.), (alias, 1., None, .01, .125),
                                                 (alias, 1., 7., .01, 7.), (duplicate, 1., None, .02, 1.),
-                                                (listed, 1., None, .01, .3), (listed, 2., None, .02, .3),
+                                                (listed, 1., None, .01, .3), (listed, 2., None, .02, 2.4),
                                                 (listed, 1., 2., .01, 2.)):
         scene = SceneSpec(.01, objects=[ObjectSpec('box', asset, scale=scale, mass=mass)])
         with closing(make_world(scene, physics='mujoco', render=False, device='cpu')) as world:
