@@ -1,5 +1,5 @@
 id = "objects/simready/wheelassembly_wheel_rim_f01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,3 +71,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209, input_simplifier = "pymeshlab", input_simplifier_version = "2025.7.post1", input_target_faces = 30000, input_faces = 30000, original_faces = 897776, input_sample_tolerance_m = 0.0019281505346298218, input_preserve_topology = true, input_preserve_normal = true }
+
+[metadata]
+noun = "wheel rim"
+noun_aliases = ["rim"]
+language_annotations = ["wheel rim", "silver wheel rim", "rim with dark spokes and small gold-colored bolts"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The rim with dark spokes and small gold-colored bolts matches the named wheel rim."

@@ -1,5 +1,5 @@
 id = "objects/simready/storagesystem_rack_heavyduty_f01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,3 +65,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "storage bin"
+noun_aliases = ["stacking bin"]
+language_annotations = ["storage bin", "red square storage bin", "open bin with ridged walls and four corner posts"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The visible solid sides and open top form a bin despite the rack source name."

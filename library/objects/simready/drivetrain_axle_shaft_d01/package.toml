@@ -1,5 +1,5 @@
 id = "objects/simready/drivetrain_axle_shaft_d01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,3 +72,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "axle shaft"
+noun_aliases = ["half shaft"]
+language_annotations = ["axle shaft", "long dark metal axle shaft", "shaft with a wide joint and grooved tip"]
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "Source name identifies the axle shaft; visible shaft with a wide joint and grooved tip."

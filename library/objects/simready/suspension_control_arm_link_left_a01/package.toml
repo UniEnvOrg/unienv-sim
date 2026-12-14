@@ -1,5 +1,5 @@
 id = "objects/simready/suspension_control_arm_link_left_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,3 +72,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "control arm link"
+noun_aliases = ["suspension link"]
+language_annotations = ["control arm link", "silver left control arm link", "curved link with a black bushing and an upright pin"]
+
+[metadata.language_provenance]
+source = "source-name"
+reviewed = "2026-12-14"
+basis = "Source name identifies the control arm link; visible curved link with a black bushing and an upright pin."
