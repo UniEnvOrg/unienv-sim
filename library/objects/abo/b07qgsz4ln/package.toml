@@ -1,0 +1,132 @@
+id = "objects/abo/b07qgsz4ln"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07qgsz4ln/model.obj"
+"material.mtl" = "intake:objects/abo/b07qgsz4ln/material.mtl"
+"texture.png" = "intake:objects/abo/b07qgsz4ln/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07qgsz4ln/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b07qgsz4ln/collision/hull_29.obj"
+"collision/seat_fill_00.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_00.obj"
+"collision/seat_fill_01.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_01.obj"
+"collision/seat_fill_02.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_02.obj"
+"collision/seat_fill_03.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_03.obj"
+"collision/seat_fill_04.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_04.obj"
+"collision/seat_fill_05.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_05.obj"
+"collision/seat_fill_06.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_06.obj"
+"collision/seat_fill_07.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_07.obj"
+"collision/seat_fill_08.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_08.obj"
+"collision/seat_fill_09.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_09.obj"
+"collision/seat_fill_10.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_10.obj"
+"collision/seat_fill_11.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_11.obj"
+"collision/seat_fill_12.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_12.obj"
+"collision/seat_fill_13.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_13.obj"
+"collision/seat_fill_14.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_14.obj"
+"collision/seat_fill_15.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_15.obj"
+"collision/seat_fill_16.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_16.obj"
+"collision/seat_fill_17.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_17.obj"
+"collision/seat_fill_18.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_18.obj"
+"collision/seat_fill_19.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_19.obj"
+"collision/seat_fill_20.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_20.obj"
+"collision/seat_fill_21.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_21.obj"
+"collision/seat_fill_22.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_22.obj"
+"collision/seat_fill_23.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_23.obj"
+"collision/seat_fill_24.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_24.obj"
+"collision/seat_fill_25.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_25.obj"
+"collision/seat_fill_26.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_26.obj"
+"collision/seat_fill_27.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_27.obj"
+"collision/seat_fill_28.obj" = "intake:objects/abo/b07qgsz4ln/collision/seat_fill_28.obj"
+
+[metadata]
+"variant_of" = "objects/abo/b07qbmqh47"
+"language_annotations" = ["chair", "chairs", "light grey tufted armchair"]
+"tags" = ["chair", "chairs"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.4649979], [0.7601873900000001, 0.71000616, 0.9299958], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.520094610420296
+"noun" = "armchair"
+"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"depth_fill_count" = 0
+"depth_gate" = "ABO-depth6-v3"
+"flipped_components" = []
+"guided_split_count" = 2
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"joint_moves" = 1
+"joint_split_recipe" = "ABO-joint-v1"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/seat_fill_00.obj", "collision/seat_fill_01.obj", "collision/seat_fill_02.obj", "collision/seat_fill_03.obj", "collision/seat_fill_04.obj", "collision/seat_fill_05.obj", "collision/seat_fill_06.obj", "collision/seat_fill_07.obj", "collision/seat_fill_08.obj", "collision/seat_fill_09.obj", "collision/seat_fill_10.obj", "collision/seat_fill_11.obj", "collision/seat_fill_12.obj", "collision/seat_fill_13.obj", "collision/seat_fill_14.obj", "collision/seat_fill_15.obj", "collision/seat_fill_16.obj", "collision/seat_fill_17.obj", "collision/seat_fill_18.obj", "collision/seat_fill_19.obj", "collision/seat_fill_20.obj", "collision/seat_fill_21.obj", "collision/seat_fill_22.obj", "collision/seat_fill_23.obj", "collision/seat_fill_24.obj", "collision/seat_fill_25.obj", "collision/seat_fill_26.obj", "collision/seat_fill_27.obj", "collision/seat_fill_28.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 43]
+"original_obj_sha256" = "b168d9982da74ae49d3e729b2515e2f3e6f182a9ff6e5bec3f944bd4efd754ce"
+"override_reasons" = []
+"representative_digest" = "sha256:9e8da5cc78f046319a7ce26e2bada95e86c3a50a68983ee4038636e613c5604b"
+"simulation_model" = "Base decomposition: Fixed object: no free joint, mass or inertia is authored. 30 bounded convex pieces. Connected components subdivided by 13 axis-aligned cuts chosen to reduce excess hull volume; then 2 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion. seat-v1 (A6 fills; A8 support: fixed 7×7 grid plus centre, 40/15/40 mm p90/median/centre limits, ≥44 shared hits); 30 unchanged existing pieces + 29 deficit fills, ≤64 hulls. 5 mm grid; probe closing r=12 mm. Seat (+Z) and back (+X), slope <60°, anchored deficits >4 mm and ≤80 mm with a 3×3 core, ranked by integrated deficit; up to 2 mm overlap capped at total thickness 80 mm, 4 mm tile tolerance both ways, ≤52 vertices. Arms and base unchanged. No physical mass or support foot adjustment for fixed assets."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/N/B07QGSZ4LN.glb"
+"source_id" = "B07QGSZ4LN"
+"source_sha256" = "92eee33e1516cb2c37858a14fe7d9b158be87bbc8b04d6b9b572b44991e41c0c"
+"support_probe" = "ABO-visual-sweep-v1"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07QGSZ4LN: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/N/B07QGSZ4LN.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"seat_recipe" = "seat-v1"
+"seat_grid" = "A8/fixed"
+"seat_fill_hulls" = 29
+"horizontal_gate" = "ABO-horizontal-v2"
+"original_listing" = "Amazon Brand – Ravenna Home Margaret Modern Living Room Chair, 28\"W, Light Grey"
+"frame_rotation" = "Upright +Y back to -X via +90 degrees about Z; front +X, no scaling. Confirmed on G13 panel."
+"original_language_annotations" = ["chair", "chairs", "amazon brand – ravenna home margaret modern living room chair, light grey", "durable fabric on wood frame; solid wood legs with natural finish", "foam padding and an elastic suspension system help keep the back and seat firm and springy.", "modern style and classic comfort meet in one attractive chair."]
