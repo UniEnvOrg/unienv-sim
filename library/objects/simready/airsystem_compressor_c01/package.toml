@@ -1,5 +1,5 @@
 id = "objects/simready/airsystem_compressor_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -87,3 +87,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209, input_simplifier = "pymeshlab", input_simplifier_version = "2025.7.post1", input_target_faces = 30000, input_faces = 30000, original_faces = 203432, input_sample_tolerance_m = 0.0008731265664100647, input_preserve_topology = true, input_preserve_normal = true }
+
+[metadata]
+noun = "air compressor"
+noun_aliases = ["compressor"]
+language_annotations = ["air compressor", "gray air compressor", "compressor with a round end and a rectangular top", "compressor with red and blue fittings"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The compressor with a round end and a rectangular top matches the named air compressor."

@@ -1,5 +1,5 @@
 id = "objects/simready/bodypart_side_skirt_left_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "car side skirt"
+noun_aliases = ["side skirt"]
+language_annotations = ["car side skirt", "dark gray left side skirt", "long strip with a wavy raised edge"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The long strip with a wavy raised edge matches the named car side skirt."

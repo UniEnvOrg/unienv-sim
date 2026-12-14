@@ -1,5 +1,5 @@
 id = "objects/simready/bodypart_bumper_rear_c01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+
+[metadata]
+noun = "rear bumper"
+noun_aliases = ["back bumper"]
+language_annotations = ["rear bumper", "dark gray rear bumper", "bumper with raised ends and a long horizontal ridge"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The bumper with raised ends and a long horizontal ridge matches the named rear bumper."
