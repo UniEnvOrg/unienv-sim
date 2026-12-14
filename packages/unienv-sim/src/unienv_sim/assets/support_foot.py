@@ -169,7 +169,7 @@ def _sole(pieces, visual, center, report, thickness):
 
     report.update(raised_vertices=0, max_raise_m=0.0, band_shift_m=0.0, isolated_tips=0)
     # Use the full cover on box-like bases, but never square off round feet.
-    rectangle = footprint.envelope
+    rectangle = footprint.oriented_envelope  # minimum rotated rectangle
     report["band_rectangularity"] = patch.area / rectangle.area
     if report["band_rectangularity"] >= 0.95:
         footprint = rectangle
