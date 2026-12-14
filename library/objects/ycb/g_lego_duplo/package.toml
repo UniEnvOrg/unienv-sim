@@ -1,5 +1,5 @@
 id = "objects/ycb/g_lego_duplo"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ g_lego_duplo_material = { metallic = 0, roughness = 0.62, rationale = "A neutral
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "toy wagon"
+noun_aliases = ["toy cart"]
+language_annotations = ["toy wagon", "yellow toy wagon with blue wheels", "wagon with a studded top", "toy cart with a green cord and a red handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The studded toy has wheels and a pull cord."

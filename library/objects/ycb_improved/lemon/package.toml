@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/lemon"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -52,3 +52,13 @@ lemon_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse dielec
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "lemon"
+noun_aliases = []
+language_annotations = ["lemon", "yellow lemon", "oval lemon with a bumpy peel"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Rounded yellow fruit with a textured peel matches the named lemon."

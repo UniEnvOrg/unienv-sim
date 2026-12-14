@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/knife"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [frame]
@@ -62,3 +62,13 @@ knife_ferrule = { metallic = 1, roughness = 0.38, rationale = "Smooth fitted fer
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "table knife"
+noun_aliases = ["knife"]
+language_annotations = ["table knife", "table knife with a silver blade", "knife with a rounded red handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package names a knife and the still shows red-handled cutlery."

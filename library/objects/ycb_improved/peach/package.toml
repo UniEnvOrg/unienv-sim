@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/peach"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -52,3 +52,13 @@ peach_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse dielec
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "peach"
+noun_aliases = []
+language_annotations = ["peach", "yellow peach with red patches", "round peach with a dimple on top"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The round fruit with a red blush matches the named peach."

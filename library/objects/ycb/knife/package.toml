@@ -1,5 +1,5 @@
 id = "objects/ycb/knife"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ knife_material = { metallic = 0, roughness = 0.55, rationale = "A satin approxim
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "table knife"
+noun_aliases = ["knife"]
+language_annotations = ["table knife", "table knife with a dark blade", "knife with a rounded red handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package names a knife and the still shows red-handled cutlery."

@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/mini_soccer_ball"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -50,3 +50,13 @@ mini_soccer_ball_material = { metallic = 0, roughness = 0.70, rationale = "A dif
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "soccer ball"
+noun_aliases = []
+language_annotations = ["soccer ball", "small white soccer ball", "ball with curved purple and black stripes"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "A small paneled ball matches the named soccer ball."

@@ -1,5 +1,5 @@
 id = "objects/ycb/golf_ball"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ golf_ball_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse di
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "golf ball"
+noun_aliases = []
+language_annotations = ["golf ball", "small white golf ball", "dimpled ball with dark lettering"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named golf ball has a dimpled surface."

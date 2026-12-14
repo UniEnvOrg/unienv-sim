@@ -1,5 +1,5 @@
 id = "objects/ycb/orange"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ orange_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse diele
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "orange"
+noun_aliases = []
+language_annotations = ["orange", "round orange fruit", "orange with a slightly dimpled peel"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The name identifies an orange with a textured rind."

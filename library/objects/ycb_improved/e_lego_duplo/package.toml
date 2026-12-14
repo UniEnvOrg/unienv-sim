@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/e_lego_duplo"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -54,3 +54,13 @@ e_lego_duplo_material = { metallic = 0, roughness = 0.62, rationale = "A neutral
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "building block"
+noun_aliases = ["toy brick"]
+language_annotations = ["building block", "light blue arch with eight studs", "curved block with a rectangular opening"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The toy block has round interlocking studs on top."

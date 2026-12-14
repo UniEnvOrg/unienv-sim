@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/b_marbles"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -49,3 +49,13 @@ b_marbles_material = { metallic = 0, roughness = 0.62, rationale = "A neutral sa
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "marble"
+noun_aliases = []
+language_annotations = ["marble", "small red and yellow marble", "glossy marble with a yellow swirl"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "A single glossy sphere in the named marbles set."

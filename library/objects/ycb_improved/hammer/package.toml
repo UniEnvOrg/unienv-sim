@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/hammer"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -54,3 +54,13 @@ hammer_metal = { metallic = 1, roughness = 0.416, rationale = "Forged steel uses
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "hammer"
+noun_aliases = ["claw hammer"]
+language_annotations = ["hammer", "hammer with a brown wooden handle", "hammer with a gray metal head and a curved claw"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The head has a round face and a forked claw."

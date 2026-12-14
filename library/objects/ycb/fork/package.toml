@@ -1,5 +1,5 @@
 id = "objects/ycb/fork"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ fork_material = { metallic = 0, roughness = 0.55, rationale = "A satin approxima
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "fork"
+noun_aliases = []
+language_annotations = ["fork", "fork with dark tines", "fork with a rounded red handle and two rivets"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The fork has a row of tines and a red handle."

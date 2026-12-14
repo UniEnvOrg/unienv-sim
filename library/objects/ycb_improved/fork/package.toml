@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/fork"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [frame]
@@ -73,3 +73,13 @@ fork_ferrule = { metallic = 1, roughness = 0.38, rationale = "Smooth fitted ferr
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "fork"
+noun_aliases = []
+language_annotations = ["fork", "fork with shiny silver tines", "fork with a rounded red handle and two rivets"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The fork has a row of tines and a red handle."

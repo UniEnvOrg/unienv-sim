@@ -1,5 +1,5 @@
 id = "objects/ycb/mug"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ mug_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin di
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "mug"
+noun_aliases = ["cup"]
+language_annotations = ["mug", "dark red speckled mug", "mug with a curved handle and a wide rim"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "A drinking vessel with a loop handle and a flared rim."

@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/padlock"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -68,3 +68,13 @@ padlock_shackle = { metallic = 1, roughness = 0.32, rationale = "Mid-grey round 
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "padlock"
+noun_aliases = []
+language_annotations = ["padlock", "padlock with a shiny silver loop", "ribbed silver padlock with a blue base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package names a padlock, with a ribbed lock body visible."

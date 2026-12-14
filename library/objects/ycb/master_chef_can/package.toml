@@ -1,5 +1,5 @@
 id = "objects/ycb/master_chef_can"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ master_chef_can_material = { metallic = 0, roughness = 0.62, rationale = "A neut
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "coffee can"
+noun_aliases = ["coffee tin"]
+language_annotations = ["coffee can", "blue cylindrical coffee can", "can with a gray lid and white lettering", "can with a picture of a cup"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The label shows a cup and identifies ground coffee."

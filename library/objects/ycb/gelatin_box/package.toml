@@ -1,5 +1,5 @@
 id = "objects/ycb/gelatin_box"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ gelatin_box_material = { metallic = 0, roughness = 0.83, rationale = "A rough di
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "gelatin box"
+noun_aliases = ["box of gelatin"]
+language_annotations = ["gelatin box", "small flat red box", "rectangular gelatin box with white lettering"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package name identifies gelatin, and the still shows the labeled box."

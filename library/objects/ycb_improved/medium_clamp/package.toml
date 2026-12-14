@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/medium_clamp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -80,3 +80,13 @@ medium_clamp_material = { metallic = 0, roughness = 0.62, rationale = "A neutral
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the published body frame and visual placement are unchanged."
+
+[metadata]
+noun = "clamp"
+noun_aliases = []
+language_annotations = ["clamp", "medium black clamp", "clamp with a red jaw tip and two black handles"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named clamp has two handles and short jaws."

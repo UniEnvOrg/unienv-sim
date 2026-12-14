@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/a_marbles"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -49,3 +49,13 @@ a_marbles_material = { metallic = 0, roughness = 0.62, rationale = "A neutral sa
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "bag of marbles"
+noun_aliases = []
+language_annotations = ["bag of marbles", "mesh bag of multicolored marbles", "bag of marbles with a large red marble"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Multiple colored spheres in netting match the named marbles."

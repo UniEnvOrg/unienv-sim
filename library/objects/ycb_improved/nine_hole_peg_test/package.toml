@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/nine_hole_peg_test"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -82,3 +82,13 @@ nine_hole_peg_test_material = { metallic = 0, roughness = 0.62, rationale = "A n
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the published body frame and visual placement are unchanged."
+
+[metadata]
+noun = "pegboard"
+noun_aliases = ["peg board"]
+language_annotations = ["pegboard", "square wooden pegboard", "light brown board with nine round holes", "pegboard with a tab on one side"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named peg test has a board with nine holes arranged in a grid."

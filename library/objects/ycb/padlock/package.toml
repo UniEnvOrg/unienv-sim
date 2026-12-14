@@ -1,5 +1,5 @@
 id = "objects/ycb/padlock"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ padlock_material = { metallic = 0, roughness = 0.55, rationale = "A satin approx
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "padlock"
+noun_aliases = []
+language_annotations = ["padlock", "padlock with a dark projecting end", "ribbed silver padlock with a blue base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The package names a padlock, with a ribbed lock body visible."

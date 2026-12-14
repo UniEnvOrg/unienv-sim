@@ -1,5 +1,5 @@
 id = "objects/ycb/pear"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ pear_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse dielect
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "pear"
+noun_aliases = []
+language_annotations = ["pear", "green pear", "pear with a narrow neck and a wide round base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The named fruit has a narrow neck and a rounded base."
