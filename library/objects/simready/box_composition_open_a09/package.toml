@@ -1,5 +1,5 @@
 id = "objects/simready/box_composition_open_a09"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,3 +72,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "box of tape rolls"
+noun_aliases = ["box of tape"]
+language_annotations = ["box of tape rolls", "open brown box with a low front", "box with gray tape rolls and striped cores"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Several tape rolls are visible inside the low-fronted box."

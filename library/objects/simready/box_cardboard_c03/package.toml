@@ -1,5 +1,5 @@
 id = "objects/simready/box_cardboard_c03"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,3 +66,13 @@ collision = "One 30-vertex inscribed convex hull, fitted from the original USD i
 tool = "build_collision.py:greedy-support-hull"
 version = "1"
 params = { max_vertices = 30 }
+
+[metadata]
+noun = "cardboard box"
+noun_aliases = ["carton"]
+language_annotations = ["cardboard box", "low brown cardboard box", "box with black lettering and a white top label"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The low brown cardboard box has black lettering and a white top label."
