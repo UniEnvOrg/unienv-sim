@@ -1,5 +1,5 @@
 id = "objects/simready/water_cooler_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -94,3 +94,13 @@ joint_policy = "Original anchors, axes and limits; adjacent collisions filtered.
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "water cooler"
+noun_aliases = ["water dispenser"]
+language_annotations = ["water cooler", "beige and black water cooler", "upright dispenser with a large blue bottle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The upright dispenser with a large blue bottle matches the named water cooler."

@@ -1,5 +1,5 @@
 id = "objects/simready/computer_terminal_pos_c01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -73,3 +73,13 @@ retained_passive_springs = ["joint_sm_button6_c01_joint_00", "joint_sm_button3_c
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "checkout terminal"
+noun_aliases = ["point of sale terminal", "cash register"]
+language_annotations = ["checkout terminal", "black and red checkout terminal", "screen on a rectangular base with two antennas"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The screen on a rectangular base with two antennas matches the named checkout terminal."
