@@ -1,5 +1,5 @@
 id = "objects/ycb/adjustable_wrench"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ adjustable_wrench_material = { metallic = 0, roughness = 0.55, rationale = "A sa
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "adjustable wrench"
+noun_aliases = ["adjustable spanner"]
+language_annotations = ["adjustable wrench", "dark gray adjustable wrench", "wrench with open jaws", "wrench with a hole at the end of the handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Named wrench with an open jaw and a long handle."

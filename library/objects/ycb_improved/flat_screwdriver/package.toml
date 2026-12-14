@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/flat_screwdriver"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -64,3 +64,13 @@ flat_screwdriver_oxide = { metallic = 0.85, roughness = 0.47, rationale = "Dark 
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "flathead screwdriver"
+noun_aliases = ["flat-blade screwdriver"]
+language_annotations = ["flathead screwdriver", "screwdriver with a shiny silver shaft", "flathead screwdriver with a black and red handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "The package identifies a flat screwdriver and the still shows the handle and long shaft."

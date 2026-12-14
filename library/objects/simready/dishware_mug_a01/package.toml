@@ -1,5 +1,5 @@
 id = "objects/simready/dishware_mug_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,3 +65,13 @@ tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 support_foot = "balanced-v1: level isolated tips, align to visual datum, balance single- or two-hull feet"
+
+[metadata]
+noun = "mug"
+noun_aliases = ["cup"]
+language_annotations = ["mug", "dark red mug", "mug with a large curved handle", "cup with a flared rim"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Mug in the package name, with a loop handle and a flared rim."

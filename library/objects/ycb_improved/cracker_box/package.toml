@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/cracker_box"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -49,3 +49,13 @@ cracker_box_material = { metallic = 0, roughness = 0.86, rationale = "Printed ca
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "cracker box"
+noun_aliases = ["box of crackers"]
+language_annotations = ["cracker box", "red rectangular cracker box", "tall box with white lettering", "box with pictures of orange square crackers"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "The box has pictures of square crackers."

@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/b_colored_wood_blocks"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -53,3 +53,13 @@ b_colored_wood_blocks_material = { metallic = 0, roughness = 0.83, rationale = "
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "wooden block"
+noun_aliases = ["wooden cube"]
+language_annotations = ["wooden block", "dark blue wooden block", "blue cube with visible wood grain"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "A single cube with visible grain matches the named wooden block."

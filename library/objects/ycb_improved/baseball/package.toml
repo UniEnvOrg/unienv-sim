@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/baseball"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -49,3 +49,13 @@ baseball_material = { metallic = 0, roughness = 0.83, rationale = "A rough diele
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "baseball"
+noun_aliases = []
+language_annotations = ["baseball", "white baseball with red stitches", "ball with curved seams and black lettering"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "The curved seams and red stitching match the named baseball."

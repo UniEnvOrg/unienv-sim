@@ -1,5 +1,5 @@
 id = "objects/ycb/bowl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ bowl_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin d
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "bowl"
+noun_aliases = []
+language_annotations = ["bowl", "dark red bowl", "speckled bowl with a wide rim", "round bowl with curved sides"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Wide open rim, curved sides and a smaller round base."

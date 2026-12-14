@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/foam_brick"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -76,3 +76,13 @@ foam_brick_material = { metallic = 0, roughness = 0.83, rationale = "A rough die
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "foam brick"
+noun_aliases = []
+language_annotations = ["foam brick", "reddish brown foam brick", "rectangular brick with three round holes"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "The name specifies foam and the brick shape has three holes on top."

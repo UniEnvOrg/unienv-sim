@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/dice"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -51,3 +51,13 @@ dice_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin d
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; the original body frame and scale are unchanged."
+
+[metadata]
+noun = "die"
+noun_aliases = []
+language_annotations = ["die", "white die with black dots", "small die with rounded corners"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "One rounded cube marked with groups of dots."

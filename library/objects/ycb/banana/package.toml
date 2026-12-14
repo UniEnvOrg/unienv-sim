@@ -1,5 +1,5 @@
 id = "objects/ycb/banana"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ banana_material = { metallic = 0, roughness = 0.70, rationale = "A diffuse diele
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "banana"
+noun_aliases = []
+language_annotations = ["banana", "yellow banana", "curved banana with a green stem"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "Curved fruit with yellow skin and a short stem."

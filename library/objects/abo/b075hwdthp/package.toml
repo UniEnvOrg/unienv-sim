@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdthp"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -62,6 +62,8 @@ kind = "object"
 "collision/hull_41.obj" = "intake:objects/abo/b075hwdthp/collision/hull_41.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot"]
 "language_annotations" = ["planter", "planters", "amazon brand – rivet geometric ceramic planter, white and grey", "with or without a plant, this beautiful stoneware pot will add a stylish touch to your office or any room in your home. its compact size makes it fit a window sill or desk top. white geometric", "neutral colors allow this planter to fit any style.", "planter is 100% stoneware.", "diameter; interior diameter"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -91,3 +93,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 2.938116 kg from 1900 kg/m³ and uniform effective density integrated over the closed visual shell (not overlapping collision hulls). Explicit COM and inertia tensor are estimates, not measurements. Version 0.2.0 replaces the CoACD proxy with 42 scan-derived convex pieces: 40 wall sectors, a cavity floor and a level foot. The foot flattens the shallow crown to resist rocking. This is an approximation, not a guarantee of grasp or insertion clearance."
+
+[metadata.language_provenance]
+source = "source-metadata"
+reviewed = "2026-12-13"
+basis = "Package identifies a ceramic planter; the still shows a wide pot with a diamond pattern."

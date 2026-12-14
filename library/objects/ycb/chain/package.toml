@@ -1,5 +1,5 @@
 id = "objects/ycb/chain"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ chain_material = { metallic = 0, roughness = 0.55, rationale = "A satin approxim
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "chain"
+noun_aliases = []
+language_annotations = ["chain", "yellow chain", "loosely coiled chain with long rounded links"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "The still shows a series of interlocking links."

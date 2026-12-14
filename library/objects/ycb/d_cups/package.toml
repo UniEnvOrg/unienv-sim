@@ -1,5 +1,5 @@
 id = "objects/ycb/d_cups"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ d_cups_material = { metallic = 0, roughness = 0.62, rationale = "A neutral satin
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "cup"
+noun_aliases = ["stacking cup"]
+language_annotations = ["cup", "tapered yellow cup", "cup with a thick round rim", "cup with faceted sides and a narrower base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "The named cup has a thick round rim and a narrower base."

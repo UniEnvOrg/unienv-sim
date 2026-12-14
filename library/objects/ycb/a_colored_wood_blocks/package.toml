@@ -1,5 +1,5 @@
 id = "objects/ycb/a_colored_wood_blocks"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ a_colored_wood_blocks_material = { metallic = 0, roughness = 0.83, rationale = "
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "jar of wooden blocks"
+noun_aliases = ["jar of wooden cubes"]
+language_annotations = ["jar of wooden blocks", "jar of multicolored blocks", "square jar with a round gray lid", "jar with a green and purple label"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "The name specifies wooden blocks and the still shows a square jar labeled with cubes."

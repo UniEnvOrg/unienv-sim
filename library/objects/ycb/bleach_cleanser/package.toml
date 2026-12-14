@@ -1,5 +1,5 @@
 id = "objects/ycb/bleach_cleanser"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -48,3 +48,13 @@ bleach_cleanser_material = { metallic = 0, roughness = 0.62, rationale = "A neut
 
 [attribution.frame]
 origin = "UniEnv wrapper offset from the pinned collision bounds; no upstream mesh, orientation or mass properties changed."
+
+[metadata]
+noun = "cleanser bottle"
+noun_aliases = ["bottle of cleanser"]
+language_annotations = ["cleanser bottle", "tall white cleanser bottle", "bottle with a white cap and narrow neck", "bottle with a green and white label"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-13"
+basis = "The package names the cleanser and the still shows a tall capped bottle."
