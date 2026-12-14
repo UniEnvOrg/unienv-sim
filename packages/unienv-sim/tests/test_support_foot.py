@@ -276,3 +276,91 @@ def test_wider_visual_band_finds_full_cover_without_moving_datum():
 def test_sole_visual_band_is_bounded(band):
     with pytest.raises(ValueError, match="sole_band_m"):
         balance_support_foot([box()], box(), COM, mode="sole", sole_band_m=band)
+
+
+def _bar():
+    pytest.importorskip("shapely", minversion="2")
+    return tm.util.concatenate(
+        [
+            tm.creation.box((0.02, 0.04, 0.05)).apply_translation((x, 0, 0.025))
+            for x in (-0.035, 0.035)
+        ]
+    )
+
+
+def test_island_shared_hull_splits_at_gap_and_preserves_live_inputs():
+    visual = _bar()
+    pieces = [box(-0.001)]
+    original = pieces[0].vertices.copy()
+    result, report = balance_support_foot(pieces, visual, COM, mode="islands")
+    assert report["ok"] and report["rest_tilt_deg"] == 0
+    assert len(result) == len(report["islands"]) == 2
+    assert report["max_raise_m"] == pytest.approx(0.0015)
+    assert report["com_margin_m"] > 0.019
+    json.dumps(report)
+    np.testing.assert_array_equal(pieces[0].vertices, original)
+    for island in report["islands"]:
+        assert island["area_m2"] == pytest.approx(0.02 * 0.04)
+        assert island["pad_area_m2"] == pytest.approx(0.02 * 0.04 * 0.995**2)
+        assert island["owner"] == 0 and island["split_pieces"] == [0, 1]
+        hull = result[island["output_hull"]]
+        assert hull.is_volume
+        low = hull.vertices[hull.vertices[:, 2] < 0.0005 - 1e-12]
+        assert len(low) == 4 and np.all(abs(low[:, 0]) > 0.025)
+        assert np.ptp(low[:, 0]) == pytest.approx(0.0199)
+    assert result[0].bounds[1, 0] == pytest.approx(0)
+    assert result[1].bounds[0, 0] == pytest.approx(0)
+
+
+def test_island_holds_single_component():
+    pytest.importorskip("shapely", minversion="2")
+    pieces = [box()]
+    result, report = balance_support_foot(pieces, box(), COM, mode="islands")
+    assert result is pieces and not report["ok"]
+    assert report["reason"] == "single_island_use_sole"
+
+
+def test_island_tilt_limit_and_round_trip():
+    matrix = tm.transformations.rotation_matrix(np.radians(4), [1, 2, 0])
+    visual = _bar().apply_transform(matrix)
+    pieces = [box().apply_transform(matrix)]
+    center = matrix[:3, :3] @ COM
+    result, report = balance_support_foot(
+        pieces, visual, center, mode="islands", max_rest_tilt_deg=3
+    )
+    assert result is pieces and report["reason"] == "rest_tilt"
+    assert report["rest_tilt_deg"] == pytest.approx(4.0)
+    result, report = balance_support_foot(pieces, visual, center, mode="islands")
+    assert report["ok"] and report["round_trip_error_m"] < 1e-12
+    for part in result:
+        # Returned vertices are in the input body frame, not the fitting frame.
+        vertices = part.vertices @ matrix[:3, :3]
+        assert (abs(vertices[:, 2]) < 1e-10).sum() == 4
+        assert vertices[:, 2].min() >= -1e-12
+        assert vertices[:, 2].max() == pytest.approx(0.1)
+
+
+def test_island_rejects_split_plane_through_another_visual_patch():
+    third = tm.creation.box((0.01, 0.01, 0.05)).apply_translation((0, 0.06, 0.025))
+    visual = tm.util.concatenate([_bar(), third])
+    pieces = [box(), third]
+    result, report = balance_support_foot(pieces, visual, COM, mode="islands")
+    assert result is pieces and report["reason"] == "cut_crosses_band"
+
+
+def test_island_assignment_and_correction_guards():
+    visual = _bar()
+    pieces = [box().apply_translation((0.04, 0.0, 0.0))]
+    result, report = balance_support_foot(pieces, visual, COM, mode="islands")
+    assert result is pieces and report["reason"] == "no_island_owner"
+    pieces = [box(-0.0026)]
+    result, report = balance_support_foot(pieces, visual, COM, mode="islands")
+    assert result is pieces and report["reason"] == "out of scope: large correction"
+
+
+@pytest.mark.parametrize("clearance", [0.00024, 0.00101, np.nan])
+def test_island_clearance_is_bounded(clearance):
+    with pytest.raises(ValueError, match="island_clearance_m"):
+        balance_support_foot(
+            [box()], box(), COM, mode="islands", island_clearance_m=clearance
+        )
