@@ -1,5 +1,5 @@
 id = "objects/simready/paper_stack_a02"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -70,3 +70,13 @@ collision = "Build-time CoACD convex pieces from the original USD in its origina
 tool = "CoACD"
 version = "1.0.14"
 params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "off", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "stack of papers"
+noun_aliases = ["stack of documents", "pile of papers"]
+language_annotations = ["stack of papers", "uneven stack of white papers", "printed pages with offset corners"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "The printed pages with offset corners matches the named stack of papers."
