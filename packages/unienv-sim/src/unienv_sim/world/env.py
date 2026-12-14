@@ -5,6 +5,7 @@ from collections.abc import Iterable, Mapping
 
 from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 
+from ..errors import PhysicsFaultError
 from .build_report import WORLD_RULES
 from ._compose import _refuse
 from ._composed import _ComposedWorld
@@ -37,6 +38,33 @@ class _ControlBoundaryNode(CombinedWorldNode):
                 finish()
 
 
+def _recording_boundary(calls, *, close_world=None):
+    """Give all recorders the same boundary, even if an earlier one reports faults."""
+    errors = []
+    try:
+        for name, method, args in calls:
+            try:
+                method(*args)
+            except PhysicsFaultError as exc:
+                errors.append((name, exc))
+    finally:
+        if close_world is not None:
+            try:
+                close_world()
+            except PhysicsFaultError as exc:
+                errors.append((None, exc))  # unrecorded lanes can fault too
+    if len(errors) == 1:
+        raise errors[0][1]
+    if errors:
+        faults = {}
+        for _, error in errors:
+            for lane, labels in error.faults.items():
+                faults[lane] = tuple(dict.fromkeys(faults.get(lane, ()) + labels))
+        combined = PhysicsFaultError(f"Physics faults at recording boundary: {faults}", faults=faults)
+        combined.sources = tuple(errors)
+        raise combined
+
+
 class _SimWorldEnv(WorldEnv):
     def __init__(self, world, node, recorders=(), *, defer_targets=False, return_state=False, finish_task=None,
                  remote_batching=True):
@@ -63,11 +91,15 @@ class _SimWorldEnv(WorldEnv):
         return super()._read_reset_result(mask if self._initial_observation_mask is None else
                                           self._initial_observation_mask)
 
+    def _before_reset(self, mask, rebuilt):
+        # Check every manual guard before committing any automatic decisions.
+        ordered = sorted(self._recorders, key=lambda rec: rec.episode_decision != "manual")
+        _recording_boundary((rec.name, rec.before_reset, (mask, rebuilt)) for rec in ordered)
+
     def reset(self, *, mask=None, seed=None, reload=False, **kwargs):
         rebuilt = reload and mask is None
         first_rebuild = self._first_observation and (seed is not None or reload or bool(kwargs))
-        for recorder in self._recorders:
-            recorder.before_reset(None if first_rebuild else mask)
+        self._before_reset(None if first_rebuild else mask, first_rebuild or rebuilt)
         self._inside_reset = True
         try:
             if not self._first_observation:
@@ -91,8 +123,7 @@ class _SimWorldEnv(WorldEnv):
 
     def reload(self, **kwargs):
         if not self._initializing_spaces and not self._inside_reset:
-            for recorder in self._recorders:
-                recorder.before_reset(kwargs.get("mask"))
+            self._before_reset(kwargs.get("mask"), kwargs.get("mask") is None)
         try:
             result = super().reload(**kwargs)
         except Exception as exc:
@@ -137,16 +168,13 @@ class _SimWorldEnv(WorldEnv):
                     result = super().step(action)
                 finally:
                     self.node._finish_task = None
-        for recorder, recorded_action in zip(self._recorders, copies):
-            recorder.after_step(recorded_action, result)
+        if self._recorders:
+            _recording_boundary((rec.name, rec.after_step, (copy, result)) for rec, copy in zip(self._recorders, copies))
         return result
 
     def close(self):
-        try:
-            for recorder in self._recorders:
-                recorder.close_recordings()
-        finally:
-            super().close()
+        calls = ((rec.name, rec.close_recordings, ()) for rec in self._recorders)
+        _recording_boundary(calls, close_world=super().close)
 
 
 def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | None = "auto",

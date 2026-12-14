@@ -162,6 +162,12 @@ class Episode:
         return len(self.buffer)
 
     @property
+    def faults(self) -> tuple[str, ...] | None:
+        """Physics labels at publication, empty when clean or None for unchecked legacy data."""
+        labels = self.metadata.get("outcome", {}).get("faults")
+        return None if labels is None else tuple(labels)
+
+    @property
     def extras(self):
         """The segment's batched step extras and its single episode record extras."""
         step = {}

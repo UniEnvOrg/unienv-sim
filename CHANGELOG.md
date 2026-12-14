@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Recording:** `RecordingNode` now discards episodes with reported physics faults and raises `PhysicsFaultError` by default. Use `physics_faults="record"` to keep labelled episodes or `"discard"` to warn instead. `Episode.faults` distinguishes clean from unchecked legacy records. New world methods query and acknowledge sticky MJWarp faults per lane. Simulator RPC wire version **23** requires updating both client and host.
 - **MJWarp:** Automatically budget rigid contact and constraint buffers even in small scenes. Native overflow now raises on reset, reload or close by default; the `overflow` adapter option also accepts `"warn"` or `"ignore"`.
 - **Breaking — recording:** `RecordingNode` now writes one batched dataset per run and step schema. `record.episodes` contains `EpisodeRef(dataset, id)` instead of paths. Pass a ref to `Episode` or replay directly; use `export_episode(ref, path)` for a standalone legacy directory. Completed episodes are published at the next save (1,000 vector steps or 60 seconds by default) or close, not immediately. LeRobot video export runs once per dataset. Requires UniEnvPy nightly with `BatchedReplayBuffer`.
 - **Recording extras and review:** declare step and episode `Extras`, stage policy outputs and optionally accept or discard episodes before resetting their lanes. See `docs/guides/recording.md`.

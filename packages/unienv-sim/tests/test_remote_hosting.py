@@ -21,6 +21,8 @@ def test_remote_world_state_and_masked_writes(backend):
     try:
         initialize(w)
         mask = np.array([False, True, False])
+        assert w.physics_faults(mask) == [()]
+        w.acknowledge_physics_faults(mask)
         assert w.index["arm"].joint_names == ("shoulder", "elbow")
         w.write_state({"arm": {"joint_pos": [[.1, .2]]}}, mask)
         np.testing.assert_allclose(w.state(mask)["arm"]["joint_pos"], [[.1, .2]])
@@ -626,7 +628,9 @@ def test_lost_ack_invalidates_lease_and_restart_restores_checkpoint(monkeypatch)
                 result = transform(space, event)
                 op, args, kwargs = event
                 if op == "write_state":
-                    observed.append(transform(None, ("state", args[:1], kwargs))["arm"]["joint_pos"].copy())
+                    ok, state = transform(None, ("state", args[:1], kwargs))
+                    assert ok
+                    observed.append(state["arm"]["joint_pos"].copy())
                     raise TimeoutError("reply lost after committed write")
                 return result
 
@@ -841,15 +845,15 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
     assert proc.returncode == 0
 
 
-@pytest.mark.parametrize('peer', [14, 15, 16, 17, 18, 19, 20, 21, 23])
+@pytest.mark.parametrize('peer', [14, 15, 16, 17, 18, 19, 20, 21, 22, 24])
 def test_render_host_rejects_other_wire_versions(peer):
     from unienv_sim import __version__
     from unienv_sim.plugins import get_backend
     from unienv_sim.remote.endpoint import WIRE_VERSION, Endpoint, MainThread
 
     endpoint = Endpoint(get_backend('reference-camera'), MainThread())
-    assert WIRE_VERSION == 22
-    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 22'):
+    assert WIRE_VERSION == 23
+    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 23'):
         endpoint.dispatch('open', (peer, __version__, ['render'], {}, 1, None, None, {}), {})
     assert endpoint.lease is endpoint.obj is None
 
@@ -1097,3 +1101,34 @@ def test_hosted_and_local_procedural_deformable_evidence_matches(representation)
     local, hosted = entries
     assert hosted == local
     assert any(row['rule_id'] == 'deformable.rest.procedural' for row in hosted['fallbacks'])
+
+
+@pytest.mark.hosting
+def test_remote_physics_faults_keep_lane_and_labels():
+    pytest.importorskip("mujoco_warp")
+    if not pytest.importorskip("torch").cuda.is_available():
+        pytest.skip("MJWarp requires CUDA")
+    from unienv_sim import PhysicsFaultError
+    from unienv_sim.conformance.scenes import contact_scene
+
+    world = make_world(contact_scene(), physics="mjwarp", render=False, num_envs=2,
+                       physics_host=HostConfig(call_timeout=240.), options={"adapter": {"njmax": 4}})
+    labels = ("mjwarp.overflow:NEFC",)
+    mask = np.array([False, True])
+    try:
+        initialize(world)
+        for acknowledge in (True, False):
+            world.write_state({"box": {"root_pose": [[0., 0., .089, 1., 0., 0., 0.]]}}, mask)
+            world.step()
+            assert world.physics_faults() == [(), labels]
+            if acknowledge:
+                world.acknowledge_physics_faults(mask)
+                assert world.physics_faults(mask) == [labels]
+                world.reset(mask=mask)
+            else:
+                with pytest.raises(PhysicsFaultError) as exc:
+                    world.reset(mask=mask)
+                assert exc.value.faults == {1: labels}
+            assert world.physics_faults() == [(), ()]
+    finally:
+        world.close()

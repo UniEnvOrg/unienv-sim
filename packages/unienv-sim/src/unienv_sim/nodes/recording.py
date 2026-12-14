@@ -7,12 +7,14 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
+import warnings
 
 import numpy as np
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace, TextSpace
 from unienv_interface.space.space_utils.metadata_utils import spaces_equal_with_metadata
 from unienv_interface.world import WorldNode
 
+from ..errors import PhysicsFaultError
 from ..recording.episode import (
     NP,
     SCHEMA_VERSION,
@@ -153,14 +155,16 @@ class RecordingNode(WorldNode):
     Use ``include_render=True`` when runtime edits will be made after reset even
     though none of the authored specs has ``runtime_control=True``. Ended
     episodes become readable at the next save or close. Set either save
-    interval to ``None`` to disable that trigger.
+    interval to ``None`` to disable that trigger. ``physics_faults`` checks
+    each finishing lane: discard faulty episodes and raise (default), discard
+    and warn ("discard"), or publish them with labels ("record").
     """
 
     interval_fusable = True
 
     def __init__(self, world, name="recording", *, directory, mask=None, level="L1", canonical=True, observations=False,
                  video=(), include_render=None, task="", save_steps=1000, save_seconds=60,
-                 extras: Extras | None = None, strict=False, episode_decision="auto"):
+                 extras: Extras | None = None, strict=False, episode_decision="auto", physics_faults="raise"):
         self._writer = None
         if level not in {"L0", "L1", "L2"}:
             raise ValueError("Recording level must be L0, L1 or L2")
@@ -180,6 +184,9 @@ class RecordingNode(WorldNode):
             raise ValueError("episode_decision must be 'auto' or 'manual'")
         if extras is not None and not isinstance(extras, Extras):
             raise TypeError("extras must be an Extras schema")
+        if physics_faults not in ("raise", "record", "discard"):
+            raise ValueError("physics_faults must be 'raise', 'record' or 'discard'")
+        self.physics_faults = physics_faults
         self.episode_decision = episode_decision
         self.extras, self.strict = extras or Extras(), strict
         self._staged = None
@@ -320,13 +327,17 @@ class RecordingNode(WorldNode):
     def abort_step(self):
         self.clear_staged()
 
-    def before_reset(self, mask):
-        """Never mutate the world underneath an undecided manual episode."""
-        if self.episode_decision == "manual" and self._writer is not None:
-            ids = self.world.env_ids(mask)
+    def before_reset(self, mask, rebuilt=False):
+        """Decide open lanes while the world still has their fault flags."""
+        if self._writer is None:
+            return
+        ids = self.world.env_ids(mask)
+        if self.episode_decision == "manual":
             pending = ids[self._lengths[ids] > 0]
             if len(pending):
                 raise RuntimeError(f"Accept or discard undecided lanes {pending.tolist()} before reset or reload")
+        else:
+            self._finish(ids, "reload" if rebuilt else "reset")
 
     def _decision_lanes(self, lanes):
         if self.episode_decision != "manual":
@@ -342,7 +353,7 @@ class RecordingNode(WorldNode):
         return ids
 
     def accept(self, lanes, records=None):
-        """End manual episodes with declared episode extras batched in lane-list order."""
+        """End all requested episodes in lane-list order, even when a faulty subset raises."""
         ids = self._decision_lanes(lanes)
         if self.extras.episode is not None:
             records = _extras_batch(self.extras.episode, records, len(ids), self.world.backend)
@@ -355,8 +366,17 @@ class RecordingNode(WorldNode):
         """Drop undecided episodes without publishing their rows."""
         ids = self._decision_lanes(lanes)
         if len(ids):
-            self._writer.discard_episodes(ids)
-            self._clear_lanes(ids)
+            self._drop(ids)
+            self.world.acknowledge_physics_faults(self._lane_mask(ids))
+
+    def _lane_mask(self, ids):
+        mask = np.zeros(self.world.batch_size, bool)
+        mask[ids] = True
+        return mask
+
+    def _drop(self, ids):
+        self._writer.discard_episodes(ids)
+        self._clear_lanes(ids)
 
     def before_step(self, env, action):
         """Capture the action before the solver runs, even if the caller reuses it."""
@@ -369,12 +389,12 @@ class RecordingNode(WorldNode):
             return numpy_tree(action, self.world.backend)
 
     def on_reset(self, env, mask, *, rebuilt=False, seed=None):
-        """End affected episodes; the recording mask is sampled only at episode boundaries."""
+        """Sample the recording mask for episodes starting at this boundary."""
         if rebuilt:
             self._metadata = None
         ids = self.world.env_ids(mask)
         if self._writer is not None:
-            self._finish(ids, "reload" if rebuilt else "reset")
+            self._active[ids] = False  # including zero-step lanes
         selected = self.world.env_ids(self.mask)
         # Before the first step even lanes outside a partial initial reset are at a boundary.
         starting = np.intersect1d(ids, selected, assume_unique=True) if self._started else selected
@@ -387,10 +407,20 @@ class RecordingNode(WorldNode):
         if self._writer is None:
             return
         if self._active.any():
-            self._record_rows(action, result, staged)
+            finished = self._record_rows(action, result, staged)
         else:
             # No simulator read (in particular no rendering) for a step of holes.
             self._writer.append(_zeros(self._writer.single_space, self.world.batch_size), active=self._active)
+            finished = None
+        try:
+            if finished is not None:
+                self._finish(*finished)
+        finally:
+            # Count every successful append, including a step where some lanes
+            # were discarded. Save clean decisions even if _finish raises.
+            self._save_if_due()
+
+    def _save_if_due(self):
         self._since_save += 1
         if ((self.save_steps is not None and self._since_save >= self.save_steps) or
                 (self.save_seconds is not None and monotonic() - self._last_save >= self.save_seconds)):
@@ -439,16 +469,38 @@ class RecordingNode(WorldNode):
                 active[done] = False
                 self._reasons[done] = reasons
             else:
-                self._finish(done, reasons)
+                return done, reasons
 
     def _finish(self, ids, reason, extras=None):
-        self._active[ids] = False
         ids = ids[self._lengths[ids] > 0]
         if not len(ids):
             return
+        # The world returns ascending lane order; manual accept and its extras
+        # may be in any order. Keep the caller's order for publication.
+        mask = self._lane_mask(ids)
+        labels = self.world.physics_faults(mask)
+        faults = {int(i): tags for i, tags in zip(np.flatnonzero(mask), labels, strict=True) if tags}
+        reasons = np.broadcast_to(reason, ids.shape)
+        if faults and self.physics_faults != "record":
+            keep = np.array([i not in faults for i in ids])
+            self._drop(ids[~keep])
+            ids, reasons, extras = ids[keep], reasons[keep], row(extras, keep)
+        if len(ids):
+            self._publish(ids, reasons, extras, faults)
+        if faults:
+            self.world.acknowledge_physics_faults(self._lane_mask(list(faults)))
+            if self.physics_faults == "record":
+                return
+            message = f"Discarded episodes with physics faults: {faults}"
+            if self.physics_faults == "raise":
+                raise PhysicsFaultError(message, faults=faults)
+            warnings.warn(message, RuntimeWarning, stacklevel=3)
+
+    def _publish(self, ids, reasons, extras, faults):
         manifests = []
-        for i, why in zip(ids, np.broadcast_to(reason, ids.shape)):
-            outcome = {"reason": why, "success": self._success[i], "return": self._returns[i], "steps": self._lengths[i]}
+        for i, why in zip(ids, reasons):
+            outcome = {"reason": why, "success": self._success[i], "return": self._returns[i],
+                       "steps": self._lengths[i], "faults": list(faults.get(i, ()))}
             manifests.append(self._manifests[i][:-1] + ',"outcome":' + json_text(outcome) + "}")
         records = {"episode_index": ids.astype(np.int64, copy=False), "manifest": manifests,
                    "initial": row(self._initial, ids)}
@@ -469,11 +521,15 @@ class RecordingNode(WorldNode):
         writer = self._writer
         if writer is None:
             return
+        error = None
         try:
             if self.episode_decision == "manual":
                 self.discard(writer.open_lanes)
             else:
-                self._finish(np.flatnonzero(self._active), "closed")
+                try:
+                    self._finish(np.flatnonzero(self._active), "closed")
+                except PhysicsFaultError as exc:
+                    error = exc  # save the clean lanes before reporting
             writer.dumps()
         finally:
             if writer.open_lanes:
@@ -486,6 +542,9 @@ class RecordingNode(WorldNode):
 
             features = {f"observation.images.{name}": ("video", name) for name in self.video}
             export_lerobot(writer.cache_path, writer.cache_path / "video", features=features)
+
+        if error is not None:
+            raise error
 
     def close_recordings(self):
         """Save ended episodes, closing automatic episodes and dropping undecided ones."""

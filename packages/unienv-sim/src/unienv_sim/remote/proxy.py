@@ -8,7 +8,7 @@ from math import prod
 
 import numpy as np
 
-from ..errors import SelectionError, UnsupportedError
+from ..errors import PhysicsFaultError, SelectionError, UnsupportedError
 from ..scene.parity import FallbackItem
 from ..scene.sample import mask_ids
 from ..state import fields as f
@@ -36,6 +36,8 @@ def _parity_result(op, response):
     if ok:
         return payload
     message, items, *kind = payload
+    if kind == ["physics_fault"]:
+        raise PhysicsFaultError(message, faults=dict(items))
     error = UnsupportedError if kind == ["unsupported"] else SelectionError
     raise error(message, items=(FallbackItem(**item) for item in items))
 
@@ -561,6 +563,12 @@ class RemoteSimWorld(_Remote, SimWorld):
 
     def bind_deformable_attachments(self, mask=None):
         self._call("bind_deformable_attachments", mask=mask)
+
+    def physics_faults(self, mask=None) -> list[tuple[str, ...]]:
+        return [tuple(labels) for labels in self._call("physics_faults", mask=mask)]
+
+    def acknowledge_physics_faults(self, mask=None) -> None:
+        self._call("acknowledge_physics_faults", mask=mask)
 
     def reset_envs(self, mask=None):
         self._host_caches.drop()

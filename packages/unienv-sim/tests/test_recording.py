@@ -16,6 +16,7 @@ from unienv_sim import (
     NodeVariants,
     ObjectSlot,
     ObjectSpec,
+    PhysicsFaultError,
     Pose,
     RobotSpec,
     SceneSpec,
@@ -136,6 +137,7 @@ def test_episode_contract_and_masked_resets(tmp_path):
     rows = []
     for path in recorder.episodes:
         with Episode(path) as episode:
+            assert episode.faults == () and episode.metadata["outcome"]["faults"] == []
             assert episode.metadata["scene"]["schema_version"] == 2
             assert episode.metadata["assets"]["physics"]["arm"]["content_hash"]
             assert episode.metadata["seed"]["stream_key"] >= 0
@@ -146,6 +148,21 @@ def test_episode_contract_and_masked_resets(tmp_path):
             assert "video" not in episode.frame(0)
             rows.append((episode.metadata["env_index"], len(episode), episode.metadata["outcome"]["reason"]))
     assert sorted(rows) == [(0, 1, "reset"), (0, 1, "terminated"), (1, 2, "terminated")]
+
+
+def test_legacy_episode_without_faults(tmp_path, monkeypatch):
+    pytest.importorskip("h5py")
+    from unienv_sim.nodes import recording
+
+    # Produce the old on-disk manifest, before the outcome gained a faults key.
+    encode = recording.json_text
+    monkeypatch.setattr(recording, "json_text", lambda obj: encode({k: v for k, v in obj.items() if k != "faults"}))
+    env, rec = task_env(scene(), record=tmp_path)
+    with env:
+        env.reset()
+        env.step(np.zeros((1, 2)))
+    with Episode(rec.episodes[0]) as ep:
+        assert ep.faults is None
 
 
 def test_episode_ref_and_legacy_export(tmp_path):
@@ -509,6 +526,7 @@ def test_sparse_recording_matches_dense_rows_across_masked_reset(tmp_path, monke
             for start, stop, index in reader.get_episode_segments():
                 record = reader.get_episode_data(index)
                 meta = json.loads(record["manifest"])
+                assert meta["outcome"].pop("faults") == []  # not part of the legacy digest
                 fields = {k: meta[k] for k in ("env_index", "source_batch_size", "seed", "sampled_scene",
                                                "level", "task", "video", "outcome")}
                 ids = reader.get_episode_ids(slice(start, stop)) - index
@@ -973,6 +991,54 @@ def staged():
             "label": ["α", "β"]}
 
 
+def test_faulty_manual_accept_keeps_caller_order_and_acknowledges_after_discard(tmp_path, monkeypatch):
+    env, rec = extras_env(tmp_path)
+    with env:
+        env.reset()
+        env.step(np.array([[.5, 0.], [0., 0.]]))
+        label = ("test.overflow:LIMIT",)
+        acknowledged = []
+
+        def acknowledge(mask):
+            assert not rec._writer.open_lanes  # both decisions complete, including discard
+            acknowledged.append(env.world.env_ids(mask).tolist())
+
+        monkeypatch.setattr(env.world, "physics_faults", lambda mask: [(), label])
+        monkeypatch.setattr(env.world, "acknowledge_physics_faults", acknowledge)
+        with pytest.raises(PhysicsFaultError) as exc:
+            rec.accept([1, 0], {"goal": np.asarray([[5, 6], [7, 8]], np.float32), "json": ["bad", "good"]})
+        assert exc.value.faults == {1: label} and acknowledged == [[1]]
+        env.reset()
+    ref, = rec.episodes
+    with Episode(ref) as episode:
+        assert episode.metadata["outcome"]["reason"] == "terminated"
+        assert episode.extras["episode"]["json"] == "good"
+        np.testing.assert_equal(episode.extras["episode"]["goal"], [7, 8])
+
+
+def test_recorders_share_faults_even_after_acknowledgement(tmp_path, monkeypatch):
+    pytest.importorskip("h5py")
+    world = make_world(scene(), physics="reference", num_envs=2)
+    with pytest.raises(ValueError, match="physics_faults"):
+        RecordingNode(world, directory=tmp_path, physics_faults="silent")
+    recorders = [RecordingNode(world, f"lane{i}", directory=tmp_path, mask=mask)
+                 for i, mask in enumerate(([True, False], [False, True]))]
+    log = RecordingNode(world, "log", directory=tmp_path, physics_faults="record")
+    labels = [("test.overflow:LIMIT",), ("test.overflow:OTHER",)]
+    with make_env(world, [*recorders, log]) as env:
+        env.reset()
+        assert world.physics_faults() == [(), ()]
+        monkeypatch.setattr(world, "physics_faults", lambda mask: [labels[i] for i in world.env_ids(mask)])
+        env.step(None)
+        with pytest.raises(PhysicsFaultError) as exc:
+            env.reset()
+        assert exc.value.lanes == (0, 1) and exc.value.faults == dict(enumerate(labels))
+        assert {name: e.lanes for name, e in exc.value.sources} == {"lane0": (0,), "lane1": (1,)}
+        assert not any(rec.episodes for rec in recorders)
+    with Episode(log.episodes[0]) as first, Episode(log.episodes[1]) as second:
+        assert [first.faults, second.faults] == labels
+
+
 def test_manual_accept_pauses_done_lanes_and_guards_reset_before_mutation(tmp_path):
     env, rec = extras_env(tmp_path, save_steps=1)
     with env:
@@ -1154,10 +1220,26 @@ def test_time_save_uses_elapsed_seconds_and_disabled_step_trigger(tmp_path, monk
             assert len(saved) == 1
 
 
-def _record_until_killed(path, mid_dump):
+def _record_until_killed(path, mid_dump, overflow):
     import os
     from pathlib import Path
     import signal
+
+    if overflow:
+        from unienv_sim.conformance.scenes import contact_scene
+
+        world = make_world(contact_scene(), physics="mjwarp", render=False, num_envs=2,
+                           options={"adapter": {"njmax": 4}})
+        rec = RecordingNode(world, directory=path, save_steps=2, save_seconds=None)
+        env = make_env(world, [rec])
+        env.reset()
+        world.tensor("qpos")[1, 2] = .089
+        env.step(None)
+        env.reset(mask=np.array([True, False]))
+        env.step(None)  # save the clean lane while the faulty lane is still open
+        assert world.physics_faults() == [(), ("mjwarp.overflow:NEFC",)]
+        assert len(rec.episodes) == 1
+        os.kill(os.getpid(), signal.SIGKILL)
 
     env, rec = task_env(scene(), num_envs=2, record=path)
     rec.save_steps, rec.save_seconds = 2, None
@@ -1185,17 +1267,21 @@ def _record_until_killed(path, mid_dump):
     os.kill(os.getpid(), signal.SIGKILL)
 
 
-@pytest.mark.parametrize("mid_dump", [False, True])
-def test_kill_reopens_exact_published_prefix(tmp_path, mid_dump):
+@pytest.mark.parametrize("mid_dump,overflow", [(False, False), (True, False), (False, True)])
+def test_kill_reopens_exact_published_prefix(tmp_path, mid_dump, overflow):
     import multiprocessing
     import signal
 
     pytest.importorskip("h5py")
     if not hasattr(signal, "SIGKILL"):
         pytest.skip("SIGKILL required")
-    child = multiprocessing.get_context("spawn").Process(target=_record_until_killed, args=(tmp_path, mid_dump))
+    if overflow:
+        pytest.importorskip("mujoco_warp")
+        if not pytest.importorskip("torch").cuda.is_available():
+            pytest.skip("MJWarp requires CUDA")
+    child = multiprocessing.get_context("spawn").Process(target=_record_until_killed, args=(tmp_path, mid_dump, overflow))
     child.start()
-    child.join(timeout=45)
+    child.join(timeout=180 if overflow else 45)
     if child.is_alive():
         child.kill()
         child.join()
@@ -1205,6 +1291,8 @@ def test_kill_reopens_exact_published_prefix(tmp_path, mid_dump):
     assert bool(list(dataset.glob("*.tmp"))) == mid_dump
     with Episode(dataset, 0) as ep:
         assert len(ep) == 1 and ep.metadata["env_index"] == 0
-        np.testing.assert_equal(ep.frame(0)["action"], np.zeros(2))
+        assert ep.faults == ()
+        if not overflow:
+            np.testing.assert_equal(ep.frame(0)["action"], np.zeros(2))
     with pytest.raises(IndexError, match="not published"):
         Episode(dataset, 1)

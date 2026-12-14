@@ -14,7 +14,7 @@ from unienv_interface.transformations.transformation import DataTransformation
 
 from .. import __version__
 from ..assets.runtime_overrides import bind_overrides
-from ..errors import SelectionError, UnsupportedError
+from ..errors import PhysicsFaultError, SelectionError, UnsupportedError
 from ..plugins.registry import load_symbol
 from ..scene.spec import SceneSpec, _group_physics_options
 from ..state.arrays import to_numpy
@@ -30,7 +30,7 @@ from .nodes import HostNodes
 from .sensors import HostSensors
 
 # Simulator protocol: the explicitly allowed operations and reply framing are in _OPS.
-WIRE_VERSION = 22
+WIRE_VERSION = 23
 
 
 class MainThread:
@@ -163,6 +163,8 @@ class Endpoint(LeasedEndpoint):
             return super().transform(source_space, data)
         try:
             return True, super().transform(source_space, data)
+        except PhysicsFaultError as exc:
+            return False, (str(exc), list(exc.faults.items()), "physics_fault")
         except SelectionError as exc:
             payload = (str(exc), [item.to_metadata() for item in exc.items])
             return False, (*payload, "unsupported") if isinstance(exc, UnsupportedError) else payload
@@ -387,21 +389,23 @@ class Endpoint(LeasedEndpoint):
 # Never forward a client-supplied method name to a native object.
 _OPS = {
     "open": _Op(Endpoint._open, wrap_refusal=True),
-    "close": _Op(Endpoint._close),
+    "close": _Op(Endpoint._close, wrap_refusal=True),
     "build": _Op(Endpoint._build, wrap_refusal=True),
     "native_options": _Op(Endpoint._native_options),
     "describe": _Op(Endpoint._describe, "physics"),
     "bind_actuator_actions": _Op(Endpoint._bind_actuator_actions, "physics", True),
     "set_named_actuator_targets": _Op(partial(_forward, "set_named_actuator_targets"), "physics", True),
     "compile": _Op(Endpoint._compile, "physics", True),
-    "control_interval": _Op(Endpoint._control_interval, "physics"),
+    "control_interval": _Op(Endpoint._control_interval, "physics", True),
+    "reset_envs": _Op(partial(_forward, "reset_envs"), "physics", True),
+    "state": _Op(partial(_forward, "state"), "physics", True),
     "loaded_parity": _Op(Endpoint._loaded_parity, "physics"),
     "prepare": _Op(partial(_forward, "prepare"), "physics", True),
     "reload_envs": _Op(partial(_with_retained_sample, "reload_envs"), "physics", True),
     "validate_reset_sample": _Op(partial(_with_sample, "_validate_reset_sample"), "physics"),
     "apply_reset_sample": _Op(partial(_with_retained_sample, "apply_reset_sample"), "physics", True),
     **{op: _Op(partial(_forward, op), "physics") for op in (
-        "step", "state", "write_state", "set_actuator_targets", "seed_rng", "reset_envs",
+        "step", "write_state", "set_actuator_targets", "seed_rng", "physics_faults", "acknowledge_physics_faults",
         "park_slot_choice", "bind_deformable_attachments",
     )},
     **{op: _Op(partial(_forward, op, target="components"), "physics", needs="components") for op in (

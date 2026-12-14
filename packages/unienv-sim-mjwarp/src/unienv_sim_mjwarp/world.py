@@ -11,7 +11,7 @@ import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_sim.assets.asset import Assets
-from unienv_sim.errors import NativeStateMismatch, UnienvSimError
+from unienv_sim.errors import NativeStateMismatch, PhysicsFaultError
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
@@ -151,7 +151,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._all_rows = torch.arange(num_envs, device=self.device)
 
     def _dispose(self):
-        message = self._overflow_message()
+        error = self._overflow_error(self.env_ids(None))
         if self._data is not None or self._contexts:
             torch.cuda.synchronize(self.device)
         self._contexts.clear()
@@ -167,7 +167,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._parts = self._ordinary = self._slots = self._split_owner = {}
         self._visuals = []
         self._dispose_render()
-        self._report_overflow(message)
+        self._report_overflow(error)
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: frozenset[Role]) -> None:
@@ -387,6 +387,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._data = mjw.put_data(m, d, nworld=self.batch_size, **capacity)
         if not self._render_only:
             self._overflow_warned = False
+            self._overflow_ack = np.zeros(self.batch_size, dtype=np.int32)
             report.update(nconmax=self._data.naconmax // self.batch_size, njmax=self._data.njmax,
                           njmax_nnz=self._data.njmax_nnz, sparse=self._model.is_sparse,
                           overflow=self._overflow, warn_overflow=int(self._model.opt.warn_overflow))
@@ -503,11 +504,15 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._native_sensor_rows_dirty = False
         # Snapshot only the rows about to be cleared; other worlds retain their
         # sticky flags. Launch reset before raising so a retry can proceed.
-        message = self._overflow_message(mask)
+        error = None
+        if self._overflow != "ignore":
+            ids = self.env_ids(mask)
+            error = self._overflow_error(ids)
+            self._overflow_ack[ids] = 0
         self._launch(self._graphs["reset"])
         self._invalidate_render_transforms()
         self._cached = None
-        self._report_overflow(message)
+        self._report_overflow(error)
 
     def _read(self, p, field, rows=slice(None)):
         if not p.present:
@@ -557,17 +562,36 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             out = torch.where(flag, read(part, rows), out)
         return out
 
-    def _overflow_message(self, mask=None):
+    def _overflow_bits(self, ids):
+        # Read only selected rows, outside the captured step graph. Native flags
+        # are sticky; never modify them on behalf of an individual consumer.
+        rows = slice(None) if len(ids) == self.batch_size else self._upload_rows(ids)
+        return self._data_view("overflow")[rows].cpu().numpy()
+
+    @staticmethod
+    def _fault_labels(bits):
+        return tuple(f"mjwarp.overflow:{flag.name}" for flag in mjw.OverflowType if int(flag) & bits)
+
+    def physics_faults(self, mask=None) -> list[tuple[str, ...]]:
+        if self._render_only or self._data is None or self._overflow == "ignore":
+            return super().physics_faults(mask)
+        return [self._fault_labels(int(bits)) if bits else () for bits in self._overflow_bits(self.env_ids(mask))]
+
+    def acknowledge_physics_faults(self, mask=None) -> None:
+        if not self._render_only and self._data is not None and self._overflow != "ignore":
+            ids = self.env_ids(mask)
+            self._overflow_ack[ids] |= self._overflow_bits(ids)
+
+    def _overflow_error(self, ids, *, debug=False):
         if self._render_only or self._data is None or self._overflow == "ignore" or self._overflow_warned:
             return None
-        rows = self._rows(mask)
-        values = self._data_view("overflow")[rows].cpu().numpy()
+        values = self._overflow_bits(ids)
+        if not debug:
+            values = values & ~self._overflow_ack[ids]
         bits = int(np.bitwise_or.reduce(values, initial=0))
         if not bits:
             return None
-        indices = np.flatnonzero(values)
-        if mask is not None:
-            indices = rows.cpu().numpy()[indices]
+        faults = {int(ids[i]): self._fault_labels(int(values[i])) for i in np.flatnonzero(values)}
         flags = mjw.OverflowType(bits)
         ncon = self._data.naconmax // self.batch_size
         nj = self._data.njmax
@@ -579,20 +603,21 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             width = min(self._model.nv, self._model.max_efc_J_rownnz)
             current += f", njmax_nnz={nnz}"
             suggested += f", njmax_nnz={max(2 * nnz, suggested_nj * width)}"
-        return (f"mjwarp: native overflow ({flags.name or hex(bits)}) in worlds {indices.tolist()}; "
-                f"current {current}; for capacity overflow try {suggested}")
+        message = (f"mjwarp: native overflow ({flags.name or hex(bits)}) in worlds {list(faults)}; "
+                   f"current {current}; for capacity overflow try {suggested}")
+        return PhysicsFaultError(message, faults=faults)
 
-    def _report_overflow(self, message):
-        if message is None:
+    def _report_overflow(self, error):
+        if error is None:
             return
         if self._overflow == "warn":
-            warnings.warn(message, RuntimeWarning, stacklevel=3)
+            warnings.warn(str(error), RuntimeWarning, stacklevel=3)
             self._overflow_warned = True
         else:
-            raise UnienvSimError(message)
+            raise error
 
     def _check_step_state(self):
-        self._report_overflow(self._overflow_message())
+        self._report_overflow(self._overflow_error(self.env_ids(None), debug=True))
         positions, velocities = self._data_view("qpos"), self._data_view("qvel")
         check_warp_state(torch.isfinite(positions).all() & torch.isfinite(velocities).all(), "mjwarp",
                          pyramidal_newton=uses_pyramidal_newton(self._host))

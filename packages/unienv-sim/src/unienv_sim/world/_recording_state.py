@@ -6,6 +6,13 @@ from unienv_interface.space import BoxSpace, DictSpace
 
 
 class RecordingState:
+    def physics_faults(self, mask=None) -> list[tuple[str, ...]]:
+        """Sticky backend labels since reset, including acknowledged faults, in env_ids(mask) order."""
+        return [()] * (self.batch_size if mask is None else len(self.env_ids(mask)))
+
+    def acknowledge_physics_faults(self, mask=None) -> None:
+        """Suppress reset/close reports for the selected lanes' current faults, without clearing them."""
+
     def recorded_scene(self, *, build_report=None):
         """Snapshot of the authored scene plus native settings observed at build."""
         from dataclasses import replace

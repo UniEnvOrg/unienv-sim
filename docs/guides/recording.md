@@ -35,6 +35,39 @@ The episode manifest records the versioned frozen `SceneSpec` and element owners
 
 Portable physics asset hashes cover the canonical IR and its resource bytes **before** backend-specific source selection. For example, a robot recorded with Genesis collision hulls can be rendered in MuJoCo without treating the hulls as part of its canonical geometry. Selected sources remain in the manifest. Older episodes that hashed a backend-specific representation still need its source files to reproduce and verify that hash.
 
+### Physics faults
+
+`RecordingNode` checks `world.physics_faults(mask)` **before ending** each nonempty episode:
+on termination or truncation, before reset or reload, on close, or when you call `accept`.
+A partial reset only checks the selected lanes. Choose a `physics_faults` policy on the recorder:
+
+| Policy | Clean lanes | Lanes with reported faults |
+| --- | --- | --- |
+| `"raise"` (default) | End normally | Discard, acknowledge, then raise `PhysicsFaultError` |
+| `"discard"` | End normally | Discard, acknowledge, then issue a `RuntimeWarning` |
+| `"record"` | End normally | End with fault labels and acknowledge |
+
+With `"raise"` and `"discard"`, no published episode contains a physics fault reported by the
+backend. This is not a check for unreported errors. Currently only [MJWarp](../backends/mujoco-warp.md#solver-capacity-and-overflow)
+reports faults, unless `overflow="ignore"`. Other backends report none: in particular, Isaac Lab
+Newton does not expose its solver's per-world flags through a public manager API.
+
+`Episode.faults` is a tuple of labels such as `("mjwarp.overflow:NEFC",)`, `()` for checked
+and clean, or `None` for an older unchecked episode. New manifests always include
+`outcome.faults` as a JSON list. Published records are never amended. A crash before the
+check and finish publishes nothing for that open lane.
+
+Catch `unienv_sim.PhysicsFaultError` and use `exc.lanes` (sorted global indices) and
+`exc.faults` (lane → tuple of labels). A recorder error raised during reset means the world
+has **not** reset yet; retry the reset. At close, clean records are saved before the exception.
+If several recorders raise at one boundary, the exception covers their union; `exc.sources`
+contains `(recorder_name, error)` pairs (`None` for the world's own close report).
+
+In manual mode the undecided-lane guard still runs before reset. Even if `accept(lanes, ...)`
+raises a physics fault, **all requested lanes are decided**. Count the new `record.episodes`
+refs as accepted and `exc.lanes` as discarded; do not retry the decision. An explicit
+`discard(lanes)` also acknowledges those lanes after discarding them.
+
 ### Saving and recovery
 
 Ending an episode assigns its ref; **the next save makes it loadable**. The defaults are
@@ -106,8 +139,9 @@ with Episode(rec.episodes[0]) as ep:
 
 `stage()` applies once. Staging twice raises; `clear_staged()` cancels the pending payload.
 A missing stage writes zeros and empty strings, or raises before physics with `strict=True`.
-A failed simulation step clears staged data and writes no row. In automatic mode the recorder
-fills declared episode extras with zeros and empty strings.
+A failure before recording clears staged data and writes no row. A recorder fault reported
+after a completed simulation step does not undo that step or other lanes' records. In automatic
+mode the recorder fills declared episode extras with zeros and empty strings.
 
 In **manual mode**, disable auto-reset for recorded lanes. Termination or truncation pauses
 a lane without ending the episode. `accept(lanes, records)` supplies episode extras in the

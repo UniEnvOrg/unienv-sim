@@ -11,6 +11,16 @@ class UnienvSimError(Exception):
     """Base for runtime-specific errors; input validation also uses built-in exceptions."""
 
 
+class PhysicsFaultError(UnienvSimError):
+    """Backend faults by global lane, independent of the human-readable diagnostic."""
+
+    def __init__(self, message: str, *, faults: dict[int, tuple[str, ...]]):
+        self.faults = {int(lane): tuple(labels) for lane, labels in faults.items()}
+        self.lanes = tuple(sorted(self.faults))
+        self.sources: tuple[tuple[str | None, PhysicsFaultError], ...] = ()
+        super().__init__(message)
+
+
 class IKUnavailableError(UnienvSimError, RuntimeError):
     """The requested IK solver cannot run in this installation or placement."""
 

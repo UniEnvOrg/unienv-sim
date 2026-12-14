@@ -79,7 +79,7 @@ MJWarp supplies any omitted capacities. Flex, height-field and SDF scenes also u
 sizing unless overridden. Inspect `world.build_report()["native_options"]["physics"]["effective"]["solver_capacity"]`
 for the mode, capacities, automatic inputs and native `warn_overflow` mask.
 
-Overflow can drop contacts or constraints. By default the adapter raises `UnienvSimError`
+Overflow can drop contacts or constraints. By default the adapter raises `PhysicsFaultError` (a `UnienvSimError`)
 with flag names, world indices and sizing suggestions at reset, reload or close. MJWarp
 4.1 retains the flags until reset. A partial reset reads only the selected worlds before
 clearing them; other worlds keep their flags. The adapter does not synchronize `step()`.
@@ -88,6 +88,19 @@ clearing them; other worlds keep their flags. The adapter does not synchronize `
 Set `options={"adapter": {"overflow": "warn"}}` for one Python warning per build instead
 of an exception. Both `"raise"` and `"warn"` preserve MJWarp's immediate device prints.
 `"ignore"` suppresses both forms of overflow notification, not the debug finite-state check.
+It also disables overflow reads, including for recordings.
+
+`world.physics_faults(mask)` returns one tuple per selected lane in `world.env_ids(mask)` order,
+with a label for each sticky bit (for example, `mjwarp.overflow:NEFC`). It does not clear flags.
+After handling them, `world.acknowledge_physics_faults(mask)` suppresses the world's next
+reset/reload or close report for those bits only. Other lanes and newly raised bits still count.
+Acknowledgement does not change the query, debug state checks or device prints. Reset clears
+both flags and acknowledgements for those lanes. With hosted physics, query before shutting
+down an owned subprocess: close by EOF does not return an exception from the host.
+
+[RecordingNode](../guides/recording.md#physics-faults) checks and acknowledges faults at the
+episode boundary. Its policy is independent of the adapter's `"raise"` versus `"warn"` setting.
+For example, a recorder still rejects faulty episodes by default when the adapter only warns.
 
 ## Rendering
 

@@ -585,16 +585,43 @@ def test_invalid_overflow_option():
 
 @needs_gpu
 def test_default_overflow_partial_reset_and_close():
-    from unienv_sim.errors import UnienvSimError
+    from unienv_sim.errors import PhysicsFaultError
 
     world = _overflow_world()
     world.state()  # no check in ordinary reads
-    with pytest.raises(UnienvSimError, match=r"NEFC.*worlds \[1\].*nconmax=.*njmax=4.*try nconmax=.*njmax="):
+    with pytest.raises(PhysicsFaultError, match=r"NEFC.*worlds \[1\].*nconmax=.*njmax=4.*try nconmax=.*njmax="):
         world.reset(mask=np.array([False, True]))
     assert world.tensor("overflow").bool().tolist() == [True, False]
-    with pytest.raises(UnienvSimError, match=r"NEFC.*worlds \[0\]"):
+    with pytest.raises(PhysicsFaultError, match=r"NEFC.*worlds \[0\]") as exc:
         world.close()
+    assert exc.value.faults == {0: ("mjwarp.overflow:NEFC",)}
     world.close()  # disposed even when reporting an overflow
+
+
+@needs_gpu
+def test_acknowledgement_tracks_bits_and_rows_until_reset():
+    from unienv_sim.errors import PhysicsFaultError
+
+    world = _overflow_world()
+    first = np.array([True, False])
+    label = ("mjwarp.overflow:NEFC",)
+    try:
+        world.acknowledge_physics_faults(first)
+        assert world.physics_faults() == [label, label]
+        import mujoco_warp as mjw
+        world.tensor("overflow")[0] |= int(mjw.OverflowType.NJMAX_NNZ)
+        assert world.physics_faults(first) == [label + ("mjwarp.overflow:NJMAX_NNZ",)]
+        with pytest.raises(PhysicsFaultError) as exc:
+            world.reset(mask=first)
+        assert exc.value.faults == {0: ("mjwarp.overflow:NJMAX_NNZ",)}
+        assert world.physics_faults() == [(), label]
+        world.tensor("qpos")[0, 2] = .089
+        world.step()
+        with pytest.raises(PhysicsFaultError) as exc:
+            world.reset()
+        assert exc.value.faults == {0: label, 1: label}
+    finally:
+        world.close()
 
 
 @needs_gpu
@@ -617,7 +644,10 @@ def test_debug_overflow_state_and_full_reset():
     try:
         with pytest.raises(UnienvSimError, match="NEFC"):
             world.state()
+        world.acknowledge_physics_faults([True, False])
         with pytest.raises(UnienvSimError, match=r"NEFC.*worlds \[0, 1\]"):
+            world.state()  # debug state checks still see acknowledged faults
+        with pytest.raises(UnienvSimError, match=r"NEFC.*worlds \[1\]"):
             world.reset()
         world.reset()
     finally:
@@ -637,6 +667,7 @@ def test_overflow_notification(mode):
         warnings.simplefilter("always")
         world.state()
         world.state()
+        assert world.physics_faults() == ([("mjwarp.overflow:NEFC",)] * 2 if mode == "warn" else [(), ()])
         world.reset()
         world.close()
     assert len(caught) == (1 if mode == "warn" else 0)
