@@ -19,7 +19,7 @@ from ..licenses import LicensePolicyError
 from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _repo
 from ..spec import _json_bytes, _variants, package_digest, package_json, read_lock, read_spec
-from . import checks, frame, frame_sheet, ovrtx, parity
+from . import checks, frame, frame_sheet, ovrtx, parity, support
 from .common import FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write, write_bytes
 from .pack import TOOLCHAIN, pack_tree, record
 from .stage import manifest_document, sidecar_manifest
@@ -146,6 +146,8 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work, tree=None):
 
         previous = Asset.load(catalog.recipe_tree(prior, metadata, work))
         result = asdict(bump.required_bump(previous, asset, tolerances=tolerances))
+        if support.required(spec) and support.same_physics(previous, asset):
+            result["same_physics"] = True
     required = bump.release_bump(result["required"], previous_version)
     if bump._RANK[required] > bump._RANK[declared]:
         raise ValueError(f"Needs {required} bump from {old}, declared {declared}: {result['findings']}")
@@ -215,7 +217,7 @@ def _dispositions(envelopes, rows, backends):
 
 @lossless_exports()
 def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), library=None, frame_sheets=False,
-           supervisor=None, disposition_rows=(), ovrtx_store=None):
+           supervisor=None, disposition_rows=(), ovrtx_store=None, review_support_hold=()):
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
         raise ValueError("Expected all, none, or a comma-separated list of distinct B7 backends")
@@ -228,10 +230,10 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
         supervisor = supervisor._snapshot()
         staging = Path(staging).absolute()
         library = Path(library).absolute() if library is not None else None
-    run = parity.run if supervisor is None else supervisor.run
     snapshot = catalog.snapshot(catalog.tier)
 
     envelopes = [(p, store.read_json(p / SIDECAR)) for p in staged(staging)]
+    reviews = support.reviews(review_support_hold, {s["id"] for _, s in envelopes if s["kind"] == "object"})
     dispositions = _dispositions(envelopes, disposition_rows, backends)
     if supervisor is not None:
         needed = {backend for p, _ in envelopes for backend in backends if backend not in dispositions.get(p, {})}
@@ -250,7 +252,7 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
                 catalog.add(work, sidecar)
             copies.append((envelope, sidecar, work, inventory, error))
         reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-                        frame_sheets, run, dispositions.get(envelope, {}), ovrtx_store)
+                        frame_sheets, supervisor, dispositions.get(envelope, {}), ovrtx_store, reviews.get(sidecar["id"]))
                    for envelope, sidecar, copy, inventory, error in copies]
         catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
     if staging not in {p for p, _ in envelopes}:
@@ -260,7 +262,8 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
 
 
 def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-         frame_sheets, run, dispositions, ovrtx_store):
+         frame_sheets, supervisor, dispositions, ovrtx_store, review):
+    run = parity.run if supervisor is None else supervisor.run
     gates = {key: {"status": "blocked"} for key in GATES}
     rows = {}
     sheet_record = loaded_record = render_records = None
@@ -495,13 +498,20 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             if parity.needs_raw_evidence(rows):
                                 loaded_record = {'sha256': sha256(data).hexdigest(), 'size': len(data)}
 
+                        hold = {}
                         gate("G7", loaded_gate)
+                        if (gates["G7"]["status"] == "passed" and support.required(spec)
+                                and set(parity.RELEASE_BACKENDS) <= set(backends)):
+                            gate("G7", lambda: support.run(hold, gates["G8"]["evidence"], scratch, catalog, work,
+                                                           host_env, supervisor, review))
                         if gates["G7"]["status"] == "passed":
                             if ovrtx_store is None:
                                 gates["G7"] = {"status": "deferred", "detail": "Physics complete; rerun with --ovrtx-store to bind the OVRTX still"}
                                 pending_ovrtx = True
                             else:
                                 render_records = gate("G7", lambda: ovrtx.bind(ovrtx_store, envelope, sidecar, catalog, work, asset=asset))
+                        if hold:
+                            gates["G7"]["support_hold"] = hold
     sidecar["parity"] = rows
     if "frame_check" not in sidecar and "evidence" in gates["G13"]:
         sidecar["frame_check"] = gates["G13"]["evidence"]
