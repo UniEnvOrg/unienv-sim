@@ -1,0 +1,46 @@
+id = "objects/abo/b07hptbb7p"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g33z52z@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hptbb7p/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["sofa", "Amazon Brand - Alkove Porto Hand-Crafted Leather Sofa, 3 Seater, Taupe"]
+"tags" = ["sofa", "sofas_couches"]
+"category" = "floor_furniture"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.46492517], [1.0492315000000003, 2.101228, 0.92985034], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.174313187418102
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HPTBB7P: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B07HPTBB7P.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g33z52z@0.1.0#sha256:397ba186c88d018a3c6d3a5aee77843b55a6604a0ccb926c6a7637677df30982. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B07HPTBB7P.glb"
+"source_id" = "B07HPTBB7P"
+"source_sha256" = "251d34ad581d2786b2096776017e8e111340577c31314ff5ceeee0a5770bb67a"
+"original_listing" = "Amazon Brand - Alkove Porto Hand-Crafted Leather Sofa, 3 Seater, 97 x 210 x 90cm, Taupe"
+"original_annotations" = ["sofa", "sofas & couches", "amazon brand - alkove porto hand-crafted leather sofa, 3 seater, taupe", "thanks to its classic style, this sofa is the perfect match for any home. it features elegant piping, polished steel feet and a streamlined design, with soft arms and generously padded cushions for", "features a solid frame made from certified timber and steel bars", "seats generously cushioned with high-density polyurethane foam. seat and back cushions are detachable"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g33z52z@0.1.0#sha256:397ba186c88d018a3c6d3a5aee77843b55a6604a0ccb926c6a7637677df30982"
+"alias_evidence" = "passes resize tests at unit scale; not byte-identical. Same OEM code and listing dimensions; different listing weights (143.3 vs 167.6 lb). Check any mass claim before use."
+"mass_basis" = "Fixed; no free-body mass."

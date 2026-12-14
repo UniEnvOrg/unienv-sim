@@ -1,0 +1,47 @@
+id = "objects/abo/b076yrswgh"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b076yl2ctt@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b076yrswgh/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["multiport hub", "AmazonBasics USB-A 3.1 7-Port Hub, silver", "Hub body only. No power adapter, accessories or electrical function."]
+"tags" = ["box_gripper_graspable", "categories", "multiport_hub", "products"]
+"category" = "tabletop_object"
+"material_class" = "plastic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.01154698], [0.04418598, 0.10971575, 0.02309396], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.05913955238802307
+"listing_note" = "Hub body only. No power adapter, accessories or electrical function."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B076YRSWGH: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/H/B076YRSWGH.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b076yl2ctt@0.1.0#sha256:8c487fae61b902084dd07b43d5f828cf51a64aab2edf4f3f1572cf07fc3586b1. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/H/B076YRSWGH.glb"
+"source_id" = "B076YRSWGH"
+"source_sha256" = "78c149c10057795751fcf8a5e4c57b05efd0a33cf2976d670cad96a77799ec6d"
+"original_listing" = "AmazonBasics USB-A 3.1 7-Port Hub with Power Adapter - 36W (12V/3A), Silver, EU"
+"original_annotations" = ["multiport hub", "categories", "products", "amazonbasics usb-a 3.1 7-port hub with power adapter, silver, eu"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b076yl2ctt@0.1.0#sha256:8c487fae61b902084dd07b43d5f828cf51a64aab2edf4f3f1572cf07fc3586b1"
+"alias_evidence" = "passes resize tests at unit scale; not byte-identical. Hub only, not region-specific power accessories. Match the host connector as well as port count and colour."
+"mass_basis" = "Preserve target hub density. The 0.296 kg listing includes the power adapter, not represented here."

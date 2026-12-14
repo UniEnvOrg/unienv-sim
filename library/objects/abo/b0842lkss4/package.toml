@@ -1,0 +1,49 @@
+id = "objects/abo/b0842lkss4"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b0842l95pd@0.1.0"
+"scale" = 0.7055226099362132
+"mass" = 0.689460402
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0842lkss4/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["planter", "Amazon Brand – Stone & Beam Textured Stoneware Planter, Ivory", "Rigid planter without contents. Dimensions follow the uniformly scaled scan."]
+"tags" = ["planter", "planters"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.06725249294320611], [0.13894089579935123, 0.13894092402025565, 0.13450498588641221], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.0982460595814517
+"mass" = 0.689460402
+"listing_note" = "Rigid planter without contents. Dimensions follow the uniformly scaled scan."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0842LKSS4: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B0842LKSS4.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b0842l95pd@0.1.0#sha256:8f3f26028e62b1c6af6dc62bf7e4dd83a4be5735d62e3b9dda434dc4ef54b576. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B0842LKSS4.glb"
+"source_id" = "B0842LKSS4"
+"source_sha256" = "550a45e707a94896a35675c03e2488aadfb6025193dc722a0de889cade82f163"
+"original_listing" = "Amazon Brand – Stone & Beam Textured Stoneware Planter, 5.1\"H, Ivory"
+"original_annotations" = ["planter", "planters", "amazon brand – stone & beam textured stoneware planter, ivory", "with its stylish woven pattern, this ivory-glazed pot will set off any kind of plant or flower arrangement, whether indoors or out. use it as a coffee-table centerpiece, or set it on the steps", "diameter; interior diameter", "made from 100% stoneware for long-lasting durability", "with a drainage hole in the bottom, this pot is perfect for direct or indirect planting."]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b0842l95pd@0.1.0#sha256:8f3f26028e62b1c6af6dc62bf7e4dd83a4be5735d62e3b9dda434dc4ef54b576"
+"alias_evidence" = "passes uniform resize tests. "
+"mass_basis" = "ABO item_weight (1.52 lb) for B0842LKSS4, converted to 0.68946 kg at the listed scale."

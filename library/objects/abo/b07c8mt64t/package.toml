@@ -1,0 +1,47 @@
+id = "objects/abo/b07c8mt64t"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07bmtxhsr@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07c8mt64t/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["pillow", "filled throw pillow, Blue", "The model is a filled pillow. The target listing sells the cover only."]
+"tags" = ["pillow"]
+"category" = "decor"
+"material_class" = "fabric"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.10422451], [0.5027262, 0.49626026, 0.20844902], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.35320244825797414
+"listing_note" = "The model is a filled pillow. The target listing sells the cover only."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07C8MT64T: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B07C8MT64T.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07bmtxhsr@0.1.0#sha256:d1946f2eb64eaa6c4c84d1c0dd9607c8b6cb7376e5e53c15d40c9ad645334840. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B07C8MT64T.glb"
+"source_id" = "B07C8MT64T"
+"source_sha256" = "ba7b32c067041a4023253c41a88dd161b40b90b7b5b90756639dfe816ae3d908"
+"original_listing" = "Amazon Brand – Rivet Modern Mosaic Throw Pillow - 20 x 20 Inch, Blue"
+"original_annotations" = ["pillow", "amazon brand – rivet modern mosaic throw pillow, blue", "bring a bit of retro flair to your bedroom with this mid-century inspired mosaic design. geometric patterns in blue, black and ivory will add a sophisticated modern touch to your room. for a", "pillow cover features hidden bottom zipper", "pillow cover dimensions are measured from seam to seam when cover is laid flat.", "removable plush fiber-filled insert included"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07bmtxhsr@0.1.0#sha256:d1946f2eb64eaa6c4c84d1c0dd9607c8b6cb7376e5e53c15d40c9ad645334840"
+"alias_evidence" = "identical mesh and all texture maps. Both scans filled; target listing sells the cover only. Explicitly distinguish the filled scan from the cover listing in metadata."
+"mass_basis" = "Filled pillow: preserve the target’s estimated density at scale 1; cover weights do not apply."

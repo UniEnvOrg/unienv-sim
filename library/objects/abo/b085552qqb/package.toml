@@ -1,0 +1,47 @@
+id = "objects/abo/b085552qqb"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b085559vgm@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b085552qqb/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["chair", "Rivet Alva curved-back dining chair, nude pink", "One chair only; listing sold as a pack of 2."]
+"tags" = ["chair", "dining_chairs"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.39032465], [0.50442701, 0.59298408, 0.7806493], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.38925464915366986
+"listing_note" = "One chair only; listing sold as a pack of 2."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B085552QQB: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B085552QQB.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b085559vgm@0.1.0#sha256:96fdd6e60a60b71bb97db6e861b7899b874f429c084b920dbfbcc7a48214de01. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B085552QQB.glb"
+"source_id" = "B085552QQB"
+"source_sha256" = "305ba652c15fe20bff36dece5261b65c9b1ff32c8ecf6ebbbd91fbcbf01e0fe7"
+"original_listing" = "Rivet Alva Modern Curved-Back Plastic Dining Chair, 31\" H, Set of 2, Nude Pink"
+"original_annotations" = ["chair", "dining chairs", "rivet alva modern curved-back plastic dining chair, set of 2, nude pink"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b085559vgm@0.1.0#sha256:96fdd6e60a60b71bb97db6e861b7899b874f429c084b920dbfbcc7a48214de01"
+"alias_evidence" = "identical mesh and all texture maps. One intact chair; candidate listing sold as 2-pack. State it in metadata."
+"mass_basis" = "Fixed; no free-body mass."

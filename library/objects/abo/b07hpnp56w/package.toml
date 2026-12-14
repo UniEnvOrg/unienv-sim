@@ -1,0 +1,46 @@
+id = "objects/abo/b07hpnp56w"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g2flvfn@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hpnp56w/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["sofa", "Amazon Brand - Alkove Aldan Leather Sofa, 2 Seater, LIGHT Grey"]
+"tags" = ["sofa", "sofas_couches"]
+"category" = "floor_furniture"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.45361644], [1.0183174000000004, 1.80556952, 0.90723288], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.0364665477833561
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HPNP56W: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B07HPNP56W.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g2flvfn@0.1.0#sha256:02e67f9d6db97c1843b1e256a82b41fef4c8925f146fc36677eb4d2217aca22d. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B07HPNP56W.glb"
+"source_id" = "B07HPNP56W"
+"source_sha256" = "19e7a2f3a459f271032e99dee5603809ebd1c2601a2a66add23a2b022b5b5d73"
+"original_listing" = "Amazon Brand - Alkove Aldan Leather Sofa, 2 Seater, LIGHT Grey"
+"original_annotations" = ["sofa", "sofas & couches", "amazon brand - alkove aldan leather sofa, 2 seater, light grey", "with an open base, hand-sewn stitching and polished steel feet, this sofa offers stunning contemporary design. it also features high-density polyurethane cushions for complete comfort", "features a solid frame made from certified timber", "seats and back generously cushioned with high-density polyurethane foam"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g2flvfn@0.1.0#sha256:02e67f9d6db97c1843b1e256a82b41fef4c8925f146fc36677eb4d2217aca22d"
+"alias_evidence" = "identical mesh and all texture maps. "
+"mass_basis" = "Fixed; no free-body mass."

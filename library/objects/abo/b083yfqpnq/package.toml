@@ -1,0 +1,49 @@
+id = "objects/abo/b083yfqpnq"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b083yf78ry@0.1.0"
+"scale" = 1.6809830335329823
+"mass" = 2.47661434
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b083yfqpnq/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["planter", "Amazon Brand – Stone & Beam Large Floral-Embossed Planter, Seafoam Green", "Rigid planter without contents. Dimensions follow the uniformly scaled scan."]
+"tags" = ["planter", "planters"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.09146943943733725], [0.2081634581284154, 0.20816332364977272, 0.1829388788746745], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.14719374529247206
+"mass" = 2.47661434
+"listing_note" = "Rigid planter without contents. Dimensions follow the uniformly scaled scan."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B083YFQPNQ: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B083YFQPNQ.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b083yf78ry@0.1.0#sha256:b6c8f0a8c96e626c4ab551b545849047295e03daf06196b7e098a4cea35250bc. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B083YFQPNQ.glb"
+"source_id" = "B083YFQPNQ"
+"source_sha256" = "4ed979ae08961eca78ddd37438e977b08aa2e292fc04cd337fd75e62c8dd76b7"
+"original_listing" = "Amazon Brand – Stone & Beam Large Floral-Embossed Planter, 7.5\"H, Seafoam Green"
+"original_annotations" = ["planter", "planters", "amazon brand – stone & beam large floral-embossed planter, seafoam green", "this eye-catching planter is the perfect vessel for a plant, flower, or other greenery of your choice, or you can choose to keep it empty or use it to display other items in your home. the green", "diameter; interior diameter", "100% ceramic stoneware", "this natural stoneware pot is perfect for showing off your favorite flower or plant and includes a drainage hole."]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b083yf78ry@0.1.0#sha256:b6c8f0a8c96e626c4ab551b545849047295e03daf06196b7e098a4cea35250bc"
+"alias_evidence" = "passes uniform resize tests. "
+"mass_basis" = "ABO item_weight (5.46 lb) for B083YFQPNQ, converted to 2.47661 kg at the listed scale."

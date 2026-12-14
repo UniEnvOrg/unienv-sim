@@ -1,0 +1,47 @@
+id = "objects/abo/b084t7nzng"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07tc2mbrl@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b084t7nzng/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["home furniture and decor", "Movian Arendsee dining chair, black", "One chair only; both listings sold as packs of 2."]
+"tags" = ["dining_chairs", "home_furniture_and_decor"]
+"category" = "floor_furniture"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.42499998], [0.55, 0.48499998, 0.84999996], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3666486671869954
+"listing_note" = "One chair only; both listings sold as packs of 2."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B084T7NZNG: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B084T7NZNG.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07tc2mbrl@0.1.0#sha256:7b66dad8f89fb97d36e240b57b2d2a8b65f6d0734a8cf0f7c8e1f5d57cb7d2d3. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B084T7NZNG.glb"
+"source_id" = "B084T7NZNG"
+"source_sha256" = "d78b8117c8a6e9fa28470de835f9bc1f3ebae90f1210bba648eb84789e076b6f"
+"original_listing" = "Amazon Brand - Movian Arendsee, Set of 2 Dining Chairs, 55 x 48.5 x 85 cm (L x W x H), Black"
+"original_annotations" = ["home furniture and decor", "dining chairs", "amazon brand - movian arendsee, set of 2 dining chairs, black", "material: black plastic, black pu, rubber wood black painted legs", "contemporary dining chair with an ergonomic shape; supports the curvature of your back for better posture; plastic foot caps to prevent scratched floors", "smooth surfaces and lines for easy cleaning; seating height"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07tc2mbrl@0.1.0#sha256:7b66dad8f89fb97d36e240b57b2d2a8b65f6d0734a8cf0f7c8e1f5d57cb7d2d3"
+"alias_evidence" = "passes resize tests at unit scale; not byte-identical. One intact chair; both listings sold as 2-packs. State it in metadata."
+"mass_basis" = "Fixed; no free-body mass."

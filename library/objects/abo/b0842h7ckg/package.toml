@@ -1,0 +1,49 @@
+id = "objects/abo/b0842h7ckg"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b0842h26r8@0.1.0"
+"scale" = 1.5254615962737748
+"mass" = 1.868800564
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0842h7ckg/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["planter", "Amazon Brand – Rivet Geometric Ceramic Planter, Golden Yellow", "Rigid planter without contents. Dimensions follow the uniformly scaled scan."]
+"tags" = ["planter", "planters"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.07969120449438333], [0.1929652477207263, 0.19296518670226245, 0.15938240898876666], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.13644701362338446
+"mass" = 1.868800564
+"listing_note" = "Rigid planter without contents. Dimensions follow the uniformly scaled scan."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0842H7CKG: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B0842H7CKG.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b0842h26r8@0.1.0#sha256:95823f56572da3be2181d641882d49e0ec9fbd1a9ddd7a6ab4c1a3a5c091ddb3. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B0842H7CKG.glb"
+"source_id" = "B0842H7CKG"
+"source_sha256" = "420b7d17bab1ca2df47141ef054e5951359a6a7cd73be9eba1a86bd61838b0fa"
+"original_listing" = "Amazon Brand – Rivet Geometric Ceramic Planter, 6.5\"H, Golden Yellow"
+"original_annotations" = ["planter", "planters", "amazon brand – rivet geometric ceramic planter, golden yellow", "with or without a plant, this beautiful stoneware pot brings a stylish touch to your office or any room in your home. its compact size makes it great for a windowsill or desktop. white geometric", "diameter; interior diameter", "made from 100% stoneware for long-lasting durability", "ideal for a house plant, or simply for decor"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b0842h26r8@0.1.0#sha256:95823f56572da3be2181d641882d49e0ec9fbd1a9ddd7a6ab4c1a3a5c091ddb3"
+"alias_evidence" = "passes uniform resize tests. "
+"mass_basis" = "ABO item_weight (4.12 lb) for B0842H7CKG, converted to 1.8688 kg at the listed scale."

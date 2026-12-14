@@ -1,0 +1,49 @@
+id = "objects/abo/b076ynv36k"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b076yflyfr@0.1.0"
+"scale" = 1.0
+"mass" = 0.103475759
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b076ynv36k/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["multiport hub", "AmazonBasics USB-C 3.1 10-Port Hub, black", "Hub body only. No power adapter, accessories or electrical function."]
+"tags" = ["box_gripper_graspable", "categories", "multiport_hub", "products"]
+"category" = "tabletop_object"
+"material_class" = "plastic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.01154698], [0.04418598, 0.14479803, 0.02309396], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.07569489797939043
+"mass" = 0.103475759
+"listing_note" = "Hub body only. No power adapter, accessories or electrical function."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B076YNV36K: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B076YNV36K.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b076yflyfr@0.1.0#sha256:97d2e864b6c1d5e2ef151046fc31522999c410c719de8f938534ab745470f425. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B076YNV36K.glb"
+"source_id" = "B076YNV36K"
+"source_sha256" = "bf33a65334b7ed2780bdffd448c6b25187e050463737868c3b3dd18a0dfb1156"
+"original_listing" = "AmazonBasics USB-C 3.1 10-Port Hub with Power Adapter - 65W (20V/3.25A), Black, EU"
+"original_annotations" = ["multiport hub", "categories", "products", "amazonbasics usb-c 3.1 10-port hub with power adapter, black, eu"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b076yflyfr@0.1.0#sha256:97d2e864b6c1d5e2ef151046fc31522999c410c719de8f938534ab745470f425"
+"alias_evidence" = "passes resize tests at unit scale; not byte-identical. Hub only, not region-specific power accessories. Match the host connector as well as port count and colour."
+"mass_basis" = "ABO item_weight (0.228125 lb) for B076YNV36K, converted to 0.103476 kg at the listed scale."

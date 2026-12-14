@@ -1,0 +1,47 @@
+id = "objects/abo/b07spyd8f1"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07spy6r7v@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07spyd8f1/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["chair", "AmazonBasics folding chair, white", "One chair only; listing sold as a pack of 4; target listing sold as a pack of 2."]
+"tags" = ["chair", "plegables"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.40506938], [0.56645614, 0.49413726, 0.81013876], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.37584710663513404
+"listing_note" = "One chair only; listing sold as a pack of 4; target listing sold as a pack of 2."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07SPYD8F1: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B07SPYD8F1.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07spy6r7v@0.1.0#sha256:999cd9d8ae61017ee448519de4d77518c76a74604b9dad62b447758eeb4c224d. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B07SPYD8F1.glb"
+"source_id" = "B07SPYD8F1"
+"source_sha256" = "3f330de28c7f2c97f884cf53ed74871c6b8bafbafa15e2c9c5102a45a54016eb"
+"original_listing" = "AmazonBasics - Silla de plástico plegable, capacidad de 157,5 kg, blanco, set de 4"
+"original_annotations" = ["chair", "plegables", "amazonbasics - silla de plástico plegable, capacidad de 157,5 kg, blanco, set de 4", "set de 4 sillas plegables, de plástico moldeado y metal, para proporcionar asientos adicionales en fiestas, eventos y más"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07spy6r7v@0.1.0#sha256:999cd9d8ae61017ee448519de4d77518c76a74604b9dad62b447758eeb4c224d"
+"alias_evidence" = "passes resize tests at unit scale; not byte-identical. One folding chair only; listing sold as 4-pack vs target 2-pack. State both pack counts and one-chair scope in metadata."
+"mass_basis" = "Fixed; no free-body mass."

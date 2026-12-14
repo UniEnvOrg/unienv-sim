@@ -1,0 +1,47 @@
+id = "objects/abo/b07bmt4f21"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07bmtnh22@0.1.1"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07bmt4f21/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["pillow", "filled throw pillow, Purple", "The model is a filled pillow. This listing sells the cover only."]
+"tags" = ["pillow"]
+"category" = "decor"
+"material_class" = "fabric"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.10422451], [0.5027262, 0.49626026, 0.20844902], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.35320244825797414
+"listing_note" = "The model is a filled pillow. This listing sells the cover only."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07BMT4F21: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B07BMT4F21.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07bmtnh22@0.1.1#sha256:260d5a79879ef533132538d01639e5f7814d01bd511ff1faf8b833246ce9dfe6. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B07BMT4F21.glb"
+"source_id" = "B07BMT4F21"
+"source_sha256" = "d804f9be759580c9d7355efd6ac44d966792be6d4b8db36a42b3f4f864ea3015"
+"original_listing" = "Amazon Brand – Rivet Modern Abstract Geometric Decorative Throw Pillow, 20\" x 20\", Cover Only, Purple"
+"original_annotations" = ["pillow", "amazon brand – rivet modern abstract geometric decorative throw pillow, cover only, purple", "this pillow cover for a 20 x pillow insert and will bring a mid-century inspired mosaic design to any room. geometric patterns in purple, black and tan add a modern touch. for a different look, flip", "pillow cover features hidden bottom zipper", "pillow cover dimensions are measured from seam to seam when cover is laid flat.", "spot clean with damp white cloth and allow to air dry"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07bmtnh22@0.1.1#sha256:260d5a79879ef533132538d01639e5f7814d01bd511ff1faf8b833246ce9dfe6"
+"alias_evidence" = "identical mesh and all texture maps. Publish only the filled pillow shown in both scans. Candidate listing sells the cover only; disclose this in metadata."
+"mass_basis" = "Filled pillow: preserve the target’s estimated density at scale 1; cover weights do not apply."

@@ -1,0 +1,46 @@
+id = "objects/abo/b07mjl5p42"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07nxtkb5c@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07mjl5p42/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["rug", "Ravenna Home Amore rug, stylized leaf design"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.00420283], [2.28396868, 1.5216969200000001, 0.00840566], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.372231253065462
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07MJL5P42: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B07MJL5P42.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07nxtkb5c@0.1.0#sha256:bd8abb68d5a9e1bd7eecb624f4616b7ea2e9541f10654c3a38ce06d017103cb9. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B07MJL5P42.glb"
+"source_id" = "B07MJL5P42"
+"source_sha256" = "837d85ecad57a9e42d752acce79b3610b5637d85a347b6ff52a76a76e536194e"
+"original_listing" = "Ravenna Home Amore Rug, 5'W x 7'6\"L, Stylized Leaf Design"
+"original_annotations" = ["rug", "ravenna home amore rug, ', stylized leaf design", "'", "100% microfiber polyester", "power-loomed low. pile; suits any indoor space", "the low. pile makes this transitional rug ideal for high traffic areas."]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07nxtkb5c@0.1.0#sha256:bd8abb68d5a9e1bd7eecb624f4616b7ea2e9541f10654c3a38ce06d017103cb9"
+"alias_evidence" = "passes resize tests at unit scale; not byte-identical. "
+"mass_basis" = "Fixed; no free-body mass."

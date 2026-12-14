@@ -1,0 +1,46 @@
+id = "objects/abo/b07g2h671x"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hpngpcs@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07g2h671x/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["sofa", "ROSSINI YOUMA 2 SEATER MAXI"]
+"tags" = ["sofa", "sofas_couches"]
+"category" = "floor_furniture"
+"material_class" = "leather"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.45691189], [1.0268628, 1.91373932, 0.91382378], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.0859149822773768
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07G2H671X: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/X/B07G2H671X.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hpngpcs@0.1.0#sha256:e8d53019965055f1f91a2c5c25c2dbe3c09ab30d37a36b66cbf9a9e1c9d2a737. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/X/B07G2H671X.glb"
+"source_id" = "B07G2H671X"
+"source_sha256" = "0155f9939ee70bd932ee94e66c78a4b24ec126b9a8cff2daec2cfb62f0aae0b4"
+"original_listing" = "ROSSINI YOUMA 2 SEATER MAXI"
+"original_annotations" = ["sofa", "sofas & couches", "rossini youma 2 seater maxi"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hpngpcs@0.1.0#sha256:e8d53019965055f1f91a2c5c25c2dbe3c09ab30d37a36b66cbf9a9e1c9d2a737"
+"alias_evidence" = "identical mesh and all texture maps. "
+"mass_basis" = "Fixed; no free-body mass."

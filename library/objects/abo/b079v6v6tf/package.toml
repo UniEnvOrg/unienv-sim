@@ -1,0 +1,47 @@
+id = "objects/abo/b079v6v6tf"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b079txjnjd@0.1.1"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b079v6v6tf/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["home", "filled throw pillow, Teal", "The model is a filled pillow. This listing sells the cover only."]
+"tags" = ["home", "throw_pillow_covers"]
+"category" = "decor"
+"material_class" = "fabric"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.078928715], [0.51682658, 0.50766056, 0.15785743], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.36222539874158816
+"listing_note" = "The model is a filled pillow. This listing sells the cover only."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B079V6V6TF: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/F/B079V6V6TF.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b079txjnjd@0.1.1#sha256:f22893301cf21d1da3b6f8cc5f94eb55baf65144d625731661dd0991dfd40004. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/F/B079V6V6TF.glb"
+"source_id" = "B079V6V6TF"
+"source_sha256" = "1216393ee2b4b4a9422833de21f63803120a770bdbdf12c2e664da108bb15a82"
+"original_listing" = "Amazon Brand – Rivet Modern Geometric Decorative Print Pillow Cover, 20\" x 20\", Teal"
+"original_annotations" = ["home", "throw pillow covers", "amazon brand – rivet modern geometric decorative print pillow cover, teal", "high-contrast geometric shapes are the hallmark of this striking contemporary pillow cover. woven red lines on a teal background keep you guessing where the pattern repeats. for a quick style change", "front: 42% polyester/29% cotton/29% rayon; back: 100% polyester", "insert not included"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b079txjnjd@0.1.1#sha256:f22893301cf21d1da3b6f8cc5f94eb55baf65144d625731661dd0991dfd40004"
+"alias_evidence" = "identical mesh and all texture maps. Publish only the filled pillow shown in both scans. Candidate listing sells the cover only; disclose this in metadata."
+"mass_basis" = "Filled pillow: preserve the target’s estimated density at scale 1; cover weights do not apply."

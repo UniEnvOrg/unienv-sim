@@ -1,0 +1,49 @@
+id = "objects/abo/b07qgdq1rf"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07qjkwbzv@0.1.0"
+"scale" = 0.870029535219118
+"mass" = 2.585476509
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07qgdq1rf/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["planter", "Amazon Brand – Rivet Rustic Stoneware Crosshatch Indoor Outdoor Flower Plant Pot, 7.9\" High, Coral", "Rigid planter without contents. Dimensions follow the uniformly scaled scan."]
+"tags" = ["planter", "planters"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.09606840027003444], [0.22080443903115052, 0.22080444773144586, 0.19213680054006887], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.15613231923103707
+"mass" = 2.585476509
+"listing_note" = "Rigid planter without contents. Dimensions follow the uniformly scaled scan."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07QGDQ1RF: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/F/B07QGDQ1RF.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07qjkwbzv@0.1.0#sha256:8a938158f4f357415cf3fb08aa1f073305df59660cb50f3bd322d96acc03ccb0. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/F/B07QGDQ1RF.glb"
+"source_id" = "B07QGDQ1RF"
+"source_sha256" = "1aacad2d2f809ca9317721618fdc4c02946cfc59a6b098e7d45a8dc7de78b98b"
+"original_listing" = "Amazon Brand – Rivet Rustic Stoneware Crosshatch Indoor Outdoor Flower Plant Pot, 7.9\" High, Coral"
+"original_annotations" = ["planter", "planters", "amazon brand – rivet rustic stoneware crosshatch indoor outdoor flower plant pot, high, coral", "planter is 100% stoneware with coral colored crosshatch textured look.", "diameter x high", "durable stoneware pot great for display or holding a plant. clean, simple design and neutral colors will blend anywhere.", "wipes clean with soft, dry cloth. pot includes a drainage hole."]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07qjkwbzv@0.1.0#sha256:8a938158f4f357415cf3fb08aa1f073305df59660cb50f3bd322d96acc03ccb0"
+"alias_evidence" = "passes uniform resize tests. "
+"mass_basis" = "ABO item_weight (5.7 lb) for B07QGDQ1RF, converted to 2.58548 kg at the listed scale."

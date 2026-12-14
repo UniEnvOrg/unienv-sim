@@ -1,0 +1,49 @@
+id = "objects/abo/b01e3r7t9k"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b01e3r7gwa@0.1.0"
+"scale" = 1.0
+"mass" = 2.809999998
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b01e3r7t9k/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["office products", "AmazonBasics 8-sheet strip-cut shredder exterior", "Rigid exterior only. No moving parts or shredding function."]
+"tags" = ["accessories", "office_products", "shredders"]
+"category" = "tabletop_object"
+"material_class" = "plastic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.16763999000000002], [0.32004003000000003, 0.17018, 0.33527998000000003], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.18123662240452462
+"mass" = 2.809999998
+"listing_note" = "Rigid exterior only. No moving parts or shredding function."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B01E3R7T9K: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B01E3R7T9K.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b01e3r7gwa@0.1.0#sha256:97c3072120f6d6887d54e809fdab8f8414dc7b56d50198668b6c5158264970dd. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B01E3R7T9K.glb"
+"source_id" = "B01E3R7T9K"
+"source_sha256" = "bae808fb39b2c9bb27c2326270ccf77963c1c60984b48daddb65bdbd06168b46"
+"original_listing" = "AmazonBasics Shredder Paper and Credit Cards 8 Sheets, Straight Cut 0-9.9"
+"original_annotations" = ["office products", "shredders", "accessories", "amazonbasics shredder paper and credit cards 8 sheets, straight cut 0-9.9"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b01e3r7gwa@0.1.0#sha256:97c3072120f6d6887d54e809fdab8f8414dc7b56d50198668b6c5158264970dd"
+"alias_evidence" = "passes resize tests at unit scale; not byte-identical. 8-sheet strip-cut shredder exterior only. Same photo design, dimensions and style. Do not infer CD functionality."
+"mass_basis" = "ABO item_weight (6.1949895622 lb) for B01E3R7T9K, converted to 2.81 kg at the listed scale."

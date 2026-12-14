@@ -1,0 +1,47 @@
+id = "objects/abo/b07dvvkd85"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07dbdpmwn@0.1.0"
+"scale" = 1.0066359530403624
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07dvvkd85/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["table", "Ravenna Home Naomi three-drawer nightstand", "Rigid scan. No drawer articulation."]
+"tags" = ["end_tables", "table"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.3424256056323616], [0.437893384033443, 0.3501029814867514, 0.6848512112647231], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.2803224542496431
+"listing_note" = "Rigid scan. No drawer articulation."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07DVVKD85: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B07DVVKD85.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07dbdpmwn@0.1.0#sha256:929fc4e6e388a774b832a569524258c3ae2db73decfa3966dc70187285e6fc34. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B07DVVKD85.glb"
+"source_id" = "B07DVVKD85"
+"source_sha256" = "2e5e035df3cce84511b3dd58bb8440602972eaf95f628de181a4d842ee74b1ea"
+"original_listing" = "Ravenna Home Naomi 3-Drawer Storage Side End Table Nightstand, 17.7\"W"
+"original_annotations" = ["table", "end tables", "ravenna home naomi 3-drawer storage side end table nightstand"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07dbdpmwn@0.1.0#sha256:929fc4e6e388a774b832a569524258c3ae2db73decfa3966dc70187285e6fc34"
+"alias_evidence" = "passes uniform resize tests. Same listing photo and nominal width. Minor knob colour difference on scan, ΔE 1.03 overall. Not a distinct nominal size."
+"mass_basis" = "Fixed; no free-body mass."

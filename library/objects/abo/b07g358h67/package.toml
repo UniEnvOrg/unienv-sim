@@ -1,0 +1,46 @@
+id = "objects/abo/b07g358h67"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hpnbthf@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07g358h67/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["sofa", "ROSSINI MONTGOMERY 3 SEATER"]
+"tags" = ["sofa", "sofas_couches"]
+"category" = "floor_furniture"
+"material_class" = "leather"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.46492517], [1.0492315000000003, 2.101228, 0.92985034], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.174313187418102
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07G358H67: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/7/B07G358H67.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hpnbthf@0.1.0#sha256:ce2862e772f0038af33a58ba8671cba1fdd12c667053a604049673b2ded6c38f. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/7/B07G358H67.glb"
+"source_id" = "B07G358H67"
+"source_sha256" = "651db36199bc6ca30ccc94d84c452567ee8f6cfe9ace5aa0e2ce9172bf70cbc6"
+"original_listing" = "ROSSINI MONTGOMERY 3 SEATER"
+"original_annotations" = ["sofa", "sofas & couches", "rossini montgomery 3 seater"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hpnbthf@0.1.0#sha256:ce2862e772f0038af33a58ba8671cba1fdd12c667053a604049673b2ded6c38f"
+"alias_evidence" = "passes resize tests at unit scale; not byte-identical. "
+"mass_basis" = "Fixed; no free-body mass."

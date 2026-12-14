@@ -1,0 +1,46 @@
+id = "objects/abo/b07hslxh42"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hshrzrt@0.1.0"
+"scale" = 1.4993510138748616
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hslxh42/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["rug", "Stone & Beam round polypropylene rug, navy multicolor"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.007192641703230069], [2.3862117409181924, 2.3862126405288007, 0.014385283406460139], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.6873068214106217
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HSLXH42: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B07HSLXH42.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hshrzrt@0.1.0#sha256:716cf6e54429a4a8be4c63b7e424a5b8218bf0b479cc120726d1d6aa2e354b8c. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B07HSLXH42.glb"
+"source_id" = "B07HSLXH42"
+"source_sha256" = "89fb702e3f85afd9e595058c2b467d17cb60d2ee6d232ba861cac21a375f294e"
+"original_listing" = "Stone & Beam Polypropylene Round Rug, 7'10\" x 7'10\", Blue, Navy, Multicolor"
+"original_annotations" = ["rug", "stone & beam polypropylene round rug, ', blue, navy, multicolor", "add elegance to your room with this gorgeous rug. with a round shape that’s ideal for living rooms, sitting rooms, and dining rooms, this rug has a beautifully intricate design that perfectly", "'", "imported; 100% polypropylene pile with 100% jute backing", "advanced power-loom construction for excellent value and quality"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hshrzrt@0.1.0#sha256:716cf6e54429a4a8be4c63b7e424a5b8218bf0b479cc120726d1d6aa2e354b8c"
+"alias_evidence" = "passes uniform resize tests. Round navy 7 ft 10 vs 5 ft 3; matching English title, bullet dimensions, photos and identical base bytes despite stale Grey/5X7 model field. Describe the measured round scan only."
+"mass_basis" = "Fixed; no free-body mass."
