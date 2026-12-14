@@ -120,6 +120,7 @@ CEILING_MATERIALS = {
 # upper bay; the cabinet levels the top, whose height comes from G13 bounds.
 _REVIEWED_SERIES = {
     'objects/abo/b07177355j': '^0.2.0',
+    'objects/simready/desk_a01': '^0.2.0',  # Level worktop and feet; same datum and front.
     'fixtures/molmospaces/ikeacabinet_1': '^0.2.0',
 }
 
@@ -417,7 +418,7 @@ class RoomCatalog:
         if index.get('tier') != 'public' or index.get('schema') != 1:
             raise ValueError('Expected public index schema 1')
         selection = sorted(set(ids if ids is not None else index['packages']))
-        key = sha256(canonical([index, selection, 8]).encode()).hexdigest()
+        key = sha256(canonical([index, selection, 9]).encode()).hexdigest()
         cache = Path(cache)
         cache.mkdir(parents=True, exist_ok=True)
         path = cache / f'{key}.json'

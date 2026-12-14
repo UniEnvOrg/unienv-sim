@@ -240,3 +240,22 @@ def test_cabinet_annotation_requires_review_beyond_02(tmp_path, monkeypatch):
     index['packages'][pid]['0.3.0'] = row
     with pytest.raises(ValueError, match='requires review'):
         catalog.RoomCatalog.build(index, tmp_path / 'cache')
+
+
+def test_level_desk_annotation_is_limited_to_reviewed_series(tmp_path, monkeypatch):
+    body = Link('body', inertial=Inertial(1), collisions=(CollisionGeom('top', Box((0.8, 1.8, 0.05))),))
+    asset = SimpleNamespace(ir=AssetIR('desk', 'body', (body,), ()), physics_provenance={})
+    monkeypatch.setattr(catalog.Asset, 'load', lambda path: asset)
+    sidecar = {
+        'tier': 'public',
+        'frame': {'up': '+z', 'front': '+x'},
+        'frame_check': {'bounds_m': [[-0.414, -0.915, 0.000535], [0.414, 0.906, 0.758063]]},
+    }
+    for version in ('0.1.0', '0.2.0', '0.2.1', '0.3.0'):
+        pkg = {'id': 'objects/simready/desk_a01', 'version': version, 'kind': 'object'}
+        (tmp_path / 'package.json').write_text(json.dumps(pkg))
+        item = catalog.inspect('desk', tmp_path, sidecar)
+        if version == '0.3.0':
+            assert item is None
+        else:
+            assert item.fixed and item.tags == ['desk'] and item.material == 'laminate'
