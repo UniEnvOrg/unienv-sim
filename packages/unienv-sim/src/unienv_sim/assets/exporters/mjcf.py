@@ -475,13 +475,18 @@ def add_constraints(spec, out, bodies, joints, prefix, root_offset):
             tendon.wrap_joint(prefix+j, coefficient)
 
 
-DIRECT_RESTITUTION_STIFFNESS = 100.
+DIRECT_RESTITUTION_STIFFNESS_STEP = .025
 DIRECT_RESTITUTION_IMPEDANCE = (.995, .995, .001, .5, 2.)
 
 
-def direct_restitution_damping(coefficient, timestep):
-    """MuJoCo direct solref damping for one-step normal velocity reversal."""
-    return -(1. + coefficient) / timestep
+def direct_restitution_solref(coefficient, timestep):
+    """Direct-format MuJoCo contact with one-step normal velocity reversal.
+
+    The position correction per step scales with K * dt². Keep that fraction
+    constant so intermittent contacts can recover penetration without making
+    the extra rebound from the sampled gap depend on the simulation rate.
+    """
+    return -DIRECT_RESTITUTION_STIFFNESS_STEP / timestep**2, -(1. + coefficient) / timestep
 
 
 def contact_params(out, geom, timestep):
@@ -500,7 +505,7 @@ def contact_params(out, geom, timestep):
         params["friction"] = (geom.contact.friction, *base[1:])
     r = geom.contact.restitution
     if r is not None and "solref" not in params:
-        params["solref"] = (-DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping(r, timestep))
+        params["solref"] = direct_restitution_solref(r, timestep)
         if "solimp" in params and tuple(params["solimp"]) != DIRECT_RESTITUTION_IMPEDANCE:
             out.loss("contact_parameter", geom.name, "mujoco.solimp replaced by portable restitution impedance")
         params["solimp"] = DIRECT_RESTITUTION_IMPEDANCE

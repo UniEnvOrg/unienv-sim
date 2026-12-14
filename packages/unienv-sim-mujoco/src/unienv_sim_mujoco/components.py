@@ -3,8 +3,7 @@
 import numpy as np
 from unienv_sim.assets.exporters.mjcf import (
     DIRECT_RESTITUTION_IMPEDANCE,
-    DIRECT_RESTITUTION_STIFFNESS,
-    direct_restitution_damping,
+    direct_restitution_solref,
 )
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
@@ -193,8 +192,8 @@ def _edit(world, prop, groups):
                 if prop == "restitution":
                     if np.any(value >= 1):
                         raise ValueError("mujoco: restitution must be less than 1")
-                    damping = direct_restitution_damping(value, world.world_subtimestep)
-                    solref = np.stack((np.full_like(damping, -DIRECT_RESTITUTION_STIFFNESS), damping), axis=-1)
+                    stiffness, damping = direct_restitution_solref(value, world.world_subtimestep)
+                    solref = np.stack((np.full_like(damping, stiffness), damping), axis=-1)
                     writes.append(("geom_solref", rows, index, solref[:, None, :]))
                     writes.append(("geom_solimp", rows, index, np.asarray(DIRECT_RESTITUTION_IMPEDANCE)))
                     changed[rows] = True
@@ -255,7 +254,7 @@ def apply_fixed_properties(world, model):
                 if prop == "friction":
                     model.geom_friction[gids, 0] = value
                 else:
-                    model.geom_solref[gids] = -DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping(value, world.world_subtimestep)
+                    model.geom_solref[gids] = direct_restitution_solref(value, world.world_subtimestep)
                     model.geom_solimp[gids] = DIRECT_RESTITUTION_IMPEDANCE
     if mass_changed:
         mj.mj_setConst(model, mj.MjData(model))

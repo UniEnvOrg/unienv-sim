@@ -4,8 +4,7 @@ import numpy as np
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 from unienv_sim.state.layout import joint_slices
 
-from unienv_sim.assets.exporters.mjcf import (DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS,
-                                              direct_restitution_damping)
+from unienv_sim.assets.exporters.mjcf import DIRECT_RESTITUTION_IMPEDANCE, direct_restitution_solref
 
 from .contacts import body_contact_geoms, direct_restitution_mask
 from .model import mj
@@ -83,7 +82,7 @@ def bind_native_overrides(world, model):
                 if gid in model.pair_geom1 or gid in model.pair_geom2:
                     raise ValueError(f"{world.family_name}: sampled geom.{field} on {part.key!r}/{target} cannot override an explicit contact pair")
                 if (field == "restitution" and np.any(model.geom_solref[gid] <= 0)
-                        and not direct_restitution_mask(model.geom_solref[gid], model.geom_solimp[gid])):
+                        and not direct_restitution_mask(model.geom_solref[gid], model.geom_solimp[gid], model.opt.timestep)):
                     raise ValueError(f"{world.family_name}: sampled restitution cannot override authored direct solref on {part.key!r}/{target}")
                 local[binding] = gid
             elif scope == "joint":
@@ -132,8 +131,8 @@ def native_writes(world, model, sample):
                     writes.append((name, (index,), value * factor))
             elif scope == "geom":
                 if field == "restitution":
-                    damping = direct_restitution_damping(value, world.world_subtimestep)
-                    writes.append(("geom_solref", (index,), np.stack((np.full_like(damping, -DIRECT_RESTITUTION_STIFFNESS), damping), axis=-1)))
+                    stiffness, damping = direct_restitution_solref(value, world.world_subtimestep)
+                    writes.append(("geom_solref", (index,), np.stack((np.full_like(damping, stiffness), damping), axis=-1)))
                     writes.append(("geom_solimp", (index,), np.broadcast_to(DIRECT_RESTITUTION_IMPEDANCE, (len(value), 5))))
                 else:
                     writes.append(("geom_friction", (index, 0), value))

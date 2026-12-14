@@ -337,7 +337,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         params = {k: jax.device_put(jnp.broadcast_to(getattr(model, k), (self.batch_size, *getattr(model, k).shape)), self.device)
                   for k in sorted(fields)}
         self._host = host
-        self._uses_direct_restitution = bool(direct_restitution_mask(host.geom_solref, host.geom_solimp).any())
+        self._uses_direct_restitution = bool(direct_restitution_mask(host.geom_solref, host.geom_solimp, host.opt.timestep).any())
         observe(self, mj, host.opt, "mjx", model.opt)
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):

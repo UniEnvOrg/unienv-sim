@@ -5,7 +5,7 @@ import mujoco as mj
 import numpy as np
 
 from unienv_sim.assets.composition import CompositionMismatch
-from unienv_sim.assets.exporters.mjcf import DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping
+from unienv_sim.assets.exporters.mjcf import DIRECT_RESTITUTION_IMPEDANCE, direct_restitution_solref
 from unienv_sim.assets.ir import Box, Capsule, Cylinder, Ellipsoid, Sphere
 from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
 from unienv_sim.assets.scaling import scale_ir
@@ -118,7 +118,7 @@ def apply_composition_overrides(spec, before, after, overrides):
             if patch.contact.restitution != original.contact.restitution:
                 if "solref" in original.contact.backends.get("mujoco", {}):
                     unsupported(f"restitution on {link.name}/{patch.name} with an authored solref")
-                geom.solref = (-DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping(patch.contact.restitution, spec.option.timestep))
+                geom.solref = direct_restitution_solref(patch.contact.restitution, spec.option.timestep)
                 geom.solimp = DIRECT_RESTITUTION_IMPEDANCE
             if patch.groups != original.groups:
                 unsupported(f"collision mask groups on {link.name}/{patch.name}")

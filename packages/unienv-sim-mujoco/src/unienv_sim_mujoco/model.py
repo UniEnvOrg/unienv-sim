@@ -8,7 +8,7 @@ default_gl()
 import mujoco as mj
 from unienv_sim.assets._mujoco_friction import HOLD_SOLIMP, holds_friction
 from unienv_sim.assets.importers.mjcf import is_virtual_link, read_spec
-from unienv_sim.assets.exporters.mjcf import add_position_keyframes, direct_restitution_damping
+from unienv_sim.assets.exporters.mjcf import add_position_keyframes, direct_restitution_solref
 from .segmentation import canonical_geom_name
 import numpy as np
 from unienv_sim.scene.alternatives import SelectionError
@@ -407,6 +407,18 @@ def _declared_contact_pairs(composition, backend, prefix="", *, scale=1.):
             yield from _native_contact_pairs(child, full_prefix, scale=scale)
 
 
+def _retime_direct_contacts(spec, timestep):
+    """Recover portable restitution on exported MJCF, including legacy -100 stiffness."""
+    from .contacts import direct_restitution_mask
+
+    source_dt = spec.option.timestep
+    for geom in spec.geoms:
+        if geom.solref[0] >= 0 or not direct_restitution_mask(geom.solref, geom.solimp, source_dt):
+            continue
+        coefficient = np.clip(-geom.solref[1] * source_dt - 1., 0., 1.)
+        geom.solref = direct_restitution_solref(coefficient, timestep)
+
+
 def _verbatim_composite(handle, backend, *, visit_source=lambda path, child, part: None, prefix=""):
     """Attach each selected native part once, keeping one collision namespace."""
     from unienv_sim.assets.composition import CompositionMismatch
@@ -433,6 +445,7 @@ def _verbatim_composite(handle, backend, *, visit_source=lambda path, child, par
             visit_source(source, child, key)
         if source is not None and part.overrides != type(part.overrides)():
             apply_composition_overrides(child, part.unpatched_part_ir(), part.selected_part_ir(), part.overrides)
+        _retime_direct_contacts(child, spec.option.timestep)
         _materialize_parent_excludes(child)
         _strip_part_keys(child)
         # Map the composed root back to the selected part's native coordinate.
@@ -585,8 +598,10 @@ def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity
                 for geom in body.geoms:
                     name = canonical_geom_name(geom.name, generated=True, collision=True)
                     if name in coefficients:
-                        geom.solref[1] = direct_restitution_damping(
+                        geom.solref = direct_restitution_solref(
                             coefficients[name].restitution, parent.option.timestep)
+    else:
+        _retime_direct_contacts(child, parent.option.timestep)
     native_root = part.body_map.get(part.ir.root, part.ir.root)
     root = child.body(native_root)
     part.root_name = part.ir.root if native_root == child.worldbody.name else ""

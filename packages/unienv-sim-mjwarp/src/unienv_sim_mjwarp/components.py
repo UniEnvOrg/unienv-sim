@@ -7,8 +7,7 @@ from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.assets.exporters.mjcf import (
     DIRECT_RESTITUTION_IMPEDANCE,
-    DIRECT_RESTITUTION_STIFFNESS,
-    direct_restitution_damping,
+    direct_restitution_solref,
 )
 from unienv_sim.world._runtime_writes import bind_property_writers, body_property_writer
 from unienv_sim_mujoco.assembly import iter_sampled_properties
@@ -168,8 +167,8 @@ def _set(w, writes):
                 condition_updates.append(("geom_friction", rows, gids, value[:, None]))
             else:
                 changed_restitution = True
-                damping = direct_restitution_damping(value, w.world_subtimestep)
-                solref = torch.stack((torch.full_like(damping, -DIRECT_RESTITUTION_STIFFNESS), damping), dim=-1)
+                stiffness, damping = direct_restitution_solref(value, w.world_subtimestep)
+                solref = torch.stack((torch.full_like(damping, stiffness), damping), dim=-1)
                 condition_updates.append(("geom_solref", rows, gids, solref[:, None, :]))
                 condition_updates.append(("geom_solimp", rows, gids, w._tensor(DIRECT_RESTITUTION_IMPEDANCE)))
     for array, rows, col, value in updates:

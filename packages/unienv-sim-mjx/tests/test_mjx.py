@@ -718,7 +718,7 @@ def test_mjx_portable_direct_restitution(impl, x64, source):
                     params = {k: np.asarray(getattr(native, k)).reshape(1, world.host_model.ngeom, -1)
                               for k in ('geom_solref', 'geom_solimp')}
                 collider = np.flatnonzero(world.host_model.geom_bodyid == world.index['impact'].native_body_ids[0])
-                np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider, 0], -100.)
+                np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider, 0], -6250.)
                 np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider[0], 1], -(1 + np.asarray(expected)) / dt)
                 np.testing.assert_allclose(np.asarray(params['geom_solimp'])[:, collider[0], :3],
                                            np.tile([.995, .995, .001], (len(batch), 1)))

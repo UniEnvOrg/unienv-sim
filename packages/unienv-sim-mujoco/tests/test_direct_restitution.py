@@ -88,8 +88,8 @@ def test_direct_restitution_batched_impact(restitution_backend, geometry, tilt, 
 def test_authored_restitution_retimes_with_enclosing_world():
     ground = _body('ground', Plane((2., 2.)), fixed=True, authored=.2)
     sphere = _body('impact', Sphere(.1), authored=.8)
-    scene = SceneSpec(.008, objects=[ground, sphere])
-    for dt in (.001, .004):
+    scene = SceneSpec(.020, objects=[ground, sphere])
+    for dt, stiffness in ((.001, 25000.), (.002, 6250.), (.004, 1562.5), (.005, 1000.)):
         world = initialize(make_world(scene, physics='mujoco', options={"timestep": dt}))
         try:
             props = resolve_component('mujoco', 'BodyProperties')(world, 'restitution')
@@ -97,10 +97,44 @@ def test_authored_restitution_retimes_with_enclosing_world():
             np.testing.assert_allclose(props.get('impact', 'restitution'), [[.8]])
             m = world.native_model(0)
             mask = m.geom_contype != 0
-            np.testing.assert_allclose(m.geom_solref[mask], [[-100., -1.2/dt], [-100., -1.8/dt]])
+            np.testing.assert_allclose(m.geom_solref[mask], [[-stiffness, -1.2/dt], [-stiffness, -1.8/dt]])
             np.testing.assert_allclose(m.geom_solimp[mask, :3], [[.995, .995, .001]] * 2)
         finally:
             world.close()
+
+
+@pytest.mark.parametrize("source_stiffness", [100, 1000])
+def test_exported_restitution_retimes_without_matching_current_stiffness(tmp_path, source_stiffness):
+    path = tmp_path / "impact.xml"
+    path.write_text(f"""<mujoco><option timestep="0.005"/><worldbody>
+        <body name="impact"><freejoint/><geom type="sphere" size="0.1" mass="1"
+          solref="-{source_stiffness} -300" solimp=".995 .995 .001 .5 2"/></body>
+        </worldbody></mujoco>""")
+    obj = ObjectSpec('impact', Asset.load(path), fixed=False)
+    world = initialize(make_world(SceneSpec(.008, objects=[obj]), physics='mujoco', options={'timestep': .002}))
+    try:
+        model = world.native_model(0)
+        np.testing.assert_allclose(model.geom_solref[model.geom_contype != 0], [[-6250., -750.]])
+        props = resolve_component('mujoco', 'BodyProperties')(world, 'restitution')
+        np.testing.assert_allclose(props.get('impact', 'restitution'), [[.5]])
+    finally:
+        world.close()
+
+
+def test_composition_restitution_override_uses_source_timestep():
+    import mujoco
+    from unienv_sim.assets.overrides import AssetOverrides, GeomOverride, apply_overrides
+    from unienv_sim_mujoco.composition_overrides import apply_composition_overrides
+
+    spec = mujoco.MjSpec()
+    spec.option.timestep = .005
+    geom = spec.worldbody.add_body(name='impact').add_geom(name='impact', size=(.1, 0., 0.))
+    ir = _body('impact', Sphere(.1)).asset.ir
+    overrides = AssetOverrides(collision_geoms={'impact/impact': GeomOverride(restitution=0.)})
+    after, _ = apply_overrides(ir, overrides)
+    apply_composition_overrides(spec, ir, after, overrides)
+    np.testing.assert_allclose(geom.solref, [-1000., -200.])
+    np.testing.assert_allclose(geom.solimp, [.995, .995, .001, .5, 2.])
 
 
 def test_native_solref_is_not_retimed_or_overwritten():
@@ -108,7 +142,8 @@ def test_native_solref_is_not_retimed_or_overwritten():
 
     sphere = _body('impact', Sphere(.1), authored=.8)
     link = sphere.asset.ir.links[0]
-    params = ContactParams(restitution=.8, backends={'mujoco': {'solref': (-450., -60.)}})
+    params = ContactParams(restitution=.8, backends={'mujoco': {
+        'solref': (-450., -60.), 'solimp': (.995, .995, .001, .5, 2.)}})
     ir = replace(sphere.asset.ir, links=(replace(link, collisions=(replace(link.collisions[0], contact=params),)),))
     world = initialize(make_world(SceneSpec(.008, objects=[replace(sphere, asset=Asset(ir))]),
                                   physics='mujoco', options={"timestep": .001}))

@@ -274,7 +274,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._uses_direct_restitution = False
         if not self._render_only:
             warn_warp_contact_conditioning(m, "mjwarp")
-            self._uses_direct_restitution = bool(direct_restitution_mask(m.geom_solref, m.geom_solimp).any())
+            self._uses_direct_restitution = bool(direct_restitution_mask(m.geom_solref, m.geom_solimp, m.opt.timestep).any())
         with self._cuda():
             self._build_model_and_data(m, d, fields)
             if "render" in self.roles:

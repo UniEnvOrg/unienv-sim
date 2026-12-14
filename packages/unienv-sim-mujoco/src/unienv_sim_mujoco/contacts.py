@@ -6,7 +6,7 @@ import numpy as np
 from unienv_sim.components import BodyProperties as BodyPropertiesContract
 from unienv_sim.components import Contact as ContactContract
 from unienv_sim.state.restitution import restitution_coefficient
-from unienv_sim.assets.exporters.mjcf import DIRECT_RESTITUTION_STIFFNESS
+from unienv_sim.assets.exporters.mjcf import DIRECT_RESTITUTION_IMPEDANCE
 
 
 def body_contact_geoms(model, bid: int, collision=None) -> np.ndarray:
@@ -27,7 +27,7 @@ def contact_geoms(model, bid: int, prop: str, backend: str, *, collision=None, s
         values = model.geom_solref[gids] if solref is None else solref(gids)
         positive = (values[..., 0] > 0) & (values[..., 1] > 0)
         imp = model.geom_solimp[gids] if solimp is None else solimp(gids)
-        mapped = direct_restitution_mask(values, imp)
+        mapped = direct_restitution_mask(values, imp, model.opt.timestep)
         if np.any(~(positive | mapped)):
             raise ValueError(f"{backend}: restitution cannot overwrite an authored direct-format solref")
     return gids
@@ -51,11 +51,12 @@ def ratio_to_restitution(ratio, xp, *, tiny=None):
     return xp.where(ratio < 1, restitution_coefficient(ratio, denom, exp=xp.exp), 0.)
 
 
-def direct_restitution_mask(solref, solimp, xp=np):
+def direct_restitution_mask(solref, solimp, source_dt):
     """Identify our direct format without treating arbitrary native damping as restitution."""
-    imp = (xp.isclose(solimp[..., 0], .995) & xp.isclose(solimp[..., 1], .995)
-           & xp.isclose(solimp[..., 2], .001))
-    return (solref[..., 0] == -DIRECT_RESTITUTION_STIFFNESS) & imp & (solref[..., 1] < 0)
+    # Stiffness varies with the exporting timestep; legacy exports used -100.
+    imp = np.all(np.isclose(solimp, DIRECT_RESTITUTION_IMPEDANCE), axis=-1)
+    damping = -solref[..., 1] * source_dt
+    return (solref[..., 0] < 0) & imp & (damping >= 1. - 1e-6) & (damping <= 2. + 1e-6)
 
 
 WARP_CONDITIONING_REMEDIES = "select cone='elliptic', use solver='CG', or tune impratio (lowering it reduces these row weights)"

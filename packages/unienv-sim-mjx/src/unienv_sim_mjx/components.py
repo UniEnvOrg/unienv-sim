@@ -6,8 +6,7 @@ from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_interface.world import FuncWorldNode
 from unienv_sim.assets.exporters.mjcf import (
     DIRECT_RESTITUTION_IMPEDANCE,
-    DIRECT_RESTITUTION_STIFFNESS,
-    direct_restitution_damping,
+    direct_restitution_solref,
 )
 from unienv_sim.components.contracts import (
     contact_partner,
@@ -170,8 +169,8 @@ def _coefficient_writes(name, index, value, timestep, xp):
     value = xp.broadcast_to(value[:, None], (len(value), len(index[0])))
     if name == "geom_friction":
         return [(name, index, value)]
-    solref = xp.stack((xp.full_like(value, -DIRECT_RESTITUTION_STIFFNESS),
-                       direct_restitution_damping(value, timestep)), axis=-1)
+    stiffness, damping = direct_restitution_solref(value, timestep)
+    solref = xp.stack((xp.full_like(value, stiffness), damping), axis=-1)
     solimp = xp.broadcast_to(xp.asarray(DIRECT_RESTITUTION_IMPEDANCE, dtype=value.dtype), (*value.shape, 5))
     return [(name, index, solref), ("geom_solimp", index, solimp)]
 
