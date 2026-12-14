@@ -1,5 +1,5 @@
 id = "objects/simready/desk_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 120.5645980834961
 mass_basis = "Pinned USD collider: 120.565 kg; 880 kg/m³ over 0.136988 m³ of convex pieces (type range 80–2400 kg/m³). Source COM and inertia."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends. In 0.2.0 the visual work surface replaces the high, sloping top of hull 07 (level cap at Z=758.063 mm; half-widths 399.45 and 899.45 mm). Foot hulls 01 and 03 are clamped to the lowest visual points, Z=0.53491 mm, and include those support points. Source frame, visuals, mass properties and other hulls are unchanged."
 [attribution.physics.generated]
 tool = "CoACD"
 version = "1.0.14"

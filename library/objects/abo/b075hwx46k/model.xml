@@ -20,6 +20,7 @@
     <mesh name="hull_13" file="collision/hull_13.obj" />
     <mesh name="hull_14" file="collision/hull_14.obj" />
     <mesh name="hull_15" file="collision/hull_15.obj" />
+    <mesh name="hull_16" file="collision/hull_16.obj" />
   </asset>
   <worldbody>
     <body name="object">
@@ -42,6 +43,7 @@
       <geom name="hull_13" type="mesh" mesh="hull_13" pos="-0 -0 -0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_14" type="mesh" mesh="hull_14" pos="-0 -0 -0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_15" type="mesh" mesh="hull_15" pos="-0 -0 -0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_16" type="mesh" mesh="hull_16" pos="-0 -0 -0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>
