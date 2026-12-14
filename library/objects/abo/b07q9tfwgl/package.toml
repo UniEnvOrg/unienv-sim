@@ -1,0 +1,47 @@
+id = "objects/abo/b07q9tfwgl"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07q9cs6d7@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07q9tfwgl/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["rug", "Amazon Basics Modern Plush Standard-Pile Shag Area Rug", "The listing says beige; the pinned target listing says ivory. This alias uses the target finish, not a distinct texture."]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.01261692], [1.59980893, 1.19934785, 0.02523384], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.9997279477196993
+"listing_note" = "The listing says beige; the pinned target listing says ivory. This alias uses the target finish, not a distinct texture."
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07Q9TFWGL: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B07Q9TFWGL.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07q9cs6d7@0.1.0#sha256:de15c30ad556e208c891178670a11c4680ca851041a3c8ecb0738a73ea0f2c27. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B07Q9TFWGL.glb"
+"source_id" = "B07Q9TFWGL"
+"source_sha256" = "0d21484ef40ef5038654e7c20bf444a8a1ee51e586122287bc0af273e5a37ee0"
+"original_listing" = "Amazon Basics Modern Plush Standard-Pile Shag Area Rug - 4x6 (3'11\" x 5'3\"), Beige"
+"original_annotations" = ["rug", "amazon basics modern plush standard-pile shag area rug - 4x6, beige", "standard pile shag area rug in a variety of neutral color choices", "lush shag texture adds softness and warmth to any room", "made of power-loomed polypropylene for extra durability", "fade, stain, and wear resistant construction for fuss-free maintenance"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07q9cs6d7@0.1.0#sha256:de15c30ad556e208c891178670a11c4680ca851041a3c8ecb0738a73ea0f2c27"
+"alias_evidence" = "Same Modern Plush line and nominal footprint. Scans 1599.8 × 1199.3 vs 1599.8 × 1199.3 mm (within 2%); total thickness 24.75 vs 25.23 mm (within 2 mm); top face mean Lab ΔE76 2.54 (within 5). The listing says beige; the pinned target listing says ivory. This alias uses the target finish, not a distinct texture."
+"mass_basis" = "Fixed; no free-body mass."
