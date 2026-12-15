@@ -1,0 +1,55 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady utensil_spoon_slotted_wooden_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_utensil_spoon_slotted_wooden_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "spoonSlotted_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.030488735, 5.4454694e-9, 0.008653632)
+            float3 physics:diagonalInertia = (0.000005990101, 0.0003224657, 0.00032747243)
+            float physics:mass = 0.043693792
+            quatf physics:principalAxes = (0.9999633, -9.581304e-10, -0.008568643, 9.5503374e-8)
+
+            over "spoonSlotted_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/spoonSlotted_01_obj_00/VisualMaterials/m_opaque__wood__spoon_slotted_wooden_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/spoonSlotted_01_obj_00/VisualMaterials/m_opaque__wood__spoon_slotted_wooden_a01>
+                }
+            }
+        }
+    }
+}
+

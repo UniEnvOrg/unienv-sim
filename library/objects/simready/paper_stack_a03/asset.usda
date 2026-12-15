@@ -1,0 +1,62 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady paper_stack_a03; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_paper_stack_a03_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_paper_stack_a03_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.0058448333, -0.0052267793, 0.014471851)
+            float3 physics:diagonalInertia = (0.0051167295, 0.009384795, 0.014336106)
+            float physics:mass = 1.2717884
+            quatf physics:principalAxes = (0.008557307, 0.7262312, 0.68731046, 0.010926007)
+
+            over "sm_paper_stack_a03_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/sm_paper_stack_a03_obj_00/VisualMaterials/opaque__paper__unique_body_a>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/sm_paper_stack_a03_obj_00/VisualMaterials/opaque__paper__unique_body_a>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/sm_paper_stack_a03_obj_00/VisualMaterials/opaque__paper__unique_body_a>
+                }
+            }
+        }
+    }
+}
+

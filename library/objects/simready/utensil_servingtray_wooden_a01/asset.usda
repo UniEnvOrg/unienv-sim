@@ -1,0 +1,59 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady utensil_servingtray_wooden_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_utensil_servingTray_wooden_a01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "servingTray_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-2.9460043e-10, 1.09345475e-8, 0.014375527)
+            float3 physics:diagonalInertia = (0.017625418, 0.052444007, 0.069717705)
+            float physics:mass = 2.54533
+            quatf physics:principalAxes = (1.2653543e-9, -0.7071069, -0.7071067, -2.1924673e-9)
+
+            over "servingTray_01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "servingTray_01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__servingTray_wooden_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__servingTray_wooden_a01>
+                }
+            }
+        }
+    }
+}
+
