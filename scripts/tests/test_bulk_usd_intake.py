@@ -382,6 +382,20 @@ def test_artvip_mdl_requires_fallback_on_same_material(tmp_path, monkeypatch):
     assert m.ComputeSurfaceSource()[0].GetIdAttr().Get() == 'UsdPreviewSurface'
     assert len(material.GetSurfaceOutput('mdl').GetAttr().GetConnections()) == 1
 
+    # A known preset with no preview is portable even after the original
+    # MDL asset path has been removed. Do not infer from the material name.
+    material.GetSurfaceOutput().GetAttr().ClearConnections()
+    mdl.SetSourceAsset(Sdf.AssetPath('./Materials/Light_2900K.mdl'), 'mdl')
+    s.GetRootLayer().Save()
+    out = tmp_path / 'preset'
+    item = bulk.prepare('artvip', [name], out)[name]
+    loaded, spec = _roundtrip(out, item['package'])
+    assert item['mdl_preview_from'] == {'Root/metal': 'preset:Light_2900K'}
+    assert spec.attribution['mdl_preview_from'] == item['mdl_preview_from']
+    assert '1 from a UniEnv preset table' in spec.attribution['text']
+    shader = UsdShade.Material(loaded.GetPrimAtPath('/Root/metal')).ComputeSurfaceSource()[0]
+    assert tuple(shader.GetInput('emissiveColor').Get()) == pytest.approx((1., .66, .38))
+
 
 def test_artvip_nested_dynamic_collider_only():
     pytest.importorskip('coacd')
@@ -547,3 +561,80 @@ def test_flat_square_shell_has_positive_margin_after_usd_rounding(meters):
     solid = np.array([1., 2., 2.5])
     assert not _thicken_shell(solid, mass, meters)
     np.testing.assert_array_equal(solid, [1., 2., 2.5])
+
+
+@pytest.mark.parametrize('name,origin', [('Clear_Glass', 'preset:Clear_Glass'), ('OmniPBR', 'omnipbr-inputs'),
+                                         ('OmniGlass', 'omnipbr-inputs'), ('OmniGlass', 'omniglass-defaults'),
+                                         ('Unknown', None)])
+def test_mdl_preview_from_scrubbed_source(tmp_path, name, origin):
+    from pxr import UsdShade
+    from _bulk_mdl import block_mdl
+
+    folder = tmp_path / 'source'
+    folder.mkdir()
+    file = folder / 'model.usda'
+    stage = Usd.Stage.CreateNew(str(file))
+    material = UsdShade.Material.Define(stage, '/Mat')
+    mdl = UsdShade.Shader.Define(stage, '/Mat/Mdl')
+    mdl.SetSourceAsset(Sdf.AssetPath('./Materials/' + name + '.mdl'), 'mdl')
+    mdl.SetSourceAssetSubIdentifier('NotTheFilename', 'mdl')
+    if name == 'OmniPBR':
+        mdl.CreateInput('diffuse_color_constant', Sdf.ValueTypeNames.Color3f).Set((.8, .5, .3))
+        mdl.CreateInput('diffuse_tint', Sdf.ValueTypeNames.Color3f).Set((.5, .5, 1.))
+    if name == 'OmniGlass' and origin == 'omnipbr-inputs':
+        mdl.CreateInput('glass_color', Sdf.ValueTypeNames.Color3f).Set((.1, .3, .7))
+        mdl.CreateInput('glass_ior', Sdf.ValueTypeNames.Float).Set(1.6)
+    material.CreateSurfaceOutput('mdl').ConnectToSource(mdl.CreateOutput('out', Sdf.ValueTypeNames.Token))
+    stage.GetRootLayer().Save()
+    names = {}
+    sources.scrub(file, mdl_assets=names)
+    wrapper = Usd.Stage.CreateNew(str(tmp_path / 'wrapper.usda'))
+    wrapper.GetRootLayer().subLayerPaths = ['./source/model.usda']
+    if not origin:
+        with pytest.raises(ValueError, match='mdl-only'):
+            block_mdl(wrapper, folder, {file.name: names})
+        return
+    blocked, origins = block_mdl(wrapper, folder, {file.name: names})
+    assert blocked == ['/Mat.outputs:mdl:surface']
+    assert origins == {'Mat': origin}
+    m = UsdShade.Material(wrapper.GetPrimAtPath('/Mat'))
+    assert not m.GetSurfaceOutput('mdl').GetAttr().GetConnections()
+    shader = m.ComputeSurfaceSource()[0]
+    assert shader.GetPath() == '/Mat/UniEnvPreview'
+    assert shader.GetIdAttr().Get() == 'UsdPreviewSurface'
+    if name == 'OmniPBR':
+        assert tuple(shader.GetInput('diffuseColor').Get()) == pytest.approx((.4, .25, .3))
+    else:
+        glass = name == 'OmniGlass' and origin == 'omnipbr-inputs'
+        assert tuple(shader.GetInput('diffuseColor').Get()) == pytest.approx((.1, .3, .7) if glass else (1., 1., 1.))
+        ior = 1.491 if origin == 'omniglass-defaults' else (1.6 if glass else 1.5)
+        assert shader.GetInput('ior').Get() == pytest.approx(ior)
+        assert shader.GetInput('opacity').Get() == pytest.approx(.1)
+        assert shader.GetInput('metallic').Get() == shader.GetInput('roughness').Get() == 0.
+
+
+def test_omni_texture_rebased_to_wrapper_and_preserves_tint(tmp_path):
+    from pxr import UsdShade
+    from _bulk_mdl import block_mdl
+    folder = tmp_path / 'source'
+    folder.mkdir()
+    image = folder / 'color.png'
+    image.write_bytes(b'not decoded in this test')
+    stage = Usd.Stage.CreateNew(str(folder / 'model.usda'))
+    mat = UsdShade.Material.Define(stage, '/Mat')
+    mdl = UsdShade.Shader.Define(stage, '/Mat/Mdl')
+    mat.CreateSurfaceOutput('mdl').ConnectToSource(mdl.CreateOutput('out', Sdf.ValueTypeNames.Token))
+    mdl.CreateInput('diffuse_tint', Sdf.ValueTypeNames.Color3f).Set((.1, .4, .2))
+    mdl.CreateInput('diffuse_texture', Sdf.ValueTypeNames.Asset).Set(Sdf.AssetPath('./color.png'))
+    mdl.CreateInput('enable_opacity', Sdf.ValueTypeNames.Bool).Set(True)
+    mdl.CreateInput('opacity_constant', Sdf.ValueTypeNames.Float).Set(.3)
+    stage.GetRootLayer().Save()
+    wrapper = Usd.Stage.CreateNew(str(tmp_path / 'wrapper.usda'))
+    wrapper.GetRootLayer().subLayerPaths = ['./source/model.usda']
+    block_mdl(wrapper, folder, {'model.usda': {'/Mat/Mdl': 'OmniPBR_Opacity.mdl'}})
+    shader = UsdShade.Material(wrapper.GetPrimAtPath('/Mat')).ComputeSurfaceSource()[0]
+    tex = shader.GetInput('diffuseColor').GetConnectedSource()[0]
+    assert tex.GetInput('file').Get().path == './source/color.png'
+    assert tex.GetInput('file').Get().resolvedPath == str(image)
+    assert tuple(tex.GetInput('scale').Get()) == pytest.approx((.1, .4, .2, 1.))
+    assert shader.GetInput('opacity').Get() == pytest.approx(.3)

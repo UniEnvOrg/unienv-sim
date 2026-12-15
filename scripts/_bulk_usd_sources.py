@@ -89,9 +89,10 @@ class Source:
     scripts: list = field(default_factory=list)
     modified_sha256: list = field(default_factory=list)
     mdl_paths: list = field(default_factory=list)
+    mdl_assets: dict = field(default_factory=dict)
 
 
-def scrub(path):
+def scrub(path, *, mdl_assets=None):
     """Remove script and MDL source references before resolving any layer dependencies."""
     from pxr import Sdf
     layer = Sdf.Layer.FindOrOpen(str(path))
@@ -108,6 +109,8 @@ def scrub(path):
             if not isinstance(prop.default, Sdf.AssetPath) or layer.ListTimeSamplesForPath(key):
                 raise ValueError('Unexpected MDL source property')
             mdl.append(prop.default.path)
+            if mdl_assets is not None:
+                mdl_assets[str(prop.owner.path)] = PurePosixPath(prop.default.path).name
             prop.owner.RemoveProperty(prop)
             continue
         if key.name != 'omni:scripting:scripts' or not isinstance(prop, Sdf.AttributeSpec):
@@ -228,7 +231,10 @@ class ArtVIP:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
             if path.suffix.lower() in USD:
-                modified, scripts, mdl = scrub(path)
+                assets = {}
+                modified, scripts, mdl = scrub(path, mdl_assets=assets)
+                if assets:
+                    source.mdl_assets[path.relative_to(folder).as_posix()] = assets
                 if modified:
                     source.modified.append('source/' + path.relative_to(folder).as_posix())
                     source.scripts.extend(scripts)
