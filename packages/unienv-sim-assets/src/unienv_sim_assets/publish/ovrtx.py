@@ -122,9 +122,15 @@ def _staged_asset(envelope, sidecar):
     return Asset.load(envelope / 'tree')
 
 
-def check(envelope, sidecar, inputs, catalog):
+def check(envelope, sidecar, inputs, catalog, *, reused_from=None):
     check_inputs(envelope, inputs)
     with TemporaryDirectory(prefix='unienv-publish-render-') as tmp:
+        if reused_from is not None:
+            # A descriptive-only version binds its parent's still; the payload is identical.
+            _, parent = catalog.locate(reused_from, Path(tmp), published=True)
+            if parent.get('parity') != sidecar.get('parity'):
+                raise ValueError("Reused G7 rows differ from the parent's published rows")
+            sidecar = parent
         key = render_key(sidecar, catalog, Path(tmp))
         if 'alias' in sidecar.get('manifest', {}):
             tree, sidecar = catalog.alias_target(sidecar['parts']['alias'], sidecar['kind'], Path(tmp))

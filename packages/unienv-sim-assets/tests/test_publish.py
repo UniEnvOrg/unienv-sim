@@ -3284,3 +3284,46 @@ def test_support_hold_is_opt_in_and_never_binding(project, monkeypatch):
     hold = result['gates']['G7']['support_hold']
     assert result['ok'] and hold['status'] == 'recorded' and hold['backends']['ovphysx']['depth_m'] == .006
     p.publish(dry_run=True)
+
+
+def test_descriptive_only_patch_reuses_parent_g7_and_still(project, monkeypatch):
+    p = project
+    first, second = p.base / "first", p.base / "second"
+    p.author(extra='[metadata]\ntags = ["mug"]\ngraspable = true')
+    p.stage(out=first)
+    assert p.verify(first)[0]["ok"]
+    p.publish(first)
+    calls, real = [], parity.run
+    monkeypatch.setattr(parity, "run", lambda *a, **k: calls.append(1) or real(*a, **k))
+    p.author(version="0.1.1", extra='[metadata]\ntags = ["mug", "cup"]\ngraspable = true')
+    envelope, = p.stage(out=second)
+    row, = p.verify(second)
+    assert row["ok"], row["gates"]
+    previous = row["gates"]["G8"]["evidence"]["previous"]
+    assert row["gates"]["G7"]["reused_from"] == previous and not calls
+    _, parent = p.catalog().locate(previous, p.base, published=True)
+    assert row["parity"] == parent["parity"]
+    p.publish(second, dry_run=True)
+
+    # Tampered rows are not the parent's verdict.
+    sidecar = store.read_json(envelope / SIDECAR)
+    report = store.read_json(envelope / REPORT)
+    report["parity"]["mujoco"] = sidecar["parity"]["mujoco"] = {**sidecar["parity"]["mujoco"], "status": "passed_with_approximation"}
+    write(envelope / SIDECAR, sidecar)
+    report["inputs"][SIDECAR] = record(envelope / SIDECAR)
+    write(envelope / REPORT, report)
+    with pytest.raises(ValueError):
+        p.publish(second, dry_run=True)
+
+
+def test_physics_change_does_not_reuse_parent_g7(project):
+    p = project
+    first, second = p.base / "first", p.base / "second"
+    p.author()
+    p.stage(out=first)
+    assert p.verify(first)[0]["ok"]
+    p.publish(first)
+    p.author(version="0.2.0", xml=XML.replace('mass="1"', 'mass="1.1"'))
+    p.stage(out=second)
+    row, = p.verify(second)
+    assert "reused_from" not in row["gates"]["G7"]

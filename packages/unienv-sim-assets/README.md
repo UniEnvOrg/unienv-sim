@@ -180,6 +180,16 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   The publisher re-evaluates the bound raw matrix against the exact check scope
   in `docs/backends/upstream/`. The notes do not cover approximations, failed
   checks, changed variants or missing or inconclusive transient probes.
+  A descriptive-only version (G8 `descriptive_only`: every file except the
+  descriptive metadata is byte-identical to the latest published parent)
+  reuses that parent's G7 rows and binds the parent's OVRTX still from the
+  render store instead of rerunning the simulators. The report records
+  `gates.G7.reused_from`. Publish refuses reuse if a newer version has been
+  published since, if the change is no longer descriptive-only, or if the
+  rows differ from the parent's published rows. Rows that need raw evidence
+  (dispositions, inspection notes), or a different backend selection, run
+  the full gate.
+
   `verify --support-hold` additionally measures a resting hold on MuJoCo and
   OvPhysX and records it in `gates.G7.support_hold` (`status: recorded`, or
   `error` with a detail). It is a diagnostic only and never blocks

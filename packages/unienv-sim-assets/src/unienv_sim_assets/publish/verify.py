@@ -1,5 +1,6 @@
 """Run G1–G13 on staged plain trees and bind the evidence to the release inputs."""
 from collections import Counter
+from copy import deepcopy
 from contextlib import contextmanager
 from dataclasses import asdict, replace
 from functools import cache
@@ -122,6 +123,21 @@ def _descriptive_only(before, after):
         return doc
 
     return package(before) == package(after) and manifest(before) == manifest(after)
+
+
+def _reusable_parent(evidence, catalog, work, backends):
+    """The published parent whose G7 rows a descriptive-only version may reuse, else None."""
+    previous = evidence.get("previous")
+    if not evidence.get("descriptive_only") or previous is None:
+        return None
+    _, parent = catalog.locate(previous, work, published=True)
+    rows = parent.get("parity")
+    if not isinstance(rows, dict) or set(rows) != set(parity.BACKENDS) or parity.needs_raw_evidence(rows):
+        return None
+    verified = {b for b, row in rows.items() if row != parity.not_verified()}
+    if verified != set(backends) or not parity.has_release_pass(rows):
+        return None
+    return parent
 
 
 def _bump(sidecar, spec, catalog, snapshot, asset, work, tree=None):
@@ -462,6 +478,19 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                         gates["G7"] = {"status": "skipped", "detail": "No physics content"}
                     elif not backends:
                         gates["G7"] = {"status": "deferred", "detail": "No simulator backends selected; not publishable"}
+                    elif (gates["G13"]["status"] in {"passed", "reported"} and
+                          all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10"))
+                          and (parent := _reusable_parent(gates["G8"].get("evidence", {}), catalog, work, backends))):
+                        # Descriptive-only: every non-metadata file is byte-identical to
+                        # the latest published parent, so its physics rows and still stand.
+                        rows = deepcopy(parent["parity"])
+                        previous = gates["G8"]["evidence"]["previous"]
+                        if ovrtx_store is None:
+                            gates["G7"] = {"status": "deferred", "detail": "Physics reused; rerun with --ovrtx-store to bind the parent's OVRTX still"}
+                            pending_ovrtx = True
+                        else:
+                            render_records = gate("G7", lambda: ovrtx.bind(ovrtx_store, envelope, parent, catalog, work, asset=asset))
+                        gates["G7"].update(reused_from=previous)
                     elif (gates["G13"]["status"] in {"passed", "reported"} and
                           all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10"))):
                         evaluate = _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, backends)

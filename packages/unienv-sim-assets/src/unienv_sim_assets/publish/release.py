@@ -157,6 +157,9 @@ def _check_bump(envelope, sidecar, report, inventory, catalog, snapshot):
     pin = None if previous is None else str(AssetRef(id, str(previous), REPOS[catalog.tier], versions[str(previous)]["digest"]))
     evidence = report["gates"]["G8"].get("evidence", {})
     spec = read_spec(envelope / "package.toml")
+    reused = report["gates"]["G7"].get("reused_from")
+    if reused is not None and (reused != pin or evidence.get("previous") != pin or not evidence.get("descriptive_only")):
+        raise ValueError("G7 was reused from a parent that is no longer the latest descriptive-only predecessor; reverify")
     if evidence.get("previous") == pin:
         return  # Same predecessor bytes, declared version, and bound staged inputs.
     tree = envelope / "tree"
@@ -241,7 +244,8 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         _check_bump(envelope, sidecar, report, inventory, catalog, snapshot)
         _check_raw_parity(envelope, sidecar, report, inventory, catalog)
         if sidecar['kind'] not in NO_PHYSICS:
-            ovrtx.check(envelope, sidecar, report['inputs'], catalog)
+            ovrtx.check(envelope, sidecar, report['inputs'], catalog,
+                        reused_from=report["gates"]["G7"].get("reused_from"))
     description = {"repo": REPOS[tier], "release": tag, "parent": snapshot.parent,
                    "paths": [*sorted(changes), "index.json"],
                    "packages": [{**s, **attestations.get((s["id"], s["version"]), {})} for s in sidecars]}
