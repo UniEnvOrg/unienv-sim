@@ -12,3 +12,5 @@ Catalogue dielectric default; no reliable per-region finish masks. The scan rema
 See `package.toml` for source, attribution, edit history and per-file licence declarations.
 
 The scan retains its native metric scale. Proxy geometry is approximate; local detail and openings may differ.
+
+Added four collision boxes fitted to the scan feet in body coordinates. Each spans the lowest leg section to 2 mm above the local hull base, closing the original 17.54 mm gap. The 0.56 mm step between leg pairs is preserved.

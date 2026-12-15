@@ -1,0 +1,74 @@
+id = "objects/abo/b07shyrlmk"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07shyrlmk/model.obj"
+"material.mtl" = "intake:objects/abo/b07shyrlmk/material.mtl"
+"texture.png" = "intake:objects/abo/b07shyrlmk/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07shyrlmk/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07shyrlmk/collision/hull_13.obj"
+
+[metadata]
+"category" = "floor_furniture"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["sofa", "modular sofa section", "light blue modular sofa section"]
+"material_class" = "mixed"
+"obb" = [[0.0, 0.0, 0.409999995], [1.0, 0.93, 0.81999999], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.6828067076413353
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["sofa", "sofas_couches"]
+"noun" = "sofa"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"variant_of" = "objects/abo/b07sfxgsk6"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2, 5]
+"original_obj_sha256" = "4a767f240c57c33c1d05978f88080a13a5346a0325ff43c8808cb6e11f1cd066"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 14 bounded convex pieces. Connected components subdivided by 5 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B07SHYRLMK.glb"
+"source_id" = "B07SHYRLMK"
+"source_sha256" = "c60f40cbeee2188ef63ca2c1cd33a2c23c7be3062b84d239e32b98ca75152aa4"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07SHYRLMK: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B07SHYRLMK.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Alkove Modular Sofa"
+"source_model" = "RINGO"
