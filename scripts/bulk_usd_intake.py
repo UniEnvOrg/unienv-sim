@@ -95,6 +95,8 @@ def author(directory, package, name, family, category, source, frame, review):
         text += 'Original visual geometry retained. ' + physics['collision_basis'] + '.'
     else:
         text += 'Original visual and collider geometry retained.'
+    if physics.get('inertia_notes'):
+        text += ' ' + '; '.join(physics['inertia_notes']) + '.'
     (directory / 'NOTICE').write_text(f'{text}\nSource: {source.url}\n{terms}\n', encoding='utf-8')
     files = {f: 'repo:' + f for f in ['asset.usda', *notices]}
     for file in sorted(source.root.parent.rglob('*')):
