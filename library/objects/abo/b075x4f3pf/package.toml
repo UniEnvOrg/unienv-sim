@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4f3pf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075x4f3pf/collision/hull_47.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet aiden tufted mid-century velvet bench seat sofa, without side pillows, hunter green", "this sleek, mid-century inspired velvet sofa is designed to impress. a long fixed bench seat cushion, two back cushions, and tapered wood legs provide just the right mix of sophistication with a", "”d x 30.3”h", "100% polyester; solid hardwood frame; tapered wood legs", "removable and reversible back seat cushions for easy cleaning"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -101,3 +103,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 27 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

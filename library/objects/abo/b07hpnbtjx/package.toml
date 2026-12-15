@@ -1,5 +1,5 @@
 id = "objects/abo/b07hpnbtjx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,6 +52,8 @@ kind = "object"
 "collision/hull_31.obj" = "intake:objects/abo/b07hpnbtjx/collision/hull_31.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand - alkove aldan hand-crafted leather sofa, 2 seater maxi, light grey", "with an open base, hand-sewn stitching and polished steel feet, this sofa offers stunning contemporary design. it also features high-density polyurethane cushions for complete comfort", "features a solid frame made from certified timber", "seats and back generously cushioned with high-density polyurethane foam"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -88,3 +90,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

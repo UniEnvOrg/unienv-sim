@@ -1,5 +1,5 @@
 id = "objects/abo/b07g34cw9v"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,6 +71,8 @@ kind = "object"
 "collision/hull_50.obj" = "intake:objects/abo/b07g34cw9v/collision/hull_50.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "rossini youma 2 seater maxi"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -112,3 +114,8 @@ kind = "object"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:e8d53019965055f1f91a2c5c25c2dbe3c09ab30d37a36b66cbf9a9e1c9d2a737"
 "horizontal_gate" = "ABO-horizontal-v2"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

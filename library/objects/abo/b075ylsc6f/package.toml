@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylsc6f"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b075ylsc6f/LICENSE-ABO.txt"
 
 [metadata]
+noun = "framed photograph"
+noun_aliases = ["photo", "framed picture", "wall art"]
 "language_annotations" = ["wall art", "amazon brand – stone & beam modern black and white canoes on water photo framed wall art decor - frame, black", "peace and tranquility abound in this modern, black and white giclee print of canoes lined up on the water as the morning fog covers the distant mountains. this print on paper is housed under glass in", "black finish frame, paper and glass", "modern photo print of tranquil water scene"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a framed photographic scene."
+reviewed = "2026-12-15"

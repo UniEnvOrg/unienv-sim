@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbdx1h5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07dbdx1h5/collision/hull_47.obj"
 
 [metadata]
+noun = "loveseat"
+noun_aliases = ["two-seater sofa", "sofa", "couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home kristopher modern flared arm sofa, slate blue", "this item is made to order just for you", "sturdy hardwood frame with 100% polyester upholstery and wood legs", "transitional flared arms and soft modern details help this piece blend with any décor", "removable and reversible seat cushions add durability and keep it looking fresh"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -104,3 +106,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact sofa with room for two."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07g2x9zcg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -56,6 +56,8 @@ kind = "object"
 "collision/hull_35.obj" = "intake:objects/abo/b07g2x9zcg/collision/hull_35.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "rossini ruby 3 seater"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -94,3 +96,8 @@ kind = "object"
 "guided_split_count" = 1
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07r3t74ln"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,6 +36,8 @@ kind = "object"
 "collision/hull_15.obj" = "intake:objects/abo/b07r3t74ln/collision/hull_15.obj"
 
 [metadata]
+noun = "sofa bed"
+noun_aliases = ["sleeper sofa", "sofa", "couch"]
 "language_annotations" = ["sofa", "divani", "marchio amazon - movian scutari - divano letto a 3 posti, velluto verde", "dimensioni:."]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
@@ -74,3 +76,8 @@ kind = "object"
 "guided_split_count" = 1
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a padded sofa with a convertible seat and back."
+reviewed = "2026-12-15"

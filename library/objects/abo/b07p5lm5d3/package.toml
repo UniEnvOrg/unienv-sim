@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lm5d3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,6 +43,8 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b07p5lm5d3/collision/hull_22.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam leila tufted leather sofa couch, saddle", "vintage design and chic leather upholstery combine in this piece, making it the perfect fit for modern and classic decor schemes. foam-padded cushions and solid wood legs ensure that this sofa is", "sturdy wood frame and solid wood legs in a dark walnut finish with rich 100% top-grain leather. foam cushions provide lasting support and comfort.", "treat yourself to luxury with this striking vintage-look sofa. the classic upholstery and solid wood legs in an espresso finish exude opulence."]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -81,3 +83,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

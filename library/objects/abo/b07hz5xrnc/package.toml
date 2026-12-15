@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz5xrnc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07hz5xrnc/collision/hull_47.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet goodwin modern sofa, light grey", "this striking sofa will be the perfect finishing touch for your modern-style home decor. with its beautiful light-gray upholstery, this sofa will nicely complement your existing interior design, and", "seat depth", "solid-wood frame and legs with 100% polyester upholstery", "strong slim legs elevate this piece and add modern flair."]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -103,3 +105,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 32 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
 "representative_digest" = "sha256:48df927870f06d4e5a0a20d6a61313372a26ceb144726547e18123a57e28b4cc"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

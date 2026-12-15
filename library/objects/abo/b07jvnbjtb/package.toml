@@ -1,5 +1,5 @@
 id = "objects/abo/b07jvnbjtb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -67,7 +67,9 @@ kind = "object"
 "collision/hull_46.obj" = "intake:objects/abo/b07jvnbjtb/collision/hull_46.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "sofas & couches", "movian laura chair grey", "smooth, sleek and elegant style", "compact, robust and lightweight design", "material: plywood, chipboard; beech, polyurethane foam"]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
+language_annotations = ["armchair", "movian laura chair grey", "smooth, sleek and elegant style", "compact, robust and lightweight design", "material: plywood, chipboard; beech, polyurethane foam"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -107,3 +109,8 @@ kind = "object"
 "representative_digest" = "sha256:d3a57cc2f55de807f19ed2b8c93a32ac5f734a673365280de9f0e64876e72d13"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b072m1wjf2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,6 +64,8 @@ kind = "object"
 "collision/seat_fill_24.obj" = "intake:objects/abo/b072m1wjf2/collision/seat_fill_24.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet midtown contemporary upholstered sofa couch, cream", "nestle in for an evening of movie marathon on this modern, smartly designed sofa. with seating for three and removable side and back cushions, you'll have plenty of room for snuggling with your pet", "”w", "sturdy hardwood frame, resilient cushions and solid beech legs", "contemporary"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -100,3 +102,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
 "support_probe" = "ABO-visual-sweep-v1"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

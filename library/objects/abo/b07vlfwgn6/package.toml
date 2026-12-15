@@ -1,5 +1,5 @@
 id = "objects/abo/b07vlfwgn6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -38,6 +38,8 @@ kind = "object"
 "collision/seat_fill_05.obj" = "intake:objects/abo/b07vlfwgn6/collision/seat_fill_05.obj"
 
 [metadata]
+noun = "loveseat"
+noun_aliases = ["two-seater sofa", "sofa", "couch"]
 "language_annotations" = ["sofa", "divani", "amazon brand - movian morat - divano a 2 posti, tessuto color sabbia"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
@@ -80,3 +82,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "support_probe" = "ABO-visual-sweep-v1"
 "seat_seam_note" = "seat_fill_02 closes the narrow cushion seam: the 12 mm radius sphere contact agrees with the visual within 3.1 mm along the centre grid row."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact sofa with room for two."
+reviewed = "2026-12-15"

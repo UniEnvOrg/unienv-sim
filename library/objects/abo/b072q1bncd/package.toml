@@ -1,5 +1,5 @@
 id = "objects/abo/b072q1bncd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_48.obj" = "intake:objects/abo/b072q1bncd/collision/hull_48.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam bradbury chesterfield tufted sofa couch, navy", "an updated twist on a classic chesterfield, this handsome tufted sofa is as comfortable as it is eye-catching. its sturdy design and high performance upholstery will bring enduring style and", "dimensions: ”d x 30.3”h", "solid and engineered hardwoods; polyester/nylon fabric", "timeless and functional"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -107,3 +109,8 @@ kind = "object"
 "guided_split_count" = 1
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

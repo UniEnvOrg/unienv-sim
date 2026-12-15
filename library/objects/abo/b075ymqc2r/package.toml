@@ -1,5 +1,5 @@
 id = "objects/abo/b075ymqc2r"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b075ymqc2r/LICENSE-ABO.txt"
 
 [metadata]
+noun = "framed print"
+noun_aliases = ["framed picture", "wall art", "picture"]
 "language_annotations" = ["wall art", "amazon brand – stone & beam modern black and white giraffe portrait photo print framed wall art decor - frame, black", "a whimsical giraffe challenges you to a stare-down in this photo. the high quality, black and white giclee print will bring a striking touch of nature into your home. it arrives ready to hang in a", "black finish frame, paper and glass", "modern print of an eye-catching nature subject"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a picture enclosed by a visible border frame."
+reviewed = "2026-12-15"

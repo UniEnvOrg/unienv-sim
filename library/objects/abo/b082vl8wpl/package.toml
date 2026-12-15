@@ -1,5 +1,5 @@
 id = "objects/abo/b082vl8wpl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,6 +49,8 @@ kind = "object"
 "collision/hull_28.obj" = "intake:objects/abo/b082vl8wpl/collision/hull_28.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam westview extra-deep down-filled leather sofa couch, brown", "this couch, with its deep cushions and sturdy frame, will help you add maximum comfort and style to any living space in your home. never believe that you have to sacrifice comfort for style—this", "solid wood frame and block legs with 100% top-grain leather and down-filled cushions", "seat and back cushions are filled with luxurious down."]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -85,3 +87,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

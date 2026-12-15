@@ -1,5 +1,5 @@
 id = "objects/abo/b07db8xgy2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -40,6 +40,8 @@ kind = "object"
 "collision/hull_19.obj" = "intake:objects/abo/b07db8xgy2/collision/hull_19.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home raymond casual nailhead trim sofa, beige", "metal frame; polyester fabric", "this piece brings a handsome retro flair to a transitional or modern room", "low track arms with nailhead trim are classic mid-century style", "less than 15 minutes assembly required"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -73,3 +75,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 20 bounded convex pieces. Connected components subdivided by 2 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Seat height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

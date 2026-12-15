@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4f5t8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,6 +49,8 @@ kind = "object"
 "collision/hull_28.obj" = "intake:objects/abo/b075x4f5t8/collision/hull_28.obj"
 
 [metadata]
+noun = "settee"
+noun_aliases = ["loveseat", "sofa"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam st. cloud modern armless straight back settee, berry", "this item is made to order just for you", "sturdy wood frame, durable polyester fabric, wood legs with walnut finish.", "a mid-century inspired design that will add elegance to a modern or transitional room"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -87,3 +89,8 @@ kind = "object"
 "guided_split_count" = 6
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact upholstered seat with a backrest and no arms."
+reviewed = "2026-12-15"

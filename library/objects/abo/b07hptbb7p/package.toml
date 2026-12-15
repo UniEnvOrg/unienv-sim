@@ -1,5 +1,5 @@
 id = "objects/abo/b07hptbb7p"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "Amazon Brand - Alkove Porto Hand-Crafted Leather Sofa, 3 Seater, Taupe"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -44,3 +46,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g33z52z@0.1.0#sha256:397ba186c88d018a3c6d3a5aee77843b55a6604a0ccb926c6a7637677df30982"
 "alias_evidence" = "passes resize tests at unit scale; not byte-identical. Same OEM code and listing dimensions; different listing weights (143.3 vs 167.6 lb). Check any mass claim before use."
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

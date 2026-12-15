@@ -1,5 +1,5 @@
 id = "objects/abo/b07k8v2jrf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,6 +71,8 @@ kind = "object"
 "collision/seat_fill_20.obj" = "intake:objects/abo/b07k8v2jrf/collision/seat_fill_20.obj"
 
 [metadata]
+noun = "sectional sofa"
+noun_aliases = ["sectional", "sofa", "couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand - movian djuran 3-seater upholstered l-shaped corner sofa with right side chaise, stain-resistant polyester, steel grey", "designed with scandinavian style for a modern, streamlined and low-key look", "upholstered with high-quality polyester for stain-resistance, durability and comfort", "features soft back cushions for exceptional comfort, and a sturdy timber frame"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -110,3 +112,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
 "support_probe" = "ABO-visual-sweep-v1"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long sofa with one end extending forward."
+reviewed = "2026-12-15"

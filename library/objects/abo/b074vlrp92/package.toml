@@ -1,5 +1,5 @@
 id = "objects/abo/b074vlrp92"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b074vlrp92/collision/pillow_hull.obj"
 
 [metadata]
+noun = "lumbar pillow"
+noun_aliases = ["throw pillow", "pillow", "cushion"]
 "language_annotations" = ["pillow", "amazon brand – stone & beam french laundry stripe decorative throw pillow, tan", "this pillow features a timeless style with just the right mix of refined and casual touches. tan stripes on an ivory background are yarn-dyed for lasting color, while the fabric's texture and weight", "traditional french laundry style is refined yet relaxed", "cover is cotton/polyeser/acrylic blend; stripes on front and back", "pillow cover: 78% cotton,11% polyester, 11% acylic. insert shell: 100% cotton. stuffing: 100% polyester"]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -58,3 +60,8 @@ kind = "object"
 "simulation_model" = "Dynamic: 0.620525 kg. Estimated filled-pillow mass: 24.3917 L × 25.44 kg/m³, estimated from 101 ABO pillows with item_weight (median 25.43705 kg/m³; IQR 19.11–38.11, listing mass divided by original convex model volume). Size conflict: listing 12.01 × 24.02 in, scan 13.88 × 25.21 in. Kept metric scan size; did not infer mass from a conflicting size. The original uniform-density COM and inertia recipe is retained; the tensor is scaled in proportion to mass. Explicit COM and inertia tensor are estimates, not measurements. One circumscribed 58-vertex collision envelope, using support planes with extra directions along the underside. The pillow may settle at a slant; no designed upright pose or soft deformation is implied."
 "representative_digest" = "sha256:ceef00587e44639f74f6535069212e730ba55d757638e1c6bf77d8c58d8976da"
 "mass_basis" = "Estimated filled-pillow mass: 24.3917 L × 25.44 kg/m³, estimated from 101 ABO pillows with item_weight (median 25.43705 kg/m³; IQR 19.11–38.11, listing mass divided by original convex model volume). Size conflict: listing 12.01 × 24.02 in, scan 13.88 × 25.21 in. Kept metric scan size; did not infer mass from a conflicting size."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an elongated filled cushion with stitched edges."
+reviewed = "2026-12-15"

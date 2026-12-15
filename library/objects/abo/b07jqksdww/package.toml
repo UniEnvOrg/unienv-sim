@@ -1,5 +1,5 @@
 id = "objects/abo/b07jqksdww"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07jqksdww/collision/hull_47.obj"
 
 [metadata]
+noun = "loveseat"
+noun_aliases = ["two-seater sofa", "sofa", "couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home saxon loveseat recliner sofa, black leather", "beautiful black leather loveseat in a welcoming, traditional style that is at home in a cozy den or family room as it is in a formal living room or library. the well-cushioned seat and arms make this", "upholstery: top grain leather with pu match; filling materials: foam and polyester batting; metal frame.", "beautiful leather stretched over dense white foam and encased-metal pocket coils for maximum comfort."]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -101,3 +103,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 5 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact sofa with room for two."
+reviewed = "2026-12-15"

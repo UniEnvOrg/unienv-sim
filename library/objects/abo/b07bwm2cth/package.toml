@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwm2cth"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/seat_fill_18.obj" = "intake:objects/abo/b07bwm2cth/collision/seat_fill_18.obj"
 
 [metadata]
+noun = "sectional sofa"
+noun_aliases = ["sectional", "sofa", "couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet revolve modern upholstered sofa with reversible sectional chaise, linen", "this modern sectional sofa features simple lines and square armrests atop tall tapered legs, giving it a minimalist feel that looks great with most decor styles.", "hardwood frame, solid beech wood legs and durable polyester upholstery stand up to wear and tear", "the chaise can be moved to either end to accommodate your room layout -- and it provides an extra seat for company.", "assemble in 15 minutes or less, just attach the legs that come zippered inside the product"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -124,3 +126,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
 "support_probe" = "ABO-visual-sweep-v1"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long sofa with one end extending forward."
+reviewed = "2026-12-15"

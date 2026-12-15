@@ -1,5 +1,5 @@
 id = "objects/abo/b07hprkc38"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "Amazon Brand - Alkove Aldan Hand-Crafted Leather Sofa, 2 Seater Maxi, Taupe"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -44,3 +46,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g2fp9yj@0.1.0#sha256:2a27164bfb26da34e85baae9e935e1dc9f3178b4174f12986000965f82b9a6e5"
 "alias_evidence" = "identical mesh and all texture maps. "
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

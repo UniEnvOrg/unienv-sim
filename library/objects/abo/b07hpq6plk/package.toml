@@ -1,5 +1,5 @@
 id = "objects/abo/b07hpq6plk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "loveseat"
+noun_aliases = ["two-seater sofa", "sofa", "couch"]
 "language_annotations" = ["sofa", "Amazon Brand - Alkove Marlow Hand-Crafted Leather Sofa, 2 Seater Maxi, Light Grey"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -44,3 +46,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g34cw9v@0.1.0#sha256:5bf7fbae0478caccb1a2a74f010467d79633ecd9dfd81a1a66b9a4f6085c4b8d"
 "alias_evidence" = "identical mesh and all texture maps. "
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact sofa with room for two."
+reviewed = "2026-12-15"

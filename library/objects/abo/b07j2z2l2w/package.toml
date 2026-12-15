@@ -1,5 +1,5 @@
 id = "objects/abo/b07j2z2l2w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,6 +39,8 @@ kind = "object"
 "collision/hull_18.obj" = "intake:objects/abo/b07j2z2l2w/collision/hull_18.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet alvin contemporary sofa couch, light grey", "if you’re looking for a piece that’s at once modern and timeless, this sofa is for you. the button-tufted, fixed back gently curves into a pair of elegant armrests, and two firm, spacious seat", "solid-wood frame and legs with performance upholstery", "modern, simple design that combines mid-century touches with contemporary scandinavian appeal"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -67,3 +69,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 19 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

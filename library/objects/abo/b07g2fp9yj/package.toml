@@ -1,5 +1,5 @@
 id = "objects/abo/b07g2fp9yj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,6 +52,8 @@ kind = "object"
 "collision/hull_31.obj" = "intake:objects/abo/b07g2fp9yj/collision/hull_31.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "rossini milazzo 2 seater maxi"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -92,3 +94,8 @@ kind = "object"
 "representative_digest" = "sha256:8f8cb51c7ad32a61736c1934b4fd5af2ea85d017dccae810a94e4f7b98f2753c"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4mf2nl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,6 +39,8 @@ kind = "object"
 "collision/hull_18.obj" = "intake:objects/abo/b07b4mf2nl/collision/hull_18.obj"
 
 [metadata]
+noun = "loveseat"
+noun_aliases = ["two-seater sofa", "sofa", "couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet edgewest low back mid-century modern loveseat, blue ink", "features such as track arms, box-edge framing and metal legs make this collection look sharp in modern or industrial settings. back and seat cushions are reversible, and the collection offers", "polyester fabric on hardwood pine frame; metal legs with bronze finish", "crisp, clean lines and metal legs are hallmarks of contemporary style"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -75,3 +77,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact sofa with room for two."
+reviewed = "2026-12-15"

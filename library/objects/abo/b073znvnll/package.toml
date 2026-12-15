@@ -1,5 +1,5 @@
 id = "objects/abo/b073znvnll"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,6 +60,8 @@ kind = "object"
 "collision/hull_39.obj" = "intake:objects/abo/b073znvnll/collision/hull_39.obj"
 
 [metadata]
+noun = "sleeper chair"
+noun_aliases = ["armchair", "chair"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam kristin chair-and-a-half upholstered sleeper sofa, stone", "in addition to being a lovely accent piece for any room, this chair doubles as a pull-out twin bed perfect for hosting guests. round arms and clean style give this chair modern and classic touches", "and when unfolded into bed", "solid hardwood and laminate wood frame; polyester/nylon performance fabric", "modern casual"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -93,3 +95,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 40 bounded convex pieces. Connected components subdivided by 23 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a broad, compact sleeper chair with arms."
+reviewed = "2026-12-15"

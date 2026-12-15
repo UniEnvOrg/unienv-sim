@@ -1,5 +1,5 @@
 id = "objects/abo/b072c8q9rf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,6 +36,8 @@ kind = "object"
 "collision/hull_15.obj" = "intake:objects/abo/b072c8q9rf/collision/hull_15.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet midtown contemporary upholstered sofa couch, charcoal", "nestle in for an evening of movie marathon on this modern, smartly designed sofa. with seating for three and removable side and back cushions, you'll have plenty of room for snuggling with your pet", "”w", "sturdy hardwood frame, resilient cushions and solid beech legs", "contemporary"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -74,3 +76,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

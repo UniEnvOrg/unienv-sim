@@ -1,5 +1,5 @@
 id = "objects/abo/b07bmt4f21"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "filled throw pillow, Purple", "The model is a filled pillow. This listing sells the cover only."]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -45,3 +47,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07bmtnh22@0.1.1#sha256:260d5a79879ef533132538d01639e5f7814d01bd511ff1faf8b833246ce9dfe6"
 "alias_evidence" = "identical mesh and all texture maps. Publish only the filled pillow shown in both scans. Candidate listing sells the cover only; disclose this in metadata."
 "mass_basis" = "Filled pillow: preserve the target’s estimated density at scale 1; cover weights do not apply."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

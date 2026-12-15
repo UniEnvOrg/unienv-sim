@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbmq4ln"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,6 +50,8 @@ kind = "object"
 "collision/seat_fill_13.obj" = "intake:objects/abo/b07qbmq4ln/collision/seat_fill_13.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam abigail leather sofa, dark brown", "comfort meets class in this attractive transitional-style sofa. the angular shape makes a statement in your home decor, and four dark-colored legs add elegance to the piece. the back and seat", "sturdy wood frame with rich 100% top grain leather", "the removable seat and back cushions ensure durability and comfort."]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -89,3 +91,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
 "support_probe" = "ABO-visual-sweep-v1"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

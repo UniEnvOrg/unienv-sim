@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwj48z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b075hwj48z/LICENSE-ABO.txt"
 
 [metadata]
+noun = "art print"
+noun_aliases = ["wall art", "picture", "print"]
 "language_annotations" = ["wall art", "amazon brand – rivet mid century modern geometric abstract mt. ranier wall art decor on canvas", "this geometric abstract painting on canvas commands attention as it captivates the eye. inspired by cubism, wisps of gray, orange, green and gold create alternating planes that rise toward the top of", "printed canvas with hand painted details", "abstract modern shapes add interest and color to a modern decor"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin decorative picture panel."
+reviewed = "2026-12-15"

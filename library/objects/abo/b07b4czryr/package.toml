@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4czryr"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07b4czryr/collision/hull_47.obj"
 
 [metadata]
+noun = "loveseat"
+noun_aliases = ["two-seater sofa", "sofa", "couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam andover modern loveseat sofa, grey linen", "with sturdy frames and reversible cushions, the furniture in this collection will withstand years of fun and cuddles with family and pets. features such as track arms and box-edge lines bring stylish", "polyester fabric on hardwood pine frame", "track arms and a streamlined shape are hallmarks of modern design"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -108,3 +110,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact sofa with room for two."
+reviewed = "2026-12-15"

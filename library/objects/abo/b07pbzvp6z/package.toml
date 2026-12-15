@@ -1,5 +1,5 @@
 id = "objects/abo/b07pbzvp6z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/seat_fill_15.obj" = "intake:objects/abo/b07pbzvp6z/collision/seat_fill_15.obj"
 
 [metadata]
+noun = "loveseat"
+noun_aliases = ["two-seater sofa", "sofa", "couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam kristin mid-century wood-framed sleeper sofa, navy", "this sofa’s foam-padded cushions sit loosely on the hardwood frame, making them easy to remove and creating a casual look that gives any space a welcoming and comfortable appearance. performance", "performance fabric over padded solid-wood frame with mortise-and-tenon construction; poly-dacron foam filling", "loose back and seat cushions are removable and reversible, ensuring durability and comfort. sofa easily opens to provide extra sleeping space."]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -123,3 +125,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
 "support_probe" = "ABO-visual-sweep-v1"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact sofa with room for two."
+reviewed = "2026-12-15"

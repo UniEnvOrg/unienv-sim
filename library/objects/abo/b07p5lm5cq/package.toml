@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lm5cq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -74,6 +74,8 @@ kind = "object"
 "collision/seat_fill_32.obj" = "intake:objects/abo/b07p5lm5cq/collision/seat_fill_32.obj"
 
 [metadata]
+noun = "sectional sofa"
+noun_aliases = ["sectional", "sofa", "couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet emerly modern sofa chaise, steel grey", "hardwood frame with sturdy mortise-and-tenon joints, performance fabric, metal legs", "wood, 100% polyester fabric, foam, metal", "loose and reversible cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -108,3 +110,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
 "support_probe" = "ABO-visual-sweep-v1"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long sofa with one end extending forward."
+reviewed = "2026-12-15"

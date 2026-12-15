@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsgp5rl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07hsgp5rl/LICENSE-ABO.txt"
 
 [metadata]
+noun = "art print"
+noun_aliases = ["wall art", "picture", "print"]
 "language_annotations" = ["wall art", "amazon brand – rivet contemporary print with gold leaf wall artwork decor on canvas, pink and grey", "this beautiful piece of contemporary wall art is the perfect modern accent for any home-décor style. employing a muted color palette, this piece creates a captivating abstract design that will", "printed canvas with hand-painted details", "ths piece features abstract stripes in gray, white, and peach, with gold accents."]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin decorative picture panel."
+reviewed = "2026-12-15"

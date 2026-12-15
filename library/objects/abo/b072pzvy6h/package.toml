@@ -1,5 +1,5 @@
 id = "objects/abo/b072pzvy6h"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -38,6 +38,8 @@ kind = "object"
 "collision/hull_17.obj" = "intake:objects/abo/b072pzvy6h/collision/hull_17.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet cove mid-century modern tufted sofa with tapered legs, dark grey", "impress your friends with this mid-century modern style. the blocky silhouette of this sofa, softened by hand tufting on the back pillows, will look sharp in your living room.", "71.7”w", "sturdy hardwood frame and solid beech wood legs", "mid-century modern"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -71,3 +73,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 18 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

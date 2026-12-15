@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1vym2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p1vym2/LICENSE-ABO.txt"
 
 [metadata]
+noun = "framed print"
+noun_aliases = ["framed picture", "wall art", "picture"]
 "language_annotations" = ["wall art", "amazon brand – rivet color blocking geometric purple, teal, gold bird print wall art in black frame", "geometric shapes and vivid colors come together to form a soaring bird. this print is the product of a collaborative of artists based in los angeles. presented in a black frame, this bright abstract", "colorful abstract print", "printed on paper, encased behind glass in contemporary frame with black finish; arrives ready to hang"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a picture enclosed by a visible border frame."
+reviewed = "2026-12-15"

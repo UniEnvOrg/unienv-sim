@@ -1,5 +1,5 @@
 id = "objects/abo/b072c8qg7v"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,6 +35,8 @@ kind = "object"
 "collision/hull_14.obj" = "intake:objects/abo/b072c8qg7v/collision/hull_14.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "living room furniture", "amazon brand – rivet north end modern wood accent sectional sofa couch, grey weave", "this smart-looking sofa has clean lines and an exposed solid wood base that is sure to turn heads. with comfortable cushions and soft, durable fabric, it's also built to withstand wear and tear from", "sturdy hardwood construction, solid beech legs, stain-resistant polyester fabric", "contemporary and comfortable", "at home in your living room"]
 "tags" = ["living_room_furniture", "sofa"]
 "category" = "floor_furniture"
@@ -72,3 +74,8 @@ kind = "object"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 0
 "listing_note" = "The listing describes sectional seating. The complete scan used here shows one straight sofa, with no additional section or separate chaise."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

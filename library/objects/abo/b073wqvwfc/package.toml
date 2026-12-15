@@ -1,5 +1,5 @@
 id = "objects/abo/b073wqvwfc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073wqvwfc/LICENSE-ABO.txt"
 
 [metadata]
+noun = "framed photograph"
+noun_aliases = ["photo", "framed picture", "wall art"]
 "language_annotations" = ["wall art", "amazon brand – rivet ground view black and white photography matted skyscrapers wall art, black frame", "the artistry of skyscrapers is on display here in this modern black and white photo titled \"ground view.\" tastefully presented in a black frame, this piece is a sophisticated addition to a modern or", "modern black and white photo of iconic subject", "on paper and encased behind glass in black finish frame; arrives ready to hang"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a framed photographic scene."
+reviewed = "2026-12-15"

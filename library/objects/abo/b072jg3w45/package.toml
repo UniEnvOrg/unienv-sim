@@ -1,5 +1,5 @@
 id = "objects/abo/b072jg3w45"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -62,6 +62,8 @@ kind = "object"
 "collision/hull_41.obj" = "intake:objects/abo/b072jg3w45/collision/hull_41.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam kristin round arm performance fabric loveseat sofa couch, sand", "this inviting sofa will be the center of many get-togethers with family and friends. with a classic style and durable build, no one will be able to resist sitting down and relaxing in all-out comfort.", "solid hardwood and laminate wood frame; polyester/nylon performance fabric", "modern casual"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -97,3 +99,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 42 bounded convex pieces. Connected components subdivided by 18 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
 "representative_digest" = "sha256:619aff5318af87471b21e42c41239c9e4f320ecdacbd14fdc3e0ebe6679bd17d"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

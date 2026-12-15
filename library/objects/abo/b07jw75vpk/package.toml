@@ -1,5 +1,5 @@
 id = "objects/abo/b07jw75vpk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -73,6 +73,8 @@ kind = "object"
 "collision/hull_52.obj" = "intake:objects/abo/b07jw75vpk/collision/hull_52.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet rockwood modern sofa, fabric, light gray", "this sofa offers contemporary spin on mid-century style, with splayed wooden legs, wooden detail work along the bottom, and comfortable polyester upholstery. it has a tight, released back and", "solid-wood frame and legs with 100% polyester upholstery", "the tight, released back and removable cushions ensure durability and comfort."]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -114,3 +116,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

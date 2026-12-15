@@ -1,5 +1,5 @@
 id = "objects/abo/b07p6jvmzd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07p6jvmzd/collision/hull_47.obj"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam bradbury chesterfield classic sofa, slate", "this lovely sofa has the low button-tufted back, scroll arms, and short legs that are the hallmark of the classic chesterfield style. whether as a statement piece or part of a living-room suite, this", "solid hardwood frame; upholstery: 98% polyester, 2% nylon", "removable and reversible seat cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -104,3 +106,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

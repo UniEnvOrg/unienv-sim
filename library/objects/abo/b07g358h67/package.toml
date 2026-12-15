@@ -1,5 +1,5 @@
 id = "objects/abo/b07g358h67"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "ROSSINI MONTGOMERY 3 SEATER"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -44,3 +46,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hpnbthf@0.1.0#sha256:ce2862e772f0038af33a58ba8671cba1fdd12c667053a604049673b2ded6c38f"
 "alias_evidence" = "passes resize tests at unit scale; not byte-identical. "
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

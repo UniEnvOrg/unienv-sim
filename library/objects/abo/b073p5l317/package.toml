@@ -1,5 +1,5 @@
 id = "objects/abo/b073p5l317"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,6 +23,8 @@ kind = "object"
 "collision/hull_02.obj" = "intake:objects/abo/b073p5l317/collision/hull_02.obj"
 
 [metadata]
+noun = "framed print"
+noun_aliases = ["framed picture", "wall art", "picture"]
 "language_annotations" = ["wall art", "amazon brand – rivet blue and metallic gold geometric print with oak hanger", "geometric deep green shapes are accented with gold for an abstract art piece with an element of glam. this print will add a brilliant burst of color and modernistic style to your room and will look", "modern abstract with a touch of glam", "archival, acid-free ink on 100% cotton fiber paper with oak hanger", "directions to attach oak hanger found in user manual under product information section"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -57,3 +59,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.72, "rationale" = "Estimated dielectric finish across print and frame. Single source atlas; no finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 3 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and lowermost vertices within 0.65 mm snapped to the visual base. Mount plane and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a picture enclosed by a visible border frame."
+reviewed = "2026-12-15"

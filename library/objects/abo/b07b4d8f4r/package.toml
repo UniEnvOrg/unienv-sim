@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4d8f4r"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,6 +49,8 @@ kind = "object"
 "collision/seat_fill_10.obj" = "intake:objects/abo/b07b4d8f4r/collision/seat_fill_10.obj"
 
 [metadata]
+noun = "loveseat"
+noun_aliases = ["two-seater sofa", "sofa", "couch"]
 "language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet kaden mid-century modern adjustable headrest loveseat sofa, light grey", "this loveseat isn't just handsomely styled; it's cleverly functional, too. a headrest across the back adjusts upright for watching tv, then tilts back when you're ready to relax. compactly sized for", "quality upholstery with a cedar hardwood frame; metal legs", "clean lines and streamlined design is thoroughly contemporary"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -83,3 +85,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
 "support_probe" = "ABO-visual-sweep-v1"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact sofa with room for two."
+reviewed = "2026-12-15"

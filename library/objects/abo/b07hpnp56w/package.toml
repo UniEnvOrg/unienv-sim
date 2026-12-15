@@ -1,5 +1,5 @@
 id = "objects/abo/b07hpnp56w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "sofa"
+noun_aliases = ["couch"]
 "language_annotations" = ["sofa", "Amazon Brand - Alkove Aldan Leather Sofa, 2 Seater, LIGHT Grey"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
@@ -44,3 +46,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g2flvfn@0.1.0#sha256:02e67f9d6db97c1843b1e256a82b41fef4c8925f146fc36677eb4d2217aca22d"
 "alias_evidence" = "identical mesh and all texture maps. "
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long upholstered seat with back and arms."
+reviewed = "2026-12-15"

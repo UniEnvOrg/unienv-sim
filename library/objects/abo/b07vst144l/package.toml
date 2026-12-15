@@ -1,5 +1,5 @@
 id = "objects/abo/b07vst144l"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,6 +32,8 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07vst144l/collision/hull_11.obj"
 
 [metadata]
+noun = "loveseat"
+noun_aliases = ["two-seater sofa", "sofa", "couch"]
 "language_annotations" = ["sofa", "divani", "amazon brand - movian morat - divano a 2 posti, grigio chiaro"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
@@ -68,3 +70,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact sofa with room for two."
+reviewed = "2026-12-15"
