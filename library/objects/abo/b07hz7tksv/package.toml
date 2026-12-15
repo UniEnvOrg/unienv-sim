@@ -1,0 +1,49 @@
+id = "objects/abo/b07hz7tksv"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hz48zxs@0.1.0"
+"scale" = 1.0
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hz7tksv/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"category" = "floor_furniture"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["sofa", "couch", "green sofa with two seat cushions"]
+"material_class" = "mixed"
+"obb" = [[0.0, 0.0, 0.4985452491], [0.8524383873, 2.2118235475, 0.9970904982], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.1852019458111462
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["sofa", "sofas_couches"]
+"noun" = "sofa"
+"language_provenance" = { "source" = "visual-review", "basis" = "Shared scan appearance, not listing features." }
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HZ7TKSV: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/V/B07HZ7TKSV.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hz48zxs@0.1.0#sha256:664a9dbcd6440634f5a469c0f2bc5c8df7977f2189d8d5b76e0d7db8a2266ee2. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/V/B07HZ7TKSV.glb"
+"source_id" = "B07HZ7TKSV"
+"source_sha256" = "d20a5b5d51c4ba8accdf42be0617c8c73fbf5a0293930193cd9c13e44aa30ef2"
+"original_listing" = "Amazon Brand – Rivet Emerly Modern Loveseat Sofa, 63\"W, Emerald"
+"original_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet emerly modern loveseat sofa, emerald", "hardwood frame with sturdy mortise-and-tenon joints, performance fabric, metal legs", "wood, 100% polyester fabric, foam, metal", "reversible cushions double the lifespan of this piece."]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hz48zxs@0.1.0#sha256:664a9dbcd6440634f5a469c0f2bc5c8df7977f2189d8d5b76e0d7db8a2266ee2"
+"alias_evidence" = "The converted mesh records (vertices, texture coordinates, normals and faces) and texture match the target exactly. SHA-256: mesh 72d20920b1dc8c5faa6882eac438f220f8941aad44860812396294b058ffa016, texture d240c0e1b12fc5b2606f91961d4bc419fe0dd022905c11e7e03d71fbd029a946."
+"listing_difference" = "The listings differ in advertised length, but both scans contain the same sofa. The target corrects the original centimetre coordinates by 0.01 for visuals and colliders; this alias does not scale them again."
+"mass_basis" = "Fixed; no free-body mass."

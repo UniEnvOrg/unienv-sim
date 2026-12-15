@@ -1,0 +1,49 @@
+id = "objects/abo/b08554l385"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b08554zrts@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b08554l385/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["dining chair", "chair", "grey dining chair with a slatted back"]
+"tags" = ["chair", "dining_chairs"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.407767325], [0.5968999300000001, 0.54863996, 0.81553465], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.40536876179067083
+"noun" = "dining chair"
+"language_provenance" = { "source" = "visual-review", "basis" = "Shared scan appearance, not listing features." }
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B08554L385: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B08554L385.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b08554zrts@0.1.0#sha256:c05157dd1980daf85d87656cf45d043a5d6a93a43d3463ce0caa46387a903e47. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B08554L385.glb"
+"source_id" = "B08554L385"
+"source_sha256" = "32b6c7fcc2179048715255465fe57759cecccb7abbbcb5829e7e8c991d029ea1"
+"original_listing" = "Amazon Brand - Rivet Nova Modern Slatted-Back Plastic Dining Chair, Set of 2, 21.6\"W, Moss Gray"
+"original_annotations" = ["chair", "chairs", "amazon brand - rivet nova modern slatted-back plastic dining chair, set of 2, moss gray", "this modern slatted chair with a european design is stylish but flexible enough to suit many dining room tables. its breezy appearance makes it perfect for less formal settings as well. made of", "polypropylene, steel, beech", "this versatile, durable chair can be used alone or as part of a dining room set."]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b08554zrts@0.1.0#sha256:c05157dd1980daf85d87656cf45d043a5d6a93a43d3463ce0caa46387a903e47"
+"alias_evidence" = "The converted mesh records (vertices, texture coordinates, normals and faces) and texture match the target exactly. SHA-256: mesh 7f0cf076a2c0421396ab171f1e46129c55b3d21cc33ea3ef803831bfc7ae7082, texture 3d54493bc4e6449416d4bdd0c29d09d08810241eae8c23863fd0fc5a19e6fce6."
+"listing_difference" = "The listing describes a set of two, but the shared scan shows one chair."
+"mass_basis" = "Fixed; no free-body mass."

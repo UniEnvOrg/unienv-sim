@@ -1,0 +1,49 @@
+id = "objects/abo/b085fk85fq"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b085fjr497@0.1.1"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b085fk85fq/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"noun" = "chair"
+"language_annotations" = ["chair", "armchair", "grey upholstered chair"]
+"tags" = ["chair", "chairs"]
+"category" = "floor_furniture"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.557851615], [1.0683778800000001, 0.9669721099999999, 1.11570323], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.720497459397177
+"language_provenance" = { "source" = "visual-review", "basis" = "Shared scan appearance, not listing features." }
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B085FK85FQ: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B085FK85FQ.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b085fjr497@0.1.1#sha256:b6470a2d6431d531a3c70d97ede5d08601f8e7776c9bb2d4aad556a3e6741a22. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B085FK85FQ.glb"
+"source_id" = "B085FK85FQ"
+"source_sha256" = "2c881390fd2ca15ed0c15ba799660d1af0b9eeda51fae8962e4a47faef986deb"
+"original_listing" = "Ravenna Home Viewridge Upholstered Rocking Recliner Chair with Swivel, 42\"W, Gray"
+"original_annotations" = ["chair", "chairs", "ravenna home viewridge upholstered rocking recliner chair with swivel, gray", "seat height; seat depth", "kiln-dried hardwood frame, mortise & tenson joints and heat-tempered steel seat and back springs add stability, support and resist sag. fiber-wrapped foam cushions are upholstered in performance", "steel rocker base provides multiple pitch options and the wooden cam system with high tension springs provides an even, smooth, quieter rock.", "assemble in 15 minutes or less"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b085fjr497@0.1.1#sha256:b6470a2d6431d531a3c70d97ede5d08601f8e7776c9bb2d4aad556a3e6741a22"
+"alias_evidence" = "The converted mesh records (vertices, texture coordinates, normals and faces) and texture match the target exactly. SHA-256: mesh 7654d95225aea0f027be1ddc127346005054d62d9011c2124ec99ed2aae05ddd, texture 5efadeec95a5eed39c02d22985789c9044404c4b854aae5fdfb8a529b83b7468."
+"listing_difference" = "The listing says swivel rocker, while the target listing says rocker. Both use the same rigid chair scan. No mechanism is represented."
+"mass_basis" = "Fixed; no free-body mass."

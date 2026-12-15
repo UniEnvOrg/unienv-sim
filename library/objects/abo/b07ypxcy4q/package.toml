@@ -1,0 +1,49 @@
+id = "objects/abo/b07ypxcy4q"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07ypv7sn6@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07ypxcy4q/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["portable air conditioner", "air conditioner", "white portable air conditioner with a curved vent"]
+"tags" = ["air_conditioner", "portable"]
+"category" = "appliance"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[-0.0, 0.0, 0.38226992], [0.46735976, 0.4775202, 0.76453984], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3340848270556812
+"noun" = "portable air conditioner"
+"language_provenance" = { "source" = "visual-review", "basis" = "Shared scan appearance, not listing features." }
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07YPXCY4Q: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B07YPXCY4Q.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07ypv7sn6@0.1.0#sha256:cf108148f7a2850bb326930c60a343a400b57fc039c7b2c52421c8de314d6d94. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B07YPXCY4Q.glb"
+"source_id" = "B07YPXCY4Q"
+"source_sha256" = "1f6bf2f81ae091807bee326ba01561f5badc789056354455dc77420f27fad50c"
+"original_listing" = "AmazonBasics Portable Air Conditioner with Remote - Cools 700 Square Feet, 13,000 BTU ASHARE / 10,000 BTU SACC"
+"original_annotations" = ["air conditioner", "portable", "amazonbasics portable air conditioner with remote - cools 700 square feet, 13,000 btu ashare / 10,000 btu sacc", "remote controlled, portable air conditioning unit cools and dehumidifies rooms up to 700 square feet with standard ceiling; 13,000 btu", "easily exhaust hot air through a window with the unit’s expandable outtake hose; venting kit with sealing, side panel leaf covers, bracket, and instructions included", "rolling caster wheels and easy-grip side handles make moving and re-positioning unit convenient", "led light display with full-function remote control; includes 3 speeds, 3 cooling settings, and automatic timer"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07ypv7sn6@0.1.0#sha256:cf108148f7a2850bb326930c60a343a400b57fc039c7b2c52421c8de314d6d94"
+"alias_evidence" = "The converted mesh records (vertices, texture coordinates, normals and faces) and texture match the target exactly. SHA-256: mesh 8244fba7c1290bf4f7c9904c00d7efeffd1bcccc01992fd5f0bfac092ee63e24, texture 8d8a9a1e377f40de413180c39c6fbb7df2af6051e563c42e6203994018ba7493."
+"listing_difference" = "Appliance features and advertised cooling areas differ. Only the common exterior is represented."
+"mass_basis" = "Fixed; no free-body mass."

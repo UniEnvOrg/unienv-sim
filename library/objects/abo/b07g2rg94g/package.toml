@@ -1,0 +1,49 @@
+id = "objects/abo/b07g2rg94g"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hpqfnc9@0.1.0"
+"scale" = 1.0
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07g2rg94g/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"language_annotations" = ["sofa", "couch", "brown sofa with two seat cushions"]
+"tags" = ["sofa", "sofas_couches"]
+"category" = "floor_furniture"
+"material_class" = "leather"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.43726814], [0.9533917600000001, 2.01715898, 0.87453628], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.1155588508266314
+"noun" = "sofa"
+"language_provenance" = { "source" = "visual-review", "basis" = "Shared scan appearance, not listing features." }
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07G2RG94G: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B07G2RG94G.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hpqfnc9@0.1.0#sha256:a50de153e5a957a935216dbb3f14bdf87acda5669caff00d07b917bd95dc77cf. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B07G2RG94G.glb"
+"source_id" = "B07G2RG94G"
+"source_sha256" = "1e769555e43f05d10ac84adb1f4d0021d7a94d55a8930652d7e35d10aae7c0f6"
+"original_listing" = "ROSSINI TIFFANY 3 SEATER"
+"original_annotations" = ["sofa", "sofas & couches", "rossini tiffany 3 seater"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hpqfnc9@0.1.0#sha256:a50de153e5a957a935216dbb3f14bdf87acda5669caff00d07b917bd95dc77cf"
+"alias_evidence" = "The converted mesh records (vertices, texture coordinates, normals and faces) and texture match the target exactly. SHA-256: mesh 1ffd0032f6db0bfd9e63f31e96d1de07e702fc6d1148b0f685802cdf0d5b09d7, texture 6b941b5ebea69f30cafcc4621aa9442e38b40ff3c194a10cfb56385b093ccef8."
+"listing_difference" = "The listings use different product names for the same scan."
+"mass_basis" = "Fixed; no free-body mass."

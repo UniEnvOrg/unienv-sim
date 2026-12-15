@@ -1,0 +1,49 @@
+id = "objects/abo/b07hpnb4hq"
+version = "0.1.0"
+kind = "object"
+
+[alias]
+"of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g33z52c@0.1.0"
+"scale" = 1.0
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hpnb4hq/LICENSE-ABO.txt"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+
+[metadata]
+"category" = "floor_furniture"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["sofa", "couch", "grey upholstered sofa"]
+"material_class" = "fabric"
+"obb" = [[0.0, 0.0, 0.389602455], [1.0034762300000002, 1.89471566, 0.77920491], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.0720205194426373
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["sofa", "sofas_couches"]
+"noun" = "sofa"
+"language_provenance" = { "source" = "visual-review", "basis" = "Shared scan appearance, not listing features." }
+
+[licenses]
+"LICENSE-ABO.txt" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HPNB4HQ: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B07HPNB4HQ.glb. Alias of hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g33z52c@0.1.0#sha256:895776b58ada590cbb049d71eb373e2f1dbe7279f251a39c696e18fdbc993d16. UniEnv adapted listing metadata to describe the rigid scan and added a pinned alias wrapper; the wrapper and derivation are MIT licensed. Amazon source materials and scan-derived meshes remain CC BY 4.0."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B07HPNB4HQ.glb"
+"source_id" = "B07HPNB4HQ"
+"source_sha256" = "b1c04aef726f3e3306cc30ae949d3cd69d21fccc4333597165a44f91b3b64cf0"
+"original_listing" = "Amazon Brand - Alkove Elvas Hand-Crafted Leather Sofa, 2 Seater Maxi, 102 x 193 x 93cm, Light Grey"
+"original_annotations" = ["sofa", "sofas & couches", "amazon brand - alkove elvas hand-crafted leather sofa, 2 seater maxi, light grey", "with a clean, modern design and hand-sewn stitching, this sofa makes the perfect centrepiece to your lounge. for additional comfort, it features wide arms and a headrest that adjusts between six", "features a solid frame made from certified timber and steel bars", "seats generously cushioned with high-density polyurethane foam"]
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07g33z52c@0.1.0#sha256:895776b58ada590cbb049d71eb373e2f1dbe7279f251a39c696e18fdbc993d16"
+"alias_evidence" = "The converted mesh records (vertices, texture coordinates, normals and faces) and texture match the target exactly. SHA-256: mesh c79d9b66d90bf553e9a221c710b8dca77bb7d7f3feabe19357830d0adf0e2641, texture 7f2527dfad17814fb8a36b799e45734f8d8abc74655ee9cc9857245cd633c656."
+"listing_difference" = "The listings use different product names for the same scan."
+"mass_basis" = "Fixed; no free-body mass."
