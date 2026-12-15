@@ -1,0 +1,102 @@
+id = "objects/abo/b07b51n75g"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07b51n75g/model.obj"
+"material.mtl" = "intake:objects/abo/b07b51n75g/material.mtl"
+"texture.png" = "intake:objects/abo/b07b51n75g/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07b51n75g/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07b51n75g/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07b51n75g/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07b51n75g/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07b51n75g/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07b51n75g/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07b51n75g/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07b51n75g/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07b51n75g/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07b51n75g/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07b51n75g/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07b51n75g/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07b51n75g/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07b51n75g/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07b51n75g/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07b51n75g/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b07b51n75g/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b07b51n75g/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b07b51n75g/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b07b51n75g/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b07b51n75g/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b07b51n75g/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b07b51n75g/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b07b51n75g/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b07b51n75g/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b07b51n75g/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b07b51n75g/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b07b51n75g/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b07b51n75g/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b07b51n75g/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b07b51n75g/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b07b51n75g/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b07b51n75g/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b07b51n75g/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b07b51n75g/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b07b51n75g/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b07b51n75g/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b07b51n75g/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b07b51n75g/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b07b51n75g/collision/hull_38.obj"
+"collision/hull_39.obj" = "intake:objects/abo/b07b51n75g/collision/hull_39.obj"
+"collision/hull_40.obj" = "intake:objects/abo/b07b51n75g/collision/hull_40.obj"
+"collision/hull_41.obj" = "intake:objects/abo/b07b51n75g/collision/hull_41.obj"
+"collision/hull_42.obj" = "intake:objects/abo/b07b51n75g/collision/hull_42.obj"
+
+[metadata]
+"language_annotations" = ["dresser", "brown woodgrain dresser", "wide dresser with six drawers and short tapered feet"]
+"tags" = ["bed", "beds"]
+"category" = "floor_furniture"
+"material_class" = "wood"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[-0.0, 0.0, 0.436437605], [0.44561984, 1.39974212, 0.87287521], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.7344819678357869
+"noun" = "dresser"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide dresser with six drawers and short tapered feet." }
+"noun_aliases" = ["chest of drawers"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = true
+"flipped_components" = [9, 10, 11, 24, 29, 30, 34, 40, 47, 48, 49, 50, 75, 76, 77, 79, 86, 90, 96, 97, 98, 101, 106, 111, 112, 120, 121, 122, 124, 144, 145, 149, 150, 154, 155, 162, 163, 165, 166, 167, 168, 176, 177, 178, 179, 186, 200, 201, 208, 209, 210, 211, 212, 224, 230, 231]
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25, 33, 41, 42, 43, 44, 45, 46, 53, 54, 56, 57, 59, 61, 64, 67, 68, 69, 70, 71, 72, 73, 78, 80, 81, 82, 83, 84, 91, 93, 94, 95, 105, 110, 113, 114, 115, 116, 117, 118, 119, 123, 127, 128, 129, 132, 134, 135, 136, 141, 143, 153, 156, 157, 158, 160, 161, 164, 169, 171, 175, 182, 183, 188, 189, 190, 191, 193, 194, 198, 199, 204, 205, 213, 214, 217, 219, 220, 221, 222, 223, 225, 226, 227, 228, 229, 232, 233, 235, 236, 237, 238, 239, 248, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 267, 268, 269, 270, 271, 272, 273]
+"override_reasons" = []
+"original_obj_sha256" = "89c0f069e45f5314ab55795665f9bcfa4aa337c45d1d7d0afc4c1dbb9445f90e"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07B51N75G: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B07B51N75G.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Reversed triangle winding and normals on components [9, 10, 11, 24, 29, 30, 34, 40, 47, 48, 49, 50, 75, 76, 77, 79, 86, 90, 96, 97, 98, 101, 106, 111, 112, 120, 121, 122, 124, 144, 145, 149, 150, 154, 155, 162, 163, 165, 166, 167, 168, 176, 177, 178, 179, 186, 200, 201, 208, 209, 210, 211, 212, 224, 230, 231] to face outward.  Added four collision boxes around the visible feet, from the bounds of the lower corner components. The other 43 collision pieces start 116 mm above the floor. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B07B51N75G.glb"
+"source_id" = "B07B51N75G"
+"source_sha256" = "f63683286cef2d135873f0cd607b925862fd3d592a04a61a760669435b665342"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 43 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion. Added four collision boxes around the visible feet, from the bounds of the lower corner components. The other 43 collision pieces start 116 mm above the floor."
+"original_listing" = "Stone & Beam Brecken Modern Wood Bedroom Dresser, 55\", Brass Hardware, Brown"

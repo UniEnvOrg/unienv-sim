@@ -1,0 +1,71 @@
+id = "objects/abo/b07qx2bydh"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07qx2bydh/model.obj"
+"material.mtl" = "intake:objects/abo/b07qx2bydh/material.mtl"
+"texture.png" = "intake:objects/abo/b07qx2bydh/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07qx2bydh/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_11.obj"
+
+[metadata]
+"language_annotations" = ["gaming desk", "dark gray gaming desk", "desk with a raised monitor shelf and wire baskets"]
+"tags" = ["desk", "home_office_desks"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[-0.0, 0.0, 0.44000416], [0.580009, 1.28998986, 0.88000832], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.7071923852431917
+"noun" = "gaming desk"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: desk with a raised monitor shelf and wire baskets." }
+"noun_aliases" = ["computer desk", "desk"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [7, 10, 88, 89, 99, 100, 162, 177, 178, 206, 207, 232, 233]
+"override_reasons" = []
+"original_obj_sha256" = "cc227d0455f184aa7d63885a49b10d740225c800757f6ef680017d8f63efd5fc"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07QX2BYDH: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/H/B07QX2BYDH.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/H/B07QX2BYDH.glb"
+"source_id" = "B07QX2BYDH"
+"source_sha256" = "5ca00503c8e15d2130fa80595ce303b986bf2af40fc5f835f2c9896b80fc16c9"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 12 bounded convex collision pieces from CoACD (threshold 0.055, up to 12 hulls, seed 42). Details and openings can be filled or simplified. No joint motion."
+"original_listing" = "AmazonBasics Gaming Computer Desk with Storage for Controller, Headphone & Speaker - Black"

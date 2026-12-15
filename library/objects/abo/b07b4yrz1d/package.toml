@@ -1,0 +1,61 @@
+id = "objects/abo/b07b4yrz1d"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07b4yrz1d/model.obj"
+"material.mtl" = "intake:objects/abo/b07b4yrz1d/material.mtl"
+"texture.png" = "intake:objects/abo/b07b4yrz1d/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07b4yrz1d/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b07b4yrz1d/collision/outline.obj"
+
+[metadata]
+"language_annotations" = ["wall light", "dark metal wall light", "three wire cages hanging from a horizontal bar"]
+"tags" = ["light_fixture", "riveters", "vintage_dance_bands"]
+"category" = "wall_mounted"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.19342947], [0.15181661, 0.5779930600000001, 0.38685894], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.29879937269012785
+"mount" = { "surface" = "wall", "position_m" = [-0.075908305, -0.06153442333333333, 0.31393649333333334], "normal" = "-x" }
+"noun" = "wall light"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: three wire cages hanging from a horizontal bar." }
+"noun_aliases" = ["vanity light", "light fixture"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 18, 19, 20, 22, 23, 24, 28, 29, 30, 33, 35, 38, 39, 40, 41, 42, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76]
+"override_reasons" = []
+"original_obj_sha256" = "55aab2721cca750bf055b3f20cd61331899432ba63ebe598cfb0338829b07d99"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07B4YRZ1D: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B07B4YRZ1D.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B07B4YRZ1D.glb"
+"source_id" = "B07B4YRZ1D"
+"source_sha256" = "198da892e975a28219f1326e34dd50299548a6d04ee3881414346a6f6dbb0d14"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Convex outline extruded across the measured wall-normal scan depth. Gaps and recessed details are not represented."
+"original_listing" = "Amazon Brand – Rivet Industrial Modern 3 Light Bathroom Wall Vanity Sconce Fixture With Light Bulbs - 22 x 5.25 x 13.5 Inch, Matte Black"

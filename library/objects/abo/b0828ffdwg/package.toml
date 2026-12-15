@@ -1,0 +1,71 @@
+id = "objects/abo/b0828ffdwg"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0828ffdwg/model.obj"
+"material.mtl" = "intake:objects/abo/b0828ffdwg/material.mtl"
+"texture.png" = "intake:objects/abo/b0828ffdwg/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0828ffdwg/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b0828ffdwg/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b0828ffdwg/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b0828ffdwg/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b0828ffdwg/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b0828ffdwg/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b0828ffdwg/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b0828ffdwg/collision/hull_06.obj"
+
+[metadata]
+"language_annotations" = ["ceiling light", "white ceiling light", "flat round light with a narrow outer ring"]
+"tags" = ["close_to_ceiling_lights", "light_fixture"]
+"category" = "ceiling_mounted"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.065245925], [0.36072012, 0.36071927000000004, 0.13049185], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.2550673424422202
+"mount" = { "surface" = "ceiling", "position_m" = [4.500000000406956e-08, -1.0500000000024379e-07, 0.13049185], "normal" = "+z" }
+"noun" = "ceiling light"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: flat round light with a narrow outer ring." }
+"noun_aliases" = ["light fixture"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [3, 4, 5]
+"override_reasons" = []
+"original_obj_sha256" = "ab4eca215e0d2785a989f3ff9f1e70a416f213b80116ac109ccd8d861617d2e1"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0828FFDWG: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B0828FFDWG.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B0828FFDWG.glb"
+"source_id" = "B0828FFDWG"
+"source_sha256" = "1d28c7b0d63035692dd5083edb1e5c2b41d4cad4d644a42bd0ff35a305a5fcb0"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the ceiling; mount.position_m is a local datum on the contact plane and mount.normal (+z) points into the ceiling. Not a floor-standing object. 7 bounded convex pieces from separated components with 0 axis-aligned cuts. Small trims omitted, thin parts thickened by up to 0.3 mm per side and vertices within 0.65 mm of the lowest point snapped to the visual base. Fixed, unlit assembly without articulation or cable dynamics."
+"lamp_recipe" = "ABO-lamp-v2"
+"lamp_profile" = "generic"
+"depth_gate" = "ABO-depth6-v3"
+"mount_gate" = "ABO-mount-grid-v2"
+"original_listing" = "Amazon Brand - Ravenna Home 2-Light Flush-Mount Ceiling Light with White Frosted Glass Shade, 5.1\"H, Brushed Steel"

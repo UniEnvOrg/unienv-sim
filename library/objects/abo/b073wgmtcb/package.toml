@@ -1,0 +1,61 @@
+id = "objects/abo/b073wgmtcb"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073wgmtcb/model.obj"
+"material.mtl" = "intake:objects/abo/b073wgmtcb/material.mtl"
+"texture.png" = "intake:objects/abo/b073wgmtcb/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073wgmtcb/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b073wgmtcb/collision/outline.obj"
+
+[metadata]
+"language_annotations" = ["wall mirror", "round gold-framed wall mirror", "round mirror surrounded by an open lattice"]
+"tags" = ["box_gripper_graspable", "home_mirror"]
+"category" = "wall_mounted"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.22695053], [0.04326897999999994, 0.45393148, 0.45390106], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.2279945137307205
+"mount" = { "surface" = "wall", "normal" = "-x", "position_m" = [-0.02163448999999997, 0.0, 0.22695053] }
+"noun" = "wall mirror"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round mirror surrounded by an open lattice." }
+"noun_aliases" = ["mirror"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [1, 4]
+"override_reasons" = []
+"original_obj_sha256" = "e7554b42fc2ebad526d16475d9bfe593d8d89ba49d0f72af5a1f020763126f42"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073WGMTCB: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B073WGMTCB.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B073WGMTCB.glb"
+"source_id" = "B073WGMTCB"
+"source_sha256" = "cc420f63bb0f938e31913fb3807dda201c15d5d60d2d9de633547e18053d5f21"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Convex outline extruded across the measured wall-normal scan depth. Gaps and recessed details are not represented."
+"original_listing" = "Amazon Brand – Rivet Modern Metal Lattice-Work Round Hanging Wall Mirror, 18 Inch Height, Gold Finish"

@@ -1,0 +1,68 @@
+id = "objects/abo/b07rssxygj"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07rssxygj/model.obj"
+"material.mtl" = "intake:objects/abo/b07rssxygj/material.mtl"
+"texture.png" = "intake:objects/abo/b07rssxygj/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07rssxygj/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07rssxygj/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07rssxygj/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07rssxygj/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07rssxygj/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07rssxygj/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07rssxygj/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07rssxygj/collision/hull_06.obj"
+
+[metadata]
+"language_annotations" = ["wall mirror", "small wall mirror with a white frame", "rectangular mirror with flat white trim"]
+"tags" = ["box_gripper_graspable", "home_mirror"]
+"category" = "wall_mounted"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.25387394], [0.04059230000000007, 0.40529854, 0.50774788], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.20366310499537071
+"mount" = { "surface" = "wall", "normal" = "-x", "position_m" = [-0.020296150000000034, 0.0, 0.25387394] }
+"noun" = "wall mirror"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: rectangular mirror with flat white trim." }
+"noun_aliases" = ["mirror"]
+"variant_of" = "objects/abo/b07rppbptp"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [3, 4, 6, 7, 8, 9, 10, 11, 13, 14]
+"override_reasons" = []
+"original_obj_sha256" = "9b3d352cc61fc98a27d416d5de4fba96af7677be9c1b29a8aa78623573fc6ae1"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07RSSXYGJ: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/J/B07RSSXYGJ.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/J/B07RSSXYGJ.glb"
+"source_id" = "B07RSSXYGJ"
+"source_sha256" = "91c9287c63df2f66b47b00a84dcff73acddc80274a32f307a656b8dc365df6d6"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 7 bounded convex collision pieces from existing convex decomposition. Details and openings can be filled or simplified. No joint motion."
+"original_listing" = "Amazon Basics Rectangular Wall Mirror 16\" x 20\" - Standard Trim, White"

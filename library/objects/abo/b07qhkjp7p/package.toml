@@ -1,0 +1,66 @@
+id = "objects/abo/b07qhkjp7p"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07qhkjp7p/model.obj"
+"material.mtl" = "intake:objects/abo/b07qhkjp7p/material.mtl"
+"texture.png" = "intake:objects/abo/b07qhkjp7p/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07qhkjp7p/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07qhkjp7p/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07qhkjp7p/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07qhkjp7p/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07qhkjp7p/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07qhkjp7p/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07qhkjp7p/collision/hull_05.obj"
+
+[metadata]
+"language_annotations" = ["media console", "pale wood media console", "low cabinet with white doors and splayed legs"]
+"tags" = ["home_furniture_and_decor", "media_storage"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[-0.0, 0.0, 0.33020863], [0.4073348, 0.99064064, 0.66041726], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.5355582407429302
+"noun" = "media console"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: low cabinet with white doors and splayed legs." }
+"noun_aliases" = ["tv stand", "console cabinet"]
+"variant_of" = "objects/abo/b07qf9qcys"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [1, 3, 4, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 36, 37, 39, 40, 41, 42, 43, 44, 45, 47, 51, 52, 53, 54, 55, 56]
+"override_reasons" = []
+"original_obj_sha256" = "d0a8189871ae981803fbe262433ccfb0178f2c255b1e9f2004eca4216b123caa"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07QHKJP7P: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B07QHKJP7P.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B07QHKJP7P.glb"
+"source_id" = "B07QHKJP7P"
+"source_sha256" = "47ba69a1fa3c0a90bf59d449c36036b6a3496c3bc7639e7f7465267cd6187d26"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 6 bounded convex collision pieces from CoACD (threshold 0.055, up to 12 hulls, seed 42). Details and openings can be filled or simplified. No joint motion."
+"original_listing" = "Amazon Brand – Rivet Arbor Mid-Century Media Console with Tapered Legs, 39\"W, White"

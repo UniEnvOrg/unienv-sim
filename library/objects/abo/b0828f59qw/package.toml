@@ -1,0 +1,86 @@
+id = "objects/abo/b0828f59qw"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0828f59qw/model.obj"
+"material.mtl" = "intake:objects/abo/b0828f59qw/material.mtl"
+"texture.png" = "intake:objects/abo/b0828f59qw/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0828f59qw/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b0828f59qw/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b0828f59qw/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b0828f59qw/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b0828f59qw/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b0828f59qw/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b0828f59qw/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b0828f59qw/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b0828f59qw/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b0828f59qw/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b0828f59qw/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b0828f59qw/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b0828f59qw/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b0828f59qw/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b0828f59qw/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b0828f59qw/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b0828f59qw/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b0828f59qw/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b0828f59qw/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b0828f59qw/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b0828f59qw/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b0828f59qw/collision/hull_20.obj"
+
+[metadata]
+"language_annotations" = ["ceiling light", "white ceiling light with a dark stem", "bowl-shaped light with a round brown mount"]
+"tags" = ["close_to_ceiling_lights", "light_fixture"]
+"category" = "ceiling_mounted"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.10584983], [0.33081571, 0.33081182, 0.21169966], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.233920656545396
+"mount" = { "surface" = "ceiling", "position_m" = [-2.3069999999986157e-05, 9.445000000010695e-06, 0.21169966], "normal" = "+z" }
+"noun" = "ceiling light"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bowl-shaped light with a round brown mount." }
+"noun_aliases" = ["light fixture"]
+"variant_of" = "objects/abo/b0828fb1g7"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 16]
+"override_reasons" = []
+"original_obj_sha256" = "3f0dad8cbfd830630c4c63bccaff6fc79025c0030d70f1f5514ee7989eb16c08"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0828F59QW: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B0828F59QW.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B0828F59QW.glb"
+"source_id" = "B0828F59QW"
+"source_sha256" = "79d86a1183a167182baed01bc36a93fce81b1aef8afcf3093b6b669067a46aeb"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the ceiling; mount.position_m is a local datum on the contact plane and mount.normal (+z) points into the ceiling. Not a floor-standing object. 21 bounded convex pieces from separated components with 2 axis-aligned cuts. Small trims omitted, thin parts thickened by up to 0.3 mm per side and vertices within 0.65 mm of the lowest point snapped to the visual base. Fixed, unlit assembly without articulation or cable dynamics."
+"lamp_recipe" = "ABO-lamp-v2"
+"lamp_profile" = "generic"
+"depth_gate" = "ABO-depth6-v3"
+"mount_gate" = "ABO-mount-grid-v2"
+"original_listing" = "Amazon Brand - Ravenna Home 2-Light Semiflush-Mount Ceiling Light with Frosted Glass Shade, 8.3\"H, Dark Bronze"

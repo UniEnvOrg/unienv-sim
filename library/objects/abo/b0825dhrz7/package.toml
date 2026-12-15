@@ -1,0 +1,81 @@
+id = "objects/abo/b0825dhrz7"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0825dhrz7/model.obj"
+"material.mtl" = "intake:objects/abo/b0825dhrz7/material.mtl"
+"texture.png" = "intake:objects/abo/b0825dhrz7/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0825dhrz7/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b0825dhrz7/collision/hull_14.obj"
+
+[metadata]
+"language_annotations" = ["table lamp", "gray table lamp", "lamp with a cylindrical shade and speckled base"]
+"tags" = ["lamp", "table_lamps"]
+"category" = "tabletop_lighting"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.311150015], [0.32381104000000005, 0.32381105, 0.62230003], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.22896898574260233
+"noun" = "table lamp"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a cylindrical shade and speckled base." }
+"noun_aliases" = ["lamp"]
+"variant_of" = "objects/abo/b0825cp44g"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 57, 59]
+"override_reasons" = []
+"original_obj_sha256" = "2cf23a220bae87929d812369744242f3d8718670e61ac6d8eeea558ee9014e6b"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0825DHRZ7: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/7/B0825DHRZ7.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/7/B0825DHRZ7.glb"
+"source_id" = "B0825DHRZ7"
+"source_sha256" = "6a24cd74340b64e73c75aefcc67cae4c9e73e18e84d3f2833a1b04d39fab3d5a"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 15 bounded convex pieces from separated components with 6 axis-aligned cuts. Small trims omitted, thin parts thickened by up to 0.3 mm per side and vertices within 0.65 mm of the lowest point snapped to the visual base. Fixed, unlit assembly without articulation or cable dynamics."
+"lamp_recipe" = "ABO-lamp-v2"
+"lamp_profile" = "generic"
+"depth_gate" = "ABO-depth6-v3"
+"horizontal_gate" = "ABO-horizontal-v2"
+"support_probe" = "ABO-visual-sweep-v1"
+"lamp_support" = "ABO-lamp-support-v2"
+"original_listing" = "Amazon Brand – Stone & Beam Contemporary Textured 2-Tone Resin Table Lamp, LED Bulb Included, 24.5\"H, Beige"
