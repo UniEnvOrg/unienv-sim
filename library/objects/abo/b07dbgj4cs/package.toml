@@ -1,0 +1,72 @@
+id = "objects/abo/b07dbgj4cs"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07dbgj4cs/model.obj"
+"material.mtl" = "intake:objects/abo/b07dbgj4cs/material.mtl"
+"texture.png" = "intake:objects/abo/b07dbgj4cs/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07dbgj4cs/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_11.obj"
+
+[metadata]
+"language_annotations" = ["bar stool", "gray bar stool", "stool with a slatted back and cream round seat"]
+"tags" = ["barstools", "stool_seating"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[-0.0, 0.0, 0.511718035], [0.47470217000000003, 0.43585081999999997, 1.02343607], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.32222200712295446
+"noun" = "bar stool"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a slatted back and cream round seat." }
+"noun_aliases" = ["stool"]
+"variant_of" = "objects/abo/b07dbg26sh"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [2, 3, 4, 5, 10]
+"override_reasons" = []
+"original_obj_sha256" = "6eda35a9de8e91a166d57706b081b3c9eed067c341c568bbf22e2183a992cf7f"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07DBGJ4CS: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B07DBGJ4CS.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B07DBGJ4CS.glb"
+"source_id" = "B07DBGJ4CS"
+"source_sha256" = "7409e1bad5b4880f8879b91c5621b3c2e9237103479487063eceb826dc81a2dc"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 12 bounded convex collision pieces from CoACD (threshold 0.055, up to 12 hulls, seed 42). Details and openings can be filled or simplified. No joint motion."
+"original_listing" = "Amazon Brand – Ravenna Home Rosalind Swivel Ladder Back Counter Stool, 39\"H, Distressed Gray"

@@ -1,0 +1,69 @@
+id = "objects/abo/b072635g2p"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b072635g2p/model.obj"
+"material.mtl" = "intake:objects/abo/b072635g2p/material.mtl"
+"texture.png" = "intake:objects/abo/b072635g2p/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b072635g2p/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b072635g2p/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b072635g2p/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b072635g2p/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b072635g2p/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b072635g2p/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b072635g2p/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b072635g2p/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b072635g2p/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b072635g2p/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b072635g2p/collision/hull_09.obj"
+
+[metadata]
+"language_annotations" = ["sofa", "gray-brown sofa", "broad sofa with two loose back cushions and square arms"]
+"tags" = ["ottoman", "ottomans"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[-0.0, 0.0, 0.46124926], [1.0397352899999999, 2.298895, 0.92249852], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.261543468761222
+"noun" = "sofa"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: broad sofa with two loose back cushions and square arms." }
+"noun_aliases" = ["couch"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 1, 2]
+"override_reasons" = []
+"original_obj_sha256" = "7828d903003e090fd373a6f200989200e664dd797f086841051315265bf4b88e"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B072635G2P: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B072635G2P.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B072635G2P.glb"
+"source_id" = "B072635G2P"
+"source_sha256" = "fbe9e0d7120d2b03145022c4b2db38f8b71f708b6721357e6709e6f4616b7199"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 10 bounded convex collision pieces from CoACD (threshold 0.055, up to 12 hulls, seed 42). Details and openings can be filled or simplified. No joint motion."
+"original_listing" = "Amazon Brand – Stone & Beam Hoffman Down-Filled Performance Fabric Sofa Couch, 97\"W, Grey Tweed"

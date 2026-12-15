@@ -1,0 +1,72 @@
+id = "objects/abo/b07vnl9tvj"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07vnl9tvj/model.obj"
+"material.mtl" = "intake:objects/abo/b07vnl9tvj/material.mtl"
+"texture.png" = "intake:objects/abo/b07vnl9tvj/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07vnl9tvj/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07vnl9tvj/collision/hull_11.obj"
+
+[metadata]
+"language_annotations" = ["loveseat", "charcoal gray loveseat", "short sofa with square arms and two seat cushions"]
+"tags" = ["divani", "sofa"]
+"category" = "floor_furniture"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.399999985], [0.8999998599999999, 1.5200002200000002, 0.79999997], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.8832327576579218
+"noun" = "loveseat"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: short sofa with square arms and two seat cushions." }
+"noun_aliases" = ["two-seat sofa", "couch"]
+"variant_of" = "objects/abo/b07vpnyfj8"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "c04ea65e65371286afda7b326236ec25ecc6a5401577dffbbce748a4c29818e0"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07VNL9TVJ: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/J/B07VNL9TVJ.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/J/B07VNL9TVJ.glb"
+"source_id" = "B07VNL9TVJ"
+"source_sha256" = "5fbf1c6b3e2be72a9c9d1d461f3497ba74e635cb41f41719566a5e21cfd66a4b"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 12 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+"original_listing" = "Amazon Brand - Movian Morat - Divano a 2 posti, 90 x 154 x 80 cm (Lu x La x A), grigio"

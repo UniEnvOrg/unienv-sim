@@ -1,0 +1,78 @@
+id = "objects/abo/b075yp32rx"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075yp32rx/model.obj"
+"material.mtl" = "intake:objects/abo/b075yp32rx/material.mtl"
+"texture.png" = "intake:objects/abo/b075yp32rx/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075yp32rx/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b075yp32rx/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b075yp32rx/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b075yp32rx/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b075yp32rx/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b075yp32rx/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b075yp32rx/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b075yp32rx/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b075yp32rx/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b075yp32rx/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b075yp32rx/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b075yp32rx/collision/hull_10.obj"
+
+[metadata]
+"language_annotations" = ["dining chair", "blue-gray dining chair", "armless chair on four angled wood legs"]
+"tags" = ["chair", "table_chair_sets"]
+"category" = "floor_furniture"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.486952035], [0.56335429, 0.5219249699999999, 0.97390407], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3839836358397663
+"noun" = "dining chair"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: armless chair on four angled wood legs." }
+"noun_aliases" = ["chair"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 6, 7]
+"override_reasons" = []
+"original_obj_sha256" = "e2408a5fd6c13b182ab7c954ac5d2017bc5691dcc55291d561e26b1d8b38e49c"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075YP32RX: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/X/B075YP32RX.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/X/B075YP32RX.glb"
+"source_id" = "B075YP32RX"
+"source_sha256" = "58df818eae12a4527bc09768c1379d0d6852777b29e11dc6aeea5f479d8c2873"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 11 bounded convex pieces. Connected components subdivided by 3 axis-aligned cuts chosen to reduce excess hull volume; then 0 additional lost opening / premature-hit guided plane cuts on assigned source faces. Retained 100.000% of the baseline covered scan area. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+"support_probe" = "ABO-visual-sweep-v1"
+"guided_splits" = "DERIVATION.md#guided-split-log"
+"guided_split_count" = 0
+"original_listing_count" = 2
+"scan_count" = 1
+"listing_note" = "Original listing sold as a pack of 2. The scan depicts one intact item. No components were extracted; no pack weight is used."
+"depth_gate" = "ABO-depth6-v2"
+"depth_fill_count" = 0
+"original_listing" = "Amazon Brand – Rivet Ricky Mid-Century Modern Set of 2 Kitchen Dining Room Table Chairs, 37 Inch Height, Marine Blue"
