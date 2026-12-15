@@ -22,6 +22,7 @@ import tomllib
 from urllib.error import URLError
 
 from unienv_sim.assets.convert import AssetError
+from _bulk_artvip import reflected_sites
 from _bulk_usd_sources import ArtVIP, Pins, Thor
 from _bulk_usd_wrapper import normalize
 
@@ -138,6 +139,7 @@ def prepare(collection, ids, out, pins=None, reviews=None):
     out.mkdir(exist_ok=True, parents=True)
     report, ledgers = {}, {}
     for raw_name, name in zip(ids, names):
+        row = report[name] = {}
         try:
             family = (thor_family(name, categories) if collection == 'molmospaces' else adapter.entry(name)[0])
             category = categories[family]
@@ -157,18 +159,21 @@ def prepare(collection, ids, out, pins=None, reviews=None):
                 directory = Path(tmp)
                 source = adapter.fetch(name, directory / 'source', ledger)
                 ledger.save()
+                if collection == 'artvip':
+                    from pxr import Usd
+                    row['reflected_sites'] = reflected_sites(Usd.Stage.Open(str(source.root)))
                 author(directory, package, raw_name, family, category, source, frames.get(name, {}),
                        reviews[name] if reviews is not None else None)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 intake.mkdir(parents=True)
                 (directory / 'source').rename(intake / 'source')
                 directory.rename(target)
-            report[name] = dict(package=package, family=family)
+            row.update(package=package, family=family)
         except URLError as exc:
             # Never log redirects (signed URLs).
-            report[name] = dict(hold=f'fetch: {type(exc).__name__}')
+            row.update(hold=f'fetch: {type(exc).__name__}')
         except (AssetError, ValueError, KeyError, RuntimeError, OSError) as exc:
-            report[name] = dict(hold=f'{type(exc).__name__}: {exc}')
+            row.update(hold=f'{type(exc).__name__}: {exc}')
         print(name, report[name], flush=True)
     (out / f'{collection}-intake.json').write_text(json.dumps(report, indent=2) + '\n')
     return report

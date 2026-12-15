@@ -319,7 +319,7 @@ def normalize(source, path, category, *, thor, up, yaw):
         blocked = block_mdl(stage)
         if blocked:
             changes['blocked_mdl_outputs'] = [p.removeprefix('/') for p in blocked]
-        replaced, count = replace_colliders(stage)
+        replaced, count, slabs, baked = replace_colliders(stage)
         if replaced:
             changes['disabled_colliders'] = [p.removeprefix('/') for p in replaced]
     _check_colliders(stage)
@@ -328,8 +328,23 @@ def normalize(source, path, category, *, thor, up, yaw):
     layer.Save()
     physics = _physics(stage, path, category)
     if count:
-        kind = 'SDF' if set(replaced.values()) == {'sdf'} else 'non-convex'
-        physics['collision_basis'] = f'Source {kind} collider replaced by {count} CoACD convex pieces'
+        basis = []
+        planar = sum(slabs.values())
+        if baked:
+            changes['reflected_colliders'] = [p.removeprefix('/') for p in baked]
+            basis.append(f'{len(baked)} reflected source colliders baked to link space (lossless)')
+        # The reflection bake is lossless. Report any subsequent slab or
+        # approximate decomposition separately, without double-counting.
+        decomposed = count - planar - sum(baked.values())
+        if decomposed:
+            modes = {mode for path, mode in replaced.items() if path not in slabs and not baked.get(path)}
+            kind = 'SDF' if modes == {'sdf'} else 'non-convex'
+            basis.append(f'Source {kind} collider replaced by {decomposed} CoACD convex pieces')
+        if slabs:
+            changes['planar_colliders'] = [p.removeprefix('/') for p in slabs]
+            unit = 'piece' if planar == 1 else 'pieces'
+            basis.append(f'Source planar collider replaced by a 2 mm slab ({planar} convex {unit})')
+        physics['collision_basis'] = '. '.join(basis)
     layer.Save()
     if stage.GetCompositionErrors():
         raise ValueError('Wrapper composition errors')
