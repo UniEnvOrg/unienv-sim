@@ -114,3 +114,13 @@ def test_intersecting_bounds_are_not_solid_overlap():
     jaw = replace(ir.joints[0], origin=Pose((1., 1., 1.)))
     assert not home_overlap_pairs(replace(ir, joints=(jaw, ir.joints[1])))
     assert home_overlap_pairs(ir) == [('left', 'right')]
+
+
+def test_oblique_planar_piece_has_no_volume():
+    from unienv_sim.assets.ir import TriangleMesh
+
+    sheet = TriangleMesh(((0., 0., 0.), (1., 0., 1.), (1., 1., 1.), (0., 1., 0.)),
+                         ((0, 1, 2), (0, 2, 3)))
+    piece = CollisionGeom('panel', sheet)
+    assert not home_overlap_pairs(siblings(0., pieces=(piece,)))
+    assert home_overlap_pairs(siblings(0., pieces=(piece, box('solid')))) == [('left', 'right')]

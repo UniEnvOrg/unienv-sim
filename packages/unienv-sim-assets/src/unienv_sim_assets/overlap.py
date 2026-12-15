@@ -66,6 +66,9 @@ def home_overlap_pairs(ir: AssetIR, *, min_radius: float = 1e-7) -> list[tuple[s
                 continue
             pose = world @ matrix(geom.origin)
             vertices = np.asarray(collision_mesh(out, geom.geometry).vertices) @ pose[:3, :3].T + pose[:3, 3]
+            # A rotated planar mesh can span all three world axes but cannot contain a ball.
+            if np.linalg.matrix_rank(vertices - vertices[0]) < 3:
+                continue
             piece = _Piece(vertices, groups_for(filt, link.name, geom))
             pieces.setdefault(link.name, []).append(piece)
     return [(a, b) for a, b in combinations(sorted(pieces), 2) if (a, b) not in excluded
