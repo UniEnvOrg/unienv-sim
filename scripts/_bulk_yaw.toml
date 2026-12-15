@@ -1,0 +1,5 @@
+# Per-source standing corrections from G13 and visual review. Yaw is in
+# degrees around canonical +Z, applied after up (Y or Z). Keys are lowercase.
+[molmospaces]
+# Example syntax: ikea_foo = { up = "Z", yaw = 90 }
+[artvip]

@@ -92,7 +92,8 @@ def fetch_member(offset, size, digest):
         if stream.status != 206 or stream.headers.get('Content-Range') != expected:
             raise ValueError('THOR shard did not return the exact pinned member range')
         data = stream.read(size + 1)
-    if len(data) != size or sha256(data).hexdigest() != digest:
+    # Only bulk pin discovery at the immutable revision supplies None.
+    if len(data) != size or (digest is not None and sha256(data).hexdigest() != digest):
         raise ValueError('THOR member does not match the pinned size and SHA-256')
     return data
 

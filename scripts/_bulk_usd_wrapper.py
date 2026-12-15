@@ -1,0 +1,300 @@
+"""Author standing, passive physical overrides without rebuilding source colliders."""
+from collections import defaultdict, deque
+import math
+
+import numpy as np
+from pxr import Gf, Usd, UsdGeom as Geom, UsdPhysics as Physics, UsdShade
+
+from unienv_sim.assets._kinematics import quaternion, tensor
+from unienv_sim.assets.importers.usd import _orthogonal, read_stage
+from unienv_sim.assets.repair import inertia_from_collisions
+from unienv_sim.physics.materials import material_class
+from _molmospaces_surface_mass import estimate
+
+
+def _stand(stage, up, yaw):
+    # The THOR converter reports Z even on Y-up geometry. Use reviewed
+    # collection defaults, not the layer token. Apply yaw about *standing* Z.
+    standing = {'Y': Gf.Quatd(.5, .5, .5, .5), 'Z': Gf.Quatd(1.)}[up]
+    rotation = Gf.Rotation(Gf.Vec3d.ZAxis(), yaw).GetQuat() * standing
+    root = Geom.Xformable(stage.GetDefaultPrim())
+    old = root.GetOrderedXformOps()
+    orient = root.AddOrientOp(Geom.XformOp.PrecisionDouble, 'uniEnvStanding')
+    orient.Set(rotation)
+    root.SetXformOpOrder([orient, *old], root.GetResetXformStack())
+    # Ground actual visible geometry, not guide proxies or stale extentsHints.
+    bounds = Gf.Range3d()
+    cache = Geom.XformCache()
+    for p in stage.Traverse():
+        if not p.IsA(Geom.Gprim):
+            continue
+        image = Geom.Imageable(p)
+        if image.ComputeVisibility() == 'invisible' or image.ComputePurpose() == 'guide':
+            continue
+        matrix = cache.GetLocalToWorldTransform(p)
+        if p.IsA(Geom.Mesh):
+            pts = np.asarray(Geom.Mesh(p).GetPointsAttr().Get())
+            if not pts.size:
+                continue
+            world = pts @ np.asarray(matrix)[:3, :3] + np.asarray(matrix)[3, :3]
+            bounds.UnionWith(Gf.Vec3d(*world.min(0)))
+            bounds.UnionWith(Gf.Vec3d(*world.max(0)))
+        else:
+            lo, hi = Geom.Boundable(p).ComputeExtent(Usd.TimeCode.Default())
+            bounds.UnionWith(Gf.BBox3d(Gf.Range3d(Gf.Vec3d(lo), Gf.Vec3d(hi)), matrix).ComputeAlignedRange())
+    if bounds.IsEmpty():
+        raise ValueError('No visible geometry')
+    x, y, _ = bounds.GetMidpoint()
+    op = root.AddTranslateOp(Geom.XformOp.PrecisionDouble, 'uniEnvBase')
+    op.Set(Gf.Vec3d(-x, -y, -bounds.GetMin()[2]))
+    root.SetXformOpOrder([op, orient, *old], root.GetResetXformStack())
+
+
+def _passive(stage):
+    removed = 0
+    for p in stage.TraverseAll():
+        if any(prop.GetName().startswith('omni:scripting:') for prop in p.GetProperties()):
+            raise ValueError('Unexpected scripting property')
+        for schema in p.GetAppliedSchemas():
+            if not schema.startswith('PhysicsDriveAPI:'):
+                continue
+            instance = schema.split(':', 1)[1]
+            drive = Physics.DriveAPI(p, instance)
+            targets = (drive.GetTargetPositionAttr(), drive.GetTargetVelocityAttr())
+            if drive.GetTypeAttr().Get() == 'acceleration' or any(
+                    attr.Get() or any(attr.Get(t) for t in attr.GetTimeSamples()) for attr in targets):
+                for attr in p.GetAuthoredAttributes():
+                    if attr.GetName().startswith(f'drive:{instance}:'):
+                        attr.Block()
+                p.RemoveAPI(Physics.DriveAPI, instance)
+                removed += 1
+    return removed
+
+
+def _body(joint, i):
+    return (joint.GetBody0Rel(), joint.GetBody1Rel())[i]
+
+
+def _ends(joint):
+    return tuple(_body(joint, i).GetTargets()[0] for i in (0, 1))
+
+
+def _collapse(stage, root, joints):
+    """Re-express anchors in the real base, irrespective of endpoint ordering."""
+    prim = stage.GetPrimAtPath(root)
+    mass = Physics.MassAPI(prim).GetMassAttr()
+    if (not mass or not mass.HasAuthoredValueOpinion() or not 0 <= mass.Get() <= 1e-6 or
+            any(p.IsA(Geom.Gprim) for p in Usd.PrimRange(prim))):
+        return root
+    fixed = [j for j in joints if j.GetPrim().IsA(Physics.FixedJoint) and root in _ends(j)]
+    if len(fixed) != 1:
+        return root
+    weld, = fixed
+    base, = (p for p in _ends(weld) if p != root)
+    cache = Geom.XformCache()
+    old = cache.GetLocalToWorldTransform(prim)
+    new = cache.GetLocalToWorldTransform(stage.GetPrimAtPath(base))
+    transform = old * new.GetInverse()
+    delta = new.ExtractRotationQuat().GetInverse() * old.ExtractRotationQuat()
+    joints.remove(weld)
+    for j in joints:
+        for i, endpoint in enumerate(_ends(j)):
+            if endpoint == root:
+                pos = getattr(j, f'GetLocalPos{i}Attr')()
+                rot = getattr(j, f'GetLocalRot{i}Attr')()
+                pos.Set(Gf.Vec3f(transform.Transform(Gf.Vec3d(pos.Get()))))
+                rot.Set(Gf.Quatf((delta * Gf.Quatd(rot.Get())).GetNormalized()))
+                _body(j, i).SetTargets([base])
+    weld.GetPrim().SetActive(False)
+    prim.SetActive(False)
+    Physics.ArticulationRootAPI.Apply(stage.GetPrimAtPath(base))
+    return base
+
+
+def _reverse(j):
+    a, b = _ends(j)
+    _body(j, 0).SetTargets([b])
+    _body(j, 1).SetTargets([a])
+    for field in ('Pos', 'Rot'):
+        left, right = (getattr(j, f'GetLocal{field}{i}Attr')() for i in (0, 1))
+        x, y = left.Get(), right.Get()
+        left.Set(y)
+        right.Set(x)
+    for cls in (Physics.RevoluteJoint, Physics.PrismaticJoint):
+        if j.GetPrim().IsA(cls):
+            axis = cls(j.GetPrim())
+            lo, hi = axis.GetLowerLimitAttr(), axis.GetUpperLimitAttr()
+            a, b = lo.Get(), hi.Get()
+            lo.Set(-b)
+            hi.Set(-a)
+
+
+def _orient_joints(stage, thor):
+    joints, roots = [], set()
+    anchors = 0
+    for p in list(stage.Traverse()):
+        if p.HasAPI(Physics.ArticulationRootAPI) and p.HasAPI(Physics.RigidBodyAPI):
+            roots.add(p.GetPath())
+        if p.IsA(Physics.Joint):
+            j = Physics.Joint(p)
+            a, b = (_body(j, i).GetTargets() for i in (0, 1))
+            if len(a) > 1 or len(b) > 1 or not (a or b):
+                raise ValueError('Invalid joint endpoints')
+            if not a or not b:
+                roots.update(a or b)
+                p.SetActive(False)
+                anchors += 1
+            else:
+                joints.append(j)
+    collapsed = 0
+    if thor:
+        for old in sorted(roots):
+            base = _collapse(stage, old, joints)
+            if base != old:
+                roots.remove(old)
+                roots.add(base)
+                collapsed += 1
+    graph = defaultdict(set)
+    for j in joints:
+        a, b = _ends(j)
+        graph[a].add(b)
+        graph[b].add(a)
+    # Without a physical articulation root or world anchor there is no
+    # distance ordering to impose. Keep that component's source direction.
+    queue = deque(roots)
+    depth = dict.fromkeys(roots, 0)
+    while queue:
+        node = queue.popleft()
+        for child in graph[node]:
+            if child not in depth:
+                depth[child] = depth[node] + 1
+                queue.append(child)
+    swapped = 0
+    for j in joints:
+        a, b = _ends(j)
+        if depth.get(a, 0) > depth.get(b, 0):
+            _reverse(j)
+            swapped += 1
+    return dict(world_anchors=anchors, collapsed_datums=collapsed, joints_swapped=swapped)
+
+
+def _contact(stage, material):
+    path = stage.GetDefaultPrim().GetPath().AppendChild('UniEnvDryContact')
+    if stage.GetPrimAtPath(path):
+        raise ValueError('Reserved contact material name already in use')
+    mat = UsdShade.Material.Define(stage, path)
+    api = Physics.MaterialAPI.Apply(mat.GetPrim())
+    api.CreateStaticFrictionAttr(material.static_friction)
+    api.CreateDynamicFrictionAttr(material.dynamic_friction)
+    api.CreateRestitutionAttr(0.)
+    for p in stage.Traverse():
+        if p.HasAPI(Physics.CollisionAPI):
+            UsdShade.MaterialBindingAPI.Apply(p).Bind(mat, materialPurpose='physics')
+
+
+def _distribute(ir, category, base):
+    name = category['material']
+    density = material_class(name).density
+    lo, hi = category['mass_kg_range']
+    if not 0 < lo <= hi or not math.isfinite(hi):
+        raise ValueError('Invalid category mass range')
+    if category['shell']:
+        thickness = .006 if name in ('wood', 'laminate', 'softwood', 'hardwood') else .002
+        # Unit mass gives both the unique area and the unit-normalized
+        # per-link distribution, without a second triangle pass.
+        rows = estimate(ir, 1.)
+        raw = sum(v[0] for v in rows.values()) * thickness * density
+        parts = {k: v[1:] for k, v in rows.items()}
+        distribution = f'Unique visual shell area, {thickness*1000:g} mm wall'
+    else:
+        parts = {}
+        for link in ir.links:
+            if link.collisions:
+                obj, _ = inertia_from_collisions(link.collisions, base, density=density)
+                parts[link.name] = obj.mass, obj.com, tensor(obj.inertia)
+        raw = sum(row[0] for row in parts.values())
+        distribution = 'Integrated solid collider volumes'
+    if not math.isfinite(raw) or raw <= 0:
+        raise ValueError('No usable mass geometry')
+    total = float(min(hi, max(lo, raw)))
+    scale = total if category['shell'] else total / raw
+    scaled = {k: (m * scale, c, I * scale) for k, (m, c, I) in parts.items()}
+    return scaled, dict(mass_kg=total, unclamped_kg=float(raw),
+                        mass_distribution=f'{distribution}; estimate at {density:g} kg/m³, normalized to assembly mass.')
+
+
+def _mass(stage, path, category):
+    # Read the composed stage, not the file import which rebases a lone
+    # dynamic link onto the model origin. Author SI integrals in link space.
+    ir = read_stage(stage)
+    parts, result = _distribute(ir, category, path.parent)
+    cache = Geom.XformCache()
+    meters = Geom.GetStageMetersPerUnit(stage)
+    kg = Physics.GetStageKilogramsPerUnit(stage)
+    for link in ir.links:
+        if link.name not in parts:
+            continue
+        prim = stage.GetPrimAtPath(link.source.element_path)
+        m, center, inertia = parts[link.name]
+        # Undo the importer's scaled link coordinates for the COM only;
+        # principal moments are expressed in squared stage length units.
+        linear = np.asarray(cache.GetLocalToWorldTransform(prim))[:3, :3].T * meters
+        local = _orthogonal(linear).T @ linear
+        center = np.linalg.solve(local, center)
+        diag, axes = np.linalg.eigh(inertia / (kg * meters**2))
+        if min(diag) <= 0:
+            raise ValueError('Nonphysical inertia')
+        for col in axes.T:
+            if col[np.argmax(abs(col))] < 0:
+                col *= -1
+        if np.linalg.det(axes) < 0:
+            axes[:, -1] *= -1
+        api = Physics.MassAPI.Apply(prim)
+        api.CreateMassAttr().Set(float(m / kg))
+        api.CreateCenterOfMassAttr().Set(Gf.Vec3f(*map(float, center)))
+        api.CreateDiagonalInertiaAttr().Set(Gf.Vec3f(*map(float, diag)))
+        api.CreatePrincipalAxesAttr().Set(Gf.Quatf(*map(float, quaternion(axes))))
+    return result
+
+
+def _check_colliders(stage):
+    # A nested body's collider cannot stand in for its parent's.
+    owners = set()
+    for p in stage.Traverse():
+        if p.HasAPI(Physics.CollisionAPI) and Physics.CollisionAPI(p).GetCollisionEnabledAttr().Get():
+            while p and not p.HasAPI(Physics.RigidBodyAPI):
+                p = p.GetParent()
+            if p:
+                owners.add(p.GetPath())
+    for p in stage.Traverse():
+        if (p.HasAPI(Physics.RigidBodyAPI) and Physics.RigidBodyAPI(p).GetRigidBodyEnabledAttr().Get()
+                and p.GetPath() not in owners):
+            raise ValueError(f'no-collider: {p.GetPath()}')
+
+
+def normalize(source, path, category, *, thor, up, yaw):
+    original = Usd.Stage.Open(str(source))
+    if original.GetCompositionErrors() or not original.GetDefaultPrim():
+        raise ValueError('Invalid USD composition or default prim')
+    stage = Usd.Stage.CreateNew(str(path))
+    layer = stage.GetRootLayer()
+    layer.subLayerPaths = ['./source/' + source.name]
+    layer.defaultPrim = original.GetDefaultPrim().GetName()
+    Geom.SetStageUpAxis(stage, Geom.Tokens.z)
+    Geom.SetStageMetersPerUnit(stage, Geom.GetStageMetersPerUnit(original))
+    Physics.SetStageKilogramsPerUnit(stage, Physics.GetStageKilogramsPerUnit(original))
+    _stand(stage, up, yaw)
+    changes = dict(source_up=up, yaw_deg=yaw, drives_removed=_passive(stage))
+    changes.update(_orient_joints(stage, thor))
+    _check_colliders(stage)
+    material = material_class(category['material'])
+    _contact(stage, material)
+    layer.Save()
+    physics = _mass(stage, path, category)
+    layer.Save()
+    if stage.GetCompositionErrors():
+        raise ValueError('Wrapper composition errors')
+    physics.update(material_class=category['material'], static_friction=material.static_friction,
+                   dynamic_friction=material.dynamic_friction, restitution=0.,
+                   contact_basis='Estimated dry material priors, zero restitution; not measured.')
+    return changes, physics

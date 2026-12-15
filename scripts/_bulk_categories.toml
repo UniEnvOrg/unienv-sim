@@ -1,0 +1,108 @@
+# Approximate whole-product ranges (kg), not measurements or model specs.
+# shell: 2 mm skin, or 6 mm for wood/laminate; otherwise solid collider volume.
+# RoboTHOR uses the same product family. A spent paper roll has its own lighter prior.
+
+[molmospaces]
+bathroom_faucet = { kind = "fixture", noun = "faucet", material = "steel", mass_kg_range = [0.3, 5], shell = true }
+book = { kind = "object", noun = "book", material = "paper", mass_kg_range = [0.05, 3], shell = false }
+box = { kind = "object", noun = "box", material = "cardboard", mass_kg_range = [0.03, 3], shell = true }
+cabinet = { kind = "fixture", noun = "cabinet", material = "laminate", mass_kg_range = [8, 120], shell = true }
+decorativebox = { kind = "object", noun = "decorative box", material = "wood", mass_kg_range = [0.1, 5], shell = true }
+desk = { kind = "fixture", noun = "desk", material = "wood", mass_kg_range = [8, 100], shell = true }
+desk_lamp = { kind = "object", noun = "desk lamp", material = "steel", mass_kg_range = [0.3, 8], shell = true }
+desktop = { kind = "fixture", noun = "desktop", material = "wood", mass_kg_range = [3, 40], shell = false }
+doorway = { kind = "fixture", noun = "doorway", material = "wood", mass_kg_range = [12, 90], shell = true }
+doorway_double = { kind = "fixture", noun = "double doorway", material = "wood", mass_kg_range = [25, 180], shell = true }
+dresser = { kind = "fixture", noun = "dresser", material = "laminate", mass_kg_range = [12, 150], shell = true }
+fridge = { kind = "fixture", noun = "refrigerator", material = "steel", mass_kg_range = [25, 160], shell = true }
+laptop = { kind = "object", noun = "laptop", material = "aluminium", mass_kg_range = [0.6, 4], shell = true }
+laundry_hamper = { kind = "object", noun = "laundry hamper", material = "abs", mass_kg_range = [0.3, 6], shell = true }
+microwave = { kind = "fixture", noun = "microwave oven", material = "steel", mass_kg_range = [7, 40], shell = true }
+safe = { kind = "fixture", noun = "safe", material = "steel", mass_kg_range = [3, 150], shell = true }
+shelving_unit = { kind = "fixture", noun = "shelving unit", material = "wood", mass_kg_range = [4, 120], shell = true }
+side_table = { kind = "fixture", noun = "side table", material = "wood", mass_kg_range = [1, 50], shell = true }
+tissue_box = { kind = "object", noun = "tissue box", material = "cardboard", mass_kg_range = [0.05, 0.7], shell = true }
+toaster = { kind = "fixture", noun = "toaster", material = "steel", mass_kg_range = [0.7, 5], shell = true }
+toilet = { kind = "fixture", noun = "toilet", material = "ceramic_tile", mass_kg_range = [12, 65], shell = true }
+toilet_paper = { kind = "object", noun = "toilet paper roll", material = "paper", mass_kg_range = [0.04, 0.4], shell = false }
+toilet_paper_used_up = { kind = "object", noun = "empty toilet paper tube", material = "cardboard", mass_kg_range = [0.003, 0.05], shell = true }
+toilet_paper_hanger = { kind = "fixture", noun = "toilet paper holder", material = "steel", mass_kg_range = [0.05, 2], shell = true }
+
+[artvip]
+agv = { kind = "fixture", noun = "automated guided vehicle", material = "steel", mass_kg_range = [30, 1500], shell = true }
+airfryer = { kind = "fixture", noun = "air fryer", material = "steel", mass_kg_range = [2, 13], shell = true }
+basket = { kind = "object", noun = "basket", material = "abs", mass_kg_range = [0.1, 4], shell = true }
+bookcase = { kind = "fixture", noun = "bookcase", material = "laminate", mass_kg_range = [8, 180], shell = true }
+built-in_oven = { kind = "fixture", noun = "built-in oven", material = "steel", mass_kg_range = [20, 70], shell = true }
+cabinet = { kind = "fixture", noun = "cabinet", material = "laminate", mass_kg_range = [5, 150], shell = true }
+cardboard_box = { kind = "object", noun = "cardboard box", material = "cardboard", mass_kg_range = [0.04, 4], shell = true }
+cash_register = { kind = "fixture", noun = "cash register", material = "abs", mass_kg_range = [1, 20], shell = true }
+ceiling_fan = { kind = "fixture", noun = "ceiling fan", material = "steel", mass_kg_range = [2, 20], shell = true }
+chair = { kind = "fixture", noun = "chair", material = "wood", mass_kg_range = [2, 30], shell = false }
+clock = { kind = "object", noun = "clock", material = "abs", mass_kg_range = [0.1, 5], shell = true }
+coffee_machine = { kind = "fixture", noun = "coffee machine", material = "steel", mass_kg_range = [1, 30], shell = true }
+counter = { kind = "fixture", noun = "counter", material = "laminate", mass_kg_range = [8, 250], shell = true }
+cupboard = { kind = "fixture", noun = "cupboard", material = "laminate", mass_kg_range = [10, 180], shell = true }
+cutter = { kind = "fixture", noun = "machine tool", material = "steel", mass_kg_range = [2, 500], shell = true }
+desk_lamp = { kind = "object", noun = "desk lamp", material = "steel", mass_kg_range = [0.3, 8], shell = true }
+dishwasher = { kind = "fixture", noun = "dishwasher", material = "steel", mass_kg_range = [10, 80], shell = true }
+display_chiller = { kind = "fixture", noun = "display refrigerator", material = "steel", mass_kg_range = [30, 300], shell = true }
+door = { kind = "fixture", noun = "door", material = "wood", mass_kg_range = [10, 150], shell = true }
+double_door = { kind = "fixture", noun = "double door", material = "wood", mass_kg_range = [20, 250], shell = true }
+drawers = { kind = "fixture", noun = "drawer unit", material = "laminate", mass_kg_range = [3, 150], shell = true }
+easel = { kind = "fixture", noun = "easel", material = "wood", mass_kg_range = [1, 20], shell = false }
+elevator = { kind = "fixture", noun = "elevator", material = "steel", mass_kg_range = [200, 2500], shell = true }
+faucet = { kind = "fixture", noun = "faucet", material = "steel", mass_kg_range = [0.3, 5], shell = true }
+floor_lamp = { kind = "fixture", noun = "floor lamp", material = "steel", mass_kg_range = [1, 25], shell = true }
+folder = { kind = "object", noun = "folder", material = "cardboard", mass_kg_range = [0.03, 1], shell = true }
+forklift = { kind = "fixture", noun = "lift truck", material = "steel", mass_kg_range = [30, 8000], shell = true }
+fume_extractor_arm = { kind = "fixture", noun = "extraction arm", material = "aluminium", mass_kg_range = [2, 45], shell = true }
+gas_cooker = { kind = "fixture", noun = "gas cooker", material = "steel", mass_kg_range = [3, 100], shell = true }
+glassware = { kind = "object", noun = "laboratory apparatus", material = "glass", mass_kg_range = [0.02, 5], shell = true }
+globe = { kind = "object", noun = "globe", material = "abs", mass_kg_range = [0.1, 5], shell = true }
+holder = { kind = "object", noun = "device holder", material = "aluminium", mass_kg_range = [0.03, 3], shell = false }
+knife = { kind = "object", noun = "utility knife", material = "abs", mass_kg_range = [0.02, 0.4], shell = true }
+lab_bench = { kind = "fixture", noun = "laboratory bench", material = "steel", mass_kg_range = [30, 350], shell = true }
+lab_cabinet = { kind = "fixture", noun = "laboratory cabinet", material = "steel", mass_kg_range = [8, 300], shell = true }
+laptop = { kind = "object", noun = "laptop", material = "aluminium", mass_kg_range = [0.6, 4], shell = true }
+large_scale_steamer = { kind = "fixture", noun = "steamer", material = "steel", mass_kg_range = [20, 300], shell = true }
+letter_tray = { kind = "object", noun = "letter tray", material = "abs", mass_kg_range = [0.08, 3], shell = true }
+loft_bed_with_desk = { kind = "fixture", noun = "loft bed with desk", material = "wood", mass_kg_range = [30, 220], shell = true }
+machine = { kind = "fixture", noun = "industrial machine", material = "steel", mass_kg_range = [30, 15000], shell = true }
+match = { kind = "object", noun = "match", material = "wood", mass_kg_range = [0.001, 0.15], shell = false }
+microscope = { kind = "fixture", noun = "microscope", material = "aluminium", mass_kg_range = [0.5, 30], shell = true }
+microwave = { kind = "fixture", noun = "microwave oven", material = "steel", mass_kg_range = [7, 40], shell = true }
+mop = { kind = "object", noun = "mop", material = "aluminium", mass_kg_range = [0.2, 4], shell = true }
+notebook = { kind = "object", noun = "notebook", material = "paper", mass_kg_range = [0.03, 2], shell = false }
+oven = { kind = "fixture", noun = "oven", material = "steel", mass_kg_range = [4, 80], shell = true }
+pencil = { kind = "object", noun = "pencil", material = "abs", mass_kg_range = [0.004, 0.07], shell = false }
+pencil_case = { kind = "object", noun = "pencil case", material = "abs", mass_kg_range = [0.02, 0.6], shell = true }
+printer = { kind = "fixture", noun = "printer", material = "abs", mass_kg_range = [1, 80], shell = true }
+pump_bottle = { kind = "object", noun = "pump bottle", material = "abs", mass_kg_range = [0.015, 1.5], shell = true }
+range_hood = { kind = "fixture", noun = "range hood", material = "steel", mass_kg_range = [5, 60], shell = true }
+refrigerator = { kind = "fixture", noun = "refrigerator", material = "steel", mass_kg_range = [20, 180], shell = true }
+rice_cooker = { kind = "fixture", noun = "rice cooker", material = "steel", mass_kg_range = [1, 12], shell = true }
+scissors = { kind = "object", noun = "scissors", material = "steel", mass_kg_range = [0.01, 0.4], shell = false }
+security_equipment = { kind = "fixture", noun = "security equipment", material = "steel", mass_kg_range = [0.1, 500], shell = true }
+shoe_cabinet = { kind = "fixture", noun = "shoe cabinet", material = "laminate", mass_kg_range = [3, 100], shell = true }
+showerhead = { kind = "fixture", noun = "shower head", material = "abs", mass_kg_range = [0.1, 3], shell = true }
+sliding_door = { kind = "fixture", noun = "sliding door", material = "aluminium", mass_kg_range = [10, 180], shell = true }
+small_instrument = { kind = "fixture", noun = "laboratory instrument", material = "steel", mass_kg_range = [0.3, 120], shell = true }
+sound = { kind = "object", noun = "speaker", material = "abs", mass_kg_range = [0.1, 20], shell = true }
+standing_air_conditioner = { kind = "fixture", noun = "floor air conditioner", material = "steel", mass_kg_range = [15, 120], shell = true }
+standing_fan = { kind = "fixture", noun = "standing fan", material = "abs", mass_kg_range = [2, 18], shell = true }
+stapler = { kind = "object", noun = "stapler", material = "steel", mass_kg_range = [0.02, 1], shell = true }
+stool = { kind = "fixture", noun = "stool", material = "wood", mass_kg_range = [0.5, 20], shell = false }
+subway = { kind = "fixture", noun = "subway equipment", material = "steel", mass_kg_range = [50, 50000], shell = true }
+table = { kind = "fixture", noun = "table", material = "wood", mass_kg_range = [2, 150], shell = false }
+table_fan = { kind = "fixture", noun = "table fan", material = "abs", mass_kg_range = [0.3, 8], shell = true }
+tea_table = { kind = "fixture", noun = "coffee table", material = "wood", mass_kg_range = [2, 80], shell = false }
+television = { kind = "fixture", noun = "television", material = "abs", mass_kg_range = [1, 60], shell = true }
+ticket_gate = { kind = "fixture", noun = "ticket gate", material = "steel", mass_kg_range = [30, 250], shell = true }
+toilet = { kind = "fixture", noun = "toilet", material = "ceramic_tile", mass_kg_range = [12, 65], shell = true }
+tongs = { kind = "object", noun = "tongs", material = "steel", mass_kg_range = [0.01, 0.8], shell = false }
+toolbox = { kind = "object", noun = "toolbox", material = "abs", mass_kg_range = [0.2, 12], shell = true }
+trash_can = { kind = "object", noun = "trash can", material = "abs", mass_kg_range = [0.15, 15], shell = true }
+wardrobe = { kind = "fixture", noun = "wardrobe", material = "laminate", mass_kg_range = [20, 300], shell = true }
+washing_machine = { kind = "fixture", noun = "washing machine", material = "steel", mass_kg_range = [25, 130], shell = true }
+water_dispenser = { kind = "fixture", noun = "water dispenser", material = "steel", mass_kg_range = [4, 60], shell = true }
