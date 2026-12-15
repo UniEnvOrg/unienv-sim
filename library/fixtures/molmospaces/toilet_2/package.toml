@@ -1,0 +1,58 @@
+id = "fixtures/molmospaces/toilet_2"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Textures/Toilet2_DefaultMaterial_AlbedoTransparency.png" = "intake:fixtures/molmospaces/toilet_2/source/Textures/Toilet2_DefaultMaterial_AlbedoTransparency.png"
+"source/Toilet_2_mesh.usda" = "intake:fixtures/molmospaces/toilet_2/source/Toilet_2_mesh.usda"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR toilet_2. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. Converter filesystem metadata removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+source_id = "toilet_2"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md"
+modified = ["asset.usda", "source/Toilet_2_mesh.usda"]
+scripts_removed = []
+original_sha256 = "4c566c23fae7166afdc8d6ab45eef5a0233f0c14908fdcfd94c6a3d8d4257849"
+source_up = "Y"
+yaw_deg = 0.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 1
+joints_swapped = 1
+
+[attribution.physics]
+mass_kg = 17.341746404200794
+unclamped_kg = 17.341746404200794
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 2300 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "ceramic_tile"
+static_friction = 0.6
+dynamic_friction = 0.4
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell ceramic_tile, clamped to toilet range [12, 65] kg"
+
+[metadata]
+noun = "toilet"
+language_annotations = ["toilet", "white toilet with a narrow tank and a closed oval lid"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "white toilet with a narrow tank and a closed oval lid"

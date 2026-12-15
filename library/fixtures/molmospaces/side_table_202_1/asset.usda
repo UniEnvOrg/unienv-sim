@@ -1,0 +1,173 @@
+#usda 1.0
+(
+    defaultPrim = "Side_Table_202_1"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Side_Table_202_1_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Side_Table_202_1"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.00030500811100006575, 0.002994993209838981, 0.3569400001458821)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+
+    over "Geometry"
+    {
+        over "Side_Table_202_1" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0029809568, 0.102954365, -0.0004179744)
+            float3 physics:diagonalInertia = (1.5683819, 2.4290655, 2.5116246)
+            float physics:mass = 14.667138
+            quatf physics:principalAxes = (0.9999997, -0.0007442918, -1.6958566e-8, 0.0000139786225)
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_0_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+
+            over "Side_Table_202_1_TableMesh_Side_Table_202_1_TableMesh_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_202_1/UniEnvDryContact>
+            }
+        }
+    }
+}
+

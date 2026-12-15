@@ -1,0 +1,1096 @@
+#usda 1.0
+(
+    defaultPrim = "Microwave_9"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Microwave_9_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Microwave_9"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.00006999500989898766, -0.00009000148773191663, 0.17847500010810793)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Microwave_9_bodymesh_84bc8a35" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0035676493, 0.15684749, -0.03077126)
+            float3 physics:diagonalInertia = (0.6938248, 1.3832097, 1.479696)
+            float physics:mass = 28.676664
+            quatf physics:principalAxes = (0.9977695, -0.0097050015, -0.06576094, 0.006116802)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_1_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_31" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_32" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_33" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_34" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_2_MeshCollider_35" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_3_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_3_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_4_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_5_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_31" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_32" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_33" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_34" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_35" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_36" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_37" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_38" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_39" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_40" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_41" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_42" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_bodymesh_84bc8a35_Microwave_9_bodymesh_84bc8a35_6_MeshCollider_43" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+        }
+
+        over "Microwave_9" (
+            active = false
+        )
+        {
+        }
+
+        over "Microwave_9_doormesh_306bf588" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.23055899, -0.009187888, 0.019752933)
+            float3 physics:diagonalInertia = (0.07608695, 0.17910539, 0.25235698)
+            float physics:mass = 8.1324415
+            quatf physics:principalAxes = (0.9999873, 0.001878524, 0.00054897234, 0.004647193)
+
+            over "Microwave_9_joint"
+            {
+                rel physics:body0 = </Microwave_9/Geometry/Microwave_9_bodymesh_84bc8a35>
+                rel physics:body1 = </Microwave_9/Geometry/Microwave_9_doormesh_306bf588>
+                point3f physics:localPos0 = (-0.291928, 0.204851, 0.116164)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_5_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_6_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_6_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_6_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_6_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_6_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_6_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_6_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_6_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_6_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_6_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+
+            over "Microwave_9_doormesh_306bf588_Microwave_9_doormesh_306bf588_7_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Microwave_9/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+}
+

@@ -1,0 +1,186 @@
+#usda 1.0
+(
+    defaultPrim = "RoboTHOR_book_ai2_6_v"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/RoboTHOR_book_ai2_6_v_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RoboTHOR_book_ai2_6_v"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0, -0.0011555732146851724, 0.015004000029601236)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "RoboTHOR_book_ai2_6_v_robothor_book_front_6" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.077719584, 0.00447544, -0.00003410356)
+            float3 physics:diagonalInertia = (0.0008570117, 0.0017271395, 0.002530346)
+            float physics:mass = 0.30973318
+            quatf physics:principalAxes = (0.5094316, -0.4881617, -0.5117698, -0.4901727)
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_front_6_joint_0"
+            {
+                rel physics:body0 = </RoboTHOR_book_ai2_6_v/Geometry/RoboTHOR_book_ai2_6_v_robothor_book_6>
+                rel physics:body1 = </RoboTHOR_book_ai2_6_v/Geometry/RoboTHOR_book_ai2_6_v_robothor_book_front_6>
+                point3f physics:localPos0 = (-0.0823357, 0.013918499, -4.284751e-33)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -0
+                float physics:upperLimit = 179.99985
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_front_6_RoboTHOR_book_ai2_6_v_robothor_book_front_6_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_front_6_RoboTHOR_book_ai2_6_v_robothor_book_front_6_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_front_6_RoboTHOR_book_ai2_6_v_robothor_book_front_6_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_front_6_RoboTHOR_book_ai2_6_v_robothor_book_front_6_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_front_6_RoboTHOR_book_ai2_6_v_robothor_book_front_6_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_front_6_RoboTHOR_book_ai2_6_v_robothor_book_front_6_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_front_6_RoboTHOR_book_ai2_6_v_robothor_book_front_6_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_front_6_RoboTHOR_book_ai2_6_v_robothor_book_front_6_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_book_ai2_6_v_robothor_book_6" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0043432666, 0.009591008, -0.00020556602)
+            float3 physics:diagonalInertia = (0.0008583984, 0.0017493273, 0.0025527845)
+            float physics:mass = 0.31411746
+            quatf physics:principalAxes = (0.49005422, -0.51087314, -0.4885977, -0.5100272)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_6_RoboTHOR_book_ai2_6_v_robothor_book_6_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_6_RoboTHOR_book_ai2_6_v_robothor_book_6_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_6_RoboTHOR_book_ai2_6_v_robothor_book_6_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_6_RoboTHOR_book_ai2_6_v_robothor_book_6_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_6_RoboTHOR_book_ai2_6_v_robothor_book_6_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_6_RoboTHOR_book_ai2_6_v_robothor_book_6_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_6_RoboTHOR_book_ai2_6_v_robothor_book_6_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_book_ai2_6_v_robothor_book_6_RoboTHOR_book_ai2_6_v_robothor_book_6_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_book_ai2_6_v/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_book_ai2_6_v" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.35
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

@@ -1,0 +1,131 @@
+#usda 1.0
+(
+    defaultPrim = "Toilet_Paper_Hanger_9"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Toilet_Paper_Hanger_9_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Toilet_Paper_Hanger_9"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.0000027502036094792515, -0.0009620004105567945, 0.04412600021481519)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+
+    over "Geometry"
+    {
+        over "Toilet_Paper_Hanger_9" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0077893343, -0.016578006, -0.014070016)
+            float3 physics:diagonalInertia = (0.0015869789, 0.0028851558, 0.003955369)
+            float physics:mass = 0.61106724
+            quatf physics:principalAxes = (0.50604606, 0.86171114, 0.0366347, 0.005408075)
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+
+            over "Toilet_Paper_Hanger_9_toilet_paper_hanger_9_Toilet_Paper_Hanger_9_toilet_paper_hanger_9_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_Paper_Hanger_9/UniEnvDryContact>
+            }
+        }
+    }
+}
+

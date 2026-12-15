@@ -1,0 +1,382 @@
+#usda 1.0
+(
+    defaultPrim = "Safe_18_2"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Safe_18_2_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Safe_18_2"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.00011072049558166763, -0.0005200000000000066, 0.15341400003541275)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Safe_18_2_safe_door_18" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.14727601, 0.0006649189, -0.0063759633)
+            float3 physics:diagonalInertia = (0.029064113, 0.03080224, 0.05664819)
+            float physics:mass = 3.5043044
+            quatf physics:principalAxes = (0.99856305, 0.0009191941, -0.0027051626, 0.053513363)
+
+            over "Safe_18_2_safe_door_18_joint_0"
+            {
+                rel physics:body0 = </Safe_18_2/Geometry/Safe_18_2_safe_18>
+                rel physics:body1 = </Safe_18_2/Geometry/Safe_18_2_safe_door_18>
+                point3f physics:localPos0 = (-0.1435, 0.1507, 0.1512)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_0_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_0_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_0_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_0_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_0_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_door_18_Safe_18_2_safe_door_18_1_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+        }
+
+        over "Safe_18_2_safe_18" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.000077115415, 0.15000142, -0.020988872)
+            float3 physics:diagonalInertia = (0.27585047, 0.27595416, 0.3104393)
+            float physics:mass = 12.8457155
+            quatf physics:principalAxes = (0.9999279, 0.000015357158, -0.0022965493, 0.011787362)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_0_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_0_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+
+            over "Safe_18_2_safe_18_Safe_18_2_safe_18_1_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Safe_18_2/UniEnvDryContact>
+            }
+        }
+
+        over "Safe_18_2" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+}
+

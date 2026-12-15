@@ -1,0 +1,208 @@
+#usda 1.0
+(
+    defaultPrim = "RoboTHOR_desk_gustav"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/RoboTHOR_desk_gustav_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RoboTHOR_desk_gustav"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.0014658531856536483, -0.02966890607833844, 0.427192999842167)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+
+    over "Geometry"
+    {
+        over "RoboTHOR_desk_gustav" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.02940933, 0.25814474, -0.068438984)
+            float3 physics:diagonalInertia = (0.8102674, 2.1137216, 2.4037652)
+            float physics:mass = 11.918397
+            quatf physics:principalAxes = (0.6019955, 0.7984993, -0.00044688254, 0.0002885617)
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_gustav_robothor_desk_gustav_RoboTHOR_desk_gustav_robothor_desk_gustav_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_gustav/UniEnvDryContact>
+            }
+        }
+    }
+}
+

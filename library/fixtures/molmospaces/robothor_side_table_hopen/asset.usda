@@ -1,0 +1,503 @@
+#usda 1.0
+(
+    defaultPrim = "RoboTHOR_side_table_hopen"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/RoboTHOR_side_table_hopen_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RoboTHOR_side_table_hopen"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.0004364963784218301, 0.00020499110698687928, 0.24775499996248637)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "RoboTHOR_side_table_hopen_mesh" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.17755072, 0.21741992, -0.019866532)
+            float3 physics:diagonalInertia = (0.46432415, 0.9387886, 0.99635136)
+            float physics:mass = 11.448469
+            quatf physics:principalAxes = (0.9791445, -0.12855928, -0.003441039, -0.15727907)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_mesh_RoboTHOR_side_table_hopen_mesh_2_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_side_table_hopen" (
+            active = false
+        )
+        {
+        }
+
+        over "RoboTHOR_side_table_hopen_DrawerMesh_01" (
+            prepend apiSchemas = ["PhysicsFilteredPairsAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0002584211, -0.031619344, -0.1966692)
+            float3 physics:diagonalInertia = (0.100251086, 0.11252098, 0.18635482)
+            prepend rel physics:filteredPairs = </RoboTHOR_side_table_hopen/Geometry/RoboTHOR_side_table_hopen_DrawerMesh_02>
+            float physics:mass = 3.694363
+            quatf physics:principalAxes = (0.7209987, 0.69292384, 0.002927428, -0.0029779878)
+
+            over "RoboTHOR_side_table_hopen_joint"
+            {
+                rel physics:body0 = </RoboTHOR_side_table_hopen/Geometry/RoboTHOR_side_table_hopen_mesh>
+                rel physics:body1 = </RoboTHOR_side_table_hopen/Geometry/RoboTHOR_side_table_hopen_DrawerMesh_01>
+                point3f physics:localPos0 = (-0.248256, 0.389388, 0.217577)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.357
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_01_RoboTHOR_side_table_hopen_DrawerMesh_01_2_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_side_table_hopen_DrawerMesh_02" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0002584211, -0.031619344, -0.1966692)
+            float3 physics:diagonalInertia = (0.100251086, 0.11252098, 0.18635482)
+            float physics:mass = 3.694363
+            quatf physics:principalAxes = (0.7209987, 0.69292384, 0.002927428, -0.0029779878)
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02__1"
+            {
+                rel physics:body0 = </RoboTHOR_side_table_hopen/Geometry/RoboTHOR_side_table_hopen_mesh>
+                rel physics:body1 = </RoboTHOR_side_table_hopen/Geometry/RoboTHOR_side_table_hopen_DrawerMesh_02>
+                point3f physics:localPos0 = (-0.248256, 0.204469, 0.217577)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.357
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_hopen_DrawerMesh_02_RoboTHOR_side_table_hopen_DrawerMesh_02_2_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_hopen/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

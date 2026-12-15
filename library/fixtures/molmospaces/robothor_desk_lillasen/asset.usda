@@ -1,0 +1,636 @@
+#usda 1.0
+(
+    defaultPrim = "RoboTHOR_desk_lillasen"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/RoboTHOR_desk_lillasen_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RoboTHOR_desk_lillasen"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.001548902487754772, -0.019125005960464292, 0.3750190000636878)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (6.728525e-8, -0.015535682, -0.14442922)
+            float3 physics:diagonalInertia = (0.0053022, 0.006431813, 0.010925847)
+            float physics:mass = 0.81544703
+            quatf physics:principalAxes = (0.49620992, -0.5037612, -0.50376165, -0.49621028)
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_joint_0"
+            {
+                rel physics:body0 = </RoboTHOR_desk_lillasen/Geometry/RoboTHOR_desk_lillasen_robothor_desk_lillasen>
+                rel physics:body1 = </RoboTHOR_desk_lillasen/Geometry/RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen>
+                point3f physics:localPos0 = (0.23318401, 0.692586, 0.269355)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, 0, 0)
+                float physics:lowerLimit = -0.228
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_3_lillasen_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (6.728518e-8, -0.015535682, -0.14442922)
+            float3 physics:diagonalInertia = (0.0053022, 0.006431813, 0.010925847)
+            float physics:mass = 0.81544703
+            quatf physics:principalAxes = (0.49620992, -0.5037612, -0.50376165, -0.49621028)
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_joint_0"
+            {
+                rel physics:body0 = </RoboTHOR_desk_lillasen/Geometry/RoboTHOR_desk_lillasen_robothor_desk_lillasen>
+                rel physics:body1 = </RoboTHOR_desk_lillasen/Geometry/RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen>
+                point3f physics:localPos0 = (-0.235625, 0.692586, 0.269355)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, 0, 0)
+                float physics:lowerLimit = -0.228
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_1_lillasen_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (3.500404e-8, -0.01553568, -0.14442922)
+            float3 physics:diagonalInertia = (0.005302204, 0.0064318143, 0.010925852)
+            float physics:mass = 0.8154472
+            quatf physics:principalAxes = (0.49621, -0.5037613, -0.50376153, -0.4962102)
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_joint_0"
+            {
+                rel physics:body0 = </RoboTHOR_desk_lillasen/Geometry/RoboTHOR_desk_lillasen_robothor_desk_lillasen>
+                rel physics:body1 = </RoboTHOR_desk_lillasen/Geometry/RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen>
+                point3f physics:localPos0 = (-0.00060464983, 0.692586, 0.269355)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, 0, 0)
+                float physics:lowerLimit = -0.228
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_RoboTHOR_desk_lillasen_robothor_desk_drawer_2_lillasen_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_desk_lillasen_robothor_desk_lillasen" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.007415293, 0.6165572, 0.009131652)
+            float3 physics:diagonalInertia = (0.41478705, 0.93731034, 0.9963304)
+            float physics:mass = 7.594429
+            quatf physics:principalAxes = (0.9503712, 0.31111592, 0.00066523685, -0.0010131228)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_0_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_1_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_1_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_1_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lillasen_robothor_desk_lillasen_RoboTHOR_desk_lillasen_robothor_desk_lillasen_1_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lillasen/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_desk_lillasen" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

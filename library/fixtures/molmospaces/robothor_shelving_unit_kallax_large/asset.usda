@@ -1,0 +1,509 @@
+#usda 1.0
+(
+    defaultPrim = "RoboTHOR_shelving_unit_kallax_large"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/RoboTHOR_shelving_unit_kallax_large_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RoboTHOR_shelving_unit_kallax_large"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.00013644738027447645, 0.0000030994415280011234, 0.7428829998478296)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (7.964668e-8, -0.03278566, -0.19488999)
+            float3 physics:diagonalInertia = (0.10782302, 0.12739688, 0.14497402)
+            float physics:mass = 4.052001
+            quatf physics:principalAxes = (0.4999016, -0.5000984, -0.50009835, -0.49990165)
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_joint_0"
+            {
+                rel physics:body0 = </RoboTHOR_shelving_unit_kallax_large/Geometry/RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large>
+                rel physics:body1 = </RoboTHOR_shelving_unit_kallax_large/Geometry/RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large>
+                point3f physics:localPos0 = (0.0000405121, 0.915215, 0.18751301)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, 0, 0)
+                float physics:lowerLimit = -0.317
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_1_kallax_large_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (7.9407336e-8, -0.03278438, -0.19488999)
+            float3 physics:diagonalInertia = (0.10782327, 0.12739713, 0.1449742)
+            float physics:mass = 4.0520053
+            quatf physics:principalAxes = (0.4999016, -0.5000984, -0.50009835, -0.49990162)
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_joint_0"
+            {
+                rel physics:body0 = </RoboTHOR_shelving_unit_kallax_large/Geometry/RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large>
+                rel physics:body1 = </RoboTHOR_shelving_unit_kallax_large/Geometry/RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large>
+                point3f physics:localPos0 = (0.0000405121, 0.565193, 0.18751301)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, 0, 0)
+                float physics:lowerLimit = -0.317
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_drawer_2_kallax_large_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.000047094734, 0.7194118, -0.0075032488)
+            float3 physics:diagonalInertia = (0.6384024, 3.4806716, 3.6512747)
+            float physics:mass = 16.30525
+            quatf physics:principalAxes = (1.8534455e-7, -0.707107, -0.7071066, 0.0000010829241)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_RoboTHOR_shelving_unit_kallax_large_robothor_shelving_unit_kallax_large_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_shelving_unit_kallax_large/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_shelving_unit_kallax_large" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

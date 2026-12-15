@@ -1,0 +1,207 @@
+#usda 1.0
+(
+    defaultPrim = "RoboTHOR_desk_lisabo"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/RoboTHOR_desk_lisabo_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RoboTHOR_desk_lisabo"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.005606753444671611, -0.007258880233764531, 0.377188000051528)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0028115367, -0.03452431, -0.16484375)
+            float3 physics:diagonalInertia = (0.023835648, 0.02886908, 0.051383812)
+            float physics:mass = 1.6488421
+            quatf physics:principalAxes = (0.7192398, 0.69475913, -0.0013466763, 0.0014419411)
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_joint_0"
+            {
+                rel physics:body0 = </RoboTHOR_desk_lisabo/Geometry/RoboTHOR_desk_lisabo_robothor_desk_lisabo>
+                rel physics:body1 = </RoboTHOR_desk_lisabo/Geometry/RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo>
+                point3f physics:localPos0 = (0.00185646, 0.68637604, 0.179635)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, 0, 0)
+                float physics:lowerLimit = -0.269
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_RoboTHOR_desk_lisabo_robothor_desk_drawer_lisabo_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_desk_lisabo_robothor_desk_lisabo" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0012983544, 0.6176612, -0.0003084253)
+            float3 physics:diagonalInertia = (0.36507913, 0.95993215, 1.0724186)
+            float physics:mass = 6.3653646
+            quatf physics:principalAxes = (0.99999934, -0.00082417345, -2.484082e-7, 0.0007674658)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_lisabo_RoboTHOR_desk_lisabo_robothor_desk_lisabo_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_lisabo_RoboTHOR_desk_lisabo_robothor_desk_lisabo_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_lisabo_RoboTHOR_desk_lisabo_robothor_desk_lisabo_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_lisabo_RoboTHOR_desk_lisabo_robothor_desk_lisabo_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_lisabo_RoboTHOR_desk_lisabo_robothor_desk_lisabo_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_lisabo_RoboTHOR_desk_lisabo_robothor_desk_lisabo_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lisabo_robothor_desk_lisabo_RoboTHOR_desk_lisabo_robothor_desk_lisabo_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lisabo/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_desk_lisabo" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

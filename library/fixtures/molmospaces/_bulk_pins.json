@@ -131,6 +131,398 @@
     "thor_Fridge_9.tar.zst": {
       "sha256": "b03e90e94cd5e90fd3cc352e4e02a012b4c0a507e86fa6f6891e2a7f89eef0f5",
       "size": 2791615
+    },
+    "thor_Microwave_10.tar.zst": {
+      "sha256": "b1042950070d3cfc764b87160716f058459481aae18548a1d55804e8d30c40ab",
+      "size": 245970
+    },
+    "thor_Microwave_11.tar.zst": {
+      "sha256": "4fe7aaa134091ab30d7ef66f18410dc9b6b143da85e1414800ee867160831641",
+      "size": 470455
+    },
+    "thor_Microwave_12.tar.zst": {
+      "sha256": "1a991e3d7470f004e6fabb23dfab3000906aff6f248626d889c86937d0141ec1",
+      "size": 216857
+    },
+    "thor_Microwave_13.tar.zst": {
+      "sha256": "fc081374e4ff5fda0a16476c5ffad07416975ef9de5ad6f60da3f85ca85bf3dd",
+      "size": 414637
+    },
+    "thor_Microwave_14.tar.zst": {
+      "sha256": "f0f8545bd21815ce49c79e4bc423555ed3e699762b1442dd396581f3423a53b1",
+      "size": 314042
+    },
+    "thor_Microwave_15.tar.zst": {
+      "sha256": "73a1e21b5f6bae157f90b3712f2e189f158210905bb6347cee1edf78c486fa3f",
+      "size": 295820
+    },
+    "thor_Microwave_16.tar.zst": {
+      "sha256": "be7a7c12ac88da8a2a97b5c98a826ed8ce8ad00de6aed1fd425f7580ac154f65",
+      "size": 266186
+    },
+    "thor_Microwave_17.tar.zst": {
+      "sha256": "2e09200d897c188567a990840338b9472c400093cf9c3708a0478692b426eb7e",
+      "size": 407678
+    },
+    "thor_Microwave_18.tar.zst": {
+      "sha256": "a2e1527a83e625777edb422e1c120aae97cc0a42bf9273cee3492b358addb13a",
+      "size": 280479
+    },
+    "thor_Microwave_19.tar.zst": {
+      "sha256": "6f99f00241b621d009e84da52054e9e6282e9ce0c64274fbc5838ef86537429c",
+      "size": 501756
+    },
+    "thor_Microwave_20.tar.zst": {
+      "sha256": "e29c3e55980fd66f954df28c7cb6a3221ab2da21a2a17f273fda92d87ce9b3dd",
+      "size": 298562
+    },
+    "thor_Microwave_21.tar.zst": {
+      "sha256": "ab167233eaec4de1cc5004f440ff22ec0a8898c1dd673c34fd54a83f7ada8e59",
+      "size": 478585
+    },
+    "thor_Microwave_22.tar.zst": {
+      "sha256": "27d2a437f7b2ce5b4d7d793d521e904e32f43d20abc0e58979887e4b42098fdf",
+      "size": 243026
+    },
+    "thor_Microwave_23.tar.zst": {
+      "sha256": "f6843cbffb8bba4da6498d12d448f7840d9b6bf33aacbbcdddfcec1b52e3a575",
+      "size": 449922
+    },
+    "thor_Microwave_24.tar.zst": {
+      "sha256": "16665ef7681a4f64f4a7014e7129ab32accfa22d6782ff45e90286f17b9ce32b",
+      "size": 240676
+    },
+    "thor_Microwave_25.tar.zst": {
+      "sha256": "a949f87125508df96eb3230c6e32ce5b5c2baf83e7ac351c955409a0d7bb5ef1",
+      "size": 454998
+    },
+    "thor_Microwave_26.tar.zst": {
+      "sha256": "a4e41de3fe30c931975eb5df1f2f6723f23c967c05271855b2121c56e9822910",
+      "size": 267972
+    },
+    "thor_Microwave_27.tar.zst": {
+      "sha256": "c41b70befd217013af1d5816b4bf77aec3816e5921883d9885dfe1b141c685ed",
+      "size": 343912
+    },
+    "thor_Microwave_28.tar.zst": {
+      "sha256": "267436565a6a9222a8640f52a5bb263ba898f61193599cadc2d61eeef1e2c1da",
+      "size": 241976
+    },
+    "thor_Microwave_29.tar.zst": {
+      "sha256": "52033cd8011fb0ef9bcf52d69fa42df3112e77f49212075d778e2a868304506a",
+      "size": 526041
+    },
+    "thor_Microwave_3.tar.zst": {
+      "sha256": "937d12cd8a74fa1e53c1821dd0569b61a8eeda8b23a20b6608a07659473a78e9",
+      "size": 280998
+    },
+    "thor_Microwave_30.tar.zst": {
+      "sha256": "47ca3a91c8663ae5044a72c9569c032349e7feab642a2ee231afe23976835add",
+      "size": 250582
+    },
+    "thor_Microwave_4.tar.zst": {
+      "sha256": "605b0ee071f3c60c4d7c0eeec03e70a9ea428295ffc9054bd303c3b77ccd48bb",
+      "size": 260626
+    },
+    "thor_Microwave_5.tar.zst": {
+      "sha256": "d73aa601dcc5315d490f1c859ec8eddb24662b66ad77e7146a709b8b036efc43",
+      "size": 306472
+    },
+    "thor_Microwave_6.tar.zst": {
+      "sha256": "7dbeb59a487d2be9fac63c20cdaa289949e5de61da9cc1a6028ef2762d8a5d96",
+      "size": 246946
+    },
+    "thor_Microwave_7.tar.zst": {
+      "sha256": "6436ce3514acef60523d81e77763f2f3f53cb33424b785ace117108f3cf99065",
+      "size": 287775
+    },
+    "thor_Microwave_8.tar.zst": {
+      "sha256": "0f4e7695d843bb2d19304715e2ce36be470d69289b37d5cd2e36baf63f337d63",
+      "size": 252115
+    },
+    "thor_Microwave_9.tar.zst": {
+      "sha256": "fc6bbb6a58e87e58e7981bd087d543429575cebfdc9ab2b0206d441d469f1f50",
+      "size": 344331
+    },
+    "thor_RoboTHOR.tar.zst": {
+      "sha256": "05503ed7f4c34d9bb714881a1f6643e6c5fb3e6427e46f22c7e99ae15203ed75",
+      "size": 127567165
+    },
+    "thor_Safe_18.tar.zst": {
+      "sha256": "66ab21f34b95adff8d4d23c62754f47e3c81b9b36dcff093852feabb38942668",
+      "size": 155344
+    },
+    "thor_Shelving_Unit.tar.zst": {
+      "sha256": "e81909f834fda9efa5aca4f2fea3359ef201bfc537c548302f7ad94727487146",
+      "size": 1616087
+    },
+    "thor_Side_Table_201.tar.zst": {
+      "sha256": "1320666a2ab1e40c0abf7c250a6fc7e0a6c677c200f2ad56f8125b1db1515186",
+      "size": 363199
+    },
+    "thor_Side_Table_202_1.tar.zst": {
+      "sha256": "2ba1294985db4fa99e35eb92329d2ca7da28a0ba4e8796cee48d47aa7ad672e5",
+      "size": 253333
+    },
+    "thor_Side_Table_203.tar.zst": {
+      "sha256": "05bbf484925faeb0caa16f43e802e95bff7440f2ea06ed91e0b81f5509fe35fc",
+      "size": 277550
+    },
+    "thor_Side_Table_205.tar.zst": {
+      "sha256": "97612a462d68f2dfe73cdb89b3ac147ea5a57d8759b526b72b80231951f17e17",
+      "size": 249773
+    },
+    "thor_Side_Table_207_1.tar.zst": {
+      "sha256": "fe3049fc5aea8cc977d49a38298338cbc8002e9647fbd3b487bf949362ae8f4e",
+      "size": 195538
+    },
+    "thor_Side_Table_209.tar.zst": {
+      "sha256": "e9c44cd61ecccdc4114625cb08b689a7807bb0b9843566bfdd070d38a29c7d6a",
+      "size": 190601
+    },
+    "thor_Side_Table_210.tar.zst": {
+      "sha256": "e9b7c26fe77bf774fd3e066b262710046e8d4486f7d6772ffabbce5f906f79ae",
+      "size": 648739
+    },
+    "thor_Side_Table_213.tar.zst": {
+      "sha256": "a785e8a046e58a2be6dd0261f76ec3e76cf9726df244e9706c2e83727e64b1ce",
+      "size": 529639
+    },
+    "thor_Side_Table_214_1.tar.zst": {
+      "sha256": "25e8a81b519202e2fa271d7c4b0bb0351fe0176c9dcac5f3117de25fc42850c1",
+      "size": 29971
+    },
+    "thor_Side_Table_215_1.tar.zst": {
+      "sha256": "81a8190823d4a94087d5d50c9433cb9bebf6b5abebc49648eea70995e5771605",
+      "size": 155650
+    },
+    "thor_Side_Table_216.tar.zst": {
+      "sha256": "9532f3ca5ab428f2634cc849ddcfc79a3d20a775fe12588a9dc28a4a2521551e",
+      "size": 924984
+    },
+    "thor_Side_Table_217_1.tar.zst": {
+      "sha256": "882be2db11fc06111ad92aafbc073bfec01dd9f7c85e2a51847ca12e3eedb9c3",
+      "size": 162553
+    },
+    "thor_Side_Table_218_1.tar.zst": {
+      "sha256": "690fd0a28cf456576a072bb6489fc3180d61133e77a41683cec1121e04bcc659",
+      "size": 977669
+    },
+    "thor_Side_Table_219_1.tar.zst": {
+      "sha256": "13632103d953ff661201966a9a1f264d9091178ebe047fae9349a7f3c25f5256",
+      "size": 126070
+    },
+    "thor_Side_Table_21_1.tar.zst": {
+      "sha256": "abe4c3f5d3e799765cffd4a54d2c6de48df16e9d0323d0226115464cbf9ba5ce",
+      "size": 27747
+    },
+    "thor_Side_Table_220.tar.zst": {
+      "sha256": "18e3ed31c66062ad6938aefad59fc96a8afd7b06436deccd7e1fa383e67cd738",
+      "size": 192851
+    },
+    "thor_Side_Table_222.tar.zst": {
+      "sha256": "5e506a77422b8ed0ed5c31c721d7d46914e114d9d9368fbe25757c9d21cfa8e7",
+      "size": 455440
+    },
+    "thor_Side_Table_223.tar.zst": {
+      "sha256": "80d9de64a2e619421591f84e7b282c0b7a6ac174c34ca7579934ee9c1175b63f",
+      "size": 397854
+    },
+    "thor_Side_Table_224_1.tar.zst": {
+      "sha256": "547c0549f5ce46146ebe6a9c81bd68fbd1684950ab997521b2e63f2991611c14",
+      "size": 39200
+    },
+    "thor_Side_Table_225_1.tar.zst": {
+      "sha256": "5b378633af84a0b619160fdf178b51a1796fcfdbc5a11ab88b44cf7a5c26c113",
+      "size": 46068
+    },
+    "thor_Side_Table_228.tar.zst": {
+      "sha256": "912c285f47ca8593c28177a142f885ece4e88de1b8c426a91306b84d8f220ac5",
+      "size": 349859
+    },
+    "thor_Side_Table_229.tar.zst": {
+      "sha256": "4d47d1706564909f609ed29828d193f60643f7b97124622816599304f562dd5e",
+      "size": 256490
+    },
+    "thor_Side_Table_230_1.tar.zst": {
+      "sha256": "aa3235d4b3b99c4cec312dd766ee2360fc7408bf613e5a492a2fb928c115fdfe",
+      "size": 26479
+    },
+    "thor_Side_Table_302.tar.zst": {
+      "sha256": "fce71ed2b784ca297069b33c5f188e1e54265aed4552489f60f4c16bcd3c1624",
+      "size": 464212
+    },
+    "thor_Side_Table_303.tar.zst": {
+      "sha256": "e7961e0ebfdca27ca9f027e237e2f840585456b7294a354e0e0969e9649dfc05",
+      "size": 267338
+    },
+    "thor_Side_Table_305_1.tar.zst": {
+      "sha256": "7097079d339576f16bfe949c7a1addab6992fa68f685b5fe7f193f679bcb3448",
+      "size": 191503
+    },
+    "thor_Side_Table_306.tar.zst": {
+      "sha256": "2c36b21c549c51031c0ac775e61a51c1c34ab62dc816f27ff9dc99507f2188c6",
+      "size": 288307
+    },
+    "thor_Side_Table_307_1.tar.zst": {
+      "sha256": "5b653871a12f4ab61ccbd18e3e93d3bc00b5674ecd16d4349ec650352934f53c",
+      "size": 24955
+    },
+    "thor_Side_Table_309_1.tar.zst": {
+      "sha256": "12e6973e631e747f74f307964c3d17c8cbb1834327b36e82495788fed0a6baf5",
+      "size": 820205
+    },
+    "thor_Side_Table_310_1.tar.zst": {
+      "sha256": "dd490bda4969bcddbd7cf8ecb436ef7290d78caa3917ea5e112b50152484838c",
+      "size": 142462
+    },
+    "thor_Side_Table_311.tar.zst": {
+      "sha256": "45d24de79b5c0ca2ad8db25e28639e95baa5808b760444dce0255a36ddacd94a",
+      "size": 127554
+    },
+    "thor_Side_Table_313_1.tar.zst": {
+      "sha256": "10135a12695d3801a589e4e7d356043757502cb2e69ce7f6bf2f905ab8dc18c7",
+      "size": 11681
+    },
+    "thor_Side_Table_317_1.tar.zst": {
+      "sha256": "62b9787117a3bb28ffae1638d8bbd3a05fab0ed619d1de940af408c3c4f57eae",
+      "size": 205188
+    },
+    "thor_Side_Table_320_1.tar.zst": {
+      "sha256": "284d3d6df5398a842557f9274e7b3af17d25fab25aa9bf6d181c37e6c03905a9",
+      "size": 151779
+    },
+    "thor_Side_Table_322_1.tar.zst": {
+      "sha256": "065dcfce9dff93cb2fa96f36b083f8c09f7e3a0f3171a0c93e2ff03ed6e035e1",
+      "size": 211256
+    },
+    "thor_Side_Table_329_1.tar.zst": {
+      "sha256": "50e74f04c324524408279598e9a9b8307b523b73ce493004308f6aea23a5d200",
+      "size": 142582
+    },
+    "thor_Side_Table_3_1.tar.zst": {
+      "sha256": "3dba98590ad0c8707de043cbf50ed3bac6d88a46620ccecdb6522c72b8733b74",
+      "size": 182351
+    },
+    "thor_Side_Table_401_1.tar.zst": {
+      "sha256": "d1f51cc255bdbdd1edc36d06e3824a675c54b1d5886a7c2735e9d0075841b31f",
+      "size": 111798
+    },
+    "thor_Toaster_10.tar.zst": {
+      "sha256": "9821845d7ef95177a9412446cc151c7c87acca2da375e8ff5bf362ef6b4cca35",
+      "size": 456725
+    },
+    "thor_Toaster_11.tar.zst": {
+      "sha256": "9ef02c454b6a3a9a996965d5aac8bff537e1cbab11b87905cefa7e49cf1024c2",
+      "size": 292829
+    },
+    "thor_Toaster_12.tar.zst": {
+      "sha256": "b3a8d9678448e06a8dd19d21bf7df8f65894d97018101541304f35df337d618c",
+      "size": 577877
+    },
+    "thor_Toaster_13.tar.zst": {
+      "sha256": "d0a903ab3b1045a81df8b93e0c68104f3b98341787f1cca90dd0e097dc7d1cf4",
+      "size": 614857
+    },
+    "thor_Toaster_14.tar.zst": {
+      "sha256": "175c6d830a5c834c5e569989ec81e09c91a101649d518fbeb8002e00cfcb0c55",
+      "size": 794843
+    },
+    "thor_Toaster_15.tar.zst": {
+      "sha256": "729ae18caafae4d318c22f50b6cfa6d4412e9cf27346d7a4dc8a2d1d7a4f5113",
+      "size": 636615
+    },
+    "thor_Toaster_16.tar.zst": {
+      "sha256": "bc7526c1347e454671723eb017d2ed93037750f1d366397d74c7a826e91b75ac",
+      "size": 685331
+    },
+    "thor_Toaster_17.tar.zst": {
+      "sha256": "8b5f625c3aafb87a2df7dc59e9adea2afa95c250d255607ff5db07550701563f",
+      "size": 811112
+    },
+    "thor_Toaster_18.tar.zst": {
+      "sha256": "42590c9f6a6caa825d9a2dcf051faa8ba1c25f70e1601ca567bc59a82577ecbf",
+      "size": 562022
+    },
+    "thor_Toaster_19.tar.zst": {
+      "sha256": "a0fd26df7a902430ca5bfefa5d72ca17ddbfeedb421f49bece86d3845865948e",
+      "size": 559555
+    },
+    "thor_Toaster_20.tar.zst": {
+      "sha256": "77023ac2f59115aefc728a704b99c059a2a15e3b374d9615ddc20c9602781d81",
+      "size": 1278093
+    },
+    "thor_Toaster_21.tar.zst": {
+      "sha256": "243c9a7d3e58dcfe576f82285d789f79dbf7f06a6e7705ccf4bde4cbf9755b91",
+      "size": 831756
+    },
+    "thor_Toaster_22.tar.zst": {
+      "sha256": "e9bc2e253c84788d6dd09d2ab403ce267222b8fb73049ba8a85e84e3366e3f7e",
+      "size": 911815
+    },
+    "thor_Toaster_23.tar.zst": {
+      "sha256": "a28fa933e2f3898086e9fdc8a6970726aca5e14a58d715ad47c9082376ea5778",
+      "size": 719914
+    },
+    "thor_Toaster_24.tar.zst": {
+      "sha256": "66e353af93a92ec6a2f408d73461cf47e5a6e73a3b63ecef387952b4ecfd73b8",
+      "size": 569567
+    },
+    "thor_Toaster_25.tar.zst": {
+      "sha256": "dc821eaccae78447fd28bcd8f5e1aa5ef5e8b7bf0461bc4d1c85751e473328ea",
+      "size": 1196489
+    },
+    "thor_Toaster_26.tar.zst": {
+      "sha256": "162220a3cd09ccad1cf0e470c65e995270217c19e915f344f32c04119b682147",
+      "size": 803400
+    },
+    "thor_Toaster_27.tar.zst": {
+      "sha256": "e48eb887f694f82568b12cd6e50bcc53c1d689f47a6317ef150e943067420d2b",
+      "size": 769291
+    },
+    "thor_Toaster_28.tar.zst": {
+      "sha256": "11802d70017bdcc5c0bc51f6caad11f2f2bd529488825597f9bdcf8ecb086183",
+      "size": 584665
+    },
+    "thor_Toaster_29.tar.zst": {
+      "sha256": "e3d58847f6f1a886762e6418dc61713a625093ef99d7fb4ad1d8ed2372c7920e",
+      "size": 823464
+    },
+    "thor_Toaster_3.tar.zst": {
+      "sha256": "681ad077b466be45c97a5b4141a26ccc1cbc89c3fe07c2adfa83a1e10b0231f1",
+      "size": 522238
+    },
+    "thor_Toaster_30.tar.zst": {
+      "sha256": "2554acb1d0696bf558f615f1691b98f4b8b2c08aa307d60266f0d62a339db331",
+      "size": 1272351
+    },
+    "thor_Toaster_4.tar.zst": {
+      "sha256": "61f840b47970aa9932ec1ba2f89c208d4e5a8d1914459122cd521172c0a8df08",
+      "size": 320085
+    },
+    "thor_Toaster_5.tar.zst": {
+      "sha256": "cc295eb3d4d0ead9783bf9a15a7d14146dc7b4aa66b1e74766fdc42280ddf66c",
+      "size": 299599
+    },
+    "thor_Toaster_6.tar.zst": {
+      "sha256": "415b2e5376c30072a38e60630346a1453ead79bdc0221aee12191f9bc1e37b7d",
+      "size": 336999
+    },
+    "thor_Toaster_7.tar.zst": {
+      "sha256": "05993a21bcd67dcee286fcc4e0f0c712f63228bab0c9d4606c7a022b32de9293",
+      "size": 311879
+    },
+    "thor_Toaster_8.tar.zst": {
+      "sha256": "1cc17c91718b420fb893878aca64bad59d681122d897cbdd9903be6c63ddbd4f",
+      "size": 709149
+    },
+    "thor_Toaster_9.tar.zst": {
+      "sha256": "105a7a23ad7851825d430e3569d5f5e6099012b4f6fc784f410488d0e454afc7",
+      "size": 298176
+    },
+    "thor_Toilet.tar.zst": {
+      "sha256": "4c566c23fae7166afdc8d6ab45eef5a0233f0c14908fdcfd94c6a3d8d4257849",
+      "size": 2627541
     }
   },
   "revision": "5f802a46816ffc3520e59b5ef49fa8dafee8eeca"

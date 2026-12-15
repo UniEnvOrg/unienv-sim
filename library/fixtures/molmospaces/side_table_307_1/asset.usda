@@ -1,0 +1,47 @@
+#usda 1.0
+(
+    defaultPrim = "Side_Table_307_1"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Side_Table_307_1_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Side_Table_307_1"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.0000050030648708412895, -0.0000050067901611328125, 0.4082650000508131)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+
+    over "Geometry"
+    {
+        over "Side_Table_307_1" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000041693065, 0.00027609328, -0.00013219523)
+            float3 physics:diagonalInertia = (0.646073, 0.67153656, 1.1560761)
+            float physics:mass = 7.5949974
+            quatf physics:principalAxes = (0.9999999, -0.00043595958, -1.01510246e-7, 0.00008894427)
+
+            over "Side_Table_307_1_mesh_Side_Table_307_1_mesh_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Side_Table_307_1/UniEnvDryContact>
+            }
+        }
+    }
+}
+

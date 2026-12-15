@@ -1,0 +1,59 @@
+id = "fixtures/molmospaces/robothor_desk_fjallbo_v"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/RoboTHOR_desk_fjallbo_v_mesh.usda" = "intake:fixtures/molmospaces/robothor_desk_fjallbo_v/source/RoboTHOR_desk_fjallbo_v_mesh.usda"
+"source/Textures/DarkWoodFloors.png" = "intake:fixtures/molmospaces/robothor_desk_fjallbo_v/source/Textures/DarkWoodFloors.png"
+"source/Textures/Microwave_Window_AlbedoTransparency.png" = "intake:fixtures/molmospaces/robothor_desk_fjallbo_v/source/Textures/Microwave_Window_AlbedoTransparency.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR robothor_desk_fjallbo_v. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. Converter filesystem metadata removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+source_id = "robothor_desk_fjallbo_v"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md"
+modified = ["asset.usda", "source/RoboTHOR_desk_fjallbo_v_mesh.usda"]
+scripts_removed = []
+original_sha256 = "05503ed7f4c34d9bb714881a1f6643e6c5fb3e6427e46f22c7e99ae15203ed75"
+source_up = "Y"
+yaw_deg = 0.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+
+[attribution.physics]
+mass_kg = 9.351690364075711
+unclamped_kg = 9.351690364075711
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell wood, clamped to desk range [8, 100] kg"
+
+[metadata]
+noun = "desk"
+language_annotations = ["desk", "wood top desk with a dark metal frame and a small shelf on the right"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "wood top desk with a dark metal frame and a small shelf on the right"

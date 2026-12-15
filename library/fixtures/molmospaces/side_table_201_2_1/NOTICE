@@ -1,0 +1,3 @@
+MolmoSpaces THOR side_table_201_2_1. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. Converter filesystem metadata removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained.
+Source: https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128
+https://creativecommons.org/licenses/by/4.0/legalcode.en

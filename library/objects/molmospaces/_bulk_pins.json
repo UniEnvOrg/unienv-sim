@@ -311,6 +311,78 @@
     "thor_Laptop_23.tar.zst": {
       "sha256": "1fcac04b5fc35660a11f93564500b0d2198d4da3dc23fd32122bdd264238592d",
       "size": 220199
+    },
+    "thor_Laptop_24.tar.zst": {
+      "sha256": "d7a97426933ca6d72fef7336b9174408f0f2fe33d66c0822026a79cc4fa58242",
+      "size": 187638
+    },
+    "thor_Laptop_25.tar.zst": {
+      "sha256": "ef15773298183eed70bab9bb806bfdc89f13d0123b3aca2c7a44e712c03cb860",
+      "size": 190212
+    },
+    "thor_Laptop_26.tar.zst": {
+      "sha256": "610ecc8055f8b7190995fccddb23410c2c2c9223a4e3e885bfde05a70a88e542",
+      "size": 203772
+    },
+    "thor_Laptop_27.tar.zst": {
+      "sha256": "8c3c9aa966278feeddf58c31f5cf85c027de43cbef19ad17b0f2c375132cb938",
+      "size": 181936
+    },
+    "thor_Laptop_28.tar.zst": {
+      "sha256": "0f556036c0977eba7d0de81afd61847ca247aba33384534d333b0a43ab7bb05d",
+      "size": 193973
+    },
+    "thor_Laptop_29.tar.zst": {
+      "sha256": "f085323514578525171271e8916f7904bf3a6d5be49afc35ee1cf863ef44257a",
+      "size": 246828
+    },
+    "thor_Laptop_3.tar.zst": {
+      "sha256": "dab020cc5f3894b32b62e0f9e87dd03f867a57bd84bf7fb617f2e58112cf0af9",
+      "size": 187598
+    },
+    "thor_Laptop_30.tar.zst": {
+      "sha256": "34e755f955356442cbc932fc53655c0dee7de11cea4ca9eed4b5d161abe18f07",
+      "size": 189417
+    },
+    "thor_Laptop_4.tar.zst": {
+      "sha256": "524a15f8ecc42d6136eedd6fcf10f2d18e3026c4720255e271e6d816eb442947",
+      "size": 189481
+    },
+    "thor_Laptop_5.tar.zst": {
+      "sha256": "b8ceee6687da3661d8880fdc4cb1e12d1e75318db20640a8569681cfdeff01c6",
+      "size": 208691
+    },
+    "thor_Laptop_6.tar.zst": {
+      "sha256": "71668adf99068398dfd7add78e32b41f86e5b79258a83c9553fc205f60ba538a",
+      "size": 176003
+    },
+    "thor_Laptop_7.tar.zst": {
+      "sha256": "1864e6858bcda5feafb7f717d334daee1d740b90e7d3f50ceee0a644eaef8f9d",
+      "size": 209776
+    },
+    "thor_Laptop_8.tar.zst": {
+      "sha256": "ee99dc02092c3a5bea23674d94bd812dfd64d6ce21b77f3acf3b49b2cdd2b321",
+      "size": 197026
+    },
+    "thor_Laptop_9.tar.zst": {
+      "sha256": "ae49d9936e5adbdd1351233579d5a318849429f5ddf0fdeed66490e3eff5d6ad",
+      "size": 185422
+    },
+    "thor_Laundry_Hamper_1.tar.zst": {
+      "sha256": "dcafae4ad72e6f5d0391634b1ec58ac0ac6b2a23ce0902d34a6fcf3282ab8e02",
+      "size": 920961
+    },
+    "thor_RoboTHOR.tar.zst": {
+      "sha256": "05503ed7f4c34d9bb714881a1f6643e6c5fb3e6427e46f22c7e99ae15203ed75",
+      "size": 127567165
+    },
+    "thor_Tissue_Box_1.tar.zst": {
+      "sha256": "70f720e1ae2fc79a055159b435b8dfaec5462a0e21bcebfc38a00f83f50fb7bd",
+      "size": 445931
+    },
+    "thor_Toilet.tar.zst": {
+      "sha256": "4c566c23fae7166afdc8d6ab45eef5a0233f0c14908fdcfd94c6a3d8d4257849",
+      "size": 2627541
     }
   },
   "revision": "5f802a46816ffc3520e59b5ef49fa8dafee8eeca"

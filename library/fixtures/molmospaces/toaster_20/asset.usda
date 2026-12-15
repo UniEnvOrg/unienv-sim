@@ -1,0 +1,1670 @@
+#usda 1.0
+(
+    defaultPrim = "Toaster_20"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Toaster_20_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Toaster_20"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.00042100361108783624, 0.00011550262570381858, 0.11915529997285446)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Toaster_20_Mesh_6f2bb373" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.00011158169, 0.11683009, 0.0049395314)
+            float3 physics:diagonalInertia = (0.04703876, 0.09044086, 0.09527251)
+            float physics:mass = 4.986735
+            quatf physics:principalAxes = (0.5015477, -0.4984973, -0.49841192, -0.50153357)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_31" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_32" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_33" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_34" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_35" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_36" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_37" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_38" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_39" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_40" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_41" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_42" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_43" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_44" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_45" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_46" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_47" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_48" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_0_MeshCollider_49" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_1_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_31" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_32" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_33" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_34" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_35" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_36" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_37" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_38" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_39" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_3_MeshCollider_40" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_31" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_32" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_33" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_34" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_35" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_36" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_37" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_38" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_39" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_40" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_41" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_42" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_43" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_44" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_45" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_46" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_47" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_48" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_4_MeshCollider_49" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_Mesh_6f2bb373_Toaster_20_Mesh_6f2bb373_5_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+        }
+
+        over "Toaster_20" (
+            active = false
+        )
+        {
+        }
+
+        over "Toaster_20_toaster_lever_20_457398cc" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000034805432, 0.0000034807629, -0.014915117)
+            float3 physics:diagonalInertia = (9.998355e-7, 0.000001857854, 0.0000018581545)
+            float physics:mass = 0.013265109
+            quatf physics:principalAxes = (0.5000002, -0.4999997, -0.49999988, -0.50000024)
+
+            over "Toaster_20_joint"
+            {
+                rel physics:body0 = </Toaster_20/Geometry/Toaster_20_Mesh_6f2bb373>
+                rel physics:body1 = </Toaster_20/Geometry/Toaster_20_toaster_lever_20_457398cc>
+                point3f physics:localPos0 = (0, 0.172489, 0.239565)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -0.077
+                float physics:upperLimit = -0
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_31" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_32" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_33" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_34" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_35" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_36" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_37" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_38" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_39" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_40" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_41" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_42" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_43" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_44" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_45" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_46" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_47" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_48" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_3_MeshCollider_49" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_4_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+
+            over "Toaster_20_toaster_lever_20_457398cc_Toaster_20_toaster_lever_20_457398cc_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toaster_20/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+}
+

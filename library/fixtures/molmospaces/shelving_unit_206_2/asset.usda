@@ -1,0 +1,388 @@
+#usda 1.0
+(
+    defaultPrim = "Shelving_Unit_206_2"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Shelving_Unit_206_2_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Shelving_Unit_206_2"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.0011999963998792634, -0.000005006790161049546, 1.1035149999352547)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Shelving_Unit_206_2_mesh" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000068449103, 1.2354397, -0.039128363)
+            float3 physics:diagonalInertia = (1.6179233, 10.078543, 11.223288)
+            float physics:mass = 24.486088
+            quatf physics:principalAxes = (0.0033800618, -0.70709926, -0.7070981, -0.003388356)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_mesh_Shelving_Unit_206_2_mesh_1_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+        }
+
+        over "Shelving_Unit_206_2" (
+            active = false
+        )
+        {
+        }
+
+        over "Shelving_Unit_206_2_Mesh_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.15055874, -0.00815352, -0.009987423)
+            float3 physics:diagonalInertia = (0.022397932, 0.27793562, 0.29983896)
+            float physics:mass = 2.6121447
+            quatf physics:principalAxes = (0.000005486182, 0.7071084, 0.7071052, 0.0000053900967)
+
+            over "Shelving_Unit_206_2_joint"
+            {
+                rel physics:body0 = </Shelving_Unit_206_2/Geometry/Shelving_Unit_206_2_mesh>
+                rel physics:body1 = </Shelving_Unit_206_2/Geometry/Shelving_Unit_206_2_Mesh_00>
+                point3f physics:localPos0 = (-0.3025, 0.736252, 0.149197)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Shelving_Unit_206_2_Mesh_00_Shelving_Unit_206_2_Mesh_00_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+        }
+
+        over "Shelving_Unit_206_2_handle_2_600mm_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000050056597, 0.000005005775, 0.031913858)
+            float3 physics:diagonalInertia = (0.000006466062, 0.00320718, 0.0032105988)
+            float physics:mass = 0.0875779
+            quatf physics:principalAxes = (0.70710826, 0.7071053, 2.6724911e-9, -2.178526e-8)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </Shelving_Unit_206_2/Geometry/Shelving_Unit_206_2_Mesh_00>
+                rel physics:body1 = </Shelving_Unit_206_2/Geometry/Shelving_Unit_206_2_handle_2_600mm_00>
+                point3f physics:localPos0 = (0.27800018, 0.278, 0)
+                point3f physics:localPos1 = (0.278, 0, 0)
+                quatf physics:localRot0 = (3.2006068e-7, 0, 0, 1.0000004)
+                quatf physics:localRot1 = (0.707107, 0, 0, 0.707107)
+            }
+
+            over "Shelving_Unit_206_2_handle_2_600mm_00_Shelving_Unit_206_2_handle_2_600mm_00_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_handle_2_600mm_00_Shelving_Unit_206_2_handle_2_600mm_00_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_handle_2_600mm_00_Shelving_Unit_206_2_handle_2_600mm_00_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+        }
+
+        over "Shelving_Unit_206_2_Mesh_01" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.15054396, -0.008156032, -0.009997577)
+            float3 physics:diagonalInertia = (0.02240006, 0.2779471, 0.29985207)
+            float physics:mass = 2.6122348
+            quatf physics:principalAxes = (0.00000648425, -0.7071047, -0.70710886, 0.00000638822)
+
+            over "Shelving_Unit_206_2_Mesh_01__1"
+            {
+                rel physics:body0 = </Shelving_Unit_206_2/Geometry/Shelving_Unit_206_2_mesh>
+                rel physics:body1 = </Shelving_Unit_206_2/Geometry/Shelving_Unit_206_2_Mesh_01>
+                point3f physics:localPos0 = (0.3025, 0.736248, 0.1492)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -0
+                float physics:upperLimit = 90.00021
+            }
+
+            over "Shelving_Unit_206_2_Mesh_01_Shelving_Unit_206_2_Mesh_01_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+        }
+
+        over "Shelving_Unit_206_2_handle_2_600mm_01" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000050056597, 0.000005005775, 0.031913858)
+            float3 physics:diagonalInertia = (0.000006466062, 0.00320718, 0.0032105988)
+            float physics:mass = 0.0875779
+            quatf physics:principalAxes = (0.70710826, 0.7071053, 2.6724911e-9, -2.178526e-8)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </Shelving_Unit_206_2/Geometry/Shelving_Unit_206_2_Mesh_01>
+                rel physics:body1 = </Shelving_Unit_206_2/Geometry/Shelving_Unit_206_2_handle_2_600mm_01>
+                point3f physics:localPos0 = (-0.27600017, -0.276, 0)
+                point3f physics:localPos1 = (-0.276, 0, 0)
+                quatf physics:localRot0 = (3.2006068e-7, 0, 0, 1.0000004)
+                quatf physics:localRot1 = (0.707107, 0, 0, 0.707107)
+            }
+
+            over "Shelving_Unit_206_2_handle_2_600mm_01_Shelving_Unit_206_2_handle_2_600mm_01_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_handle_2_600mm_01_Shelving_Unit_206_2_handle_2_600mm_01_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+
+            over "Shelving_Unit_206_2_handle_2_600mm_01_Shelving_Unit_206_2_handle_2_600mm_01_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Shelving_Unit_206_2/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

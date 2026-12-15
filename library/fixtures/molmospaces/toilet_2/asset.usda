@@ -1,0 +1,354 @@
+#usda 1.0
+(
+    defaultPrim = "Toilet_2"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Toilet_2_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Toilet_2"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.1426915682469167, -0.014203516341034367, 0.47503600010111957)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "tn__Toilet_2_FP403Lid_ZX0" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.00066176214, 0.016454535, 0.29582274)
+            float3 physics:diagonalInertia = (0.03134487, 0.044722494, 0.0757546)
+            float physics:mass = 2.0857224
+            quatf physics:principalAxes = (0.4997018, -0.50028527, -0.5003052, -0.4997074)
+
+            over "tn__Toilet_2_FP403Lid_joint_0_Ym0"
+            {
+                rel physics:body0 = </Toilet_2/Geometry/tn__Toilet_2_FP403Base8_wa0>
+                rel physics:body1 = </Toilet_2/Geometry/tn__Toilet_2_FP403Lid_ZX0>
+                point3f physics:localPos0 = (-0.24469717, 0.5100131, -0.15028207)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0.866025, 0, 0.5000008, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -85.00001
+                float physics:upperLimit = -0
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_0_wW2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_1_wW2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_2_wW2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_3_wW2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_4_wW2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_5_wW2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_6_wW2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_7_wW2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_8_wW2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_9_wW2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_10_sY2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_11_sY2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_12_sY2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_13_sY2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Lid_Toilet_2_FP403Lid_MeshCollider_14_sY2X0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+        }
+
+        over "tn__Toilet_2_FP403Base8_wa0" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.181328, 0.49605408, -0.11340728)
+            float3 physics:diagonalInertia = (0.7573957, 1.8409044, 1.9914585)
+            float physics:mass = 15.256024
+            quatf physics:principalAxes = (0.23666154, 0.39542902, 0.8807213, 0.10934949)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_0_ge2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_1_ge2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_2_ge2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_3_ge2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_4_ge2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_5_ge2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_6_ge2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_7_ge2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_8_ge2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_9_ge2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_10_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_11_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_12_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_13_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_14_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_15_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_16_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_17_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_18_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_19_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_20_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_21_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_22_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_23_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+
+            over "tn__Toilet_2_FP403Base8_Toilet_2_FP403Base8_MeshCollider_24_cg2Z0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Toilet_2/UniEnvDryContact>
+            }
+        }
+
+        over "Toilet_2" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.4
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+}
+

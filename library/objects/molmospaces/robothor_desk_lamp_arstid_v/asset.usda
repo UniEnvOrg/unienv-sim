@@ -1,0 +1,292 @@
+#usda 1.0
+(
+    defaultPrim = "RoboTHOR_desk_lamp_arstid_v"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/RoboTHOR_desk_lamp_arstid_v_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RoboTHOR_desk_lamp_arstid_v"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-5.215406419928348e-8, 2.7755575615628914e-17, 0.27558899995550523)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+
+    over "Geometry"
+    {
+        over "RoboTHOR_desk_lamp_arstid_v" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.00014604065, 0.0866014, -0.0000023801013)
+            float3 physics:diagonalInertia = (0.03185734, 0.14537604, 0.1454166)
+            float physics:mass = 5.0650797
+            quatf physics:principalAxes = (0.0000295064, 0.7073126, 0.7069009, 0.00001557249)
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_1_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_2_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_2_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_2_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_2_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_2_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_2_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_2_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_RoboTHOR_desk_lamp_arstid_v_robothor_desk_lamp_arstid_2_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_desk_lamp_arstid_v/UniEnvDryContact>
+            }
+        }
+    }
+}
+

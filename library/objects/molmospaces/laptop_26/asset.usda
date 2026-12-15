@@ -1,0 +1,382 @@
+#usda 1.0
+(
+    defaultPrim = "Laptop_26"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Laptop_26_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Laptop_26"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.0011166843686874345, 5.215406422010016e-8, 0.07959400003880261)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Laptop_26_laptop_lid_26" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-3.0778668e-7, 0.006095531, 0.15891273)
+            float3 physics:diagonalInertia = (0.014053676, 0.025314497, 0.039297275)
+            float physics:mass = 1.8297466
+            quatf physics:principalAxes = (0.7081386, 0.70607346, 1.0588619e-7, -8.354637e-9)
+
+            over "Laptop_26_laptop_lid_26_joint_0"
+            {
+                rel physics:body0 = </Laptop_26/Geometry/Laptop_26_laptop_26>
+                rel physics:body1 = </Laptop_26/Geometry/Laptop_26_laptop_lid_26>
+                point3f physics:localPos0 = (-2.4456068e-33, 0.025277201, -0.164985)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, 0, -0.707107, 0.70710653)
+                quatf physics:localRot1 = (-0, 0, -1, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_3_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_4_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_4_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_4_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_4_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_4_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_4_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_4_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_4_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_5_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_5_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_5_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_5_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_5_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_5_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_5_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_5_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_lid_26_Laptop_26_laptop_lid_26_5_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+        }
+
+        over "Laptop_26_laptop_26" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0003076068, 0.018243345, -0.027633749)
+            float3 physics:diagonalInertia = (0.017275812, 0.029493894, 0.04608511)
+            float physics:mass = 2.1702535
+            quatf physics:principalAxes = (0.70559704, 0.70861316, -0.00024121565, 0.0003814354)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_3_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_3_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_4_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_5_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_5_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+
+            over "Laptop_26_laptop_26_Laptop_26_laptop_26_5_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Laptop_26/UniEnvDryContact>
+            }
+        }
+
+        over "Laptop_26" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.47
+        float physics:restitution = 0
+        float physics:staticFriction = 0.61
+    }
+}
+

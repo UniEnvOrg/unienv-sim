@@ -1,0 +1,58 @@
+id = "objects/molmospaces/laundry_hamper_1_3"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Laundry_Hamper_1_3_mesh.usda" = "intake:objects/molmospaces/laundry_hamper_1_3/source/Laundry_Hamper_1_3_mesh.usda"
+"source/Textures/Wicker.png" = "intake:objects/molmospaces/laundry_hamper_1_3/source/Textures/Wicker.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR laundry_hamper_1_3. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. Converter filesystem metadata removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+source_id = "laundry_hamper_1_3"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md"
+modified = ["asset.usda", "source/Laundry_Hamper_1_3_mesh.usda"]
+scripts_removed = []
+original_sha256 = "dcafae4ad72e6f5d0391634b1ec58ac0ac6b2a23ce0902d34a6fcf3282ab8e02"
+source_up = "Y"
+yaw_deg = 0.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 1
+joints_swapped = 1
+
+[attribution.physics]
+mass_kg = 6.0
+unclamped_kg = 6.739557803785834
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to laundry_hamper range [0.3, 6] kg"
+
+[metadata]
+noun = "laundry hamper"
+language_annotations = ["laundry hamper", "cylindrical brown laundry hamper with a loop handle on top"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "cylindrical brown laundry hamper with a loop handle on top"

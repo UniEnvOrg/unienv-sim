@@ -1,0 +1,222 @@
+#usda 1.0
+(
+    defaultPrim = "RoboTHOR_side_table_nested_havsta_v"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/RoboTHOR_side_table_nested_havsta_v_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RoboTHOR_side_table_nested_havsta_v"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.000019999070167503463, -0.000004999339580452622, 0.20740100006006673)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+
+    over "Geometry"
+    {
+        over "RoboTHOR_side_table_nested_havsta_v" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.000010418926, 0.0469034, -0.00029174847)
+            float3 physics:diagonalInertia = (0.20732376, 0.22827968, 0.2527583)
+            float physics:mass = 5.216269
+            quatf physics:principalAxes = (0.50143725, -0.5002416, -0.49878877, -0.49952862)
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_side_table_nested_havsta_v_mesh_RoboTHOR_side_table_nested_havsta_v_mesh_MeshCollider_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_side_table_nested_havsta_v/UniEnvDryContact>
+            }
+        }
+    }
+}
+

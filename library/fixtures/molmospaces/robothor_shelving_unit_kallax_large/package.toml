@@ -1,0 +1,58 @@
+id = "fixtures/molmospaces/robothor_shelving_unit_kallax_large"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/RoboTHOR_shelving_unit_kallax_large_mesh.usda" = "intake:fixtures/molmospaces/robothor_shelving_unit_kallax_large/source/RoboTHOR_shelving_unit_kallax_large_mesh.usda"
+"source/Textures/WoodGrains1.png" = "intake:fixtures/molmospaces/robothor_shelving_unit_kallax_large/source/Textures/WoodGrains1.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR robothor_shelving_unit_kallax_large. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. Converter filesystem metadata removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+source_id = "robothor_shelving_unit_kallax_large"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md"
+modified = ["asset.usda", "source/RoboTHOR_shelving_unit_kallax_large_mesh.usda"]
+scripts_removed = []
+original_sha256 = "05503ed7f4c34d9bb714881a1f6643e6c5fb3e6427e46f22c7e99ae15203ed75"
+source_up = "Y"
+yaw_deg = 0.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 1
+joints_swapped = 2
+
+[attribution.physics]
+mass_kg = 24.409255671671854
+unclamped_kg = 24.409255671671854
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell wood, clamped to shelving_unit range [4, 120] kg"
+
+[metadata]
+noun = "shelving unit"
+language_annotations = ["shelving unit", "tall narrow wood shelving unit with open top and bottom cubbies"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "tall narrow wood shelving unit with open top and bottom cubbies"

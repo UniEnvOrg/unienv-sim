@@ -1,0 +1,561 @@
+#usda 1.0
+(
+    defaultPrim = "RoboTHOR_dresser_rast_v"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/RoboTHOR_dresser_rast_v_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RoboTHOR_dresser_rast_v"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.0014734976029991548, -0.0000050067901611328125, 0.3535119999182226)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "RoboTHOR_dresser_rast_v_mesh" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000049993287, 0.3460576, -0.032877345)
+            float3 physics:diagonalInertia = (0.8623297, 0.9168705, 1.5060053)
+            float physics:mass = 15.594894
+            quatf physics:principalAxes = (0.0068273856, 0.7070738, 0.7070738, -0.006827387)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_mesh_RoboTHOR_dresser_rast_v_mesh_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_dresser_rast_v" (
+            active = false
+        )
+        {
+        }
+
+        over "RoboTHOR_dresser_rast_v_DrawerMesh_01" (
+            prepend apiSchemas = ["PhysicsFilteredPairsAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.000005176507, -0.019285604, -0.119554445)
+            float3 physics:diagonalInertia = (0.046735898, 0.1533932, 0.17339353)
+            prepend rel physics:filteredPairs = </RoboTHOR_dresser_rast_v/Geometry/RoboTHOR_dresser_rast_v_DrawerMesh_02>
+            float physics:mass = 3.909107
+            quatf physics:principalAxes = (0.72460324, 0.6891663, 0.000015954973, -0.000018963066)
+
+            over "RoboTHOR_dresser_rast_v_joint"
+            {
+                rel physics:body0 = </RoboTHOR_dresser_rast_v/Geometry/RoboTHOR_dresser_rast_v_mesh>
+                rel physics:body1 = </RoboTHOR_dresser_rast_v/Geometry/RoboTHOR_dresser_rast_v_DrawerMesh_01>
+                point3f physics:localPos0 = (4.76837e-8, 0.581747, 0.137277)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.213
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_01_RoboTHOR_dresser_rast_v_DrawerMesh_01_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_dresser_rast_v_DrawerMesh_02" (
+            prepend apiSchemas = ["PhysicsFilteredPairsAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.000005181696, -0.020951761, -0.11960932)
+            float3 physics:diagonalInertia = (0.0464637, 0.15312867, 0.17326295)
+            prepend rel physics:filteredPairs = </RoboTHOR_dresser_rast_v/Geometry/RoboTHOR_dresser_rast_v_DrawerMesh_03>
+            float physics:mass = 3.9071162
+            quatf physics:principalAxes = (0.71234447, 0.70182997, 0.000015534126, -0.000019328616)
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02__1"
+            {
+                rel physics:body0 = </RoboTHOR_dresser_rast_v/Geometry/RoboTHOR_dresser_rast_v_mesh>
+                rel physics:body1 = </RoboTHOR_dresser_rast_v/Geometry/RoboTHOR_dresser_rast_v_DrawerMesh_02>
+                point3f physics:localPos0 = (4.76837e-8, 0.397677, 0.137277)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.213
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_02_RoboTHOR_dresser_rast_v_DrawerMesh_02_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+        }
+
+        over "RoboTHOR_dresser_rast_v_DrawerMesh_03" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.000005135886, -0.02009589, -0.11913858)
+            float3 physics:diagonalInertia = (0.0471531, 0.15408315, 0.17406927)
+            float physics:mass = 3.9244215
+            quatf physics:principalAxes = (0.7281498, 0.68541807, 0.000015982321, -0.000018746829)
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03__1"
+            {
+                rel physics:body0 = </RoboTHOR_dresser_rast_v/Geometry/RoboTHOR_dresser_rast_v_mesh>
+                rel physics:body1 = </RoboTHOR_dresser_rast_v/Geometry/RoboTHOR_dresser_rast_v_DrawerMesh_03>
+                point3f physics:localPos0 = (4.76837e-8, 0.201142, 0.137277)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.213
+                float physics:upperLimit = -0
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+
+            over "RoboTHOR_dresser_rast_v_DrawerMesh_03_RoboTHOR_dresser_rast_v_DrawerMesh_03_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RoboTHOR_dresser_rast_v/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.45
+    }
+}
+

@@ -1,0 +1,59 @@
+id = "objects/molmospaces/tissue_box_1"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Textures/Carpet1.png" = "intake:objects/molmospaces/tissue_box_1/source/Textures/Carpet1.png"
+"source/Textures/TissueBoxDIF.png" = "intake:objects/molmospaces/tissue_box_1/source/Textures/TissueBoxDIF.png"
+"source/Tissue_Box_1_mesh.usda" = "intake:objects/molmospaces/tissue_box_1/source/Tissue_Box_1_mesh.usda"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR tissue_box_1. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. Converter filesystem metadata removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+source_id = "tissue_box_1"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md"
+modified = ["asset.usda", "source/Tissue_Box_1_mesh.usda"]
+scripts_removed = []
+original_sha256 = "70f720e1ae2fc79a055159b435b8dfaec5462a0e21bcebfc38a00f83f50fb7bd"
+source_up = "Y"
+yaw_deg = 0.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+
+[attribution.physics]
+mass_kg = 0.11720905279791147
+unclamped_kg = 0.11720905279791147
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 500 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "cardboard"
+static_friction = 0.55
+dynamic_friction = 0.4
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell cardboard, clamped to tissue_box range [0.05, 0.7] kg"
+
+[metadata]
+noun = "tissue box"
+language_annotations = ["tissue box", "olive green rectangular tissue box with white tissues protruding"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "olive green rectangular tissue box with white tissues protruding"
