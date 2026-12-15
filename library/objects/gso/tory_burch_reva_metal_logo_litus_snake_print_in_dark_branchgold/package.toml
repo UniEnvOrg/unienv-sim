@@ -1,5 +1,5 @@
 id = "objects/gso/tory_burch_reva_metal_logo_litus_snake_print_in_dark_branchgold"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "flat"
+noun_aliases = ["slip-on shoe", "shoe"]
 source_id = "Tory_Burch_Reva_Metal_Logo_Litus_Snake_Print_in_dark_BranchGold"
 language_annotations = ["shoe", "tory burch reva - litus snake print in dark branch/gold"]
 tags = ["box_gripper_graspable", "shoe"]
 graspable = true
 mass = 0.06869837073210867
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low-cut shoe with no heel lift."
+reviewed = "2026-12-15"

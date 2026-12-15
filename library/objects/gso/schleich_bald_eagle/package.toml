@@ -1,5 +1,5 @@
 id = "objects/gso/schleich_bald_eagle"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "eagle figurine"
+noun_aliases = ["toy eagle", "eagle"]
 source_id = "Schleich_Bald_Eagle"
 language_annotations = ["toy", "schleich bald eagle"]
 tags = ["box_gripper_graspable", "toys"]
 graspable = true
 mass = 0.02
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as an eagle figurine."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/thomas_friends_wooden_railway_ascending_track_riser_pack"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "toy bridge"
+noun_aliases = ["train track bridge", "bridge"]
 source_id = "Thomas_Friends_Wooden_Railway_Ascending_Track_Riser_Pack"
 language_annotations = ["toy", "thomas & friends wooden railway, ascending track & riser pack"]
 tags = ["box_gripper_graspable", "toys"]
 graspable = true
 mass = 0.13034920207303838
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a toy bridge."
+reviewed = "2026-12-15"

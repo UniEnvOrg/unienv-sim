@@ -1,5 +1,5 @@
 id = "objects/gso/gears_puzzles_standard_gcyxhnhhkli"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "gear puzzle"
+noun_aliases = ["gear toy", "puzzle"]
 source_id = "GEARS_PUZZLES_STANDARD_gcYxhNHhKlI"
 language_annotations = ["toy", "gears & puzzles - standard"]
 tags = ["box_gripper_graspable", "toys"]
 graspable = true
 mass = 0.15512118306642872
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a gear puzzle."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/ugg_cambridge_womens_black_7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "boot"
+noun_aliases = ["shoe"]
 source_id = "UGG_Cambridge_Womens_Black_7"
 language_annotations = ["shoe", "ugg cambridge women's - black 7"]
 tags = ["shoe"]
 graspable = false
 mass = 0.5996690202065098
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a shoe with a raised shaft."
+reviewed = "2026-12-15"

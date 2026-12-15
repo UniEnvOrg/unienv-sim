@@ -1,5 +1,5 @@
 id = "objects/gso/tag_dishtowel_dobby_stripe_blue_18_x_26"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "dish towel"
+noun_aliases = ["kitchen towel", "towel"]
 source_id = "Tag_Dishtowel_Dobby_Stripe_Blue_18_x_26"
 language_annotations = ["tag dishtowel, dobby stripe blue, 18' x 26\""]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.11127941134460279
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a folded cloth with stitched edges."
+reviewed = "2026-12-15"

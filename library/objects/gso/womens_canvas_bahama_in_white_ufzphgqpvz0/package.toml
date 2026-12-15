@@ -1,5 +1,5 @@
 id = "objects/gso/womens_canvas_bahama_in_white_ufzphgqpvz0"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "boat shoe"
+noun_aliases = ["deck shoe", "shoe"]
 source_id = "Womens_Canvas_Bahama_in_White_UfZPHGQpvz0"
 language_annotations = ["shoe", "women's canvas bahama in white"]
 tags = ["box_gripper_graspable", "shoe"]
 graspable = true
 mass = 0.1388899401598168
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low shoe with a stitched toe and lacing around the sides."
+reviewed = "2026-12-15"

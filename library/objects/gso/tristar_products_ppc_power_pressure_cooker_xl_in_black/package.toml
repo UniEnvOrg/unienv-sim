@@ -1,5 +1,5 @@
 id = "objects/gso/tristar_products_ppc_power_pressure_cooker_xl_in_black"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "pressure cooker"
+noun_aliases = ["electric cooker", "multicooker"]
 source_id = "TriStar_Products_PPC_Power_Pressure_Cooker_XL_in_Black"
 language_annotations = ["tri-star products ppc power pressure cooker xl in black"]
 tags = []
 graspable = false
 mass = 3.766032894950354
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a pressure cooker."
+reviewed = "2026-12-15"

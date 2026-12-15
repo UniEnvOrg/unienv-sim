@@ -1,5 +1,5 @@
 id = "objects/gso/smith_hawken_woven_baskettray_organizer_with_3_compartments_95_x_9_x_13"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "woven basket"
+noun_aliases = ["organizer basket", "basket"]
 source_id = "Smith_Hawken_Woven_BasketTray_Organizer_with_3_Compartments_95_x_9_x_13"
 language_annotations = ["smith & hawken woven basket,tray organizer with 3 compartments, 9.5\" x 9' x 13\""]
 tags = []
 graspable = false
 mass = 2.0219220217062612
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a woven basket."
+reviewed = "2026-12-15"

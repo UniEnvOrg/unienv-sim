@@ -1,5 +1,5 @@
 id = "objects/gso/real_deal_1niwchx1mth"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "high-top sneaker"
+noun_aliases = ["sneaker", "shoe"]
 source_id = "Real_Deal_1nIwCHX1MTh"
 language_annotations = ["shoe", "real deal"]
 tags = ["shoe"]
 graspable = false
 mass = 0.4624128787936291
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a lace-up sneaker extending above the ankle."
+reviewed = "2026-12-15"

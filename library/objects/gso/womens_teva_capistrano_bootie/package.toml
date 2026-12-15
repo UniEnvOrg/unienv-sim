@@ -1,5 +1,5 @@
 id = "objects/gso/womens_teva_capistrano_bootie"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "ankle boot"
+noun_aliases = ["boot", "shoe"]
 source_id = "Womens_Teva_Capistrano_Bootie"
 language_annotations = ["shoe", "women's teva capistrano bootie"]
 tags = ["shoe"]
 graspable = false
 mass = 0.4032415195346745
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a boot reaching the ankle."
+reviewed = "2026-12-15"

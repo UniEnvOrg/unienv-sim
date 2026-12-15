@@ -1,5 +1,5 @@
 id = "objects/gso/threshold_basket_natural_finish_fabric_liner_small"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "woven basket"
+noun_aliases = ["organizer basket", "basket"]
 source_id = "Threshold_Basket_Natural_Finish_Fabric_Liner_Small"
 language_annotations = ["threshold basket, natural finish, fabric liner, small"]
 tags = []
 graspable = false
 mass = 0.6411333386709135
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a woven basket."
+reviewed = "2026-12-15"

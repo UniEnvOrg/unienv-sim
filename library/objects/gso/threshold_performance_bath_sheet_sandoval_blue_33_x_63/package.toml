@@ -1,5 +1,5 @@
 id = "objects/gso/threshold_performance_bath_sheet_sandoval_blue_33_x_63"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "bath towel"
+noun_aliases = ["towel"]
 source_id = "Threshold_Performance_Bath_Sheet_Sandoval_Blue_33_x_63"
 language_annotations = ["threshold performance bath sheet, sandoval blue, 33\" x 63\""]
 tags = []
 graspable = false
 mass = 1.7444454227717459
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a bath towel."
+reviewed = "2026-12-15"

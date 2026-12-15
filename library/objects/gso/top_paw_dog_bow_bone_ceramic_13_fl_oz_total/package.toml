@@ -1,5 +1,5 @@
 id = "objects/gso/top_paw_dog_bow_bone_ceramic_13_fl_oz_total"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "dog bowl"
+noun_aliases = ["pet bowl", "food bowl"]
 source_id = "Top_Paw_Dog_Bow_Bone_Ceramic_13_fl_oz_total"
 language_annotations = ["top paw dog bow, bone, ceramic - 13 fl oz total"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.1285224134552833
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a dog bowl."
+reviewed = "2026-12-15"

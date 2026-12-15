@@ -1,5 +1,5 @@
 id = "objects/gso/tieks_ballet_flats_electric_snake"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "slip-on shoe"
+noun_aliases = ["flat", "shoe"]
 source_id = "Tieks_Ballet_Flats_Electric_Snake"
 language_annotations = ["shoe", "tieks ballet flats, electric snake"]
 tags = ["box_gripper_graspable", "shoe"]
 graspable = true
 mass = 0.3
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low shoe with no lace fastening."
+reviewed = "2026-12-15"

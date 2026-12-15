@@ -1,5 +1,5 @@
 id = "objects/gso/threshold_porcelain_coffee_mug_all_over_bead_white"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "mug"
+noun_aliases = ["cup", "coffee mug"]
 source_id = "Threshold_Porcelain_Coffee_Mug_All_Over_Bead_White"
 language_annotations = ["threshold porcelain coffee mug, all over bead, white"]
 tags = []
 graspable = false
 mass = 0.05492457173177645
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a mug."
+reviewed = "2026-12-15"

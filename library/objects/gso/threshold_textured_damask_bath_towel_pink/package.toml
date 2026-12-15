@@ -1,5 +1,5 @@
 id = "objects/gso/threshold_textured_damask_bath_towel_pink"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "bath towel"
+noun_aliases = ["towel"]
 source_id = "Threshold_Textured_Damask_Bath_Towel_Pink"
 language_annotations = ["threshold textured damask bath towel - pink"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 1.1363730825805607
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a bath towel."
+reviewed = "2026-12-15"

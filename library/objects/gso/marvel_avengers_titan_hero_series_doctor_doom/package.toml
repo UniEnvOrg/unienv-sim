@@ -1,5 +1,5 @@
 id = "objects/gso/marvel_avengers_titan_hero_series_doctor_doom"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "action figure"
+noun_aliases = ["figurine", "toy figure"]
 source_id = "Marvel_Avengers_Titan_Hero_Series_Doctor_Doom"
 language_annotations = ["toy", "action figure", "marvel avengers titan hero series, doctor doom"]
 tags = ["action_figures", "box_gripper_graspable"]
 graspable = true
 mass = 0.20278643893295042
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as an action figure."
+reviewed = "2026-12-15"

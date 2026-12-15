@@ -1,5 +1,5 @@
 id = "objects/gso/50_blocks"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "building blocks"
+noun_aliases = ["toy blocks", "blocks"]
 source_id = "50_BLOCKS"
 language_annotations = ["toy", "50 blocks"]
 tags = ["toys"]
 graspable = false
 mass = 0.8
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a building blocks."
+reviewed = "2026-12-15"

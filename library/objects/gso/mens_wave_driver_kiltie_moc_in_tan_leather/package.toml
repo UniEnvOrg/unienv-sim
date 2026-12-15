@@ -1,5 +1,5 @@
 id = "objects/gso/mens_wave_driver_kiltie_moc_in_tan_leather"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "boat shoe"
+noun_aliases = ["deck shoe", "shoe"]
 source_id = "Mens_Wave_Driver_Kiltie_Moc_in_Tan_Leather"
 language_annotations = ["shoe", "men's wave driver kiltie moc in tan leather"]
 tags = ["shoe"]
 graspable = false
 mass = 0.21011525056321276
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low shoe with a stitched toe and lacing around the sides."
+reviewed = "2026-12-15"

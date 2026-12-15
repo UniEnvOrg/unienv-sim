@@ -1,5 +1,5 @@
 id = "objects/gso/office_depot_hp_564xl_ink_cartridge_black_cn684wn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "ink cartridge box"
+noun_aliases = ["printer ink box", "ink cartridge package", "box"]
 source_id = "Office_Depot_HP_564XL_Ink_Cartridge_Black_CN684WN"
 language_annotations = ["household item", "office depot hp 564xl ink cartridge, black"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.09312799823666597
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a retail carton with an ink cartridge illustration and an ink stripe on the public still."
+reviewed = "2026-12-15"

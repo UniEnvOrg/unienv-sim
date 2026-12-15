@@ -1,5 +1,5 @@
 id = "objects/gso/white_rose_tieks_leather_ballet_flats_with_floral_rosettes"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "slip-on shoe"
+noun_aliases = ["flat", "shoe"]
 source_id = "White_Rose_Tieks_Leather_Ballet_Flats_with_Floral_Rosettes"
 language_annotations = ["shoe", "white rose tieks - leather ballet flats with floral rosettes"]
 tags = ["box_gripper_graspable", "shoe"]
 graspable = true
 mass = 0.13755401484557564
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low shoe with no lace fastening."
+reviewed = "2026-12-15"

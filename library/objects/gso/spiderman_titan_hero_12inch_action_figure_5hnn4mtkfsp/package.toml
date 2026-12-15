@@ -1,5 +1,5 @@
 id = "objects/gso/spiderman_titan_hero_12inch_action_figure_5hnn4mtkfsp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "action figure"
+noun_aliases = ["figurine", "toy figure"]
 source_id = "SpiderMan_Titan_Hero_12Inch_Action_Figure_5Hnn4mtkFsP"
 language_annotations = ["toy", "action figure", "spider-man titan hero 12-inch action figure"]
 tags = ["action_figures"]
 graspable = false
 mass = 0.07553931250104165
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as an action figure."
+reviewed = "2026-12-15"

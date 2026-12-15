@@ -1,5 +1,5 @@
 id = "objects/gso/sootheze_cold_therapy_elephant"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "stuffed animal"
+noun_aliases = ["plush toy"]
 source_id = "Sootheze_Cold_Therapy_Elephant"
 language_annotations = ["toy", "stuffed toy", "sootheze cold therapy, elephant"]
 tags = ["stuffed_toys"]
 graspable = false
 mass = 0.6360640413669648
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a stuffed animal."
+reviewed = "2026-12-15"

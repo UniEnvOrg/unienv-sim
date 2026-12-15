@@ -1,5 +1,5 @@
 id = "objects/gso/weisshai_great_white_shark"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "toy shark"
+noun_aliases = ["shark figurine", "shark"]
 source_id = "Weisshai_Great_White_Shark"
 language_annotations = ["weisshai great white shark"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.028347120971881554
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a toy shark."
+reviewed = "2026-12-15"

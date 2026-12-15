@@ -1,5 +1,5 @@
 id = "objects/gso/mens_billfish_slip_on_in_coffee_nk6ajjahoae"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "boat shoe"
+noun_aliases = ["deck shoe", "shoe"]
 source_id = "Mens_Billfish_Slip_On_in_Coffee_nK6AJJAHOae"
 language_annotations = ["shoe", "men's billfish slip on in coffee"]
 tags = ["shoe"]
 graspable = false
 mass = 0.20510939618637622
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low shoe with a stitched toe and lacing around the sides."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/womens_suede_bahama_in_graphite_suede_cuajimhwso9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "boat shoe"
+noun_aliases = ["deck shoe", "shoe"]
 source_id = "Womens_Suede_Bahama_in_Graphite_Suede_cUAjIMhWSO9"
 language_annotations = ["shoe", "women's suede bahama in graphite suede"]
 tags = ["box_gripper_graspable", "shoe"]
 graspable = true
 mass = 0.13221668476282436
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low shoe with a stitched toe and lacing around the sides."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/threshold_hand_towel_blue_medallion_16_x_27"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "hand towel"
+noun_aliases = ["towel"]
 source_id = "Threshold_Hand_Towel_Blue_Medallion_16_x_27"
 language_annotations = ["threshold hand towel, blue medallion, 16\" x 27\""]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.2
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a hand towel."
+reviewed = "2026-12-15"

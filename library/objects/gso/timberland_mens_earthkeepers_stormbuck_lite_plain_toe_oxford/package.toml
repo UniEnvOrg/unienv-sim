@@ -1,5 +1,5 @@
 id = "objects/gso/timberland_mens_earthkeepers_stormbuck_lite_plain_toe_oxford"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "oxford shoe"
+noun_aliases = ["lace-up dress shoe", "shoe"]
 source_id = "Timberland_Mens_Earthkeepers_Stormbuck_Lite_Plain_Toe_Oxford"
 language_annotations = ["shoe", "timberland men's earthkeepers stormbuck lite plain toe oxford"]
 tags = ["shoe"]
 graspable = false
 mass = 0.2924418187059299
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low lace-up dress shoe."
+reviewed = "2026-12-15"

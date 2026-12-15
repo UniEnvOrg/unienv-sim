@@ -1,5 +1,5 @@
 id = "objects/gso/reef_braided_cushion"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "flip-flop"
+noun_aliases = ["sandal", "shoe"]
 source_id = "REEF_BRAIDED_CUSHION"
 language_annotations = ["shoe", "reef braided cushion"]
 tags = ["box_gripper_graspable", "shoe"]
 graspable = true
 mass = 0.0666322678354181
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an open sandal with a toe post."
+reviewed = "2026-12-15"

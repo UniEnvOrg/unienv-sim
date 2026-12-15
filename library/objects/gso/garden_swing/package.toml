@@ -1,5 +1,5 @@
 id = "objects/gso/garden_swing"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "toy swing"
+noun_aliases = ["porch swing", "swing"]
 source_id = "GARDEN_SWING"
 language_annotations = ["toy", "garden swing"]
 tags = ["toys"]
 graspable = false
 mass = 0.11323161984252143
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a toy swing."
+reviewed = "2026-12-15"

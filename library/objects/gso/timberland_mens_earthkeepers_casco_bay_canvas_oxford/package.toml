@@ -1,5 +1,5 @@
 id = "objects/gso/timberland_mens_earthkeepers_casco_bay_canvas_oxford"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "sneaker"
+noun_aliases = ["athletic shoe", "trainer", "shoe"]
 source_id = "Timberland_Mens_Earthkeepers_Casco_Bay_Canvas_Oxford"
 language_annotations = ["shoe", "timberland men's earthkeepers casco bay canvas oxford"]
 tags = ["box_gripper_graspable", "shoe"]
 graspable = true
 mass = 0.2199081745937393
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single athletic shoe with a flexible sole."
+reviewed = "2026-12-15"

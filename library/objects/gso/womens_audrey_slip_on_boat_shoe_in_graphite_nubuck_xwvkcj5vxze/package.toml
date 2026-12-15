@@ -1,5 +1,5 @@
 id = "objects/gso/womens_audrey_slip_on_boat_shoe_in_graphite_nubuck_xwvkcj5vxze"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "boat shoe"
+noun_aliases = ["deck shoe", "shoe"]
 source_id = "Womens_Audrey_Slip_On_Boat_Shoe_in_Graphite_Nubuck_xWVkCJ5vxZe"
 language_annotations = ["shoe", "women's audrey slip on boat shoe in graphite nubuck"]
 tags = ["box_gripper_graspable", "shoe"]
 graspable = true
 mass = 0.0991842397298342
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low shoe with a stitched toe and lacing around the sides."
+reviewed = "2026-12-15"

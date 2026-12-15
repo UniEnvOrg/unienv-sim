@@ -1,5 +1,5 @@
 id = "objects/gso/office_depot_canon_cli36_remanufactured_ink_cartridge_tricolor"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "ink cartridge box"
+noun_aliases = ["printer ink box", "ink cartridge package", "box"]
 source_id = "Office_Depot_Canon_CLI36_Remanufactured_Ink_Cartridge_TriColor"
 language_annotations = ["household item", "office depot remanufactured ink cartridge - tri-color"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.05
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a retail carton with an ink cartridge illustration and an ink stripe on the public still."
+reviewed = "2026-12-15"
