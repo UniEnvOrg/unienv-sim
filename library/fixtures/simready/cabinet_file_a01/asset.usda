@@ -1,0 +1,723 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv articulation, per-body mass and collision overrides for NVIDIA SimReady cabinet_file_a01."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+    relocates = {
+        </RootNode/Geometry/glass_01_obj_00>: </RootNode/Geometry/door_04_obj_00/glass_01_obj_00>, 
+        </RootNode/Geometry/glass_02_obj_00>: </RootNode/Geometry/door_03_obj_00/glass_02_obj_00>
+    }
+)
+
+def "RootNode" (
+    prepend references = @./simready_usd/sm_cabinet_file_a01_01.usd@</RootNode>
+)
+{
+    over "Geometry"
+    {
+        over "door_03_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.0022318903, 0.19694078, 0.0058790343)
+            float3 physics:diagonalInertia = (0.059997436, 0.30706143, 0.36694095)
+            float physics:mass = 9.211303
+            quatf physics:principalAxes = (0.70708454, 0.0052420134, -0.7070897, -0.005304481)
+
+            over "glass_02_obj_00" (
+                delete apiSchemas = ["PhysicsRigidBodyAPI"]
+                instanceable = false
+            )
+            {
+                matrix4d xformOp:transform:unienvFixedPart = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-4.470000000700303e-8, 2.98000000231724e-8, 0.001273274000000102, 1) )
+                uniform token[] xformOpOrder = ["xformOp:transform:unienvFixedPart"]
+
+                over "glass_02_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            over "door_03_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_door_03_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__white_a01>
+                }
+
+                over "hull_12" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__white_a01>
+                }
+
+                over "hull_13" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__white_a01>
+                }
+            }
+        }
+
+        over "door_04_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.0022319024, -0.19698872, 0.005485085)
+            float3 physics:diagonalInertia = (0.06002219, 0.2931733, 0.35307756)
+            float physics:mass = 9.200971
+            quatf physics:principalAxes = (0.7070815, -0.0056138975, -0.707087, 0.005676303)
+
+            over "glass_01_obj_00" (
+                delete apiSchemas = ["PhysicsRigidBodyAPI"]
+                instanceable = false
+            )
+            {
+                matrix4d xformOp:transform:unienvFixedPart = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, -2.98000000231724e-8, 0.0010918380000000116, 1) )
+                uniform token[] xformOpOrder = ["xformOp:transform:unienvFixedPart"]
+
+                over "glass_01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            over "door_04_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_door_04_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_18" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__white_a01>
+                }
+
+                over "hull_19" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__white_a01>
+                }
+
+                over "hull_23" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__white_a01>
+                }
+            }
+        }
+
+        over "door_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.0012924918, -0.2100558, 0.008823569)
+            float3 physics:diagonalInertia = (0.012004137, 0.024817606, 0.0365441)
+            float physics:mass = 1.2422806
+            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+
+            over "door_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_door_01_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__gray_a01>
+                }
+            }
+        }
+
+        over "drawer_06_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.034064673, 4.2114372e-8, 4.7708766e-9)
+            float3 physics:diagonalInertia = (0.05239974, 0.067129135, 0.11249836)
+            float physics:mass = 5.170262
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+
+            over "drawer_06_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_drawer_06_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__gray_a01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__gray_a01>
+                }
+            }
+        }
+
+        over "drawer_05_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.025584755, -3.597384e-8, -1.1146606e-9)
+            float3 physics:diagonalInertia = (0.050558753, 0.06764434, 0.11094793)
+            float physics:mass = 5.2425203
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+
+            over "drawer_05_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_drawer_05_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+            }
+        }
+
+        over "drawer_04_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.027343493, 1.4342196e-7, 6.9896533e-9)
+            float3 physics:diagonalInertia = (0.060281947, 0.060376387, 0.113398775)
+            float physics:mass = 5.242819
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+
+            over "drawer_04_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_drawer_04_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+            }
+        }
+
+        over "body_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI", "PhysicsArticulationRootAPI", "PhysicsFilteredPairsAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.0053283945, 0.0010781573, 0.9167159)
+            float3 physics:diagonalInertia = (7.7900085, 32.44491, 36.882378)
+            prepend rel physics:filteredPairs = [
+                </RootNode/Geometry/drawer_01_obj_00>,
+                </RootNode/Geometry/door_04_obj_00>,
+                </RootNode/Geometry/drawer_02_obj_00>,
+                </RootNode/Geometry/door_01_obj_00>,
+                </RootNode/Geometry/drawer_03_obj_00>,
+                </RootNode/Geometry/drawer_04_obj_00>,
+                </RootNode/Geometry/door_02_obj_00>,
+                </RootNode/Geometry/drawer_06_obj_00>,
+                </RootNode/Geometry/drawer_05_obj_00>,
+                </RootNode/Geometry/door_03_obj_00>,
+            ]
+            float physics:mass = 100
+            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+
+            over "body_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_body_01_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_11" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+            }
+        }
+
+        over "drawer_03_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.037509, -2.936128e-7, 9.0808255e-10)
+            float3 physics:diagonalInertia = (0.050658613, 0.053904325, 0.09752987)
+            float physics:mass = 5.1700764
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+
+            over "drawer_03_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_drawer_03_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_14" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__gray_a01>
+                }
+
+                over "hull_15" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__gray_a01>
+                }
+            }
+        }
+
+        over "drawer_02_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.028418547, 0.0000010534653, 4.32824e-9)
+            float3 physics:diagonalInertia = (0.05898028, 0.065938696, 0.11766015)
+            float physics:mass = 5.2425146
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+
+            over "drawer_02_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_drawer_02_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_16" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_17" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+            }
+        }
+
+        over "door_02_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.0012924984, 0.21005484, 0.008823581)
+            float3 physics:diagonalInertia = (0.0128603615, 0.024817597, 0.037400305)
+            float physics:mass = 1.2422799
+            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+
+            over "door_02_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_door_02_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_20" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__chrome_a01>
+                }
+            }
+        }
+
+        over "drawer_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-0.032209806, -2.7815042e-7, -1.5055987e-8)
+            float3 physics:diagonalInertia = (0.06115292, 0.062662855, 0.11678377)
+            float physics:mass = 5.170147
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+
+            over "drawer_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_drawer_01_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_21" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__gray_a01>
+                }
+
+                over "hull_22" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__gray_a01>
+                }
+            }
+        }
+    }
+
+    over "Joints"
+    {
+        over "joint_drawer_01_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysxJointAxisAPI:linear"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:maxForce = inf
+            float drive:linear:physics:stiffness = 0
+            float drive:linear:physics:targetPosition = 0
+            float drive:linear:physics:targetVelocity = 0
+            uniform token drive:linear:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJoint:jointFriction = None
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
+            float physxJointAxis:linear:staticFrictionEffort = 0.01
+        }
+
+        over "joint_door_04_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:maxForce = inf
+            float drive:angular:physics:stiffness = 0
+            float drive:angular:physics:targetPosition = 0
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJoint:jointFriction = None
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
+            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+        }
+
+        over "joint_drawer_02_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysxJointAxisAPI:linear"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:maxForce = inf
+            float drive:linear:physics:stiffness = 0
+            float drive:linear:physics:targetPosition = 0
+            float drive:linear:physics:targetVelocity = 0
+            uniform token drive:linear:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJoint:jointFriction = None
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
+            float physxJointAxis:linear:staticFrictionEffort = 0.01
+        }
+
+        over "joint_door_01_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:maxForce = inf
+            float drive:angular:physics:stiffness = 0
+            float drive:angular:physics:targetPosition = 0
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJoint:jointFriction = None
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
+            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+        }
+
+        over "joint_drawer_03_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysxJointAxisAPI:linear"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:maxForce = inf
+            float drive:linear:physics:stiffness = 0
+            float drive:linear:physics:targetPosition = 0
+            float drive:linear:physics:targetVelocity = 0
+            uniform token drive:linear:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJoint:jointFriction = None
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
+            float physxJointAxis:linear:staticFrictionEffort = 0.01
+        }
+
+        over "joint_drawer_04_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysxJointAxisAPI:linear"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:maxForce = inf
+            float drive:linear:physics:stiffness = 0
+            float drive:linear:physics:targetPosition = 0
+            float drive:linear:physics:targetVelocity = 0
+            uniform token drive:linear:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJoint:jointFriction = None
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
+            float physxJointAxis:linear:staticFrictionEffort = 0.01
+        }
+
+        over "joint_door_02_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:maxForce = inf
+            float drive:angular:physics:stiffness = 0
+            float drive:angular:physics:targetPosition = 0
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJoint:jointFriction = None
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
+            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+        }
+
+        over "joint_drawer_06_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysxJointAxisAPI:linear"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:maxForce = inf
+            float drive:linear:physics:stiffness = 0
+            float drive:linear:physics:targetPosition = 0
+            float drive:linear:physics:targetVelocity = 0
+            uniform token drive:linear:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJoint:jointFriction = None
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
+            float physxJointAxis:linear:staticFrictionEffort = 0.01
+        }
+
+        over "joint_drawer_05_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysxJointAxisAPI:linear"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:linear:physics:damping = 0.15
+            float drive:linear:physics:maxForce = inf
+            float drive:linear:physics:stiffness = 0
+            float drive:linear:physics:targetPosition = 0
+            float drive:linear:physics:targetVelocity = 0
+            uniform token drive:linear:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJoint:jointFriction = None
+            float physxJointAxis:linear:dynamicFrictionEffort = 0.01
+            float physxJointAxis:linear:staticFrictionEffort = 0.01
+        }
+
+        over "joint_door_03_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:maxForce = inf
+            float drive:angular:physics:stiffness = 0
+            float drive:angular:physics:targetPosition = 0
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJoint:jointFriction = None
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
+            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+        }
+
+        over "joint_glass_01_joint_00" (
+            active = false
+        )
+        {
+        }
+
+        over "joint_glass_02_joint_00" (
+            active = false
+        )
+        {
+        }
+    }
+}
+

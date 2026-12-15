@@ -1,0 +1,55 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady grocery_gojiberries_driedjarred_a02; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_grocery_gojiBerries_driedJarred_a02_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "grocery_gojiBerries_driedJarred_a02_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-1.0206792e-8, 5.9715948e-9, -1.3338994e-8)
+            float3 physics:diagonalInertia = (0.00022103671, 0.00015665693, 0.0003485186)
+            float physics:mass = 0.26435322
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            over "grocery_gojiBerries_driedJarred_a02_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__grocery_jarred_gojiBerries_dreid_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__grocery_jarred_gojiBerries_dreid_a01>
+                }
+            }
+        }
+    }
+}
+

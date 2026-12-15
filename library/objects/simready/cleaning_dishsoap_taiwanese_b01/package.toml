@@ -1,0 +1,79 @@
+id = "objects/simready/cleaning_dishsoap_taiwanese_b01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "dish soap bottle"
+noun_aliases = ["soap dispenser"]
+language_annotations = ["dish soap bottle", "light-colored pump bottle", "dish soap bottle with rounded shoulders"]
+description = "The source parts are rigidly joined and represented as one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "cleaning_dishSoap_taiwanese_b01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_cleaning_dishSoap_b01_alb.png",
+  "simready_usd/Textures/t_cleaning_dishSoap_b01_nor.png",
+  "simready_usd/Textures/t_cleaning_dishSoap_b01_orm.png",
+  "simready_usd/Textures/t_cleaning_dishSoap_b01_rou.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniGlass.mdl",
+  "simready_usd/payloads/materials/OmniGlass_Opacity.mdl",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_cleaning_dishSoap_taiwanese_b01_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "cleaning_dishSoap_taiwanese_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cleaning_dishSoap_taiwanese_b01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cleaning_dishSoap_taiwanese_b01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.mdl", "simready_usd/payloads/materials/OmniGlass_Opacity.mdl", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 1.022224
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. liquid_01_mesh_00: 0.79352 kg estimated (liquid oriented solid 0.000770409 m³ at 1030 kg/m³; rejected 4.8533 kg at 6300 kg/m³); bottle_01_mesh_00: 0.21427 kg estimated (plastic oriented solid 0.00020407 m³ at 1050 kg/m³; rejected 0.58802 kg at 2881 kg/m³); cap_01_mesh_00: 0.014434 kg estimated (plastic oriented solid 1.37467e-05 m³ at 1050 kg/m³; rejected 0.04139 kg at 3011 kg/m³)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Dish soap bottle with rounded shoulders."

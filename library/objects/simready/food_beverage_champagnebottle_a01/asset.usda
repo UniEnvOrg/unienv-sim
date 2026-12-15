@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_beverage_champagnebottle_a01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_beverage_champagneBottle_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_beverage_champagneBottle_a01_obj_01" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-7.710616e-11, -1.680562e-10, 0.11075864)
+            float3 physics:diagonalInertia = (0.0018516997, 0.012132867, 0.012132867)
+            float physics:mass = 2.6343257
+            quatf physics:principalAxes = (0.3262302, -0.6273547, -0.3262302, -0.6273547)
+
+            over "sm_food_beverage_champagneBottle_a01_mesh_01" (
+                instanceable = false
+            )
+            {
+                over "sm_food_beverage_champagneBottle_a01_mesh_01" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__ceramic__champagneBottle_a01>
+                }
+            }
+        }
+    }
+}
+

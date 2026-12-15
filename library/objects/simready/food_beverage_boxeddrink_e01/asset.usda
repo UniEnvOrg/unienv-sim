@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_beverage_boxeddrink_e01; upstream visuals are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_food_beverage_boxedDrink_e01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "sm_food_beverage_boxedDrink_e01_obj_01" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.000007458574, 0.00008630276, 0.052636825)
+            float3 physics:diagonalInertia = (0.000034485573, 0.00012045197, 0.0001246724)
+            float physics:mass = 0.12320396
+            quatf physics:principalAxes = (0.70717233, 0.000597971, -0.70704097, 0.000041962725)
+
+            over "sm_food_beverage_boxedDrink_e01_mesh_01" (
+                instanceable = false
+            )
+            {
+                over "sm_food_beverage_boxedDrink_e01_mesh_01" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__cardboard__boxedDrink_e01>
+                }
+            }
+        }
+    }
+}
+

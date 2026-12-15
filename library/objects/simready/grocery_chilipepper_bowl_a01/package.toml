@@ -1,0 +1,78 @@
+id = "objects/simready/grocery_chilipepper_bowl_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "grocery_chiliPepper_bowl_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_ChiliPepper_a01_alb.png",
+  "simready_usd/Textures/t_ChiliPepper_a01_nor.png",
+  "simready_usd/Textures/t_ChiliPepper_a01_orm.png",
+  "simready_usd/Textures/t_bowl_d01_alb.png",
+  "simready_usd/Textures/t_bowl_d01_nor.png",
+  "simready_usd/Textures/t_bowl_d01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_grocery_chiliPepper_bowl_a01_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "grocery_chiliPepper_bowl_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_chiliPepper_bowl_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_chiliPepper_bowl_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.025832900409457068
+mass_basis = "Material-density estimate, not measured: 6.458225102e-05 m³ closed source volume × 400 kg/m³ (bound USD material physics_mat_m_opaque__plant__chiliPepper_a01). Uniform effective material; hollow or composite construction may differ. Integrate COM and inertia from this surface."
+collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209, input_simplifier = "pymeshlab", input_simplifier_version = "2025.7.post1", input_target_faces = 30000, input_faces = 30000, original_faces = 429750, input_sample_tolerance_m = 0.00037750571966171264, input_preserve_topology = true, input_preserve_normal = true }
+
+[metadata]
+noun = "bowl of chili peppers"
+noun_aliases = ["bowl of peppers"]
+language_annotations = ["bowl of chili peppers", "red bowl of peppers", "patterned bowl holding chili peppers"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Patterned bowl holding chili peppers."
