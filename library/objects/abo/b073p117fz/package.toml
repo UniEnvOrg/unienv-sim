@@ -1,0 +1,62 @@
+id = "objects/abo/b073p117fz"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p117fz/model.obj"
+"material.mtl" = "intake:objects/abo/b073p117fz/material.mtl"
+"texture.png" = "intake:objects/abo/b073p117fz/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p117fz/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b073p117fz/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b073p117fz/collision/hull_01.obj"
+
+[metadata]
+"language_annotations" = ["framed print", "geometric framed print", "print with sharp black and turquoise shapes in a gray frame"]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[1.734723475976807e-18, 0.0, 0.17498381], [0.03807404000000009, 0.34991697, 0.34996762], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.1759911350153059
+"mount" = { "surface" = "wall", "position_m" = [-0.019037020000000036, 0.00014843500000000232, 0.17512331500000003], "normal" = "-x" }
+"noun" = "framed print"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: print with sharp black and turquoise shapes in a gray frame." }
+"noun_aliases" = ["wall art", "art print"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0]
+"override_reasons" = []
+"original_obj_sha256" = "57364f1ad4fb683d5a010b3ab435d668d7ade8fbc988e0895e2b965f319d75bb"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P117FZ: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Z/B073P117FZ.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Z/B073P117FZ.glb"
+"source_id" = "B073P117FZ"
+"source_sha256" = "4aff354b942b9b73633db3bb9ad22bfcd06016d0e9e7ae9828392e4ec712ed6c"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.72, "rationale" = "Estimated dielectric finish across print and frame. Single source atlas; no finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 2 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and lowermost vertices within 0.65 mm snapped to the visual base. Mount plane and openings checked against the scan. No joint motion."
+"original_listing" = "Amazon Brand – Rivet Geometric Aqua and Black Modern Angled Canvas Print Wall Art in Silver Frame, 13.75\" x 13.75\""

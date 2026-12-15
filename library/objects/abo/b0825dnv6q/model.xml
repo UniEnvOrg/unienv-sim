@@ -1,0 +1,101 @@
+<mujoco model="abo_b0825dnv6q">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.66" />
+    <mesh name="part_00" file="collision/part_00.obj" />
+    <mesh name="part_01" file="collision/part_01.obj" />
+    <mesh name="part_02" file="collision/part_02.obj" />
+    <mesh name="part_03" file="collision/part_03.obj" />
+    <mesh name="part_04" file="collision/part_04.obj" />
+    <mesh name="part_05" file="collision/part_05.obj" />
+    <mesh name="part_06" file="collision/part_06.obj" />
+    <mesh name="part_07" file="collision/part_07.obj" />
+    <mesh name="part_08" file="collision/part_08.obj" />
+    <mesh name="part_09" file="collision/part_09.obj" />
+    <mesh name="part_10" file="collision/part_10.obj" />
+    <mesh name="part_11" file="collision/part_11.obj" />
+    <mesh name="part_12" file="collision/part_12.obj" />
+    <mesh name="part_13" file="collision/part_13.obj" />
+    <mesh name="part_14" file="collision/part_14.obj" />
+    <mesh name="part_15" file="collision/part_15.obj" />
+    <mesh name="part_16" file="collision/part_16.obj" />
+    <mesh name="part_17" file="collision/part_17.obj" />
+    <mesh name="part_18" file="collision/part_18.obj" />
+    <mesh name="part_19" file="collision/part_19.obj" />
+    <mesh name="part_20" file="collision/part_20.obj" />
+    <mesh name="part_21" file="collision/part_21.obj" />
+    <mesh name="part_22" file="collision/part_22.obj" />
+    <mesh name="part_23" file="collision/part_23.obj" />
+    <mesh name="part_24" file="collision/part_24.obj" />
+    <mesh name="part_25" file="collision/part_25.obj" />
+    <mesh name="part_26" file="collision/part_26.obj" />
+    <mesh name="part_27" file="collision/part_27.obj" />
+    <mesh name="part_28" file="collision/part_28.obj" />
+    <mesh name="part_29" file="collision/part_29.obj" />
+    <mesh name="part_30" file="collision/part_30.obj" />
+    <mesh name="part_31" file="collision/part_31.obj" />
+    <mesh name="part_32" file="collision/part_32.obj" />
+    <mesh name="part_33" file="collision/part_33.obj" />
+    <mesh name="part_34" file="collision/part_34.obj" />
+    <mesh name="part_35" file="collision/part_35.obj" />
+    <mesh name="part_36" file="collision/part_36.obj" />
+    <mesh name="part_37" file="collision/part_37.obj" />
+    <mesh name="part_38" file="collision/part_38.obj" />
+    <mesh name="part_39" file="collision/part_39.obj" />
+    <mesh name="part_40" file="collision/part_40.obj" />
+    <mesh name="part_41" file="collision/part_41.obj" />
+    <mesh name="part_42" file="collision/part_42.obj" />
+    <mesh name="part_43" file="collision/part_43.obj" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="1.49999999921e-08 -5.49999999988e-08 -0" quat="1 0 0 0" />
+      <geom name="part_00" type="mesh" mesh="part_00" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_01" type="mesh" mesh="part_01" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_02" type="mesh" mesh="part_02" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_03" type="mesh" mesh="part_03" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_04" type="mesh" mesh="part_04" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_05" type="mesh" mesh="part_05" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_06" type="mesh" mesh="part_06" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_07" type="mesh" mesh="part_07" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_08" type="mesh" mesh="part_08" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_09" type="mesh" mesh="part_09" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_10" type="mesh" mesh="part_10" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_11" type="mesh" mesh="part_11" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_12" type="mesh" mesh="part_12" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_13" type="mesh" mesh="part_13" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_14" type="mesh" mesh="part_14" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_15" type="mesh" mesh="part_15" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_16" type="mesh" mesh="part_16" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_17" type="mesh" mesh="part_17" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_18" type="mesh" mesh="part_18" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_19" type="mesh" mesh="part_19" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_20" type="mesh" mesh="part_20" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_21" type="mesh" mesh="part_21" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_22" type="mesh" mesh="part_22" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_23" type="mesh" mesh="part_23" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_24" type="mesh" mesh="part_24" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_25" type="mesh" mesh="part_25" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_26" type="mesh" mesh="part_26" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_27" type="mesh" mesh="part_27" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_28" type="mesh" mesh="part_28" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_29" type="mesh" mesh="part_29" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_30" type="mesh" mesh="part_30" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_31" type="mesh" mesh="part_31" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_32" type="mesh" mesh="part_32" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_33" type="mesh" mesh="part_33" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_34" type="mesh" mesh="part_34" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_35" type="mesh" mesh="part_35" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_36" type="mesh" mesh="part_36" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_37" type="mesh" mesh="part_37" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_38" type="mesh" mesh="part_38" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_39" type="mesh" mesh="part_39" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_40" type="mesh" mesh="part_40" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_41" type="mesh" mesh="part_41" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_42" type="mesh" mesh="part_42" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="part_43" type="mesh" mesh="part_43" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+    </body>
+  </worldbody>
+</mujoco>

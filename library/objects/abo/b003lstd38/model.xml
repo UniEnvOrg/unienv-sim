@@ -1,0 +1,17 @@
+<mujoco model="abo_b003lstd38">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.66" />
+    <mesh name="piece_00" file="collision/piece_00.obj" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <freejoint name="free" />
+      <inertial pos="4.63257408055e-05 -0.00338447398788 0.0189196259904" mass="0.1" fullinertia="7.82785421083e-05 0.000131154540874 0.000189112580466 1.08913622184e-06 -4.27363144973e-09 1.68820175567e-08" />
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0 -0.052450995 0.018923" quat="0.707106781187 -0.707106781187 0 0" />
+      <geom name="piece_00" type="mesh" mesh="piece_00" group="3" contype="1" conaffinity="1" friction="0.67 0.00262254975 0.0001" />
+    </body>
+  </worldbody>
+</mujoco>

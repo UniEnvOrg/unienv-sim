@@ -1,0 +1,67 @@
+id = "objects/abo/b07qfb4dqb"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07qfb4dqb/model.obj"
+"material.mtl" = "intake:objects/abo/b07qfb4dqb/material.mtl"
+"texture.png" = "intake:objects/abo/b07qfb4dqb/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07qfb4dqb/LICENSE-ABO.txt"
+"collision/piece_00.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_00.obj"
+"collision/piece_01.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_01.obj"
+"collision/piece_02.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_02.obj"
+"collision/piece_03.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_03.obj"
+"collision/piece_04.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_04.obj"
+"collision/piece_05.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_05.obj"
+"collision/piece_06.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_06.obj"
+"collision/piece_07.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_07.obj"
+"collision/piece_08.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_08.obj"
+"collision/piece_09.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_09.obj"
+"collision/piece_10.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_10.obj"
+"collision/piece_11.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_11.obj"
+
+[metadata]
+"language_annotations" = ["ceramic jar", "beige and white ceramic jar", "wide-mouthed jar with a white lattice pattern and a rope handle"]
+"tags" = ["decorative_candle_lanterns", "home"]
+"category" = "tabletop_object"
+"material_class" = "ceramic"
+"fixed" = false
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.132166445], [0.18769614, 0.1979478, 0.26433289], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.13639388961362933
+"mass" = 1.814369
+"noun" = "ceramic jar"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide-mouthed jar with a white lattice pattern and a rope handle." }
+"noun_aliases" = ["stoneware container"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07QFB4DQB: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B07QFB4DQB.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B07QFB4DQB.glb"
+"source_id" = "B07QFB4DQB"
+"source_sha256" = "89ba1b5ce1b7f1edd485bd83a31d0070290b14d96b4823dfb96341ee67f85456"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/piece_00.obj", "collision/piece_01.obj", "collision/piece_02.obj", "collision/piece_03.obj", "collision/piece_04.obj", "collision/piece_05.obj", "collision/piece_06.obj", "collision/piece_07.obj", "collision/piece_08.obj", "collision/piece_09.obj", "collision/piece_10.obj", "collision/piece_11.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
+"simulation_model" = "Dynamic: 1.814369 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from compound proxy (uniform effective density; overlap may bias the estimate), normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07QFB4DQB). 12 convex parts, whole decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified."
+"original_listing" = "Amazon Brand – Stone & Beam Modern Decorative Stoneware Container with Strap, 10.43\"H, Beige and White"

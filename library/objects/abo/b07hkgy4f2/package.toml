@@ -1,0 +1,68 @@
+id = "objects/abo/b07hkgy4f2"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07hkgy4f2/model.obj"
+"material.mtl" = "intake:objects/abo/b07hkgy4f2/material.mtl"
+"texture.png" = "intake:objects/abo/b07hkgy4f2/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hkgy4f2/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07hkgy4f2/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07hkgy4f2/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07hkgy4f2/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07hkgy4f2/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07hkgy4f2/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07hkgy4f2/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07hkgy4f2/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07hkgy4f2/collision/hull_07.obj"
+
+[metadata]
+"language_annotations" = ["wall light", "gray concrete wall light", "box-shaped light with an open top and a dark wall plate"]
+"tags" = ["light_fixture", "wall_lights"]
+"category" = "wall_mounted"
+"material_class" = "steel"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[-6.938893903907228e-18, 0.0, 0.06074361], [0.14280976, 0.12061734000000002, 0.12148722], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.09346546188289716
+"mount" = { "surface" = "wall", "position_m" = [-0.07140488000000002, 4.999999997368221e-09, 0.06074361], "normal" = "-x" }
+"noun" = "wall light"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: box-shaped light with an open top and a dark wall plate." }
+"noun_aliases" = ["wall sconce"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [0, 1, 2, 4, 5, 6, 7]
+"override_reasons" = []
+"original_obj_sha256" = "17605504f53d970d23439f6f77078185fa545a19c79e0a7be9c088a9ed22bba4"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HKGY4F2: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B07HKGY4F2.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B07HKGY4F2.glb"
+"source_id" = "B07HKGY4F2"
+"source_sha256" = "8403c1610b298608ea12940c7e338a27696566e8f796cdbbef21f7dcd405bd55"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 8 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and lowermost vertices within 0.65 mm snapped to the visual base. Mount plane and openings checked against the scan. No joint motion."
+"original_listing" = "Amazon Brand – Rivet Modern Concrete Cubic Outdoor Porch Light Wall Sconce with Integrated LED Light - 4.75 x 5.63 x 4.75 Inches, Black Base"

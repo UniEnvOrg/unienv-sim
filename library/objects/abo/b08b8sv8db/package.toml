@@ -1,0 +1,69 @@
+id = "objects/abo/b08b8sv8db"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b08b8sv8db/model.obj"
+"material.mtl" = "intake:objects/abo/b08b8sv8db/material.mtl"
+"texture.png" = "intake:objects/abo/b08b8sv8db/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b08b8sv8db/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b08b8sv8db/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b08b8sv8db/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b08b8sv8db/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b08b8sv8db/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b08b8sv8db/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b08b8sv8db/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b08b8sv8db/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b08b8sv8db/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b08b8sv8db/collision/hull_08.obj"
+
+[metadata]
+"language_annotations" = ["pendant light", "dark gray pendant light", "spherical shade hanging from a long straight cord"]
+"tags" = ["light_fixture"]
+"category" = "ceiling_mounted"
+"material_class" = "mixed"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = false
+"obb" = [[0.0, 0.0, 0.3801741], [0.15315983, 0.15318845, 0.7603482], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.10831047356907757
+"mount" = { "surface" = "ceiling", "position_m" = [-1.2329999999997898e-05, 1.0844999999995442e-05, 0.7603482], "normal" = "+z" }
+"noun" = "pendant light"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: spherical shade hanging from a long straight cord." }
+"noun_aliases" = ["hanging light"]
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = [3, 4, 5, 6, 7]
+"override_reasons" = []
+"original_obj_sha256" = "621ef4ef25a276c152f642dd0666072beb11b6b12b1fa2cfadbcb78719d6aa03"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B08B8SV8DB: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B08B8SV8DB.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B08B8SV8DB.glb"
+"source_id" = "B08B8SV8DB"
+"source_sha256" = "bf18bf29554fb470086543698febf521a8f7c7ef0656009b8a704dd524c86d28"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the ceiling; mount.position_m is a local datum on the contact plane and mount.normal (+z) points into the ceiling. Not a floor-standing object. 9 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and lowermost vertices within 0.65 mm snapped to the visual base. Mount plane and openings checked against the scan. No joint motion."
+"original_listing" = "Amazon Basics Poly Globe Pendant Light - 6\" x 6\" x 30\", Brushed Nickel"

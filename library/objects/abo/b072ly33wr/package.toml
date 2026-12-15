@@ -1,0 +1,60 @@
+id = "objects/abo/b072ly33wr"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "none"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b072ly33wr/model.obj"
+"material.mtl" = "intake:objects/abo/b072ly33wr/material.mtl"
+"texture.png" = "intake:objects/abo/b072ly33wr/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b072ly33wr/LICENSE-ABO.txt"
+
+[metadata]
+"language_annotations" = ["area rug", "blue patterned area rug", "rectangular rug with interlocking cream rings"]
+"tags" = ["box_gripper_graspable", "rug"]
+"category" = "rug"
+"material_class" = "fabric"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.009008105], [3.34215486, 2.43192958, 0.01801621], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 2.0666567561100098
+"noun" = "area rug"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: rectangular rug with interlocking cream rings." }
+"noun_aliases" = ["rug"]
+"variant_of" = "objects/abo/b072jc9844"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "b76423143ec349ebcb23b9ae22118c1bea31dfb7973ca3eeb8f35bbb64d8a8a8"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B072LY33WR: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/R/B072LY33WR.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/R/B072LY33WR.glb"
+"source_id" = "B072LY33WR"
+"source_sha256" = "bafe6eccda4beb24c2effb3b403e3657b414da705f61f3b21c0d7f411272a282"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 17.42 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+"original_listing" = "Amazon Brand – Stone & Beam Contemporary Interlocking Rings Wool Area Rug, 8 x 11 Foot, Navy"

@@ -1,0 +1,66 @@
+id = "objects/abo/b073p5y9st"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"up" = "+z"
+"front" = "+x"
+"origin" = "base"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p5y9st/model.obj"
+"material.mtl" = "intake:objects/abo/b073p5y9st/material.mtl"
+"texture.png" = "intake:objects/abo/b073p5y9st/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p5y9st/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b073p5y9st/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b073p5y9st/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b073p5y9st/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b073p5y9st/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b073p5y9st/collision/hull_04.obj"
+
+[metadata]
+"language_annotations" = ["hanging print", "brown hanging print", "photo of a wooden doorway between two hanging rails"]
+"tags" = ["box_gripper_graspable", "wall_art"]
+"category" = "wall_mounted"
+"material_class" = "paper"
+"fixed" = true
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"graspable" = true
+"obb" = [[0.0, 0.0, 0.76358122], [0.018796460000000202, 1.01885832, 1.52716244], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.5095158444890978
+"mount" = { "surface" = "wall", "position_m" = [-0.0093982300000001, -0.16980972000000003, 0.020024659999999955], "normal" = "-x" }
+"noun" = "hanging print"
+"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: photo of a wooden doorway between two hanging rails." }
+"noun_aliases" = ["wall art", "photograph"]
+"variant_of" = "objects/abo/b073p5qj3v"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"winding_flipped" = false
+"flipped_components" = []
+"open_or_nonmanifold_components" = []
+"override_reasons" = []
+"original_obj_sha256" = "427d5c74ee8694bda3412e033fc7ac277564bd3a9f50d2c0f5ad89203fa2c5f2"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P5Y9ST: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B073P5Y9ST.glb. Source tags informed by the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. UniEnv supplied descriptive language and placement metadata."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B073P5Y9ST.glb"
+"source_id" = "B073P5Y9ST"
+"source_sha256" = "83cacd47a06c71589c57d702b030bd95b6d59237a07705ce038241fc118f349d"
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj"]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.72, "rationale" = "Estimated dielectric finish across print and frame. Single source atlas; no finish masks." } }
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 5 bounded convex pieces. Connected components subdivided by 2 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and lowermost vertices within 0.65 mm snapped to the visual base. Mount plane and openings checked against the scan. No joint motion."
+"original_listing" = "Amazon Brand – Rivet Wooden Door to an Old City Photo Print with Oak Hanger, 40\" x 60\""
