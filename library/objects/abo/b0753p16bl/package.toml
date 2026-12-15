@@ -1,0 +1,107 @@
+id = "objects/abo/b0753p16bl"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b0753p16bl/model.obj"
+"material.mtl" = "intake:objects/abo/b0753p16bl/material.mtl"
+"texture.png" = "intake:objects/abo/b0753p16bl/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b0753p16bl/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b0753p16bl/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b0753p16bl/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b0753p16bl/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b0753p16bl/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b0753p16bl/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b0753p16bl/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b0753p16bl/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b0753p16bl/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b0753p16bl/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b0753p16bl/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b0753p16bl/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b0753p16bl/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b0753p16bl/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b0753p16bl/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b0753p16bl/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b0753p16bl/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b0753p16bl/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b0753p16bl/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b0753p16bl/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b0753p16bl/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b0753p16bl/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b0753p16bl/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b0753p16bl/collision/hull_22.obj"
+"collision/hull_23.obj" = "intake:objects/abo/b0753p16bl/collision/hull_23.obj"
+"collision/hull_24.obj" = "intake:objects/abo/b0753p16bl/collision/hull_24.obj"
+"collision/hull_25.obj" = "intake:objects/abo/b0753p16bl/collision/hull_25.obj"
+"collision/hull_26.obj" = "intake:objects/abo/b0753p16bl/collision/hull_26.obj"
+"collision/hull_27.obj" = "intake:objects/abo/b0753p16bl/collision/hull_27.obj"
+"collision/hull_28.obj" = "intake:objects/abo/b0753p16bl/collision/hull_28.obj"
+"collision/hull_29.obj" = "intake:objects/abo/b0753p16bl/collision/hull_29.obj"
+"collision/hull_30.obj" = "intake:objects/abo/b0753p16bl/collision/hull_30.obj"
+"collision/hull_31.obj" = "intake:objects/abo/b0753p16bl/collision/hull_31.obj"
+"collision/hull_32.obj" = "intake:objects/abo/b0753p16bl/collision/hull_32.obj"
+"collision/hull_33.obj" = "intake:objects/abo/b0753p16bl/collision/hull_33.obj"
+"collision/hull_34.obj" = "intake:objects/abo/b0753p16bl/collision/hull_34.obj"
+"collision/hull_35.obj" = "intake:objects/abo/b0753p16bl/collision/hull_35.obj"
+"collision/hull_36.obj" = "intake:objects/abo/b0753p16bl/collision/hull_36.obj"
+"collision/hull_37.obj" = "intake:objects/abo/b0753p16bl/collision/hull_37.obj"
+"collision/hull_38.obj" = "intake:objects/abo/b0753p16bl/collision/hull_38.obj"
+"collision/hull_39.obj" = "intake:objects/abo/b0753p16bl/collision/hull_39.obj"
+"collision/hull_40.obj" = "intake:objects/abo/b0753p16bl/collision/hull_40.obj"
+"collision/hull_41.obj" = "intake:objects/abo/b0753p16bl/collision/hull_41.obj"
+"collision/hull_42.obj" = "intake:objects/abo/b0753p16bl/collision/hull_42.obj"
+"collision/hull_43.obj" = "intake:objects/abo/b0753p16bl/collision/hull_43.obj"
+"collision/hull_44.obj" = "intake:objects/abo/b0753p16bl/collision/hull_44.obj"
+"collision/hull_45.obj" = "intake:objects/abo/b0753p16bl/collision/hull_45.obj"
+"collision/hull_46.obj" = "intake:objects/abo/b0753p16bl/collision/hull_46.obj"
+"collision/hull_47.obj" = "intake:objects/abo/b0753p16bl/collision/hull_47.obj"
+
+[metadata]
+"category" = "floor_furniture"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["heater", "pyramid patio heater", "black pyramid patio heater"]
+"material_class" = "mixed"
+"obb" = [[0.0, 0.0, 1.155699985], [0.5333999, 0.63499994, 2.31139997], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.4146505688890387
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["categories", "outdoor_living", "heater"]
+"noun" = "heater"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj", "collision/hull_23.obj", "collision/hull_24.obj", "collision/hull_25.obj", "collision/hull_26.obj", "collision/hull_27.obj", "collision/hull_28.obj", "collision/hull_29.obj", "collision/hull_30.obj", "collision/hull_31.obj", "collision/hull_32.obj", "collision/hull_33.obj", "collision/hull_34.obj", "collision/hull_35.obj", "collision/hull_36.obj", "collision/hull_37.obj", "collision/hull_38.obj", "collision/hull_39.obj", "collision/hull_40.obj", "collision/hull_41.obj", "collision/hull_42.obj", "collision/hull_43.obj", "collision/hull_44.obj", "collision/hull_45.obj", "collision/hull_46.obj", "collision/hull_47.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 4, 5, 6, 7, 44, 45, 93, 94, 142, 143, 191, 192, 204, 206, 207, 208, 211, 215, 216, 220, 221, 224, 225, 229, 230, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 249, 250, 258, 260, 261, 262, 263, 266, 271, 272, 273, 274, 276, 277, 278, 279]
+"original_obj_sha256" = "16a5290280239373f6c1b43cea179d83e2135bb7d9559fad1599fb72c80759c5"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 5 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 96.35%; degenerate pieces may use a local bounding box instead."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B0753P16BL.glb"
+"source_id" = "B0753P16BL"
+"source_sha256" = "de012a8c26ddb98f6ddab09adcdc142f76771b0823d7ba2b85ab052f3ba4296d"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B0753P16BL: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/L/B0753P16BL.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "AmazonBasics Outdoor Pyramid Patio Heater, Black"
+"source_model" = "62517"

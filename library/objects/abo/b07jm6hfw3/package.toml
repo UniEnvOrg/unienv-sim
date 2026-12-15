@@ -1,0 +1,70 @@
+id = "objects/abo/b07jm6hfw3"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07jm6hfw3/model.obj"
+"material.mtl" = "intake:objects/abo/b07jm6hfw3/material.mtl"
+"texture.png" = "intake:objects/abo/b07jm6hfw3/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07jm6hfw3/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07jm6hfw3/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07jm6hfw3/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07jm6hfw3/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07jm6hfw3/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07jm6hfw3/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07jm6hfw3/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07jm6hfw3/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07jm6hfw3/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07jm6hfw3/collision/hull_08.obj"
+
+[metadata]
+"category" = "tabletop_object"
+"fixed" = false
+"graspable" = false
+"language_annotations" = ["planter", "planter on stand", "cream planter on stand"]
+"mass" = 4.757968305064982
+"material_class" = "ceramic"
+"obb" = [[0.0, 0.0, 0.17877643], [0.22401457, 0.22401458, 0.35755286], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.15840222506712248
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["home", "stands", "planter"]
+"noun" = "planter"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"variant_of" = "objects/abo/b07hsgpbpr"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [1, 2, 4, 7]
+"original_obj_sha256" = "57f0b1d4d69863fb9f4c6fb043c1f439a50443625374d65f493e3424383b47d8"
+"override_reasons" = []
+"simulation_model" = "Dynamic: 4.757968 kg from 304 kg/m³ and uniform effective density over the convex envelope of a non-watertight scan. Explicit COM and inertia tensor are estimates, not measurements. 9 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 100.00%; degenerate pieces may use a local bounding box instead."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/3/B07JM6HFW3.glb"
+"source_id" = "B07JM6HFW3"
+"source_sha256" = "1e74346a7eb052ffea3845de95cb150ffff286158005ced1e98ae26fef13ec6a"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07JM6HFW3: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/3/B07JM6HFW3.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Surrey Modern Ceramic Planter Pot with Wood Plant Stand, 13.6\"H, White"
+"source_model" = "AMZ19-60"

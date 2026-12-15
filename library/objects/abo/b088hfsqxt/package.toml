@@ -1,0 +1,63 @@
+id = "objects/abo/b088hfsqxt"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b088hfsqxt/model.obj"
+"material.mtl" = "intake:objects/abo/b088hfsqxt/material.mtl"
+"texture.png" = "intake:objects/abo/b088hfsqxt/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b088hfsqxt/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b088hfsqxt/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b088hfsqxt/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b088hfsqxt/collision/hull_02.obj"
+
+[metadata]
+"category" = "wall_mounted"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["shelf", "floating shelf", "brown floating shelf"]
+"material_class" = "mixed"
+"mount" = { "normal" = "-x", "position_m" = [-0.06997700000000004, -0.15542384999999997, 0.01805939], "surface" = "wall" }
+"obb" = [[-6.938893903907228e-18, 0.0, 0.010033], [0.13995402000000012, 0.6095999400000001, 0.020066], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3127296014779238
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "floating_shelves", "home", "shelf"]
+"noun" = "shelf"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [1, 2]
+"original_obj_sha256" = "39256d5897d4ec9729f02c29966cbb1b0033b663df8dae2f7a4a3da9ff1c3c65"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mounted at the measured visual extremum; no emission or articulation. 3 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 100.00%; degenerate pieces may use a local bounding box instead."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B088HFSQXT.glb"
+"source_id" = "B088HFSQXT"
+"source_sha256" = "596435b168bf5e67727933eecf5e1cdcc5a6c49b52a43aaff4fab095fb0c1f9a"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B088HFSQXT: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/T/B088HFSQXT.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "AmazonBasics Floating Shelves - 24-Inch, Natural Wood, 2-Pack"
+"source_model" = "H404C19B006"
