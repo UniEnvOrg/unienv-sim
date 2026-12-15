@@ -1,5 +1,5 @@
 id = "objects/abo/b0842lqjyq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/piece_63.obj" = "intake:objects/abo/b0842lqjyq/collision/piece_63.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – stone & beam medium windowpane footed stoneware planter, chambray blue", "this beautiful chambray-blue planter with a large hand-stenciled pattern will brighten any room. slight variations from one pot to the next truly make each pot unique. durable and easily cleaned", "diameter; interior diameter", "made of ceramic stoneware for durability", "equipped with a drainage hole, this pot is suitable for direct or indirect planting."]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -126,3 +128,8 @@ kind = "object"
 "aperture_scan_radius_mm" = 83.85016200000001
 "aperture_loss_limit_mm" = 4.1925081
 "upright_disagreement" = "Nonblocking generic G13 up check disagrees: 1e-08 m exact bottom band captures 14 points, COM clearance -58.654 mm. ABO-upright-v2 includes the near-level feet in a 0.25 mm band: 32 points, COM clearance +59.322 mm (1 mm required). 20 mm drop, 5–6 s hold: peak tilt 0.003176° (<0.5°), at least 16 contacts, drift 2.78e-11 mm."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwmc6s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/piece_48.obj" = "intake:objects/abo/b075hwmc6s/collision/piece_48.obj"
 
 [metadata]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
 "language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern ceramic home decor flower vase with geometric pattern, brown and grey", "this round stoneware vase features earth-tone geometric patterns fired in a reactive glaze, giving each piece a one-of-a-kind variegated finish. whether used to hold flowers or simply as a display", "modern patterns on classic ceramic", "100% stoneware with reactive glaze", "diameter"]
 "tags" = ["box_gripper_graspable", "vase", "vases"]
 "category" = "tabletop_object"
@@ -98,3 +100,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.222260 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.00172494 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B075HWMC6S). Fitted 24-sided base split into four coplanar quadrants for distributed contact, plus 15 azimuthal sectors per height band (three bands selected by minimax radial profile error over 111 elevations). Sectors overlap by 0.0009 rad at seams. Open cavity, polygonal rim and simplified curved walls; no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
+reviewed = "2026-12-15"

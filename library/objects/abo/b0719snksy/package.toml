@@ -1,5 +1,5 @@
 id = "objects/abo/b0719snksy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -61,6 +61,8 @@ kind = "object"
 "collision/hull_40.obj" = "intake:objects/abo/b0719snksy/collision/hull_40.obj"
 
 [metadata]
+noun = "bed"
+noun_aliases = ["bed frame"]
 "language_annotations" = ["bed", "beds", "amazon brand – rivet west, mid-century, oak platform bed with inlays, queen, dark oak finish", "low-profile and high-style is the hallmark of the west collection. this platform bed requires no box spring, giving any bedroom a modern look. two metal gold inlays run horizontally across the", "solid hardwoods with a finish of wire-brushed matte dark oak; gold-toned metal inlays", "modern and simple yet distinctive design"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
@@ -99,3 +101,8 @@ kind = "object"
 "guided_split_count" = 3
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a raised sleeping platform with a headboard."
+reviewed = "2026-12-15"

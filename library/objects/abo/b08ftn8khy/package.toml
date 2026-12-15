@@ -1,5 +1,5 @@
 id = "objects/abo/b08ftn8khy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_48.obj" = "intake:objects/abo/b08ftn8khy/collision/hull_48.obj"
 
 [metadata]
+noun = "bed"
+noun_aliases = ["bed frame"]
 "language_annotations" = ["bed frame", "amazon brand - solimo senna metal glossy king bed", "solimo metal king-sized bed with a contemporary design in elegant black colour", "passed more than 20 tests to ensure quality and safety; undergone durability test of bed for 30,000 cycles; subjected to rigorous bed-edge testing for 100kgs and 1,000 cycles", "safe to use; does not contain toxins and harmful chemicals like formaldehyde and azo dye; free from burrs and sharp edges for enhanced safety", "max loading capacity 310 kg"]
 "tags" = ["bed_frame"]
 "category" = "floor_furniture"
@@ -105,3 +107,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 1
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a raised sleeping platform with a headboard."
+reviewed = "2026-12-15"

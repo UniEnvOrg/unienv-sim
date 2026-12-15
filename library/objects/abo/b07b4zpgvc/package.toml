@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zpgvc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,6 +52,8 @@ kind = "object"
 "collision/hull_31.obj" = "intake:objects/abo/b07b4zpgvc/collision/hull_31.obj"
 
 [metadata]
+noun = "bed"
+noun_aliases = ["bed frame"]
 "variant_of" = "objects/abo/b07b4w2pjg"
 "language_annotations" = ["bed", "beds", "amazon brand – stone & beam tisbury nailhead trim queen bed, classic cream", "this bed adds classic style to any space. a hand-applied pewter nailhead trim accents the scalloped silhouette for added design detail. the sturdy frame is covered in a thick polyester padding for", "this item is made to order just for you", "polyster/linen blend fabric, polyurethane foam, plywood frame"]
 "tags" = ["bed", "beds"]
@@ -93,3 +95,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:e7885b1053f1dbce098d73fcd6c066331708569f530ffe686c349869c02943da"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a raised sleeping platform with a headboard."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b01e3r7t9k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -18,6 +18,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "paper shredder"
+noun_aliases = ["shredder"]
 "language_annotations" = ["office products", "AmazonBasics 8-sheet strip-cut shredder exterior", "Rigid exterior only. No moving parts or shredding function."]
 "tags" = ["accessories", "office_products", "shredders"]
 "category" = "tabletop_object"
@@ -47,3 +49,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b01e3r7gwa@0.1.0#sha256:97c3072120f6d6887d54e809fdab8f8414dc7b56d50198668b6c5158264970dd"
 "alias_evidence" = "passes resize tests at unit scale; not byte-identical. 8-sheet strip-cut shredder exterior only. Same photo design, dimensions and style. Do not infer CD functionality."
 "mass_basis" = "ABO item_weight (6.1949895622 lb) for B01E3R7T9K, converted to 2.81 kg at the listed scale."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a paper shredder."
+reviewed = "2026-12-15"

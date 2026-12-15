@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4w2pjg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,6 +52,8 @@ kind = "object"
 "collision/hull_31.obj" = "intake:objects/abo/b07b4w2pjg/collision/hull_31.obj"
 
 [metadata]
+noun = "bed"
+noun_aliases = ["bed frame"]
 "language_annotations" = ["bed", "beds", "amazon brand – stone & beam tisbury nailhead trim queen bed, spinnsol natural", "this bed adds classic style to any space. a hand-applied pewter nailhead trim accents the scalloped silhouette for added design detail. the sturdy frame is covered in a thick polyester padding for", "this item is made to order just for you", "polyster/linen blend fabric, polyurethane foam, plywood frame"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
@@ -90,3 +92,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a raised sleeping platform with a headboard."
+reviewed = "2026-12-15"

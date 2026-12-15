@@ -1,5 +1,5 @@
 id = "objects/abo/b075qdgzx9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,6 +63,8 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b075qdgzx9/collision/hull_42.obj"
 
 [metadata]
+noun = "bed"
+noun_aliases = ["bed frame"]
 "language_annotations" = ["bed", "beds", "rivet gwyneth mid-century velvet king bed with headboard, steel grey", "this bed's sumptuous upholstery will have you feeling like royalty. both headboard and footboard have channel tufting, while the plush velvet fabric exudes glamour. wooden legs with warm dark finish", "velvet upholstery; wood legs.", "mid-century modern style with glam detailing and fabric"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
@@ -99,3 +101,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 1
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a raised sleeping platform with a headboard."
+reviewed = "2026-12-15"

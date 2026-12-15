@@ -1,5 +1,5 @@
 id = "objects/abo/b0828dhvwj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -67,6 +67,8 @@ kind = "object"
 "collision/hull_46.obj" = "intake:objects/abo/b0828dhvwj/collision/hull_46.obj"
 
 [metadata]
+noun = "ceiling light"
+noun_aliases = ["ceiling fixture", "light fixture"]
 "language_annotations" = ["light fixture", "close to ceiling lights", "amazon brand - ravenna home single-light flush-mount ceiling light with seeded glass shade, vintage edison bulb included, oil-rubbed bronze", "clear seeded glass shade, metal base in an oil-rubbed bronze finish", "this flush-mount ceiling light is ideal for any room sporting a vintage or a modern feel.", "1 60-watt e26 vintage edison bulb included."]
 "tags" = ["close_to_ceiling_lights", "light_fixture"]
 "category" = "ceiling_mounted"
@@ -96,3 +98,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the ceiling; mount.position_m is a local datum on the contact plane and mount.normal (+z) points into the ceiling. Not a floor-standing object. 47 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low light fitting with a mounting base above a shade."
+reviewed = "2026-12-15"

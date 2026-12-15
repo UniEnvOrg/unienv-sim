@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8tgc99"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,6 +60,8 @@ kind = "object"
 "collision/clock_39.obj" = "intake:objects/abo/b07b8tgc99/collision/clock_39.obj"
 
 [metadata]
+noun = "wall clock"
+noun_aliases = ["clock"]
 "language_annotations" = ["clock", "wall clocks", "amazon brand – rivet retro steel clock, copper", "retro-style numbers and a metal rim with copper finish give this wall clock a bit of mid-century style. along with telling time, its warm colors will add a homey touch to a traditional, transitional", "diameter", "steel with copper finish; plastic; glass", "ready to hang, all hardware included. aa battery not included."]
 "tags" = ["box_gripper_graspable", "clock", "wall_clocks"]
 "category" = "wall_mounted"
@@ -94,3 +96,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.44, "rationale" = "Steel contact class based on the listed copper-finished steel case. Shared opaque dielectric estimate, including case, trim and hands. Fixed decoration only: hands do not move or indicate simulated time." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. Collision uses a fitted 64-sided disc split into four convex quadrants, not the source mesh. The scan has no glass cover, so the collider follows the open dial. The rim rises 22.334 mm above the dial and uses 32 convex sections. 4 separate convex hulls model the hands and hub; shallow dial markings are omitted. A box would obstruct the free space around the rim. Disc thickness 17.994 mm; local back X -20.164 mm, flush with the declared wall mount. Shallow recesses simplified. No moving parts."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a clock face with two hands and no tabletop stand."
+reviewed = "2026-12-15"

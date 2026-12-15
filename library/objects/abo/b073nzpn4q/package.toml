@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzpn4q"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073nzpn4q/LICENSE-ABO.txt"
 
 [metadata]
+noun = "framed print"
+noun_aliases = ["framed picture", "wall art", "picture"]
 "language_annotations" = ["home", "wall & tabletop frames", "amazon brand – stone & beam modern photo of rocky cliffs by sea in silver frame", "add stunning nature photography to your home with this impressive photo. a view of dark rocky cliffs next to a brilliant turquoise sea brings the beautiful colors of the natural world into your room.", "contemporary color photo of awe-inspiring cliffside scene", "on paper, matted, behind glass in plastic frame with silver finish"]
 "tags" = ["box_gripper_graspable", "home", "wall_tabletop_frames", "wall_art"]
 "category" = "wall_mounted"
@@ -54,3 +56,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a picture enclosed by a visible border frame."
+reviewed = "2026-12-15"

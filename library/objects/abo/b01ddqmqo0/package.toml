@@ -1,5 +1,5 @@
 id = "objects/abo/b01ddqmqo0"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -38,6 +38,8 @@ kind = "object"
 "collision/hull_17.obj" = "intake:objects/abo/b01ddqmqo0/collision/hull_17.obj"
 
 [metadata]
+noun = "bookcase"
+noun_aliases = ["bookshelf", "shelving unit"]
 "language_annotations" = ["shelf", "vida designs corona low bookcase, solid pine wood, small", "product colour: pine", "product size: h 107 x w 75 x d approx.", "product material: distressed waxed pine", "product brand: vida designs"]
 "tags" = ["shelf"]
 "category" = "floor_furniture"
@@ -66,3 +68,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 18 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a vertical case divided into open shelves."
+reviewed = "2026-12-15"

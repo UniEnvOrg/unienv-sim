@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8pxq49"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -44,6 +44,8 @@ kind = "object"
 "collision/piece_23.obj" = "intake:objects/abo/b07b8pxq49/collision/piece_23.obj"
 
 [metadata]
+noun = "jewelry box"
+noun_aliases = ["trinket box", "storage box"]
 "language_annotations" = ["storage box", "decorative boxes", "amazon brand – rivet mid century modern decorative marble jewelry box, blue", "romantic swirls in this green porcelain jewelry box give it the look of marble. it's beautiful for displaying in your living space -- or you may choose to keep it just for yourself, to hold your most", "diameter", "a charming decorative item that stores jewelry or other small items", "100% stoneware"]
 "tags" = ["box_gripper_graspable", "decorative_boxes", "storage_box"]
 "category" = "tabletop_object"
@@ -73,3 +75,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.376482 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from compound proxy (uniform effective density; overlap may bias the estimate), normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.0025343 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07B8PXQ49). 24 convex parts, components decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a jewelry box."
+reviewed = "2026-12-15"

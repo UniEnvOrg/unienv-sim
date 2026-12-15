@@ -1,5 +1,5 @@
 id = "objects/abo/b07rdpn596"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -37,6 +37,8 @@ kind = "object"
 "collision/hull_16.obj" = "intake:objects/abo/b07rdpn596/collision/hull_16.obj"
 
 [metadata]
+noun = "flag display case"
+noun_aliases = ["flag frame", "display case"]
 "variant_of" = "objects/abo/b07rjwx5cz"
 "language_annotations" = ["home", "sculptural frames & holders", "amazonbasics flag display case, white", "triangular frame for displaying memorial, decorative, or nationality-based flags", "solid wood frame offers a classic, polished look", "includes plastic front and durable mdf backing", "designed to fit a standard flag"]
 "tags" = ["home", "sculptural_frames_holders"]
@@ -78,3 +80,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:54a626323f3ee640ffa8537004a6e622ba9d7c6711a9517ad3e4d279a78e4baf"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a triangular case enclosing a folded flag."
+reviewed = "2026-12-15"

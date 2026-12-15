@@ -1,5 +1,5 @@
 id = "objects/abo/b07sqwpc7z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -81,6 +81,8 @@ kind = "object"
 "collision/hull_60.obj" = "intake:objects/abo/b07sqwpc7z/collision/hull_60.obj"
 
 [metadata]
+noun = "bunk bed"
+noun_aliases = ["bunk beds", "bed"]
 "language_annotations" = ["bed", "beds", "amazonbasics metal twin loft bed, easy assembly, black", "powder-coated black metal frame loft bed for twin-sized mattresses; 200 pound weight capacity", "ideal for small bedrooms; space-saving design creates extra storage or play space beneath", "gives kids a bunk bed experience without having to share a room", "safety guard rails keep children from accidental falls; sturdy climb-up ladder for easy up and down"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
@@ -119,3 +121,8 @@ kind = "object"
 "guided_split_count" = 13
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a bunk bed."
+reviewed = "2026-12-15"

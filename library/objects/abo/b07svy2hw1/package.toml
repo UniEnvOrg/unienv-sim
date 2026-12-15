@@ -1,5 +1,5 @@
 id = "objects/abo/b07svy2hw1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -27,6 +27,8 @@ kind = "object"
 "collision/hull_06.obj" = "intake:objects/abo/b07svy2hw1/collision/hull_06.obj"
 
 [metadata]
+noun = "mattress"
+noun_aliases = ["bed mattress"]
 "language_annotations" = ["mattress", "movian hypoallergenic high resilience dual side mattress", "rozměry: kombinuje dvě vrstvy vysoce elastické studené pěny v jedinečném vlnitém vzoru, měkčí strana v modré a tvrdší v bílé."]
 "tags" = ["mattress"]
 "category" = "floor_furniture"
@@ -55,3 +57,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 7 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thick rectangular padded slab with stitched edges."
+reviewed = "2026-12-15"

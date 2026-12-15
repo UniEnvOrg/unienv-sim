@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4w5t9d"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -46,6 +46,8 @@ kind = "object"
 "collision/hull_25.obj" = "intake:objects/abo/b07b4w5t9d/collision/hull_25.obj"
 
 [metadata]
+noun = "bed"
+noun_aliases = ["bed frame"]
 "variant_of" = "objects/abo/b07b4yxwny"
 "language_annotations" = ["bed", "beds", "amazon brand – stone & beam prudence tufted queen bed, spinnsol natural", "this bed adds classic style to any space. a hand-tufted headboard adds an interesting design detail. the sturdy frame is covered in a thick polyester padding for extra comfort.", "this item is made to order just for you", "polyster/linen blend fabric, polyurethane foam, plywood frame"]
 "tags" = ["bed", "beds"]
@@ -87,3 +89,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:5e32053ebe04c3932d74db1a55e114f38c385292fe4c11bf06f230355d07b742"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a raised sleeping platform with a headboard."
+reviewed = "2026-12-15"

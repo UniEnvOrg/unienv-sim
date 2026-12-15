@@ -1,5 +1,5 @@
 id = "objects/abo/b076yjfgcn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -18,6 +18,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "usb hub"
+noun_aliases = ["multiport hub"]
 "language_annotations" = ["multiport hub", "AmazonBasics USB-A 3.1 10-Port Hub, silver", "Hub body only. No power adapter, accessories or electrical function."]
 "tags" = ["box_gripper_graspable", "categories", "multiport_hub", "products"]
 "category" = "tabletop_object"
@@ -47,3 +49,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b076yfntrs@0.1.0#sha256:9e39bb942f12ee19b8e74f2b1bc6eee0366628dd26cd79c031f887ca5543442e"
 "alias_evidence" = "passes resize tests at unit scale; not byte-identical. Hub only, not region-specific power accessories. Match the host connector as well as port count and colour."
 "mass_basis" = "ABO item_weight (0.228125 lb) for B076YJFGCN, converted to 0.103476 kg at the listed scale."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as an usb hub."
+reviewed = "2026-12-15"

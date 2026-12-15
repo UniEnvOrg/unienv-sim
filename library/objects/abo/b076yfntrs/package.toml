@@ -1,5 +1,5 @@
 id = "objects/abo/b076yfntrs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/piece_00.obj" = "intake:objects/abo/b076yfntrs/collision/piece_00.obj"
 
 [metadata]
+noun = "usb hub"
+noun_aliases = ["multiport hub"]
 "language_annotations" = ["multiport hub", "usb hubs", "amazonbasics usb-a 3,1 10-port hub with power adapter, silver", "10-port hub turns 1 usb-a 3,1 port into 10; ideal for charging and syncing smartphones and tablets; supports apple charging", "consists of 7 usb 3,1 ports with data transfer speeds up to 5 gbps, plus 3 additional fast-charging ports that can also be used to transfer data", "includes power adapter for safe, high-speed syncing; compact size for convenient portability; available in black or silver", "works with usb 3,1, 3,0, and 2,0; compatible with mac os and windows 10; no software or installation needed"]
 "tags" = ["box_gripper_graspable", "multiport_hub", "usb_hubs"]
 "category" = "tabletop_object"
@@ -50,3 +52,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.103476 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from visual convex envelope, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.42 / 0.00110465 / 0.0001 estimated for plastic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B076YFNTRS). Single fitted solid for the closed body. Small fittings and ports are visual only."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as an usb hub."
+reviewed = "2026-12-15"

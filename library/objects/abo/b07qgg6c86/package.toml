@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgg6c86"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,6 +66,8 @@ kind = "object"
 "collision/piece_45.obj" = "intake:objects/abo/b07qgg6c86/collision/piece_45.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – rivet mid-century diamond-patterned stoneware planter, blue and white", "accent your mid-century-style home decor with this attractive blue-and-white diamond-patterned planter. this planter is perfect for houseplants and succulents, and its stoneware construction is", "diameter", "100% stoneware", "bring this durable stoneware planter to life with colorful flowers, or use it as a simple home-decor piece."]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -95,3 +97,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 1.814369 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07QGG6C86). Fitted base plus 15 azimuthal sectors per height band (three bands selected by minimax radial profile error over 111 elevations). Sectors overlap by 0.0009 rad at seams. Open cavity, polygonal rim and simplified curved walls; no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b08b8tv5pr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -62,6 +62,8 @@ kind = "object"
 "collision/hull_41.obj" = "intake:objects/abo/b08b8tv5pr/collision/hull_41.obj"
 
 [metadata]
+noun = "pendant light"
+noun_aliases = ["hanging lamp", "ceiling light"]
 "language_annotations" = ["light fixture", "amazon basics pendant lamp, matte black", "fabric shade: gracefully diffuses light and offers a round shape for a visually pleasing profile", "metal base: sturdy metal base offers long-lasting strength and a sleek appearance", "modern style: coordinates effortlessly with surrounding contemporary or transitional decor", "small size: relatively small size makes it a great choice for a bedroom, kitchen, living room, or office"]
 "tags" = ["light_fixture"]
 "category" = "ceiling_mounted"
@@ -96,3 +98,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the ceiling; mount.position_m is a local datum on the contact plane and mount.normal (+z) points into the ceiling. Not a floor-standing object. 42 bounded convex pieces. Radial sector hulls on shade and rim surfaces (component 0: 14 sectors, 28 pieces); no full convex cover over the opening. Vertical bands on tall shells and 1 extra axis-aligned cuts on other components. Small trims omitted; thin surfaces may be thickened by 0.3 mm per side; sector-seam vertices may be rounded to 0.01 mm. Mount plane and openings checked against the scan. Fixed assembly; no cable motion, joint articulation or emission."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
+reviewed = "2026-12-15"

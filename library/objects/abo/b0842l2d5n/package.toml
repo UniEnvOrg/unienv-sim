@@ -1,5 +1,5 @@
 id = "objects/abo/b0842l2d5n"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,6 +36,8 @@ kind = "object"
 "collision/hull_15.obj" = "intake:objects/abo/b0842l2d5n/collision/hull_15.obj"
 
 [metadata]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
 "language_annotations" = ["vase", "vases", "amazon brand – stone & beam shibori inspired stoneware vase, blue and white", "match this beautiful vase with a bright purple iris or a white rose and place it as a centerpiece on any table. the base diameter of just over gives way to a thin decorative pillar, making this the", "diameter", "made from 100% stoneware for long-lasting durability", "suitable for cloth flowers or blossoms straight from the garden"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
@@ -65,3 +67,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 1.030142 kg from 1900 kg/m³ and uniform effective density integrated over the closed visual shell (not overlapping collision hulls). Explicit COM and inertia tensor are estimates, not measurements. 16 packaged CoACD convex hulls (threshold 0.045, max 16, max 48 vertices, seed 42; watertight welded input, no voxel preprocessing). Small rim details can be smoothed. These are an approximation; not a guarantee of grasp or insertion clearance."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
+reviewed = "2026-12-15"

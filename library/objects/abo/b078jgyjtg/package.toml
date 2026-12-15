@@ -1,5 +1,5 @@
 id = "objects/abo/b078jgyjtg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "texture.png" = "intake:objects/abo/b078jgyjtg/texture.png"
 
 [metadata]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
 "category" = "tabletop_object"
 "fixed" = false
 "graspable" = false
@@ -125,3 +127,8 @@ kind = "object"
 "aperture_radius_loss_mm" = 1.4448409000000062
 "aperture_scan_radius_mm" = 8.66904582426408
 "aperture_loss_limit_mm" = 2.0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
+reviewed = "2026-12-15"

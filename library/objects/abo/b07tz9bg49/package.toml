@@ -1,5 +1,5 @@
 id = "objects/abo/b07tz9bg49"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -29,8 +29,10 @@ kind = "object"
 "collision/hull_08.obj" = "intake:objects/abo/b07tz9bg49/collision/hull_08.obj"
 
 [metadata]
+noun = "storage cube"
+noun_aliases = ["cubby"]
 "variant_of" = "objects/abo/b07tx2d39d"
-"language_annotations" = ["storage drawer", "librerie", "marchio amazon - movian cubo portaoggetti modulare in legno mdf, beige", "cubo di archiviazione da modulare per creare nuovo zio di archiviazione all'interno della propria casa"]
+language_annotations = ["storage cube", "librerie", "marchio amazon - movian cubo portaoggetti modulare in legno mdf, beige", "cubo di archiviazione da modulare per creare nuovo zio di archiviazione all'interno della propria casa"]
 "tags" = ["librerie", "storage_drawer"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,3 +72,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:1bcb780368bb49b7d7e8964e2b5ab9701aa94f7e43a927b4a821ce84d168a5a9"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a storage cube."
+reviewed = "2026-12-15"

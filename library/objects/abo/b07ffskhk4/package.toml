@@ -1,5 +1,5 @@
 id = "objects/abo/b07ffskhk4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,6 +80,8 @@ kind = "object"
 "texture.png" = "intake:objects/abo/b07ffskhk4/texture.png"
 
 [metadata]
+noun = "soap dispenser"
+noun_aliases = ["pump dispenser"]
 "category" = "tabletop_object"
 "fixed" = false
 "graspable" = false
@@ -118,3 +120,8 @@ kind = "object"
 "upright_gate" = "ABO-upright-v2"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a soap dispenser."
+reviewed = "2026-12-15"

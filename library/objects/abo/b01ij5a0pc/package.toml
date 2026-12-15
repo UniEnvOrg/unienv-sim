@@ -1,5 +1,5 @@
 id = "objects/abo/b01ij5a0pc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,6 +52,8 @@ kind = "object"
 "collision/piece_31.obj" = "intake:objects/abo/b01ij5a0pc/collision/piece_31.obj"
 
 [metadata]
+noun = "tablet stand"
+noun_aliases = ["device stand"]
 "language_annotations" = ["portable electronic device stand", "stands", "amazonbasics multi-angle portable stand for tablets, e-readers and phones - silver", "portable stand for comfortable, hands-free viewing of a 4- to tablet, e-reader, or smartphone", "easily adjusts to multiple viewing angles using convenient side button; holds device in either portrait or landscape position", "compatible with kindle, iphone, ipad, samsung galaxy / tab, google nexus, htc, lg, nokia lumia, oneplus, and more", "removable rubber pad for slip and scratch-resistant performance"]
 "tags" = ["box_gripper_graspable", "portable_electronic_device_stand", "stands"]
 "category" = "tabletop_object"
@@ -81,3 +83,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.165845 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.38 / 0.00196753 / 0.0001 estimated for metal; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B01IJ5A0PC). 32 convex parts, components decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a tablet stand."
+reviewed = "2026-12-15"

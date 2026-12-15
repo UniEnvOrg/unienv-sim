@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlbdt51"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/piece_48.obj" = "intake:objects/abo/b07jlbdt51/collision/piece_48.obj"
 
 [metadata]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
 "language_annotations" = ["vase", "vases", "amazon brand – rivet westline modern indoor outdoor hand-painted stoneware flower vase, teal white blue black", "this stoneware vase is great for dried or freshly cut flowers. each vase's reactive glaze and speckle finish ensures that you'll get a unique product. the hand-painted rings at the bottom, shading", "diameter; opening diameter", "100% stoneware", "made from solid stoneware, this multicolored planter can be used for a many inside or outside planting options."]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
@@ -98,3 +100,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 1.542214 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07JLBDT51). Fitted 24-sided base split into four coplanar quadrants for distributed contact, plus 15 azimuthal sectors per height band (three bands selected by minimax radial profile error over 111 elevations). Sectors overlap by 0.0009 rad at seams. Open cavity, polygonal rim and simplified curved walls; no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
+reviewed = "2026-12-15"

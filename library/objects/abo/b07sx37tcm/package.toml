@@ -1,5 +1,5 @@
 id = "objects/abo/b07sx37tcm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,6 +23,8 @@ kind = "object"
 "collision/hull_02.obj" = "intake:objects/abo/b07sx37tcm/collision/hull_02.obj"
 
 [metadata]
+noun = "mattress"
+noun_aliases = ["bed mattress"]
 "variant_of" = "objects/abo/b07sssbkpq"
 "language_annotations" = ["mattress", "marchio amazon - alkove - materasso matrimoniale a tripla densità, double face, in memory foam e lattice, con coprimaterasso sanitized® rimovibile", "dimensioni:. design double face con anima in pu spessa e di memory foam profilato su un lato e di lattice sull'altro."]
 "tags" = ["mattress"]
@@ -64,3 +66,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:a6ea2e11734083edb5713715e2acf752fedfe7b812700e3994832d3da55e2d69"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thick rectangular padded slab with stitched edges."
+reviewed = "2026-12-15"

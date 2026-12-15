@@ -1,5 +1,5 @@
 id = "objects/abo/b075qdmwtp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,6 +64,8 @@ kind = "object"
 "collision/hull_43.obj" = "intake:objects/abo/b075qdmwtp/collision/hull_43.obj"
 
 [metadata]
+noun = "bed"
+noun_aliases = ["bed frame"]
 "language_annotations" = ["bed", "beds", "amazon brand – rivet payton mid-century modern tufted king bed with headboard, natural", "with its tall tufted headboard and low-profile footboard, this bed is elegant and impactful. both, along with the side rails, are upholstered in a neutral herringbone fabric. this bed will provide a", "100% polyester fabric", "mid-century modern-inspired design with subtle tufting"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
@@ -102,3 +104,8 @@ kind = "object"
 "guided_split_count" = 1
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a raised sleeping platform with a headboard."
+reviewed = "2026-12-15"

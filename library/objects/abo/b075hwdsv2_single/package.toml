@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdsv2_single"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -24,6 +24,8 @@ kind = "object"
 "collision/piece_03.obj" = "intake:objects/abo/b075hwdsv2_single/collision/piece_03.obj"
 
 [metadata]
+noun = "coaster"
+noun_aliases = ["drink coaster"]
 "tags" = ["box_gripper_graspable", "drink_coaster"]
 "language_annotations" = ["drink coaster", "drink coaster", "Stone & Beam square medallion stoneware coaster"]
 "category" = "tabletop_object"
@@ -63,3 +65,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.211295 kg. Single stoneware item estimated at 2300 kg/m³ × 91.867 cm³ of ceramic from the closed visual mesh; listing weight for the ASIN not used. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.00255026 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B075HWDSV2). Four coplanar quadrants support the flat central surface; peripheral bevel, small raised rim and underside recess are simplified."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a coaster."
+reviewed = "2026-12-15"

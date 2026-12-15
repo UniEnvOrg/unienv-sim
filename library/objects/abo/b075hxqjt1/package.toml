@@ -1,5 +1,5 @@
 id = "objects/abo/b075hxqjt1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,6 +34,8 @@ kind = "object"
 "collision/piece_13.obj" = "intake:objects/abo/b075hxqjt1/collision/piece_13.obj"
 
 [metadata]
+noun = "lidded bowl"
+noun_aliases = ["storage bowl", "bowl"]
 "language_annotations" = ["home", "storage & organization", "amazon brand – stone & beam rustic acorn shaped stoneware box, white and clay", "base is speckled off-white; lid is earth-tone clay color", "100% stoneware. glazing techniques produce a variegated color effect.", "5 diameter", "durable piece for display or storing small items"]
 "tags" = ["home", "storage_organization"]
 "category" = "tabletop_object"
@@ -63,3 +65,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.639565 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.00267954 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B075HXQJT1). 14 convex parts, components decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a lidded bowl."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b082dpc6z1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -58,6 +58,8 @@ kind = "object"
 "collision/hull_37.obj" = "intake:objects/abo/b082dpc6z1/collision/hull_37.obj"
 
 [metadata]
+noun = "ceiling light"
+noun_aliases = ["ceiling fixture", "light fixture"]
 "language_annotations" = ["light fixture", "close to ceiling lights", "amazon brand – rivet single-light flush-mount ceiling light with metal shade, white and brass", "enliven your space with this contemporary flush-mount ceiling light. the wide shade directs the light downward so you have a bright light wherever you place it. brass accents complement the white", "white metal shade with brass accents", "the light is hardwired so you can enjoy it anywhere without the mess of cords."]
 "tags" = ["close_to_ceiling_lights", "light_fixture"]
 "category" = "ceiling_mounted"
@@ -98,3 +100,8 @@ kind = "object"
 "lamp_profile" = "sectors"
 "depth_gate" = "ABO-depth6-v3"
 "mount_gate" = "ABO-mount-grid-v2"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low light fitting with a mounting base above a shade."
+reviewed = "2026-12-15"

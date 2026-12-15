@@ -1,5 +1,5 @@
 id = "objects/abo/b07hk3hj15"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -47,6 +47,8 @@ kind = "object"
 "collision/hull_26.obj" = "intake:objects/abo/b07hk3hj15/collision/hull_26.obj"
 
 [metadata]
+noun = "wall light"
+noun_aliases = ["sconce", "wall lamp"]
 "language_annotations" = ["light fixture", "wall lights", "amazon brand – rivet contemporary exterior porch cylinder wall sconce fixture with light bulb, black", "this fixture is a sleek, modern statement of style and sophistication. a simple, black steel cylinder with slats and an open top and bottom directs and distributes light with contemporary flair.", "painted steel light", "outdoor wall light"]
 "tags" = ["light_fixture", "wall_lights"]
 "category" = "wall_mounted"
@@ -76,3 +78,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 27 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a wall light."
+reviewed = "2026-12-15"

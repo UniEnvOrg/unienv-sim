@@ -1,5 +1,5 @@
 id = "objects/abo/b00wrds8h0"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,6 +32,8 @@ kind = "object"
 "collision/piece_11.obj" = "intake:objects/abo/b00wrds8h0/collision/piece_11.obj"
 
 [metadata]
+noun = "laptop stand"
+noun_aliases = ["computer stand"]
 "language_annotations" = ["portable electronic device stand", "carts & stands", "stands", "amazonbasics ventilated adjustable laptop computer holder desk stand", "ventilated laptop stand helps keep laptops running cooler to help reduce crashes", "metal-mesh platform draws heat away from laptop", "adjustable height for increased airflow and comfortable reading and typing; adjustable from 12 to 35 degrees", "cord organizer with 6 slots promotes a tidier desktop"]
 "tags" = ["carts_stands", "portable_electronic_device_stand", "stands"]
 "category" = "tabletop_object"
@@ -61,3 +63,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 1.102229 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from compound proxy (uniform effective density; overlap may bias the estimate), normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.38 / 0.003 / 0.0001 estimated for metal; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B00WRDS8H0). 12 convex parts, whole decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a laptop stand."
+reviewed = "2026-12-15"

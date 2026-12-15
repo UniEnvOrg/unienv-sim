@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4yxwnt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,6 +50,8 @@ kind = "object"
 "collision/hull_29.obj" = "intake:objects/abo/b07b4yxwnt/collision/hull_29.obj"
 
 [metadata]
+noun = "bed"
+noun_aliases = ["bed frame"]
 "variant_of" = "objects/abo/b07b4vsw78"
 "language_annotations" = ["bed", "beds", "amazon brand – stone & beam prudence tufted queen bed, classic cream", "this bed adds classic style to any space. a hand-tufted headboard adds an interesting design detail. the sturdy frame is covered in a thick polyester padding for extra comfort.", "this item is made to order just for you", "polyster/linen blend fabric, polyurethane foam, plywood frame"]
 "tags" = ["bed", "beds"]
@@ -91,3 +93,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:b06a488a4eb46ab952cd6a9f6daf93b572303935f6205e7d68dfb0054613ed03"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a raised sleeping platform with a headboard."
+reviewed = "2026-12-15"

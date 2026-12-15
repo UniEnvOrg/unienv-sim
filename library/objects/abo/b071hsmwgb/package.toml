@@ -1,5 +1,5 @@
 id = "objects/abo/b071hsmwgb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,6 +60,8 @@ kind = "object"
 "collision/hull_39.obj" = "intake:objects/abo/b071hsmwgb/collision/hull_39.obj"
 
 [metadata]
+noun = "pendant light"
+noun_aliases = ["hanging lamp", "ceiling light"]
 "language_annotations" = ["light fixture", "pendant lights", "amazon brand – stone & beam modern round ceiling pendant chandelier fixture - shade, cord, brushed nickel", "this simple, sleek dome pendant has brushed nickel finish for a modern look. a white finish on the inside of the hood enhances the illumination. the base and hood can be angled to accommodate sloped", "diameter. enclosed rods can adjust height from.", "metal rods and hood with brushed-nickel finish", "sleek, simple modern style that can be used on sloped ceilings"]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
@@ -89,3 +91,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the ceiling; mount.position_m is a local datum on the contact plane and mount.normal (+z) points into the ceiling. Not a floor-standing object. 40 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
+reviewed = "2026-12-15"

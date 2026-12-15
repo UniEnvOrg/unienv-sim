@@ -1,5 +1,5 @@
 id = "objects/abo/b07tz9bgpc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,6 +33,8 @@ kind = "object"
 "collision/hull_12.obj" = "intake:objects/abo/b07tz9bgpc/collision/hull_12.obj"
 
 [metadata]
+noun = "shelving unit"
+noun_aliases = ["storage shelf", "shelf"]
 "language_annotations" = ["shelf", "bookcases", "amazon brand - movian 1 locker mdf wood shelf, cube bookcase, beige", "storage furniture with clean and modern design for dining room, living room, kitchen and bedroom", "removable and modular shelves to adapt the height of the lockers according to the objects you put there", "high quality conception in mdf wood fibre board, easy daily maintenance", "to be arranged vertically or horizontally, or to hang on the wall"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
@@ -61,3 +63,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 13 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an open storage unit with horizontal shelves."
+reviewed = "2026-12-15"

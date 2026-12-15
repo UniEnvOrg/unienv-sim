@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4z2kmn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,7 +21,9 @@ kind = "object"
 "collision/panel.obj" = "intake:objects/abo/b07b4z2kmn/collision/panel.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "amazon brand – rivet brecken modern mirror wood frame, brown", "this mirror is the perfect complement to the classic rivet brecken brown dresser, and will complete the look of your bedroom.", "beveled mirror glass", "easy assembly in 15 minutes; just bolt to dresser"]
+noun = "mirror"
+noun_aliases = ["wall mirror"]
+language_annotations = ["mirror", "amazon brand – rivet brecken modern mirror wood frame, brown", "this mirror is the perfect complement to the classic rivet brecken brown dresser, and will complete the look of your bedroom.", "beveled mirror glass", "easy assembly in 15 minutes; just bolt to dresser"]
 "tags" = ["bed", "beds", "box_gripper_graspable"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -50,3 +52,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.12, "rationale" = "Reflective glass mirror. Low roughness dielectric approximates the polished face; frame shares that estimate. Original atlas, not a live reflected image; no guarantee of scene reflections." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. Solid mirror panel: 32-vertex convex extrusion of the scanned outline, including the frame. Fine trim and recesses are simplified."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a reflective panel with a decorative frame or rim."
+reviewed = "2026-12-15"

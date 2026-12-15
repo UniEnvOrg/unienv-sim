@@ -1,5 +1,5 @@
 id = "objects/abo/b01dn8tceu"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b01dn8tceu/LICENSE-ABO.txt"
 
 [metadata]
+noun = "notebook"
+noun_aliases = ["journal"]
 "language_annotations" = ["paper product", "subject notebooks", "amazonbasics classic lined notebook, 240 pages, hardcover - ruled", "large classic notebook with 240 ruled pages for notes, lists, musings, and more", "archival-quality pages made from acid-free paper—resists damage from light and air", "cardboard bound cover with rounded corners for a finished look", "integrated bookmark; elastic closure helps keep notebook securely closed"]
 "tags" = ["box_gripper_graspable", "paper_product", "subject_notebooks"]
 "category" = "tabletop_object"
@@ -49,3 +51,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.276648 kg from 650 kg/m³ and uniform effective density integrated over the notebook envelope (cover, pages and elastic band together). Explicit COM and inertia tensor are estimates, not measurements. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a notebook."
+reviewed = "2026-12-15"

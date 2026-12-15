@@ -1,5 +1,5 @@
 id = "objects/abo/b078jffx4l"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/piece_48.obj" = "intake:objects/abo/b078jffx4l/collision/piece_48.obj"
 
 [metadata]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
 "language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern round ceramic home decor flower vase, coral white tan", "this uniquely beautiful vase will add a pop of color to your room, with or without a flower added. bright coral is accented by drips of white. the bottom is left in an unfinished tan. reactive", "designed as a flower vase", "ceramic porcelain"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
@@ -98,3 +100,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.680389 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B078JFFX4L). Fitted 24-sided base split into four coplanar quadrants for distributed contact, plus 15 azimuthal sectors per height band (three bands selected by minimax radial profile error over 111 elevations). Sectors overlap by 0.0009 rad at seams. Open cavity, polygonal rim and simplified curved walls; no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
+reviewed = "2026-12-15"

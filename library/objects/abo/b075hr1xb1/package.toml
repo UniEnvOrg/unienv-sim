@@ -1,5 +1,5 @@
 id = "objects/abo/b075hr1xb1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,6 +33,8 @@ kind = "object"
 "collision/hull_12.obj" = "intake:objects/abo/b075hr1xb1/collision/hull_12.obj"
 
 [metadata]
+noun = "wall light"
+noun_aliases = ["sconce", "wall lamp"]
 "language_annotations" = ["light fixture", "wall lamps & sconces", "amazon brand – rivet mid-century modern oval plug-in light wall sconce, faux wood and nickel", "this mid-century modern wall sconce has an oval-shaped glass diffuser that will provide warm, ambient light for a bedroom. the opal glass, faux wood socket and metal hardware with a brushed nickel", "faux wood socket, metal arm and wall plate, glass shade", "convenient plug-in sconce provides soft light. rotary on/off switch."]
 "tags" = ["light_fixture", "wall_lamps_sconces"]
 "category" = "wall_mounted"
@@ -62,3 +64,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 13 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a wall light."
+reviewed = "2026-12-15"

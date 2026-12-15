@@ -1,5 +1,5 @@
 id = "objects/abo/b07tty35my"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,6 +35,8 @@ kind = "object"
 "collision/hull_14.obj" = "intake:objects/abo/b07tty35my/collision/hull_14.obj"
 
 [metadata]
+noun = "shelving unit"
+noun_aliases = ["storage shelf", "shelf"]
 "language_annotations" = ["shelf", "bücherregale", "iris shelf unit", "slim design fits into small spaces, the shelf is adjustable to maximize storage.", "fits easily on cds, dvds, toiletries and other small items.", "easy to install, parts included complies with fsc regulations."]
 "tags" = ["b_cherregale", "shelf"]
 "category" = "floor_furniture"
@@ -73,3 +75,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an open storage unit with horizontal shelves."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsmvfmp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/piece_63.obj" = "intake:objects/abo/b07hsmvfmp/collision/piece_63.obj"
 
 [metadata]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
 "language_annotations" = ["vase", "vases", "amazon brand – stone & beam emerick rustic tall stoneware decor vase with geometric pattern, brown and white", "this attractive vase is ready to add a touch of earthiness to your room while serving as a home for your flowers. the sand-colored glaze with geometric pattern make it an easy-to-match item in any", "diameter; opening: diameter", "100% stoneware", "this durable stoneware vase is attractive as a standalone item or as a home for flowers."]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
@@ -125,3 +127,8 @@ kind = "object"
 "aperture_radius_loss_mm" = 1.3746290560660221
 "aperture_scan_radius_mm" = 38.48960640000001
 "aperture_loss_limit_mm" = 2.0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
+reviewed = "2026-12-15"

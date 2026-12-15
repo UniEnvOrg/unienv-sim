@@ -1,5 +1,5 @@
 id = "objects/abo/b0719h3lg2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -67,6 +67,8 @@ kind = "object"
 "collision/hull_46.obj" = "intake:objects/abo/b0719h3lg2/collision/hull_46.obj"
 
 [metadata]
+noun = "pendant light"
+noun_aliases = ["hanging lamp", "ceiling light"]
 "language_annotations" = ["light fixture", "pendant lights", "amazon brand – stone & beam modern industrial round ceiling pendant chandelier fixture - shade, cord, chrome and black", "this sleek pendant light combines matte black hardware with a chrome-finished hood for a handsome modern industrial look. white finish on the inside of the hood enhances illumination, and the hood", "diameter. cord can adjust height from.", "metal hardware with black matte and chrome finish", "flexible cord adjusts height for a modern or industrial kitchen or bar area."]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
@@ -106,3 +108,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "mount_gate" = "ABO-mount-grid-v2"
 "scale_basis" = "Height-only discrepancy on a pendant/adjustable listing: structured listing height 1473.2 mm, scan height 741.2 mm. Both footprint axes within 12% of max(scan, 250 mm); kept native metric scan including its fixed hanging length."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
+reviewed = "2026-12-15"

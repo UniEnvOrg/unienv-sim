@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfs1w12"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07gfs1w12/collision/hull_47.obj"
 
 [metadata]
+noun = "bed"
+noun_aliases = ["bed frame"]
 "language_annotations" = ["bed frame", "bettrahmen", "movian havel", "minimalistic matt white melamine finish", "features four drawers for even more storage space", "offers a modern, simple and stylish design"]
 "tags" = ["bed_frame", "bettrahmen"]
 "category" = "floor_furniture"
@@ -106,3 +108,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a raised sleeping platform with a headboard."
+reviewed = "2026-12-15"

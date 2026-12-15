@@ -1,5 +1,5 @@
 id = "objects/abo/b07374m9zx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,6 +54,8 @@ kind = "object"
 "collision/hull_33.obj" = "intake:objects/abo/b07374m9zx/collision/hull_33.obj"
 
 [metadata]
+noun = "pendant light"
+noun_aliases = ["hanging lamp", "ceiling light"]
 "language_annotations" = ["light fixture", "pendant lights", "amazon brand – rivet concrete globe pendant light chandelier fixture, faux concrete and metal", "this faux concrete pendant light is a great style addition for an urban setting. its design will give your space an industrial feel, yet it's simple and understated enough to blend with more", "modern, minimalist style", "faux concrete finish and metal", "a narrow profile is convenient for small spaces"]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
@@ -88,3 +90,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.54, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the ceiling; mount.position_m is a local datum on the contact plane and mount.normal (+z) points into the ceiling. Not a floor-standing object. 34 bounded convex pieces. Radial sector hulls on shade and rim surfaces (component 0: 14 sectors, 28 pieces); no full convex cover over the opening. Vertical bands on tall shells and 1 extra axis-aligned cuts on other components. Small trims omitted; thin surfaces may be thickened by 0.3 mm per side; sector-seam vertices may be rounded to 0.01 mm. Mount plane and openings checked against the scan. Fixed assembly; no cable motion, joint articulation or emission."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbhgj15"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -29,6 +29,8 @@ kind = "object"
 "collision/hull_08.obj" = "intake:objects/abo/b07dbhgj15/collision/hull_08.obj"
 
 [metadata]
+noun = "ceiling light"
+noun_aliases = ["ceiling fixture", "light fixture"]
 "language_annotations" = ["light fixture", "pendant lights", "ravenna home classic linen fabric flushmount ceiling pendant light fixture with 2 led light bulbs, dark bronze", "this flush-mount ceiling light will add a casual retro touch to your space", "metal with bronze finish; oatmeal linen fabric shade", "2 led bulbs included"]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
@@ -68,3 +70,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "mount_gate" = "ABO-mount-grid-v2"
 "scale_basis" = "Height-only discrepancy on a pendant/adjustable listing: structured listing height 266.7 mm, scan height 229.2 mm. Both footprint axes within 12% of max(scan, 250 mm); kept native metric scan including its fixed hanging length."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low light fitting with a mounting base above a shade."
+reviewed = "2026-12-15"

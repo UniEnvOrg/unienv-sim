@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8p1sb7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,6 +59,8 @@ kind = "object"
 "collision/clock_38.obj" = "intake:objects/abo/b07b8p1sb7/collision/clock_38.obj"
 
 [metadata]
+noun = "wall clock"
+noun_aliases = ["clock"]
 "language_annotations" = ["home", "wall clocks", "amazon brand – rivet modern minamalist wood-face clock, natural", "a wooden face in a natural finish lends a rustic touch to this modern metal-rimmed clock. lines instead of numbers complement the minimalist design of this piece. along with keeping you on time, it", "diameter", "metal, fiberboard, glass", "comes ready to hang, all hardware included; aa battery not included"]
 "tags" = ["box_gripper_graspable", "home", "wall_clocks"]
 "category" = "wall_mounted"
@@ -93,3 +95,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.58, "rationale" = "Laminate is a simulation estimate for the listed wood-finished fiberboard face, not a measured material. Shared opaque dielectric estimate, including case, trim and hands. Fixed decoration only: hands do not move or indicate simulated time." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. Collision uses a fitted 64-sided disc split into four convex quadrants, not the source mesh. The scan has no glass cover, so the collider follows the open dial. The rim rises 10.915 mm above the dial and uses 32 convex sections. 3 separate convex hulls model the hands and hub; shallow dial markings are omitted. A box would obstruct the free space around the rim. Disc thickness 18.407 mm; local back X -14.661 mm, flush with the declared wall mount. Shallow recesses simplified. No moving parts."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a clock face with two hands and no tabletop stand."
+reviewed = "2026-12-15"

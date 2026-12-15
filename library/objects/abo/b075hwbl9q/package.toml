@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwbl9q"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -44,6 +44,8 @@ kind = "object"
 "collision/piece_23.obj" = "intake:objects/abo/b075hwbl9q/collision/piece_23.obj"
 
 [metadata]
+noun = "storage jar"
+noun_aliases = ["canister", "jar"]
 "language_annotations" = ["storage box", "decorative boxes", "amazon brand – stone & beam organic-shape stoneware round decorative organizer box, height, sand", "different glazing techniques are used to create this multi-toned ceramic box. it's ready to hold jewelry in a bedroom or keys in an entryway -- or simply serve as a decorative piece. allow for", "this rustic-look piece features speckled off-white natural hues", "100% stoneware. glazing techniques produce a variegated color effect.", "diameter"]
 "tags" = ["decorative_boxes", "storage_box"]
 "category" = "tabletop_object"
@@ -73,3 +75,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 1.179340 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B075HWBL9Q). 24 convex parts, components decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a storage jar."
+reviewed = "2026-12-15"

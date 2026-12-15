@@ -1,5 +1,5 @@
 id = "objects/abo/b07bmtnh31"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07bmtnh31/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["home bed and bath", "throw pillow covers", "amazon brand – stone & beam farmhouse buffalo check plaid decorative throw pillow, cover only, light grey", "traditional plaid gets a modern refresh in this casual pillow cover. neutral shades of grey will bring the perfect bit of texture to a modern or farmhouse-style bedroom. for a different look, flip it", "pillow cover features hidden bottom zipper", "pillow cover dimensions are measured from seam to seam when cover is laid flat.", "no insert; fits a pillow insert"]
 "tags" = ["home_bed_and_bath", "throw_pillow_covers"]
 "category" = "decor"
@@ -58,3 +60,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "ffe2e3d54d9ce0903c8e7aa0ebf46eb34d7ccfc159d43d31363c20729f160d12"
 "representative_digest" = "sha256:982bcc80271c7ac51b1d380e8df03fe449a05e10150a13f4ea8967f08bc594f8"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

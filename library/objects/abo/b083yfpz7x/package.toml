@@ -1,5 +1,5 @@
 id = "objects/abo/b083yfpz7x"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -53,6 +53,8 @@ kind = "object"
 "collision/piece_32.obj" = "intake:objects/abo/b083yfpz7x/collision/piece_32.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – stone & beam large floral-embossed planter, arabesque coral pink", "this eye-catching planter is the perfect vessel for a plant, flower, or other greenery of your choice, or you can choose to keep it empty or use it to display other items in your home. the arabesque", "diameter; interior diameter", "100% ceramic stoneware", "this natural stoneware pot is perfect for showing off your favorite flower or plant and includes a drainage hole."]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -82,3 +84,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 2.476614 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B083YFPZ7X). Scan-fitted base and 16 convex wall sectors in each of two height bands; radii sampled across 39 elevations. Polygonal approximation, no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07374p5np"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,6 +63,8 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b07374p5np/collision/hull_42.obj"
 
 [metadata]
+noun = "pendant light"
+noun_aliases = ["hanging lamp", "ceiling light"]
 "language_annotations" = ["light fixture", "chandeliers", "amazon brand – rivet eclipse mid century modern 5-globe hanging ceiling pendant chandelier fixture, black metal with frosted glass globes", "contemporary, sleek globe pendant lights add high style and a touch of glamour to your get-togethers with friends. a round canopy with five hanging lights makes for high-impact illumination over your", "classic style with a touch of art deco", "black finish on metal with glass globes", "adds stylish flair along with light to your kitchen or bar area"]
 "tags" = ["chandeliers", "light_fixture"]
 "category" = "ceiling_mounted"
@@ -102,3 +104,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "visual_review" = "Five separate 190.8 mm globe components confirmed in plan and profile, matching the listing. A prior three-globe count was caused by occlusion in the standard camera view."
 "mount_gate" = "ABO-mount-grid-v2"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
+reviewed = "2026-12-15"

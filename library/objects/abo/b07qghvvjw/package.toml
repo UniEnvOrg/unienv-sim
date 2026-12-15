@@ -1,5 +1,5 @@
 id = "objects/abo/b07qghvvjw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,6 +35,8 @@ kind = "object"
 "collision/hull_14.obj" = "intake:objects/abo/b07qghvvjw/collision/hull_14.obj"
 
 [metadata]
+noun = "ceiling light"
+noun_aliases = ["ceiling fixture", "light fixture"]
 "language_annotations" = ["light fixture", "close to ceiling lights", "ravenna home casual flush mount, brushed nickel", "this casual design ceiling light fixture is flush mounted and combines modern beauty and function.", "23-watt, 1100-lumen flickering bulb; dimmable with triac dimmer switch", "assemble in 15-30 minutes"]
 "tags" = ["close_to_ceiling_lights", "light_fixture"]
 "category" = "ceiling_mounted"
@@ -75,3 +77,8 @@ kind = "object"
 "lamp_profile" = "sectors"
 "depth_gate" = "ABO-depth6-v3"
 "mount_gate" = "ABO-mount-grid-v2"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low light fitting with a mounting base above a shade."
+reviewed = "2026-12-15"

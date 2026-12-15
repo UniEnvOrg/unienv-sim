@@ -1,5 +1,5 @@
 id = "objects/abo/b01e3r7gwa"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,6 +65,8 @@ kind = "object"
 "collision/piece_44.obj" = "intake:objects/abo/b01e3r7gwa/collision/piece_44.obj"
 
 [metadata]
+noun = "paper shredder"
+noun_aliases = ["shredder"]
 "language_annotations" = ["office products", "shredders", "amazonbasics 8 sheet strip cut shredder with cd shred", "strip-cut paper shredder with 8-sheet capacity; destroys credit cards, cds, and dvds", "shreds paper into strips at a rate of 3 meters per minute; overload/overheat protection", "2 minute continuous run time with 15 minute cool down time; auto start and manual reverse to clear paper jams", "wide paper feed; 12-litre wastebasket; thermal protection"]
 "tags" = ["office_products", "shredders"]
 "category" = "tabletop_object"
@@ -94,3 +96,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 2.834952 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from compound proxy (uniform effective density; overlap may bias the estimate), normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.42 / 0.003 / 0.0001 estimated for plastic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B01E3R7GWA). 45 convex parts, components decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a paper shredder."
+reviewed = "2026-12-15"

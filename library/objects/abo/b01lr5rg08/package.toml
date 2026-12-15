@@ -1,5 +1,5 @@
 id = "objects/abo/b01lr5rg08"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -24,6 +24,8 @@ kind = "object"
 "collision/piece_03.obj" = "intake:objects/abo/b01lr5rg08/collision/piece_03.obj"
 
 [metadata]
+noun = "dumbbell"
+noun_aliases = ["hand weight"]
 "language_annotations" = ["sporting goods", "dumbbells", "amazonbasics neoprene dumbbell hand weights, 3 pound each, purple - set of 2", "set of 2 dumbbells for resistance training; each dumbbell weighs 3 pounds", "easy-grip neoprene coating for a secure hold", "printed weight number on each end cap and color-coded for quick identification", "hexagonal shape prevents dumbbells from rolling away"]
 "tags" = ["box_gripper_graspable", "dumbbells", "sporting_goods"]
 "category" = "tabletop_object"
@@ -53,3 +55,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 1.360777 kg. Single dumbbell, using the ABO title’s pounds per item rather than the packaged pair. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.9 / 0.00159867 / 0.0001 estimated for rubber; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B01LR5RG08). 4 convex parts, components decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a dumbbell."
+reviewed = "2026-12-15"

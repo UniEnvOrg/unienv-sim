@@ -1,5 +1,5 @@
 id = "objects/abo/b07pszhdmw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_48.obj" = "intake:objects/abo/b07pszhdmw/collision/hull_48.obj"
 
 [metadata]
+noun = "ladder shelf"
+noun_aliases = ["shelving unit", "bookshelf"]
 "variant_of" = "objects/abo/b07pmk78r8"
 "language_annotations" = ["shelf", "bookcases", "amazonbasics modern 5-tier ladder bookshelf organizer with solid rubber wood frame, walnut", "5-tier ladder-style bookcase for placing keepsakes, decor, books, awards, and more", "descending design with shelf widths widening at the bottom", "straight back allows you to place bookcase neatly against a wall; angled front saves space", "solid rubber wood frame; each shelf holds 25 pounds"]
 "tags" = ["bookcases", "shelf"]
@@ -112,3 +114,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:75d7a9267ef10b257ff2fb2599a946bc5e945db6fe8e937e0f7c8224e58c5843"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a ladder shelf."
+reviewed = "2026-12-15"

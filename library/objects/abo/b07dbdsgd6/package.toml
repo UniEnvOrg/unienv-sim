@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbdsgd6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -46,6 +46,8 @@ kind = "object"
 "collision/hull_25.obj" = "intake:objects/abo/b07dbdsgd6/collision/hull_25.obj"
 
 [metadata]
+noun = "shoe rack"
+noun_aliases = ["shoe organizer", "cubby shelf"]
 "variant_of" = "objects/abo/b07dwgtzxr"
 "language_annotations" = ["clothes rack", "free standing shoe racks", "amazon brand – ravenna home sobaski wood shoe storage rack organizer, black", "quality construction of solid pine", "clean, simple design with open storage", "a functional, transitional style ready to blend anywhere", "30 minutes-1 hour assembly required"]
 "tags" = ["clothes_rack", "free_standing_shoe_racks"]
@@ -87,3 +89,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:c7103bc2c800b58af49cbf8a3de6590f88eacb85874ca71152cde70dd06d24bf"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a shoe rack."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b003qtd4y6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/piece_00.obj" = "intake:objects/abo/b003qtd4y6/collision/piece_00.obj"
 
 [metadata]
+noun = "mouse pad"
+noun_aliases = ["mouse mat"]
 "language_annotations" = ["mouse pad", "mouse pads", "amazonbasics mouse pad black", "offers mice the smoothest, fastest, most controlled ride on the block"]
 "tags" = ["box_gripper_graspable", "mouse_pad", "mouse_pads"]
 "category" = "tabletop_object"
@@ -50,3 +52,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.090718 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.9 / 0.003 / 0.0001 estimated for rubber; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B003QTD4Y6). Single fitted solid for the closed body. Small fittings and ports are visual only."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a mouse pad."
+reviewed = "2026-12-15"

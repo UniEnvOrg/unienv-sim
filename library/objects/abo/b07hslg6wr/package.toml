@@ -1,5 +1,5 @@
 id = "objects/abo/b07hslg6wr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,6 +66,8 @@ kind = "object"
 "collision/piece_45.obj" = "intake:objects/abo/b07hslg6wr/collision/piece_45.obj"
 
 [metadata]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
 "language_annotations" = ["vase", "vases", "amazon brand – rivet westline modern indoor outdoor hand-painted stoneware flower vase, red white blue black", "this stoneware vase is great for dried or freshly cut flowers. each vase's reactive glaze and speckle finish ensures that you'll get a unique product. the hand-painted rings at the bottom, shading", "diameter; opening 1.875 diameter", "100% stoneware"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
@@ -95,3 +97,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 1.675618 kg. Listing weight absent or inconsistent with scan dimensions. Empty stoneware vessel estimated at 380 kg/m³ effective convex-envelope density including air, based on comparable ABO pottery. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07HSLG6WR). Fitted base plus 15 azimuthal sectors per height band (three bands selected by minimax radial profile error over 111 elevations). Sectors overlap by 0.0009 rad at seams. Open cavity, polygonal rim and simplified curved walls; no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
+reviewed = "2026-12-15"

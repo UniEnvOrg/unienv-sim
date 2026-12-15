@@ -1,5 +1,5 @@
 id = "objects/abo/b07jm6ghc8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,6 +66,8 @@ kind = "object"
 "collision/piece_45.obj" = "intake:objects/abo/b07jm6ghc8/collision/piece_45.obj"
 
 [metadata]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
 "language_annotations" = ["vase", "vases", "amazon brand – stone & beam emerick rustic tall stoneware decor vase with geometric pattern, brown and white", "this attractive vase is ready to add a touch of earthiness to your room while serving as a home for your flowers. the sand-colored glaze with geometric pattern make it an easy-to-match item in any", "diameter; opening: 2.375” diameter", "100% stoneware", "this durable stoneware vase is attractive as a standalone item or as a home for flowers."]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
@@ -95,3 +97,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 2.131884 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07JM6GHC8). Fitted base plus 15 azimuthal sectors per height band (three bands selected by minimax radial profile error over 111 elevations). Sectors overlap by 0.0009 rad at seams. Open cavity, polygonal rim and simplified curved walls; no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
+reviewed = "2026-12-15"

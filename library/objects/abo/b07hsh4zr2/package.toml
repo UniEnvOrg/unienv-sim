@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsh4zr2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,6 +64,8 @@ kind = "object"
 "collision/hull_43.obj" = "intake:objects/abo/b07hsh4zr2/collision/hull_43.obj"
 
 [metadata]
+noun = "chest of drawers"
+noun_aliases = ["dresser", "drawer unit"]
 "language_annotations" = ["dresser", "dressers", "amazon brand – rivet kingston modern dresser, white", "the striking texture of this engineered hardwood end table is balanced by its simple color scheme: pure white with gold accents on the handles and feet. the 2 drawers provide more than enough storage", "engineered hardwood and fiberboard; metal legs", "features textured detailing on front of drawers with gold accents on handles and feet."]
 "tags" = ["dresser", "dressers"]
 "category" = "floor_furniture"
@@ -92,3 +94,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 44 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a case with a stack of drawers."
+reviewed = "2026-12-15"

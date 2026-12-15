@@ -1,5 +1,5 @@
 id = "objects/abo/b07jwp2y5k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -22,6 +22,8 @@ kind = "object"
 "collision/hull_01.obj" = "intake:objects/abo/b07jwp2y5k/collision/hull_01.obj"
 
 [metadata]
+noun = "chest of drawers"
+noun_aliases = ["dresser", "drawer unit"]
 "language_annotations" = ["dresser", "chest of drawers", "amazon brand - movian loue chest of 4 drawers, white/light brown oak-effect", "minimalist, functional and streamlined design", "four-drawer design for easy organisation", "sturdy, lightweight chipboard construction"]
 "tags" = ["chest_of_drawers", "dresser"]
 "category" = "floor_furniture"
@@ -50,3 +52,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 2 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a case with a stack of drawers."
+reviewed = "2026-12-15"

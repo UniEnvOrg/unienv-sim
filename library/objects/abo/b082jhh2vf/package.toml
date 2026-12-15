@@ -1,5 +1,5 @@
 id = "objects/abo/b082jhh2vf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_48.obj" = "intake:objects/abo/b082jhh2vf/collision/hull_48.obj"
 
 [metadata]
+noun = "pendant light"
+noun_aliases = ["hanging lamp", "ceiling light"]
 "language_annotations" = ["light fixture", "pendant lights", "amazon brand – stone & beam contemporary outdoor pendant light with clear seeded glass shade, vintage edison bulb included, matte black", "a modern black finish is paired with a wide seeded glass shade to create a smooth mid-century pendant with an edge. placed over a doorway or patio, this ceiling light makes your outdoor living space", "clear seeded glass shade with a metal base in a matte-black finish", "with a modern sense of flair, this ceiling lamp is ideal for any space, indoors or out."]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
@@ -108,3 +110,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "mount_gate" = "ABO-mount-grid-v2"
 "scale_basis" = "Height-only discrepancy on a pendant/adjustable listing: structured listing height 183.4 mm, scan height 588.5 mm. Both footprint axes within 12% of max(scan, 250 mm); kept native metric scan including its fixed hanging length."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
+reviewed = "2026-12-15"

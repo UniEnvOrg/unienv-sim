@@ -1,5 +1,5 @@
 id = "objects/abo/b017dorx3m"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,6 +36,8 @@ kind = "object"
 "collision/piece_15.obj" = "intake:objects/abo/b017dorx3m/collision/piece_15.obj"
 
 [metadata]
+noun = "monitor stand"
+noun_aliases = ["screen riser"]
 "language_annotations" = ["computer add on", "monitor arms & stands", "amazonbasics metal monitor stand - silver", "monitor stand raises monitor up, improving ergonomics", "made of durable metal with silver enamel coating", "holds up to 18 kg to hold even the largest monitors", "store game consoles, laptops or other items underneath"]
 "tags" = ["computer_add_on", "monitor_arms_stands"]
 "category" = "tabletop_object"
@@ -65,3 +67,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 1.238307 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from compound proxy (uniform effective density; overlap may bias the estimate), normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.38 / 0.003 / 0.0001 estimated for metal; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B017DORX3M). 16 convex parts, components decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a monitor stand."
+reviewed = "2026-12-15"

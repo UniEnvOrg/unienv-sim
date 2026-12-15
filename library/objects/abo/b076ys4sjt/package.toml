@@ -1,5 +1,5 @@
 id = "objects/abo/b076ys4sjt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "usb hub"
+noun_aliases = ["multiport hub"]
 "language_annotations" = ["multiport hub", "AmazonBasics USB-C 3,1 7-Port Hub, silver", "Hub body only. No power adapter, accessories or electrical function."]
 "tags" = ["box_gripper_graspable", "multiport_hub", "usb_hubs"]
 "category" = "tabletop_object"
@@ -45,3 +47,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b076yjfgcw@0.1.0#sha256:2eaf1774d19c0a112b4bc4a0bf15e7489b01a14ae91dffc398ae8f5671389c86"
 "alias_evidence" = "passes resize tests at unit scale; not byte-identical. Hub only, not region-specific power accessories. Match the host connector as well as port count and colour."
 "mass_basis" = "Preserve target hub density. The 0.296 kg listing includes the power adapter, not represented here."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as an usb hub."
+reviewed = "2026-12-15"

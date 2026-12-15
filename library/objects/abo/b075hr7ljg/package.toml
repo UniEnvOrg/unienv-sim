@@ -1,5 +1,5 @@
 id = "objects/abo/b075hr7ljg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -53,6 +53,8 @@ kind = "object"
 "collision/piece_32.obj" = "intake:objects/abo/b075hr7ljg/collision/piece_32.obj"
 
 [metadata]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
 "language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern oval pattern decorative stoneware vase, height, off-white", "with or without flowers, this vase adds a sophisticated touch to a table top or window sill. a reactive glaze gives it an off-white, variegated finish. geometric oval patterns add a modern twist to a", "neutral color, modern patterns, classic shape blend in any style room", "100% stoneware. reactive glazing makes each piece one of a kind.", "diameter"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
@@ -82,3 +84,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 1.161196 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B075HR7LJG). Scan-fitted base and 16 convex wall sectors in each of two height bands; radii sampled across 39 elevations. Polygonal approximation, no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
+reviewed = "2026-12-15"

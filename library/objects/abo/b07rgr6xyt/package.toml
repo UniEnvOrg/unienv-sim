@@ -1,5 +1,5 @@
 id = "objects/abo/b07rgr6xyt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,6 +63,8 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b07rgr6xyt/collision/hull_42.obj"
 
 [metadata]
+noun = "bunk bed"
+noun_aliases = ["bunk beds", "bed"]
 "language_annotations" = ["bed", "max & finn twin floor bunk bed, gray", "transitional design twin floor bunk bed with a gender neutral gray finish", "solid wood construction, converts into two separate twin beds", "each bed accommodates a standard size twin mattress, bed slats included, no box spring needed", "safety features included stepladder and full length guardrails"]
 "tags" = ["bed"]
 "category" = "floor_furniture"
@@ -96,3 +98,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 43 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a bunk bed."
+reviewed = "2026-12-15"

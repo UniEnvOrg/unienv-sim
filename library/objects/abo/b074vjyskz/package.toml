@@ -1,5 +1,5 @@
 id = "objects/abo/b074vjyskz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b074vjyskz/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["home bed and bath", "amazon brand – rivet mudcloth-inspired decorative throw pillow, pale grey", "this throw pillow's mudcloth-inspired pattern will give your room a global, modern twist. skillfully sewn, high quality fabric and a plush pillow insert make this a cozy, resilient addition to a sofa", "mudcloth-inspired patterns create a modern, global style", "sewn in u.s. of durable cotton/polyester blend fabric", "pillow cover: 74% cotton,26% polyester. insert shell: 100% cotton. stuffing: 100% polyester"]
 "tags" = ["home_bed_and_bath"]
 "category" = "decor"
@@ -58,3 +60,8 @@ kind = "object"
 "simulation_model" = "Dynamic: 0.453592 kg. ABO item_weight for this ASIN (1 lb × 0.45359237 kg/lb), not shipping weight. The original uniform-density COM and inertia recipe is retained; the tensor is scaled in proportion to mass. Explicit COM and inertia tensor are estimates, not measurements. One circumscribed 60-vertex collision envelope, using support planes with extra directions along the underside. The pillow may settle at a slant; no designed upright pose or soft deformation is implied."
 "representative_digest" = "sha256:beb65f4ed5808bce9c696264cfdaeaad9111b7aaf418ea381732ca43183ff610"
 "mass_basis" = "ABO item_weight for this ASIN (1 lb × 0.45359237 kg/lb), not shipping weight."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"
