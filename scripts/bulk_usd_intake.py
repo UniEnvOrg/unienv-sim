@@ -78,13 +78,22 @@ def author(directory, package, name, family, category, source, frame, review):
         license_id = 'Apache-2.0'
         text = (f'ArtVIP {name}, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). '
                 'Dataset card: Apache-2.0. ')
-        if source.modified:
+        if source.scripts:
             text += 'Omniverse scripting properties removed. '
+        if source.mdl_paths:
+            if not edits.get('blocked_mdl_outputs'):
+                raise ValueError('mdl-only: no material fallback')
+            edits['mdl_paths_removed'] = source.mdl_paths
+            text += 'MDL references removed in favor of UsdPreviewSurface. '
         copyfile(LIBRARY / 'fixtures/artvip/cabinet_4/LICENSE', directory / 'LICENSE')
         notices.append('LICENSE')
         terms = 'See LICENSE.'
     text += ('UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, '
-             'inertia and dry contact. Original visual and collider geometry retained.')
+             'inertia and dry contact. ')
+    if 'disabled_colliders' in edits:
+        text += 'Original visual geometry retained. ' + physics['collision_basis'] + '.'
+    else:
+        text += 'Original visual and collider geometry retained.'
     (directory / 'NOTICE').write_text(f'{text}\nSource: {source.url}\n{terms}\n', encoding='utf-8')
     files = {f: 'repo:' + f for f in ['asset.usda', *notices]}
     for file in sorted(source.root.parent.rglob('*')):

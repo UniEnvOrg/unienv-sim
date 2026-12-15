@@ -220,6 +220,7 @@ def test_original_caches(collection, tmp_path, monkeypatch):
         _mock_thor(monkeypatch, {p.relative_to(cache).as_posix(): p.read_bytes()
                                  for p in (cache / 'Fridge_26_mesh').rglob('*') if p.is_file()})
     else:
+        pytest.importorskip('coacd')
         name = 'cabinet_4'
         def fetch(url):
             if url == sources.ART_LIST:
@@ -247,6 +248,12 @@ def test_original_caches(collection, tmp_path, monkeypatch):
     assert sum(p.IsA(Physics.Joint) for p in stage.Traverse()) == 4
     if not thor:
         assert spec.attribution['scripts_removed'] == ['./resource/cabinet_control.py']
+        from unienv_sim_assets.publish import checks
+        checks.privacy(Path(stage.GetRootLayer().realPath).parent, ['package.json'])
+        assert spec.attribution['disabled_colliders']
+        for path in spec.attribution['disabled_colliders']:
+            prim = stage.GetPrimAtPath('/' + path)
+            assert not Physics.CollisionAPI(prim).GetCollisionEnabledAttr().Get()
         assert spec.attribution['original_sha256'] == sources.art.ASSETS[name]['files']['cabinet_4.usd']
 
 
@@ -325,3 +332,93 @@ def test_bulk_origin_uses_visual_xy_and_lowest_enabled_collider(tmp_path):
     loaded = Usd.Stage.Open(str(wrapper))
     shift = loaded.GetDefaultPrim().GetAttribute('xformOp:translate:uniEnvBase').Get()
     assert tuple(shift) == pytest.approx((-3., -2., -2.))
+
+
+def test_artvip_mdl_requires_fallback_on_same_material(tmp_path, monkeypatch):
+    from pxr import UsdShade
+    src = tmp_path / 'materials.usda'
+    s = Usd.Stage.CreateNew(str(src))
+    s.SetDefaultPrim(Geom.Xform.Define(s, '/Root').GetPrim())
+    box = Geom.Cube.Define(s, '/Root/box').GetPrim()
+    Physics.RigidBodyAPI.Apply(box)
+    Physics.CollisionAPI.Apply(box)
+    material = UsdShade.Material.Define(s, '/Root/metal')
+    mdl = UsdShade.Shader.Define(s, '/Root/metal/mdl')
+    mdl.SetSourceAsset(Sdf.AssetPath('./steel.mdl'), 'mdl')
+    material.CreateSurfaceOutput('mdl').ConnectToSource(mdl.CreateOutput('out', Sdf.ValueTypeNames.Token))
+    UsdShade.MaterialBindingAPI.Apply(box).Bind(material)
+    preview = UsdShade.Shader.Define(s, '/Root/metal/preview')
+    preview.CreateIdAttr('UsdPreviewSurface')
+    output = preview.CreateOutput('surface', Sdf.ValueTypeNames.Token)
+    UsdShade.Material.Define(s, '/Root/other').CreateSurfaceOutput().ConnectToSource(output)
+    key = 'Articulated_objects/a/chair/chair_1/asset.usda'
+
+    def fetch(url):
+        if url == sources.ART_LIST:
+            return json.dumps({'siblings': [{'rfilename': key}]}).encode()
+        assert url == sources.art.UPSTREAM + '/' + key  # no MDL download
+        return src.read_bytes()
+
+    monkeypatch.setattr(sources, 'download', fetch)
+    s.GetRootLayer().Save()
+    name = 'chair_1'
+    held = bulk.prepare('artvip', [name], tmp_path / 'held')[name]
+    assert 'mdl-only: /Root/metal' in held['hold']
+    material.CreateSurfaceOutput().ConnectToSource(output)
+    s.GetRootLayer().Save()
+    out = tmp_path / 'pass'
+    item = bulk.prepare('artvip', [name], out)[name]
+    loaded, spec = _roundtrip(out, item['package'])
+    attr = spec.attribution
+    assert attr['blocked_mdl_outputs'] == ['Root/metal.outputs:mdl:surface']
+    assert attr['mdl_paths_removed'] == ['./steel.mdl']
+    assert attr['original_layer_sha256'] == [sha256(src.read_bytes()).hexdigest()]
+    assert attr['modified'] == ['asset.usda', 'source/asset.usda']
+    assert not any(k.endswith('.mdl') for k in spec.files)
+    m = UsdShade.Material(loaded.GetPrimAtPath('/Root/metal'))
+    assert not m.GetSurfaceOutput('mdl').GetAttr().GetConnections()
+    assert m.ComputeSurfaceSource()[0].GetIdAttr().Get() == 'UsdPreviewSurface'
+    assert len(material.GetSurfaceOutput('mdl').GetAttr().GetConnections()) == 1
+
+
+def test_artvip_nested_dynamic_collider_only():
+    pytest.importorskip('coacd')
+    import numpy as np
+    import trimesh
+    from pxr import UsdShade
+    from _bulk_artvip import replace_colliders
+    from _bulk_usd_wrapper import _contact, material_class
+    s = Usd.Stage.CreateInMemory()
+    root = Geom.Xform.Define(s, '/Root')
+    s.SetDefaultPrim(root.GetPrim())
+    link = Geom.Xform.Define(s, '/Root/body')
+    Physics.RigidBodyAPI.Apply(link.GetPrim())
+    link.AddTranslateOp().Set((20., 10., 0.))
+    Geom.Xform.Define(s, '/Root/body/sub').AddTranslateOp().Set((3., -2., 1.))
+    cube = trimesh.creation.box()
+    for path, mode in [('/Root/body/sub/visible', 'sdf'), ('/Root/static', 'sdf'),
+                       ('/Root/body/old', 'convexHull'), ('/Root/body/disabled', 'none')]:
+        m = Geom.Mesh.Define(s, path)
+        m.CreatePointsAttr(cube.vertices.tolist())
+        m.CreateFaceVertexCountsAttr([3] * len(cube.faces))
+        m.CreateFaceVertexIndicesAttr(cube.faces.ravel().tolist())
+        Physics.CollisionAPI.Apply(m.GetPrim()).CreateCollisionEnabledAttr(not path.endswith('disabled'))
+        Physics.MeshCollisionAPI.Apply(m.GetPrim()).CreateApproximationAttr(mode)
+    modified, n = replace_colliders(s)
+    _contact(s, material_class('abs'))
+    assert modified == {'/Root/body/sub/visible': 'sdf'} and n == 1
+    p = s.GetPrimAtPath('/Root/body/UniEnvConvex_0000')
+    assert Geom.Imageable(p).ComputePurpose() == 'guide'
+    assert Physics.MeshCollisionAPI(p).GetApproximationAttr().Get() == 'convexHull'
+    assert UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial('physics')[0]
+    vertices = np.asarray(Geom.Mesh(p).GetPointsAttr().Get())
+    assert vertices.mean(0) == pytest.approx([3., -2., 1.], abs=1e-4)
+    visual = s.GetPrimAtPath('/Root/body/sub/visible')
+    assert not Physics.CollisionAPI(visual).GetCollisionEnabledAttr().Get()
+    assert Geom.Imageable(visual).ComputeVisibility() != 'invisible'
+    assert np.allclose(Geom.Mesh(visual).GetPointsAttr().Get(), cube.vertices)
+    assert Physics.CollisionAPI(s.GetPrimAtPath('/Root/static')).GetCollisionEnabledAttr().Get()
+    Physics.CollisionAPI(visual).CreateCollisionEnabledAttr(True)
+    Geom.Mesh(visual).GetPointsAttr().Set((cube.vertices * [1, 0, 1]).tolist())
+    with pytest.raises(ValueError, match='planar-collider'):
+        replace_colliders(s)

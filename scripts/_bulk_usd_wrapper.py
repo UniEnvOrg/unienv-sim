@@ -1,4 +1,4 @@
-"""Author standing, passive physical overrides without rebuilding source colliders."""
+"""Author standing, passive physical overrides over source assets."""
 from collections import defaultdict, deque
 import math
 
@@ -11,6 +11,7 @@ from unienv_sim.assets.repair import inertia_from_collisions
 from unienv_sim.physics.materials import material_class
 from unienv_sim_assets.overlap import apply_home_overlap_filters
 from unienv_sim_assets.publish import frame
+from _bulk_artvip import block_mdl, replace_colliders
 from _molmospaces_surface_mass import estimate
 
 
@@ -311,11 +312,24 @@ def normalize(source, path, category, *, thor, up, yaw):
     _stand(stage, up, yaw)
     changes = dict(source_up=up, yaw_deg=yaw, drives_removed=_passive(stage))
     changes.update(_orient_joints(stage, thor))
+    count = 0
+    if not thor:
+        # Record selectors relative to the USD pseudo-root: absolute paths
+        # would be ambiguous with host filesystem paths in attribution.
+        blocked = block_mdl(stage)
+        if blocked:
+            changes['blocked_mdl_outputs'] = [p.removeprefix('/') for p in blocked]
+        replaced, count = replace_colliders(stage)
+        if replaced:
+            changes['disabled_colliders'] = [p.removeprefix('/') for p in replaced]
     _check_colliders(stage)
     material = material_class(category['material'])
     _contact(stage, material)
     layer.Save()
     physics = _physics(stage, path, category)
+    if count:
+        kind = 'SDF' if set(replaced.values()) == {'sdf'} else 'non-convex'
+        physics['collision_basis'] = f'Source {kind} collider replaced by {count} CoACD convex pieces'
     layer.Save()
     if stage.GetCompositionErrors():
         raise ValueError('Wrapper composition errors')
