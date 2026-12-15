@@ -25,3 +25,43 @@ def test_unavailable_observations_keep_their_costs():
     assert _correspondence_cost(None, None) == 0.
     assert _correspondence_cost(cloud, None) == 1e9
     assert _correspondence_cost(cloud, cloud) == 0.
+
+
+
+def _box_surface(lo, hi, n, rng):
+    """Dense samples on a box's faces, like a canonical collider cloud."""
+    lo, hi = np.asarray(lo), np.asarray(hi)
+    points = rng.uniform(lo, hi, (n, 3))
+    axis = rng.integers(0, 3, n)
+    side = rng.integers(0, 2, n).astype(bool)
+    points[np.arange(n), axis] = np.where(side, hi[axis], lo[axis])
+    return points
+
+
+def _corners(lo, hi):
+    return np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+
+
+def test_dense_canonical_and_sparse_native_lid_pieces_are_not_swapped():
+    """ArtVIP laptop lid: a shell and its screen panel with nearly the same box.
+
+    The canonical clouds are dense surface samples and the native ones hull
+    vertices, so raw nearest-point distance penalised each piece against
+    itself and the assignment swapped them.
+    """
+    from unienv_sim.assets.loaded_parity import _hull_shape
+
+    rng = np.random.default_rng(0)
+    boxes = [((-.0351, -.0057, -.0003), (.2893, .0072, .2263)),
+             ((-.0337, -.0056, .0100), (.2878, .0042, .2248))]
+    want = [_box_surface(lo, hi, 5000, rng) for lo, hi in boxes]
+    got = [_corners(lo, hi) for lo, hi in boxes]
+    old = linear_sum_assignment([[_correspondence_cost(u, v) for v in got] for u in want])[1]
+    assert list(old) == [1, 0]  # the failure this guards against
+    shapes = [_hull_shape(c) for c in want], [_hull_shape(c) for c in got]
+    for order in ([0, 1], [1, 0]):
+        cost = [[_correspondence_cost(u, got[j], su, shapes[1][j]) for j in order] for u, su in zip(want, shapes[0])]
+        cols = linear_sum_assignment(cost)[1]
+        assert [order[j] for j in cols] == [0, 1]
+    flat = _brace(1.)
+    assert _hull_shape(None) is None and _hull_shape(flat)[1] == 0. and _hull_shape(flat)[0] is flat

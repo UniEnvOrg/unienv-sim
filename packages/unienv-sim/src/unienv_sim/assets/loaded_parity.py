@@ -795,18 +795,43 @@ def _compare_pair_ids(a, check, rows, observed, detail):
     a.item(check, a.ir.name, 'passed' if want == got else 'failed', detail=detail, expected=want, actual=got)
 
 
-def _correspondence_cost(u, v):
+def _hull_shape(cloud):
+    """Hull corners and cube-root hull volume (m) of a collider point cloud.
+
+    Canonical clouds are dense surface samples while native ones are often
+    just hull vertices; comparing their corners makes the two samplings
+    comparable. A flat or degenerate cloud keeps its points and has size 0.
+    """
+    from scipy.spatial import ConvexHull, QhullError
+
+    if cloud is None:
+        return None
+    try:
+        hull = ConvexHull(cloud)
+    except (QhullError, ValueError):
+        return cloud, 0.
+    return cloud[hull.vertices], float(hull.volume) ** (1 / 3)
+
+
+def _correspondence_cost(u, v, shape_u=None, shape_v=None):
     """Assignment cost between a canonical and a native collider point cloud.
 
     Bounding-box centre and extent alone tie for congruent pieces with equal
     boxes (e.g. two crossed diagonal braces), and the assignment may then swap
     them. Near-coincident boxes are disambiguated by the symmetric mean
-    nearest-point distance between the clouds.
+    nearest-point distance between the clouds. Given ``_hull_shape`` results,
+    that distance is between hull corners, not between a dense sampling and a
+    sparse one (which penalised the right pair of a laptop lid shell and
+    panel), and pieces of different solid volume also cost their size
+    difference.
     """
     if u is None or v is None:
         return 0. if u is None and v is None else 1e9
     cost = (np.linalg.norm((u.min(0)+u.max(0))-(v.min(0)+v.max(0)))
             + np.linalg.norm(np.ptp(u, axis=0)-np.ptp(v, axis=0)))
+    if shape_u is not None and shape_v is not None:
+        (u, size_u), (v, size_v) = shape_u, shape_v
+        cost += abs(size_u - size_v)
     if cost < .01:
         from scipy.spatial import cKDTree
 
@@ -899,8 +924,11 @@ def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_expli
         unmatched_i = [i for i in range(len(want)) if i not in used_i]
         unmatched_j = [j for j in range(len(got)) if j not in used_j]
         if unmatched_i and unmatched_j:
+            shape_i = {i: _hull_shape(want[i]) for i in unmatched_i}
+            shape_j = {j: _hull_shape(got[j]) for j in unmatched_j}
             decided.extend((unmatched_i[i], unmatched_j[j]) for i, j in zip(*linear_sum_assignment(
-                [[_correspondence_cost(want[i], got[j]) for j in unmatched_j] for i in unmatched_i])))
+                [[_correspondence_cost(want[i], got[j], shape_i[i], shape_j[j]) for j in unmatched_j]
+                 for i in unmatched_i])))
         for i,j in decided:
             u,v = want[i],got[j]
             subject, geom, pose = expected[i]
