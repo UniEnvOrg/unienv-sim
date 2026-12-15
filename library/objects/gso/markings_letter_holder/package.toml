@@ -1,5 +1,5 @@
 id = "objects/gso/markings_letter_holder"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "letter holder"
+noun_aliases = ["mail organizer"]
 source_id = "Markings_Letter_Holder"
 language_annotations = ["markings letter holder"]
 tags = []
 graspable = false
 mass = 0.1504327168758211
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a letter holder."
+reviewed = "2026-12-15"

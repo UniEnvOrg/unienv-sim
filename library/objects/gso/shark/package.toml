@@ -1,5 +1,5 @@
 id = "objects/gso/shark"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "stuffed shark"
+noun_aliases = ["plush shark", "stuffed animal"]
 source_id = "Shark"
 language_annotations = ["shark"]
 tags = []
 graspable = false
 mass = 0.5848107245525024
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a stuffed shark."
+reviewed = "2026-12-15"

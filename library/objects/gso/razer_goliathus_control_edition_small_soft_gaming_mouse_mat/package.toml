@@ -1,5 +1,5 @@
 id = "objects/gso/razer_goliathus_control_edition_small_soft_gaming_mouse_mat"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "mouse pad"
+noun_aliases = ["mouse mat"]
 source_id = "Razer_Goliathus_Control_Edition_Small_Soft_Gaming_Mouse_Mat"
 language_annotations = ["razer goliathus control edition - small - soft gaming mouse mat"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.0343843656332836
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a mouse pad."
+reviewed = "2026-12-15"

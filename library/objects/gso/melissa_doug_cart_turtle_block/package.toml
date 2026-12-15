@@ -1,5 +1,5 @@
 id = "objects/gso/melissa_doug_cart_turtle_block"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "toy turtle"
+noun_aliases = ["pull toy", "turtle toy"]
 source_id = "Melissa_Doug_Cart_Turtle_Block"
 language_annotations = ["melissa & doug cart, turtle block"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.6
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a toy turtle."
+reviewed = "2026-12-15"

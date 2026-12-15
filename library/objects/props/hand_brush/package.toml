@@ -1,5 +1,5 @@
 id = "objects/props/hand_brush"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -42,4 +42,11 @@ hand_brush_bristles = { metallic = 0.0, roughness = 0.85, rationale = "Matte fib
 hand_brush_wood = { metallic = 0.0, roughness = 0.5, rationale = "Finished cherry veneer, legacy Blender roughness." }
 
 [metadata]
+noun = "hand brush"
+noun_aliases = ["brush"]
 language_annotations = ["brush", "wooden hand brush"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a hand brush."
+reviewed = "2026-12-15"

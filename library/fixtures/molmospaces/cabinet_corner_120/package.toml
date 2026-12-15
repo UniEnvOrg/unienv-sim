@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/cabinet_corner_120"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -39,4 +39,11 @@ contact_basis = "Nominal equal static and dynamic dry friction, zero restitution
 collision = "Board-aligned boxes; decorative edges simplified."
 
 [metadata]
+noun = "corner shelf"
+noun_aliases = ["shelving unit", "shelf"]
 language_annotations = ["kitchen", "corner unit", "open shelves", "countertop"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a corner shelf."
+reviewed = "2026-12-15"

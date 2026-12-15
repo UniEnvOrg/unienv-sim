@@ -1,5 +1,5 @@
 id = "objects/gso/olive_kids_trains_planes_trucks_bogo_backpack"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "backpack"
+noun_aliases = ["rucksack", "bag"]
 source_id = "Olive_Kids_Trains_Planes_Trucks_Bogo_Backpack"
 language_annotations = ["bag", "olive kids trains, planes, trucks bogo backpack"]
 tags = ["bag"]
 graspable = false
 mass = 4.491465999341403
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a zippered pack with a main compartment and outer pocket."
+reviewed = "2026-12-15"

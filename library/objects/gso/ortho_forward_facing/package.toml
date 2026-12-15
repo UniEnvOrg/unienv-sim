@@ -1,5 +1,5 @@
 id = "objects/gso/ortho_forward_facing"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "stuffed giraffe"
+noun_aliases = ["plush giraffe", "stuffed animal"]
 source_id = "Ortho_Forward_Facing"
 language_annotations = ["ortho forward facing"]
 tags = []
 graspable = false
 mass = 0.5355420067649246
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a stuffed giraffe."
+reviewed = "2026-12-15"

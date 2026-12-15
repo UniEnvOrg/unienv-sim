@@ -1,5 +1,5 @@
 id = "objects/gso/logitech_ultimate_ears_boom_wireless_speaker_night_black"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "speaker"
+noun_aliases = ["portable speaker"]
 source_id = "Logitech_Ultimate_Ears_Boom_Wireless_Speaker_Night_Black"
 language_annotations = ["logitech ultimate ears boom wireless speaker - night black"]
 tags = []
 graspable = false
 mass = 0.4340221112601809
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a speaker."
+reviewed = "2026-12-15"

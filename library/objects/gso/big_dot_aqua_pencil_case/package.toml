@@ -1,5 +1,5 @@
 id = "objects/gso/big_dot_aqua_pencil_case"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "pencil case"
+noun_aliases = ["pencil pouch", "bag"]
 source_id = "Big_Dot_Aqua_Pencil_Case"
 language_annotations = ["bag", "big dot aqua pencil case"]
 tags = ["bag"]
 graspable = false
 mass = 0.2424996293366179
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a cylindrical zippered pouch for stationery."
+reviewed = "2026-12-15"

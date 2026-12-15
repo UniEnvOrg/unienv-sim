@@ -1,5 +1,5 @@
 id = "objects/props/paper_ball_2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -37,4 +37,11 @@ modified = []
 paper_ball_2_paper = { metallic = 0.0, roughness = 0.9, rationale = "Matte crumpled paper, legacy Blender roughness." }
 
 [metadata]
+noun = "paper ball"
+noun_aliases = ["crumpled paper"]
 language_annotations = ["paper", "crumpled paper ball"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a paper ball."
+reviewed = "2026-12-15"

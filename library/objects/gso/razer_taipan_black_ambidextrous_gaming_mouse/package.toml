@@ -1,5 +1,5 @@
 id = "objects/gso/razer_taipan_black_ambidextrous_gaming_mouse"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "computer mouse"
+noun_aliases = ["mouse", "wired mouse"]
 source_id = "Razer_Taipan_Black_Ambidextrous_Gaming_Mouse"
 language_annotations = ["computer mouse", "razer taipan black - ambidextrous gaming mouse"]
 tags = ["box_gripper_graspable", "mouse"]
 graspable = true
 mass = 0.1
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a curved pointing device with an attached cable."
+reviewed = "2026-12-15"

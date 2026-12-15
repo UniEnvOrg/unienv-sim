@@ -1,5 +1,5 @@
 id = "objects/gso/superman_battle_of_smallville"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "building set"
+noun_aliases = ["construction toy", "toy"]
 source_id = "Superman_Battle_of_Smallville"
 language_annotations = ["building toy", "lego set", "superman?: battle of smallville"]
 tags = ["legos"]
 graspable = false
 mass = 0.2331243391424014
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a building set."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/black_decker_cm2035b_12cup_thermal_coffeemaker"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "coffee maker"
+noun_aliases = ["coffeemaker", "coffee machine"]
 source_id = "Black_Decker_CM2035B_12Cup_Thermal_Coffeemaker"
 language_annotations = ["black & decker cm2035b 12-cup thermal coffeemaker"]
 tags = []
 graspable = false
 mass = 2.607368486317272
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a coffee maker."
+reviewed = "2026-12-15"

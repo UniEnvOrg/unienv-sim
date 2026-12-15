@@ -1,5 +1,5 @@
 id = "objects/gso/ecoforms_garden_pot_gp16aturquois"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 source_id = "Ecoforms_Garden_Pot_GP16ATurquois"
 language_annotations = ["ecoforms garden pot, gp16a-turquois"]
 tags = []
 graspable = false
 mass = 0.09998518304372504
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

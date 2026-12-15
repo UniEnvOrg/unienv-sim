@@ -1,5 +1,5 @@
 id = "objects/gso/gigabyte_gaz97xsli_10_motherboard_atx_lga1150_socket_z97"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "motherboard box"
+noun_aliases = ["electronics box", "box"]
 source_id = "Gigabyte_GAZ97XSLI_10_motherboard_ATX_LGA1150_Socket_Z97"
 language_annotations = ["gigabyte ga-z97x-sli 1.0 motherboard atx lga1150 socket z97"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 1.2829160341446613
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a motherboard box."
+reviewed = "2026-12-15"

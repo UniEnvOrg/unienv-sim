@@ -1,5 +1,5 @@
 id = "objects/gso/d_rose_773_ii_hvinjwj5hud"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "high-top sneaker"
+noun_aliases = ["sneaker", "shoe"]
 source_id = "D_ROSE_773_II_hvInJwJ5HUD"
 language_annotations = ["shoe", "d rose 773 ii"]
 tags = ["shoe"]
 graspable = false
 mass = 0.41453001348385426
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a lace-up sneaker extending above the ankle."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/focus_8643_lime_squeezer_10x35x188_enamelled_aluminum_light"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "citrus squeezer"
+noun_aliases = ["lime squeezer", "juicer"]
 source_id = "Focus_8643_Lime_Squeezer_10x35x188_Enamelled_Aluminum_Light"
 language_annotations = ["focus 8643 lime squeezer - 10x3.5x1.88, enamelled aluminum, light"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.029309269750958118
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a citrus squeezer."
+reviewed = "2026-12-15"

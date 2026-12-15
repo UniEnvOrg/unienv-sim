@@ -1,5 +1,5 @@
 id = "objects/gso/house_of_cards_the_complete_first_season_4_discs_dvd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "disc case"
+noun_aliases = ["movie case", "media case"]
 source_id = "House_of_Cards_The_Complete_First_Season_4_Discs_DVD"
 language_annotations = ["media case", "house of cards: the complete first season"]
 tags = ["box_gripper_graspable", "media_cases"]
 graspable = true
 mass = 0.10968615651015977
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a disc case."
+reviewed = "2026-12-15"

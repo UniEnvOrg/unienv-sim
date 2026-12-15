@@ -1,5 +1,5 @@
 id = "objects/gso/fisher_price_classic_toys_buzzy_bee"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "pull toy"
+noun_aliases = ["toy bee", "bee toy"]
 source_id = "Fisher_price_Classic_Toys_Buzzy_Bee"
 language_annotations = ["fisher price classic toys, buzzy bee"]
 tags = []
 graspable = false
 mass = 0.08548609554593423
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a pull toy."
+reviewed = "2026-12-15"

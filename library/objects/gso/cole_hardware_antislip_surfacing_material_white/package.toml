@@ -1,5 +1,5 @@
 id = "objects/gso/cole_hardware_antislip_surfacing_material_white"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "tape roll"
+noun_aliases = ["roll of tape", "tape"]
 source_id = "Cole_Hardware_Antislip_Surfacing_Material_White"
 language_annotations = ["cole hardware antislip surfacing material, white"]
 tags = []
 graspable = false
 mass = 0.31464926168934193
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a tape roll."
+reviewed = "2026-12-15"

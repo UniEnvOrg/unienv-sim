@@ -1,5 +1,5 @@
 id = "objects/gso/progressive_rubber_spatulas_3_count"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "spatulas"
+noun_aliases = ["spatula set"]
 source_id = "Progressive_Rubber_Spatulas_3_count"
 language_annotations = ["progressive rubber spatulas - 3 count"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.02277239359613676
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a spatulas."
+reviewed = "2026-12-15"

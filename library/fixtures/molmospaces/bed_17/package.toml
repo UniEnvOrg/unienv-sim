@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/bed_17"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -37,4 +37,11 @@ contact_basis = "Nominal equal static and dynamic dry friction, zero restitution
 collision = "Individual frame boards and posts; mattress and sheet share a rigid box, smoothing the folds. Small fasteners and bedding overhang omitted."
 
 [metadata]
+noun = "bed"
+noun_aliases = ["bed frame"]
 language_annotations = ["furniture", "double bed", "bed with mattress"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a raised sleeping platform with a headboard."
+reviewed = "2026-12-15"

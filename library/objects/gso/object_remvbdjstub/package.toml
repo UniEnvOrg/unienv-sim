@@ -1,5 +1,5 @@
 id = "objects/gso/object_remvbdjstub"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "feathered hat"
+noun_aliases = ["hat"]
 source_id = "Object_REmvBDJStub"
-language_annotations = ["object"]
+language_annotations = ["feathered hat", "green hat with a red feather"]
 tags = []
 graspable = false
 mass = 0.17738464945306684
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a feathered hat."
+reviewed = "2026-12-15"

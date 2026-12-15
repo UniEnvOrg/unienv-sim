@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/shelving_unit_319_1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -36,4 +36,11 @@ contact_basis = "Nominal equal static and dynamic dry friction, zero restitution
 collision = "One box per component board or post; omits edge rounding and preserves open bays."
 
 [metadata]
+noun = "shelving unit"
+noun_aliases = ["storage shelf", "shelf"]
 language_annotations = ["furniture", "bookshelf", "open shelving unit"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an open storage unit with horizontal shelves."
+reviewed = "2026-12-15"

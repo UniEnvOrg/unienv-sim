@@ -1,5 +1,5 @@
 id = "objects/gso/asics_geldirt_dog_4_sunflameblack"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "sneaker"
+noun_aliases = ["athletic shoe", "trainer", "shoe"]
 source_id = "ASICS_GELDirt_Dog_4_SunFlameBlack"
 language_annotations = ["shoe", "asics gel-dirt dog® 4 - sun/flame/black"]
 tags = ["shoe"]
 graspable = false
 mass = 0.24420482736413296
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single athletic shoe with a flexible sole."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/now_designs_snack_bags_bicycle_2_count"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "snack bags"
+noun_aliases = ["bags"]
 source_id = "Now_Designs_Snack_Bags_Bicycle_2_count"
 language_annotations = ["now designs snack bags, bicycle - 2 count"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.1
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a snack bags."
+reviewed = "2026-12-15"

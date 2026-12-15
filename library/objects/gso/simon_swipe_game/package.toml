@@ -1,5 +1,5 @@
 id = "objects/gso/simon_swipe_game"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "electronic game"
+noun_aliases = ["memory game"]
 source_id = "Simon_Swipe_Game"
-language_annotations = ["media case", "simon swipe game"]
+language_annotations = ["electronic game", "simon swipe game"]
 tags = ["box_gripper_graspable", "media_cases"]
 graspable = true
 mass = 0.18767387526573412
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as an electronic game."
+reviewed = "2026-12-15"

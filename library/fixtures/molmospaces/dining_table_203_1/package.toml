@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/dining_table_203_1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -36,4 +36,11 @@ contact_basis = "Nominal equal static and dynamic dry friction, zero restitution
 collision = "Separate tabletop, four apron rails and four legs. Square edges in place of bevels; open knee space."
 
 [metadata]
+noun = "dining table"
+noun_aliases = ["kitchen table", "table"]
 language_annotations = ["furniture", "dining table", "rectangular table"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a broad tabletop raised to allow seating underneath."
+reviewed = "2026-12-15"

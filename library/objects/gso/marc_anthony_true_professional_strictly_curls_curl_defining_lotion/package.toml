@@ -1,5 +1,5 @@
 id = "objects/gso/marc_anthony_true_professional_strictly_curls_curl_defining_lotion"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "lotion tube"
+noun_aliases = ["squeeze tube", "tube"]
 source_id = "Marc_Anthony_True_Professional_Strictly_Curls_Curl_Defining_Lotion"
 language_annotations = ["container", "marc anthony true professional strictly curls curl defining lotion"]
 tags = ["bottles_and_cans_and_cups", "box_gripper_graspable"]
 graspable = true
 mass = 0.06742855823827448
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a lotion tube."
+reviewed = "2026-12-15"

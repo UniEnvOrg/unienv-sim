@@ -1,5 +1,5 @@
 id = "objects/gso/olive_kids_game_on_pack_n_snack"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "backpack"
+noun_aliases = ["rucksack", "bag"]
 source_id = "Olive_Kids_Game_On_Pack_n_Snack"
 language_annotations = ["bag", "olive kids game on pack 'n snack"]
 tags = ["bag"]
 graspable = false
 mass = 3.0862507438575
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a zippered pack with a main compartment and outer pocket."
+reviewed = "2026-12-15"

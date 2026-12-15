@@ -1,5 +1,5 @@
 id = "objects/gso/rubbermaid_large_drainer"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "dish rack"
+noun_aliases = ["dish drainer", "drying rack"]
 source_id = "Rubbermaid_Large_Drainer"
 language_annotations = ["rubbermaid large drainer"]
 tags = []
 graspable = false
 mass = 0.6859885381148767
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a dish rack."
+reviewed = "2026-12-15"

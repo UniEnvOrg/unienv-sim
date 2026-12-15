@@ -1,5 +1,5 @@
 id = "objects/gso/adistar_boost_m"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "sneaker"
+noun_aliases = ["athletic shoe", "trainer", "shoe"]
 source_id = "adistar_boost_m"
 language_annotations = ["shoe", "adistar boost m"]
 tags = ["shoe"]
 graspable = false
 mass = 0.3
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single athletic shoe with a flexible sole."
+reviewed = "2026-12-15"

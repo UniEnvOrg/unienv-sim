@@ -1,5 +1,5 @@
 id = "objects/gso/granimals_20_wooden_abc_blocks_wagon_85vdsftgsli"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "alphabet block"
+noun_aliases = ["toy block", "block"]
 source_id = "Granimals_20_Wooden_ABC_Blocks_Wagon_85VdSftGsLi"
 language_annotations = ["granimals 20 wooden abc blocks & wagon"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.02
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as an alphabet block."
+reviewed = "2026-12-15"

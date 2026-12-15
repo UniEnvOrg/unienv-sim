@@ -1,5 +1,5 @@
 id = "objects/gso/final_fantasy_xiv_a_realm_reborn_60day_subscription"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "disc case"
+noun_aliases = ["movie case", "media case"]
 source_id = "Final_Fantasy_XIV_A_Realm_Reborn_60Day_Subscription"
 language_annotations = ["media case", "final fantasy xiv: a realm reborn, 60-day subscription"]
 tags = ["box_gripper_graspable", "media_cases"]
 graspable = true
 mass = 0.07155399774650549
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a disc case."
+reviewed = "2026-12-15"

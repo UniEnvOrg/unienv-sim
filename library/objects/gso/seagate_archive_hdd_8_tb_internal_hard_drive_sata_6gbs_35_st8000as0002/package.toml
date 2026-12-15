@@ -1,5 +1,5 @@
 id = "objects/gso/seagate_archive_hdd_8_tb_internal_hard_drive_sata_6gbs_35_st8000as0002"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "hard drive"
+noun_aliases = ["internal hard drive"]
 source_id = "Seagate_Archive_HDD_8_TB_Internal_hard_drive_SATA_6Gbs_35_ST8000AS0002"
 language_annotations = ["seagate archive hdd 8 tb internal hard drive sata 6gb/s 3.5\" st8000as0002"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.07689106206578952
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a hard drive."
+reviewed = "2026-12-15"

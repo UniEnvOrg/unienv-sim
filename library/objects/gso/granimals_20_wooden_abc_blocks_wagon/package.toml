@@ -1,5 +1,5 @@
 id = "objects/gso/granimals_20_wooden_abc_blocks_wagon"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "can opener"
+noun_aliases = ["manual can opener"]
 source_id = "Granimals_20_Wooden_ABC_Blocks_Wagon"
-language_annotations = ["granimals 20 wooden abc blocks & wagon"]
+language_annotations = ["can opener", "metal can opener with dark handles"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.03693008450736643
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a can opener."
+reviewed = "2026-12-15"

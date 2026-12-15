@@ -1,5 +1,5 @@
 id = "objects/props/shelf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -38,4 +38,11 @@ modified = []
 shelf_oak = { metallic = 0.0, roughness = 0.55, rationale = "Finished oak veneer, legacy Blender roughness." }
 
 [metadata]
+noun = "shelving unit"
+noun_aliases = ["storage shelf", "shelf"]
 language_annotations = ["shelf", "small wooden shelf"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an open storage unit with horizontal shelves."
+reviewed = "2026-12-15"

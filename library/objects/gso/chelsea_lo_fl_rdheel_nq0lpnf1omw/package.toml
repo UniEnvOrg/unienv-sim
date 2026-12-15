@@ -1,5 +1,5 @@
 id = "objects/gso/chelsea_lo_fl_rdheel_nq0lpnf1omw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "pump"
+noun_aliases = ["high heel", "dress shoe", "shoe"]
 source_id = "Chelsea_lo_fl_rdheel_nQ0LPNF1oMw"
 language_annotations = ["shoe", "chelsea lo fl rd.heel"]
 tags = ["shoe"]
 graspable = false
 mass = 0.10545787378629606
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a closed-toe shoe with a high heel."
+reviewed = "2026-12-15"

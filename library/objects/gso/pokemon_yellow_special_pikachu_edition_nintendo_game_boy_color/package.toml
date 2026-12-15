@@ -1,5 +1,5 @@
 id = "objects/gso/pokemon_yellow_special_pikachu_edition_nintendo_game_boy_color"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "game cartridge"
+noun_aliases = ["video game cartridge", "cartridge"]
 source_id = "Pokémon_Yellow_Special_Pikachu_Edition_Nintendo_Game_Boy_Color"
-language_annotations = ["media case", "pokémon yellow: special pikachu edition, nintendo game boy color"]
+language_annotations = ["game cartridge", "pokémon yellow: special pikachu edition, nintendo game boy color"]
 tags = ["box_gripper_graspable", "media_cases"]
 graspable = true
 mass = 0.02
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a game cartridge."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/tv_stand_223_1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -37,4 +37,11 @@ contact_basis = "Nominal equal static and dynamic dry friction, zero restitution
 collision = "One box per component board or post; omits edge rounding and preserves open bays."
 
 [metadata]
+noun = "media console"
+noun_aliases = ["tv stand", "television stand"]
 language_annotations = ["furniture", "TV stand", "media console"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long low cabinet with a broad top and storage underneath."
+reviewed = "2026-12-15"

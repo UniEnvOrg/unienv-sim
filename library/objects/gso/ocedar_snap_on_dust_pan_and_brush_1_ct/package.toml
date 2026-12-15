@@ -1,5 +1,5 @@
 id = "objects/gso/ocedar_snap_on_dust_pan_and_brush_1_ct"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "dustpan and brush"
+noun_aliases = ["dustpan set"]
 source_id = "Ocedar_Snap_On_Dust_Pan_And_Brush_1_ct"
 language_annotations = ["ocedar snap on dust pan and brush - 1 ct"]
 tags = []
 graspable = false
 mass = 0.15478457730603415
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a dustpan and brush."
+reviewed = "2026-12-15"

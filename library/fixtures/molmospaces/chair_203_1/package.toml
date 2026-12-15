@@ -1,5 +1,5 @@
 id = "fixtures/molmospaces/chair_203_1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -37,4 +37,11 @@ contact_basis = "Nominal equal static and dynamic dry friction, zero restitution
 collision = "Separate legs, stretchers, seat rails and seat. Slatted back approximated by a thin panel; ignores bevels."
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 language_annotations = ["furniture", "dining chair", "upholstered chair"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-15"

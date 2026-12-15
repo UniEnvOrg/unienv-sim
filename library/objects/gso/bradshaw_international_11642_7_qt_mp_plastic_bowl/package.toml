@@ -1,5 +1,5 @@
 id = "objects/gso/bradshaw_international_11642_7_qt_mp_plastic_bowl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "bowl"
+noun_aliases = ["dish"]
 source_id = "Bradshaw_International_11642_7_Qt_MP_Plastic_Bowl"
 language_annotations = ["bradshaw international 11642 7 qt mp plastic bowl"]
 tags = []
 graspable = false
 mass = 0.1992653953203151
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a round dish with raised sides."
+reviewed = "2026-12-15"

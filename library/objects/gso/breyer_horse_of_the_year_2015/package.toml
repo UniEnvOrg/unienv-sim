@@ -1,5 +1,5 @@
 id = "objects/gso/breyer_horse_of_the_year_2015"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "toy horse"
+noun_aliases = ["horse figurine", "horse"]
 source_id = "Breyer_Horse_Of_The_Year_2015"
 language_annotations = ["breyer horse of the year, 2015"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.08011849075180988
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a toy horse."
+reviewed = "2026-12-15"

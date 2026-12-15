@@ -1,5 +1,5 @@
 id = "objects/gso/razer_kraken_71_chroma_headset_full_size_black"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "headset box"
+noun_aliases = ["headphone box", "electronics box"]
 source_id = "Razer_Kraken_71_Chroma_headset_Full_size_Black"
 language_annotations = ["headphones", "razer kraken 7.1 chroma - headset - full size - black"]
 tags = ["headphones"]
 graspable = false
 mass = 1.1980598994992302
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a headset box."
+reviewed = "2026-12-15"

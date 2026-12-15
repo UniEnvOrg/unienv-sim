@@ -1,5 +1,5 @@
 id = "objects/gso/asics_gelresolution_5_flash_yellowblacksilver"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "sneaker"
+noun_aliases = ["athletic shoe", "trainer", "shoe"]
 source_id = "ASICS_GELResolution_5_Flash_YellowBlackSilver"
 language_annotations = ["shoe", "asics gel-resolution® 5 - flash yellow/black/silver"]
 tags = ["shoe"]
 graspable = false
 mass = 0.3866006101110701
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single athletic shoe with a flexible sole."
+reviewed = "2026-12-15"

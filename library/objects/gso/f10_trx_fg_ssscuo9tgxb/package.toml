@@ -1,5 +1,5 @@
 id = "objects/gso/f10_trx_fg_ssscuo9tgxb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "cleat"
+noun_aliases = ["sports shoe", "shoe"]
 source_id = "F10_TRX_FG_ssscuo9tGxb"
 language_annotations = ["shoe", "f10 trx fg"]
 tags = ["shoe"]
 graspable = false
 mass = 0.2332608420720516
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a sports shoe with studs on the sole."
+reviewed = "2026-12-15"

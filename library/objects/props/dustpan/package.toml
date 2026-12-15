@@ -1,5 +1,5 @@
 id = "objects/props/dustpan"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -38,4 +38,10 @@ modified = []
 dustpan_plastic = { metallic = 0.0, roughness = 0.45, rationale = "Molded blue plastic, legacy Blender roughness." }
 
 [metadata]
+noun = "dustpan"
 language_annotations = ["dustpan", "blue plastic dustpan"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a dustpan."
+reviewed = "2026-12-15"

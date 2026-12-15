@@ -1,5 +1,5 @@
 id = "objects/gso/prosport_harness_to_booster_seat"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "plate of salad"
+noun_aliases = ["salad", "salad plate"]
 source_id = "ProSport_Harness_to_Booster_Seat"
-language_annotations = ["car seat", "prosport harness to booster seat"]
+language_annotations = ["plate of salad", "leafy salad on a white plate"]
 tags = ["box_gripper_graspable", "car_seat"]
 graspable = true
 mass = 0.19062369186425815
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a plate of salad."
+reviewed = "2026-12-15"

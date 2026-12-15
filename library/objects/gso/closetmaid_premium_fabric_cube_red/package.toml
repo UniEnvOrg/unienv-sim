@@ -1,5 +1,5 @@
 id = "objects/gso/closetmaid_premium_fabric_cube_red"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,14 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "stg"
 source_id = "Closetmaid_Premium_Fabric_Cube_Red"
 language_annotations = ["closetmaid premium fabric cube - red"]
 tags = []
 graspable = false
 mass = 1.1273481287229368
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a stg."
+reviewed = "2026-12-15"

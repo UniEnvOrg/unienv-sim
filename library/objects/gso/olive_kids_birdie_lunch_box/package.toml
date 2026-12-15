@@ -1,5 +1,5 @@
 id = "objects/gso/olive_kids_birdie_lunch_box"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "lunch box"
+noun_aliases = ["lunch bag", "bag"]
 source_id = "Olive_Kids_Birdie_Lunch_Box"
 language_annotations = ["bag", "olive kids birdie lunch box"]
 tags = ["bag"]
 graspable = false
 mass = 0.968524553593586
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a lunch box."
+reviewed = "2026-12-15"

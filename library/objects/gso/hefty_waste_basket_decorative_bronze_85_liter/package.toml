@@ -1,5 +1,5 @@
 id = "objects/gso/hefty_waste_basket_decorative_bronze_85_liter"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "trash can"
+noun_aliases = ["wastebasket", "bin"]
 source_id = "Hefty_Waste_Basket_Decorative_Bronze_85_liter"
 language_annotations = ["hefty waste basket, decorative, bronze - 8.5 liter"]
 tags = []
 graspable = false
 mass = 0.8484265229839315
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a trash can."
+reviewed = "2026-12-15"

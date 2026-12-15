@@ -1,5 +1,5 @@
 id = "objects/gso/nintendo_2ds_crimson_red"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "handheld game console"
+noun_aliases = ["game console", "handheld console"]
 source_id = "Nintendo_2DS_Crimson_Red"
 language_annotations = ["nintendo 2ds? ? crimson red"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.05745154657601678
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small game system with screens and built-in controls."
+reviewed = "2026-12-15"

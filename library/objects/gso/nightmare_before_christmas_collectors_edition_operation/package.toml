@@ -1,5 +1,5 @@
 id = "objects/gso/nightmare_before_christmas_collectors_edition_operation"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "board game box"
+noun_aliases = ["game box", "boxed game"]
 source_id = "Nightmare_Before_Christmas_Collectors_Edition_Operation"
 language_annotations = ["board game", "nightmare before christmas collector's edition operation"]
 tags = ["board_games", "box_gripper_graspable"]
 graspable = true
 mass = 1.2030323439562518
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a retail box with game artwork rather than a loose game board."
+reviewed = "2026-12-15"

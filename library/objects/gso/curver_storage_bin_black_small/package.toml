@@ -1,5 +1,5 @@
 id = "objects/gso/curver_storage_bin_black_small"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "basket"
+noun_aliases = ["storage basket", "bin"]
 source_id = "Curver_Storage_Bin_Black_Small"
 language_annotations = ["curver storage bin, black, small"]
 tags = []
 graspable = false
 mass = 0.21540770000824846
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a basket."
+reviewed = "2026-12-15"

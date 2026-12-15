@@ -1,5 +1,5 @@
 id = "objects/gso/nescafe_tasters_choice_instant_coffee_decaf_house_blend_light_7_oz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "coffee jar"
+noun_aliases = ["jar"]
 source_id = "Nescafe_Tasters_Choice_Instant_Coffee_Decaf_House_Blend_Light_7_oz"
 language_annotations = ["container", "nescafe taster's choice instant coffee, decaf house blend, light - 7 oz"]
 tags = ["bottles_and_cans_and_cups", "box_gripper_graspable"]
 graspable = true
 mass = 0.23435234976465885
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a coffee jar."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/twinlab_100_whey_protein_fuel_chocolate"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "supplement bottle"
+noun_aliases = ["pill bottle", "bottle"]
 source_id = "Twinlab_100_Whey_Protein_Fuel_Chocolate"
 language_annotations = ["container", "twinlab 100% whey protein fuel chocolate"]
 tags = ["bottles_and_cans_and_cups"]
 graspable = false
 mass = 0.9742795375663224
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a cylindrical supplement container with a printed label and screw cap."
+reviewed = "2026-12-15"

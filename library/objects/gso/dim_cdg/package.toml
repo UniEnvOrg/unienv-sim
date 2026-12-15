@@ -1,5 +1,5 @@
 id = "objects/gso/dim_cdg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "supplement bottle"
+noun_aliases = ["pill bottle", "bottle"]
 source_id = "DIM_CDG"
 language_annotations = ["container", "dim + cdg"]
 tags = ["bottles_and_cans_and_cups", "box_gripper_graspable"]
 graspable = true
 mass = 0.03003723119338411
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a cylindrical supplement container with a printed label and screw cap."
+reviewed = "2026-12-15"

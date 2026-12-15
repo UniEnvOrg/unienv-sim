@@ -1,5 +1,5 @@
 id = "objects/gso/wilton_pearlized_sugar_sprinkles_525_oz_gold"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "sprinkle jar"
+noun_aliases = ["sprinkle bottle", "jar"]
 source_id = "Wilton_Pearlized_Sugar_Sprinkles_525_oz_Gold"
 language_annotations = ["container", "wilton pearlized sugar sprinkles 5.25 oz. - gold"]
 tags = ["bottles_and_cans_and_cups", "box_gripper_graspable"]
 graspable = true
 mass = 0.04310376822498036
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a sprinkle jar."
+reviewed = "2026-12-15"

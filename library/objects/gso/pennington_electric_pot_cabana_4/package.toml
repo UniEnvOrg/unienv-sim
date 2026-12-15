@@ -1,5 +1,5 @@
 id = "objects/gso/pennington_electric_pot_cabana_4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 source_id = "Pennington_Electric_Pot_Cabana_4"
 language_annotations = ["pennington electric pot, cabana, 4\""]
 tags = []
 graspable = false
 mass = 0.052190247399588996
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

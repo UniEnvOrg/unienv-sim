@@ -1,5 +1,5 @@
 id = "objects/gso/3m_antislip_surfacing_light_duty_white"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "tape roll"
+noun_aliases = ["roll of tape", "tape"]
 source_id = "3M_Antislip_Surfacing_Light_Duty_White"
 language_annotations = ["3m antislip surfacing; light duty; white"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.07495551864099823
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a tape roll."
+reviewed = "2026-12-15"

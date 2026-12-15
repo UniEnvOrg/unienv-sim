@@ -1,5 +1,5 @@
 id = "objects/gso/great_jones_wingtip_j5nv8grnitm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "oxford shoe"
+noun_aliases = ["lace-up dress shoe", "shoe"]
 source_id = "Great_Jones_Wingtip_j5NV8GRnitM"
 language_annotations = ["shoe", "great jones wingtip"]
 tags = ["shoe"]
 graspable = false
 mass = 0.317004197124578
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low lace-up dress shoe."
+reviewed = "2026-12-15"

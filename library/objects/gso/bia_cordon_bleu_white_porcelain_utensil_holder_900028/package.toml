@@ -1,5 +1,5 @@
 id = "objects/gso/bia_cordon_bleu_white_porcelain_utensil_holder_900028"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "utensil holder"
+noun_aliases = ["utensil crock", "crock"]
 source_id = "BIA_Cordon_Bleu_White_Porcelain_Utensil_Holder_900028"
 language_annotations = ["b.i.a cordon bleu white porcelain utensil holder 900028"]
 tags = []
 graspable = false
 mass = 0.16012549572418883
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as an utensil holder."
+reviewed = "2026-12-15"

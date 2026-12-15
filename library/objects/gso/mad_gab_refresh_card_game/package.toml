@@ -1,5 +1,5 @@
 id = "objects/gso/mad_gab_refresh_card_game"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "board game box"
+noun_aliases = ["game box", "boxed game"]
 source_id = "Mad_Gab_Refresh_Card_Game"
 language_annotations = ["board game", "mad gab refresh card game"]
 tags = ["board_games"]
 graspable = false
 mass = 0.725785951719255
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a retail box with game artwork rather than a loose game board."
+reviewed = "2026-12-15"

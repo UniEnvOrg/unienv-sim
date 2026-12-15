@@ -1,5 +1,5 @@
 id = "objects/gso/lego_duplo_build_and_play_box_4629"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "building set"
+noun_aliases = ["construction toy", "toy"]
 source_id = "LEGO_Duplo_Build_and_Play_Box_4629"
 language_annotations = ["building toy", "lego set", "lego duplo build and play box"]
 tags = ["legos"]
 graspable = false
 mass = 1.0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a building set."
+reviewed = "2026-12-15"

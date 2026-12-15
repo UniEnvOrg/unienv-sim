@@ -1,5 +1,5 @@
 id = "objects/gso/redblack_nintendo_3dsxl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "handheld game console"
+noun_aliases = ["game console", "handheld console"]
 source_id = "RedBlack_Nintendo_3DSXL"
 language_annotations = ["red/black nintendo 3ds?xl"]
 tags = []
 graspable = false
 mass = 0.06343438936969542
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small game system with screens and built-in controls."
+reviewed = "2026-12-15"

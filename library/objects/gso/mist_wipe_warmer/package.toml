@@ -1,5 +1,5 @@
 id = "objects/gso/mist_wipe_warmer"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "wipe warmer box"
+noun_aliases = ["box"]
 source_id = "Mist_Wipe_Warmer"
 language_annotations = ["mist wipe warmer"]
 tags = []
 graspable = false
 mass = 1.4162505739780271
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a wipe warmer box."
+reviewed = "2026-12-15"

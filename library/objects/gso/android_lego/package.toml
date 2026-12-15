@@ -1,5 +1,5 @@
 id = "objects/gso/android_lego"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "robot figurine"
+noun_aliases = ["toy robot", "figurine"]
 source_id = "Android_Lego"
 language_annotations = ["building toy", "lego set", "android lego"]
 tags = ["box_gripper_graspable", "legos"]
 graspable = true
 mass = 0.021107068791260657
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a robot figurine."
+reviewed = "2026-12-15"

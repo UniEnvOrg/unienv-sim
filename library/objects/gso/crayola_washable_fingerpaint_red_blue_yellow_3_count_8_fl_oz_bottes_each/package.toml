@@ -1,5 +1,5 @@
 id = "objects/gso/crayola_washable_fingerpaint_red_blue_yellow_3_count_8_fl_oz_bottes_each"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "paint box"
+noun_aliases = ["finger paint set", "box"]
 source_id = "Crayola_Washable_Fingerpaint_Red_Blue_Yellow_3_count_8_fl_oz_bottes_each"
 language_annotations = ["crayola washable fingerpaint, red, blue, yellow - 3 count, 8 fl oz bottes each"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.3196917645537196
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a paint box."
+reviewed = "2026-12-15"

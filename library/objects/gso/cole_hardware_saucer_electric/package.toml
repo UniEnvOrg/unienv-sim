@@ -1,5 +1,5 @@
 id = "objects/gso/cole_hardware_saucer_electric"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "plant saucer"
+noun_aliases = ["pot saucer", "drip tray"]
 source_id = "Cole_Hardware_Saucer_Electric"
 language_annotations = ["cole hardware saucer, electric"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.0276168647846983
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low tray with a raised lip for a plant pot."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/razer_blackwidow_ultimate_2014_mechanical_gaming_keyboard"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "keyboard"
+noun_aliases = ["computer keyboard"]
 source_id = "Razer_BlackWidow_Ultimate_2014_Mechanical_Gaming_Keyboard"
 language_annotations = ["keyboard", "razer blackwidow ultimate 2014 - mechanical gaming keyboard"]
 tags = ["box_gripper_graspable", "keyboard"]
 graspable = true
 mass = 0.5323581827353184
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a keyboard."
+reviewed = "2026-12-15"

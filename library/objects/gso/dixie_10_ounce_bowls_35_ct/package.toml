@@ -1,5 +1,5 @@
 id = "objects/gso/dixie_10_ounce_bowls_35_ct"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Curated legacy estimate for this named product; not supplied by the sc
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "stack of bowls"
+noun_aliases = ["paper bowls", "bowls"]
 source_id = "Dixie_10_ounce_Bowls_35_ct"
 language_annotations = ["dixie 10 ounce bowls - 35 ct"]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.2
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a stack of bowls."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/envision_home_dish_drying_mat_red_6_x_18"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "dish drying mat"
+noun_aliases = ["drying mat", "mat"]
 source_id = "Envision_Home_Dish_Drying_Mat_Red_6_x_18"
 language_annotations = ["envision home dish drying mat, red, 6\" x 18\""]
 tags = ["box_gripper_graspable"]
 graspable = true
 mass = 0.3494268249825577
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a dish drying mat."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/gso/netgear_ac1750_router_wireless_dual_band_gigabit_router"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [frame]
@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "router box"
+noun_aliases = ["electronics box", "box"]
 source_id = "Netgear_Ac1750_Router_Wireless_Dual_Band_Gigabit_Router"
 language_annotations = ["netgear ac1750 router wireless dual band gigabit router"]
 tags = []
 graspable = false
 mass = 1.4747933462082672
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a router box."
+reviewed = "2026-12-15"
