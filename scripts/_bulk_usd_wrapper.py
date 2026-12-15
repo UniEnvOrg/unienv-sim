@@ -238,6 +238,17 @@ def _home_filters(stage, ir):
     return basis
 
 
+def _thicken_shell(moments, mass, meters):
+    """Correct near-planar principal moments in place, in stage units."""
+    delta = mass * (.002 / meters)**2 / 12
+    if moments[0] + moments[1] - moments[2] >= 2 * delta:
+        return False
+    # Uniform thickness adds variance only along the plane normal. USD
+    # rotates the corrected diagonal back with the same principal axes.
+    moments[:2] += delta
+    return True
+
+
 def _physics(stage, path, category):
     # Read the composed stage, not the file import which rebases a lone
     # dynamic link onto the model origin. Author SI integrals in link space.
@@ -270,6 +281,10 @@ def _physics(stage, path, category):
         diag, axes = np.linalg.eigh(inertia / (kg * meters**2))
         if min(diag) <= 0:
             raise ValueError('Nonphysical inertia')
+        if _thicken_shell(diag, m / kg, meters):
+            note = 'thin-shell inertia given 2 mm thickness'
+            prim.SetCustomDataByKey('uniEnv:physicsNote', note)
+            result.setdefault('inertia_notes', []).append(f'{link.name}: {note}')
         for col in axes.T:
             if col[np.argmax(abs(col))] < 0:
                 col *= -1

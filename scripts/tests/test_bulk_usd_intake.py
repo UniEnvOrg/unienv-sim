@@ -526,3 +526,24 @@ def test_artvip_reflected_convex_hull_bakes_points_without_decomposition():
     expected = np.asarray(points) * [-1., 1., 1.]
     assert actual.shape == expected.shape
     assert np.allclose(sorted(map(tuple, actual)), sorted(map(tuple, expected)))
+
+
+@pytest.mark.parametrize('meters', [1., .01])
+def test_flat_square_shell_has_positive_margin_after_usd_rounding(meters):
+    import numpy as np
+    from _bulk_usd_wrapper import _thicken_shell
+    from _molmospaces_surface_mass import shell_integrals
+
+    square = .3 * np.array([[0., 0., 0.], [1., 0., 0.], [1., 1., 0.], [0., 1., 0.]])
+    _, _, tensor = shell_integrals(square[[[0, 1, 2], [2, 3, 0]]])
+    mass = .4
+    moments = np.linalg.eigvalsh(mass * tensor / meters**2)
+    normal = moments[2]
+    assert _thicken_shell(moments, mass, meters)
+    assert moments[2] == normal
+    a, b, c = moments.astype(np.float32)
+    assert a + b > c
+    assert (a + b - c) * meters**2 == pytest.approx(mass * .002**2 / 6, rel=.005)
+    solid = np.array([1., 2., 2.5])
+    assert not _thicken_shell(solid, mass, meters)
+    np.testing.assert_array_equal(solid, [1., 2., 2.5])
