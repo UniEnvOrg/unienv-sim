@@ -332,10 +332,12 @@ def normalize(source, path, category, *, thor, up, yaw):
         planar = sum(slabs.values())
         if baked:
             changes['reflected_colliders'] = [p.removeprefix('/') for p in baked]
-            basis.append(f'{len(baked)} reflected source colliders baked to link space (lossless)')
-        # The reflection bake is lossless. Report any subsequent slab or
-        # approximate decomposition separately, without double-counting.
-        decomposed = count - planar - sum(baked.values())
+        lossless = sum(baked.values())
+        if lossless:
+            basis.append(f'{lossless} reflected source colliders baked to link space (lossless)')
+        # A reflected collider that also needs a slab or decomposition
+        # is counted only by the corresponding lossy operation.
+        decomposed = count - planar - lossless
         if decomposed:
             modes = {mode for path, mode in replaced.items() if path not in slabs and not baked.get(path)}
             kind = 'SDF' if modes == {'sdf'} else 'non-convex'
