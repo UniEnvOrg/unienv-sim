@@ -32,17 +32,64 @@ def _unique(names, what):
         raise ValueError(f"Duplicate {what} names: {names}")
 
 
+def _frame_sensitive(overrides):
+    """Whether a patch states poses, COM or inertia in some link's own frame."""
+    return bool(overrides.add_frames) or any(
+        rule.com is not None or rule.inertia is not None for rule in overrides.links.values()) or any(
+        rule.origin is not None for rule in (*overrides.geoms.values(), *overrides.collision_geoms.values()))
+
+
+def _reframed(link, offset, ir):
+    """Express ``link`` and everything posed in its frame in ``offset``'s parent frame."""
+    import numpy as np
+
+    from ..assets._kinematics import compose as _compose, rotation, tensor
+
+    def compose(a, b):
+        pose = _compose(a, b)
+        return Pose(tuple(map(float, pose.position)), tuple(map(float, pose.quat)))
+
+    inertial = link.inertial
+    if inertial is not None:
+        r = rotation(offset.quat)
+        i = r @ tensor(inertial.inertia) @ r.T
+        inertial = replace(inertial, com=tuple(float(v) for v in np.asarray(offset.position) + r @ inertial.com),
+                           inertia=tuple(float(v) for v in (i[0, 0], i[1, 1], i[2, 2], i[0, 1], i[0, 2], i[1, 2])))
+    link = replace(link, inertial=inertial,
+                   visuals=tuple(replace(g, origin=compose(offset, g.origin)) for g in link.visuals),
+                   collisions=tuple(replace(g, origin=compose(offset, g.origin)) for g in link.collisions))
+    on = link.name
+    return dict(
+        link=link,
+        joints=tuple(replace(j, origin=compose(offset, j.origin)) if j.parent == on else j for j in ir.joints),
+        frames=tuple(replace(f, origin=compose(offset, f.origin)) if f.link == on else f for f in ir.frames),
+        loop_closures=tuple(replace(c, anchor_a=compose(offset, c.anchor_a) if c.link_a == on else c.anchor_a,
+                                    anchor_b=compose(offset, c.anchor_b) if c.link_b == on else c.anchor_b)
+                            for c in ir.loop_closures))
+
+
 def _free_object(asset):
     # USD may express a single actor's placement as a floating joint below
     # an empty world. ObjectSpec already supplies that free placement. Export
     # the physical subtree, not a native file that would add it a second time.
     ir = asset._canonical_ir
     base = ir.standalone_scene_base
-    if base is None or base.origin != Pose() or any(f.link == ir.root for f in ir.frames):
+    if base is None or any(f.link == ir.root for f in ir.frames):
         return asset  # True scene wrappers still go through the typed refusal.
-    physical = replace_ir(ir, root=base.child, scene_base=None,
-                          links=tuple(link for link in ir.links if link.name != ir.root),
-                          joints=tuple(joint for joint in ir.joints if joint is not base))
+    joints, frames, loops = ir.joints, ir.frames, ir.loop_closures
+    links = tuple(link for link in ir.links if link.name != ir.root)
+    if base.origin != Pose():
+        # The wrapper places the physical link at an offset from the package
+        # frame (e.g. a Y-up source below a Z-up origin). Fold that offset into
+        # the link so its frame is the package frame: ObjectSpec.pose and
+        # root_pose then mean the same placement as for a fixed instance.
+        if _frame_sensitive(asset.overrides):
+            return asset  # Those patches name poses in the unfolded link frame.
+        moved = _reframed(next(link for link in links if link.name == base.child), base.origin, ir)
+        links = tuple(moved['link'] if link.name == base.child else link for link in links)
+        joints, frames, loops = moved['joints'], moved['frames'], moved['loop_closures']
+    physical = replace_ir(ir, root=base.child, scene_base=None, links=links, frames=frames, loop_closures=loops,
+                          joints=tuple(joint for joint in joints if joint.name != base.name))
     result = Asset(physical, overrides=asset.overrides)
     if asset._alias_manifest:
         result._alias_manifest = asset._alias_manifest

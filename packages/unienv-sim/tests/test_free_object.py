@@ -8,6 +8,9 @@ import pytest
 
 from unienv_sim import Asset, ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
 from unienv_sim.assets import AssetIR, Inertial, Joint, JointLimits, Link
+from unienv_sim.assets._kinematics import compose, rotation, tensor
+from unienv_sim.assets.ir import Box, CollisionGeom, Frame
+from unienv_sim.assets.overrides import AssetOverrides, LinkOverride
 from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.errors import UnsupportedError
 
@@ -37,21 +40,71 @@ def test_free_placement_only_once(fixed_first):
         np.testing.assert_allclose(world.state()['loose']['joint_pos'], [[-.2]])
 
 
-@pytest.mark.parametrize('case', ['offset', 'rotated', 'scene', 'robot'])
+@pytest.mark.parametrize('case', ['scene', 'robot', 'frame_patch'])
 def test_free_placement_preserves_scene_refusals(case):
     ir = wrapped()
+    asset = Asset(ir)
     if case == 'scene':
-        ir = replace(ir, links=(*ir.links, Link('floor')),
-                     joints=(*ir.joints, Joint('anchor', 'fixed', 'world', 'floor')))
-    elif case != 'robot':
-        pose = Pose((.01, 0., 0.)) if case == 'offset' else Pose(quat=(0., 0., 0., 1.))
-        ir = replace(ir, joints=(replace(ir.joints[0], origin=pose), ir.joints[1]))
-    scene = (SceneSpec(.01, robots=[RobotSpec('pot', Asset(ir), fixed_base=False)]) if case == 'robot'
-             else SceneSpec(.01, objects=[ObjectSpec('pot', Asset(ir))]))
+        asset = Asset(replace(ir, links=(*ir.links, Link('floor')),
+                              joints=(*ir.joints, Joint('anchor', 'fixed', 'world', 'floor'))))
+    elif case == 'frame_patch':
+        # A COM patch names a point in the unfolded link frame: do not guess.
+        ir = replace(ir, joints=(replace(ir.joints[0], origin=Pose((.01, 0., 0.))), ir.joints[1]))
+        asset = Asset(ir, overrides=AssetOverrides(links={'base': LinkOverride(com=(0., 0., .01))}))
+    scene = (SceneSpec(.01, robots=[RobotSpec('pot', asset, fixed_base=False)]) if case == 'robot'
+             else SceneSpec(.01, objects=[ObjectSpec('pot', asset)]))
     with closing(make_world(scene, physics='reference', render=False)) as world:
         with pytest.raises(UnsupportedError, match='anchored world root') as exc:
             world.freeze_scene()
         assert exc.value.items[0].rule_id == 'asset.joint_type.unsupported'
+
+
+def offset_wrapped():
+    """A Y-up actor below a Z-up package origin, with content posed in its own frame."""
+    offset = Pose((.1, -.2, .3), (.5, .5, .5, .5))
+    inertia = Inertial(1., com=(.01, .02, .03), inertia=(.01, .02, .03, .001, .002, .003))
+    box = CollisionGeom('box', Box((.1, .2, .3)), origin=Pose((.05, 0., 0.)))
+    ir = wrapped()
+    base = replace(ir.links[1], inertial=inertia, collisions=(box,))
+    return replace(ir, links=(ir.links[0], base, ir.links[2]),
+                   joints=(replace(ir.joints[0], origin=offset),
+                           replace(ir.joints[1], origin=Pose((0., .1, 0.)))),
+                   frames=(Frame('handle', 'base', Pose((0., 0., .2))),)), offset
+
+
+def test_offset_free_placement_keeps_the_package_frame():
+    ir, offset = offset_wrapped()
+    source = Asset(ir)
+    at = Pose((1., 2., .5))
+    scene = SceneSpec(.01, objects=[ObjectSpec('loose', source, pose=at),
+                                    ObjectSpec('fixed', source, pose=at, fixed=True)])
+    with closing(make_world(scene, physics='reference', render=False)) as world:
+        initialize(world)
+        loose = world.asset_ir('loose')
+        assert loose.scene_base is None and loose.root == 'base' and len(loose.joints) == 1
+        base = loose.links[0]
+        old = ir.links[1]
+        r = rotation(offset.quat)
+        # Everything authored in the actor's frame now sits at offset * pose.
+        for new, before in ((base.collisions[0].origin, old.collisions[0].origin),
+                            (loose.joints[0].origin, ir.joints[1].origin),
+                            (loose.frames[0].origin, ir.frames[0].origin)):
+            want = compose(offset, before)
+            np.testing.assert_allclose(new.position, want.position, atol=1e-12)
+            assert abs(abs(np.dot(new.quat, want.quat)) - 1.) < 1e-12
+        np.testing.assert_allclose(base.inertial.com, np.asarray(offset.position) + r @ old.inertial.com, atol=1e-12)
+        np.testing.assert_allclose(tensor(base.inertial.inertia), r @ tensor(old.inertial.inertia) @ r.T, atol=1e-12)
+        assert base.inertial.mass == old.inertial.mass
+        # The loose root is the package frame, where the fixed actor's base
+        # sits at the wrapper offset from it.
+        state = host(world.state()['loose']['root_pose'])[0]
+        np.testing.assert_allclose(state[:3], at.position, atol=1e-9)
+        fixed = world.asset_ir('fixed')
+        body = next(i for i, link in enumerate(fixed.links) if link.name == 'base')
+        pose = host(world.body_poses('fixed'))[0, body]
+        np.testing.assert_allclose(pose[:3], np.asarray(at.position) + offset.position, atol=1e-9)
+        world.write_state({'loose': {'joint_pos': [[-.2]]}})
+        np.testing.assert_allclose(world.state()['loose']['joint_pos'], [[-.2]])
 
 
 def test_simready_free_kettle(monkeypatch):
