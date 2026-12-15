@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbhlx1w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,6 +66,8 @@ kind = "object"
 "collision/part_45.obj" = "intake:objects/abo/b07dbhlx1w/collision/part_45.obj"
 
 [metadata]
+noun = "floor lamp"
+noun_aliases = ["standing lamp", "lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home swing arm standing floor lamp with led light bulb, dark bronze with white shade", "a traditional floor lamp with swing arm marries style and function", "metal base and swing arm with oil rubbed bronze finish; off-white linen hardback shade", "led bulb included"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "floor_lighting"
@@ -94,3 +96,8 @@ kind = "object"
 "base_color_source" = "Repacked the ABO base-colour atlas from the original GLB, omitting explicit identity baseColorFactor values before flattening the two materials to avoid 8-bit multiplication overflow. Both RGB tiles match the opaque source images after bicubic resizing. Geometry, UVs, collision, placement and physics are unchanged from 0.1.0."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 1.21211–1.47276 m height. 22 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a light held high on a tall upright stand."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07gzmsrnf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,6 +43,8 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b07gzmsrnf/collision/hull_22.obj"
 
 [metadata]
+noun = "upholstered bench"
+noun_aliases = ["bench", "ottoman"]
 "language_annotations" = ["ottoman", "first hill damara wood storage ottoman bench with open bottom and faux-leather upholstery, earthy red", "rectangular ottoman bench with lift-open lid, interior storage space, and open slat bottom shelf", "hand constructed using solid and engineered woods for strength and stability", "faux-leather upholstery in an earthy red hue; tufted and stitched for a dramatic and classically beautiful appearance", "child-safety hinge prevents lid from slamming shut; ideal for an entryway, living room, family room, or bedroom"]
 "tags" = ["ottoman"]
 "category" = "floor_furniture"
@@ -76,3 +78,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 23 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long padded seat raised on short supports."
+reviewed = "2026-12-15"

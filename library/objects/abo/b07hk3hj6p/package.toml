@@ -1,5 +1,5 @@
 id = "objects/abo/b07hk3hj6p"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07hk3hj6p/LICENSE-ABO.txt"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – rivet contemporary table desk lamp with led light bulb, satin gold finish", "complete your home décor with this captivating contemporary table lamp with mid-century modern flair. this slender, satin-finish gold finish lamp flares to a trumpet-shaped base that adds interest to", "trumpet-shaped metal in a satin-gold finish", "this elegant table lamp is accented by a tapered off-white linen shade for a warm, ambient glow."]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Mixed gold-finish base and fabric shade; use a conservative single dielectric instead of painting the entire atlas metal." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Six stepped cylinders fitted to the lamp; the shade uses its largest radius and is solid for collision (no internal access); no light emission or articulation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

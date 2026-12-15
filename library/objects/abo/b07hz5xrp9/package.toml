@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz5xrp9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -37,6 +37,8 @@ kind = "object"
 "collision/hull_16.obj" = "intake:objects/abo/b07hz5xrp9/collision/hull_16.obj"
 
 [metadata]
+noun = "ottoman"
+noun_aliases = ["footstool", "footrest"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet goodwin modern ottoman, navy-blue fabric", "this striking ottoman will be the perfect finishing touch for your modern-style home decor. with its beautiful light-gray upholstery, this ottoman will nicely complement your existing interior", "solid-wood frame and legs with 100% polyester upholstery", "strong slim legs elevate this piece and add modern flair."]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -80,3 +82,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:975df32041b63c0d688992144a1afa1163e2bb8bc050912dce4852975836bb17"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low padded footrest with no back or arms."
+reviewed = "2026-12-15"

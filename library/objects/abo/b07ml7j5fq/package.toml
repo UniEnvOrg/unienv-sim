@@ -1,5 +1,5 @@
 id = "objects/abo/b07ml7j5fq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07ml7j5fq/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "amazon brand – ravenna home vintage throw pillow, taupe", "cover: 73% polyester, 27% cotton; stuffing: 100% polyester", "made in the united states of imported materials", "the subtle woven paisley design is versatile and can easily be layered in with your decor. the back of the pillow is solid-colored fabric."]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -58,3 +60,8 @@ kind = "object"
 "original_obj_sha256" = "afabbe44d6db14c208f2ae99b5ff13fadbf5e507ab0e3164205f57744fe137c7"
 "representative_digest" = "sha256:0260372e8a642072e4d8d6c4e082bfa3eb0272e8bcaa032ca62732eed0b04779"
 "mass_basis" = "ABO item_weight of this ASIN: 0.7 lb × 0.45359237 kg/lb."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

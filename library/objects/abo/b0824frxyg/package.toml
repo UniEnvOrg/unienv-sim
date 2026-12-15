@@ -1,5 +1,5 @@
 id = "objects/abo/b0824frxyg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,6 +72,8 @@ kind = "object"
 "collision/hull_51.obj" = "intake:objects/abo/b0824frxyg/collision/hull_51.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home traditional ceramic table lamp with tonal geometric design, led bulb included, beige", "white linen drum shade, glossy textured ceramic base, bronze accents", "elegantly shaped base and visual texturing are highlighted when lamp is lit.", "uses 1 60-watt incandescent or led-equivalent bulb. an energy-efficient 9-watt warm-white led bulb is included."]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -115,3 +117,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "support_probe" = "ABO-visual-sweep-v1"
 "lamp_support" = "ABO-lamp-support-v2"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

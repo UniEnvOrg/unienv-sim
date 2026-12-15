@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbhm1rk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,6 +63,8 @@ kind = "object"
 "collision/part_42.obj" = "intake:objects/abo/b07dbhm1rk/collision/part_42.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "lamps & shades", "amazon brand – ravenna home traditional metal buffet table lamp with led light bulb, brushed nickel", "brushed metallic finish adds a hint of modern glam to a classic design", "metal table lamp base with brushed nickel finish; white fabric shade", "led bulb included"]
 "tags" = ["lamp", "lamps_shades"]
 "category" = "tabletop_lighting"
@@ -91,3 +93,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 0.38250–0.61183 m height. 19 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

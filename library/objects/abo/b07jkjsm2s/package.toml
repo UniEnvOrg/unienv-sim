@@ -1,5 +1,5 @@
 id = "objects/abo/b07jkjsm2s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jkjsm2s/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "amazon brand – stone & beam modern striped throw pillow, olive multi", "imported", "shades of olive compose a beautiful plaited stripe pattern in this woven modern throw pillow, with groups of three offsetting single stripes for a truly unique aesthetic.", "woven stripe technique; hidden zipper closure"]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -51,3 +53,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Dynamic: 0.375136 kg. Estimated filled-pillow mass: 14.7459 L × 25.44 kg/m³, estimated from 101 ABO pillows with item_weight (median 25.43705 kg/m³; IQR 19.11–38.11, listing mass divided by original convex model volume). Volume is that of the original convex pillow proxy. Size conflict: listing 18 × 18 in, scan 15.96 × 15.97 in. Kept metric scan size; did not infer mass from a conflicting size. The original uniform-density COM and inertia recipe is retained; the tensor is scaled in proportion to mass. Explicit COM and inertia tensor are estimates, not measurements. One 53-vertex convex hull selected by directional support; the support flattens up to 2 mm of the underside to represent resting compression. No dynamic soft deformation; folds and corner recesses are omitted for collision."
 "mass_basis" = "Estimated filled-pillow mass: 14.7459 L × 25.44 kg/m³, estimated from 101 ABO pillows with item_weight (median 25.43705 kg/m³; IQR 19.11–38.11, listing mass divided by original convex model volume). Volume is that of the original convex pillow proxy. Size conflict: listing 18 × 18 in, scan 15.96 × 15.97 in. Kept metric scan size; did not infer mass from a conflicting size."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

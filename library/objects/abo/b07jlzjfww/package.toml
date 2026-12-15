@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlzjfww"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jlzjfww/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "amazon brand – stone & beam casual global throw pillow, dark denim", "made in the united states and imported", "the beautiful pattern on this casual throw pillow is inspired by block printing, giving it an appearance similar to ink on paper. a solid blue back completes the aesthetic.", "this pillow features a block print-inspired pattern for a classic global look. back of pillow is solid blue-colored fabric. hidden zipper at bottom of pillow."]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -58,3 +60,8 @@ kind = "object"
 "original_obj_sha256" = "997358c7bb36303006b149e39223a613ca16c5b47e00993d17a807d38929a7cd"
 "representative_digest" = "sha256:3a46bf3efca8fe741f695cdf6dab46155627f035bca0b1ad70d6e459877bde63"
 "mass_basis" = "ABO item_weight of this ASIN: 1.4 lb × 0.45359237 kg/lb."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

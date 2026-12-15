@@ -1,5 +1,5 @@
 id = "objects/abo/b07jv941wy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,6 +32,8 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07jv941wy/collision/hull_11.obj"
 
 [metadata]
+noun = "ottoman"
+noun_aliases = ["footstool", "footrest"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet abel contemporary ottoman, fabric, charcoal", "upgrade your living room style with this striking contemporary ottoman. the stitching all along the edge shows off this ottoman’s construction quality, and the silver metal legs complete its sleek", "solid-wood frame with silver metal legs", "simple assembly in less than 15 minutes"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -70,3 +72,8 @@ kind = "object"
 "guided_split_count" = 3
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low padded footrest with no back or arms."
+reviewed = "2026-12-15"

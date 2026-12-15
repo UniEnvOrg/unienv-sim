@@ -1,5 +1,5 @@
 id = "objects/abo/b0825dnryn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,6 +54,8 @@ kind = "object"
 "collision/hull_33.obj" = "intake:objects/abo/b0825dnryn/collision/hull_33.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – rivet scandinavian gray-wood table lamp with gray shade, led bulb included, grey", "this modern table lamp is made of sustainably harvested real wood in a gray finish and brings a striking flair to bedroom, living room, or family room spaces. the gray linen drum shade provides", "gray finish real wood base, gray linen drum shade", "modern neutrals and clean lines allow this lamp to suit any room or decor."]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -97,3 +99,8 @@ kind = "object"
 "lamp_support" = "ABO-lamp-support-v2"
 "sparse_grid" = true
 "supplementary_support" = "Supplemental centre plus 7×7 grid: 36 shared hits, 14 rays through open air on both scan and proxy (no misses or extras), shared hit p90 1.8073 mm. This open lamp is not a furniture support surface."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

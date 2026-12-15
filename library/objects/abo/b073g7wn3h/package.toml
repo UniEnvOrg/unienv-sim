@@ -1,5 +1,5 @@
 id = "objects/abo/b073g7wn3h"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -28,6 +28,8 @@ kind = "object"
 "collision/hull_07.obj" = "intake:objects/abo/b073g7wn3h/collision/hull_07.obj"
 
 [metadata]
+noun = "storage ottoman"
+noun_aliases = ["ottoman", "footrest"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam truve modern studded ottoman, damask grey", "this beautifully styled ottoman also serves as extra storage space. its unique curved edges, covered in linen/cotton fabric and accentuated with brass nail-head trim, bring character and class to any", "strong wood frame with linen/cotton upholstery", "casual and functional"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -56,3 +58,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 8 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an upholstered box with a padded lid."
+reviewed = "2026-12-15"

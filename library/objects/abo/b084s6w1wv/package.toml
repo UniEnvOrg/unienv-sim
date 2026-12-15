@@ -1,5 +1,5 @@
 id = "objects/abo/b084s6w1wv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,6 +39,8 @@ kind = "object"
 "collision/hull_18.obj" = "intake:objects/abo/b084s6w1wv/collision/hull_18.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b082ym18r2"
 "language_annotations" = ["home furniture and decor", "desks", "amazon brand - movian 3-drawer desk, concrete/high gloss white", "designed and made in italy from manufactured wood; 100% ecological panel; fsc certified", "3 drawers and 1 open compartment", "smart, elegant, and functional design; ideal for the home office"]
 "tags" = ["desks", "home_furniture_and_decor"]
@@ -80,3 +82,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:aa4d4bf79b6217e97c8dd945e0297650753ec3e5c693b6484d567bd6d3f587f5"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

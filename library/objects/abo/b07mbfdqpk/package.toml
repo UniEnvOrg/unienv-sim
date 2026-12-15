@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbfdqpk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07mbfdqpk/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "amazon brand – ravenna home casual striped throw pillow, taupe", "cover: 80% polyester, 20% linen; stuffing: 100% polyester", "made in the united states of imported materials", "the yarn-dyed stripes can bring a look of classic sophistication to your space. this pillow is perfect as a stand-alone piece or for layering with decor. the front and back of the pillow are the same"]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -51,3 +53,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Dynamic: 0.691124 kg. Estimated filled-pillow mass: 27.1668 L × 25.44 kg/m³, estimated from 101 ABO pillows with item_weight (median 25.43705 kg/m³; IQR 19.11–38.11, listing mass divided by original convex model volume). Volume is that of the original visual convex hull. Size conflict: listing 17 × 17 in, scan 20.09 × 20.61 in. Kept metric scan size; did not infer mass from a conflicting size. The original uniform-density COM and inertia recipe is retained; the tensor is scaled in proportion to mass. Explicit COM and inertia tensor are estimates, not measurements. One circumscribed 60-vertex collision envelope, using support planes with extra directions along the underside. The pillow may settle at a slant; no designed upright pose or soft deformation is implied."
 "mass_basis" = "Estimated filled-pillow mass: 27.1668 L × 25.44 kg/m³, estimated from 101 ABO pillows with item_weight (median 25.43705 kg/m³; IQR 19.11–38.11, listing mass divided by original convex model volume). Volume is that of the original visual convex hull. Size conflict: listing 17 × 17 in, scan 20.09 × 20.61 in. Kept metric scan size; did not infer mass from a conflicting size."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

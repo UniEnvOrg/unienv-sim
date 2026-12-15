@@ -1,5 +1,5 @@
 id = "objects/abo/b07hkgy4yz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -56,6 +56,8 @@ kind = "object"
 "collision/hull_35.obj" = "intake:objects/abo/b07hkgy4yz/collision/hull_35.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – rivet mid-century table lamp with bulb, matte white", "this asymmetrical table lamp has a contemporary profile for those with an eye towards modern decor and simple elegance. an elliptical shade balances on a white rod over a matching base.", "linen fabric shade with a metal base in a powder white finish", "an off-center design and powder white finish gives this table lamp a completely mid-century modern look. the round base will look great on a table or desk and enhances contemporary, modern, vintage"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -84,3 +86,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 36 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

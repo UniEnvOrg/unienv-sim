@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbfdhns"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,6 +57,8 @@ kind = "object"
 "collision/part_36.obj" = "intake:objects/abo/b07mbfdhns/collision/part_36.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home textured ceramic base table lamp with led light bulb, white - 20465-003", "table lamp with a textured ceramic base with an off-white reactive glaze; brushed-nickel accents; off-white linen shade", "transitional color and a modern design make this the perfect table lamp with a pop of texture blending with a variety of styles and decor.", "1 60-watt equivalent led bulb included"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -85,3 +87,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 0.25676–0.45720 m height. 13 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

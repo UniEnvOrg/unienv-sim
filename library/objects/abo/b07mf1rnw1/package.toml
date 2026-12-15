@@ -1,5 +1,5 @@
 id = "objects/abo/b07mf1rnw1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,6 +32,8 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07mf1rnw1/collision/hull_11.obj"
 
 [metadata]
+noun = "banker's lamp"
+noun_aliases = ["desk lamp", "table lamp", "lamp"]
 "language_annotations" = ["lamp", "desk lamps", "amazon brand – ravenna home classic straight banker's task desk lamp with led light bulb, brushed nickel", "metal banker's lamp with a brushed-nickel finish; adjustable frosted white glass shade; easy on-off pull chain", "sturdy metal construction with an adjustable glass shade for a traditional yet modern aesthetic", "1 60-watt equivalent led bulb included"]
 "tags" = ["desk_lamps", "lamp"]
 "category" = "tabletop_lighting"
@@ -60,3 +62,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 12 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low lamp with a broad hood above a slender support."
+reviewed = "2026-12-15"

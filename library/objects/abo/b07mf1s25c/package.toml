@@ -1,5 +1,5 @@
 id = "objects/abo/b07mf1s25c"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07mf1s25c/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "amazon brand – ravenna home casual striped throw pillow, teal", "cover: 80% polyester, 20% linen; stuffing: 100% polyester", "made in the united states of imported materials", "the yarn-dyed stripes can bring a look of classic sophistication to your space. this pillow is perfect as a stand-alone piece or for layering with decor. the front and back of the pillow are the same"]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -58,3 +60,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "90dd26b2e930bc125b08a2a8e68b134fb2ceeb4a02dbb862cdb2437f8935cf76"
 "representative_digest" = "sha256:e7166c4544ef8181af86ab6048e73757f10dadd97e307434a293163f13e5610d"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

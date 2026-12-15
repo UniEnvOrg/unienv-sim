@@ -1,5 +1,5 @@
 id = "objects/abo/b075x1t52n"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,6 +34,8 @@ kind = "object"
 "collision/hull_13.obj" = "intake:objects/abo/b075x1t52n/collision/hull_13.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – rivet glass ball and metal table lamp with bulb included, brass", "bring a fun illusion into your home with this distinctive modern lamp. a round, milky-white glass shade rests on an angled brass rod supported on three legs. this eye-catching lamp's slim profile", "diameter", "glass globe shade with metal base and rod", "a tall, slim profile with a stable base works well on end tables or nightstands."]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -67,3 +69,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 14 bounded convex pieces. Connected components subdivided by 10 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbhckks"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,6 +64,8 @@ kind = "object"
 "collision/part_43.obj" = "intake:objects/abo/b07dbhckks/collision/part_43.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home living room table desk lamp with led light bulb, dark bronze with white shade", "traditional fabric shade and oil rubbed bronze base add a touch of class to your room", "metal table lamp base with oil rubbed bronze finish; white fabric shade", "led bulb included"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -92,3 +94,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 0.37790–0.61097 m height. 20 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

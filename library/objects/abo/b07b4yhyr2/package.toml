@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4yhyr2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,6 +51,8 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b07b4yhyr2/collision/hull_30.obj"
 
 [metadata]
+noun = "floor lamp"
+noun_aliases = ["standing lamp", "lamp"]
 "language_annotations" = ["lamp", "floor lamps", "rivet mid-century modern task lamp, with bulb, matte black & brushed steel accents", "1 year limited warranty", "make sure this fits by entering your model number.", "illuminate your home with this floor lamp with three banded, asymmetrical shades for a refresh of the standard task lamp"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
@@ -90,3 +92,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "support_probe" = "ABO-visual-sweep-v1"
 "lamp_support" = "ABO-lamp-support-v2"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a light held high on a tall upright stand."
+reviewed = "2026-12-15"

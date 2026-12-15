@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlzjg2v"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jlzjg2v/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "amazon brand – rivet casual ombre throw pillow, blue", "imported", "a relaxing ombre of smoothly-woven blue tones fade into a textured, white, cloud-like field on this casual cotton throw pillow inspired by the sky at dawn.", "zipper closure"]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -58,3 +60,8 @@ kind = "object"
 "original_obj_sha256" = "6b0fbf0d7f43c44fb40957978c12cd6fab12b131de207cc7553a3fb491295277"
 "representative_digest" = "sha256:dd60051ac2f6f0e18acf1bd113973cb4b413c3579bc53f33eb282e7b7f3c3ddc"
 "mass_basis" = "ABO item_weight of this ASIN: 0.55 lb × 0.45359237 kg/lb."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjwxmmq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -30,6 +30,8 @@ kind = "object"
 "collision/hull_09.obj" = "intake:objects/abo/b07qjwxmmq/collision/hull_09.obj"
 
 [metadata]
+noun = "ottoman"
+noun_aliases = ["footstool", "footrest"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam abigail ottoman, haze", "comfort meets class in this attractive transitional-style ottoman. the angular shape makes a statement in your home decor, and four dark-colored legs add elegance to the piece. the seat cushions are", "sturdy wood frame with rich 100% top grain leather", "the ottoman is light and easy to move around your room for ideal comfort."]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -65,3 +67,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "922d121b4734fde1b1df9ad6e5ef9c98f09ae16ce206ff2440017489657a8aa5"
 "representative_digest" = "sha256:ca2ec64c9f19d3ad8472da574690661102ef5e46d563e4f04a52cbec9cb300ec"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low padded footrest with no back or arms."
+reviewed = "2026-12-15"

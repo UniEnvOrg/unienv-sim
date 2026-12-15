@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4z9pl9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -24,6 +24,8 @@ kind = "object"
 "collision/hull_03.obj" = "intake:objects/abo/b07b4z9pl9/collision/hull_03.obj"
 
 [metadata]
+noun = "floor lamp"
+noun_aliases = ["standing lamp", "lamp"]
 "language_annotations" = ["lamp", "lámparas de pie", "stone & beam lámpara de pie moderna para sala de estar con luz led integrada – pulgadas, color negro mate", "el moderno diseño minimalista de esta lámpara de pie de metal negro hace que sea ideal para colocar en espacios más pequeños, como junto a tu silla favorita para leer y ver películas. un regulador de"]
 "tags" = ["l_mparas_de_pie", "lamp"]
 "category" = "floor_lighting"
@@ -52,3 +54,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 4 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a light held high on a tall upright stand."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlgclv3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jlgclv3/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "amazon brand – rivet casual ombre throw pillow, gold", "imported", "a relaxing ombre of smoothly-woven gold tones fade into a textured, white, cloud-like field on this casual cotton throw pillow inspired by the sky at dawn.", "zipper closure"]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -51,3 +53,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Dynamic: 0.249476 kg. ABO item_weight for this ASIN (0.55 lb × 0.45359237 kg/lb), not shipping weight. The original uniform-density COM and inertia recipe is retained; the tensor is scaled in proportion to mass. Explicit COM and inertia tensor are estimates, not measurements. One 52-vertex convex hull selected by directional support; the support flattens up to 2 mm of the underside to represent resting compression. No dynamic soft deformation; folds and corner recesses are omitted for collision."
 "mass_basis" = "ABO item_weight for this ASIN (0.55 lb × 0.45359237 kg/lb), not shipping weight."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

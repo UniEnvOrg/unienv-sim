@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4j16k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075x4j16k/collision/hull_47.obj"
 
 [metadata]
+noun = "storage ottoman"
+noun_aliases = ["ottoman", "footrest"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet adrian side storage pocket cube ottoman pouf, grey", "this cute cube ottoman adds style and practical storage to any room. use as an extra seat or foot rest, or top it with a tray for snacks. welted edges add a finished look with storage pockets on two", "100% cotton upholstery with plywood frame.", "simple style with efficient storage"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -106,3 +108,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an upholstered box with a padded lid."
+reviewed = "2026-12-15"

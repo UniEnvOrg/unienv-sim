@@ -1,5 +1,5 @@
 id = "objects/abo/b084t7nzng"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["home furniture and decor", "Movian Arendsee dining chair, black", "One chair only; both listings sold as packs of 2."]
 "tags" = ["dining_chairs", "home_furniture_and_decor"]
 "category" = "floor_furniture"
@@ -45,3 +47,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07tc2mbrl@0.1.0#sha256:7b66dad8f89fb97d36e240b57b2d2a8b65f6d0734a8cf0f7c8e1f5d57cb7d2d3"
 "alias_evidence" = "passes resize tests at unit scale; not byte-identical. One intact chair; both listings sold as 2-packs. State it in metadata."
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-15"

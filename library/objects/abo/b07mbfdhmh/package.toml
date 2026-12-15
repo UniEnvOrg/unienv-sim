@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbfdhmh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,6 +65,8 @@ kind = "object"
 "collision/part_44.obj" = "intake:objects/abo/b07mbfdhmh/collision/part_44.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam table lamp with textured ceramic base, bulb included, crackle white", "a perfect accent for any serene space, this perfectly proportioned lamp with its textured base will prove both practical and attractive. the tapered off-white linen shade creates an ambient glow", "table lamp made of white-glazed textured ceramic; brushed-nickel accents; off-white linen shade", "the transitional design blends with a variety of styles and decors."]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -93,3 +95,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 0.19566–0.36948 m height. 21 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

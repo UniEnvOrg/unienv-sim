@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp5y7m"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,6 +80,8 @@ kind = "object"
 "collision/piece_59.obj" = "intake:objects/abo/b07qfp5y7m/collision/piece_59.obj"
 
 [metadata]
+noun = "round ottoman"
+noun_aliases = ["ottoman", "footstool"]
 "variant_of" = "objects/abo/b07qbmqpwg"
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet tompkins contemporary foam-padded fabric ottoman, pepper", "this ottoman features stain-resistant, moisture-repellent fabric for simple care, and the pepper color will blend seamlessly into the decor of your living room, family room, den, or any space made", "solid hardwood frame with moisture-repellent, stain-resistant fabric made of 98% polyester and 2% nylon", "sturdy ottoman is equally good as a footrest or spare seating."]
 "tags" = ["ottoman", "ottomans"]
@@ -118,3 +120,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
 "support_probe" = "ABO-visual-sweep-v1"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a padded circular footrest."
+reviewed = "2026-12-15"

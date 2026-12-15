@@ -1,5 +1,5 @@
 id = "objects/abo/b0825dbsv5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,6 +65,8 @@ kind = "object"
 "collision/part_44.obj" = "intake:objects/abo/b0825dbsv5/collision/part_44.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – rivet modern suede table lamp, led bulb included, dark green", "this table lamp features textured dark-green suede on the base with satin brass details. a drum shade of off-white linen contrasts nicely with the dark-green base and provides ambient lighting for", "dark-green suede on a base with satin brass details, off-white linen drum shade", "pleasing neutrals make this lamp as stylistically flexible as it is practical."]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -93,3 +95,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 0.34952–0.61607 m height. 21 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b087cqfydy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,6 +63,8 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b087cqfydy/collision/hull_42.obj"
 
 [metadata]
+noun = "folding table"
+noun_aliases = ["desk", "table"]
 "variant_of" = "objects/abo/b087cpvbjf"
 "language_annotations" = ["home furniture and decor", "categories", "amazonbasics multipurpose foldable training/computer table, wood surface, light oak desktop with white legs", "foldable table can be used as computer station, writing desk, meeting desk, and more", "durable particle board top with light oak finish; stain-resistant and easy to clean", "rust-resistant metal legs that fold inward; white painted finish", "bifma certified; greenguard fittings"]
 "tags" = ["categories", "home_furniture_and_decor"]
@@ -104,3 +106,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:d1bcdc59eaeb6b1d376fff1bfaa50b14e00d35237747bb45f39c6b1888679b74"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a folding table."
+reviewed = "2026-12-15"

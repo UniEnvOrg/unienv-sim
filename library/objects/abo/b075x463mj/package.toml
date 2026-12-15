@@ -1,5 +1,5 @@
 id = "objects/abo/b075x463mj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -40,6 +40,8 @@ kind = "object"
 "collision/hull_19.obj" = "intake:objects/abo/b075x463mj/collision/hull_19.obj"
 
 [metadata]
+noun = "ottoman"
+noun_aliases = ["footstool", "footrest"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet modern oversized upholstered square ottoman, platinum", "this oversized square ottoman works well as a coffee table or a place to rest your tired feet after a busy day. tall exposed wood legs and welted edging on the durable upholstery give it a clean", "this item is made to order just for you", "solid hardwood frame, wood legs with a walnut finish and 100% polyester fabric"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -78,3 +80,8 @@ kind = "object"
 "guided_split_count" = 6
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low padded footrest with no back or arms."
+reviewed = "2026-12-15"

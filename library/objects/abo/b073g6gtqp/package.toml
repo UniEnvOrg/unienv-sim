@@ -1,5 +1,5 @@
 id = "objects/abo/b073g6gtqp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -40,6 +40,8 @@ kind = "object"
 "collision/hull_19.obj" = "intake:objects/abo/b073g6gtqp/collision/hull_19.obj"
 
 [metadata]
+noun = "storage ottoman"
+noun_aliases = ["ottoman", "footrest"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam edgewood modern storage ottoman, emerald", "this classic, tailored storage bench is the perfect place to hide those extra pillows in your master suite or stow toys in the living room. simple modern design in a magnificent emerald green adds", "solid pine frame and polyester", "modern and functional"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -78,3 +80,8 @@ kind = "object"
 "guided_split_count" = 5
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an upholstered box with a padded lid."
+reviewed = "2026-12-15"

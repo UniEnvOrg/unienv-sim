@@ -1,5 +1,5 @@
 id = "objects/abo/b07s5wd31l"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,6 +39,8 @@ kind = "object"
 "collision/hull_18.obj" = "intake:objects/abo/b07s5wd31l/collision/hull_18.obj"
 
 [metadata]
+noun = "media console"
+noun_aliases = ["tv stand", "television stand"]
 "variant_of" = "objects/abo/b07s37jts9"
 "language_annotations" = ["home furniture and decor", "meubles", "movian lijoki - meuble tv, blanc et finition chêne"]
 "tags" = ["home_furniture_and_decor", "meubles"]
@@ -80,3 +82,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:f7c3416444e4185db1171a5eaffd6ca1df6f86654300c2242a13a92acd809ccd"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long low cabinet with a broad top and storage underneath."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b082xlffcg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,6 +43,8 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b082xlffcg/collision/hull_22.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – rivet globe stick table lamp, white marble", "this table lamp is sleek and subtle in design, the slim metal upright rising from a solid, sturdy cylindrical base to end in a globe shade that will shed diffused light. as much sculpture as lamp", "this table lamp is made out of metal, marble and acrylic.", "this table lamp will help light your living space, providing a warm ambiance.", "the stylish combination of metal and acrylic gives this lamp structural appeal."]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -71,3 +73,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 23 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlzc7fk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jlzc7fk/collision/pillow_hull.obj"
 
 [metadata]
+noun = "lumbar pillow"
+noun_aliases = ["throw pillow", "pillow", "cushion"]
 "language_annotations" = ["pillow", "amazon brand – stone & beam casual pom-pom throw pillow, terracotta", "made in usa and imported", "this pillow features pom-poms on the sides to bring a fun and unique vibe to your space. hidden zipper at bottom of pillow.", "pillow cover and insert"]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -58,3 +60,8 @@ kind = "object"
 "original_obj_sha256" = "f9f14ddbb731fe412da8da010bcc229788c79f57b40876db0e71673e0ec07116"
 "representative_digest" = "sha256:48659f0389d19915badfc3fd95e7a86152abc4c2ce43bd3d47ac7f2055bdd3e7"
 "mass_basis" = "Estimated filled scan mass: 23.791 L × 25.44 kg/m³, estimated from 101 ABO pillows with item_weight (median 25.43705 kg/m³; IQR 19.11–38.11, listing mass divided by original convex model volume). Main-body hull only (connected surfaces above 10% largest area); decorative trim excluded."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an elongated filled cushion with stitched edges."
+reviewed = "2026-12-15"

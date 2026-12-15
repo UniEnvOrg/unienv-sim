@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4yyc4v"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -29,6 +29,8 @@ kind = "object"
 "collision/hull_08.obj" = "intake:objects/abo/b07b4yyc4v/collision/hull_08.obj"
 
 [metadata]
+noun = "desk lamp"
+noun_aliases = ["task lamp", "table lamp", "lamp"]
 "language_annotations" = ["lamp", "floor lamps", "rivet modern task lamp, matte black & antique brass with wireless charging", "1 year limited warranty", "make sure this fits by entering your model number.", "this very functional table lamp provides task lighting as well as a charging station for your smart phone. brass and matte black metal combine for a striking contrast"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "tabletop_lighting"
@@ -57,3 +59,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 9 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a short lamp with an angled support directing light onto a work surface."
+reviewed = "2026-12-15"

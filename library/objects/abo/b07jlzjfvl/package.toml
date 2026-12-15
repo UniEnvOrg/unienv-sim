@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlzjfvl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jlzjfvl/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "amazon brand – rivet mid-century graphic throw pillow, blue / red", "made in the united states and imported", "the 3-tone geometric pattern on this modern throw pillow is as bold as it is beautiful, making a contemporary statement with style. a solid cream back adds high contrast and drama.", "modern geometric pattern brings attitude to your decor. back of pillow is solid cream-colored fabric. hidden zipper at bottom of pillow."]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -51,3 +53,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Dynamic: 0.423385 kg. Estimated filled-pillow mass: 16.6425 L × 25.44 kg/m³, estimated from 101 ABO pillows with item_weight (median 25.43705 kg/m³; IQR 19.11–38.11, listing mass divided by original convex model volume). Volume is that of the original visual convex hull. The original uniform-density COM and inertia recipe is retained; the tensor is scaled in proportion to mass. Explicit COM and inertia tensor are estimates, not measurements. One circumscribed 60-vertex collision envelope, using support planes with extra directions along the underside. The pillow may settle at a slant; no designed upright pose or soft deformation is implied."
 "mass_basis" = "Estimated filled-pillow mass: 16.6425 L × 25.44 kg/m³, estimated from 101 ABO pillows with item_weight (median 25.43705 kg/m³; IQR 19.11–38.11, listing mass divided by original convex model volume). Volume is that of the original visual convex hull."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

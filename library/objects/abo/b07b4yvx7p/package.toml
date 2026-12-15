@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4yvx7p"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,6 +54,8 @@ kind = "object"
 "collision/part_33.obj" = "intake:objects/abo/b07b4yvx7p/collision/part_33.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam modern metal frame living room table lamp with light bulb, black with white shade", "an open, rectangular black metal base brings modern style to your home. resting on a warm brass-finished plate, it's topped by an off-white linen shade for softer touches. this lamp will brighten up", "bulb included", "assemble in 15 minutes or less"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -82,3 +84,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 0.32212–0.50812 m height. 10 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

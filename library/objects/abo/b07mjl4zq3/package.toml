@@ -1,5 +1,5 @@
 id = "objects/abo/b07mjl4zq3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,6 +39,8 @@ kind = "object"
 "collision/hull_18.obj" = "intake:objects/abo/b07mjl4zq3/collision/hull_18.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07mqf767t"
 "language_annotations" = ["home furniture and decor", "office furniture & lighting", "amazon brand – ravenna home transitional desk, white", "wood desk with hinged lift top", "hinged top allows desk to go from sitting height to standing height", "campaign style desk with x-frame legs"]
 "tags" = ["home_furniture_and_decor", "office_furniture_lighting"]
@@ -80,3 +82,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:c4b6aa7a7681fc20252538ee5442586e8b045eed9249ee916099d94c385bc32e"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

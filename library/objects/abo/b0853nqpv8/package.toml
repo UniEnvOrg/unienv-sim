@@ -1,5 +1,5 @@
 id = "objects/abo/b0853nqpv8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,6 +59,8 @@ kind = "object"
 "collision/hull_38.obj" = "intake:objects/abo/b0853nqpv8/collision/hull_38.obj"
 
 [metadata]
+noun = "ottoman"
+noun_aliases = ["footstool", "footrest"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet olander mid-century modern ottoman with self-centering swivel base, lemongrass", "this ergonomically sloped ottoman will help you create a seating area that is relaxing and stylish. the curved sides provide a comfortable place for you to rest your feet and legs and also add a", "brushed-brass base with polyester and acrylic upholstery", "ottoman features a self-centering swivel for convenience."]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -95,3 +97,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low padded footrest with no back or arms."
+reviewed = "2026-12-15"

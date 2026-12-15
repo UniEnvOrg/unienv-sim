@@ -1,5 +1,5 @@
 id = "objects/abo/b082jhw29p"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,6 +34,8 @@ kind = "object"
 "collision/hull_13.obj" = "intake:objects/abo/b082jhw29p/collision/hull_13.obj"
 
 [metadata]
+noun = "floor lamp"
+noun_aliases = ["standing lamp", "lamp"]
 "language_annotations" = ["lamp", "floor lamps", "amazon brand – stone & beam contemporary floor lamp with brushed steel accents, matte-black", "with a stunning contemporary design that will win over visitors, this led floor lamp also saves you money and energy costs that will win over your wallet. utilizing only 8.3-watts of energy, you have", "metal shade and base in a matte-black finish with brushed steel accents", "contemporary design meets modern styling, perfect for every room in your home"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
@@ -70,3 +72,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 2
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a light held high on a tall upright stand."
+reviewed = "2026-12-15"

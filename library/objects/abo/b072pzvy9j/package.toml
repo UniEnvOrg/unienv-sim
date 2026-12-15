@@ -1,5 +1,5 @@
 id = "objects/abo/b072pzvy9j"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -25,6 +25,8 @@ kind = "object"
 "collision/hull_04.obj" = "intake:objects/abo/b072pzvy9j/collision/hull_04.obj"
 
 [metadata]
+noun = "upholstered bench"
+noun_aliases = ["bench", "ottoman"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet ava mid-century modern upholstered ottoman bench, light grey", "this handsome ottoman can serve as a footstool, an extra place to put a tray of snacks, or a comfortable seat for several of your friends. the tapered solid wood legs and low profile give this a", "solid wood frame with tapered beech legs", "a retro-looking addition for your living room"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -53,3 +55,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 5 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long padded seat raised on short supports."
+reviewed = "2026-12-15"

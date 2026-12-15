@@ -1,5 +1,5 @@
 id = "objects/abo/b0828fcnml"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,6 +60,8 @@ kind = "object"
 "collision/hull_39.obj" = "intake:objects/abo/b0828fcnml/collision/hull_39.obj"
 
 [metadata]
+noun = "floor lamp"
+noun_aliases = ["standing lamp", "lamp"]
 "language_annotations" = ["lamp", "floor lamps", "amazon brand - ravenna home single-light swing arm floor lamp with white linen shade, led bulb included, brushed nickel", "white linen shade, metal base in a brushed-nickel finish", "this classic floor lamp with adjustable swing arm and white linen drum shade is perfect for reading, task lighting, and more.", "1 60-watt cec title 20 led bulb included."]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
@@ -88,3 +90,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 40 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a light held high on a tall upright stand."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07mjl48ng"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07mjl48ng/collision/hull_63.obj"
 
 [metadata]
+noun = "kitchen cart"
+noun_aliases = ["rolling cart", "trolley"]
 "variant_of" = "objects/abo/b07m7nsyd8"
 "language_annotations" = ["home furniture and decor", "kitchen islands & carts", "ravenna home 2-drawer kitchen cart, denim wood", "wood kitchen cart on casters", "wood top; 2 drawers; 2 sliding storage crates; open shelf", "amazing finish details combine to offer huge storage functions and usability."]
 "tags" = ["home_furniture_and_decor", "kitchen_islands_carts"]
@@ -125,3 +127,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 21
 "representative_digest" = "sha256:ff3ff04b26e63150698612ce0b3057cd64ea732e6c77e75d3bdb65a9487736f9"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a kitchen cart."
+reviewed = "2026-12-15"

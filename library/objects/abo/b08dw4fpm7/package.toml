@@ -1,5 +1,5 @@
 id = "objects/abo/b08dw4fpm7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -75,6 +75,8 @@ kind = "object"
 "collision/hull_54.obj" = "intake:objects/abo/b08dw4fpm7/collision/hull_54.obj"
 
 [metadata]
+noun = "rolling cart"
+noun_aliases = ["utility cart", "trolley"]
 "variant_of" = "objects/abo/b08dw41h2g"
 "language_annotations" = ["home furniture and decor", "utility carts", "amazonbasics multipurpose rolling cart, desk extender - black", "versatile: ideal for extra work/storage space next to a desk, as a printing/supply station in an office, or for small appliances in a kitchen", "adjustable shelf: the shelf can be raised or lowered to accommodate differently sized items", "mobile: smooth-rolling wheels allow for effortlessly moving the cart from one location to another", "durable construction: made of 60% metal and 40% particle board for sturdy, reliable strength"]
 "tags" = ["home_furniture_and_decor", "utility_carts"]
@@ -118,3 +120,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:47f6c1d0e5945a5b53b43099a853a8f02418c69a68fd2438c0bde0fa24bc625d"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a rolling cart."
+reviewed = "2026-12-15"

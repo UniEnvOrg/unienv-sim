@@ -1,5 +1,5 @@
 id = "objects/abo/b07jxf7251"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jxf7251/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "amazon brand – stone & beam contemporary vine throw pillow, black / ivory", "made in usa and imported", "black and white vine pattern in chenille yarns adds texture and brings a modern touch to your decor. solid black back balances the pattern on the front. hidden zipper at bottom of pillow.", "pillow cover and insert"]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -58,3 +60,8 @@ kind = "object"
 "original_obj_sha256" = "31186fc645fb09867ce611d1619290b0e94955b11e3fc1ee14b82bd56c726bfc"
 "representative_digest" = "sha256:5bb35615e3ab17cae290f8bfa9bef2f984af9d528f1575082b5fed010b8dffc3"
 "mass_basis" = "ABO item_weight of this ASIN: 1.5 lb × 0.45359237 kg/lb."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

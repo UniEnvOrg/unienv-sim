@@ -1,5 +1,5 @@
 id = "objects/abo/b075x12hw9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -61,6 +61,8 @@ kind = "object"
 "collision/hull_40.obj" = "intake:objects/abo/b075x12hw9/collision/hull_40.obj"
 
 [metadata]
+noun = "floor lamp"
+noun_aliases = ["standing lamp", "lamp"]
 "language_annotations" = ["lamp", "lampade da terra", "rivetto lampada da terra moderna con lampadina, legno e ottone", "le linee semplici e pulite di questa moderna lampada da terra di metà secolo le permettono di fondersi con la maggior parte di qualsiasi arredamento. una base e un palo in ottone sono accentati con"]
 "tags" = ["lamp", "lampade_da_terra"]
 "category" = "floor_lighting"
@@ -102,3 +104,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "support_probe" = "ABO-visual-sweep-v1"
 "lamp_support" = "ABO-lamp-support-v2"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a light held high on a tall upright stand."
+reviewed = "2026-12-15"

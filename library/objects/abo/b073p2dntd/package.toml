@@ -1,5 +1,5 @@
 id = "objects/abo/b073p2dntd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,6 +59,8 @@ kind = "object"
 "collision/part_38.obj" = "intake:objects/abo/b073p2dntd/collision/part_38.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – rivet mid-century modern needle sloped table desk lamp with light bulb and white drum shade, brass", "a warm accessory to any room, this sleek, curved table lamp adds high style to your décor while providing pleasing light. a drum shade adds a classic touch.", "contemporary style with classic touch", "metal with antique brass finish", "slim design helps it fit on compact tables"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -87,3 +89,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 0.29201–0.47872 m height. 15 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

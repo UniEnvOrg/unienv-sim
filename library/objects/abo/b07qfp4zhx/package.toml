@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp4zhx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/ottoman_hull.obj" = "intake:objects/abo/b07qfp4zhx/collision/ottoman_hull.obj"
 
 [metadata]
+noun = "round ottoman"
+noun_aliases = ["ottoman", "footstool"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet asher modern storage ottoman, fabric, navy", "complete your modern-style interior decorating with this tastefully elegant ottoman. with a sleek design and a storage compartment under its lid, this ottoman is an ideal combination of style", "solid-wood frame with 100% polyester upholstery", "storage ottoman with comfortable navy fabric"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -49,3 +51,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One compact directional support hull fitted to the upholstered body. The storage lid is closed; folds and separate feet are not resolved."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a padded circular footrest."
+reviewed = "2026-12-15"

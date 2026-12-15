@@ -1,5 +1,5 @@
 id = "objects/abo/b07pgk6h8m"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,6 +35,8 @@ kind = "object"
 "collision/hull_14.obj" = "intake:objects/abo/b07pgk6h8m/collision/hull_14.obj"
 
 [metadata]
+noun = "storage shelf"
+noun_aliases = ["bookcase", "shelving unit"]
 "variant_of" = "objects/abo/b07pjthffw"
 "language_annotations" = ["home furniture and decor", "bookcases, cabinets & shelves", "kids' furniture & décor", "amazonbasics children's multi-functional bookcase and toy storage bin - grey", "children’s storage unit for toys, books, collectibles, and more", "includes two rectangular cubbyhole shelves, two angled bins, and a flat shelf on top", "teach organizational skills at an early age and keep clutter neatly stored away", "smooth, resilient finish resists scratches and dents and provides a clean, polished look"]
 "tags" = ["bookcases_cabinets_shelves", "home_furniture_and_decor", "kids_furniture_d_cor"]
@@ -76,3 +78,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:366ee5a31f6fc2272ff1c9b0ffc22698061d7711ec34d489ab36e82961b9967c"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a storage shelf."
+reviewed = "2026-12-15"

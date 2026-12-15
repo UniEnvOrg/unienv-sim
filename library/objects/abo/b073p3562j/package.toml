@@ -1,5 +1,5 @@
 id = "objects/abo/b073p3562j"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -72,6 +72,8 @@ kind = "object"
 "collision/hull_50.obj" = "intake:objects/abo/b073p3562j/collision/hull_50.obj"
 
 [metadata]
+noun = "desk lamp"
+noun_aliases = ["task lamp", "table lamp", "lamp"]
 "language_annotations" = ["lamp", "table lamps", "rivet lux bendable arm marble and brass table desk lamp with light bulb, glass shade", "this clever lamp provides style and personality along with light. a bendable arm with decorative joints allows you to adjust your light. a classic marble base combines with modern sleek metal and a", "classic and modern style", "marble base, metal with antique brass finish, milk glass shade", "contemporary and portable to move around where needed"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -111,3 +113,8 @@ kind = "object"
 "guided_split_count" = 8
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a short lamp with an angled support directing light onto a work surface."
+reviewed = "2026-12-15"

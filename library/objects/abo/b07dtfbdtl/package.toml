@@ -1,5 +1,5 @@
 id = "objects/abo/b07dtfbdtl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -58,6 +58,8 @@ kind = "object"
 "collision/hull_37.obj" = "intake:objects/abo/b07dtfbdtl/collision/hull_37.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – rivet modern gold globe table lamp, integrated led light", "bring chic vibes with the eye-catching opal globe piece that is sure to bring style. boldly designed and glamourous, yet functional, you'll never have to replace bulbs since integrated leds are", "metal in a satin brass plated finish with a white opal globe shade made of durable abs", "on/off touch switch on base, perfect for an office, living room, or bedroom"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -86,3 +88,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 38 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

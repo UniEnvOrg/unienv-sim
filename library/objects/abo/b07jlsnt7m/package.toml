@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlsnt7m"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jlsnt7m/collision/pillow_hull.obj"
 
 [metadata]
+noun = "round pillow"
+noun_aliases = ["throw pillow", "cushion", "pillow"]
 "language_annotations" = ["pillow", "amazon brand – rivet mid-century round velvet throw pillow, citron", "made in usa and imported", "round velvet pillow adds a soft and glamorous touch to your decor. hand-tufted design detail in center of pillow.", "diameter", "pillow cover and insert"]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -58,3 +60,8 @@ kind = "object"
 "original_obj_sha256" = "05fd666c3b383d44615b931f4b6961d1f8ac40f9d208e4b560802e1f1df13ebd"
 "representative_digest" = "sha256:434c050beb60ff4aee3bd5b4f9fc3f8260b58efff36fb5598a998db97d56f4ff"
 "mass_basis" = "ABO item_weight of this ASIN: 0.6 lb × 0.45359237 kg/lb."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a round cushion with a tufted center."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlgc7yc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jlgc7yc/collision/pillow_hull.obj"
 
 [metadata]
+noun = "throw pillow"
+noun_aliases = ["pillow", "cushion", "accent pillow"]
 "language_annotations" = ["pillow", "amazon brand – stone & beam classic outdoor throw pillow, light blue", "made in usa and imported", "this pillow features a classic awning stripe on the front and back to elevate your outdoor space."]
 "tags" = ["pillow"]
 "category" = "decor"
@@ -51,3 +53,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Dynamic: 0.680389 kg. ABO item_weight for this ASIN (1.5 lb × 0.45359237 kg/lb), not shipping weight. The original uniform-density COM and inertia recipe is retained; the tensor is scaled in proportion to mass. Explicit COM and inertia tensor are estimates, not measurements. One circumscribed 60-vertex collision envelope, using support planes with extra directions along the underside. The pillow may settle at a slant; no designed upright pose or soft deformation is implied."
 "mass_basis" = "ABO item_weight for this ASIN (1.5 lb × 0.45359237 kg/lb), not shipping weight."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small filled cushion with a decorative cover."
+reviewed = "2026-12-15"

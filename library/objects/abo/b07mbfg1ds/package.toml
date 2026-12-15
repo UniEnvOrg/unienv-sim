@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbfg1ds"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,6 +65,8 @@ kind = "object"
 "collision/part_44.obj" = "intake:objects/abo/b07mbfg1ds/collision/part_44.obj"
 
 [metadata]
+noun = "table lamp"
+noun_aliases = ["lamp", "bedside lamp"]
 "language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home table lamp with ceramic base, bulb included, charcoal gray", "table lamp with a smooth ceramic base with a high-gloss charcoal-gray glaze; brushed-nickel accents; tapered off-white linen shade", "traditional design and color make this the perfect accent lamp for a variety of styles and decor.", "1 60-watt equivalent led bulb included"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
@@ -93,3 +95,8 @@ kind = "object"
 "base_color_source" = "Repacked the ABO base-colour atlas from the original GLB, omitting explicit identity baseColorFactor values before flattening the two materials to avoid 8-bit multiplication overflow. Both RGB tiles match the opaque source images after bicubic resizing. Geometry, UVs, collision, placement and physics are unchanged from 0.1.0."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Open shade approximated by 24 tapered radial sectors at 0.21878–0.39941 m height. 21 separate fitted hulls for the solid body, stem and fittings, with axial slices for contoured bases. Small fasteners, some thin wires and recesses simplified. Fixed and unlit; no functional switching or articulation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
+reviewed = "2026-12-15"

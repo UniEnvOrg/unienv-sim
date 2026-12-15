@@ -1,5 +1,5 @@
 id = "objects/abo/b075x33qv4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -31,6 +31,8 @@ kind = "object"
 "collision/hull_10.obj" = "intake:objects/abo/b075x33qv4/collision/hull_10.obj"
 
 [metadata]
+noun = "round ottoman"
+noun_aliases = ["ottoman", "footstool"]
 "language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam janelle button tufted ottoman, dove", "tufting, buttons and nailhead trim come together in this stylish ottoman. tightly tufted upholstery and spindled wooden legs accent a piece that's useful as a seat for an extra guest, as well as a", "this item is made to order just for you", "diameter..", "durable polyester blend fabric; wood metal nickel-finished casters."]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
@@ -59,3 +61,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 11 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a padded circular footrest."
+reviewed = "2026-12-15"
