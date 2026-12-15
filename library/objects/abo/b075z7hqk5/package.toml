@@ -1,5 +1,5 @@
 id = "objects/abo/b075z7hqk5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -67,6 +67,8 @@ kind = "object"
 "collision/hull_46.obj" = "intake:objects/abo/b075z7hqk5/collision/hull_46.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "language_annotations" = ["desk", "home office desks", "amazon brand – rivet modern cross legged home office computer desk console, white gloss and walnut", "high gloss white lacquer finish and walnut veneer; silver hardware", "versatile piece with one storage compartment and one drawer on the front", "this two-tone desk is anything but your ordinary workstation. modern inspired design with a high gloss white lacquer finish is accented by warm walnut veneer, then mixed with crossed legs for a"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
@@ -100,3 +102,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 47 bounded convex pieces. Connected components subdivided by 16 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

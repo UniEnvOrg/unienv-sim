@@ -1,5 +1,5 @@
 id = "objects/abo/b07tzrlnfv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,6 +64,8 @@ kind = "object"
 "collision/hull_43.obj" = "intake:objects/abo/b07tzrlnfv/collision/hull_43.obj"
 
 [metadata]
+noun = "bar stool"
+noun_aliases = ["counter stool", "stool"]
 "language_annotations" = ["stool seating", "barstools", "amazon brand – rivet whit contemporary upholstered bar stool with gold accents, felt grey", "the dual-height stretcher bars that lend this high-rise barstool additional support double as a comfort-enhancing footrest. the rounded, open-backed design, upholstered in gorgeous felt grey, lends", "solid wood frame & legs with dark brown finish with gold accents", "dual-height stretcher bars add stability and double as a convenient footrest"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
@@ -99,3 +101,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 44 bounded convex pieces. Connected components subdivided by 26 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
 "representative_digest" = "sha256:e34e7bbec8e02360ac02905811a9fc99b748ce0345a7f78e5f687080ac6c279f"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a narrow seat on tall supports with a footrest."
+reviewed = "2026-12-15"

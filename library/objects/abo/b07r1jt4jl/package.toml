@@ -1,5 +1,5 @@
 id = "objects/abo/b07r1jt4jl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,6 +41,8 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07r1jt4jl/collision/hull_20.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "language_annotations" = ["desk", "home office desks", "amazonbasics retro hairpin compact computer desk - washed grey with black legs", "mid-century modern-inspired desk for offices, studios, bedrooms, or anywhere desk space is needed", "hairpin-style powder-coated metal legs add style and stability", "ideal for computer work, writing, as a vanity, console table, and more", "slim, minimal design saves space while offering an ample work area"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
@@ -76,3 +78,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "76f95d7e9e615f77522e3abb2c43d4343c4fa8df6f46990c036a01b34a6f0d72"
 "representative_digest" = "sha256:3c26ce6ceeea450829c69e3014ae08b5976e9e13220b246cd2f2e66a4431dc47"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

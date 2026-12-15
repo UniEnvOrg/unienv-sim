@@ -1,5 +1,5 @@
 id = "objects/abo/b075x61w35"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -26,6 +26,8 @@ kind = "object"
 "collision/hull_05.obj" = "intake:objects/abo/b075x61w35/collision/hull_05.obj"
 
 [metadata]
+noun = "ottoman"
+noun_aliases = ["footstool", "footrest"]
 "language_annotations" = ["home furniture and decor", "accent furniture", "amazon brand – stone & beam leila ottoman, linen", "this item is made to order just for you", "solid wood frame and legs with durable fabric upholstery.", "firm nylon webbing makes cushion resilient"]
 "tags" = ["accent_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
@@ -61,3 +63,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "3df2972bdb707ee4498ddb4d6245342abaaad71e9258c2271f91916af7c05aed"
 "representative_digest" = "sha256:5f12706e068adb0deb97979475216f07b7d722b59e99d67a46c7d940cd2ae0b0"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low padded footrest with no back or arms."
+reviewed = "2026-12-15"

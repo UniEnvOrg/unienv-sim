@@ -1,5 +1,5 @@
 id = "objects/abo/b082dfl4jw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_48.obj" = "intake:objects/abo/b082dfl4jw/collision/hull_48.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b082dfp8n8"
 "language_annotations" = ["desk", "home office desks", "amazon brand – rivet avery industrial home office writing desk with metal base, chestnut brown finish", "industrial style meets contemporary functionality in this sturdy, streamlined desk. this versatile piece makes a home office or workplace style statement while also standing up to daily use. a single", "durable mdf with chestnut-finished hardwood veneer and an antique bronze-finished metal base", "a wide top offers ample workspace for writers, artists, or busy professionals. the single drawer slides easily."]
 "tags" = ["desk", "home_office_desks"]
@@ -110,3 +112,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:cb6f2f777da4c452a69a859bb8eac2c551e5fabbf80a67fff1ca1f64647d0ca4"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

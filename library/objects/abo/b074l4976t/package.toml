@@ -1,5 +1,5 @@
 id = "objects/abo/b074l4976t"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -24,6 +24,8 @@ kind = "object"
 "collision/hull_03.obj" = "intake:objects/abo/b074l4976t/collision/hull_03.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07gfww5jz"
 "language_annotations" = ["desk", "desks", "amazon brand - movian belaya classic desk with curved top, light brown oak-effect", "classic oak foil finish", "unique curved top design", "features an elegant and timeless design"]
 "tags" = ["desk", "desks"]
@@ -65,3 +67,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:d1286256fb4f4f20f5a8f76b6f605776d1f8a6bd0881c2b19cc9d77f2363127f"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

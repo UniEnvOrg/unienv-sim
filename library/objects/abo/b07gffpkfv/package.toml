@@ -1,5 +1,5 @@
 id = "objects/abo/b07gffpkfv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -29,6 +29,8 @@ kind = "object"
 "collision/hull_08.obj" = "intake:objects/abo/b07gffpkfv/collision/hull_08.obj"
 
 [metadata]
+noun = "wardrobe"
+noun_aliases = ["armoire", "clothes cabinet"]
 "language_annotations" = ["cabinet", "bedroom wardrobes", "amazon brand - movian inari modern 2-door 2-drawer wardrobe, white", "minimalist white melamine finish", "sturdy particle board construction", "stylish yet perfectly practical design"]
 "tags" = ["bedroom_wardrobes", "cabinet"]
 "category" = "floor_furniture"
@@ -57,3 +59,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 9 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a tall cupboard with doors for clothes storage."
+reviewed = "2026-12-15"

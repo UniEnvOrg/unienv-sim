@@ -1,5 +1,5 @@
 id = "objects/abo/b07r3x4ryd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,6 +65,8 @@ kind = "object"
 "collision/hull_44.obj" = "intake:objects/abo/b07r3x4ryd/collision/hull_44.obj"
 
 [metadata]
+noun = "bar stool"
+noun_aliases = ["counter stool", "stool"]
 "language_annotations" = ["stool seating", "barstools", "amazonbasics modern adjustable swivel bar/island stools - pu with chrome air lift - set of 2, espresso", "set of two swiveling stools for kitchen islands, high tables, or bars", "durable, attractive faux leather upholstery", "thick foam-cushioned backrests and seats add support and comfort", "360 degree swivel capability and air-lift height adjustment mechanism"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
@@ -103,3 +105,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Original listing sold as a pack of 2. The entire ABO scan depicts one intact item. No components were extracted. No pack weight is used. 45 bounded convex pieces. Connected components subdivided by 30 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
 "representative_digest" = "sha256:229ce302b1766fc67f25838cdaec4b363a7cb06bcad004720d53f97b3c2f6f43"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a narrow seat on tall supports with a footrest."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4smhq1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07b4smhq1/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["runner rug", "runner", "carpet"]
 "language_annotations" = ["home furniture and decor", "222425 - area rugs, runners & pads", "amazon brand – stone & beam striped leather runner rug, beige", "your room will be anything but boring with the addition of a textured leather runner. the striped beige tones will bring a modern yet warm and inviting feel to your hallway or entryway.", "flat low-pile is easy to clean and fits well under furniture.", "pair with rug pad"]
 "tags" = ["222425_area_rugs_runners_pads", "box_gripper_graspable", "home_furniture_and_decor"]
 "category" = "rug"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a long, narrow outline."
+reviewed = "2026-12-15"

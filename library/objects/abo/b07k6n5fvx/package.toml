@@ -1,5 +1,5 @@
 id = "objects/abo/b07k6n5fvx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,6 +43,8 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b07k6n5fvx/collision/hull_22.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07k6n3xkz"
 "language_annotations" = ["desk", "desks", "amazon brand - movian ohrid 1-door 1-drawer desk, white", "dimensions:. knee space:. weight capacity: 40 kg", "sturdy manufactured wood with décor finish", "functional design with exceptional storage thanks to its right hand side cabinet", "elegantly rounded corners & spacious drawer with ball bearing glides and safety stop"]
 "tags" = ["desk", "desks"]
@@ -84,3 +86,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:3714260465b718b88243d00b18a5025eefb2c11e57d998b0d145885cce5f19d7"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b082jh42qq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,6 +66,8 @@ kind = "object"
 "collision/hull_45.obj" = "intake:objects/abo/b082jh42qq/collision/hull_45.obj"
 
 [metadata]
+noun = "filing cabinet"
+noun_aliases = ["file cabinet", "drawer unit"]
 "variant_of" = "objects/abo/b082jgpblq"
 "language_annotations" = ["cabinet", "file cabinets", "amazon brand – stone & beam 2-drawer rolling file cabinet, weathered gray finish", "modern farmhouse style meets contemporary convenience with this charming weathered-gray file cabinet. both functional and beautiful, this piece is designed to look great while standing up to daily", "durable mdf wood with gray-washed pine veneer, casters and antique bronze handles", "the 2 generously sized drawers offer stylish storage of files, supplies, and more. casters make this cabinet especially adaptable."]
 "tags" = ["cabinet", "file_cabinets"]
@@ -107,3 +109,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:bfa1296ff70d5b81c784b5309e1261c393db401cbbba66bc7077994a823c4429"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact cabinet with deep stacked file drawers."
+reviewed = "2026-12-15"

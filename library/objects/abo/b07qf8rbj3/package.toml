@@ -1,5 +1,5 @@
 id = "objects/abo/b07qf8rbj3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/piece_63.obj" = "intake:objects/abo/b07qf8rbj3/collision/piece_63.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – rivet rustic stoneware crosshatch indoor outdoor flower plant pot, silver", "planter is 100% stoneware with electroplated silver crosshatch textured look.", "diameter x high", "durable stoneware pot great for display or holding a plant. clean, simple design and neutral colors will blend anywhere.", "wipes clean with soft, dry cloth. pot includes a drainage hole."]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -125,3 +127,8 @@ kind = "object"
 "aperture_radius_loss_mm" = 5.075587300000128
 "aperture_scan_radius_mm" = 114.2006895
 "aperture_loss_limit_mm" = 5.7100344750000005
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

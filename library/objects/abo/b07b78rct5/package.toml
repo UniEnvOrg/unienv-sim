@@ -1,5 +1,5 @@
 id = "objects/abo/b07b78rct5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,6 +63,8 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b07b78rct5/collision/hull_42.obj"
 
 [metadata]
+noun = "sideboard"
+noun_aliases = ["buffet cabinet", "credenza"]
 "language_annotations" = ["cabinet", "buffets & sideboards", "amazon brand – stone & beam creston modern wood dining buffet, cabinet credenza, storage, grey", "distressed finish combined with clean, simple design makes this buffet ideal for a modern farmhouse décor. removable shelves and dividers inside give you versatile storage options, while the three", "hardwood made of poplar solids; oak veneer has distressed finish", "ideal for a modern farmhouse décor"]
 "tags" = ["buffets_sideboards", "cabinet"]
 "category" = "floor_furniture"
@@ -96,3 +98,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 43 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a wide storage cabinet with a serving surface."
+reviewed = "2026-12-15"

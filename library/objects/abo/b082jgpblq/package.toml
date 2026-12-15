@@ -1,5 +1,5 @@
 id = "objects/abo/b082jgpblq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -67,6 +67,8 @@ kind = "object"
 "collision/hull_46.obj" = "intake:objects/abo/b082jgpblq/collision/hull_46.obj"
 
 [metadata]
+noun = "filing cabinet"
+noun_aliases = ["file cabinet", "drawer unit"]
 "language_annotations" = ["cabinet", "file cabinets", "amazon brand – stone & beam 2-drawer rolling file cabinet, maple finish", "classic style meets contemporary convenience with this charming maple-finished file cabinet. both functional and beautiful, this piece is designed to look great while standing up to daily use. sturdy", "durable mdf wood construction with maple-finished pine veneer, casters and antique bronze handles", "the 2 generously sized drawers offer stylish storage of files, supplies, and more. casters make this cabinet especially adaptable."]
 "tags" = ["cabinet", "file_cabinets"]
 "category" = "floor_furniture"
@@ -100,3 +102,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 47 bounded convex pieces. Connected components subdivided by 7 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact cabinet with deep stacked file drawers."
+reviewed = "2026-12-15"

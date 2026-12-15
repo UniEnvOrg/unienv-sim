@@ -1,5 +1,5 @@
 id = "objects/abo/b07qdnqpc5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,6 +52,8 @@ kind = "object"
 "collision/hull_31.obj" = "intake:objects/abo/b07qdnqpc5/collision/hull_31.obj"
 
 [metadata]
+noun = "counter stool"
+noun_aliases = ["bar stool", "stool"]
 "language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam carson tufted kitchen counter bar stool, hemp", "an amazon brand - modern tufting on the back, along with substantial padding in the back and seat, make this bar stool stylish and comfortable. the seat rests upon on classic tall wooden legs.", ". base height is.", "95% polyester, 5% nylon on a solid hardwood frame", "foam padding and elastic suspension system keeps upholstery firm and resilient"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
@@ -85,3 +87,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 32 bounded convex pieces. Connected components subdivided by 6 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a tall seat above a footrest."
+reviewed = "2026-12-15"

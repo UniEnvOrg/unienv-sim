@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc6vkwb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -53,6 +53,8 @@ kind = "object"
 "collision/piece_32.obj" = "intake:objects/abo/b07qc6vkwb/collision/piece_32.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – rivet rustic textured stoneware indoor planter pot, dark grey", "planter is 100% stoneware with dark grey colored crosshatch textured look.", "diameter x high", "durable stoneware pot great for display or holding a plant. clean, simple design and neutral colors will blend anywhere.", "wipes clean with soft, dry cloth. pot includes a drainage hole."]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -82,3 +84,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 3.401943 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07QC6VKWB). Scan-fitted base and 16 convex wall sectors in each of two height bands; radii sampled across 39 elevations. Polygonal approximation, no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

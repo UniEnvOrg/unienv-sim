@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8fn8tp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,6 +54,8 @@ kind = "object"
 "collision/hull_33.obj" = "intake:objects/abo/b07b8fn8tp/collision/hull_33.obj"
 
 [metadata]
+noun = "console table"
+noun_aliases = ["sofa table", "hall table", "table"]
 "language_annotations" = ["home furniture and decor", "television stands & entertainment centers", "amazon brand – stone & beam traditional oak wood media tv console table, walnut finish", "a traditional console table takes on modern functionality, whether used behind a sofa, against a wall in a hallway, or even as a desk. a narrow top is anchored on a single turned-wood leg on either", "made of solid oak with a walnut finish.", "traditional design with walnut veneer"]
 "tags" = ["home_furniture_and_decor", "television_stands_entertainment_centers"]
 "category" = "floor_furniture"
@@ -87,3 +89,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 34 bounded convex pieces. Connected components subdivided by 25 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long narrow tabletop raised on a tall base."
+reviewed = "2026-12-15"

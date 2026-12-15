@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwx45w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/piece_63.obj" = "intake:objects/abo/b075hwx45w/collision/piece_63.obj"
 
 [metadata]
+noun = "tall planter"
+noun_aliases = ["vase", "planter", "plant pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – rivet rustic stoneware indoor outdoor flower plant home decor cylinder vase, bronze", "with or without flowers, this vase will add class and sophistication to any room. the exterior is white with an electroplated bronze finish, and the interior is a darker grey. this piece will bridge", "clean, simple design and neutral colors will blend anywhere", "vase is 100% stoneware with electroplated silver finish", "diameter x high"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -125,3 +127,8 @@ kind = "object"
 "aperture_radius_loss_mm" = 1.0008321707106818
 "aperture_scan_radius_mm" = 40.033280000000005
 "aperture_loss_limit_mm" = 2.0016640000000003
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a tall planter."
+reviewed = "2026-12-15"

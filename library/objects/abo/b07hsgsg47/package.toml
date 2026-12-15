@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsgsg47"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,6 +80,8 @@ kind = "object"
 "collision/piece_59.obj" = "intake:objects/abo/b07hsgsg47/collision/piece_59.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – rivet westline modern indoor outdoor hand painted stoneware planter flower pot, red white blue black", "enjoy your favorite plant in this trendy new pot. this planter has colorful hand-painted rings that shade from red to blue, and it looks great with succulent plants, house plants, and artificial", "exterior: diameter; interior: diameter", "100% stoneware", "designed for indoor or artificial plants; no drainage hole"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -114,3 +116,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 2.244181 kg. Listing weight absent or inconsistent with scan dimensions. Empty stoneware vessel estimated at 380 kg/m³ effective convex-envelope density including air, based on comparable ABO pottery. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07HSGSG47). Fitted 24-sided base split into four coplanar quadrants for distributed contact, plus 14 azimuthal sectors per height band (radially balanced at vertices and edge midpoints; four bands selected by minimax radial profile error over 111 elevations). Sectors overlap by 0.0009 rad at seams. Open cavity, polygonal rim and simplified curved walls; no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

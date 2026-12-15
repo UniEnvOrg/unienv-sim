@@ -1,5 +1,5 @@
 id = "objects/abo/b082dfp8n8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,6 +59,8 @@ kind = "object"
 "collision/hull_38.obj" = "intake:objects/abo/b082dfp8n8/collision/hull_38.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "language_annotations" = ["desk", "home office desks", "amazon brand – rivet avery industrial home office writing desk with metal base, weathered gray oak finish", "industrial style meets contemporary functionality in this sturdy, streamlined desk. this versatile piece makes a home office or workplace style statement while also standing up to daily use. a single", "durable mdf wood with gray-washed-oak-finished hardwood veneer and an antique bronze-finished metal base", "a wide top offers ample workspace for writers, artists, or busy professionals. the single drawer slides easily."]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
@@ -87,3 +89,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 39 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

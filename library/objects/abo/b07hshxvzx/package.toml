@@ -1,5 +1,5 @@
 id = "objects/abo/b07hshxvzx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,6 +51,8 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b07hshxvzx/collision/hull_30.obj"
 
 [metadata]
+noun = "bar stool"
+noun_aliases = ["counter stool", "stool"]
 "language_annotations" = ["stool seating", "barstools", "amazon brand – rivet modern wood kitchen counter barstool, natural finish", "this modern barstool is made of sturdy solid birch with a natural finish; it features a contoured seat and no back for a classically minimalist profile with maximized style and sophistication.", "sturdy, solid birch wood construction for stability", "”w x 29.5”h", "assemble in 15 minutes or less."]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
@@ -79,3 +81,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 31 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a narrow seat on tall supports with a footrest."
+reviewed = "2026-12-15"

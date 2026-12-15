@@ -1,5 +1,5 @@
 id = "objects/abo/b0842l95pd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,6 +80,8 @@ kind = "object"
 "collision/piece_59.obj" = "intake:objects/abo/b0842l95pd/collision/piece_59.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – stone & beam textured stoneware planter, ivory", "with its stylish woven pattern, this ivory-glazed pot will set off any kind of plant or flower arrangement, whether indoors or out. use it as a coffee-table centerpiece, or set it on the steps", "diameter; interior diameter", "made from 100% stoneware for long-lasting durability", "with a drainage hole in the bottom, this pot is perfect for direct or indirect planting."]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -114,3 +116,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 1.750867 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B0842L95PD). Fitted 24-sided base split into four coplanar quadrants for distributed contact, plus 14 azimuthal sectors per height band (radially balanced at vertices and edge midpoints; four bands selected by minimax radial profile error over 111 elevations). Sectors overlap by 0.0009 rad at seams. Open cavity, polygonal rim and simplified curved walls; no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

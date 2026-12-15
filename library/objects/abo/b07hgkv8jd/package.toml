@@ -1,5 +1,5 @@
 id = "objects/abo/b07hgkv8jd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -26,6 +26,8 @@ kind = "object"
 "collision/hull_05.obj" = "intake:objects/abo/b07hgkv8jd/collision/hull_05.obj"
 
 [metadata]
+noun = "ottoman"
+noun_aliases = ["footstool", "footrest"]
 "language_annotations" = ["home furniture and decor", "footstools & ottomans", "amazon brand - rivet madison lift-top storage ottoman/footstool with inner tray, dark grey", "it's a footstool, a storage space, an end table, an extra seat for company. turn over the lid and voila -- it's an extra tray for snacks! an ottoman couldn't be more clever and multi-tasking than", "wood frame", "modern, round design"]
 "tags" = ["footstools_ottomans", "home_furniture_and_decor"]
 "category" = "floor_furniture"
@@ -54,3 +56,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 6 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low padded footrest with no back or arms."
+reviewed = "2026-12-15"

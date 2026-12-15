@@ -1,5 +1,5 @@
 id = "objects/abo/b07k6s7qhq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,6 +52,8 @@ kind = "object"
 "collision/hull_31.obj" = "intake:objects/abo/b07k6s7qhq/collision/hull_31.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07k6qbdc8"
 "language_annotations" = ["desk", "mesas para ordenador", "marca amazon - movian severn - escritorio móvil, color roble san remo", "bandeja para teclado:. capacidad de carga: 5 kg"]
 "tags" = ["desk", "mesas_para_ordenador"]
@@ -93,3 +95,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:f700e019e5351265f1c5b46e8c2001ee34e88635065f57b246748aac5c8f28aa"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

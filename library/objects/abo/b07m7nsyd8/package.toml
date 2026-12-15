@@ -1,5 +1,5 @@
 id = "objects/abo/b07m7nsyd8"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -64,6 +64,8 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b07m7nsyd8/collision/hull_42.obj"
 
 [metadata]
+noun = "kitchen cart"
+noun_aliases = ["rolling cart", "trolley"]
 "language_annotations" = ["home furniture and decor", "kitchen islands & carts", "ravenna home 2-drawer kitchen cart, black wood", "wood kitchen cart on casters", "wood top; 2 drawers; 2 sliding storage crates; open shelf", "amazing finish details combine to offer huge storage functions and usability."]
 "tags" = ["home_furniture_and_decor", "kitchen_islands_carts"]
 "category" = "floor_furniture"
@@ -98,3 +100,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 43 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion. 0.2.0: Restore the missing individual front slats of both cart bins without filling the gaps between slats. Changes are confined to collision and documentation; visual geometry and textures are unchanged."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a work surface with storage underneath on casters."
+reviewed = "2026-12-15"

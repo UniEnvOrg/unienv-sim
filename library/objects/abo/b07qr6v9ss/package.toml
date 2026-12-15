@@ -1,5 +1,5 @@
 id = "objects/abo/b07qr6v9ss"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -62,6 +62,8 @@ kind = "object"
 "collision/hull_41.obj" = "intake:objects/abo/b07qr6v9ss/collision/hull_41.obj"
 
 [metadata]
+noun = "bar stool"
+noun_aliases = ["counter stool", "stool"]
 "language_annotations" = ["stool seating", "sgabelli da bar", "amazon brand - movian sarnen - set da 2 sgabelli da bar, nero"]
 "tags" = ["sgabelli_da_bar", "stool_seating"]
 "category" = "floor_furniture"
@@ -103,3 +105,8 @@ kind = "object"
 "listing_note" = "Original listing sold as a pack of 2. The scan depicts one intact item. No components were extracted; no pack weight is used."
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a narrow seat on tall supports with a footrest."
+reviewed = "2026-12-15"

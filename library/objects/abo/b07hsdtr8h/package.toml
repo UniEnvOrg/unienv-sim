@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsdtr8h"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -55,6 +55,8 @@ kind = "object"
 "collision/hull_34.obj" = "intake:objects/abo/b07hsdtr8h/collision/hull_34.obj"
 
 [metadata]
+noun = "counter stool"
+noun_aliases = ["bar stool", "stool"]
 "language_annotations" = ["stool seating", "barstools", "amazon brand – rivet whit contemporary upholstered counter height stool with gold accents, flannel grey", "the dual-height stretcher bars that lend this high-rise barstool additional support double as a comfort-enhancing footrest. the rounded, open-backed design, upholstered in gorgeous flannel grey", "solid wood frame & legs with dark brown finish with gold accents", "dual-height stretcher bars add stability and double as a convenient footrest"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
@@ -93,3 +95,8 @@ kind = "object"
 "guided_split_count" = 4
 "depth_gate" = "ABO-depth6-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a tall seat above a footrest."
+reviewed = "2026-12-15"

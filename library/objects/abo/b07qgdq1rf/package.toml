@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgdq1rf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -18,6 +18,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "Amazon Brand – Rivet Rustic Stoneware Crosshatch Indoor Outdoor Flower Plant Pot, 7.9\" High, Coral", "Rigid planter without contents. Dimensions follow the uniformly scaled scan."]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -47,3 +49,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07qjkwbzv@0.1.0#sha256:8a938158f4f357415cf3fb08aa1f073305df59660cb50f3bd322d96acc03ccb0"
 "alias_evidence" = "passes uniform resize tests. "
 "mass_basis" = "ABO item_weight (5.7 lb) for B07QGDQ1RF, converted to 2.58548 kg at the listed scale."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

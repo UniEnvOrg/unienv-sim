@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfs1v51"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,6 +41,8 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07gfs1v51/collision/hull_20.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "language_annotations" = ["desk", "desks", "amazon brand - movian idro 4-drawer desk, light brown/oak foil finish", "classic oak foil finish", "sturdy particle board construction", "stylish yet perfectly practical design"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
@@ -76,3 +78,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 21 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
 "representative_digest" = "sha256:09f183884cd2daf71ec75ad628740e07220d43fad2c32c8a3451db6e122873c3"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

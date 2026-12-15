@@ -1,5 +1,5 @@
 id = "objects/abo/b07k6n3tnh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,6 +54,8 @@ kind = "object"
 "collision/hull_33.obj" = "intake:objects/abo/b07k6n3tnh/collision/hull_33.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07k77kz7t"
 "language_annotations" = ["desk", "desks", "amazon brand - movian sava 2-door 1-drawer writing desk, white", "dimensions:. knee space:. weight capacity: 40 kg", "sturdy manufactured wood with décor finish", "functional design with exceptional storage: one drawer and 2 doors hiding 2 interior shelves and cpu storage space", "elegantly rounded corners and soft close mechanism"]
 "tags" = ["desk", "desks"]
@@ -95,3 +97,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:bc68b51265a716d314d3d816c5225ff198fdb0c3e7586f9de5bf7ef80e40c89b"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lm3kh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_48.obj" = "intake:objects/abo/b07p5lm3kh/collision/hull_48.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["home furniture and decor", "decorative stones", "amazon brand – stone & beam charles classic oversized upholstered chair, stone", "let yourself be wrapped in comfort by this generously plush chair. traditional rolled arms and turned wood legs are combined with modern upholstery for a welcome update on a classic piece.", "solid hardwood frame; upholstery: 95% polyester, 5% nylon", "removable back and seat cushions make upkeep a breeze."]
 "tags" = ["decorative_stones", "home_furniture_and_decor"]
 "category" = "floor_furniture"
@@ -107,3 +109,8 @@ kind = "object"
 "guided_split_count" = 1
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-15"

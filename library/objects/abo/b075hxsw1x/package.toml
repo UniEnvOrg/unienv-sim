@@ -1,5 +1,5 @@
 id = "objects/abo/b075hxsw1x"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "texture.png" = "intake:objects/abo/b075hxsw1x/texture.png"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "category" = "tabletop_object"
 "fixed" = false
 "graspable" = false
@@ -125,3 +127,8 @@ kind = "object"
 "aperture_radius_loss_mm" = 2.5099567999999977
 "aperture_scan_radius_mm" = 51.4541144
 "aperture_loss_limit_mm" = 2.57270572
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

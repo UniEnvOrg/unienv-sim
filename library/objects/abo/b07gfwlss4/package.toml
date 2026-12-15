@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfwlss4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -28,6 +28,8 @@ kind = "object"
 "collision/hull_07.obj" = "intake:objects/abo/b07gfwlss4/collision/hull_07.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07gffqzrq"
 "language_annotations" = ["desk", "desks", "amazon brand - movian inari 1-drawer desk, light brown/oak foil finish", "classic oak foil finish", "sturdy particle board construction", "stylish yet perfectly practical design"]
 "tags" = ["desk", "desks"]
@@ -69,3 +71,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:ff1780a75d77a9253d565d1c8f0495f3fc7d98f4334e6b6e9f237beca8868b6e"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b08c2nyn5y"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,6 +43,8 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b08c2nyn5y/collision/hull_22.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07xl85ydn"
 "language_annotations" = ["desk", "amazon brand – umi computer writing desk simple computer table for home office sturdy wooden desk latop pc workstation", "►【modern simple design】this modern simple desk designed in elegance unifies rigid metal with wooden boards, resulting in a unique display of delicate charm.", "►【high quality desk panel】desktop of this pc computer desk made of mdf, waterproof and anti-scratch, easy to clean.", "►【ultra sturdy frame】the simple computer desk constructed of heavy-duty powder-coated frame and triangular junction design can ensure more durability and long-lasting. with four height-adjustable leg", "►【multifunctional use】suitable use as computer desk, study desk, office desk, writing table, pc laptop table, workstation etc, fits for small room."]
 "tags" = ["desk"]
@@ -84,3 +86,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:d3c4598f37eb347c37d357a7ca5b457a10b2d7072ba4ae850490bf5da466d337"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

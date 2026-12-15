@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhyd4gw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07qhyd4gw/collision/hull_47.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["home furniture and decor", "living room furniture", "amazon brand – stone & beam anne marie contemporary oversized accent chair, grey", "this oversized chair’s modern take on a classic design perfectly enhances your transitional-style home decor without sacrificing comfort. the cushions are reversible to enhance durability and prolong", "sturdy wood frame and legs with durable 100% polypropylene upholstery", "loose seat and back cushions are reversible to help keep this item looking great over time"]
 "tags" = ["home_furniture_and_decor", "living_room_furniture"]
 "category" = "floor_furniture"
@@ -103,3 +105,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 29 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
 "representative_digest" = "sha256:a85f1eeba6265fb2d88754371d6cb3652fab0a580963bd2e4cbd815f8e0903ce"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-15"

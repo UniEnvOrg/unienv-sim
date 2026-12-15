@@ -1,5 +1,5 @@
 id = "objects/abo/b075yvhqvv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,6 +35,8 @@ kind = "object"
 "collision/hull_14.obj" = "intake:objects/abo/b075yvhqvv/collision/hull_14.obj"
 
 [metadata]
+noun = "counter stool"
+noun_aliases = ["bar stool", "stool"]
 "language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam fremont rustic kitchen counter saddle farmhouse bar stool, height, natural wood", "modern meets rustic in this sturdy counter-height stool. solid acacia wood legs are combined with a backless hardwood seat in matching natural-look finish. this handsome stool is great for a kitchen", ". seat height is.", "solid acacia legs are topped by hardwood seat; natural-look wood finish", "seat is curved for comfort. modern and rustic touches blend with a range of styles."]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
@@ -63,3 +65,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 15 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a tall seat above a footrest."
+reviewed = "2026-12-15"

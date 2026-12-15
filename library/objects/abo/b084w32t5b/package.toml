@@ -1,5 +1,5 @@
 id = "objects/abo/b084w32t5b"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_48.obj" = "intake:objects/abo/b084w32t5b/collision/hull_48.obj"
 
 [metadata]
+noun = "counter stool"
+noun_aliases = ["bar stool", "stool"]
 "language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam morgan memory-swivel barstool, hemp", "this barstool features a memory swivel that returns the seat to its proper position every time. the hemp-colored upholstery and button-tufted chair back give this barstool a touch of class.", "solid hardwood frame with moisture-repellent, stain-resistant fabric", "a memory-swivel mechanism means this barstool always looks tidy."]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
@@ -107,3 +109,8 @@ kind = "object"
 "guided_split_count" = 1
 "depth_gate" = "ABO-depth6-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a tall seat above a footrest."
+reviewed = "2026-12-15"

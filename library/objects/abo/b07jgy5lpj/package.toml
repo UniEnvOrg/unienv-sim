@@ -1,5 +1,5 @@
 id = "objects/abo/b07jgy5lpj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,6 +39,8 @@ kind = "object"
 "collision/hull_18.obj" = "intake:objects/abo/b07jgy5lpj/collision/hull_18.obj"
 
 [metadata]
+noun = "cabinet"
+noun_aliases = ["storage cabinet"]
 "language_annotations" = ["cabinet", "bedroom wardrobes", "amazon brand - movian loue sliding door wardrobe, white/light brown oak-effect", "minimalist, functional and streamlined design", "features built-in bar and upper shelves", "two doors and main storage compartments"]
 "tags" = ["bedroom_wardrobes", "cabinet"]
 "category" = "floor_furniture"
@@ -72,3 +74,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 19 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an enclosed storage unit."
+reviewed = "2026-12-15"

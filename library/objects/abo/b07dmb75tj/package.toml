@@ -1,5 +1,5 @@
 id = "objects/abo/b07dmb75tj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,6 +23,8 @@ kind = "object"
 "collision/hull_02.obj" = "intake:objects/abo/b07dmb75tj/collision/hull_02.obj"
 
 [metadata]
+noun = "cabinet"
+noun_aliases = ["storage cabinet"]
 "language_annotations" = ["cabinet", "lifestyle ashlyn cabinet white finish, large", "features include storage drawer, two cabinet doors each containing two adjustable shelves", "include anti-tilt safety feature, fits securely to the wall and cabinet", "perfect storage accessory for any living home", "assembly video link: youtube/co_hfadf3l0"]
 "tags" = ["cabinet"]
 "category" = "floor_furniture"
@@ -51,3 +53,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 3 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an enclosed storage unit."
+reviewed = "2026-12-15"

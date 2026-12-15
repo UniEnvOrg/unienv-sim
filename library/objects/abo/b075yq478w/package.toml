@@ -1,5 +1,5 @@
 id = "objects/abo/b075yq478w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,6 +59,8 @@ kind = "object"
 "collision/hull_38.obj" = "intake:objects/abo/b075yq478w/collision/hull_38.obj"
 
 [metadata]
+noun = "counter stool"
+noun_aliases = ["bar stool", "stool"]
 "language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam carson tufted leather counter height kitchen stool, brown", "your purchase includes one stone & beam carson tufted kitchen stool | not pair", "product dimensions – 23.6” w x 18.5” l x 41” h | floor to seat – 25” | weight – 15.4 lbs.", "no assembly required | wipe with soft dry cloth to clean", "98% polyester/2% nylon fabric | solid poplar legs with espresso finish"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
@@ -92,3 +94,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 39 bounded convex pieces. Connected components subdivided by 15 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a tall seat above a footrest."
+reviewed = "2026-12-15"

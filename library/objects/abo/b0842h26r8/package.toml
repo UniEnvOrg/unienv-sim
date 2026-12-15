@@ -1,5 +1,5 @@
 id = "objects/abo/b0842h26r8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/piece_63.obj" = "intake:objects/abo/b0842h26r8/collision/piece_63.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – rivet geometric ceramic planter, golden yellow", "with or without a plant, this beautiful stoneware pot brings a stylish touch to your office or any room in your home. its compact size makes it great for a windowsill or desktop. white geometric", "diameter; interior diameter", "made from 100% stoneware for long-lasting durability", "ideal for a house plant, or simply for decor"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -125,3 +127,8 @@ kind = "object"
 "aperture_radius_loss_mm" = 1.264962941421366
 "aperture_scan_radius_mm" = 49.3335414
 "aperture_loss_limit_mm" = 2.4666770700000002
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

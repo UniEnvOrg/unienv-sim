@@ -1,5 +1,5 @@
 id = "objects/abo/b07mf1s234"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -58,6 +58,8 @@ kind = "object"
 "collision/hull_37.obj" = "intake:objects/abo/b07mf1s234/collision/hull_37.obj"
 
 [metadata]
+noun = "counter stool"
+noun_aliases = ["bar stool", "stool"]
 "language_annotations" = ["stool seating", "barstools", "amazon brand – ravenna home modern bar stool with back, height, beige, set of 2", "barstool of durable fabric on wood frame", "contemporary design with wooden frame and tufted upholstery in beige fabric; solid-wood legs with black finish", "foam padding and elastic suspension system keep the back and seat firm and springy."]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
@@ -94,3 +96,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Original listing sold as a pack of 2. The entire ABO scan depicts one intact item. No components were extracted. No pack weight is used. 38 bounded convex pieces. Connected components subdivided by 21 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a tall seat above a footrest."
+reviewed = "2026-12-15"

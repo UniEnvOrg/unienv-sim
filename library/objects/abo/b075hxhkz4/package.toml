@@ -1,5 +1,5 @@
 id = "objects/abo/b075hxhkz4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/piece_63.obj" = "intake:objects/abo/b075hxhkz4/collision/piece_63.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "variant_of" = "objects/abo/b07qd5fxrz"
 "language_annotations" = ["planter", "planters", "amazon brand – rivet rustic stoneware crosshatch indoor outdoor flower plant pot, bronze, medium planter", "with or without a plant, this pot will add class and sophistication to any room. the exterior is white with an electroplated bronze finish, and the interior is a darker bronze. this piece will bridge", "clean, simple design and neutral colors will blend anywhere", "planter is 100% stoneware with electroplated bronze finish", "diameter x high"]
 "tags" = ["planter", "planters"]
@@ -127,3 +129,8 @@ kind = "object"
 "aperture_radius_loss_mm" = 3.5484776000000022
 "aperture_scan_radius_mm" = 72.74379080000001
 "aperture_loss_limit_mm" = 3.637189540000001
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

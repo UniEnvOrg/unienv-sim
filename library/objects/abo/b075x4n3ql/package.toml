@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4n3ql"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -26,6 +26,8 @@ kind = "object"
 "collision/hull_05.obj" = "intake:objects/abo/b075x4n3ql/collision/hull_05.obj"
 
 [metadata]
+noun = "ottoman"
+noun_aliases = ["footstool", "footrest"]
 "language_annotations" = ["home furniture and decor", "accent furniture", "amazon brand – stone & beam marin upholstered ottoman, beige", "this item is made to order just for you", "sturdy hardwood frame with durable performance fabric upholstery", "firm nylon webbing makes cushion resilient"]
 "tags" = ["accent_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
@@ -61,3 +63,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "0f36c9cdf10f6547b958c549e97e162c5d1469501ee740af820d25421ef7bff6"
 "representative_digest" = "sha256:bdebbd2f72c4a9de377274cb5515847da306f653b1f4b1f547ca77ee72025230"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a low padded footrest with no back or arms."
+reviewed = "2026-12-15"

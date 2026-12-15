@@ -1,5 +1,5 @@
 id = "objects/abo/b075hr7lhq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/piece_63.obj" = "intake:objects/abo/b075hr7lhq/collision/piece_63.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – rivet rustic stoneware crosshatch indoor flower plant pot, silver, medium planter", "with or without a plant, this pot will add class and sophistication to any room. the exterior is white with an electroplated silver finish, and the interior is a darker grey. this piece will bridge", "clean, simple design and neutral colors will blend anywhere", "planter is 100% stoneware with electroplated silver finish", "diameter x high"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -125,3 +127,8 @@ kind = "object"
 "aperture_radius_loss_mm" = 3.2056728535534154
 "aperture_scan_radius_mm" = 65.71627600000001
 "aperture_loss_limit_mm" = 3.2858138000000006
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

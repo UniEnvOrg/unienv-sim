@@ -1,5 +1,5 @@
 id = "objects/abo/b07gffkrsd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -27,6 +27,8 @@ kind = "object"
 "collision/hull_06.obj" = "intake:objects/abo/b07gffkrsd/collision/hull_06.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "language_annotations" = ["desk", "armarios", "marca amazon - movian indre modern - escritorio con 1 cajón"]
 "tags" = ["armarios", "desk"]
 "category" = "floor_furniture"
@@ -62,3 +64,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "e24d75b4b61980995294aa56972cfe3d069735ace351c7b794650c1d66a904cc"
 "representative_digest" = "sha256:5f0775835c4b3787f77271c4320899a7bfa015cb44d103235e86b68b41255350"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

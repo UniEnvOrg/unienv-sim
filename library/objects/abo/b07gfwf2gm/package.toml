@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfwf2gm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -27,6 +27,8 @@ kind = "object"
 "collision/hull_06.obj" = "intake:objects/abo/b07gfwf2gm/collision/hull_06.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07gft639n"
 "language_annotations" = ["desk", "desks", "amazon brand - movian indre classic 1-drawer desk, dark grey", "minimalist grey melamine finish", "sturdy particle board construction", "stylish yet perfectly practical design"]
 "tags" = ["desk", "desks"]
@@ -68,3 +70,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:5f0775835c4b3787f77271c4320899a7bfa015cb44d103235e86b68b41255350"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgg6c67"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/piece_63.obj" = "intake:objects/abo/b07qgg6c67/collision/piece_63.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – stone & beam mid-century two-toned planter, teal green", "the reactive teal glaze used on this 100% stoneware planter makes each item unique. placed inside or outside, this modern pot looks fantastic holding anything from succulents to budding flowers. the", "diameter", "100% stoneware", "this mid-century stoneware planter comes with a drainage hole on the bottom."]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -126,3 +128,8 @@ kind = "object"
 "aperture_scan_radius_mm" = 85.63623199999999
 "aperture_loss_limit_mm" = 4.2818116
 "sector_merge" = "Original M5 prototype merge: five paired bottom-wall sectors merged, leaving eight floor-ring hulls instead of the three in the production fit. No rim merges."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

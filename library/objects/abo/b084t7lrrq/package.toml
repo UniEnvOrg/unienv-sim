@@ -1,5 +1,5 @@
 id = "objects/abo/b084t7lrrq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -78,6 +78,8 @@ kind = "object"
 "collision/hull_57.obj" = "intake:objects/abo/b084t7lrrq/collision/hull_57.obj"
 
 [metadata]
+noun = "office chair"
+noun_aliases = ["desk chair", "swivel chair", "chair"]
 "language_annotations" = ["home furniture and decor", "desk chairs", "amazon brand - movian arendsee, desk chair, white", "material: white plastic, white pu, chrome base", "contemporary seat with ergonomic shape; supports the curvature of your back for better posture while working; plastic foot caps to stop scratched floors", "smooth surfaces and lines for easy cleaning; minimalistic style with slim metal base"]
 "tags" = ["desk_chairs", "home_furniture_and_decor"]
 "category" = "floor_furniture"
@@ -116,3 +118,8 @@ kind = "object"
 "guided_split_count" = 10
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a chair with a central pedestal and a wheeled base."
+reviewed = "2026-12-15"

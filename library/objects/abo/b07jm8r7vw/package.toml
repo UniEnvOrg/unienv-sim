@@ -1,5 +1,5 @@
 id = "objects/abo/b07jm8r7vw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/piece_63.obj" = "intake:objects/abo/b07jm8r7vw/collision/piece_63.obj"
 
 [metadata]
+noun = "planter"
+noun_aliases = ["plant pot", "flowerpot", "pot"]
 "variant_of" = "objects/abo/b07hsgsg47"
 "language_annotations" = ["planter", "planters", "amazon brand – rivet westline modern indoor outdoor hand-painted stoneware planter flower pot, yellow white blue black", "enjoy your favorite plant in this trendy new pot. this planter has colorful hand-painted rings that shade from yellow through green to blue, and it looks great with succulent plants, house plants", "exterior: diameter; interior: diameter", "100% stoneware", "designed for indoor or artificial plants; no drainage hole"]
 "tags" = ["planter", "planters"]
@@ -127,3 +129,8 @@ kind = "object"
 "aperture_radius_loss_mm" = 3.8991110828427153
 "aperture_scan_radius_mm" = 93.57864959999999
 "aperture_loss_limit_mm" = 4.678932479999999
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a pot with a wide open top and deep hollow interior."
+reviewed = "2026-12-15"

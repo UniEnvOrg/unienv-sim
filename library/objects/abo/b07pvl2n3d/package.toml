@@ -1,5 +1,5 @@
 id = "objects/abo/b07pvl2n3d"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -47,6 +47,8 @@ kind = "object"
 "collision/hull_26.obj" = "intake:objects/abo/b07pvl2n3d/collision/hull_26.obj"
 
 [metadata]
+noun = "desk"
+noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07pyt7nz9"
 "language_annotations" = ["desk", "home office desks", "amazonbasics classic, home office computer desk with shelves, black", "black wood and metal home office, computer study desk with ample storage space", "ideal for dorm rooms, study spaces, or small home offices", "two open storage shelves and wide desk top", "durable wood and metal construction"]
 "tags" = ["desk", "home_office_desks"]
@@ -88,3 +90,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:f17399758c6b3b64f413c4cd5e0ef9f4273f4d2624d7ce9fa31555f211c97259"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a desk."
+reviewed = "2026-12-15"

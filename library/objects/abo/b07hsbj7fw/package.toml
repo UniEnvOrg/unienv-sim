@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsbj7fw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -40,6 +40,8 @@ kind = "object"
 "collision/hull_19.obj" = "intake:objects/abo/b07hsbj7fw/collision/hull_19.obj"
 
 [metadata]
+noun = "cabinet"
+noun_aliases = ["storage cabinet"]
 "language_annotations" = ["cabinet", "buffets & sideboards", "amazon brand – rivet mid-century cabinet, walnut", "this cabinet features hinged niche doors for secure storage of your belongings and a rich walnut finish that adds a classic, timeless touch to any space. this piece is perfect for kitchens with", "acacia, rubber, mdf acacia veneer", "engineered hardwood frame in a acacia veneer; acacia wood tapered legs", "simple assembly in less than 15 minutes"]
 "tags" = ["buffets_sideboards", "cabinet"]
 "category" = "floor_furniture"
@@ -68,3 +70,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 20 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an enclosed storage unit."
+reviewed = "2026-12-15"

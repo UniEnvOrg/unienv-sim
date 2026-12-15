@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdszy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -53,6 +53,8 @@ kind = "object"
 "collision/piece_32.obj" = "intake:objects/abo/b075hwdszy/collision/piece_32.obj"
 
 [metadata]
+noun = "tall planter"
+noun_aliases = ["vase", "planter", "plant pot"]
 "language_annotations" = ["planter", "planters", "amazon brand – rivet rustic stoneware indoor outdoor flower plant home decor tall cylinder vase, bronze", "with or without flowers, this vase will add class and sophistication to any room. the exterior is white with an electroplated bronze finish, and the interior is a darker bronze. this piece will", "clean, simple design and neutral colors will blend anywhere", "vase is 100% stoneware with electroplated bronze finish", "diameter"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
@@ -82,3 +84,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Dynamic: 0.809787 kg. Listing weight absent or inconsistent with scan dimensions. Empty stoneware vessel estimated at 380 kg/m³ effective convex-envelope density including air, based on comparable ABO pottery. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.0024742 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B075HWDSZY). Scan-fitted base and 16 convex wall sectors in each of two height bands; radii sampled across 39 elevations. Polygonal approximation, no fluid model."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a tall planter."
+reviewed = "2026-12-15"

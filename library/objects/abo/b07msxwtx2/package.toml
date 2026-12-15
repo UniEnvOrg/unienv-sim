@@ -1,5 +1,5 @@
 id = "objects/abo/b07msxwtx2"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07msxwtx2/collision/hull_47.obj"
 
 [metadata]
+noun = "kitchen cart"
+noun_aliases = ["rolling cart", "trolley"]
 "language_annotations" = ["home furniture and decor", "kitchen islands & carts", "ravenna home 1-drawer kitchen cart, white with wood top", "wood kitchen cart on casters", "wood top; 1 drawer; 2-door cabinet; open shelf; towel bar", "amazing finish details combine to offer huge storage functions and usability."]
 "tags" = ["home_furniture_and_decor", "kitchen_islands_carts"]
 "category" = "floor_furniture"
@@ -98,3 +100,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release. 0.2.0: Restore missing cart cabinet and drawer-housing side and rear panels. Keep the open centre shelf clear. Single-sheet scan panels are given 0.3 mm of collision thickness on each side. Changes are confined to collision and documentation; visual geometry and textures are unchanged."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a work surface with storage underneath on casters."
+reviewed = "2026-12-15"

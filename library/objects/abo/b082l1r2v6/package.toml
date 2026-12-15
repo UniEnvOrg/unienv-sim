@@ -1,5 +1,5 @@
 id = "objects/abo/b082l1r2v6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,6 +57,8 @@ kind = "object"
 "collision/hull_36.obj" = "intake:objects/abo/b082l1r2v6/collision/hull_36.obj"
 
 [metadata]
+noun = "filing cabinet"
+noun_aliases = ["file cabinet", "drawer unit"]
 "language_annotations" = ["cabinet", "vertical file cabinets", "amazon brand – stone & beam classic 2-drawer lateral file cabinet, pine with metal hardware, weathered-oak finish", "this 2-drawer file cabinet, made of sturdy pine and metal, is a compact and attractive place to store your documents. the x-pattern on the drawers, reminiscent of barn doors, adds visual interest", "solid pine with metal hardware", "ideal for your office storage needs"]
 "tags" = ["cabinet", "vertical_file_cabinets"]
 "category" = "floor_furniture"
@@ -85,3 +87,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 37 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact cabinet with deep stacked file drawers."
+reviewed = "2026-12-15"
