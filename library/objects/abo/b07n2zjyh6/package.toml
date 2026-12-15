@@ -1,5 +1,5 @@
 id = "objects/abo/b07n2zjyh6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,6 +71,8 @@ kind = "object"
 "collision/hull_50.obj" = "intake:objects/abo/b07n2zjyh6/collision/hull_50.obj"
 
 [metadata]
+noun = "recliner"
+noun_aliases = ["reclining chair", "armchair", "chair"]
 "language_annotations" = ["chair", "chairs", "amazonbasics modern faux leather pull-tab recliner chair - cream", "modern-style chair with pull-tab reclining mechanism", "slim design, perfect for smaller living spaces", "pull-tab reclining feature offers smooth, easy operation", "generously padded seat and back, arm rests, and foot rest"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -114,3 +116,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:58608c027e36d2fe1a11cc85dded39e73a16d314c62b27e53d86e73b5b082698"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a padded armchair with a reclining back or footrest section."
+reviewed = "2026-12-14"

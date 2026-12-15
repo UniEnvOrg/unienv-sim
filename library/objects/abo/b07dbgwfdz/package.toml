@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbgwfdz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,6 +65,8 @@ kind = "object"
 "collision/hull_44.obj" = "intake:objects/abo/b07dbgwfdz/collision/hull_44.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – ravenna home christian faux leather casual accent chair, chestnut brown", "wood frame; fabric with faux leather finish; foam padding; black painted wood legs", "tailored welting and knife-edge arms add modern updates to a mid-century inspired piece", "this comfy chair will blend with most any style room", "easy to assemble, just attach back and legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -93,3 +95,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 45 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-14"

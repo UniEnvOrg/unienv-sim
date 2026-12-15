@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbfdx7l"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07mbfdx7l/LICENSE-ABO.txt"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – ravenna home classic-style solid pine dining chair, honey pine finish, set of 2", "dining chair of solid pine with honey-pine finish", "a simple modern piece that can blend with traditional and modern styles.", "easily cleaned solid-wood chair is both functional and attractive."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Seat slab, 16 oriented component boxes and four level foot pads fitted to the wooden frame. Preserves open under-seat and back gaps; rounded edges and curved rear supports are bounded approximately."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07tzmwh8m"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07tzmwh8m/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon basics - 6 x solid color shag rug, beige", "shag area rug with low pile design adds a touch of modern style to the room", "ultra-soft polypropylene construction", "durable, stain-resistant; stands up to high traffic areas of the home", "anti-slip backing keeps the rug in place"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -55,3 +57,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "c6493b175f553b2da9f434ca3dd12480e3c10127414cbd5a17daf98d1138769f"
 "representative_digest" = "sha256:89bbd02162db37490f4f6e8e06c64eb4845beab0b7b6a7f934675137ad8b841b"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

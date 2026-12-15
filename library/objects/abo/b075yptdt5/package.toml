@@ -1,5 +1,5 @@
 id = "objects/abo/b075yptdt5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,6 +33,8 @@ kind = "object"
 "collision/hull_12.obj" = "intake:objects/abo/b075yptdt5/collision/hull_12.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – stone & beam parson armless dining room chairs, height, set of 2, beige", "performance fabric", "classic materials blend with traditional and rustic farmhouse décor.", "free returns for 30 days. 3-year warranty.", "the curved camelback tops of the seatbacks and beautiful wooden legs create elegant lines in these comfortable, durable chairs. a clean, vertical slit down each chair back, with an \"x\" cross stitch"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -74,3 +76,8 @@ kind = "object"
 "listing_note" = "Original listing sold as a pack of 2. The scan depicts one intact item. No components were extracted; no pack weight is used."
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-14"

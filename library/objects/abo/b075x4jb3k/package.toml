@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4jb3k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,9 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075x4jb3k/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet eva tufted mid-century velvet down-filled loveseat, hunter green", "bring stunning, mid-century elegance to your living room with this hand-tufted loveseat featuring luxurious velvet upholstery. the plush down-filled bench cushion is removable and reversible, and is", "durable polyester velvet on hardwood frame and brushed brass legs", "modern elegant style with reversible cushion to extend the life of the piece"]
+noun = "loveseat"
+noun_aliases = ["two-seater sofa", "sofa", "couch"]
+language_annotations = ["loveseat", "amazon brand – rivet eva tufted mid-century velvet down-filled loveseat, hunter green", "bring stunning, mid-century elegance to your living room with this hand-tufted loveseat featuring luxurious velvet upholstery. the plush down-filled bench cushion is removable and reversible, and is", "durable polyester velvet on hardwood frame and brushed brass legs", "modern elegant style with reversible cushion to extend the life of the piece"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -60,3 +62,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 12 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact sofa with room for two."
+reviewed = "2026-12-14"

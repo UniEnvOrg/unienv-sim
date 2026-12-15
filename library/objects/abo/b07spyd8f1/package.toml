@@ -1,5 +1,5 @@
 id = "objects/abo/b07spyd8f1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "folding chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "AmazonBasics folding chair, white", "One chair only; listing sold as a pack of 4; target listing sold as a pack of 2."]
 "tags" = ["chair", "plegables"]
 "category" = "floor_furniture"
@@ -45,3 +47,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07spy6r7v@0.1.0#sha256:999cd9d8ae61017ee448519de4d77518c76a74604b9dad62b447758eeb4c224d"
 "alias_evidence" = "passes resize tests at unit scale; not byte-identical. One folding chair only; listing sold as 4-pack vs target 2-pack. State both pack counts and one-chair scope in metadata."
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin backrest and a seat on a hinged frame."
+reviewed = "2026-12-14"

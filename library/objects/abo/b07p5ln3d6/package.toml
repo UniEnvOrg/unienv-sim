@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5ln3d6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_48.obj" = "intake:objects/abo/b07p5ln3d6/collision/hull_48.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – stone & beam charles classic oversized upholstered chair, dove", "let yourself be wrapped in comfort by this generously plush chair. traditional rolled arms and turned wood legs are combined with modern upholstery for a welcome update on a classic piece.", "solid hardwood frame; upholstery: 95% polyester, 5% nylon", "removable back and seat cushions make upkeep a breeze."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -110,3 +112,8 @@ kind = "object"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:6243c867086688a16365eaf397367fcc7804740db456d1d1577ab84297c8827b"
 "horizontal_gate" = "ABO-horizontal-v2"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-14"

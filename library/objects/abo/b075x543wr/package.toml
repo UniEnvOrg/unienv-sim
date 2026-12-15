@@ -1,5 +1,5 @@
 id = "objects/abo/b075x543wr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,6 +49,8 @@ kind = "object"
 "collision/seat_fill_05.obj" = "intake:objects/abo/b075x543wr/collision/seat_fill_05.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – stone & beam cameron classic oversized arm chair, indigo", "this item is made to order just for you", ". seat height is.", "solid wood frame and legs, 100% polyester upholstery, metal with nickel finish", "tight seat and back crafted to endure heavy wear."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -85,3 +87,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_gate" = "ABO-depth6-v3"
 "support_probe" = "ABO-visual-sweep-v1"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-14"

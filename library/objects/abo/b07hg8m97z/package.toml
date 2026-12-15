@@ -1,5 +1,5 @@
 id = "objects/abo/b07hg8m97z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,7 +70,9 @@ kind = "object"
 "collision/hull_49.obj" = "intake:objects/abo/b07hg8m97z/collision/hull_49.obj"
 
 [metadata]
-"language_annotations" = ["chair", "step stools", "amazonbasics multi-purpose adjustable office drafting spa stool with back cushion and wheels - beige", "drafting stool with black bonded leather upholstery—ideal for home or workplace", "250-pound weight capacity; adjustable seat height", "360-degree swivel; chrome arched base with heavy-duty, dual-wheel casters for smooth maneuverability", "supportive back cushion measures 16.5 by"]
+noun = "swivel stool"
+noun_aliases = ["rolling stool", "stool"]
+language_annotations = ["swivel stool", "amazonbasics multi-purpose adjustable office drafting spa stool with back cushion and wheels - beige", "drafting stool with black bonded leather upholstery—ideal for home or workplace", "250-pound weight capacity; adjustable seat height", "360-degree swivel; chrome arched base with heavy-duty, dual-wheel casters for smooth maneuverability", "supportive back cushion measures 16.5 by"]
 "tags" = ["chair", "step_stools"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,3 +108,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 2
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a round seat and a low back on a rolling base."
+reviewed = "2026-12-14"

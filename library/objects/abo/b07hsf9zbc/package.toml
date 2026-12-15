@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsf9zbc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -38,6 +38,8 @@ kind = "object"
 "collision/hull_17.obj" = "intake:objects/abo/b07hsf9zbc/collision/hull_17.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet clarice dining room kitchen chair open back, hunter green velvet", "this luxurious dining chair features soft green velvet fabric on curved cushions for a comfortable seat. an open back and gold painted legs give it a vintage retro appearance.", "stainless steel legs for sturdy, reliable support", "simple assembly in less than 15 minutes"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -66,3 +68,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 18 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-14"

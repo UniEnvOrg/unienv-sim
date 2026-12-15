@@ -1,5 +1,5 @@
 id = "objects/abo/b07l3mkrfc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -79,6 +79,8 @@ kind = "object"
 "collision/hull_58.obj" = "intake:objects/abo/b07l3mkrfc/collision/hull_58.obj"
 
 [metadata]
+noun = "office chair"
+noun_aliases = ["desk chair", "swivel chair", "chair"]
 "language_annotations" = ["chair", "home office desk chairs", "amazonbasics classic office desk computer chair - adjustable, swiveling, ultra-soft microfiber - light gray, lumbar support", "adjustable executive office chair with ergonomic support", "ultra-soft 100% microfiber upholstery provides comfort and repels dust, dirt, and stains", "padded headrest, back, and seat cushions for exceptional lumbar support", "sturdy construction with heavy-duty five-point base"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
@@ -115,3 +117,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 11
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a chair with a central pedestal and a wheeled base."
+reviewed = "2026-12-14"

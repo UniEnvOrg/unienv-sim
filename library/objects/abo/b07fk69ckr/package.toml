@@ -1,5 +1,5 @@
 id = "objects/abo/b07fk69ckr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -45,6 +45,8 @@ kind = "object"
 "collision/hull_24.obj" = "intake:objects/abo/b07fk69ckr/collision/hull_24.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "artum hill olivia accent chair, espresso", "the olivia accent chair combines contemporary styling with classic form", "dimensions: width, depth, and height", "makes everyday life a little bit easier with features like durable upholstery and floor protectors", "built to be comfortable and durable, the olivia accent chair includes a sinuous spring frame and pocketed coils cushion construction"]
 "tags" = ["chair"]
 "category" = "floor_furniture"
@@ -73,3 +75,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 25 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-14"

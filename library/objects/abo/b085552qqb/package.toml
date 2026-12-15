@@ -1,5 +1,5 @@
 id = "objects/abo/b085552qqb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "Rivet Alva curved-back dining chair, nude pink", "One chair only; listing sold as a pack of 2."]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
@@ -45,3 +47,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b085559vgm@0.1.0#sha256:96fdd6e60a60b71bb97db6e861b7899b874f429c084b920dbfbcc7a48214de01"
 "alias_evidence" = "identical mesh and all texture maps. One intact chair; candidate listing sold as 2-pack. State it in metadata."
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-14"

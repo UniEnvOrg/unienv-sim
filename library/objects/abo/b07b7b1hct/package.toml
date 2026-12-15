@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7b1hct"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,6 +63,8 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b07b7b1hct/collision/hull_42.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet eastern modern dining room kitchen chairs, velvet, height, set of 2, blue, bronze metal", "get your glam on with this chic modern dining chair set. plush velvet cushions are paired with a geometric leg base that's finished in bronze for added luster. these eye-catching chairs will be right", "velvet upholstery on metal frame", "modern industrial with glamorous velvet"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -99,3 +101,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Original listing sold as a pack of 2. The entire ABO scan depicts one intact item. No components were extracted. No pack weight is used. 43 bounded convex pieces. Connected components subdivided by 38 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-14"

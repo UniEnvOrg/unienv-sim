@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7b244w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07b7b244w/collision/hull_47.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet allie leather industrial mid-century dining room kitchen chair, brown and black", "clean lines and one-piece arms-and-leg frames on each side make for a very modern look that could also work in an industrial décor. the compact design helps you fit more guests around the table", "metal frame with matte black finish; channel-tufted top grain leather", "contemporary design that can blend with modern and industrial décor."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -106,3 +108,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-14"

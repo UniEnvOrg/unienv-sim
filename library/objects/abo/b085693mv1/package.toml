@@ -1,5 +1,5 @@
 id = "objects/abo/b085693mv1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -48,6 +48,8 @@ kind = "object"
 "collision/hull_27.obj" = "intake:objects/abo/b085693mv1/collision/hull_27.obj"
 
 [metadata]
+noun = "chair"
+noun_aliases = ["side chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet decatur modern upholstered dining chair, set of 2, maize", "this set of 2 beautiful modern dining chairs feature a bold squared-off design for both the seat and legs. the metal frame, supported by an h-spreader bar encompasses a plush, channel-tufted armless", "solid wooden frame and black metal legs combine for maximum style and support", "avoid moisture. wipes clean with soft, dry cloth."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -92,3 +94,8 @@ kind = "object"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:d8987243553897a470e51376ff3defb9d1bef1b4a4ef7ba6c77af1742fe358fa"
 "horizontal_gate" = "ABO-horizontal-v2"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat with a backrest."
+reviewed = "2026-12-14"

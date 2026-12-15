@@ -1,5 +1,5 @@
 id = "objects/abo/b072pzkcmq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -61,6 +61,8 @@ kind = "object"
 "collision/hull_40.obj" = "intake:objects/abo/b072pzkcmq/collision/hull_40.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – stone & beam decatur modern tufted wingback living room accent chair, silver", "this contemporary wingback accent chair in silver looks beautiful while it stands up to the demands of a busy life. stitch-tufted fabric and gently curved sides bring style and comfort, while durable", "solid wood frame; upholstered with polyester fabric", "minimal assembly; just attach legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -89,3 +91,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 41 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-14"

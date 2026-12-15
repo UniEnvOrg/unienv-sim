@@ -1,5 +1,5 @@
 id = "objects/abo/b07hskb7fp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,6 +49,8 @@ kind = "object"
 "collision/hull_28.obj" = "intake:objects/abo/b07hskb7fp/collision/hull_28.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet modern dining room chair height, orange", "bold orange makes a statement with this modern dining chair. the soft fabric looks and feels like velvet for lush comfort while you enjoy your meal, and the sturdy metal frame provides reliable", "solid metal frame, soft orange velvet-like fabric", "the soft velvet-like material and contemporary style create a relaxing dining atmosphere.", "gently wipe with clean, cloth dampened with luke warm water. allow to dry. brush lightly."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -77,3 +79,8 @@ kind = "object"
 "base_color_source" = "Repacked the ABO base-colour atlas from the original GLB, omitting explicit identity baseColorFactor values before flattening the two materials to avoid 8-bit multiplication overflow. Both RGB tiles match the opaque source images after bicubic resizing. Geometry, UVs, collision, placement and physics are unchanged from 0.1.0."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 29 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-14"

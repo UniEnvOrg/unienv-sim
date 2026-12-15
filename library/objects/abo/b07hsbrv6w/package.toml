@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsbrv6w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,6 +39,8 @@ kind = "object"
 "collision/hull_18.obj" = "intake:objects/abo/b07hsbrv6w/collision/hull_18.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – stone & beam levy dining room kitchen chair, height, ivory", "ivory upholstery and natural wooden legs combine for a timeless classic dining chair, while a gently curved armrest provides a slight contemporary twist.", "solid wood frame, fabric", "curved armrests for style and comfort"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -80,3 +82,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07jx8c1hk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -40,6 +40,8 @@ kind = "object"
 "collision/hull_19.obj" = "intake:objects/abo/b07jx8c1hk/collision/hull_19.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chaises", "marque amazon - movian elbe - chaise de salle à manger, bleu arduino"]
 "tags" = ["chair", "chaises"]
 "category" = "floor_furniture"
@@ -75,3 +77,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "0d94bf1fce0242881189d2f2059debc2b7f5d42f0aafd69ef704ff755a908d36"
 "representative_digest" = "sha256:6fe1994dbe8cbe5f20f3ea5d20b88b060fa2ae24a0e12527580b4b230ce52a9f"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-14"

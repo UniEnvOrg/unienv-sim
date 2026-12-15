@@ -1,5 +1,5 @@
 id = "objects/abo/b071j7q6kd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b071j7q6kd/collision/hull_47.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet revolve modern upholstered armchair with tapered legs, grey weave", "this modern armchair features simple lines and square armrests atop tall tapered legs, giving it a minimalist look that pairs well with most decor styles", "hardwood frame, solid beech wood legs and durable polyester upholstery stand up to wear and tear", "assemble in 15 minutes or less, just attach the legs that come zippered inside the product"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -106,3 +108,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-14"

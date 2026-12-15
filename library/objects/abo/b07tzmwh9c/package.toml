@@ -1,5 +1,5 @@
 id = "objects/abo/b07tzmwh9c"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07tzmwh9c/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon basics - 8 x plush diamond trellis shag rug, grey", "shag area rug with low pile and diamond trellis design; adds a touch of modern style to the room", "ultra-soft polypropylene construction", "durable, stain-resistant; stands up to high traffic areas of the home", "anti-slip backing keeps the rug in place"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -55,3 +57,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "05cea7f74a0fa88119be85f72d706a34265ed16cc90b86632fda022fda850aa6"
 "representative_digest" = "sha256:f4f0c36ae9612cea8ae9cbd156d220c9a2bf4c8802187646060bd7fa0a08da63"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

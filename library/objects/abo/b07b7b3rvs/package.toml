@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7b3rvs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,6 +57,8 @@ kind = "object"
 "collision/hull_36.obj" = "intake:objects/abo/b07b7b3rvs/collision/hull_36.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet allie velvet industrial mid-century dining kitchen chair, grey and antique brass", "clean lines and one-piece arm-and-leg frames on each side make for a very modern look, while soft velvet gives it a touch of glam. the compact design helps you fit more guests around the table.", "metal frame with antique brass finish; channel-tufted velvet upholstery", "contemporary design that can blend with modern and industrial décor."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -90,3 +92,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 37 bounded convex pieces. Connected components subdivided by 28 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Seat height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-14"

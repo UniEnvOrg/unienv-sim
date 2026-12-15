@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4mdk2g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,6 +36,8 @@ kind = "object"
 "collision/hull_15.obj" = "intake:objects/abo/b07b4mdk2g/collision/hull_15.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – stone & beam andover leather living room accent chair, driftwood", "complete your living space with this stylish chair. with its driftwood-colored upholstery, this chair is an ideal accent for transitional-style home decor. the solid-wood frame enhances durability", "sturdy wood frame with rich top-grain leather upholstery", "transitional style blends well with a variety of home-decor themes."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -69,3 +71,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 16 bounded convex pieces. Connected components subdivided by 8 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-14"

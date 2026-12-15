@@ -1,5 +1,5 @@
 id = "objects/abo/b07gpsqkv9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,6 +84,8 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07gpsqkv9/collision/hull_63.obj"
 
 [metadata]
+noun = "office chair"
+noun_aliases = ["desk chair", "swivel chair", "chair"]
 "language_annotations" = ["chair", "managerial & executive chairs", "amazonbasics high-back, leather executive, swivel, adjustable office desk chair with casters, white", "comfortable executive chair upholstered in bonded white leather and pewter finish frame", "padded seat and back for all-day comfort and support", "pneumatic seat-height adjustment; 360-degree swivel; smooth-rolling casters", "maximum weight capacity - 275 pounds."]
 "tags" = ["chair", "managerial_executive_chairs"]
 "category" = "floor_furniture"
@@ -125,3 +127,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a chair with a central pedestal and a wheeled base."
+reviewed = "2026-12-14"

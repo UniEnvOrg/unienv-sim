@@ -1,5 +1,5 @@
 id = "objects/abo/b085fhbf2s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b085fhbf2s/collision/hull_47.obj"
 
 [metadata]
+noun = "recliner"
+noun_aliases = ["reclining chair", "armchair", "chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – ravenna home recliner chair, brown", "plywood frame with strong reclining mechanism and solid performance seat and backrest cushions", "manual recliner with big, soft arms and wingback design", "assemble in 15 minutes or less"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -107,3 +109,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a padded armchair with a reclining back or footrest section."
+reviewed = "2026-12-14"

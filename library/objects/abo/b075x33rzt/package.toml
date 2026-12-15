@@ -1,5 +1,5 @@
 id = "objects/abo/b075x33rzt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,6 +49,8 @@ kind = "object"
 "collision/hull_28.obj" = "intake:objects/abo/b075x33rzt/collision/hull_28.obj"
 
 [metadata]
+noun = "chair"
+noun_aliases = ["accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – stone & beam st. cloud modern armless accent chair, carbon", "a straight back and sloping, low-profile arms are the highlights of this mid-century inspired chair. assembled in the u.s., it features a sturdy wood frame upholstered with durable, tightly woven", "this item is made to order just for you", ". seat height is.", "sturdy wood frame, durable polyester fabric, wood legs with walnut finish"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -90,3 +92,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single upholstered seat and backrest."
+reviewed = "2026-12-14"

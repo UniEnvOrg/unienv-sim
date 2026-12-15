@@ -1,5 +1,5 @@
 id = "objects/abo/b07jksl3db"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,9 @@ kind = "object"
 "collision/hull_29.obj" = "intake:objects/abo/b07jksl3db/collision/hull_29.obj"
 
 [metadata]
-"language_annotations" = ["chair", "sillas", "marca amazon - movian vardar - taburete, azul lago"]
+noun = "stool"
+noun_aliases = ["backless stool"]
+language_annotations = ["stool", "marca amazon - movian vardar - taburete, azul lago"]
 "tags" = ["chair", "sillas"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -88,3 +90,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small raised seat with no backrest."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbg4pkn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -74,6 +74,8 @@ kind = "object"
 "collision/hull_53.obj" = "intake:objects/abo/b07dbg4pkn/collision/hull_53.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – ravenna home westcott curved tufted rolled arm accent chair, gray", "hardwood frame, velvet fabric, plywood, web suspension seat support", "elegant mid-century parlor chair with tufting and scrolled top; velvet adds glamour", "sturdy construction; plastic gliders on legs prevent floor scratches", "less than 15 minutes assembly required; only attaching the legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -112,3 +114,8 @@ kind = "object"
 "guided_split_count" = 6
 "depth_gate" = "ABO-depth6-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-14"

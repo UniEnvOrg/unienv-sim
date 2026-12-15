@@ -1,5 +1,5 @@
 id = "objects/abo/b073gc43l7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,6 +66,8 @@ kind = "object"
 "collision/hull_45.obj" = "intake:objects/abo/b073gc43l7/collision/hull_45.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – stone & beam modern sweeping arm accent chair, sea blue", "this graceful chair will make a pleasing addition to any style of room. a soft sweep of the arms and clean lines make it modern, but the beautiful woven fabric and turned wood legs with", "28”w x 29”d x 34”h", "solid pine with polyester fabric", "modern with classic touches"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -104,3 +106,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-14"

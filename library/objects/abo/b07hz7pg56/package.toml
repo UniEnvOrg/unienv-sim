@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz7pg56"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,7 +49,9 @@ kind = "object"
 "collision/hull_28.obj" = "intake:objects/abo/b07hz7pg56/collision/hull_28.obj"
 
 [metadata]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam bagley sectional component, corner, fabric, dove", "this dove-colored sectional sofa boasts a smooth polyester-nylon blend that’s a dream to sit or lie on. this is the corner component—put several pieces together to arrange your seating in a way that", "sturdy wood frame with stain-resistant fabric", "attached back and reversible seat cushions add lasting style.", "no assembly required"]
+noun = "sectional corner seat"
+noun_aliases = ["corner seat", "sofa section"]
+language_annotations = ["sectional corner seat", "amazon brand – stone & beam bagley sectional component, corner, fabric, dove", "this dove-colored sectional sofa boasts a smooth polyester-nylon blend that’s a dream to sit or lie on. this is the corner component—put several pieces together to arrange your seating in a way that", "sturdy wood frame with stain-resistant fabric", "attached back and reversible seat cushions add lasting style.", "no assembly required"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -77,3 +79,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 29 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows an upholstered sectional seat with two adjoining back panels."
+reviewed = "2026-12-14"

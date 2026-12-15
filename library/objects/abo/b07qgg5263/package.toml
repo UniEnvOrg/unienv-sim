@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgg5263"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07qgg5263/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – rivet contemporary handtufted cotton-and-wool area rug with geometric feathered pattern, gold and cream", "this rug’s bold repeating geometric pattern is in chic colors of gold and cream, ensuring that it will blend with both contemporary and classic decors. a wool-and-cotton blend creates a semiplush", "80% wool, 20% cotton", "handtufted with a geometric pattern"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -53,3 +55,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 7.62 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbrg2r4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07qbrg2r4/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon basics modern plush moroccan trellis shag area rug - 4x6, grey", "moroccan trellis-patterned shag area rug in a variety of neutral color choices", "lush shag texture adds softness and warmth to any room", "made of power-loomed polypropylene for extra durability", "fade, stain, and wear resistant construction for fuss-free maintenance"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -55,3 +57,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "61e57dccd9f6b56df8165d6c48e6b9b4e58903fb2be9baede368e64948990350"
 "representative_digest" = "sha256:65c89d79ad6c839e3179551a7434d1e4c1b9c96b139d00532a45bae84bc7558d"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"
