@@ -1,0 +1,126 @@
+id = "fixtures/simready/conveyor_belt_a02"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "conveyor_belt_a02"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Albedo.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Normal.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_ORM.png",
+  "simready_usd/Textures/T_ConveyorBelt_A01_Trim_Albedo.png",
+  "simready_usd/Textures/T_ConveyorBelt_A01_Trim_Normal.png",
+  "simready_usd/Textures/T_ConveyorBelt_A01_Trim_ORM.png",
+  "simready_usd/Textures/T_ConveyorsBelt_A01_Decal_Albedo.png",
+  "simready_usd/Textures/T_ConveyorsBelt_A01_Decal_ORM.png",
+  "simready_usd/Textures/T_MetalPainted_White_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_MetalPainted_White_Glossy_A_ORM.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Albedo.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Rough_Black_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Rough_Black_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Rough_Black_A_ORM.png",
+  "simready_usd/Textures/T_Steel_A1_Albedo.png",
+  "simready_usd/Textures/T_Steel_A1_Normal.png",
+  "simready_usd/Textures/T_Steel_A1_ORM.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_conveyor_belt_a02_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "conveyor_belt_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/conveyor_belt_a02"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/conveyor_belt_a02"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 27 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"sm_roller01_a02_obj_00\", \"sm_roller02_a02_obj_00\"], [\"sm_roller02_a02_obj_00\", \"sm_roller03_a02_obj_00\"], [\"sm_roller03_a02_obj_00\", \"sm_roller04_a02_obj_00\"], [\"sm_roller04_a02_obj_00\", \"sm_roller05_a02_obj_00\"], [\"sm_roller05_a02_obj_00\", \"sm_roller06_a02_obj_00\"], [\"sm_roller06_a02_obj_00\", \"sm_roller07_a02_obj_00\"], [\"sm_roller07_a02_obj_00\", \"sm_roller08_a02_obj_00\"], [\"sm_roller08_a02_obj_00\", \"sm_roller09_a02_obj_00\"], [\"sm_roller09_a02_obj_00\", \"sm_roller10_a02_obj_00\"], [\"sm_roller10_a02_obj_00\", \"sm_roller11_a02_obj_00\"], [\"sm_roller11_a02_obj_00\", \"sm_roller12_a02_obj_00\"], [\"sm_roller12_a02_obj_00\", \"sm_roller13_a02_obj_00\"], [\"sm_roller13_a02_obj_00\", \"sm_roller14_a02_obj_00\"], [\"sm_roller14_a02_obj_00\", \"sm_roller15_a02_obj_00\"], [\"sm_roller15_a02_obj_00\", \"sm_roller16_a02_obj_00\"], [\"sm_roller16_a02_obj_00\", \"sm_roller17_a02_obj_00\"], [\"sm_roller17_a02_obj_00\", \"sm_roller18_a02_obj_00\"], [\"sm_roller18_a02_obj_00\", \"sm_roller19_a02_obj_00\"], [\"sm_roller19_a02_obj_00\", \"sm_roller20_a02_obj_00\"], [\"sm_roller20_a02_obj_00\", \"sm_roller21_a02_obj_00\"], [\"sm_roller21_a02_obj_00\", \"sm_roller22_a02_obj_00\"], [\"sm_roller22_a02_obj_00\", \"sm_roller24_a02_obj_00\"], [\"sm_roller23_a02_obj_00\", \"sm_roller24_a02_obj_00\"], [\"sm_roller23_a02_obj_00\", \"sm_roller25_a02_obj_00\"], [\"sm_roller25_a02_obj_00\", \"sm_roller26_a02_obj_00\"], [\"sm_roller26_a02_obj_00\", \"sm_roller27_a02_obj_00\"], [\"sm_roller27_a02_obj_00\", \"sm_roller28_a02_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 127.85665833950043
+mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "roller conveyor"
+noun_aliases = ["conveyor"]
+language_annotations = ["roller conveyor", "curved conveyor with a blue frame", "conveyor with rollers arranged in a bend"]
+
+[metadata.part_nouns]
+"sm_roller01_a02_obj_00" = "roller"
+"sm_roller02_a02_obj_00" = "roller"
+"sm_roller03_a02_obj_00" = "roller"
+"sm_roller04_a02_obj_00" = "roller"
+"sm_roller05_a02_obj_00" = "roller"
+"sm_roller06_a02_obj_00" = "roller"
+"sm_roller07_a02_obj_00" = "roller"
+"sm_roller08_a02_obj_00" = "roller"
+"sm_roller09_a02_obj_00" = "roller"
+"sm_roller10_a02_obj_00" = "roller"
+"sm_roller11_a02_obj_00" = "roller"
+"sm_roller12_a02_obj_00" = "roller"
+"sm_roller13_a02_obj_00" = "roller"
+"sm_roller14_a02_obj_00" = "roller"
+"sm_roller15_a02_obj_00" = "roller"
+"sm_roller16_a02_obj_00" = "roller"
+"sm_roller17_a02_obj_00" = "roller"
+"sm_roller18_a02_obj_00" = "roller"
+"sm_roller19_a02_obj_00" = "roller"
+"sm_roller20_a02_obj_00" = "roller"
+"sm_roller21_a02_obj_00" = "roller"
+"sm_roller22_a02_obj_00" = "roller"
+"sm_roller23_a02_obj_00" = "roller"
+"sm_roller24_a02_obj_00" = "roller"
+"sm_roller25_a02_obj_00" = "roller"
+"sm_roller26_a02_obj_00" = "roller"
+"sm_roller27_a02_obj_00" = "roller"
+"sm_roller28_a02_obj_00" = "roller"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Conveyor with rollers arranged in a bend."

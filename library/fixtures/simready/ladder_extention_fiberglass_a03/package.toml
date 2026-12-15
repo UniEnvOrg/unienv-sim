@@ -1,0 +1,101 @@
+id = "fixtures/simready/ladder_extention_fiberglass_a03"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "ladder_extention_fiberglass_a03"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Albedo.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Normal.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_ORM.png",
+  "simready_usd/Textures/T_FiberglassExtentionLadder_A01_Decals_Albedo.png",
+  "simready_usd/Textures/T_FiberglassExtentionLadder_A01_Decals_Normal.png",
+  "simready_usd/Textures/T_FiberglassExtentionLadder_A01_Decals_ORM.png",
+  "simready_usd/Textures/T_Fiberglass_White_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_Fiberglass_White_Glossy_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Black_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Black_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Black_A_ORM.png",
+  "simready_usd/Textures/T_Rope_White_Matte_A_Normal.png",
+  "simready_usd/Textures/T_Rope_White_Matte_A_ORM.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_ladder_extention_fiberglass_a03_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "ladder_extention_fiberglass_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ladder_extention_fiberglass_a03"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ladder_extention_fiberglass_a03"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 11 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"sm_carabine1_a01_obj_00\", \"sm_mainladder_a01_obj_00\"], [\"sm_carabine2_a01_obj_00\", \"sm_mainladder_a01_obj_00\"], [\"sm_hook_a01_obj_00\", \"sm_sideladder_a01_obj_00\"], [\"sm_lock1_a01_obj_00\", \"sm_mainladder_a01_obj_00\"], [\"sm_lock1_a01_obj_00\", \"sm_sideladder_a01_obj_00\"], [\"sm_lock2_a01_obj_00\", \"sm_mainladder_a01_obj_00\"], [\"sm_lock2_a01_obj_00\", \"sm_sideladder_a01_obj_00\"], [\"sm_mainladder_a01_obj_00\", \"sm_rolling_system_a01_obj_00\"], [\"sm_mainladder_a01_obj_00\", \"sm_rope_a01_obj_00\"], [\"sm_rolling_system_a01_obj_00\", \"sm_sideladder_a01_obj_00\"], [\"sm_rope_a01_obj_00\", \"sm_sideladder_a01_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 11.870940322754905
+mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+retained_passive_springs = ["joint_sm_lock1_a01_joint_00", "joint_sm_lock2_a01_joint_00"]
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "extension ladder"
+noun_aliases = ["ladder"]
+language_annotations = ["extension ladder", "tall orange ladder", "narrow fiberglass ladder with evenly spaced rungs"]
+
+[metadata.part_nouns]
+"sm_carabine1_a01_obj_00" = "carabiner"
+"sm_carabine2_a01_obj_00" = "carabiner"
+"sm_hook_a01_obj_00" = "hook"
+"sm_lock1_a01_obj_00" = "lock"
+"sm_lock2_a01_obj_00" = "lock"
+"sm_rolling_system_a01_obj_00" = "pulley"
+"sm_rope_a01_obj_00" = "rope"
+"sm_sideladder_a01_obj_00" = "side rail"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "Narrow fiberglass ladder with evenly spaced rungs."
