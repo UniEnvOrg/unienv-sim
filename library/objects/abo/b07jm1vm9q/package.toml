@@ -1,0 +1,61 @@
+id = "objects/abo/b07jm1vm9q"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07jm1vm9q/model.obj"
+"material.mtl" = "intake:objects/abo/b07jm1vm9q/material.mtl"
+"texture.png" = "intake:objects/abo/b07jm1vm9q/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07jm1vm9q/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b07jm1vm9q/collision/outline.obj"
+
+[metadata]
+"category" = "decor"
+"fixed" = false
+"graspable" = false
+"language_annotations" = ["pillow", "throw pillow", "beige and green throw pillow"]
+"mass" = 1.084952622236319
+"material_class" = "fabric"
+"obb" = [[0.0, 0.0, 0.098538775], [0.85938806, 0.42873252, 0.19707755], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.4801977226560206
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["pillow"]
+"noun" = "pillow"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "6744a98fd9d7c8e7013ca5957d17fe73d84cb30a09124f0d422a035bf729c859"
+"override_reasons" = []
+"simulation_model" = "Dynamic: 1.084953 kg from 25.44 kg/m³ and uniform effective density over the visual convex envelope, estimated from the median of 101 ABO pillows with listed weight; rigid approximation of the filled scan. Explicit COM and inertia tensor are estimates, not measurements. One directional support hull fitted to the scan. Detailed features, openings and recesses may be filled in."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B07JM1VM9Q.glb"
+"source_id" = "B07JM1VM9Q"
+"source_sha256" = "8d733d3d7dc334a6ab1ad9dbdbaeed7e2cf965c70f04ad8a972b121e5f607c94"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07JM1VM9Q: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Q/B07JM1VM9Q.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Industrial Throw Pillow - 24 x 12 Inch, Flax/Hunter Green"
+"source_model" = "111627"

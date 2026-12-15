@@ -1,0 +1,60 @@
+id = "objects/abo/b071j4vx5c"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b071j4vx5c/model.obj"
+"material.mtl" = "intake:objects/abo/b071j4vx5c/material.mtl"
+"texture.png" = "intake:objects/abo/b071j4vx5c/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b071j4vx5c/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b071j4vx5c/collision/outline.obj"
+
+[metadata]
+"category" = "rug"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["rug", "area rug", "brown area rug"]
+"material_class" = "fabric"
+"obb" = [[0.0, 0.0, 0.01802055], [3.19891596, 2.41430628, 0.0360411], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 2.0038673941150744
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "rug"]
+"noun" = "rug"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "c255c0e275559ab7c327f9e1f6518262415e6c89c36300d022dd461f31f73370"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Rigid convex footprint extruded over the measured thickness. Edge detail and recesses are simplified."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/C/B071J4VX5C.glb"
+"source_id" = "B071J4VX5C"
+"source_sha256" = "1e7b1936ff0b4a308418e58460cfb3c79ae8f52b87e444268df4950f9f213ec6"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B071J4VX5C: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/C/B071J4VX5C.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Stone & Beam Contemporary Speckle Wool Area Rug, 8' x 10' 6\", Grey"
+"source_model" = "RVDALRVD01GREY0960126"

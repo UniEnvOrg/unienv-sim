@@ -1,0 +1,60 @@
+id = "objects/abo/b07hsm8njb"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07hsm8njb/model.obj"
+"material.mtl" = "intake:objects/abo/b07hsm8njb/material.mtl"
+"texture.png" = "intake:objects/abo/b07hsm8njb/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hsm8njb/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b07hsm8njb/collision/outline.obj"
+
+[metadata]
+"category" = "rug"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["rug", "area rug", "blue area rug"]
+"material_class" = "fabric"
+"obb" = [[0.0, 0.0, 0.017425275], [3.6121070399999997, 2.71560574, 0.03485055], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 2.2595260456309476
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "rug"]
+"noun" = "rug"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "b3f871f4dad28d6e7b2cc52b8b8866530476b2205139b666bb52c93d62a8c6d2"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Rigid convex footprint extruded over the measured thickness. Edge detail and recesses are simplified."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B07HSM8NJB.glb"
+"source_id" = "B07HSM8NJB"
+"source_sha256" = "b4e741f16705722ad24560f2a0ca869a0cebe13ccc836377e519997809f53b4c"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HSM8NJB: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B07HSM8NJB.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Stone & Beam Rug, 8'9\" x 11'9\", Blue, Navy, Multicolor"
+"source_model" = "PST01NAVY9X12"
