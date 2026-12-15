@@ -1,5 +1,5 @@
 id = "objects/abo/b07srymnxf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,6 +70,8 @@ kind = "object"
 "collision/hull_49.obj" = "intake:objects/abo/b07srymnxf/collision/hull_49.obj"
 
 [metadata]
+noun = "folding chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "categories", "folding chairs", "amazonbasics folding plastic chair, 350-pound capacity, black, set of 2", "2-pack of molded plastic and metal folding chairs for additional seating at parties, events, and more", "durable powder-coated steel frame with cross braces and tube-in-tube reinforcement", "non-marking foot tips for floor and surface protection", "collapses down for quick, easy transport and storage; extra grip handle for carrying"]
 "tags" = ["categories", "chair", "folding_chairs"]
 "category" = "floor_furniture"
@@ -111,3 +113,8 @@ kind = "object"
 "listing_note" = "Original listing sold as a pack of 2. The scan depicts one intact item. No components were extracted; no pack weight is used."
 "depth_gate" = "ABO-depth6-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin backrest and a seat on a hinged frame."
+reviewed = "2026-12-15"

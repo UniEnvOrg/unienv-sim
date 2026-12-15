@@ -1,5 +1,5 @@
 id = "objects/abo/b07sphtgr9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,6 +70,8 @@ kind = "object"
 "collision/hull_49.obj" = "intake:objects/abo/b07sphtgr9/collision/hull_49.obj"
 
 [metadata]
+noun = "folding chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "fällbara stolar", "amazonbasics hopfällbar plaststol – 350 lb. kapacitet hopfällbar 4-pack svart"]
 "tags" = ["chair", "f_llbara_stolar"]
 "category" = "floor_furniture"
@@ -111,3 +113,8 @@ kind = "object"
 "listing_note" = "Original listing sold as a pack of 4. The scan depicts one intact item. No components were extracted; no pack weight is used."
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin backrest and a seat on a hinged frame."
+reviewed = "2026-12-15"

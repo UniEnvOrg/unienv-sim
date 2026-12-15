@@ -1,5 +1,5 @@
 id = "objects/abo/b07f3xltrh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,6 +39,8 @@ kind = "object"
 "collision/hull_18.obj" = "intake:objects/abo/b07f3xltrh/collision/hull_18.obj"
 
 [metadata]
+noun = "side table"
+noun_aliases = ["end table", "accent table", "table"]
 "language_annotations" = ["table", "end tables", "amazon brand – ravenna home anne marie wood curved leg shelf storage side end table, black", "quality construction of solid pine", "with a handy lower shelf, this end table can hold a lamp, favorite photos and magazines", "traditional style with curved legs", "15-30 minutes assembly required"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
@@ -77,3 +79,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small raised tabletop for use beside a seat."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07mf1srkx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,6 +51,8 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b07mf1srkx/collision/hull_30.obj"
 
 [metadata]
+noun = "console table"
+noun_aliases = ["sofa table", "hall table", "table"]
 "variant_of" = "objects/abo/b07m6pk8sv"
 "language_annotations" = ["table", "end tables", "amazon brand – ravenna home traditional solid pine end table, oak finish", "solid pine", "classic wood makes this piece work with either modern or transitional decor.", "console table with shelves to store your small items"]
 "tags" = ["end_tables", "table"]
@@ -92,3 +94,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:38fbe7fb575b1d319d7177e05cd59f73c41e7d1b2f19cb222580be476eac9a6c"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long narrow tabletop raised on a tall base."
+reviewed = "2026-12-15"

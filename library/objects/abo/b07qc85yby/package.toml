@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc85yby"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -76,6 +76,8 @@ kind = "object"
 "collision/hull_55.obj" = "intake:objects/abo/b07qc85yby/collision/hull_55.obj"
 
 [metadata]
+noun = "office chair"
+noun_aliases = ["desk chair", "swivel chair", "chair"]
 "language_annotations" = ["chair", "home office desk chairs", "amazon brand – stone & beam modern upholstered high-back swivel chair, beige", "with a tall back and low-sloping arms, this modern captain's chair in a usefully neutral beige brings a distinctive flair to your desk or to the conference room. the adjustable height and tilt", "x", "fabric upholstery over plywood and metal frame; metal legs with rollers", "this modern chair with adjustable height has a 360-degree swivel mechanism; a tilt lock; and waterproof and stain-resistant fabric upholstery."]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
@@ -114,3 +116,8 @@ kind = "object"
 "guided_split_count" = 8
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a chair with a central pedestal and a wheeled base."
+reviewed = "2026-12-15"

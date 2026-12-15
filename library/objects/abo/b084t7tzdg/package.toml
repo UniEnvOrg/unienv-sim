@@ -1,5 +1,5 @@
 id = "objects/abo/b084t7tzdg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -74,6 +74,8 @@ kind = "object"
 "collision/hull_53.obj" = "intake:objects/abo/b084t7tzdg/collision/hull_53.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "stone & beam classic wishbone dining chair, black / black", "this dining chair combines mid-century modern and scandinavian-inspired styles for beautiful form, function and comfort. with a woven rattan seat, solid beech wood frame and partially open-back this", "solid beech wood frame with a woven paper rattan seat.", "this versatile, transitional chair blends well with traditional and modern styles."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -115,3 +117,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-15"

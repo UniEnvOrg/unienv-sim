@@ -1,5 +1,5 @@
 id = "objects/abo/b07qdnqsvf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -53,6 +53,8 @@ kind = "object"
 "collision/hull_32.obj" = "intake:objects/abo/b07qdnqsvf/collision/hull_32.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet contemporary square-back armless dining chair, felt gray, set of 2, queen", "the felt-gray upholstery, armless structure, and clean-line design combine to make this a modern chair that will fit into nearly any dining area’s color scheme and decor. polished, tapered wood legs", "set of 2", "100% polyester fabric on solid wood frame"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -94,3 +96,8 @@ kind = "object"
 "listing_note" = "Original listing sold as a pack of 2. The scan depicts one intact item. No components were extracted; no pack weight is used."
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-15"

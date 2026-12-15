@@ -1,5 +1,5 @@
 id = "objects/abo/b07qvrrmlk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -44,6 +44,8 @@ kind = "object"
 "collision/hull_23.obj" = "intake:objects/abo/b07qvrrmlk/collision/hull_23.obj"
 
 [metadata]
+noun = "coffee table"
+noun_aliases = ["cocktail table", "table"]
 "variant_of" = "objects/abo/b07qnwmf2m"
 "language_annotations" = ["table", "kaffeetische", "amazon brand - movian rome coffee table", "material: glass plate, marble print, metal frame", "modern durable coffee table with crossed metal base and support frame, high quality and easy care tempered glass top with authentic white marble print.", "generously sized square tabletop for trays, magazines and saucers; gold plated chrome base with foot caps to prevent floor scratching"]
 "tags" = ["kaffeetische", "table"]
@@ -85,3 +87,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:96da223c27c9c3229b6a8806b650ab502ab4bc2f9643d40582b32ed63baeef0b"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a broad tabletop on low supports."
+reviewed = "2026-12-15"

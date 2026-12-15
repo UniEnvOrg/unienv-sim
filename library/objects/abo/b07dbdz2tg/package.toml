@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbdz2tg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -28,6 +28,8 @@ kind = "object"
 "collision/hull_07.obj" = "intake:objects/abo/b07dbdz2tg/collision/hull_07.obj"
 
 [metadata]
+noun = "side table"
+noun_aliases = ["end table", "accent table", "table"]
 "language_annotations" = ["table", "end tables", "amazon brand – ravenna home flush mount wood cross side table, dark brown walnut", "solid hardwood with walnut veneers", "durable and sturdy end tables for a living space or bedroom", "wood with decorative x side motif is ideal for traditional or modern farmhouse décor", "15-30 minutes assembly required"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
@@ -66,3 +68,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small raised tabletop for use beside a seat."
+reviewed = "2026-12-15"

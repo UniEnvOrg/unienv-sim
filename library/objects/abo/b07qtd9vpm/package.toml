@@ -1,5 +1,5 @@
 id = "objects/abo/b07qtd9vpm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -29,6 +29,8 @@ kind = "object"
 "collision/hull_08.obj" = "intake:objects/abo/b07qtd9vpm/collision/hull_08.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "barstools", "amazon brand - movian arendsee set of 2 dining chairs, light grey", "material: light grey fabric, rubber wood oak stained oil treated legs", "contemporary dining chair with an ergonomic shape; supports the curvature of your back for better posture; plastic foot caps to prevent scratched floors", "rubberwood legs give a natural look and sturdy feel; smooth surfaces and lines for easy cleaning; seat height of"]
 "tags" = ["barstools", "chair"]
 "category" = "floor_furniture"
@@ -67,3 +69,8 @@ kind = "object"
 "original_listing_count" = 2
 "scan_count" = 1
 "listing_note" = "Original listing sold as a pack of 2. The entire ABO scan depicts one intact item. No components were extracted. No pack weight is used."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-15"

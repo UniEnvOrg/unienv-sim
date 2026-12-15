@@ -1,5 +1,5 @@
 id = "objects/abo/b075ymw6lh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,6 +33,8 @@ kind = "object"
 "collision/hull_12.obj" = "intake:objects/abo/b075ymw6lh/collision/hull_12.obj"
 
 [metadata]
+noun = "dining table"
+noun_aliases = ["kitchen table", "table"]
 "language_annotations" = ["table", "tables", "amazon brand – stone & beam glenwood modern industrial metal base dining room table, oak wood", "this handsome modern table combines an attractive wood top with an industrial-style metal base. simple, clean lines and beautiful quarter-sawn oak veneer finish make this piece look at home in rustic", "hardwood table top with quarter-sawn oak veneer and metal base", "a simple modern piece with rustic and industrial influences"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
@@ -61,3 +63,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 13 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a broad tabletop raised to allow seating underneath."
+reviewed = "2026-12-15"

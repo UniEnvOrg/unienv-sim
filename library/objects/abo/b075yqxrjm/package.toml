@@ -1,5 +1,5 @@
 id = "objects/abo/b075yqxrjm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -27,6 +27,8 @@ kind = "object"
 "collision/hull_06.obj" = "intake:objects/abo/b075yqxrjm/collision/hull_06.obj"
 
 [metadata]
+noun = "dining table"
+noun_aliases = ["kitchen table", "table"]
 "language_annotations" = ["table", "tables", "amazon brand – rivet mid-century modern minimalist dining kitchen table, walnut wood", "beautiful in its simplicity and clean lines, this dining table is mid-century minimalist design at its best. its compact size makes it ideal as a dining table in a small space, but it can also double", "walnut veneer on hardwood top and solid beech legs", "compact size allows it to multi-task as a dining table or desk in small spaces"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
@@ -60,3 +62,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 7 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a broad tabletop raised to allow seating underneath."
+reviewed = "2026-12-15"

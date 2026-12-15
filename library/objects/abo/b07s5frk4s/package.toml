@@ -1,5 +1,5 @@
 id = "objects/abo/b07s5frk4s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,6 +34,8 @@ kind = "object"
 "collision/hull_13.obj" = "intake:objects/abo/b07s5frk4s/collision/hull_13.obj"
 
 [metadata]
+noun = "coffee table"
+noun_aliases = ["cocktail table", "table"]
 "variant_of" = "objects/abo/b07s4cdhps"
 "language_annotations" = ["table", "console e tavoli da divano", "marchio amazon - movian taro - tavolino da caffè, colore nero e pietra"]
 "tags" = ["console_e_tavoli_da_divano", "table"]
@@ -75,3 +77,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:e9d7f86a27080bf0257cd0a2496f10adc15d9a0e574e5dc76815dcbe8079f22e"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a broad tabletop on low supports."
+reviewed = "2026-12-15"

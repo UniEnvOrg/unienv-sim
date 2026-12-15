@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcq1j95"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -46,6 +46,8 @@ kind = "object"
 "collision/hull_25.obj" = "intake:objects/abo/b07qcq1j95/collision/hull_25.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet contemporary channel-back dining chair, felt gray, set of 2", "this channel-back chair is a modern addition to any dining space. its felt-gray upholstery will complement any number of color schemes, and its simple, understated design allows it to work in nearly", "set of 2", "100% polyester fabric on solid wood frame"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -90,3 +92,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-15"

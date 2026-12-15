@@ -1,5 +1,5 @@
 id = "objects/abo/b081h44mhd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,6 +80,8 @@ kind = "object"
 "collision/hull_59.obj" = "intake:objects/abo/b081h44mhd/collision/hull_59.obj"
 
 [metadata]
+noun = "office chair"
+noun_aliases = ["desk chair", "swivel chair", "chair"]
 "language_annotations" = ["chair", "home office desk chairs", "amazonbasics classic puresoft pu-padded mid-back office computer desk chair with armrest - cream", "comfortable office chair upholstered in black bonded leather", "padded seat and back for all-day comfort", "pneumatic seat-height adjustment; dual-wheel casters", "275-pound maximum weight capacity; assembly instructions included"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
@@ -121,3 +123,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a chair with a central pedestal and a wheeled base."
+reviewed = "2026-12-15"

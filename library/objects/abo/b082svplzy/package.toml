@@ -1,5 +1,5 @@
 id = "objects/abo/b082svplzy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -76,6 +76,8 @@ kind = "object"
 "collision/hull_55.obj" = "intake:objects/abo/b082svplzy/collision/hull_55.obj"
 
 [metadata]
+noun = "wingback chair"
+noun_aliases = ["armchair", "chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – stone & beam sadie living room wingback accent chair, cream", "the classic wingback chair gets a modern refresh with crisp, neutral upholstery. made to order in the united states of partially imported materials, it features a sturdy wood frame; tall tapered", "this item is made to order just for you.", "sturdy wood frame and legs with durable woven fabric"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -114,3 +116,8 @@ kind = "object"
 "guided_split_count" = 8
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a tall padded chair with wings on the backrest."
+reviewed = "2026-12-15"

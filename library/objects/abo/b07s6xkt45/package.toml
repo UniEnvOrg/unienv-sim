@@ -1,5 +1,5 @@
 id = "objects/abo/b07s6xkt45"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,6 +34,8 @@ kind = "object"
 "collision/hull_13.obj" = "intake:objects/abo/b07s6xkt45/collision/hull_13.obj"
 
 [metadata]
+noun = "coffee table"
+noun_aliases = ["cocktail table", "table"]
 "variant_of" = "objects/abo/b07s4c7x4z"
 "language_annotations" = ["table", "coffee tables", "amazon brand - movian taro square coffee table with 1-shelf, white", "materials: chipboard with melamine finish", "modern, stylish design", "lower shelf for storage"]
 "tags" = ["coffee_tables", "table"]
@@ -75,3 +77,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:71dc0991fec689fb9164c019e2d568f9c5eb9c56ee0c916e0bda6f3b6c382dcd"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a broad tabletop on low supports."
+reviewed = "2026-12-15"

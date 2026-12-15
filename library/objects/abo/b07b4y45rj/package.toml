@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4y45rj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,7 +35,9 @@ kind = "object"
 "collision/hull_14.obj" = "intake:objects/abo/b07b4y45rj/collision/hull_14.obj"
 
 [metadata]
-"language_annotations" = ["table", "nightstands", "headboards & footboards", "amazon brand – rivet mid-century modern curved and hairpin nightstand, brass hardware, off white", "two storage drawers", "no assembly required", "free returns for 30 days. 1-year warranty."]
+noun = "nightstand"
+noun_aliases = ["bedside table", "side table"]
+language_annotations = ["nightstand", "table", "nightstands", "amazon brand – rivet mid-century modern curved and hairpin nightstand, brass hardware, off white", "two storage drawers", "no assembly required", "free returns for 30 days. 1-year warranty."]
 "tags" = ["headboards_footboards", "nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,3 +73,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 4
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact bedside unit with storage below the top."
+reviewed = "2026-12-15"

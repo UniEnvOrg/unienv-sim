@@ -1,5 +1,5 @@
 id = "objects/abo/b07ml7j5hc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -42,6 +42,8 @@ kind = "object"
 "collision/hull_21.obj" = "intake:objects/abo/b07ml7j5hc/collision/hull_21.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – ravenna home solid pine dining chair with cutout back, black finish, set of 2", "solid pine with gray finish", "a simple classic piece that blends with both traditional and modern styles", "easily cleaned solid-wood chair is both functional and attractive."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -80,3 +82,8 @@ kind = "object"
 "original_listing_count" = 2
 "scan_count" = 1
 "listing_note" = "Original listing sold as a pack of 2. The entire ABO scan depicts one intact item. No components were extracted. No pack weight is used."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-15"

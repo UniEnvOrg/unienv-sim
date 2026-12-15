@@ -1,5 +1,5 @@
 id = "objects/abo/b075z1nm5w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,7 +36,9 @@ kind = "object"
 "collision/hull_15.obj" = "intake:objects/abo/b075z1nm5w/collision/hull_15.obj"
 
 [metadata]
-"language_annotations" = ["table", "home office furniture", "sofa & console tables", "amazon brand – rivet eastport modern industrial entertainment center console tv stand table, oak", "sleek modern lines combined with a rustic oak finish allow this console to blend with any style. this sustainably-sourced piece is perfect for displaying a tv, storing a game console, and organizing", "solid pine wood with natural oak finish", "durable reclaimed wood in a modern design"]
+noun = "media console"
+noun_aliases = ["tv stand", "television stand"]
+language_annotations = ["media console", "home office furniture", "sofa & console tables", "amazon brand – rivet eastport modern industrial entertainment center console tv stand table, oak", "sleek modern lines combined with a rustic oak finish allow this console to blend with any style. this sustainably-sourced piece is perfect for displaying a tv, storing a game console, and organizing", "solid pine wood with natural oak finish", "durable reclaimed wood in a modern design"]
 "tags" = ["home_office_furniture", "sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -64,3 +66,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 16 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long low cabinet with a broad top and storage underneath."
+reviewed = "2026-12-15"

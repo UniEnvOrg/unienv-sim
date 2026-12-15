@@ -1,5 +1,5 @@
 id = "objects/abo/b07177355j"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -21,6 +21,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07177355j/LICENSE-ABO.txt"
 
 [metadata]
+noun = "nightstand"
+noun_aliases = ["bedside table", "side table"]
 "language_annotations" = ["table", "nightstands", "amazon brand – rivet west, mid-century, oak nightstand bedside, 1-drawer table, dark oak finish", "this mid-century nightstand's brass pull and concealed drawer glides provide a modern style, while veneer made from hand-selected quarter-sawn oak adds a distinctive grain. a back-mounted power", "solid hardwoods with finish of wire-brushed matte dark oak", "modern and simple yet distinctive design"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
@@ -50,3 +52,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Fitted boxes for the frame, compartment walls and major fittings. Any lids or drawers stay closed and static; fine recesses and handle openings are omitted. 0.2.0: Replace the full front box with two stiles and two rails fitted to the frame. The upper compartment is open above the shelf; the lower drawer stays closed. Changes are confined to collision and documentation; visual geometry and textures are unchanged."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact bedside unit with storage below the top."
+reviewed = "2026-12-15"

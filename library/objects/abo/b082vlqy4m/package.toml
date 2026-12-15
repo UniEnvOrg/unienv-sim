@@ -1,5 +1,5 @@
 id = "objects/abo/b082vlqy4m"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,6 +64,8 @@ kind = "object"
 "collision/hull_43.obj" = "intake:objects/abo/b082vlqy4m/collision/hull_43.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet jamie leather mid-century modern low arm accent chair, grey", "a great addition to any room, this versatile accent chair is sure to be a conversation piece. it features eye catching mid-century inspired design with distinctive slanted arms and sturdy hardwood", "”h", "solid hardwood frame and soft top-grain leather.", "highly fashionable design in a compact size for small spaces."]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -92,3 +94,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 44 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-15"

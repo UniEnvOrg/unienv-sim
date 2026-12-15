@@ -1,5 +1,5 @@
 id = "objects/abo/b07vlhkq5g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -40,6 +40,8 @@ kind = "object"
 "collision/hull_19.obj" = "intake:objects/abo/b07vlhkq5g/collision/hull_19.obj"
 
 [metadata]
+noun = "coffee table"
+noun_aliases = ["cocktail table", "table"]
 "variant_of" = "objects/abo/b07vlhkn8b"
 "language_annotations" = ["table", "tables basses", "marque amazon - movian rom - table basse, blanc"]
 "tags" = ["table", "tables_basses"]
@@ -81,3 +83,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:a38ccb3462b291c17f839270d85e4efcbbe956a4e30ad22a9364f0f23479098d"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a broad tabletop on low supports."
+reviewed = "2026-12-15"

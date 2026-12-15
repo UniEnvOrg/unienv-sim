@@ -1,5 +1,5 @@
 id = "objects/abo/b082vm767s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,6 +41,8 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b082vm767s/collision/hull_20.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet alvin contemporary livingroom chair, light grey", "if you’re looking for a piece that’s at once modern and timeless, this chair is for you. the button-tufted, fixed back gently curves into a pair of elegant armrests, and the firm, spacious seat", "solid-wood frame and legs with performance upholstery", "modern, simple design that combines mid-century touches with contemporary scandinavian appeal"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -69,3 +71,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 21 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-15"

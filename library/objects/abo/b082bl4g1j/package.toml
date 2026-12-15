@@ -1,5 +1,5 @@
 id = "objects/abo/b082bl4g1j"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,6 +69,8 @@ kind = "object"
 "collision/hull_48.obj" = "intake:objects/abo/b082bl4g1j/collision/hull_48.obj"
 
 [metadata]
+noun = "office chair"
+noun_aliases = ["desk chair", "swivel chair", "chair"]
 "language_annotations" = ["chair", "home office desk chairs", "amazon brand – rivet bertha mid-century velvet-upholstered swivel office chair, olive green with gold finish", "this olive-green velvet chair has an unusual, squared-off silhouette that will add a stylish mid-century flair to any workplace or home office. its adjustable height, casters, and smooth swivel", "x", "generously padded cushions are upholstered in a soft olive-green velvet that adds a touch of luxury to a workday necessity.", "this chair has a 360-degree swivel mechanism with height and tension adjustments to accommodate your work style."]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
@@ -105,3 +107,8 @@ kind = "object"
 "support_probe" = "ABO-visual-sweep-v1"
 "guided_splits" = "DERIVATION.md#guided-split-log"
 "guided_split_count" = 1
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a chair with a central pedestal and a wheeled base."
+reviewed = "2026-12-15"

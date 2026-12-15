@@ -1,5 +1,5 @@
 id = "objects/abo/b0853vfwyx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,6 +70,8 @@ kind = "object"
 "collision/hull_49.obj" = "intake:objects/abo/b0853vfwyx/collision/hull_49.obj"
 
 [metadata]
+noun = "wingback chair"
+noun_aliases = ["armchair", "chair"]
 "language_annotations" = ["chair", "gliders", "amazon brand – stone & beam lessing tufted upholstered glider, cadet blue", "this high-back tufted glider in cadet blue fabric is the perfect addition to any home. built for comfort, durability, and longevity, the gliding action makes it a supremely relaxing place to sit.", "features stain-resistant fabric, metal frame, and foam-filled cushions; no assembly required", "care instructions: avoid moisture; wipe clean with a soft, dry cloth"]
 "tags" = ["chair", "gliders"]
 "category" = "floor_furniture"
@@ -108,3 +110,8 @@ kind = "object"
 "guided_split_count" = 2
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a tall padded chair with wings on the backrest."
+reviewed = "2026-12-15"

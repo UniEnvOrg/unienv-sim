@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbf1r71"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,6 +35,8 @@ kind = "object"
 "collision/hull_14.obj" = "intake:objects/abo/b07dbf1r71/collision/hull_14.obj"
 
 [metadata]
+noun = "side table"
+noun_aliases = ["end table", "accent table", "table"]
 "variant_of" = "objects/abo/b07dbdx5wf"
 "language_annotations" = ["table", "end tables", "amazon brand – ravenna home priscilla modern x-frame end table nightstand, black", "solid pine and medium-density fibreboard", "file cabinet-style end table delivers handsome modern style along with drawer for storage", "clean, modern lines and x-frame base", "less than 15 minutes assembly required"]
 "tags" = ["end_tables", "table"]
@@ -76,3 +78,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:673a5309afa3e3b870350c866ada2a2e32995c99836aac3b275667014ca7b6e8"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small raised tabletop for use beside a seat."
+reviewed = "2026-12-15"

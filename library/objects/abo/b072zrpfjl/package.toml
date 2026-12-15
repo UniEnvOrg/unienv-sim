@@ -1,5 +1,5 @@
 id = "objects/abo/b072zrpfjl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,9 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b072zrpfjl/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["table", "television stands & entertainment centers", "amazon brand – rivet modern six-compartment tv media console, walnut", "enjoy years of watching tv on this modern stand. the top is long enough for a wide screen, and six handy compartments will store your other equipment. the walnut veneer provides a classic touch that", "engineered wood with walnut veneer", "modern yet understated enough to blend with other styles"]
+noun = "media console"
+noun_aliases = ["tv stand", "television stand"]
+language_annotations = ["media console", "television stands & entertainment centers", "amazon brand – rivet modern six-compartment tv media console, walnut", "enjoy years of watching tv on this modern stand. the top is long enough for a wide screen, and six handy compartments will store your other equipment. the walnut veneer provides a classic touch that", "engineered wood with walnut veneer", "modern yet understated enough to blend with other styles"]
 "tags" = ["table", "television_stands_entertainment_centers"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -101,3 +103,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 4 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long low cabinet with a broad top and storage underneath."
+reviewed = "2026-12-15"

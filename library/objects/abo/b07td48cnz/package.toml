@@ -1,5 +1,5 @@
 id = "objects/abo/b07td48cnz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,6 +72,8 @@ kind = "object"
 "collision/hull_51.obj" = "intake:objects/abo/b07td48cnz/collision/hull_51.obj"
 
 [metadata]
+noun = "chair"
+noun_aliases = ["accent chair"]
 "language_annotations" = ["chair", "esszimmerstühle", "set of 2 dining chairs.", "afmetingen:."]
 "tags" = ["chair", "esszimmerst_hle"]
 "category" = "floor_furniture"
@@ -111,3 +113,8 @@ kind = "object"
 "original_listing_count" = 2
 "scan_count" = 1
 "listing_note" = "Original listing sold as a pack of 2. The scan depicts one intact item. No components were extracted; no pack weight is used."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single upholstered seat and backrest."
+reviewed = "2026-12-15"

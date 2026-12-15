@@ -1,5 +1,5 @@
 id = "objects/abo/b07tmh6289"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07tmh6289/collision/hull_47.obj"
 
 [metadata]
+noun = "recliner"
+noun_aliases = ["reclining chair", "armchair", "chair"]
 "language_annotations" = ["chair", "kids' furniture & décor", "recliners", "amazonbasics leathersoft kids/youth recliner with armrest storage, 5+ age group, light blue", "kid’s/youth reclining chair appropriate for ages 5 and up; 90 pound weight capacity", "smooth leathersoft upholstery offers durability and comfort; wipe clean with a damp cloth", "ca117 fire retardant foam filling for children's safety; plush padding for extra comfort", "solid hardwood frame and raised plastic feet for enhanced sturdiness"]
 "tags" = ["chair", "kids_furniture_d_cor", "recliners"]
 "category" = "floor_furniture"
@@ -103,3 +105,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 29 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
 "representative_digest" = "sha256:75240421008c63b375e4cab15f7ed623c46fbadd8daf42b808744d86e1fc7cf1"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a padded armchair with a reclining back or footrest section."
+reviewed = "2026-12-15"

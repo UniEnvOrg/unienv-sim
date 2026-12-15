@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbffg9z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -67,6 +67,8 @@ kind = "object"
 "collision/hull_46.obj" = "intake:objects/abo/b07dbffg9z/collision/hull_46.obj"
 
 [metadata]
+noun = "coffee table"
+noun_aliases = ["cocktail table", "table"]
 "language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home flush mount wood cross coffee table, dark brown walnut", "solid hardwood with walnut veneer", "durable and sturdy coffee table for any room", "wood with decorative x side motif is ideal for traditional or modern farmhouse décor", "15-30 minutes assembly required"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
@@ -95,3 +97,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 47 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a broad tabletop on low supports."
+reviewed = "2026-12-15"

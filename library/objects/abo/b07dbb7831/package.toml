@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbb7831"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -56,6 +56,8 @@ kind = "object"
 "collision/hull_35.obj" = "intake:objects/abo/b07dbb7831/collision/hull_35.obj"
 
 [metadata]
+noun = "side table"
+noun_aliases = ["end table", "accent table", "table"]
 "language_annotations" = ["table", "end tables", "amazon brand – ravenna home angela modern turned wood leg side table nightstand, grey", "solid pine and medium-density fibreboard", "with a handy lower shelf, this end table can hold a lamp, favorite photos and magazines", "traditional style with turned legs", "15-30 minutes assembly required"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
@@ -94,3 +96,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small raised tabletop for use beside a seat."
+reviewed = "2026-12-15"

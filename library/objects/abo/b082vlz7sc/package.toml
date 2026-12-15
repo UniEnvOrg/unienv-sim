@@ -1,5 +1,5 @@
 id = "objects/abo/b082vlz7sc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,6 +71,8 @@ kind = "object"
 "collision/hull_50.obj" = "intake:objects/abo/b082vlz7sc/collision/hull_50.obj"
 
 [metadata]
+noun = "wingback chair"
+noun_aliases = ["armchair", "chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – stone & beam wingard leather wingback accent chair, cognac", "solid wood frame with 100% top-grain leather; assemble in 15 minutes or less", "care instructions: avoid moisture; wipe down with a clean, soft cloth", "free returns for 30 days; 3-year warranty"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -112,3 +114,8 @@ kind = "object"
 "depth_gate" = "ABO-depth6-v3"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a tall padded chair with wings on the backrest."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0871d4xpb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,6 +32,8 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0871d4xpb/collision/hull_11.obj"
 
 [metadata]
+noun = "dining chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "chairs", "amazonbasics tufted accent chair with wood legs, beige", "modern accent chair with stylish tufted detailing", "durable, attractive faux linen polyester upholstery", "comfortable firm foam padding and elastic suspension system in backrest and seat for exceptional spring", "strong solid wood legs and framework"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -60,3 +62,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 12 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single raised seat and upright back in the style of a dining chair."
+reviewed = "2026-12-15"

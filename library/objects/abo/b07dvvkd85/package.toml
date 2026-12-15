@@ -1,5 +1,5 @@
 id = "objects/abo/b07dvvkd85"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "nightstand"
+noun_aliases = ["bedside table", "side table"]
 "language_annotations" = ["table", "Ravenna Home Naomi three-drawer nightstand", "Rigid scan. No drawer articulation."]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
@@ -45,3 +47,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07dbdpmwn@0.1.0#sha256:929fc4e6e388a774b832a569524258c3ae2db73decfa3966dc70187285e6fc34"
 "alias_evidence" = "passes uniform resize tests. Same listing photo and nominal width. Minor knob colour difference on scan, ΔE 1.03 overall. Not a distinct nominal size."
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a compact bedside unit with storage below the top."
+reviewed = "2026-12-15"

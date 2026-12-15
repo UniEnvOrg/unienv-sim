@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7j8hfv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -45,6 +45,8 @@ kind = "object"
 "collision/hull_24.obj" = "intake:objects/abo/b07b7j8hfv/collision/hull_24.obj"
 
 [metadata]
+noun = "nesting tables"
+noun_aliases = ["side tables", "end tables"]
 "language_annotations" = ["table", "end tables", "amazon brand – rivet modern square nesting end/side tables, black metal and tempered mirror glass", "these modern nesting tables make entertaining easy while delivering an elegant touch. black metal frames and distressed mirror glass tops add to the sleek look. this set is compact when nested, and", "large: 20x16.14x21.26; small 16.14x14.17x17.32", "metal and tempered glass", "clean, sleek lines give a simple and handsome look"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
@@ -73,3 +75,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 25 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows two tables of different heights that fit together."
+reviewed = "2026-12-15"

@@ -1,5 +1,5 @@
 id = "objects/abo/b072zlcb32"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b072zlcb32/LICENSE-ABO.txt"
 
 [metadata]
+noun = "side table"
+noun_aliases = ["end table", "accent table", "table"]
 "language_annotations" = ["table", "end tables", "amazon brand – rivet axel lid storage wood and metal side end table nightstand, walnut", "an modern wooden box appears to float in a metal frame on this clever, multi-tasking piece. use the top as a display area, or a place to park a tray of snacks -- but voila, open the lid and it's", "engineered wood with walnut veneer", "contemporary"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Separate closed storage insert and lid, with four case-frame posts and three open perimeter rail levels fitted to the scan. The under-table volume stays open."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small raised tabletop for use beside a seat."
+reviewed = "2026-12-15"

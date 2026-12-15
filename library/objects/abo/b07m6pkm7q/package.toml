@@ -1,5 +1,5 @@
 id = "objects/abo/b07m6pkm7q"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -47,6 +47,8 @@ kind = "object"
 "collision/hull_26.obj" = "intake:objects/abo/b07m6pkm7q/collision/hull_26.obj"
 
 [metadata]
+noun = "coffee table"
+noun_aliases = ["cocktail table", "table"]
 "variant_of" = "objects/abo/b07mhmgjmh"
 "language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home traditional solid pine coffee table, espresso finish", "solid pine", "classic wood makes this piece work with either modern or transitional decor.", "this coffee table comes with a storage shelf for smaller items."]
 "tags" = ["coffee_tables", "table"]
@@ -88,3 +90,8 @@ kind = "object"
 "horizontal_gate" = "ABO-horizontal-v2"
 "depth_fill_count" = 0
 "representative_digest" = "sha256:f38db48a6409810a487196e95fca044a956f4e60a3f13acf18659025a17ff575"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a broad tabletop on low supports."
+reviewed = "2026-12-15"

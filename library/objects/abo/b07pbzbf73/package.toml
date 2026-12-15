@@ -1,5 +1,5 @@
 id = "objects/abo/b07pbzbf73"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,6 +65,8 @@ kind = "object"
 "collision/hull_44.obj" = "intake:objects/abo/b07pbzbf73/collision/hull_44.obj"
 
 [metadata]
+noun = "armchair"
+noun_aliases = ["chair", "accent chair"]
 "language_annotations" = ["chair", "chairs", "amazon brand – rivet andrews contemporary chair with removable cushions, dark grey", "this chair features removable cushions in an attractive easy-care gray fabric that will bring class to your living room or den or any room you add it to. foam padding offers comfort, but the solid", "solid hardwood frame with tapered wood legs", "reversible and removable back and seat cushions"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
@@ -100,3 +102,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "b34a4aeb6ead1ea914a8506969e68288935348ec9b309f6e8cb95bca96277336"
 "representative_digest" = "sha256:d3e46e4942fc2e130dbcd0fc6dc14c505a6c68b75c6c4d8e63aee3d278c552a9"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a single seat with a back and sides that support the arms."
+reviewed = "2026-12-15"

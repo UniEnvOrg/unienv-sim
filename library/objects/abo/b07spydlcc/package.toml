@@ -1,5 +1,5 @@
 id = "objects/abo/b07spydlcc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,6 +70,8 @@ kind = "object"
 "collision/hull_49.obj" = "intake:objects/abo/b07spydlcc/collision/hull_49.obj"
 
 [metadata]
+noun = "folding chair"
+noun_aliases = ["chair"]
 "language_annotations" = ["chair", "categorieën", "amazonbasics folding plastic chair - 350 lb. inhoud: folding 6-pack zwart"]
 "tags" = ["categorie_n", "chair"]
 "category" = "floor_furniture"
@@ -109,3 +111,8 @@ kind = "object"
 "original_listing_count" = 6
 "scan_count" = 1
 "listing_note" = "Original listing sold as a pack of 6. The scan depicts one intact item. No components were extracted; no pack weight is used."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin backrest and a seat on a hinged frame."
+reviewed = "2026-12-15"

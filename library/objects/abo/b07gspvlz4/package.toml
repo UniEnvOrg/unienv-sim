@@ -1,5 +1,5 @@
 id = "objects/abo/b07gspvlz4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,9 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07gspvlz4/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["table", "civet home tb07-0202-001-sg-a04 kitchen cart, natural", "long lasting with a touch of sophistication", "this is a worthwhile option for your needs", "light oak color", "made from rubber wood with plastic/metal caster wheels"]
+noun = "kitchen cart"
+noun_aliases = ["rolling cart", "trolley"]
+language_annotations = ["kitchen cart", "civet home tb07-0202-001-sg-a04 kitchen cart, natural", "long lasting with a touch of sophistication", "this is a worthwhile option for your needs", "light oak color", "made from rubber wood with plastic/metal caster wheels"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -101,3 +103,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 48 bounded convex pieces. Connected components subdivided by 5 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The rendered object is recognizable as a kitchen cart."
+reviewed = "2026-12-15"

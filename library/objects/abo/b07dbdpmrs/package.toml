@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbdpmrs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,6 +68,8 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07dbdpmrs/collision/hull_47.obj"
 
 [metadata]
+noun = "console table"
+noun_aliases = ["sofa table", "hall table", "table"]
 "language_annotations" = ["table", "sofa & console tables", "amazon brand – ravenna home angela modern turned leg console entry table, grey", "solid pine and medium-density fibreboard", "add style and convenient storage space behind a sofa or in a hallway", "traditional style with turned legs", "30 minutes-1 hour assembly required"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
@@ -106,3 +108,8 @@ kind = "object"
 "guided_split_count" = 0
 "depth_gate" = "ABO-depth6-v1"
 "depth_fill_count" = 0
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long narrow tabletop raised on a tall base."
+reviewed = "2026-12-15"
