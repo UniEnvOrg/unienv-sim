@@ -1,0 +1,61 @@
+id = "objects/abo/b073p13j43"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p13j43/model.obj"
+"material.mtl" = "intake:objects/abo/b073p13j43/material.mtl"
+"texture.png" = "intake:objects/abo/b073p13j43/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p13j43/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b073p13j43/collision/outline.obj"
+
+[metadata]
+"category" = "wall_mounted"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["print", "aerial beach print", "turquoise aerial beach print"]
+"material_class" = "paper"
+"mount" = { "normal" = "-x", "position_m" = [-0.019351294999999935, 0.29049286, 0.39683944000000004], "surface" = "wall" }
+"obb" = [[1.734723475976807e-18, 0.0, 0.20294502], [0.038702590000000134, 0.60929162, 0.40589004], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3052597945500408
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "wall_art", "print"]
+"noun" = "print"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "025a6cd516dc86b99cf45dfa9faac70c86300a784ef30a7ce2f8bb435f36b45c"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mounted at the measured visual extremum; no emission or articulation. Convex outline extruded over the measured wall-normal depth. Details and recesses are simplified."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/3/B073P13J43.glb"
+"source_id" = "B073P13J43"
+"source_sha256" = "9479d7315febb20175c8324c08c76ca8bdefd99bfe849d6ce0325014fb1e8b95"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P13J43: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/3/B073P13J43.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Aerial Turquoise Blue Overhead Photo of Mediterranean Beach 16\" X 24\""
+"source_model" = "21317_16x24_CANV_XHD_NLC"

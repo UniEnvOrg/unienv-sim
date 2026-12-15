@@ -1,0 +1,69 @@
+id = "objects/abo/b073p5fm7v"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p5fm7v/model.obj"
+"material.mtl" = "intake:objects/abo/b073p5fm7v/material.mtl"
+"texture.png" = "intake:objects/abo/b073p5fm7v/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p5fm7v/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b073p5fm7v/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b073p5fm7v/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b073p5fm7v/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b073p5fm7v/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b073p5fm7v/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b073p5fm7v/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b073p5fm7v/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b073p5fm7v/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b073p5fm7v/collision/hull_08.obj"
+
+[metadata]
+"category" = "wall_mounted"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["mural", "nine panel tower mural", "yellow nine panel tower mural"]
+"material_class" = "wood"
+"mount" = { "normal" = "-x", "position_m" = [-0.006278445, 0.00093676, 0.41057626999999997], "surface" = "wall" }
+"obb" = [[0.0, 0.0, 0.60880196], [0.01255689000000027, 1.21942664, 1.21760392], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.6097456448856691
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "wall_art", "mural"]
+"noun" = "mural"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "b5b00d512267682f44a016f24d51a13d3c2153484d696238425a8361667cc0d8"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mounted at the measured visual extremum; no emission or articulation. 9 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 100.00%; degenerate pieces may use a local bounding box instead."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/V/B073P5FM7V.glb"
+"source_id" = "B073P5FM7V"
+"source_sha256" = "62594144a08c07e618e749fb60878d92772dc9c94774d256094a9d518f8663e6"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P5FM7V: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/V/B073P5FM7V.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Stone & Beam Modern 9-Piece Mural of Balloons and Eiffel Tower Wall Art on Wood, 48\" x 48\""
+"source_model" = "57898-wwmr02"

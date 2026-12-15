@@ -1,0 +1,61 @@
+id = "objects/abo/b07hslqyf1"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07hslqyf1/model.obj"
+"material.mtl" = "intake:objects/abo/b07hslqyf1/material.mtl"
+"texture.png" = "intake:objects/abo/b07hslqyf1/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hslqyf1/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b07hslqyf1/collision/outline.obj"
+
+[metadata]
+"category" = "wall_mounted"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["mirror", "set of three round mirrors", "black set of three round mirrors"]
+"material_class" = "glass"
+"mount" = { "normal" = "-x", "position_m" = [-0.03809999499999999, 0.0185361, 1.1787792000000001], "surface" = "wall" }
+"obb" = [[0.0, 0.0, 1.04812706], [0.07619999000000047, 2.16029168, 2.09625412], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.0808175818741594
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "home_mirror", "mirror"]
+"noun" = "mirror"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 4, 5]
+"original_obj_sha256" = "6959dcd6440a0a534f9fa98f8d1118c19adb660f877b2e97ce09ac6807d9f484"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mounted at the measured visual extremum; no emission or articulation. Convex outline extruded over the measured wall-normal depth. Details and recesses are simplified."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B07HSLQYF1.glb"
+"source_id" = "B07HSLQYF1"
+"source_sha256" = "2e69fca9b70893182baffa45812e8a0a49b30f16e066cd0c13005ab2ba6d7a4c"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HSLQYF1: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/1/B07HSLQYF1.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Industrial Round Metal Wall Mirror Set - Set of 3, Black"
+"source_model" = "DW236611AM"

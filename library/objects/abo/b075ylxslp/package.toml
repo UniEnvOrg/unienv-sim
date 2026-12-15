@@ -1,0 +1,61 @@
+id = "objects/abo/b075ylxslp"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b075ylxslp/model.obj"
+"material.mtl" = "intake:objects/abo/b075ylxslp/material.mtl"
+"texture.png" = "intake:objects/abo/b075ylxslp/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b075ylxslp/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b075ylxslp/collision/outline.obj"
+
+[metadata]
+"category" = "wall_mounted"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["print", "framed monochrome print", "black framed monochrome print"]
+"material_class" = "paper"
+"mount" = { "normal" = "-x", "position_m" = [-0.01187123000000004, -0.17885651, 0.02270833], "surface" = "wall" }
+"obb" = [[0.0, 0.0, 0.16450626], [0.02374246000000009, 0.40395462, 0.32901252], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.20232587540042674
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "picture_frame", "print"]
+"noun" = "print"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2]
+"original_obj_sha256" = "85ce48a556892965c89057fe0961acfa773c762baec3f8755295d3124e607817"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mounted at the measured visual extremum; no emission or articulation. Convex outline extruded over the measured wall-normal depth. Details and recesses are simplified."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B075YLXSLP.glb"
+"source_id" = "B075YLXSLP"
+"source_sha256" = "7de25ef57d14967a765ef9e104186ae3ef06569b25bb269ed14c5b7109b50b62"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075YLXSLP: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/P/B075YLXSLP.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Stone & Beam Black and White Curious Cow Photo Wall Art Decor - 13\" x 15\" Picture Frame, Black"
+"source_model" = "1-28550"

@@ -1,0 +1,72 @@
+id = "objects/abo/b07dyjs1v5"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07dyjs1v5/model.obj"
+"material.mtl" = "intake:objects/abo/b07dyjs1v5/material.mtl"
+"texture.png" = "intake:objects/abo/b07dyjs1v5/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07dyjs1v5/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07dyjs1v5/collision/hull_12.obj"
+
+[metadata]
+"category" = "wall_mounted"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["stand", "floating television stand", "white floating television stand"]
+"material_class" = "mixed"
+"mount" = { "normal" = "-x", "position_m" = [-0.19851946000000015, -0.7229946899999999, 0.08219019], "surface" = "wall" }
+"obb" = [[0.0, 0.0, 0.21177641], [0.3970390000000003, 1.4733718600000003, 0.42355282], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.7629653670647281
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["home_furniture_and_decor", "stand"]
+"noun" = "stand"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "6db16934f59acb103fd3341baee81408bcae9168f816a05d76184744c3fc48b0"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mounted at the measured visual extremum; no emission or articulation. 13 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 99.89%; degenerate pieces may use a local bounding box instead."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B07DYJS1V5.glb"
+"source_id" = "B07DYJS1V5"
+"source_sha256" = "1fe18853fe4e1c987ebde5f50cc84604d29d3fcd3ff4a06036ffe3f472e1bbed"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07DYJS1V5: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B07DYJS1V5.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Rockpoint Bisenzio 58-Inch Floating Wall-Mounted TV Stand, Pure White"

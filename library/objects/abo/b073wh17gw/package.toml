@@ -1,0 +1,61 @@
+id = "objects/abo/b073wh17gw"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073wh17gw/model.obj"
+"material.mtl" = "intake:objects/abo/b073wh17gw/material.mtl"
+"texture.png" = "intake:objects/abo/b073wh17gw/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073wh17gw/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b073wh17gw/collision/outline.obj"
+
+[metadata]
+"category" = "wall_mounted"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["mirror", "sliding barn door style mirror", "brown sliding barn door style mirror"]
+"material_class" = "glass"
+"mount" = { "normal" = "-x", "position_m" = [-0.02097828000000003, 0.00333063, 1.7447817300000001], "surface" = "wall" }
+"obb" = [[-1.734723475976807e-18, 0.0, 0.89649594], [0.04195656000000006, 0.84654344, 1.79299188], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.42379126605384027
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "home_mirror", "mirror"]
+"noun" = "mirror"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 15, 16, 17]
+"original_obj_sha256" = "86d15e0d4e1a3023afbdff45d22d97aaaa01e0291319577bd5a6e8cdd12cfaa3"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mounted at the measured visual extremum; no emission or articulation. Convex outline extruded over the measured wall-normal depth. Details and recesses are simplified."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B073WH17GW.glb"
+"source_id" = "B073WH17GW"
+"source_sha256" = "72b7bc661859c224864cf455e4626cc7bc490a94b4d5efccac122b33b37f8e38"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073WH17GW: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B073WH17GW.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Stone & Beam Rectangular Vintage-Look Sliding Mirror, 70.5\"H, Natural"
+"source_model" = "P166226"

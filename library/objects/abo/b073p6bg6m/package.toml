@@ -1,0 +1,63 @@
+id = "objects/abo/b073p6bg6m"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073p6bg6m/model.obj"
+"material.mtl" = "intake:objects/abo/b073p6bg6m/material.mtl"
+"texture.png" = "intake:objects/abo/b073p6bg6m/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073p6bg6m/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b073p6bg6m/collision/outline.obj"
+
+[metadata]
+"category" = "wall_mounted"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["print", "triangle print", "white triangle print"]
+"material_class" = "paper"
+"mount" = { "normal" = "-x", "position_m" = [-0.01938542125984252, -0.22921987007874015, 0.02458264566929133], "surface" = "wall" }
+"obb" = [[-1.3659239968321315e-18, 0.0, 0.2540397834645669], [0.03877084251968503, 0.5076105196850393, 0.5080795669291338], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.25454450393035494
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["wall_art", "print"]
+"noun" = "print"
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"variant_of" = "objects/abo/b073p5yxdv"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "c91111319dca54125813d5757a29e56fc61940d4883fab08c018d7b208172042"
+"override_reasons" = []
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mounted at the measured visual extremum; no emission or articulation. Convex outline extruded over the measured wall-normal depth. Details and recesses are simplified. Both largest axes differ from the ABO listing dimensions by an inch/centimetre conversion (within 2%). Apply 1/2.54 to all visual and collision vertices and translations, including any mount position. Runtime scale is 1."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B073P6BG6M.glb"
+"source_id" = "B073P6BG6M"
+"source_sha256" = "a91542fd3c0040ae234ffaaac28da837d6f4fd0c5f4af5312a62b81fa062f244"
+"source_unit_correction" = 0.39370078740157477
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073P6BG6M: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B073P6BG6M.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Both largest axes differ from the ABO listing dimensions by an inch/centimetre conversion (within 2%). Apply 1/2.54 to all visual and collision vertices and translations, including any mount position. Runtime scale is 1."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Modern Gold Pyramid Triangle Print Wall Art, 20\" x 20\", White Frame"
+"source_model" = "61468-frwa31"
