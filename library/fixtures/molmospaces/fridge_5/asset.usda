@@ -1,0 +1,1482 @@
+#usda 1.0
+(
+    defaultPrim = "Fridge_5"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Fridge_5_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Fridge_5"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.019695051333713326, -0.011745003937751408, 0.8478960003143551)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Fridge_5_FridgeBodyMesh_f1038877" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.005051803, 0.8789211, -0.007973639)
+            float3 physics:diagonalInertia = (10.580565, 23.328117, 28.383347)
+            float physics:mass = 86.92765
+            quatf physics:principalAxes = (0.0069334814, 0.7070599, 0.70708704, -0.006790425)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_2_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_2_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_2_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_2_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_2_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_2_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_2_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_3_MeshCollider_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_4_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_4_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_4_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_4_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_5_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_FridgeBodyMesh_f1038877_Fridge_5_FridgeBodyMesh_f1038877_6_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+        }
+
+        over "Fridge_5" (
+            active = false
+        )
+        {
+        }
+
+        over "Fridge_5_Mesh_4f5923ae" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.41452944, 0.012856745, 0.02726583)
+            float3 physics:diagonalInertia = (3.4655583, 11.3365555, 14.418737)
+            float physics:mass = 51.326427
+            quatf physics:principalAxes = (0.0051965285, -0.7073467, -0.7068282, -0.0052498723)
+
+            over "Fridge_5_joint"
+            {
+                rel physics:body0 = </Fridge_5/Geometry/Fridge_5_FridgeBodyMesh_f1038877>
+                rel physics:body1 = </Fridge_5/Geometry/Fridge_5_Mesh_4f5923ae>
+                point3f physics:localPos0 = (-0.409133, 0.804984, 0.311983)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_1_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_1_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_1_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_1_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_2_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_3_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_5_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_Mesh_4f5923ae_Fridge_5_Mesh_4f5923ae_6_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+        }
+
+        over "Fridge_5_fridge_door_handle_e1_68ae1ba9" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.009143237, 0.0005475535, 0.052583974)
+            float3 physics:diagonalInertia = (0.0005862278, 0.108982615, 0.109180085)
+            float physics:mass = 1.1833197
+            quatf physics:principalAxes = (0.45516238, 0.54112166, 0.54121345, 0.45508516)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </Fridge_5/Geometry/Fridge_5_Mesh_4f5923ae>
+                rel physics:body1 = </Fridge_5/Geometry/Fridge_5_fridge_door_handle_e1_68ae1ba9>
+                point3f physics:localPos0 = (1.493936, 0.427532, 0.1846782)
+                point3f physics:localPos1 = (0.746968, 0.213766, 0.0923391)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "Fridge_5_fridge_door_handle_e1_68ae1ba9_Fridge_5_fridge_door_handle_e1_68ae1ba9_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_door_handle_e1_68ae1ba9_Fridge_5_fridge_door_handle_e1_68ae1ba9_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_door_handle_e1_68ae1ba9_Fridge_5_fridge_door_handle_e1_68ae1ba9_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_door_handle_e1_68ae1ba9_Fridge_5_fridge_door_handle_e1_68ae1ba9_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_door_handle_e1_68ae1ba9_Fridge_5_fridge_door_handle_e1_68ae1ba9_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_door_handle_e1_68ae1ba9_Fridge_5_fridge_door_handle_e1_68ae1ba9_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_door_handle_e1_68ae1ba9_Fridge_5_fridge_door_handle_e1_68ae1ba9_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+        }
+
+        over "Fridge_5_fridge_drawer1_25_134bd533" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000043658024, -0.1114452, -0.1374671)
+            float3 physics:diagonalInertia = (0.13604744, 0.57472193, 0.5859595)
+            float physics:mass = 10.281311
+            quatf physics:principalAxes = (0.9754344, 0.22028995, 0.0000021842245, -5.0124663e-7)
+
+            over "Fridge_5_fridge_drawer1_25_134bd533__1"
+            {
+                rel physics:body0 = </Fridge_5/Geometry/Fridge_5_FridgeBodyMesh_f1038877>
+                rel physics:body1 = </Fridge_5/Geometry/Fridge_5_fridge_drawer1_25_134bd533>
+                point3f physics:localPos0 = (0.05546809, 0.5839754, -0.096041)
+                point3f physics:localPos1 = (0.0503426, -0.0220046, -0.32882)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.287
+                float physics:upperLimit = -0
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer1_25_134bd533_Fridge_5_fridge_drawer1_25_134bd533_5_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+        }
+
+        over "Fridge_5_fridge_drawer2_25_5b19f5f5" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000033294334, -0.11144538, -0.1374673)
+            float3 physics:diagonalInertia = (0.1360472, 0.57472, 0.5859574)
+            float physics:mass = 10.281294
+            quatf physics:principalAxes = (0.97543484, 0.22028829, 3.27816e-7, -0.000001164831)
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5__1"
+            {
+                rel physics:body0 = </Fridge_5/Geometry/Fridge_5_FridgeBodyMesh_f1038877>
+                rel physics:body1 = </Fridge_5/Geometry/Fridge_5_fridge_drawer2_25_5b19f5f5>
+                point3f physics:localPos0 = (0.05546809, 0.3691935, -0.096041)
+                point3f physics:localPos1 = (0.0503426, 0.0220045, -0.32882)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.287
+                float physics:upperLimit = -0
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+
+            over "Fridge_5_fridge_drawer2_25_5b19f5f5_Fridge_5_fridge_drawer2_25_5b19f5f5_5_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Fridge_5/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+}
+

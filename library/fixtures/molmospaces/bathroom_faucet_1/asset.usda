@@ -1,0 +1,123 @@
+#usda 1.0
+(
+    defaultPrim = "Bathroom_Faucet_1"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Bathroom_Faucet_1_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Bathroom_Faucet_1"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.1380045367404819, -6.938893903907228e-18, 0.10714999996028841)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Bathroom_Faucet_1_sink_faucet_knob_1" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-4.6013332e-7, 0.014849181, 0.04984569)
+            float3 physics:diagonalInertia = (0.00012262995, 0.0008984709, 0.0009933546)
+            float physics:mass = 0.3534066
+            quatf physics:principalAxes = (0.48137954, -0.5179518, -0.51795, -0.4813808)
+
+            over "Bathroom_Faucet_1_sink_faucet_knob_1_joint_0"
+            {
+                rel physics:body0 = </Bathroom_Faucet_1/Geometry/Bathroom_Faucet_1_sink_faucet_1>
+                rel physics:body1 = </Bathroom_Faucet_1/Geometry/Bathroom_Faucet_1_sink_faucet_knob_1>
+                point3f physics:localPos0 = (0.0011127, 0.1849618, 5.4860344e-35)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -0
+                float physics:upperLimit = 44.999992
+            }
+
+            over "Bathroom_Faucet_1_sink_faucet_knob_1_Bathroom_Faucet_1_sink_faucet_knob_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_1/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_1_sink_faucet_knob_1_Bathroom_Faucet_1_sink_faucet_knob_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_1/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_1_sink_faucet_knob_1_Bathroom_Faucet_1_sink_faucet_knob_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_1/UniEnvDryContact>
+            }
+        }
+
+        over "Bathroom_Faucet_1_sink_faucet_1" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-6.506789e-8, 0.12735774, 0.09144195)
+            float3 physics:diagonalInertia = (0.0034792724, 0.017575383, 0.01956439)
+            float physics:mass = 1.4346464
+            quatf physics:principalAxes = (0.6997153, -0.10197205, -0.6997155, 0.101972505)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Bathroom_Faucet_1_sink_faucet_1_Bathroom_Faucet_1_sink_faucet_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_1/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_1_sink_faucet_1_Bathroom_Faucet_1_sink_faucet_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_1/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_1_sink_faucet_1_Bathroom_Faucet_1_sink_faucet_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_1/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_1_sink_faucet_1_Bathroom_Faucet_1_sink_faucet_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_1/UniEnvDryContact>
+            }
+        }
+
+        over "Bathroom_Faucet_1" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+}
+

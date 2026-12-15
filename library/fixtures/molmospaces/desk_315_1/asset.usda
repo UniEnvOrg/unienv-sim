@@ -1,0 +1,110 @@
+#usda 1.0
+(
+    defaultPrim = "Desk_315_1"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Desk_315_1_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Desk_315_1"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.000005006790161160568, -0.000034976987838608586, 0.4020299998819825)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+
+    over "Geometry"
+    {
+        over "Desk_315_1" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.000014274885, 0.3265711, 0.000028810393)
+            float3 physics:diagonalInertia = (1.5335755, 4.5135255, 5.4689503)
+            float physics:mass = 14.097748
+            quatf physics:principalAxes = (0.70706856, 0.70714504, -0.0000029991327, 0.000019234609)
+
+            over "tn__Desk_315_1_FP315Cube1727_Desk_315_1_FP315Cube1727_0_MeshCollider_0_Xb2k0cQh0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_315_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_315_1_FP315Cube1727_Desk_315_1_FP315Cube1727_0_MeshCollider_1_Xb2k0cQh0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_315_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_315_1_FP315Cube1727_Desk_315_1_FP315Cube1727_0_MeshCollider_2_Xb2k0cQh0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_315_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_315_1_FP315Cube1727_Desk_315_1_FP315Cube1727_0_MeshCollider_3_Xb2k0cQh0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_315_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_315_1_FP315Cube1727_Desk_315_1_FP315Cube1727_1_MeshCollider_0_Xb2k0cQh0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_315_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_315_1_FP315Cube1727_Desk_315_1_FP315Cube1727_1_MeshCollider_1_Xb2k0cQh0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_315_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_315_1_FP315Cube1727_Desk_315_1_FP315Cube1727_1_MeshCollider_2_Xb2k0cQh0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_315_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_315_1_FP315Cube1727_Desk_315_1_FP315Cube1727_1_MeshCollider_3_Xb2k0cQh0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_315_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_315_1_FP315Cube1727_Desk_315_1_FP315Cube1727_1_MeshCollider_4_Xb2k0cQh0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_315_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_315_1_FP315Cube1727_Desk_315_1_FP315Cube1727_1_MeshCollider_5_Xb2k0cQh0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_315_1/UniEnvDryContact>
+            }
+        }
+    }
+}
+

@@ -1,0 +1,187 @@
+#usda 1.0
+(
+    defaultPrim = "DecorativeBox3"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/DecorativeBox3_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "DecorativeBox3"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.0003499999999999892, -0, 0.09563287173106108)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+
+    over "Geometry"
+    {
+        over "DecorativeBox3" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-2.45957e-8, -0.025245737, -0.00035002935)
+            float3 physics:diagonalInertia = (0.021600887, 0.021601008, 0.030461093)
+            float physics:mass = 1.6849653
+            quatf physics:principalAxes = (0.70710206, 0.70710254, -0.0025185272, 0.0025184557)
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+
+            over "DecorativeBox3_Box3_DecorativeBox3_Box3_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox3/UniEnvDryContact>
+            }
+        }
+    }
+}
+

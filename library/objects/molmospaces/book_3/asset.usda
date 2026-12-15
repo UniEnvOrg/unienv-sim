@@ -1,0 +1,186 @@
+#usda 1.0
+(
+    defaultPrim = "Book_3"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Book_3_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Book_3"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-2.0116567611694336e-7, -0.00135591471885331, 0.018397000035569176)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Book_3_book_front_3" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.10681043, 0.0047806147, 0.0008674256)
+            float3 physics:diagonalInertia = (0.003094971, 0.0058776615, 0.008815923)
+            float physics:mass = 0.6326162
+            quatf physics:principalAxes = (0.5068387, -0.49017417, -0.5097341, -0.4929655)
+
+            over "Book_3_book_front_3_joint_0"
+            {
+                rel physics:body0 = </Book_3/Geometry/Book_3_book_3>
+                rel physics:body1 = </Book_3/Geometry/Book_3_book_front_3>
+                point3f physics:localPos0 = (-0.1114, 0.016599894, 5.293956e-23)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, 0, 0)
+                float physics:lowerLimit = -179.99985
+                float physics:upperLimit = -0
+            }
+
+            over "Book_3_book_front_3_Book_3_book_front_3_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_front_3_Book_3_book_front_3_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_front_3_Book_3_book_front_3_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_front_3_Book_3_book_front_3_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_front_3_Book_3_book_front_3_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_front_3_Book_3_book_front_3_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_front_3_Book_3_book_front_3_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_front_3_Book_3_book_front_3_2_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+        }
+
+        over "Book_3_book_3" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.004507685, 0.011648942, 0.00011319839)
+            float3 physics:diagonalInertia = (0.0030996446, 0.0058830865, 0.008825787)
+            float physics:mass = 0.6335388
+            quatf physics:principalAxes = (0.4919392, -0.5083602, -0.49145517, -0.50797397)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Book_3_book_3_Book_3_book_3_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_3_Book_3_book_3_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_3_Book_3_book_3_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_3_Book_3_book_3_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_3_Book_3_book_3_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_3_Book_3_book_3_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_3_Book_3_book_3_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+
+            over "Book_3_book_3_Book_3_book_3_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Book_3/UniEnvDryContact>
+            }
+        }
+
+        over "Book_3" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.35
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

@@ -1,0 +1,287 @@
+#usda 1.0
+(
+    defaultPrim = "Box_2"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Box_2_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Box_2"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.00012168724836225664, -0.010461876249661078, 0.13936966587319982)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Box_2_box_2_flap_outer_2" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.07649518, 1.1826687e-8, -5.033286e-18)
+            float3 physics:diagonalInertia = (0.00023137746, 0.0011785685, 0.0014097026)
+            float physics:mass = 0.1119508
+            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+
+            over "Box_2_box_2_flap_outer_2_joint_0"
+            {
+                rel physics:body0 = </Box_2/Geometry/Box_2_box_2>
+                rel physics:body1 = </Box_2/Geometry/Box_2_box_2_flap_outer_2>
+                point3f physics:localPos0 = (0.154544, 0.2098239, 3.9784908e-11)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0, 0.111994, -0.9937089, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -167.13924
+                float physics:upperLimit = -0
+            }
+
+            over "Box_2_box_2_flap_outer_2_Box_2_box_2_flap_outer_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+        }
+
+        over "Box_2_box_2_flap_inner_1" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.00035317987, 7.0820416e-9, -0.05359621)
+            float3 physics:diagonalInertia = (0.00006415894, 0.0004884646, 0.0005524825)
+            float physics:mass = 0.065182395
+            quatf physics:principalAxes = (0.7071068, 0.7071067, -0, -0)
+
+            over "Box_2_box_2_flap_inner_1_joint_0"
+            {
+                rel physics:body0 = </Box_2/Geometry/Box_2_box_2>
+                rel physics:body1 = </Box_2/Geometry/Box_2_box_2_flap_inner_1>
+                point3f physics:localPos0 = (-2.3186207e-10, 0.2083411, 0.17636777)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0.206734, 0.9783972, 5.960461e-8, -2.2351703e-8)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -156.13788
+                float physics:upperLimit = -0
+            }
+
+            over "Box_2_box_2_flap_inner_1_Box_2_box_2_flap_inner_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+        }
+
+        over "Box_2_box_2_flap_outer_1" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.076572694, -1.5774363e-8, -2.114594e-17)
+            float3 physics:diagonalInertia = (0.0002313757, 0.0011785653, 0.0014096977)
+            float physics:mass = 0.11195051
+            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+
+            over "Box_2_box_2_flap_outer_1_joint_0"
+            {
+                rel physics:body0 = </Box_2/Geometry/Box_2_box_2>
+                rel physics:body1 = </Box_2/Geometry/Box_2_box_2_flap_outer_1>
+                point3f physics:localPos0 = (-0.154523, 0.2098239, 3.9784908e-11)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -0.216624, -0.9762551, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0
+                float physics:upperLimit = 154.97707
+            }
+
+            over "Box_2_box_2_flap_outer_1_Box_2_box_2_flap_outer_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+        }
+
+        over "Box_2_box_2_flap_inner_2" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.00035317987, -2.4065686e-8, 0.053596124)
+            float3 physics:diagonalInertia = (0.00006415889, 0.0004884645, 0.0005524823)
+            float physics:mass = 0.06518238
+            quatf physics:principalAxes = (0.7071068, 0.7071067, -0, -0)
+
+            over "Box_2_box_2_flap_inner_2_joint_0"
+            {
+                rel physics:body0 = </Box_2/Geometry/Box_2_box_2>
+                rel physics:body1 = </Box_2/Geometry/Box_2_box_2_flap_inner_2>
+                point3f physics:localPos0 = (-2.3186207e-10, 0.2083411, -0.17600922)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0.241929, 0.97029394, -1.3156799e-8, 6.9958497e-9)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -0
+                float physics:upperLimit = 151.81491
+            }
+
+            over "Box_2_box_2_flap_inner_2_Box_2_box_2_flap_inner_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+        }
+
+        over "Box_2_box_2" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0000066816383, 0.066877075, -0.00014990933)
+            float3 physics:diagonalInertia = (0.015987026, 0.019457975, 0.026959704)
+            float physics:mass = 0.8887063
+            quatf physics:principalAxes = (0.5010558, -0.50098485, -0.49914533, -0.4988098)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+
+            over "Box_2_box_2_Box_2_box_2_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Box_2/UniEnvDryContact>
+            }
+        }
+
+        over "Box_2" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.4
+        float physics:restitution = 0
+        float physics:staticFriction = 0.55
+    }
+}
+

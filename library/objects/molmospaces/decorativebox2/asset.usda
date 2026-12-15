@@ -1,0 +1,117 @@
+#usda 1.0
+(
+    defaultPrim = "DecorativeBox2"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/DecorativeBox2_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "DecorativeBox2"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-4.45365817836052e-8, 0.0027862355530261992, 0.07435920525757532)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+
+    over "Geometry"
+    {
+        over "DecorativeBox2" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0027862357, -0.019807138, 3.191187e-8)
+            float3 physics:diagonalInertia = (0.013238724, 0.022997683, 0.029175002)
+            float physics:mass = 1.527125
+            quatf physics:principalAxes = (0.5000002, -0.49999985, -0.49999985, -0.5000002)
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+
+            over "DecorativeBox2_Box2_DecorativeBox2_Box2_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </DecorativeBox2/UniEnvDryContact>
+            }
+        }
+    }
+}
+

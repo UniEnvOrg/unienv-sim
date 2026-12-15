@@ -1,0 +1,151 @@
+#usda 1.0
+(
+    defaultPrim = "Bathroom_Faucet_5"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Bathroom_Faucet_5_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Bathroom_Faucet_5"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.07017386332154275, 6.556510925570525e-7, 0.1318440000376851)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Bathroom_Faucet_5_sink_faucet_knob_30" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0000016711463, 0.034622163, 0.03777476)
+            float3 physics:diagonalInertia = (0.00026325812, 0.0014853756, 0.0015052457)
+            float physics:mass = 0.4553473
+            quatf physics:principalAxes = (0.70456976, -0.059658192, -0.7046511, 0.059069138)
+
+            over "Bathroom_Faucet_5_sink_faucet_knob_30_joint_0"
+            {
+                rel physics:body0 = </Bathroom_Faucet_5/Geometry/Bathroom_Faucet_5_sink_faucet_5>
+                rel physics:body1 = </Bathroom_Faucet_5/Geometry/Bathroom_Faucet_5_sink_faucet_knob_30>
+                point3f physics:localPos0 = (1.0587912e-22, 0.1921589, 0)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -44.999992
+                float physics:upperLimit = -0
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_knob_30_Bathroom_Faucet_5_sink_faucet_knob_30_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_knob_30_Bathroom_Faucet_5_sink_faucet_knob_30_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_knob_30_Bathroom_Faucet_5_sink_faucet_knob_30_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_knob_30_Bathroom_Faucet_5_sink_faucet_knob_30_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_knob_30_Bathroom_Faucet_5_sink_faucet_knob_30_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+        }
+
+        over "Bathroom_Faucet_5_sink_faucet_5" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-3.710974e-7, 0.11639009, 0.035156097)
+            float3 physics:diagonalInertia = (0.003237298, 0.0050383634, 0.007485841)
+            float physics:mass = 1.0995454
+            quatf physics:principalAxes = (0.27774626, 0.65027505, 0.27777025, 0.65026385)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_5_Bathroom_Faucet_5_sink_faucet_5_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_5_Bathroom_Faucet_5_sink_faucet_5_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_5_Bathroom_Faucet_5_sink_faucet_5_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_5_Bathroom_Faucet_5_sink_faucet_5_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_5_Bathroom_Faucet_5_sink_faucet_5_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+
+            over "Bathroom_Faucet_5_sink_faucet_5_Bathroom_Faucet_5_sink_faucet_5_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Bathroom_Faucet_5/UniEnvDryContact>
+            }
+        }
+
+        over "Bathroom_Faucet_5" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+}
+

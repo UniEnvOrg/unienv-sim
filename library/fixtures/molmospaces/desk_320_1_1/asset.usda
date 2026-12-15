@@ -1,0 +1,271 @@
+#usda 1.0
+(
+    defaultPrim = "Desk_320_1_1"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Desk_320_1_1_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Desk_320_1_1"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.0012749932098387873, -0.0014150067901610996, 0.5610600001132487)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+
+    over "Geometry"
+    {
+        over "Desk_320_1_1" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.19496141, -0.03443517, -0.046258505)
+            float3 physics:diagonalInertia = (4.971314, 15.2992525, 18.022459)
+            float physics:mass = 47.64167
+            quatf physics:principalAxes = (0.99570215, -0.09155728, 0.0076012732, -0.011690705)
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_0_Ye2o0XRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_1_Ye2o0XRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_2_Ye2o0XRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_3_Ye2o0XRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_4_Ye2o0XRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_5_Ye2o0XRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_6_Ye2o0XRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_7_Ye2o0XRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_8_Ye2o0XRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_9_Ye2o0XRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_10_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_11_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_12_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_13_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_14_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_15_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_16_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_17_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_18_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_19_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_20_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_21_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_22_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_23_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_24_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_25_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_26_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_27_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_28_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_29_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_30_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_31_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+
+            over "tn__Desk_320_1_1_FP320Cube1829_Desk_320_1_1_FP320Cube1829_MeshCollider_32_nf2o0jRl0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_320_1_1/UniEnvDryContact>
+            }
+        }
+    }
+}
+

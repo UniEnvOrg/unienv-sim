@@ -1,0 +1,574 @@
+#usda 1.0
+(
+    defaultPrim = "Doorway_Double_4"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Doorway_Double_4_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Doorway_Double_4"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.0000025126746295012214, -0.0002647042274470657, 1.0646310003301505)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Doorway_Double_4_doorway_double_4" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.00026499186, 1.371956, -0.022269446)
+            float3 physics:diagonalInertia = (4.020148, 5.945366, 9.941256)
+            float physics:mass = 8.3554
+            quatf physics:principalAxes = (1, 0.0001695366, -4.8640153e-8, 2.0046336e-7)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_Double_4_doorway_double_4_Doorway_Double_4_doorway_double_4_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_double_4_Doorway_Double_4_doorway_double_4_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_double_4_Doorway_Double_4_doorway_double_4_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_double_4_Doorway_Double_4_doorway_double_4_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+        }
+
+        over "Doorway_Double_4" (
+            active = false
+        )
+        {
+        }
+
+        over "Doorway_Double_4_doorway_door_4" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.45970255, -0.000991218, -0.00041569842)
+            float3 physics:diagonalInertia = (1.0970979, 5.1070995, 6.1985507)
+            float physics:mass = 14.611211
+            quatf physics:principalAxes = (0.00009722498, -0.70743626, -0.70677716, -0.00008876132)
+
+            over "Doorway_Double_4_doorway_door_4_joint_0"
+            {
+                rel physics:body0 = </Doorway_Double_4/Geometry/Doorway_Double_4_doorway_double_4>
+                rel physics:body1 = </Doorway_Double_4/Geometry/Doorway_Double_4_doorway_door_4>
+                point3f physics:localPos0 = (-0.917, 1.016, 0)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-1.6081226e-16, 0, -1, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_0_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_Doorway_Double_4_doorway_door_4_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+        }
+
+        over "Doorway_Double_4_doorway_handle_4" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (7.459654e-8, -1.2756214e-8, -3.0357659e-18)
+            float3 physics:diagonalInertia = (0.00006596706, 0.00064747204, 0.0006474721)
+            float physics:mass = 0.11507546
+            quatf physics:principalAxes = (0.7071036, -0.002109398, -0.7071036, -0.002109398)
+
+            over "Doorway_Double_4_doorway_handle_4_joint_0"
+            {
+                rel physics:body0 = </Doorway_Double_4/Geometry/Doorway_Double_4_doorway_door_4>
+                rel physics:body1 = </Doorway_Double_4/Geometry/Doorway_Double_4_doorway_handle_4>
+                point3f physics:localPos0 = (-0.85163, -0.101268, 0.0000050253493)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Doorway_Double_4_doorway_handle_4_Doorway_Double_4_doorway_handle_4_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_handle_4_Doorway_Double_4_doorway_handle_4_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_handle_4_Doorway_Double_4_doorway_handle_4_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+        }
+
+        over "Doorway_Double_4_doorway_door_4_1" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.45970255, -0.000991218, -0.00041569842)
+            float3 physics:diagonalInertia = (1.0970979, 5.1070995, 6.1985507)
+            float physics:mass = 14.611211
+            quatf physics:principalAxes = (0.00009722498, -0.70743626, -0.70677716, -0.00008876132)
+
+            over "Doorway_Double_4_doorway_door_4_1_joint_0"
+            {
+                rel physics:body0 = </Doorway_Double_4/Geometry/Doorway_Double_4_doorway_double_4>
+                rel physics:body1 = </Doorway_Double_4/Geometry/Doorway_Double_4_doorway_door_4_1>
+                point3f physics:localPos0 = (0.917, 1.016, 0)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_0_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_door_4_1_Doorway_Double_4_doorway_door_4_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+        }
+
+        over "Doorway_Double_4_doorway_handle_4_1" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (7.459654e-8, -1.2756214e-8, 4.3910262e-18)
+            float3 physics:diagonalInertia = (0.00006596706, 0.00064747204, 0.0006474721)
+            float physics:mass = 0.11507546
+            quatf physics:principalAxes = (0.7071036, -0.002109398, -0.7071036, -0.002109398)
+
+            over "Doorway_Double_4_doorway_handle_4_1_joint_0"
+            {
+                rel physics:body0 = </Doorway_Double_4/Geometry/Doorway_Double_4_doorway_door_4_1>
+                rel physics:body1 = </Doorway_Double_4/Geometry/Doorway_Double_4_doorway_handle_4_1>
+                point3f physics:localPos0 = (-0.85163, -0.101268, -9.244464e-33)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Doorway_Double_4_doorway_handle_4_1_Doorway_Double_4_doorway_handle_4_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_handle_4_1_Doorway_Double_4_doorway_handle_4_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+
+            over "Doorway_Double_4_doorway_handle_4_1_Doorway_Double_4_doorway_handle_4_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_Double_4/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

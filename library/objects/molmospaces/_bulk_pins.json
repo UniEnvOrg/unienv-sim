@@ -1,0 +1,317 @@
+{
+  "files": {
+    "thor_Book_1.tar.zst": {
+      "sha256": "74be50e37837d6abe364557ff5e7ce60a83da5bde8db3bfe9f58afcf088244bd",
+      "size": 17783069
+    },
+    "thor_Book_10.tar.zst": {
+      "sha256": "a645ded476c2e6390823bd0c08241bfdefa8d4dc9aa5e73645039e3b3c8a6522",
+      "size": 17696394
+    },
+    "thor_Book_11.tar.zst": {
+      "sha256": "502889832891cfec028b7c1395efbbe88a4299d473ad951d6080148c84d37ffb",
+      "size": 17782201
+    },
+    "thor_Book_12.tar.zst": {
+      "sha256": "1300f505705f650d9d21c044463a6adb0c797d604749486e40438d5d2112e43a",
+      "size": 17787472
+    },
+    "thor_Book_13.tar.zst": {
+      "sha256": "a5fc3146089ddd01edd392cabac892fc40c975777a17ffe9521b950615bd9bad",
+      "size": 17695080
+    },
+    "thor_Book_14.tar.zst": {
+      "sha256": "569f20f682e114fbdaca4fac6136b1802fb854d2b33260640bb2f06a733ae705",
+      "size": 17691697
+    },
+    "thor_Book_15.tar.zst": {
+      "sha256": "a477df3baeebd984b1cce495a958b7f56a52f685f39e722a57210473f78db09f",
+      "size": 17696196
+    },
+    "thor_Book_16.tar.zst": {
+      "sha256": "454cc477d5ad6f1ee247e50cda6f0469863605749f870871c3a0cd33302d1524",
+      "size": 17782186
+    },
+    "thor_Book_17.tar.zst": {
+      "sha256": "588c24b8fb9e518bae9846ff1a071d4c02a7a99827a623ff06ef6352a80db936",
+      "size": 17787870
+    },
+    "thor_Book_18.tar.zst": {
+      "sha256": "e3daef0c79875ac7116217d1b2305772553653371fe67a8fd4b9f8fa79deaab1",
+      "size": 17792515
+    },
+    "thor_Book_19.tar.zst": {
+      "sha256": "7f457efee39190df7ccbc91453aea028c56245cbb0ae6d00992bbde747113689",
+      "size": 17790268
+    },
+    "thor_Book_2.tar.zst": {
+      "sha256": "41fa4750ee53a33250d9001c92a615fe26c4be5c1b28ccaad901509e109f8bc1",
+      "size": 17698263
+    },
+    "thor_Book_20.tar.zst": {
+      "sha256": "5f5ebf391ba83f83cbe384a5aa55d207167eecdf5d90224990a05c4d61c3828a",
+      "size": 17705819
+    },
+    "thor_Book_21.tar.zst": {
+      "sha256": "8e1b8724a5341d90f38193d8eda97e409c20f5c4b5636a7f4b805c99b1eb8d58",
+      "size": 17692433
+    },
+    "thor_Book_22.tar.zst": {
+      "sha256": "f3c82db11e6367e3532c9c71ae7bd008cdf187b76f3e5f9fb06b9c8f65e56c10",
+      "size": 17785869
+    },
+    "thor_Book_23.tar.zst": {
+      "sha256": "45568fa53bc6b9704bd8e6acb1f06377add59bb3d4265bfa66d456235859e97f",
+      "size": 17700722
+    },
+    "thor_Book_24.tar.zst": {
+      "sha256": "9650617dfde828f581b44c6ccd9b209c680350358caae2cf307d3f5bc363b6be",
+      "size": 17782048
+    },
+    "thor_Book_25.tar.zst": {
+      "sha256": "5abfa3cb3fe8fd843b3a490e3bb3f136a51e92c0d9e10a1ec2ee81b6db27f82e",
+      "size": 17697788
+    },
+    "thor_Book_26.tar.zst": {
+      "sha256": "658aebc5f7f2de67c3ab3e3ece112969a9c8920fa480a0f56b70c340e32885c9",
+      "size": 17779284
+    },
+    "thor_Book_27.tar.zst": {
+      "sha256": "3432dae39035992e4464934b0c70adc0d764beb5bc089c85aeb40e7dac77ef8e",
+      "size": 17692225
+    },
+    "thor_Book_28.tar.zst": {
+      "sha256": "ee92e07b067a7167046d55064d2571a01a1e548360962f5796c60c0a953c71cf",
+      "size": 17696450
+    },
+    "thor_Book_29.tar.zst": {
+      "sha256": "71f3a8641c56f35fb7c29a4621074845ad22f80c0a512c1cd1be1f312b53888b",
+      "size": 17695673
+    },
+    "thor_Book_3.tar.zst": {
+      "sha256": "9a3ae379606f4a3ab92213410be190a1b3b42fe8eba4913c4b226f72ed3e2bc7",
+      "size": 17785430
+    },
+    "thor_Book_30.tar.zst": {
+      "sha256": "c600ce2d2ca1d2f529e894ea0f1dcb78dfcadf4b700106ebac511f9f2b4ba901",
+      "size": 17782911
+    },
+    "thor_Book_4.tar.zst": {
+      "sha256": "6c33a1e3ee9d9f4320ac97c9ff96bf6067c5e59252013a591c8f759dd32f3948",
+      "size": 17693737
+    },
+    "thor_Book_5.tar.zst": {
+      "sha256": "29fba275df237cd42f18b619898f3a9bdd822ec7ddd66e8c29ff69731966d8c5",
+      "size": 17783532
+    },
+    "thor_Book_6.tar.zst": {
+      "sha256": "f0717015178ea09453795fdb5fb516fe9104c6355e1ef6d946e6f70f77f882cc",
+      "size": 17787689
+    },
+    "thor_Book_7.tar.zst": {
+      "sha256": "d9f55bf23cfb9819cf692e134e7709fb79ad64de0d6a39f705fed8c9f030bcf6",
+      "size": 17786140
+    },
+    "thor_Book_8.tar.zst": {
+      "sha256": "eb192b4f72a772933de1af82d7e325894c8dd24af0e6bd43b30115dc27966e5c",
+      "size": 17700781
+    },
+    "thor_Book_9.tar.zst": {
+      "sha256": "2cba2ae19cfdc8c48f5cf8e0bac2489d0c7b8b075a92254f75d7bad1251eb54e",
+      "size": 17693847
+    },
+    "thor_Box_1.tar.zst": {
+      "sha256": "c98af24a65bd10f8b0ba648eeadb1a1335009eb6b754a545a8511c70c651e490",
+      "size": 921635
+    },
+    "thor_Box_10.tar.zst": {
+      "sha256": "bc664069d9e0dcea6fde251498d1b155b1fec3d2aed89921f7438ba68260dadf",
+      "size": 926295
+    },
+    "thor_Box_11.tar.zst": {
+      "sha256": "528fcefba1b5ba4984fccf7e1b80a27e903469d222ca978fd9132ec4221750d5",
+      "size": 924568
+    },
+    "thor_Box_12.tar.zst": {
+      "sha256": "faf70f94d179b14167bd71d05fb2d375a03bbbe6801a7b96f2209bc9a23ca937",
+      "size": 925227
+    },
+    "thor_Box_13.tar.zst": {
+      "sha256": "42b2251d3080781fd6a19186b0fa0ada503c763bae9a6cfe9ae4f9e70694d1da",
+      "size": 926283
+    },
+    "thor_Box_14.tar.zst": {
+      "sha256": "b141c9fb4cbb186aa6bd244f779bdb0491b31a3ff3f36d18914cc1cf72d385e5",
+      "size": 924700
+    },
+    "thor_Box_15.tar.zst": {
+      "sha256": "cd1291b0999d4fb0138303092ff1c94a2654c597f540b656ade9bc3ee831183c",
+      "size": 923052
+    },
+    "thor_Box_16.tar.zst": {
+      "sha256": "31862d8ab4c2c6077faba3a766e801a91efb65f98f4101ab6e10c08e63636173",
+      "size": 923099
+    },
+    "thor_Box_17.tar.zst": {
+      "sha256": "7de17aef0f7ba50eaa3baed39f040e760bdd4af6695a172b9211e3ac0e4844fd",
+      "size": 929270
+    },
+    "thor_Box_18.tar.zst": {
+      "sha256": "d85d0bdf26ede14e1af828846b2344722888bbc979ef54697107504f3954716f",
+      "size": 928110
+    },
+    "thor_Box_19.tar.zst": {
+      "sha256": "f618f403005c1ad1ce3b069652fe842887ba23057e67decfbbaa96c6ba2702dc",
+      "size": 926429
+    },
+    "thor_Box_2.tar.zst": {
+      "sha256": "0a89fa11bbbdd0be2cc0191ade424fa689895001831184b07ce394259664460f",
+      "size": 925419
+    },
+    "thor_Box_20.tar.zst": {
+      "sha256": "7c8eca346c1066764b4d1c2917533456b26cbf45e57b0a9847dbe0594f0ae8e7",
+      "size": 924256
+    },
+    "thor_Box_21.tar.zst": {
+      "sha256": "58b0c651b7512f2b3a5159c7f28ca1ba98f983d160a5ecb8d6b0179620369a92",
+      "size": 922961
+    },
+    "thor_Box_22.tar.zst": {
+      "sha256": "c661bf99a3a444018e108d519f8f2a467df9ae91bdfffbe11231c1898420e9ba",
+      "size": 923555
+    },
+    "thor_Box_23.tar.zst": {
+      "sha256": "c95229ef4abb94608fcfa581f609ae3c9f927170e088aece96d315fb850e4116",
+      "size": 923571
+    },
+    "thor_Box_24.tar.zst": {
+      "sha256": "ba3a8d43c0e2f60ce09aea5f64762bee93fb54a726d028befef85f7b4b33231b",
+      "size": 937581
+    },
+    "thor_Box_25.tar.zst": {
+      "sha256": "71fe6002ab7f253f57c66ca15b67338b7fab3dec6e12d6cff5c1d0b7b65d51bc",
+      "size": 924984
+    },
+    "thor_Box_26.tar.zst": {
+      "sha256": "1a179e1c5162f1d7db6d4c12925f59291b0e79c99ffc205695e1e8fc1dd561de",
+      "size": 925426
+    },
+    "thor_Box_27.tar.zst": {
+      "sha256": "057cd75c85eb009c7e1237ed14e8c54e54ddcf0d6163bdfc4216747617bb695d",
+      "size": 922643
+    },
+    "thor_Box_28.tar.zst": {
+      "sha256": "bcd880c5ccd84d89fa7f5a9a329322578e9afb649ee2eba3f29ad0ac0c02e80e",
+      "size": 924669
+    },
+    "thor_Box_29.tar.zst": {
+      "sha256": "b190b9d942f76694b398da3f94f5fdee0606b7c23dc0131c9edf5dc0fe7c2820",
+      "size": 927077
+    },
+    "thor_Box_3.tar.zst": {
+      "sha256": "415a49af53649c5dc6b44b92e82508cb033ee25c2de45b2cf8c57d64a6625dc9",
+      "size": 926667
+    },
+    "thor_Box_30.tar.zst": {
+      "sha256": "b14e4ee6eae477962385384dfaa342f2b35141072dbaf754a26859c69de60af8",
+      "size": 923213
+    },
+    "thor_Box_4.tar.zst": {
+      "sha256": "0f846fbcb46e073cb33fd0ed56bf8ca07ecf911d2e617fdf2b76c98c2c1a59a0",
+      "size": 924144
+    },
+    "thor_Box_5.tar.zst": {
+      "sha256": "8bc40a1da106c27594f1a7b55e78b45ca4cb83938319623978ebd2f85d04916a",
+      "size": 924863
+    },
+    "thor_Box_6.tar.zst": {
+      "sha256": "cc7784fb7e118c9b71bac4be458ac35666edf7217b74fb6eb8d28a26da3348a2",
+      "size": 922455
+    },
+    "thor_Box_7.tar.zst": {
+      "sha256": "55faa0d533a86e55ceeb6fa6c64482c2a20b2c228e0c8dc58c7bfa4a7d7cec62",
+      "size": 924852
+    },
+    "thor_Box_8.tar.zst": {
+      "sha256": "1151dbc532ebddb92c24cff2d68f2f1ddb30a701dab5162919c060fab2b8816a",
+      "size": 926663
+    },
+    "thor_Box_9.tar.zst": {
+      "sha256": "22f2af87ed3b6719a898c95da220ebfc0341fade4adc08cc171d04c9900bb057",
+      "size": 926426
+    },
+    "thor_DecorativeBox.tar.zst": {
+      "sha256": "17d2289f15484690fd320023e2cec40e661b7d44077b0299e45bd34079bd6da1",
+      "size": 40506
+    },
+    "thor_Desk.tar.zst": {
+      "sha256": "38465f7bae4ddf448c0afe4fe6e1b2345dc5d7fdcbd0dd1eabe729a745725385",
+      "size": 6997504
+    },
+    "thor_Desktop_316_1.tar.zst": {
+      "sha256": "6c427f9c5f86e72756c5fe116c3ad7fd375fd8fe99ef18244dba94ec7dfc6c75",
+      "size": 50557
+    },
+    "thor_Laptop_1.tar.zst": {
+      "sha256": "d1a89b2b2423ec628c6d0850e290a951b51c14e6ba1ae0041ff480d3c9a4da67",
+      "size": 187432
+    },
+    "thor_Laptop_10.tar.zst": {
+      "sha256": "7fb55d3f9c5d4a4a2d873963ddfcb51eacacf3a660455bef971eddeabe1b9213",
+      "size": 185582
+    },
+    "thor_Laptop_11.tar.zst": {
+      "sha256": "20ae6c88ffaa5a6a5edb6955a21cf626356a436452eb2206de8a15637f0c47a9",
+      "size": 210198
+    },
+    "thor_Laptop_12.tar.zst": {
+      "sha256": "fb9fc452e0e525eca43b9f01eb7fcb86b4d1fdbd3fdaead65d4280cb1839ce90",
+      "size": 204483
+    },
+    "thor_Laptop_13.tar.zst": {
+      "sha256": "17a83ba6f3bc639144c33c2b67d06e59df075f5b79ae57b39e12368fdef7850d",
+      "size": 192850
+    },
+    "thor_Laptop_14.tar.zst": {
+      "sha256": "0573f6ba3b5850238d5aa960cf232d6b3752e3fa4d5fa0d39d8fd3f09f749716",
+      "size": 208984
+    },
+    "thor_Laptop_15.tar.zst": {
+      "sha256": "92b5a150d2e959c466ade54658f9bda5f82a5114ada18fdf4c6877ae62058589",
+      "size": 186145
+    },
+    "thor_Laptop_16.tar.zst": {
+      "sha256": "f4314d4c8b8f1f1104dbbd0579f2aa577a8b0c9b363d937f9945531ace489803",
+      "size": 182503
+    },
+    "thor_Laptop_17.tar.zst": {
+      "sha256": "f9ad180abf7be068587392c7321f3a3913c5dfcdcabf44296b30de0e1554f7e5",
+      "size": 214239
+    },
+    "thor_Laptop_18.tar.zst": {
+      "sha256": "de071198989e0557342c08f12fd04e1097fd5e1003cd1ba0c4dee80f5fedefa1",
+      "size": 189237
+    },
+    "thor_Laptop_19.tar.zst": {
+      "sha256": "3c4b2b82c3fa112e5093c8236cc0d891cc77345544a6a22b6e4a65034e172e15",
+      "size": 199192
+    },
+    "thor_Laptop_2.tar.zst": {
+      "sha256": "402fb45200168be1f91a443e5e22be289030129c78f7b511b7b244ed5a5bead9",
+      "size": 209231
+    },
+    "thor_Laptop_21.tar.zst": {
+      "sha256": "29bb2a5cf2c1d109d790c3d5cc44392eb170b97172c6a602c504ea5c86927554",
+      "size": 181585
+    },
+    "thor_Laptop_22.tar.zst": {
+      "sha256": "79df951a19f8dea516de3a41dad0f88dc21757bbb75fa51a9702ed91dd12982f",
+      "size": 188001
+    },
+    "thor_Laptop_23.tar.zst": {
+      "sha256": "1fcac04b5fc35660a11f93564500b0d2198d4da3dc23fd32122bdd264238592d",
+      "size": 220199
+    }
+  },
+  "revision": "5f802a46816ffc3520e59b5ef49fa8dafee8eeca"
+}

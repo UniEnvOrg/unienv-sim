@@ -1,0 +1,137 @@
+{
+  "files": {
+    "thor_Bathroom_Faucet.tar.zst": {
+      "sha256": "fd4726cd09c26039608c20b394944b96ae8efc6c8274a6b5aff63ba662abb35a",
+      "size": 2932338
+    },
+    "thor_Cabinet.tar.zst": {
+      "sha256": "f399c07b5b8d357504d542024f581c3f3ca6f3b3fe7cbb3837dd5a90639f3e85",
+      "size": 232726
+    },
+    "thor_Desk.tar.zst": {
+      "sha256": "38465f7bae4ddf448c0afe4fe6e1b2345dc5d7fdcbd0dd1eabe729a745725385",
+      "size": 6997504
+    },
+    "thor_Doorway.tar.zst": {
+      "sha256": "690b6fae250e2b3b0514a6f8755be6743f17433bc3a79c51f64cda2b32cfa666",
+      "size": 4444375
+    },
+    "thor_Dresser.tar.zst": {
+      "sha256": "571f47a03190e381c2a89f435ce100fac53c7d7ea0e0453a080403c89b2db940",
+      "size": 5081997
+    },
+    "thor_Fridge_1.tar.zst": {
+      "sha256": "1349ea7345e1521ae6226b156738a97aa386864b23e03ab2dcfe4a27cd55bf18",
+      "size": 4385583
+    },
+    "thor_Fridge_10.tar.zst": {
+      "sha256": "7347185ce5b560cdb9ef05c6660a0f1157589ded21a1ae24f65cbda1de5d0c78",
+      "size": 4348703
+    },
+    "thor_Fridge_11.tar.zst": {
+      "sha256": "279acf96cdce72645b7e3c65e1449ec54b79cd43dcd6fed4bf5187272f59c19c",
+      "size": 4363699
+    },
+    "thor_Fridge_12.tar.zst": {
+      "sha256": "2fab35672197e43d64116aa3a33f1b961ab07878661b077824c8935de1fa660a",
+      "size": 2637400
+    },
+    "thor_Fridge_13.tar.zst": {
+      "sha256": "7d70a75805708a19052d4623d98c54412b78dfe28acdae3e4c72febc8a572a30",
+      "size": 2760625
+    },
+    "thor_Fridge_14.tar.zst": {
+      "sha256": "58cfe47b824b1b7fa9730d6ae136f9ffbe85a4b989b61cb85956caf7436c21a7",
+      "size": 3005649
+    },
+    "thor_Fridge_15.tar.zst": {
+      "sha256": "32e99182b81433f128bb8c6720610da298092fa4074e64d2797a3ec676a677d4",
+      "size": 2777833
+    },
+    "thor_Fridge_16.tar.zst": {
+      "sha256": "94b5406c0deb94aeec23d0d0389b429bc4eec630db715e2dedb7972d52bc5653",
+      "size": 4319551
+    },
+    "thor_Fridge_17.tar.zst": {
+      "sha256": "2b589ccbcadfb72e2bcba2b5f056a1828413fb83a09b3f4bcd58d6c52e44cfc2",
+      "size": 2660588
+    },
+    "thor_Fridge_18.tar.zst": {
+      "sha256": "44d4b9e14e755ce54eb28bc9dbdecc8926ebbfb0e6f183f78af6266ec35f9a70",
+      "size": 2772081
+    },
+    "thor_Fridge_19.tar.zst": {
+      "sha256": "adcddfa37afd932f4db71d49d553ad68324d392e84f5e813b6a69d37655a1ea2",
+      "size": 2831955
+    },
+    "thor_Fridge_2.tar.zst": {
+      "sha256": "440001e03e7b9b548612493ef902fd9c992c5e95e07e21abb6d1488300f1f7af",
+      "size": 2747684
+    },
+    "thor_Fridge_20.tar.zst": {
+      "sha256": "f2a3e92b6dac278f090c8ce1fff3ad27e66858dd7f63225907973ebcbfcf5c5c",
+      "size": 4319332
+    },
+    "thor_Fridge_22.tar.zst": {
+      "sha256": "cd2d8c9f50be6849e497e261f2f0b635c5a7df377b819fd98888f2b272ab12e8",
+      "size": 2595916
+    },
+    "thor_Fridge_23.tar.zst": {
+      "sha256": "32129aa591b23cfef5f4c833208dbec697171bad12c9d07148bdd542b39db31d",
+      "size": 2873778
+    },
+    "thor_Fridge_24.tar.zst": {
+      "sha256": "1a80f2c6a94d6ff452b7ef09b32d82d27edf94a27a0f726cb0b3a04a6e79110c",
+      "size": 4268646
+    },
+    "thor_Fridge_25.tar.zst": {
+      "sha256": "959834a5d19157fdd65fabb61b342c3697d88653572fbb0d76d3b1db41673d9f",
+      "size": 4136488
+    },
+    "thor_Fridge_27.tar.zst": {
+      "sha256": "8db3c275c91b017fe3da0b1e59b28a022d433f08b87319010b37719439833f1c",
+      "size": 2660798
+    },
+    "thor_Fridge_28.tar.zst": {
+      "sha256": "5efb6a83e51c3cf38bd992c36850b832fbffd336cd748a358162b282fd83c3b5",
+      "size": 2926237
+    },
+    "thor_Fridge_29.tar.zst": {
+      "sha256": "f777c4295ab499555bc84bb020530b9972537ea68fa850fda56725534dd071c5",
+      "size": 2817496
+    },
+    "thor_Fridge_3.tar.zst": {
+      "sha256": "070cfc42f7d8889f82c8b8353f0dd1ebeb831e533166252fa08fdc337e1189d7",
+      "size": 4143655
+    },
+    "thor_Fridge_30.tar.zst": {
+      "sha256": "6df9eb08222ec8356b19c5d5cb6e0a910eaf486f539245b2624f958f1a8de7e6",
+      "size": 4365384
+    },
+    "thor_Fridge_4.tar.zst": {
+      "sha256": "bd68a9df5605139d465c74ad25e10fca23c193e10f5b2f4fb98609fadbc15df9",
+      "size": 3002355
+    },
+    "thor_Fridge_5.tar.zst": {
+      "sha256": "76ac1da9ff112863d31cad9ec22381e5f1c4e74b29cff235fe30b08437262732",
+      "size": 2824342
+    },
+    "thor_Fridge_6.tar.zst": {
+      "sha256": "c17ef88ad1874264ba00884a7a23dad7d86df1914d56f301bd02e19dc561ab11",
+      "size": 4427566
+    },
+    "thor_Fridge_7.tar.zst": {
+      "sha256": "725d655cd4618b9cf3eed4bec046cafb0918d303f7ce6bc8f35af109d443a44c",
+      "size": 2549774
+    },
+    "thor_Fridge_8.tar.zst": {
+      "sha256": "a544586320c15f5e9fe6bf7816e0b2168c39c01cf31322ff463dfb2c99a7f292",
+      "size": 4105061
+    },
+    "thor_Fridge_9.tar.zst": {
+      "sha256": "b03e90e94cd5e90fd3cc352e4e02a012b4c0a507e86fa6f6891e2a7f89eef0f5",
+      "size": 2791615
+    }
+  },
+  "revision": "5f802a46816ffc3520e59b5ef49fa8dafee8eeca"
+}

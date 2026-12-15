@@ -1,0 +1,355 @@
+#usda 1.0
+(
+    defaultPrim = "Doorway_6"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Doorway_6_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Doorway_6"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.00031000000000029615, -0.00030615925788879395, 1.0660010001924636)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Doorway_6_doorway_6" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0026693672, 1.2393178, -0.0024159243)
+            float3 physics:diagonalInertia = (1.163719, 2.6386673, 3.7920578)
+            float physics:mass = 5.6566215
+            quatf physics:principalAxes = (0.00014715744, -0.7079832, -0.70622927, -0.00011695985)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_6_doorway_6_Doorway_6_doorway_6_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_6_Doorway_6_doorway_6_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_6_Doorway_6_doorway_6_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+        }
+
+        over "Doorway_6" (
+            active = false
+        )
+        {
+        }
+
+        over "Doorway_6_doorway_door_6" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.46100402, -0.0041802996, 7.382946e-11)
+            float3 physics:diagonalInertia = (1.2812732, 5.7203074, 6.9617515)
+            float physics:mass = 15.738156
+            quatf physics:principalAxes = (3.9355907e-10, 0.7073983, 0.7068152, 3.38421e-10)
+
+            over "Doorway_6_doorway_door_6_joint_0"
+            {
+                rel physics:body0 = </Doorway_6/Geometry/Doorway_6_doorway_6>
+                rel physics:body1 = </Doorway_6/Geometry/Doorway_6_doorway_door_6>
+                point3f physics:localPos0 = (0.45489, 1.016, 0)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_0_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_door_6_Doorway_6_doorway_door_6_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+        }
+
+        over "Doorway_6_doorway_handle_6" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.035443597, 0.0012175606, -4.3174423e-18)
+            float3 physics:diagonalInertia = (0.0005083827, 0.001303377, 0.0017555516)
+            float physics:mass = 0.17565133
+            quatf physics:principalAxes = (0.5248887, -0.4738057, -0.5248887, -0.4738057)
+
+            over "Doorway_6_doorway_handle_6_joint_0"
+            {
+                rel physics:body0 = </Doorway_6/Geometry/Doorway_6_doorway_door_6>
+                rel physics:body1 = </Doorway_6/Geometry/Doorway_6_doorway_handle_6>
+                point3f physics:localPos0 = (-0.833242, -0.065325, 0)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0
+                float physics:upperLimit = 90.00021
+            }
+
+            over "Doorway_6_doorway_handle_6_Doorway_6_doorway_handle_6_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_handle_6_Doorway_6_doorway_handle_6_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_handle_6_Doorway_6_doorway_handle_6_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_handle_6_Doorway_6_doorway_handle_6_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_handle_6_Doorway_6_doorway_handle_6_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_handle_6_Doorway_6_doorway_handle_6_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_handle_6_Doorway_6_doorway_handle_6_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+
+            over "Doorway_6_doorway_handle_6_Doorway_6_doorway_handle_6_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_6/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

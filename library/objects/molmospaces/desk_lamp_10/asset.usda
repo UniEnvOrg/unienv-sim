@@ -1,0 +1,180 @@
+#usda 1.0
+(
+    defaultPrim = "Desk_Lamp_10"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Desk_Lamp_10_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Desk_Lamp_10"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.00014425069093707, 5.2154064261733524e-8, 0.2722879999463261)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+
+    over "Geometry"
+    {
+        over "Desk_Lamp_10" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-1.3911035e-8, 0.09439631, 0.00012532696)
+            float3 physics:diagonalInertia = (0.123329446, 0.21871978, 0.21871981)
+            float physics:mass = 8
+            quatf physics:principalAxes = (0.5090234, 0.4908107, 0.4906348, 0.509193)
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_0_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_1_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_2_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_3_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_4_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_5_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_6_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_7_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_8_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_9_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_10_nr2v0mUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_11_nr2v0mUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_12_nr2v0mUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_13_nr2v0mUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_14_nr2v0mUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_0_MeshCollider_15_nr2v0mUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_1_MeshCollider_0_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_1_MeshCollider_1_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_2_MeshCollider_0_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+
+            over "tn__Desk_Lamp_10_FP217Cylinder127_Desk_Lamp_10_FP217Cylinder127_2_MeshCollider_1_Yq2v0aUo0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_Lamp_10/UniEnvDryContact>
+            }
+        }
+    }
+}
+

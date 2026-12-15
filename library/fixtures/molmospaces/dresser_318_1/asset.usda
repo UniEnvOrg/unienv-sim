@@ -1,0 +1,710 @@
+#usda 1.0
+(
+    defaultPrim = "Dresser_318_1"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Dresser_318_1_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Dresser_318_1"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.018412005335807807, -0.002045006790161008, 0.33865999989122136)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Dresser_318_1_DresserMesh" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0028139043, 0.38180825, -0.028688116)
+            float3 physics:diagonalInertia = (3.8211281, 4.8572063, 5.313065)
+            float physics:mass = 41.690666
+            quatf physics:principalAxes = (0.9983892, 0.056682922, 0.0001529743, -0.0024720686)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DresserMesh_Dresser_318_1_DresserMesh_MeshCollider_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+        }
+
+        over "Dresser_318_1" (
+            active = false
+        )
+        {
+        }
+
+        over "Dresser_318_1_DrawerMesh_03" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.0000059606155, -0.032063585, 0.0012097982)
+            float3 physics:diagonalInertia = (0.19681217, 0.4096703, 0.5450809)
+            float physics:mass = 6.8384337
+            quatf physics:principalAxes = (0.7120325, 0.7021465, -0.00011967627, -0.00012134994)
+
+            over "Dresser_318_1_joint"
+            {
+                rel physics:body0 = </Dresser_318_1/Geometry/Dresser_318_1_DresserMesh>
+                rel physics:body1 = </Dresser_318_1/Geometry/Dresser_318_1_DrawerMesh_03>
+                point3f physics:localPos0 = (0.00326078, 0.154109, 0.112184)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.381
+                float physics:upperLimit = -0
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_03_Dresser_318_1_DrawerMesh_03_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+        }
+
+        over "Dresser_318_1_handle_2_600mm_03" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000050056597, 0.000005005775, 0.031913858)
+            float3 physics:diagonalInertia = (0.000008621417, 0.00427624, 0.0042807986)
+            float physics:mass = 0.116770536
+            quatf physics:principalAxes = (0.70710826, 0.7071053, 2.6724911e-9, -2.178526e-8)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </Dresser_318_1/Geometry/Dresser_318_1_DrawerMesh_03>
+                rel physics:body1 = </Dresser_318_1/Geometry/Dresser_318_1_handle_2_600mm_03>
+                point3f physics:localPos0 = (0, 0.1138, 0.4256)
+                point3f physics:localPos1 = (0, 0.0569, 0.2128)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "Dresser_318_1_handle_2_600mm_03_Dresser_318_1_handle_2_600mm_03_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_handle_2_600mm_03_Dresser_318_1_handle_2_600mm_03_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_handle_2_600mm_03_Dresser_318_1_handle_2_600mm_03_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+        }
+
+        over "Dresser_318_1_DrawerMesh_01" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.000003918745, -0.028113341, 0.0017863249)
+            float3 physics:diagonalInertia = (0.14822078, 0.32299802, 0.4428381)
+            float physics:mass = 5.789373
+            quatf physics:principalAxes = (0.71151614, 0.70266974, -0.00012002001, -0.00012168546)
+
+            over "Dresser_318_1_DrawerMesh_01__1"
+            {
+                rel physics:body0 = </Dresser_318_1/Geometry/Dresser_318_1_DresserMesh>
+                rel physics:body1 = </Dresser_318_1/Geometry/Dresser_318_1_DrawerMesh_01>
+                point3f physics:localPos0 = (0.00326078, 0.571069, 0.112184)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.381
+                float physics:upperLimit = -0
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_01_Dresser_318_1_DrawerMesh_01_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+        }
+
+        over "Dresser_318_1_handle_2_600mm_01" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000050056597, 0.000005005775, 0.031913858)
+            float3 physics:diagonalInertia = (0.000008621417, 0.00427624, 0.0042807986)
+            float physics:mass = 0.116770536
+            quatf physics:principalAxes = (0.70710826, 0.7071053, 2.6724911e-9, -2.178526e-8)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </Dresser_318_1/Geometry/Dresser_318_1_DrawerMesh_01>
+                rel physics:body1 = </Dresser_318_1/Geometry/Dresser_318_1_handle_2_600mm_01>
+                point3f physics:localPos0 = (0, 0.082, 0.4256)
+                point3f physics:localPos1 = (0, 0.041, 0.2128)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "Dresser_318_1_handle_2_600mm_01_Dresser_318_1_handle_2_600mm_01_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_handle_2_600mm_01_Dresser_318_1_handle_2_600mm_01_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_handle_2_600mm_01_Dresser_318_1_handle_2_600mm_01_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+        }
+
+        over "Dresser_318_1_DrawerMesh_02" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.000006019888, -0.032691065, 0.0012008715)
+            float3 physics:diagonalInertia = (0.19486372, 0.40641508, 0.5414197)
+            float physics:mass = 6.8027253
+            quatf physics:principalAxes = (0.7121122, 0.70206565, -0.00011955618, -0.00012128252)
+
+            over "Dresser_318_1_DrawerMesh_02__1"
+            {
+                rel physics:body0 = </Dresser_318_1/Geometry/Dresser_318_1_DresserMesh>
+                rel physics:body1 = </Dresser_318_1/Geometry/Dresser_318_1_DrawerMesh_02>
+                point3f physics:localPos0 = (0.00326078, 0.374898, 0.112184)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.381
+                float physics:upperLimit = -0
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_DrawerMesh_02_Dresser_318_1_DrawerMesh_02_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+        }
+
+        over "Dresser_318_1_handle_2_600mm_02" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000050056597, 0.000005005775, 0.031913858)
+            float3 physics:diagonalInertia = (0.000008621417, 0.00427624, 0.0042807986)
+            float physics:mass = 0.116770536
+            quatf physics:principalAxes = (0.70710826, 0.7071053, 2.6724911e-9, -2.178526e-8)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </Dresser_318_1/Geometry/Dresser_318_1_DrawerMesh_02>
+                rel physics:body1 = </Dresser_318_1/Geometry/Dresser_318_1_handle_2_600mm_02>
+                point3f physics:localPos0 = (0, 0.1138, 0.4256)
+                point3f physics:localPos1 = (0, 0.0569, 0.2128)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "Dresser_318_1_handle_2_600mm_02_Dresser_318_1_handle_2_600mm_02_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_handle_2_600mm_02_Dresser_318_1_handle_2_600mm_02_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+
+            over "Dresser_318_1_handle_2_600mm_02_Dresser_318_1_handle_2_600mm_02_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Dresser_318_1/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.45
+    }
+}
+

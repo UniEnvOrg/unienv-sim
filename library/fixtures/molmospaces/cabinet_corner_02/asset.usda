@@ -1,0 +1,131 @@
+#usda 1.0
+(
+    defaultPrim = "Cabinet_Corner_02"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Cabinet_Corner_02_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Cabinet_Corner_02"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.0010239118671412917, -0.9765103378105164, 0.4320210001111029)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.45
+    }
+
+    over "Geometry"
+    {
+        over "Cabinet_Corner_02" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.8979196, -0.015526251, -0.07886174)
+            float3 physics:diagonalInertia = (3.8782153, 5.2962723, 6.138195)
+            float physics:mass = 30.493395
+            quatf physics:principalAxes = (0.9292125, -0.016199129, 0.36917675, 0.0031985366)
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_0_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_0_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_0_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_0_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_1_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_1_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_1_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_1_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_1_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+
+            over "Cabinet_Corner_02_cabinet_corner_02_Cabinet_Corner_02_cabinet_corner_02_1_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Cabinet_Corner_02/UniEnvDryContact>
+            }
+        }
+    }
+}
+

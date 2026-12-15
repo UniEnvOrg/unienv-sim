@@ -1,0 +1,58 @@
+id = "objects/molmospaces/box_25"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Box_25_mesh.usda" = "intake:objects/molmospaces/box_25/source/Box_25_mesh.usda"
+"source/Textures/Cardboard_AlbedoTransparency.png" = "intake:objects/molmospaces/box_25/source/Textures/Cardboard_AlbedoTransparency.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR box_25. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. Converter filesystem metadata removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+source_id = "box_25"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md"
+modified = ["asset.usda", "source/Box_25_mesh.usda"]
+scripts_removed = []
+original_sha256 = "71fe6002ab7f253f57c66ca15b67338b7fab3dec6e12d6cff5c1d0b7b65d51bc"
+source_up = "Y"
+yaw_deg = 0.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 1
+joints_swapped = 4
+
+[attribution.physics]
+mass_kg = 0.7211032311943362
+unclamped_kg = 0.7211032311943362
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 500 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "cardboard"
+static_friction = 0.55
+dynamic_friction = 0.4
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell cardboard, clamped to box range [0.03, 3] kg"
+
+[metadata]
+noun = "box"
+language_annotations = ["box", "low light gray cardboard box with four open flaps"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "low light gray cardboard box with four open flaps"

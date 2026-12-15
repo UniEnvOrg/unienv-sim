@@ -1,0 +1,780 @@
+#usda 1.0
+(
+    defaultPrim = "Desk_305_1"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Desk_305_1_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Desk_305_1"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (-0.0012477981117248182, 0.004454993209838887, 0.6101339999741318)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Desk_305_1_DeskMesh" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.10806786, 0.58109504, -0.058788165)
+            float3 physics:diagonalInertia = (5.181747, 9.051278, 12.156798)
+            float physics:mass = 42.29265
+            quatf physics:principalAxes = (0.98132825, -0.09870294, 0.0031011398, 0.16505432)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_31" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_32" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_34" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_35" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_36" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DeskMesh_Desk_305_1_DeskMesh_MeshCollider_37" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+        }
+
+        over "Desk_305_1" (
+            active = false
+        )
+        {
+        }
+
+        over "Desk_305_1_DrawerMesh_01" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000050820345, -0.025608132, 0.0017422036)
+            float3 physics:diagonalInertia = (0.06247282, 0.14831719, 0.19055726)
+            float physics:mass = 3.45149
+            quatf physics:principalAxes = (0.7126815, 0.7014878, -2.2480783e-7, 1.2311592e-7)
+
+            over "Desk_305_1_joint"
+            {
+                rel physics:body0 = </Desk_305_1/Geometry/Desk_305_1_DeskMesh>
+                rel physics:body1 = </Desk_305_1/Geometry/Desk_305_1_DrawerMesh_01>
+                point3f physics:localPos0 = (-0.340231, 0.622111, 0.0904857)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.299
+                float physics:upperLimit = -0
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_01_Desk_305_1_DrawerMesh_01_MeshCollider_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+        }
+
+        over "Desk_305_1_handle_2_305mm_01" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000049993396, 0.0000050055855, 0.030480864)
+            float3 physics:diagonalInertia = (0.000004996499, 0.0005298053, 0.0005329919)
+            float physics:mass = 0.049364734
+            quatf physics:principalAxes = (0.70710766, 0.70710593, 5.082495e-9, -3.2968767e-8)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </Desk_305_1/Geometry/Desk_305_1_DrawerMesh_01>
+                rel physics:body1 = </Desk_305_1/Geometry/Desk_305_1_handle_2_305mm_01>
+                point3f physics:localPos0 = (0, 0.092, 0.3376)
+                point3f physics:localPos1 = (0, 0.046, 0.1688)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "Desk_305_1_handle_2_305mm_01_Desk_305_1_handle_2_305mm_01_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_handle_2_305mm_01_Desk_305_1_handle_2_305mm_01_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_handle_2_305mm_01_Desk_305_1_handle_2_305mm_01_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+        }
+
+        over "Desk_305_1_DrawerMesh_02" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000050041926, -0.029236069, 0.0011795628)
+            float3 physics:diagonalInertia = (0.08691149, 0.19264066, 0.2367167)
+            float physics:mass = 4.139296
+            quatf physics:principalAxes = (0.71387154, 0.7002767, -5.913596e-8, -7.279087e-8)
+
+            over "Desk_305_1_DrawerMesh_02__1"
+            {
+                rel physics:body0 = </Desk_305_1/Geometry/Desk_305_1_DeskMesh>
+                rel physics:body1 = </Desk_305_1/Geometry/Desk_305_1_DrawerMesh_02>
+                point3f physics:localPos0 = (-0.340231, 0.408389, 0.0904856)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.299
+                float physics:upperLimit = -0
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_02_Desk_305_1_DrawerMesh_02_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+        }
+
+        over "Desk_305_1_handle_2_305mm_02" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000049993396, 0.0000050055855, 0.030480864)
+            float3 physics:diagonalInertia = (0.000004996499, 0.0005298053, 0.0005329919)
+            float physics:mass = 0.049364734
+            quatf physics:principalAxes = (0.70710766, 0.70710593, 5.082495e-9, -3.2968767e-8)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </Desk_305_1/Geometry/Desk_305_1_DrawerMesh_02>
+                rel physics:body1 = </Desk_305_1/Geometry/Desk_305_1_handle_2_305mm_02>
+                point3f physics:localPos0 = (0, 0.148, 0.3376)
+                point3f physics:localPos1 = (0, 0.074, 0.1688)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "Desk_305_1_handle_2_305mm_02_Desk_305_1_handle_2_305mm_02_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_handle_2_305mm_02_Desk_305_1_handle_2_305mm_02_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_handle_2_305mm_02_Desk_305_1_handle_2_305mm_02_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+        }
+
+        over "Desk_305_1_DrawerMesh_03" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000051102975, -0.028510295, 0.0011866476)
+            float3 physics:diagonalInertia = (0.087966904, 0.19440882, 0.2384304)
+            float physics:mass = 4.163547
+            quatf physics:principalAxes = (0.7137581, 0.70039225, -2.8263554e-7, 1.8493468e-7)
+
+            over "Desk_305_1_DrawerMesh_03__1"
+            {
+                rel physics:body0 = </Desk_305_1/Geometry/Desk_305_1_DeskMesh>
+                rel physics:body1 = </Desk_305_1/Geometry/Desk_305_1_DrawerMesh_03>
+                point3f physics:localPos0 = (-0.340231, 0.167844, 0.0904856)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (-0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0.299
+                float physics:upperLimit = -0
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_4" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_5" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_6" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_8" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_9" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_DrawerMesh_03_Desk_305_1_DrawerMesh_03_MeshCollider_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+        }
+
+        over "Desk_305_1_handle_2_305mm_03" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0000049993396, 0.0000050055855, 0.030480864)
+            float3 physics:diagonalInertia = (0.000004996499, 0.0005298053, 0.0005329919)
+            float physics:mass = 0.049364734
+            quatf physics:principalAxes = (0.70710766, 0.70710593, 5.082495e-9, -3.2968767e-8)
+
+            over "PhysicsFixedJoint"
+            {
+                rel physics:body0 = </Desk_305_1/Geometry/Desk_305_1_DrawerMesh_03>
+                rel physics:body1 = </Desk_305_1/Geometry/Desk_305_1_handle_2_305mm_03>
+                point3f physics:localPos0 = (0, 0.148, 0.339)
+                point3f physics:localPos1 = (0, 0.074, 0.1695)
+                quatf physics:localRot0 = (1, 0, 0, 0)
+                quatf physics:localRot1 = (1, 0, 0, 0)
+            }
+
+            over "Desk_305_1_handle_2_305mm_03_Desk_305_1_handle_2_305mm_03_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_handle_2_305mm_03_Desk_305_1_handle_2_305mm_03_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+
+            over "Desk_305_1_handle_2_305mm_03_Desk_305_1_handle_2_305mm_03_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Desk_305_1/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

@@ -1,0 +1,59 @@
+id = "fixtures/molmospaces/fridge_27"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Fridge_27_mesh.usda" = "intake:fixtures/molmospaces/fridge_27/source/Fridge_27_mesh.usda"
+"source/Textures/BrushedAluminum_AlbedoTransparency.png" = "intake:fixtures/molmospaces/fridge_27/source/Textures/BrushedAluminum_AlbedoTransparency.png"
+"source/Textures/Fridge_Decal_AlbedoTransparency.png" = "intake:fixtures/molmospaces/fridge_27/source/Textures/Fridge_Decal_AlbedoTransparency.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR fridge_27. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. Converter filesystem metadata removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+source_id = "fridge_27"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md"
+modified = ["asset.usda", "source/Fridge_27_mesh.usda"]
+scripts_removed = []
+original_sha256 = "8db3c275c91b017fe3da0b1e59b28a022d433f08b87319010b37719439833f1c"
+source_up = "Y"
+yaw_deg = 0.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 1
+joints_swapped = 6
+
+[attribution.physics]
+mass_kg = 160.0
+unclamped_kg = 321.86076886631616
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to fridge range [25, 160] kg"
+
+[metadata]
+noun = "refrigerator"
+language_annotations = ["refrigerator", "black top freezer refrigerator with a curved vertical handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "black top freezer refrigerator with a curved vertical handle"

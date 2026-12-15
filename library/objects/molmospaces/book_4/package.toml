@@ -1,0 +1,60 @@
+id = "objects/molmospaces/book_4"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Book_4_mesh.usda" = "intake:objects/molmospaces/book_4/source/Book_4_mesh.usda"
+"source/Textures/Book_Cover_AlbedoTransparency.png" = "intake:objects/molmospaces/book_4/source/Textures/Book_Cover_AlbedoTransparency.png"
+"source/Textures/Book_Pages_AlbedoTransparency.png" = "intake:objects/molmospaces/book_4/source/Textures/Book_Pages_AlbedoTransparency.png"
+"source/Textures/Book_Text_AlbedoTransparency.png" = "intake:objects/molmospaces/book_4/source/Textures/Book_Text_AlbedoTransparency.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "MolmoSpaces THOR book_4. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. Converter filesystem metadata removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/allenai/molmospaces/tree/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/isaac/objects/thor/20260128"
+source_id = "book_4"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/allenai/molmospaces/blob/5f802a46816ffc3520e59b5ef49fa8dafee8eeca/README.md"
+modified = ["asset.usda", "source/Book_4_mesh.usda"]
+scripts_removed = []
+original_sha256 = "6c33a1e3ee9d9f4320ac97c9ff96bf6067c5e59252013a591c8f759dd32f3948"
+source_up = "Y"
+yaw_deg = 0.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 1
+joints_swapped = 1
+
+[attribution.physics]
+mass_kg = 0.2375161852413593
+unclamped_kg = 0.2375161852413593
+mass_distribution = "Integrated solid collider volumes; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "paper"
+static_friction = 0.5
+dynamic_friction = 0.35
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid paper, clamped to book range [0.05, 3] kg"
+
+[metadata]
+noun = "book"
+language_annotations = ["book", "brown book with a dense patterned cover and a dark green title block"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-14"
+basis = "brown book with a dense patterned cover and a dark green title block"

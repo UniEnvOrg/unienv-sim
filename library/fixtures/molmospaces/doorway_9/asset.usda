@@ -1,0 +1,166 @@
+#usda 1.0
+(
+    defaultPrim = "Doorway_9"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/Doorway_9_mesh.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "Doorway_9"
+{
+    quatd xformOp:orient:uniEnvStanding = (0.5, 0.5, 0.5, 0.5)
+    double3 xformOp:translate:uniEnvBase = (0.000020000000000311435, 0.00013650953769686613, 1.051122999853194)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "Geometry"
+    {
+        over "Doorway_9_doorway_9" (
+            prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.00013654199, 1.2150893, 1.8649344e-16)
+            float3 physics:diagonalInertia = (1.2198195, 2.7235322, 3.920154)
+            float physics:mass = 5.970337
+            quatf physics:principalAxes = (9.1354594e-17, -0.70710677, -0.70710677, -1.9443653e-17)
+
+            over "PhysicsFixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            over "Doorway_9_doorway_9_Doorway_9_doorway_9_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_9/UniEnvDryContact>
+            }
+
+            over "Doorway_9_doorway_9_Doorway_9_doorway_9_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_9/UniEnvDryContact>
+            }
+
+            over "Doorway_9_doorway_9_Doorway_9_doorway_9_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_9/UniEnvDryContact>
+            }
+
+            over "Doorway_9_doorway_9_Doorway_9_doorway_9_MeshCollider_3" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_9/UniEnvDryContact>
+            }
+        }
+
+        over "Doorway_9" (
+            active = false
+        )
+        {
+        }
+
+        over "Doorway_9_doorway_door_9" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.47069404, -0.005574383, -7.4223635e-7)
+            float3 physics:diagonalInertia = (1.3083767, 5.657545, 6.9307604)
+            float physics:mass = 16.123775
+            quatf physics:principalAxes = (3.756402e-8, -0.7084093, -0.70580184, 5.192017e-8)
+
+            over "Doorway_9_doorway_door_9_joint_0"
+            {
+                rel physics:body0 = </Doorway_9/Geometry/Doorway_9_doorway_9>
+                rel physics:body1 = </Doorway_9/Geometry/Doorway_9_doorway_door_9>
+                point3f physics:localPos0 = (0.4554, 1.016, 0)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -90.00021
+                float physics:upperLimit = -0
+            }
+
+            over "Doorway_9_doorway_door_9_Doorway_9_doorway_door_9_0_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_9/UniEnvDryContact>
+            }
+
+            over "Doorway_9_doorway_door_9_Doorway_9_doorway_door_9_0_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_9/UniEnvDryContact>
+            }
+
+            over "Doorway_9_doorway_door_9_Doorway_9_doorway_door_9_1_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_9/UniEnvDryContact>
+            }
+        }
+
+        over "Doorway_9_doorway_handle_9" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (3.6476148e-12, -1.3294276e-7, -3.0899762e-18)
+            float3 physics:diagonalInertia = (0.00003372255, 0.00065238454, 0.0006523847)
+            float physics:mass = 0.10153883
+            quatf physics:principalAxes = (0.50022227, -0.49977762, -0.50022227, -0.49977762)
+
+            over "Doorway_9_doorway_handle_9_joint_0"
+            {
+                rel physics:body0 = </Doorway_9/Geometry/Doorway_9_doorway_door_9>
+                rel physics:body1 = </Doorway_9/Geometry/Doorway_9_doorway_handle_9>
+                point3f physics:localPos0 = (-0.855684, -0.00564313, -3.3881318e-21)
+                point3f physics:localPos1 = (0, 0, 0)
+                quatf physics:localRot0 = (0, -1, 0, 0)
+                quatf physics:localRot1 = (-0, -1, -0, 0)
+                float physics:lowerLimit = -0
+                float physics:upperLimit = 90.00021
+            }
+
+            over "Doorway_9_doorway_handle_9_Doorway_9_doorway_handle_9_MeshCollider_0" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_9/UniEnvDryContact>
+            }
+
+            over "Doorway_9_doorway_handle_9_Doorway_9_doorway_handle_9_MeshCollider_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_9/UniEnvDryContact>
+            }
+
+            over "Doorway_9_doorway_handle_9_Doorway_9_doorway_handle_9_MeshCollider_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </Doorway_9/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+
