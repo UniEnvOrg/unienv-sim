@@ -364,11 +364,13 @@ def test_artvip_mdl_requires_fallback_on_same_material(tmp_path, monkeypatch):
     name = 'chair_1'
     held = bulk.prepare('artvip', [name], tmp_path / 'held')[name]
     assert 'mdl-only: /Root/metal' in held['hold']
+    assert held['reflected_sites'] == dict(local=0, composed=0, bodies=[])
     material.CreateSurfaceOutput().ConnectToSource(output)
     s.GetRootLayer().Save()
     out = tmp_path / 'pass'
     item = bulk.prepare('artvip', [name], out)[name]
     loaded, spec = _roundtrip(out, item['package'])
+    assert item['reflected_sites'] == held['reflected_sites']
     attr = spec.attribution
     assert attr['blocked_mdl_outputs'] == ['Root/metal.outputs:mdl:surface']
     assert attr['mdl_paths_removed'] == ['./steel.mdl']
@@ -404,7 +406,8 @@ def test_artvip_nested_dynamic_collider_only():
         m.CreateFaceVertexIndicesAttr(cube.faces.ravel().tolist())
         Physics.CollisionAPI.Apply(m.GetPrim()).CreateCollisionEnabledAttr(not path.endswith('disabled'))
         Physics.MeshCollisionAPI.Apply(m.GetPrim()).CreateApproximationAttr(mode)
-    modified, n = replace_colliders(s)
+    modified, n, slabs, baked = replace_colliders(s)
+    assert not slabs and not baked
     _contact(s, material_class('abs'))
     assert modified == {'/Root/body/sub/visible': 'sdf'} and n == 1
     p = s.GetPrimAtPath('/Root/body/UniEnvConvex_0000')
@@ -418,7 +421,108 @@ def test_artvip_nested_dynamic_collider_only():
     assert Geom.Imageable(visual).ComputeVisibility() != 'invisible'
     assert np.allclose(Geom.Mesh(visual).GetPointsAttr().Get(), cube.vertices)
     assert Physics.CollisionAPI(s.GetPrimAtPath('/Root/static')).GetCollisionEnabledAttr().Get()
-    Physics.CollisionAPI(visual).CreateCollisionEnabledAttr(True)
-    Geom.Mesh(visual).GetPointsAttr().Set((cube.vertices * [1, 0, 1]).tolist())
-    with pytest.raises(ValueError, match='planar-collider'):
-        replace_colliders(s)
+
+
+def _panel(points, mode='convexHull'):
+    stage = Usd.Stage.CreateInMemory()
+    Geom.SetStageMetersPerUnit(stage, 1.)
+    body = Geom.Xform.Define(stage, '/body')
+    Physics.RigidBodyAPI.Apply(body.GetPrim())
+    child = Geom.Xform.Define(stage, '/body/child')
+    mesh = Geom.Mesh.Define(stage, '/body/child/panel')
+    mesh.CreatePointsAttr(points)
+    mesh.CreateFaceVertexCountsAttr([len(points)])
+    mesh.CreateFaceVertexIndicesAttr(list(range(len(points))))
+    Physics.CollisionAPI.Apply(mesh.GetPrim())
+    Physics.MeshCollisionAPI.Apply(mesh.GetPrim()).CreateApproximationAttr(mode)
+    return stage, body, child, mesh
+
+
+def test_artvip_convex_slab_is_centred_in_metres():
+    import numpy as np
+    from _bulk_artvip import replace_colliders
+    stage, body, child, mesh = _panel([(0., 0., 0.), (20., 0., 0.), (20., 10., 0.), (0., 10., 0.)])
+    Geom.SetStageMetersPerUnit(stage, .01)
+    body.AddScaleOp().Set((1., 2., 3.))
+    child.AddTranslateOp().Set((0., 2., 0.))
+    child.AddRotateXOp().Set(90.)
+    disabled, count, slabs, _ = replace_colliders(stage)
+    assert disabled == {'/body/child/panel': 'convexHull'} and count == 1
+    assert slabs == {'/body/child/panel': 1}
+    assert not Physics.CollisionAPI(mesh.GetPrim()).GetCollisionEnabledAttr().Get()
+    hull = Geom.Mesh.Get(stage, '/body/UniEnvConvex_0000')
+    y = np.asarray(hull.GetPointsAttr().Get())[:, 1] * .02
+    assert [min(y), max(y)] == pytest.approx([.039, .041])
+
+
+def test_artvip_concave_slab_coacd_coverage():
+    pytest.importorskip('coacd')
+    import numpy as np
+    from scipy.spatial import ConvexHull
+    from _bulk_artvip import replace_colliders
+    stage, _, _, _ = _panel([(0., 0., 0.), (.2, 0., 0.), (.2, .05, 0.),
+                              (.05, .05, 0.), (.05, .2, 0.), (0., .2, 0.)], 'sdf')
+    _, count, slabs, _ = replace_colliders(stage)
+    assert 1 < count <= 32 and slabs == {'/body/child/panel': count}
+    # Probe both arms through the thickness and check the missing corner stays empty.
+    samples = np.array([(x, y, z) for x in np.arange(.005, .2, .01) for y in np.arange(.005, .2, .01)
+                        if min(x, y) < .05 for z in (-.00099, 0., .00099)] + [(.15, .15, 0.)])
+    covered = np.zeros(len(samples), dtype=bool)
+    for i in range(count):
+        mesh = Geom.Mesh.Get(stage, f'/body/UniEnvConvex_{i:04d}')
+        planes = ConvexHull(np.asarray(mesh.GetPointsAttr().Get())).equations
+        covered |= (samples @ planes[:, :3].T + planes[:, 3] <= 1e-6).all(axis=1)
+    assert covered[:-1].all() and not covered[-1]
+
+
+def test_artvip_reflected_child_is_not_rewritten():
+    from _bulk_artvip import reflected_sites, replace_colliders
+    stage, _, child, _ = _panel([(0., 0., 0.), (.2, 0., 0.), (.2, .1, 0.), (0., .1, 0.)])
+    child.AddScaleOp().Set((-1., 1., 1.))
+    transform = child.GetLocalTransformation()
+    assert reflected_sites(stage) == dict(local=1, composed=2, bodies=[])
+    assert replace_colliders(stage)[1] == 1
+    assert child.GetLocalTransformation() == transform
+
+
+def test_artvip_degenerate_collider_refused():
+    from _bulk_artvip import replace_colliders
+    stage, _, _, _ = _panel([(0., 0., 0.), (.1, 0., 0.), (.2, 0., 0.)])
+    with pytest.raises(ValueError, match='degenerate collider'):
+        replace_colliders(stage)
+
+
+def test_artvip_near_planar_flap_and_thin_solid():
+    from _bulk_artvip import replace_colliders
+    # Flattened flap exported as separate triangles, one off-plane by 0.2 μm.
+    stage, _, _, mesh = _panel([(0., 0., 0.), (.1, 0., 0.), (.1, .2, 2e-7), (0., .2, 0.)])
+    mesh.GetFaceVertexCountsAttr().Set([3, 3])
+    mesh.GetFaceVertexIndicesAttr().Set([0, 1, 2, 0, 2, 3])
+    assert replace_colliders(stage)[2] == {'/body/child/panel': 1}
+    # Four noncoplanar points are a genuine 0.8 mm thick convex collider.
+    stage, _, _, mesh = _panel([(0., 0., 0.), (.1, 0., 0.), (.1, .2, .0008), (0., .2, 0.)])
+    mesh.GetFaceVertexCountsAttr().Set([3] * 4)
+    mesh.GetFaceVertexIndicesAttr().Set([0, 1, 2, 0, 2, 3, 0, 3, 1, 1, 3, 2])
+    assert replace_colliders(stage) == ({}, 0, {}, {})
+
+
+def test_artvip_reflected_convex_hull_bakes_points_without_decomposition():
+    import numpy as np
+    from _bulk_artvip import replace_colliders
+    points = [(0., 0., 0.), (.1, 0., 0.), (.1, .2, 0.), (.1, .2, .03)]
+    stage, _, child, mesh = _panel(points)
+    mesh.GetFaceVertexCountsAttr().Set([3] * 4)
+    mesh.GetFaceVertexIndicesAttr().Set([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3])
+    child.AddScaleOp().Set((-1., 1., 1.))
+    disabled, count, slabs, baked = replace_colliders(stage)
+    assert disabled == {'/body/child/panel': 'convexHull'} and count == 1
+    assert not slabs and baked == {'/body/child/panel': True}
+    assert not Physics.CollisionAPI(mesh.GetPrim()).GetCollisionEnabledAttr().Get()
+    assert np.allclose(mesh.GetPointsAttr().Get(), points)
+    hull = Geom.Mesh.Get(stage, '/body/UniEnvConvex_0000')
+    assert hull.GetPurposeAttr().Get() == 'guide'
+    assert Physics.MeshCollisionAPI(hull.GetPrim()).GetApproximationAttr().Get() == 'convexHull'
+    actual = np.asarray(hull.GetPointsAttr().Get())
+    expected = np.asarray(points) * [-1., 1., 1.]
+    assert actual.shape == expected.shape
+    assert np.allclose(sorted(map(tuple, actual)), sorted(map(tuple, expected)))
