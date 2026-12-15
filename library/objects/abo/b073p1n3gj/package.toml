@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1n3gj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p1n3gj/LICENSE-ABO.txt"
 
 [metadata]
+noun = "typographic print"
+noun_aliases = ["poster", "wall art", "print"]
 "language_annotations" = ["wall art", "amazon brand – stone & beam modern black and white exhale word art in black frame", "you'll benefit from this reminder -- during your first cup of coffee in the morning or last thing in the evening. black ink on white paper is simply presented in a black frame, ready to hang in any", "modern word art print", "printed on paper, housed behind glass in black wood frame"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a decorative print with prominent lettering."
+reviewed = "2026-12-15"

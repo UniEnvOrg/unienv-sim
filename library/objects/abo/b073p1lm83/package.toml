@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1lm83"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p1lm83/LICENSE-ABO.txt"
 
 [metadata]
+noun = "framed print"
+noun_aliases = ["framed picture", "wall art", "picture"]
 "language_annotations" = ["wall art", "amazon brand – stone & beam modern yellow abstract print wall art, white frame", "bright yellow is juxtaposed with more muted pink, red and blue in this abstract piece. tastefully matted and housed in a contemporary white plastic frame, it will add a burst of color and liveliness", "modern abstract art", "printed on paper, matted, behind glass in white frame"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -54,3 +56,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.82, "rationale" = "Matte photographic or paper print; paper substrate is estimated from listing and finish." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a picture enclosed by a visible border frame."
+reviewed = "2026-12-15"

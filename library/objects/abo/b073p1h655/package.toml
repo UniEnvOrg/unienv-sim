@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1h655"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p1h655/LICENSE-ABO.txt"
 
 [metadata]
+noun = "art print"
+noun_aliases = ["wall art", "picture", "print"]
 "language_annotations" = ["wall art", "amazon brand – rivet abstract black, silver, pink canvas wall art print", "this striking series of oval shapes gives a contemporary flair and hint of glam to your room with its black, silver and pink hues. the eclectic, modern piece arrives ready to hang and to add", "abstract, modern print", "hand-stretched canvas on wood. ready to hang with hardware included."]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -54,3 +56,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.82, "rationale" = "Matte canvas print on fabric." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin decorative picture panel."
+reviewed = "2026-12-15"

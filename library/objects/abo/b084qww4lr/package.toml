@@ -1,5 +1,5 @@
 id = "objects/abo/b084qww4lr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,6 +50,8 @@ kind = "object"
 "collision/hull_29.obj" = "intake:objects/abo/b084qww4lr/collision/hull_29.obj"
 
 [metadata]
+noun = "media console"
+noun_aliases = ["tv stand", "television stand"]
 "language_annotations" = ["table", "sofa & console tables", "amazon brand – rivet mid-century modern two-door media console table, antique espresso", "the classic lines and solid pine construction give this espresso media console table a mid-century look that will blend with any decor. two shelves behind two sliding doors provide plenty of storage", "solid pine construction", "a pair of sliding doors reveal two shelves, perfect for storing items out of sight. solid construction helps provide a secure base for electronics."]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
@@ -83,3 +85,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 30 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. Support height and openings checked against the scan. No joint motion."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a long low cabinet with a broad top and storage underneath."
+reviewed = "2026-12-15"

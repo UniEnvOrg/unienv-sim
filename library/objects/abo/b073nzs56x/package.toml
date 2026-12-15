@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzs56x"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073nzs56x/LICENSE-ABO.txt"
 
 [metadata]
+noun = "art print"
+noun_aliases = ["wall art", "picture", "print"]
 "language_annotations" = ["wall art", "amazon brand – rivet blue ocean waves print on canvas", "white foam swirls amid blue ocean waves lapping along the shoreline. this artful close-up of one of nature's wonders will bring a soothing touch of nature to your room. printed on canvas that arrives", "contemporary print of classic nature scene", "hand-stretched canvas on wood. ready to hang with hardware included."]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin decorative picture panel."
+reviewed = "2026-12-15"

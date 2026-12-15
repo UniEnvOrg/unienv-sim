@@ -1,5 +1,5 @@
 id = "objects/abo/b073p16r55"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p16r55/LICENSE-ABO.txt"
 
 [metadata]
+noun = "typographic print"
+noun_aliases = ["poster", "wall art", "print"]
 "language_annotations" = ["wall art", "amazon brand – rivet city name wall art canvas print in black frame", "if you're a connoisseur of the big city vibe and modern art, this contemporary word print of city names will express your style. black and white printing is hand-stretched on canvas and housed in a", "contemporary word art in modern framing", "hand-stretched canvas around engineered wood stretcher bar with floater frame in a black finish; arrives ready to hang"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a decorative print with prominent lettering."
+reviewed = "2026-12-15"

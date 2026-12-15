@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1bj2g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p1bj2g/LICENSE-ABO.txt"
 
 [metadata]
+noun = "map print"
+noun_aliases = ["map", "wall art", "print"]
 "language_annotations" = ["wall art", "amazon brand – rivet world map hemisphere print in black and white vintage wall art, black frame", "this black and white vintage hemisphere global map is a simple and sophisticated addition to your room. printed on white paper with inverse framing in a black frame, this print is a perfect touch to", "modern black and white print of iconic subject", "hand-applied gel coat on paper, mounted on engineered wood, inverse black frame; arrives ready to hang"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a flat wall panel displaying a map."
+reviewed = "2026-12-15"

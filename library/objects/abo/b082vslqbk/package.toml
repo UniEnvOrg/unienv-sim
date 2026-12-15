@@ -1,5 +1,5 @@
 id = "objects/abo/b082vslqbk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,6 +41,8 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b082vslqbk/collision/hull_20.obj"
 
 [metadata]
+noun = "side table"
+noun_aliases = ["end table", "accent table", "table"]
 "language_annotations" = ["table", "side tables", "amazon brand - ravenna home archer outdoor patio c-shaped steel side table with panel top, gray", "powder-coated, rust- and weather-resistant steel frame", "durable, sturdy construction makes this table a great addition to your outdoor seating area.", "a c-shaped design in a classic color scheme brings modern and traditional design together in a side table that will match any outdoor decor."]
 "tags" = ["side_tables", "table"]
 "category" = "floor_furniture"
@@ -69,3 +71,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.66, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 21 bounded convex pieces from connected components with CoACD for concave pieces (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted; surface openings and support elevations are checked against the original scan before release."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a small raised tabletop for use beside a seat."
+reviewed = "2026-12-15"
