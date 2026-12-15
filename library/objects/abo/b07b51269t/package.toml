@@ -1,5 +1,5 @@
 id = "objects/abo/b07b51269t"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07b51269t/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam casual geometric wool rug, taupe", "if casual is your style, this rug will enhance your relaxed décor. subtle patterns in striated taupe tones have been artistically hand woven. the luxurious medium pile wool is barefoot soft and ready", "durable, easy to clean and fits well under furniture", "pair with rug pad"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -56,3 +58,8 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 6.35 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:4028bddac888891d83513639d07c0a4ebc194e9fec0209a67f326e34c067fd66"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0732hnjfl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b0732hnjfl/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – rivet abstract reflections modern wool area rug, navy blue", "80% wool 20% cotton", "imported", "abstract reflections give this rug a contemporary look in neutral shades. hand-woven in a soft wool and cotton composition, it's gentle to the touch and will withstand everyday life.", "area rug features two-tone sound wave print"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -56,3 +58,8 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 3.25 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:4fe76862f6729e874cfcb8f78934b65e8d73701b68927963decc411f477a1f26"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

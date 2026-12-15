@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4wh8zq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07b4wh8zq/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["runner rug", "runner", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam casual geometric wool runner rug", "if casual is your style, this rug will enhance your relaxed décor. subtle patterns in striated grey tones have been artistically hand woven. the luxurious medium pile wool is barefoot soft and ready", "medium pile is easy to clean.", "pair with rug pad"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -58,3 +60,8 @@ kind = "object"
 "original_listing" = "Amazon Brand – Stone & Beam Casual Geometric Wool Runner Rug, 8' x 2' 3\", Green"
 "representative_digest" = "sha256:b659eef42aff580c56d2a44007e08f8e37ac7ba2ed8002e67a6fb2f0c0774523"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a long, narrow outline."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hslywc2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07hslywc2/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["runner rug", "runner", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam southwestern contemporary runner rug, multi", "enliven your home decor with this southwest-inspired rug. diamond shapes interact on a neutral background to create a distinctly southwest design that will add energy to any room. rich colors enhance", "100% polypropylene", "machine made"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -51,3 +53,8 @@ kind = "object"
 "shape_correction" = "Corrected the public shape description to runner for the measured 0.8323 × 2.3620 m footprint. The source listing size conflicts with this scan."
 "original_annotations" = ["rug", "amazon brand – stone & beam southwestern contemporary area rug, multi", "enliven your home decor with this southwest-inspired rug. diamond shapes interact on a neutral background to create a distinctly southwest design that will add energy to any room. rich colors enhance", "100% polypropylene", "machine made"]
 "original_listing" = "Amazon Brand – Stone & Beam Southwestern Contemporary Area Rug, 4 x 6 Foot, Multi"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a long, narrow outline."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b072jc983t"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b072jc983t/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam contemporary ikat inspired wool area rug, silver", "100% wool", "imported", "tie your room together with this strikingly bold ikat inspired patterned rug. blue, white and grey hues with over-sized motifs make this handmade wool rug an ideal addition to your living room or", "contemporary take on traditional design works as visual focal piece"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -56,3 +58,8 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 11.32 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:6c34a7ef4d83ea83a5d094e73f499840ce00e723df022cef57bc2b1cde241eb0"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073f7gfkb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073f7gfkb/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – rivet modern ombre wool rug, charcoal", "pile: 100% wool, backing: 100% canvas", "imported", "deep and light hues fade into each other in this ombré pattern rug. subtle yet striking, this 100% wool rug is high on style and softness.", "area rug features an ombré pattern"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -57,3 +59,8 @@ kind = "object"
 "original_annotations" = ["rug", "amazon brand – rivet modern ombre wool rug, ', charcoal", "pile: 100% wool, backing: 100% canvas", "imported", "deep and light hues fade into each other in this ombré pattern rug. subtle yet striking, this 100% wool rug is high on style and softness.", "area rug features an ombré pattern"]
 "representative_digest" = "sha256:1d9305ba7bb6897b2a21b0896781cef4d92655e59e9517ae80b972f30200b9d9"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

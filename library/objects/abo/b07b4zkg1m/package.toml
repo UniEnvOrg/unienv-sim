@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zkg1m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07b4zkg1m/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam casual geometric wool area rug", "if casual is your style, this rug will enhance your relaxed décor. subtle patterns in striated blue tones have been artistically hand woven. the luxurious medium pile wool is barefoot soft and ready", "100% wool", "hand-woven in india"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -58,3 +60,8 @@ kind = "object"
 "colour_correction" = "listing colour omitted: contradicts scan texture"
 "original_annotations" = ["rug", "amazon brand – stone & beam casual geometric wool area rug, charcoal", "if casual is your style, this rug will enhance your relaxed décor. subtle patterns in striated blue tones have been artistically hand woven. the luxurious medium pile wool is barefoot soft and ready", "100% wool", "hand-woven in india"]
 "original_listing" = "Amazon Brand – Stone & Beam Casual Geometric Wool Area Rug, 5' 9\" x 3' 9\", Charcoal"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

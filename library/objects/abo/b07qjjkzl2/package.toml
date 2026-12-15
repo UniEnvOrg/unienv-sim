@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjjkzl2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07qjjkzl2/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "ravenna home floral medallion tiled rug, cerulean blue with ivory", "'", "100% polypropylene; backing: 100% latex", "this gorgeous rug is power loomed with bold floral medallions across a rich blue field.", "the medium pile suits any indoor space."]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -57,3 +59,8 @@ kind = "object"
 "original_annotations" = ["rug", "ravenna home floral medallion tiled rug, ', cerulean blue with ivory", "'", "100% polypropylene; backing: 100% latex", "this gorgeous rug is power loomed with bold floral medallions across a rich blue field.", "the medium pile suits any indoor space."]
 "representative_digest" = "sha256:ed74f56ad537dfd013a344e0806bdc8b07ec3413ae948b3376ec42e778bcca60"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

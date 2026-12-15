@@ -1,5 +1,5 @@
 id = "objects/abo/b0732jf64k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b0732jf64k/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam braided jute area rug, sand", "70% jute, 30% cotton", "imported", "the simple, hand-woven pattern of this rug brings a casual feel to your living spaces. the natural color variations of braided jute add texture and distinctive style in your home.", "casual, neutral style"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -56,3 +58,8 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 20.14 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:e71a4a68f52732f1ef68e925c1fb6e9c042e944d181048901dfce87dfa5a0b92"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

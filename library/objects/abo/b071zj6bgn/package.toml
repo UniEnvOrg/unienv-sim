@@ -1,5 +1,5 @@
 id = "objects/abo/b071zj6bgn"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b071zj6bgn/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam contemporary speckle wool area rug", "100% wool", "imported", "gradated tones give this area rug a beautiful texture and a calming feel. hand-tufted of 100% wool, this contemporary rug is durable and ready to blend with your existing", "contemporary style"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -52,3 +54,8 @@ kind = "object"
 "shape_correction" = "Corrected the public shape description to area rug for the measured 2.4383 × 3.1971 m footprint. The source listing size conflicts with this scan. Original listing: amazon brand – stone & beam contemporary speckle wool runner rug, 2' 3\" x 7' 6\", blue. Retained the original metric scan, placement, UVs, texture and collision unchanged from 0.1.0."
 "colour_correction" = "listing colour omitted: contradicts scan texture"
 "original_annotations" = ["rug", "amazon brand – stone & beam contemporary speckle wool area rug, blue", "100% wool", "imported", "gradated tones of marine blue and white give this area rug a beautiful texture and a calming feel. hand-tufted of 100% wool, this contemporary rug is durable and ready to blend with your existing", "contemporary style"]
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

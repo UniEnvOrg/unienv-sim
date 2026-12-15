@@ -1,5 +1,5 @@
 id = "objects/abo/b07b51wsnj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07b51wsnj/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – rivet geometric wool area rug, gray, ivory", "this beautiful hand-tufted ivory rug will liven up your modern-style room. spirited color and contemporary geometric patterns will make this a striking focal point for any room in need of a", "medium pile is easy to clean", "pair with rug pad"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -58,3 +60,8 @@ kind = "object"
 "original_listing" = "Amazon Brand – Rivet Geometric Wool Area Rug, 5 x 8 Foot, Gray, Ivory"
 "representative_digest" = "sha256:13710a7168cacbd88cccf89e23f328e28244f0c0d6ae4ba94fbd4996bb83b722"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

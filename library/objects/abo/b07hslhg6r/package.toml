@@ -1,5 +1,5 @@
 id = "objects/abo/b07hslhg6r"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07hslhg6r/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "rivet wool rug, black, white", "add interest to your home decor with this striking rug. with a classic grid pattern restyled for contemporary tastes, this rug is an ideal addition to transitional-style interior design. its", "imported; 80% wool, 20% cotton", "hand-tufted geometric pattern with high/low pile"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -53,3 +55,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 7.96 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

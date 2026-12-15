@@ -1,5 +1,5 @@
 id = "objects/abo/b075z9scjn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b075z9scjn/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – rivet motion modern patterned wool area rug, multi", "100% wool", "imported", "a striking design features chic simplicity, flat weave, and natural gradations of tone and pattern. each rug is hand woven for texture and superior durability, with stylish depth and dimension.", "'"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -56,3 +58,8 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 19.11 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:59d5a1a348e0ccb9f9e1eea14dc4e7c7ebe37bf009a3950b101295a767f46ad7"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

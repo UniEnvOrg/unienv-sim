@@ -1,5 +1,5 @@
 id = "objects/abo/b071j4vyn7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b071j4vyn7/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam contemporary hourglass wool rug, light blue", "100% wool", "imported", "this rug is enlivened with an interlocking pattern for a contemporary feel. the dynamic design and simple two-tone color palette is modern yet understated enough to blend with any existing style.", "easy contemporary style"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -57,3 +59,8 @@ kind = "object"
 "original_annotations" = ["rug", "amazon brand – stone & beam contemporary hourglass wool rug, ', light blue", "100% wool", "imported", "this rug is enlivened with an interlocking pattern for a contemporary feel. the dynamic design and simple two-tone color palette is modern yet understated enough to blend with any existing style.", "easy contemporary style"]
 "representative_digest" = "sha256:3a23dbdcaa21f50e6f04befe98dca06c6c8c4c9f723fb877b74efa0b49398982"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07q9cj73h"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "Amazon Basics Modern Plush High-Pile Shag Area Rug", "The listing says ivory; the pinned target listing says beige. This alias uses the target finish, not a distinct texture."]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -45,3 +47,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07q88myl4@0.1.0#sha256:f82ec5974005ebcd920596ae891060db26742d91c190e57e8cb4d99fff002656"
 "alias_evidence" = "Same Modern Plush line and nominal footprint. Scans 2349.0 × 1500.0 vs 2349.3 × 1499.9 mm (within 2%); total thickness 26.38 vs 25.19 mm (within 2 mm); top face mean Lab ΔE76 2.84 (within 5). The listing says ivory; the pinned target listing says beige. This alias uses the target finish, not a distinct texture."
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

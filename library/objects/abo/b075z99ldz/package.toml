@@ -1,5 +1,5 @@
 id = "objects/abo/b075z99ldz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b075z99ldz/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam vinton persian wool area rug, rust multi", "100% wool", "imported", "an antique-inspired floral design in ornamental shades of red, blue, turquoise, and orange on an ivory field. each rug is hand tufted for easy care, exceptional wear and an unbeatable texture.", "'"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -57,3 +59,8 @@ kind = "object"
 "original_annotations" = ["rug", "amazon brand – stone & beam vinton persian wool area rug, ', rust multi", "100% wool", "imported", "an antique-inspired floral design in ornamental shades of red, blue, turquoise, and orange on an ivory field. each rug is hand tufted for easy care, exceptional wear and an unbeatable texture.", "'"]
 "representative_digest" = "sha256:17a58787a6509868caa6ab6923a739bf73172d62f0aaf41c2d4a4eb9df9ac6e2"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

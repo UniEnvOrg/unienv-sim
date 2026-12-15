@@ -1,5 +1,5 @@
 id = "objects/abo/b075zdwpqf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b075zdwpqf/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam los altos striped dhurrie farmhouse area rug, orange and ivory", "82% wool, 10% cotton, 6% polyester, 2% other", "imported", "anchor your room with this flat, hand-woven dhurrie rug that features clean duotone stripes and two-tone twisted fringe. this reversible rug will brighten up any room in your home with its casual", "'"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -56,3 +58,8 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 10.97 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:a65b8410fee4c5c4927dd46ef3cf549af0b369d43b546844ae0bb654172f1cf3"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

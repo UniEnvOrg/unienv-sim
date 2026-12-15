@@ -1,5 +1,5 @@
 id = "objects/abo/b0732kdj4g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b0732kdj4g/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam contemporary mode tone wool area rug", "80% wool 20% cotton", "imported", "this simply designed tone-on-tone rug will blend with any existing style, bringing color to a space without overwhelming other décor. a medium pile makes it easy to vacuum, and the dark", "easy contemporary style"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -58,3 +60,8 @@ kind = "object"
 "original_listing" = "Amazon Brand – Stone & Beam Contemporary Mode Tone Wool Area Rug, 4 x 6 Foot, Dusty Blue"
 "representative_digest" = "sha256:2b52731d665d22d220b4218ff35cdcf0d1dafe88eaf6e5411607d99a96912105"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

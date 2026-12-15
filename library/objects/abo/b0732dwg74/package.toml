@@ -1,5 +1,5 @@
 id = "objects/abo/b0732dwg74"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b0732dwg74/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["runner rug", "runner", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam contemporary mode tone wool runner rug", "80% wool 20% cotton", "imported", "this simply designed tone-on-tone rug will blend with any existing style, bringing color to a space without overwhelming other décor. a medium pile makes it easy to vacuum, and the dark", "easy contemporary style"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -59,3 +61,8 @@ kind = "object"
 "colour_correction" = "listing colour omitted: contradicts scan texture"
 "original_annotations" = ["rug", "amazon brand – stone & beam contemporary mode tone wool runner rug, dusty blue", "80% wool 20% cotton", "imported", "this simply designed tone-on-tone dusty blue rug will blend with any existing style, bringing color to a space without overwhelming other décor. a medium pile makes it easy to vacuum, and the dark", "easy contemporary style"]
 "original_listing" = "Amazon Brand – Stone & Beam Contemporary Mode Tone Wool Runner Rug, 2' 6\" x 8', Dusty Blue"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a long, narrow outline."
+reviewed = "2026-12-14"

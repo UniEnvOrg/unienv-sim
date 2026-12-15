@@ -1,5 +1,5 @@
 id = "objects/abo/b07hshrzwt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07hshrzwt/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam modern jute area rug, nuetral multicolor", "with bold shapes, this eye-catching rug is a perfect addition to any modern-themed room. its subtly contrasting neutral hues and decorative fringe make this rug an ideal complement for many", "100% jute", "natural jute fibers give this rug a rustic feel. it is handcrafted by craftmark-certified artisans, helping to preserve the global craft tradition."]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -55,3 +57,8 @@ kind = "object"
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 17.37 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:6bfc090d730bb14a31acd861dc6c71550c1b13e14255b7da6910ec65641e41b3"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

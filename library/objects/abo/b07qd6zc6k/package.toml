@@ -1,5 +1,5 @@
 id = "objects/abo/b07qd6zc6k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07qd6zc6k/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "ravenna home vintage damask patterned rug, ivory on blue", "'", "100% polypropylene; backing: 100% latex", "this gorgeous rug is power loomed with striated ivory-white patterns on a blue field, bringing an elegance to your favorite room.", "the medium pile suits any indoor space."]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -57,3 +59,8 @@ kind = "object"
 "original_annotations" = ["rug", "ravenna home vintage damask patterned rug, ', ivory on blue", "'", "100% polypropylene; backing: 100% latex", "this gorgeous rug is power loomed with striated ivory-white patterns on a blue field, bringing an elegance to your favorite room.", "the medium pile suits any indoor space."]
 "representative_digest" = "sha256:c836cd8799238fe3115574705cbcf9778c8df95e3928c07ad4e6771f74fa191d"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

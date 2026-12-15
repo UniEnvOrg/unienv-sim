@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsl752w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07hsl752w/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["runner rug", "runner", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam southwestern transitional runner rug, multi", "brighten your hallway or other narrow space with this gorgeous southwest-inspired rug. rich blues, oranges, and reds interact to create a captivating design that’s distinctly southwestern and a", "polypropylene frisee", "machine made"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -51,3 +53,8 @@ kind = "object"
 "shape_correction" = "Corrected the public shape description to runner for the measured 0.8011 × 2.4589 m footprint. The source listing size conflicts with this scan."
 "original_annotations" = ["rug", "amazon brand – stone & beam southwestern transitional area rug, multi", "brighten your hallway or other narrow space with this gorgeous southwest-inspired rug. rich blues, oranges, and reds interact to create a captivating design that’s distinctly southwestern and a", "polypropylene frisee", "machine made"]
 "original_listing" = "Amazon Brand – Stone & Beam Southwestern Transitional Area Rug, 4 x 6 Foot, Multi"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a long, narrow outline."
+reviewed = "2026-12-14"

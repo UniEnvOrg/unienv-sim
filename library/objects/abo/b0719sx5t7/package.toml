@@ -1,5 +1,5 @@
 id = "objects/abo/b0719sx5t7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b0719sx5t7/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – rivet woven bordered sisal area rug, charcoal", "100% sisal", "imported", "rich natural texture and calm neutral hues ground your space. woven from the fibers of the agave leaf in 100% sisal, it's beautifully long-lasting, even in the most well-traveled spaces.", "area rug features a modern, natural design"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -56,3 +58,8 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 10.85 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:2aabc9e1cc1c7e76745c38ac5aecf3274da6c8aa47bd0a4a4977224d9a5f3b38"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

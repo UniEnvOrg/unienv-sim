@@ -1,5 +1,5 @@
 id = "objects/abo/b071shlfh6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b071shlfh6/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – rivet modern wave cosmopolitan area rug, blue", "90% polyethylene terephthalate, 10% viscose", "imported", "with bold, graphics and gorgeous hues, this cosmopolitan collection is infinitely soft and chic, even as your space—and style—changes.", "area rug with vivid prints and tranquil colors"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -55,3 +57,8 @@ kind = "object"
 "override_reasons" = []
 "original_obj_sha256" = "394b08b949d252d68987ef5f93c82d0cfd40e3a693a7ae397e45cf8c8f9d69c7"
 "representative_digest" = "sha256:41266c56143b8f92655d5048b3d9f240d1ff67404f7bcb66508931db5edab0b0"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

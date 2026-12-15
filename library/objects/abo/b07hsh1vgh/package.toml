@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsh1vgh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07hsh1vgh/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – rivet contemporary wool area rug, grey and charcoal", "enliven your home décor with this striking transitional-style rug. reminiscent of art-deco designs, this rug’s gray and charcoal geometric pattern will serve as a captivating centerpiece in your", "imported. 80% wool, 20% cotton", "hand-tufted geometric pattern with variable pile"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -48,3 +50,8 @@ kind = "object"
 "base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
 "materials" = { "scan_finish" = { "metallic" = 0, "roughness" = 0.88, "rationale" = "Matte textile; single atlas preserved." } }
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. One fitted box; fine edge/trim features omitted."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

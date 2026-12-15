@@ -1,5 +1,5 @@
 id = "objects/abo/b075z9qr4v"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b075z9qr4v/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["runner rug", "runner", "carpet"]
 "language_annotations" = ["rug", "amazon brand – rivet motion modern patterned wool runner rug, multi", "100% wool", "imported", "a striking design features chic simplicity, flat weave, and natural gradations of tone and pattern. each rug is hand woven for texture and superior durability, with stylish depth and dimension.", "'"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -56,3 +58,8 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 14.93 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:b322ea9aec65e6bb34e5daceadb039e9bb9b8cdf27aa85adfd7de154a99ba08b"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a long, narrow outline."
+reviewed = "2026-12-14"

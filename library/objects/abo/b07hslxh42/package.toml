@@ -1,5 +1,5 @@
 id = "objects/abo/b07hslxh42"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,6 +17,8 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["round rug", "area rug", "carpet"]
 "language_annotations" = ["rug", "Stone & Beam round polypropylene rug, navy multicolor"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -44,3 +46,8 @@ kind = "object"
 "alias_of" = "hf://UniEnvOrg/unienv-sim-assets/objects/abo/b07hshrzrt@0.1.0#sha256:716cf6e54429a4a8be4c63b7e424a5b8218bf0b479cc120726d1d6aa2e354b8c"
 "alias_evidence" = "passes uniform resize tests. Round navy 7 ft 10 vs 5 ft 3; matching English title, bullet dimensions, photos and identical base bytes despite stale Grey/5X7 model field. Describe the measured round scan only."
 "mass_basis" = "Fixed; no free-body mass."
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a circular outline."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b072c5wnzp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b072c5wnzp/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam contemporary speckle wool rug, copper", "100% wool", "imported", "gradated tones of copper and camel give this area rug a beautiful texture and a calming feel. hand-tufted of 100% wool, this contemporary rug is durable and ready to blend with your existing styles.", "transitional style"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -57,3 +59,8 @@ kind = "object"
 "original_annotations" = ["rug", "amazon brand – stone & beam contemporary speckle wool rug, ', copper", "100% wool", "imported", "gradated tones of copper and camel give this runner a beautiful texture and a calming feel. hand-tufted of 100% wool, this contemporary rug is durable and ready to blend with your existing styles.", "transitional style"]
 "representative_digest" = "sha256:2fa195af0f89b9260dad8f0bb3ff1b71a68bb8b17bcf40cdb21c0593467f0037"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

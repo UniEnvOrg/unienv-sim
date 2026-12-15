@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zqdg2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07b4zqdg2/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "amazon brand – stone & beam casual plaid area rug, flatweave, grey, ivory, yellow", "a classic plaid rug gets a fresh update with lighter neutral shades, perfect colors for any room that needs some brightening. the flatwoven texture created from pet fiber makes it durable and easy to", "low pile is easy to maintain.", "pair with rug pad"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -56,3 +58,8 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 8.42 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:764ec85a364da1df40d58aca1826f830aa3340a3d4849e0c9a09d29d1bae94f7"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfb4xg1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,6 +20,8 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07qfb4xg1/LICENSE-ABO.txt"
 
 [metadata]
+noun = "rug"
+noun_aliases = ["area rug", "carpet"]
 "language_annotations" = ["rug", "ravenna home vintage damask patterned rug, ivory on warm grey", "100% polypropylene; backing: 100% latex", "this gorgeous rug is power loomed with striated tones of ivory-white on a warm grey field, bringing an elegance to your favorite room.", "the medium pile suits any indoor space."]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
@@ -56,3 +58,8 @@ kind = "object"
 "simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Walkable pile fitted on 75×75 downward rays: median central top 11.80 mm; thickness and spans ignore isolated fibres, tassels and sparse fringe. Fixed, no deformation."
 "representative_digest" = "sha256:42901363d4caed7ad95208751520d33d07b12bffde77c2a9b7fe9f5a8a493122"
 "floor_probe" = "12 mm floor-referenced clearance, 1 mm grid"
+
+[metadata.language_provenance]
+source = "visual-review"
+basis = "The still shows a thin floor covering with a broad rectangular outline."
+reviewed = "2026-12-14"
