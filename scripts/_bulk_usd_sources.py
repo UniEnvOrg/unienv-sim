@@ -88,16 +88,28 @@ class Source:
     modified: list = field(default_factory=list)
     scripts: list = field(default_factory=list)
     modified_sha256: list = field(default_factory=list)
+    mdl_paths: list = field(default_factory=list)
 
 
 def scrub(path):
-    """Edit just the script property before composition, including variant opinions."""
+    """Remove script and MDL source references before resolving any layer dependencies."""
     from pxr import Sdf
     layer = Sdf.Layer.FindOrOpen(str(path))
-    paths, scripts = [], []
-    layer.Traverse('/', lambda p: paths.append(p) if p.IsPropertyPath() and p.name.startswith('omni:scripting:') else None)
+    paths, scripts, mdl = [], [], []
+
+    def inspect(key):
+        if key.IsPropertyPath() and (key.name.startswith('omni:scripting:') or key.name == 'info:mdl:sourceAsset'):
+            paths.append(key)
+
+    layer.Traverse('/', inspect)
     for key in paths:
         prop = layer.GetObjectAtPath(key)
+        if key.name == 'info:mdl:sourceAsset':
+            if not isinstance(prop.default, Sdf.AssetPath) or layer.ListTimeSamplesForPath(key):
+                raise ValueError('Unexpected MDL source property')
+            mdl.append(prop.default.path)
+            prop.owner.RemoveProperty(prop)
+            continue
         if key.name != 'omni:scripting:scripts' or not isinstance(prop, Sdf.AttributeSpec):
             raise ValueError('Unexpected scripting property')
         if layer.ListTimeSamplesForPath(key):
@@ -106,7 +118,7 @@ def scrub(path):
         prop.owner.RemoveProperty(prop)
     if paths:
         layer.Save()
-    return bool(paths), scripts
+    return bool(paths), scripts, mdl
 
 
 def local_path(folder, parent, ref):
@@ -203,6 +215,8 @@ class ArtVIP:
 
         def fetch_one(path):
             key = str(root.parent / path.relative_to(folder))
+            if path.suffix.lower() == '.mdl':
+                raise ValueError('mdl-only: unresolved MDL dependency')
             if key not in self.files or path.suffix.lower() == '.py':
                 raise ValueError(f'Unlisted or forbidden dependency: {key}')
             data = download(art.UPSTREAM + '/' + quote(key))
@@ -214,10 +228,11 @@ class ArtVIP:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
             if path.suffix.lower() in USD:
-                modified, scripts = scrub(path)
+                modified, scripts, mdl = scrub(path)
                 if modified:
                     source.modified.append('source/' + path.relative_to(folder).as_posix())
                     source.scripts.extend(scripts)
+                    source.mdl_paths.extend(mdl)
                     source.modified_sha256.append(digest)
 
         closure(source.root, fetch_one)
