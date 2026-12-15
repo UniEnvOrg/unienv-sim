@@ -1,0 +1,421 @@
+{
+  "files": {
+    "Articulated_objects/household_items/basket/basket_22/model_basket_22.usd": {
+      "sha256": "36136fad09c95ac8d20495f074fa972c6063a623c544fcde6efc5d1ed1ce5a97",
+      "size": 11386
+    },
+    "Articulated_objects/household_items/basket/basket_22/resource/img/ea72eceb226432140f3e1470fdb807b0.png": {
+      "sha256": "1b384d5367adbf56437368d76c2a45e5253030d2f8a4d51ed4ada3e0b0f480fb",
+      "size": 6456084
+    },
+    "Articulated_objects/household_items/basket/basket_22/resource/material.usd": {
+      "sha256": "50d11addd5b908c9307383086c5e9294e209bdb91ef553eee66676abd9cdfaa3",
+      "size": 2027
+    },
+    "Articulated_objects/household_items/basket/basket_22/resource/v_69323/link_0_0.usd": {
+      "sha256": "949095af206e229b289d95e79ddedadd8fc0bff420fb37c75b6d10c6b31d955b",
+      "size": 5666381
+    },
+    "Articulated_objects/household_items/basket/basket_23/model_basket_23.usd": {
+      "sha256": "d733e238df48f3298b58e00e0d40e3e3e8a264943991f633213dde172dc6cdf1",
+      "size": 11087
+    },
+    "Articulated_objects/household_items/basket/basket_23/resource/img/01d6718ed91576fc39209a06eb3ee437.png": {
+      "sha256": "c00f3550bea217dbe0f2da1d5d733d807dafe2d604a8ca1e7aeebdf8339bc928",
+      "size": 13973
+    },
+    "Articulated_objects/household_items/basket/basket_23/resource/material.usd": {
+      "sha256": "a5de3d249b56257664c09b56290c0e21ba52e73402217453d7d376f5d3e85420",
+      "size": 2019
+    },
+    "Articulated_objects/household_items/basket/basket_23/resource/v_69323/link_0_0.usd": {
+      "sha256": "538876d0ae910666243a4b72d9122e460b65b176ac4531b6609805ec57205343",
+      "size": 5781946
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_1/model_carton_1.usda": {
+      "sha256": "c4a20ac1a5bdb0b4444a3b97f12a123419eedc9ac303d70604ef4e66ca03937b",
+      "size": 9876
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_1/resource/img/c737dd7ac7d81cc0bb738145bc6c498c.png": {
+      "sha256": "5484810dc6d6df9fa62c17fc037c4585afe2197e58824b4db19d3597e1097da6",
+      "size": 29737
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_1/resource/material.usda": {
+      "sha256": "ee684ee2c26695c57f21d563748585f9e5d9a340a855d5ace4a54521f038a552",
+      "size": 2759
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_1/resource/v_0/link_default_0.usda": {
+      "sha256": "4a789ab54a0ae2314e677d7b0a344d4902d499e54708fb66e3be8fcf229c74cc",
+      "size": 9414
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_6/model_carton_6.usda": {
+      "sha256": "f942ba14e9a2c3fda460e54718866a198eadaffcdfebd914d155628bdc58b304",
+      "size": 10102
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_6/resource/img/c737dd7ac7d81cc0bb738145bc6c498c.png": {
+      "sha256": "5484810dc6d6df9fa62c17fc037c4585afe2197e58824b4db19d3597e1097da6",
+      "size": 29737
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_6/resource/material.usda": {
+      "sha256": "ee684ee2c26695c57f21d563748585f9e5d9a340a855d5ace4a54521f038a552",
+      "size": 2759
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_6/resource/v_0/link_default_0.usda": {
+      "sha256": "4a789ab54a0ae2314e677d7b0a344d4902d499e54708fb66e3be8fcf229c74cc",
+      "size": 9414
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_8/model_carton_8.usd": {
+      "sha256": "94fd157cc6214ecdc54701c9a6475e9cc4868c4e2f91a7c3e3bd286eba9e3f92",
+      "size": 11012
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_8/resource/img/af64c115ec7afabb142535bc5b32f66d.png": {
+      "sha256": "7c801fae1279e76e5f62b422852a773f529c0757dec0e867aef10f027922ad05",
+      "size": 80325
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_8/resource/material.usd": {
+      "sha256": "e5336d2b008a1141b0604aeb34242c3161e34bba25e07f1a2e65fa0227c81272",
+      "size": 1977
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_8/resource/v_0/link_default_0.usd": {
+      "sha256": "5126909548873800ac7486a17ef886bc537b5de3c903a8abe1e7bbd4e63f4ea5",
+      "size": 21166
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_9/model_carton_9.usd": {
+      "sha256": "79e48dfb5e96a6da7f267770c56d6ad12337f65a8ec41e540baf752263c7816b",
+      "size": 11078
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_9/resource/img/6d604f67d3e52dacde373892374b1b78.png": {
+      "sha256": "ba7dc2d4988b56540aa193fba81ee3e8bc768e4b71f287da59e0220ff0972336",
+      "size": 88886
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_9/resource/material.usd": {
+      "sha256": "568481898216fe5a757623e226c869264cd777bc653554a158a0dd1217271d32",
+      "size": 1977
+    },
+    "Articulated_objects/household_items/cardboard_box/carton_9/resource/v_0/link_default_0.usd": {
+      "sha256": "9973e8314e020f03453f01cb502edef8246dfa141dbcaa6506ab9948a3277171",
+      "size": 21624
+    },
+    "Articulated_objects/household_items/mop/mop_9/model_mop_9.usd": {
+      "sha256": "281d233235d5d5119f45be234cf86794d58c6b0353804b386d01b4af88841ea8",
+      "size": 10652
+    },
+    "Articulated_objects/household_items/mop/mop_9/resource/material.usd": {
+      "sha256": "246ae55ce2b70de0642c2acd0466baf52094366d906f3f9b06d1b0406667cf82",
+      "size": 1583
+    },
+    "Articulated_objects/household_items/mop/mop_9/resource/v_0/link_default_0.usd": {
+      "sha256": "20d4520abeec8de4434f19597d0eff4bf4b9832453feedec275ea92fd8814ffb",
+      "size": 32511057
+    },
+    "Articulated_objects/household_items/stationery/folder/file_12/model_file_12.usd": {
+      "sha256": "346d6f88339099d02b512c7ba26c8956cfcee9eda7c395005e52c3ec9354bc9e",
+      "size": 9752
+    },
+    "Articulated_objects/household_items/stationery/folder/file_12/resource/material.usd": {
+      "sha256": "d303a01370d8fba52c9c725da8a715a9c54d1468dbbcfd720345dcdcb8566fce",
+      "size": 1288
+    },
+    "Articulated_objects/household_items/stationery/folder/file_12/resource/v_0/link_default_0.usd": {
+      "sha256": "aa8ed27d25adb76303f95567e13d306c7e4873fe50543a1f97cf1b2269452a98",
+      "size": 91580
+    },
+    "Articulated_objects/household_items/stationery/folder/file_7/model_file_7.usd": {
+      "sha256": "fecc302a2eeace195e46a2b400bc7c36ca6b62d04755c47c36a37eab8d5d49f5",
+      "size": 8439
+    },
+    "Articulated_objects/household_items/stationery/folder/file_7/resource/img/47e63408822938af6fe29bbe26f68a8c.png": {
+      "sha256": "a8ee3a00ab82e5ef02f8605a59d675d22818c58adcd9e628bb7b324d767c8067",
+      "size": 145249
+    },
+    "Articulated_objects/household_items/stationery/folder/file_7/resource/material.usd": {
+      "sha256": "cc01efb9ce9b8c287ef28e9cf35304057b070800cd26ab17905030085d2deef2",
+      "size": 1979
+    },
+    "Articulated_objects/household_items/stationery/folder/file_7/resource/v_0/link_default_0.usd": {
+      "sha256": "88fbc6c3560b0cae17a904ccf430147cbc1ed446b199b6b5c0b66fd73c8e5f2e",
+      "size": 431845
+    },
+    "Articulated_objects/household_items/stationery/folder/file_9/model_file_9.usd": {
+      "sha256": "e6b34cb7fbc64f29e1e7645b8de2dc6bb4af3730c8786af19ccfe8bebae83daf",
+      "size": 8740
+    },
+    "Articulated_objects/household_items/stationery/folder/file_9/resource/material.usd": {
+      "sha256": "265362d2244551dd9104c523a55cac6631dce59c082a14965fc2441f4fe6a7af",
+      "size": 1293
+    },
+    "Articulated_objects/household_items/stationery/folder/file_9/resource/v_0/link_default_0.usd": {
+      "sha256": "47448c7674689787973f2b8c721e4439525b0d950dfd347b0901bc8450044b04",
+      "size": 94092
+    },
+    "Articulated_objects/household_items/stationery/folder/folder_2/model_folder_2.usd": {
+      "sha256": "72d9c91f6ce351f6650b735928ab1ff203835993d2bd17e455d018d6771482ca",
+      "size": 55241
+    },
+    "Articulated_objects/household_items/stationery/folder/folder_2/resource/img/533aeb7b9b2701046fd8663739043301.png": {
+      "sha256": "f9d2b91f668f26fc2f258234488a4f9593373de10157d5d1c80a79583b0f23b9",
+      "size": 56653
+    },
+    "Articulated_objects/household_items/stationery/folder/folder_2/resource/material.usd": {
+      "sha256": "5253c01e78365cca43cebc04354b9aee89ad9a91a950543453f20756d532f7a9",
+      "size": 2172
+    },
+    "Articulated_objects/household_items/stationery/folder/folder_2/resource/v_0/link_default_0.usd": {
+      "sha256": "29c18c37af0bba14d50a8e7395e04cf3908d1b3aca8c0a928177bae401ab2a7d",
+      "size": 34543
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_2/model_utility_knife_2.usda": {
+      "sha256": "46ae31d4436be2893e38ccfc92704a5e0a4d6a5759458c5deb1284a2e3771050",
+      "size": 8116
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_2/resource/material.usda": {
+      "sha256": "06ffc5ff86bff2c9eddb3753a76efea348087bb2b6812a9291726562b3a300c2",
+      "size": 5449
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_2/resource/v_0/link_default_0.usda": {
+      "sha256": "c2206923f38089ae444830222686ce28d6e1a92cb7746196a77e2ad55f91b7c6",
+      "size": 55319140
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_3/model_utility_knife_3.usd": {
+      "sha256": "daac7d6509bb79f63eff8474c57b6aa3c444f87fb73e43e0bc315591ea11db41",
+      "size": 8667
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_3/resource/img/b336f18c35440cbc0d11da6c71b7c42f.png": {
+      "sha256": "32531ddeb78e18e8ef633fe1a2ff63410bf92310acc5101681328bb0f4863260",
+      "size": 278452
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_3/resource/material.usd": {
+      "sha256": "809d644a5e5ceb51d48a8dd6f14a06f36dfd417067aac7faaccfbf7de066224d",
+      "size": 2180
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_3/resource/v_0/link_default_0.usd": {
+      "sha256": "2e07e4d81e4bbb5d5962315d327339c34fef9bf7f31e9634146c6ea28b8347b0",
+      "size": 570880
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_6/model_utility_knife_6.usd": {
+      "sha256": "0f0d96fffb527c23c6912ed90f8944b03113dda36dcd9e45e43de597928c282e",
+      "size": 8607
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_6/resource/img/f7d494070a212c883113263783ef2713.png": {
+      "sha256": "441b9dae1252098cfec266128e08947f673df0c8ff7c4a42ff635c318bec8cf9",
+      "size": 67702
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_6/resource/material.usd": {
+      "sha256": "7e7263cd646d1671913732edc1969395ae507b41293e6e09ee3d1e2aecd65e76",
+      "size": 2182
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_6/resource/v_0/link_default_0.usd": {
+      "sha256": "4cdbd2faf523061da4b9001509eda23fd6b2c679ac422e4ea1dcf412afbfdeab",
+      "size": 122596
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_7/model_utility_knife_7.usd": {
+      "sha256": "28c91ec6010965531d54866e59c290a4f5eb8ca8d92981c99adb236b9d32c680",
+      "size": 8942
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_7/resource/img/3f1a092f34d4ecf62bd35be36f6bff94.png": {
+      "sha256": "e08ed91fecf42201bfc63e6dde62bda60f4900c5e3e9316f256778c21995e74a",
+      "size": 280854
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_7/resource/material.usd": {
+      "sha256": "2d5f28123e96925df9d76cf2343308ba268cfb95b4f9723eaa9117495d6fd125",
+      "size": 2210
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_7/resource/v_0/link_default_0.usd": {
+      "sha256": "5b86c70661a7d510fd4f14a644b25981c12743dbfa6a9622a98446f68665c32a",
+      "size": 7074443
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_8/model_utility_knife_8.usd": {
+      "sha256": "8800d6634cef2bbb5b9b8c7afa236b3bde7d9c2a3322a58efe54bc5f008db0de",
+      "size": 9062
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_8/resource/material.usd": {
+      "sha256": "b6fdc50546dd1618efacfabec63aedf3977788cbdafde1495c21c046e97e2187",
+      "size": 1384
+    },
+    "Articulated_objects/household_items/stationery/knife/utility_knife_8/resource/v_0/link_default_0.usd": {
+      "sha256": "c9277cb1ac26fdcffa4c93e2743887c700706bd1596507205e4d89e4e3405c2f",
+      "size": 6576475
+    },
+    "Articulated_objects/household_items/stationery/letter_tray/Letter disk/model_Letter disk.usd": {
+      "sha256": "d6a8c8fd7eba64f7957d946701ca8e31c1f934d5f6a505249e26368ac23053f9",
+      "size": 7985
+    },
+    "Articulated_objects/household_items/stationery/letter_tray/Letter disk/resource/img/7df90e190f37b7bdde73e9329f1c9ecd.png": {
+      "sha256": "936e9f4441b68e6dae0e25b2abe0caff084da9072dbf6ff91337d39aa1cea675",
+      "size": 18411807
+    },
+    "Articulated_objects/household_items/stationery/letter_tray/Letter disk/resource/material.usd": {
+      "sha256": "ae648cb145c89a5a12750d70c6a76b5b8c7e5ad90d514137987fca0b6f021780",
+      "size": 2141
+    },
+    "Articulated_objects/household_items/stationery/letter_tray/Letter disk/resource/v_69323/link_0_0.usd": {
+      "sha256": "f4b33ed55ae1f3f0e021e1415a9702cca4378d2367221325060e8f3550997775",
+      "size": 2047755
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_20/model_scissors_20.usd": {
+      "sha256": "351cdba8fee36a8ea1876e57228e5ae27522a0e4f713567e87a1cb6e6f737c4a",
+      "size": 11122
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_20/resource/material.usd": {
+      "sha256": "7ed59c4495c2489f476570976023efff3bc3cc740e1c05ed2079f987e35e4f55",
+      "size": 1380
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_20/resource/v_0/link_default_0.usd": {
+      "sha256": "6f3a6cf0a84c4fb7754ef3340a485d46c6a4978119311a4676318d88b48d338a",
+      "size": 228955
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_21/model_scissors_21.usd": {
+      "sha256": "f1afc3d94b8844ec21788d1052a1e6a9e2d0ded5045c5ef936399fb4193a5566",
+      "size": 9602
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_21/resource/img/f1a11263b11040c6bab4e0cc0f3f9d4d.png": {
+      "sha256": "08a173196cb77d26ccb7769365df9e0a0329659eae620fe40904157d576f8f44",
+      "size": 39078
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_21/resource/material.usd": {
+      "sha256": "d8428e082d9657980cc0dfb5177296dda6fbe04238bb8b81cfaafd4b68c77c82",
+      "size": 2089
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_21/resource/v_0/link_default_0.usd": {
+      "sha256": "db73e815ece69aa053a45f75d2a39d223541550e209603dfbece18768cadec4a",
+      "size": 244268
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_22/model_scissors_22.usd": {
+      "sha256": "59ca292f0104c4c1689f1d29bd0b2d123d2539344524c96f06620cb744918693",
+      "size": 10891
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_22/resource/img/457b10166420848ac1732f2422625b26.png": {
+      "sha256": "0633c89c85b439c5b2eada79d6acfa0a29f693ad562ab568845f73043605ad6e",
+      "size": 38663
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_22/resource/img/a44c94414372f64f8bf71c4614b2cb0b.png": {
+      "sha256": "2f72635d684e53a1d1bb05bfecab7e78d261b3eddc195bc97e1b5226acc05785",
+      "size": 36234
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_22/resource/img/bce81cca56868a2686f3ca0b93984680.png": {
+      "sha256": "fdbf873e9645770bdf6d216453cb61656f12ff8e8db18b1ce8cf6a52ef507854",
+      "size": 64923
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_22/resource/material.usd": {
+      "sha256": "f19f95d8d26e40f9173f2879b5e593cb43fabc9d57f8456aed2e5060c137be61",
+      "size": 2570
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_22/resource/v_0/link_default_0.usd": {
+      "sha256": "66d40ad48835ccddcbbe72d64f1faf7d150e9f486f36ff167190cba3ad663b07",
+      "size": 1964004
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_23/model_scissors_23.usd": {
+      "sha256": "b24bd3a2437ab64840ae246c449c6429c63cf6ea9f3292ab7e64ee0ef0d1ca98",
+      "size": 10103
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_23/resource/material.usd": {
+      "sha256": "c00872e6206f6a880d7f6b537b4caa3afaf89686e617419c727640159de93511",
+      "size": 1383
+    },
+    "Articulated_objects/household_items/stationery/scissors/scissors_23/resource/v_0/link_default_0.usd": {
+      "sha256": "f30505fe54c19401598cc9bfcad0cfa6905de3378de0c58bed71d3645883405d",
+      "size": 2981744
+    },
+    "Articulated_objects/household_items/tongs/tongs_9/model_tongs_9.usd": {
+      "sha256": "f0fab8073938e435a1c0d3cb27ca2c8365ff1d0b699af200d8eaf168d329ea20",
+      "size": 11231
+    },
+    "Articulated_objects/household_items/tongs/tongs_9/resource/material.usd": {
+      "sha256": "85d34648f9164b71538213dfedc4172b65ba605e2a0ff6fcf95f5727325ebfd6",
+      "size": 1449
+    },
+    "Articulated_objects/household_items/tongs/tongs_9/resource/v_0/link_default_0.usd": {
+      "sha256": "0807f7d7e25d3bdcba9ea1a96f884a4b221909cf83c8e41795eb6ce744b90c98",
+      "size": 13741571
+    },
+    "Articulated_objects/household_items/trash_can/stepping_dustbin_16/model_stepping_dustbin_16.usda": {
+      "sha256": "3941e748147df7d3c0387ad4301a6dd7bb43f9b1376049b3dde3542844ce34a0",
+      "size": 7848
+    },
+    "Articulated_objects/household_items/trash_can/stepping_dustbin_16/resource/material.usda": {
+      "sha256": "48cbc3a5b8308cca629b753b707abf6cc1ef5ab648f7aca18596918802b8da24",
+      "size": 4689
+    },
+    "Articulated_objects/household_items/trash_can/stepping_dustbin_16/resource/v_0/link_default_0.usda": {
+      "sha256": "5722e09f5236f3bbe2dcfaad7c19159c037053619c5bae88ef7798b727e316df",
+      "size": 5847916
+    },
+    "Articulated_objects/household_items/trash_can/stepping_dustbin_4/model_stepping_dustbin_4.usd": {
+      "sha256": "2af252f1e95a3d0fe82f1dee8846a9ce3464442e81153deb0895aa4757a26532",
+      "size": 9433
+    },
+    "Articulated_objects/household_items/trash_can/stepping_dustbin_4/resource/material.usd": {
+      "sha256": "dc65fee47fcb5d7d8ab5cef3211d22df1468e52c8b71c6d30eee5d2267d9293b",
+      "size": 1379
+    },
+    "Articulated_objects/household_items/trash_can/stepping_dustbin_4/resource/v_0/link_default_0.usd": {
+      "sha256": "db2355a3aede5b1f9af121a88436dfe1136202689cd92f760519d8c23d27f0bb",
+      "size": 1376095
+    },
+    "Articulated_objects/household_items/trash_can/stepping_dustbin_9/model_stepping_dustbin_9.usda": {
+      "sha256": "36ea79234fd4706413c91427676a92a7bacc0887dac8260bce3ad525c3cc6b2d",
+      "size": 8568
+    },
+    "Articulated_objects/household_items/trash_can/stepping_dustbin_9/resource/material.usda": {
+      "sha256": "bc5d479217a6bb90053c8ab78cd1e088e7dd79c8c6af8608ac222724005c92c9",
+      "size": 3139
+    },
+    "Articulated_objects/household_items/trash_can/stepping_dustbin_9/resource/v_0/link_default_0.usda": {
+      "sha256": "65ef23471ad0e6ad81ba7047e986f694833d3d9f8728c97913dd4935c9a37d79",
+      "size": 8226204
+    },
+    "Articulated_objects/household_items/trash_can/trash_can_1/model_trash_can_1.usda": {
+      "sha256": "828c77184ac3e2166fd899a9bce218549e8e914b2d8f56901a99f10eb8408127",
+      "size": 54169
+    },
+    "Articulated_objects/household_items/trash_can/trash_can_1/resource/img/79e7c61bda230edf5fdec47cf7b16a46.png": {
+      "sha256": "c4649ce3b164a319d192ce6ba34b8e3fe9185b37f3dc007043b76279891dacd8",
+      "size": 169628
+    },
+    "Articulated_objects/household_items/trash_can/trash_can_1/resource/material.usda": {
+      "sha256": "9e9472255d663eb3893c28eda7ce62c5e10baf3e49ce8635778a5e60486215f1",
+      "size": 4257
+    },
+    "Articulated_objects/household_items/trash_can/trash_can_1/resource/v_0/link_default_0.usda": {
+      "sha256": "5b02ac723d3a8b6d6d8d9bb68a6a6df29d7ef7103c167bc45fa154b81174ee5d",
+      "size": 6544128
+    },
+    "Articulated_objects/small_appliances/desk_lamp/desk lamp001/model_desk_lamp_001.usd": {
+      "sha256": "00600a10e0b34f78752a417ee462b519c44dc041b06fa72fe5b23f2b223f9f92",
+      "size": 16998
+    },
+    "Articulated_objects/small_appliances/desk_lamp/desk lamp001/resource/material.usd": {
+      "sha256": "4d5f2dd0321268b22cc81445b72036396aae15efce9c264448a246c9dfea595f",
+      "size": 1379
+    },
+    "Articulated_objects/small_appliances/desk_lamp/desk lamp001/resource/v_0/link_default_0.usd": {
+      "sha256": "0d4b649b60575145586629659c08cd657c47440d12f4f323292083621aa5affe",
+      "size": 1468448
+    },
+    "Articulated_objects/small_appliances/desk_lamp/light1/light1.usd": {
+      "sha256": "a1807d1c2cf74ade44f847d0c6222dfbbf0d7b7bb7ed0ff6ac8c52759b803958",
+      "size": 263723
+    },
+    "Articulated_objects/small_appliances/laptop/computer001/model_computer001.usd": {
+      "sha256": "f26e791655a7842c4ccdde19fe0108e49b3e1539511c08a38300236cdfe45862",
+      "size": 7677157
+    },
+    "Articulated_objects/small_appliances/laptop/computer001/resource/img/821f3de89a7b17c03b932d0ddad31721.png": {
+      "sha256": "8dd53a13480f4fa806d0a9d68d4739f6d953ceed23ff722a812d7f037a39ecc0",
+      "size": 29349
+    },
+    "Articulated_objects/small_appliances/laptop/computer001/resource/img/ca0cfcbf9d710d36fb607427fddb532d.png": {
+      "sha256": "d3f8e5c0e73dfb0d9f9f60d874148687d62f170d1a87e4675b7f399881441b64",
+      "size": 17145
+    },
+    "Articulated_objects/small_appliances/laptop/computer001/resource/material.usd": {
+      "sha256": "bb84c4bbe920f62a546903078da2606641d8c4fbd49e74347d30de476a718431",
+      "size": 3058
+    },
+    "Articulated_objects/small_appliances/laptop/computer001/resource/v_0/link_0.usd": {
+      "sha256": "18c9320fd966bdbb3f36479e0b7dca839255d814f6f912bc04ee0f8ed63bf3c0",
+      "size": 11942404
+    }
+  },
+  "revision": "d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e"
+}

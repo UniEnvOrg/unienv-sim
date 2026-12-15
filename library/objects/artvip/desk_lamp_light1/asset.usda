@@ -1,0 +1,208 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/light1.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (1, 0, 0, 0)
+    double3 xformOp:translate:uniEnvBase = (-0.0004952450399287045, 0.016461106948554516, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding", "xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+
+    over "lamp_base1" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (1.4215734e-9, -0.06969285, 0.016056955)
+        float3 physics:diagonalInertia = (0.00008004258, 0.0014395812, 0.0014636563)
+        float physics:mass = 0.37623286
+        quatf physics:principalAxes = (0.015732711, 0.7069317, 0.70693177, -0.015732428)
+
+        over "RevoluteJoint_light1_down1" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        over "lamp_base1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "light" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.000040956198, -3.8685535e-10, -0.0049740034)
+        float3 physics:diagonalInertia = (0.00010092475, 0.004119199, 0.004165452)
+        float physics:mass = 0.6720673
+        quatf physics:principalAxes = (1, -1.6550848e-8, 0.000019461966, 3.0004518e-8)
+
+        over "RevoluteJoint_light1_up" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        over "light" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+
+        over "light_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "lamp_base" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.0000021243643, -0.00026935752, 0.123615555)
+        float3 physics:diagonalInertia = (0.00004886943, 0.0019930566, 0.0019968047)
+        float physics:mass = 0.33061206
+        quatf physics:principalAxes = (0.70739144, 0.0043684137, -0.70678806, 0.0053781127)
+
+        over "RevoluteJoint_light1_down" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        over "lamp_base" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "body" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.0009352839, 0.009506007, 0.01286349)
+        float3 physics:diagonalInertia = (0.0010866782, 0.0023114646, 0.0031458263)
+        float physics:mass = 0.8197184
+        quatf physics:principalAxes = (0.027496384, -0.70667684, -0.7064632, -0.027595218)
+
+        over "FixedJoint" (
+            active = false
+        )
+        {
+        }
+
+        over "body" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+
+        over "suiface"
+        {
+            over "suiface" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+    }
+
+    over "materials"
+    {
+        over "Mi_T3JC_YR_YZ01_01"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </root/materials/Mi_T3JC_YR_YZ01_01/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (1, 1, 1)
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                float inputs:opacity = 1
+                float inputs:roughness = 0.5
+                token outputs:surface
+            }
+        }
+
+        over "T_T3JC_YR_YZ01_02"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </root/materials/T_T3JC_YR_YZ01_02/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                float inputs:opacity = 1
+                float inputs:roughness = 0.5
+                token outputs:surface
+            }
+        }
+
+        over "Light_5000K"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </root/materials/Light_5000K/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (1, 1, 1)
+                color3f inputs:emissiveColor = (1, 0.89, 0.8)
+                float inputs:metallic = 0
+                float inputs:opacity = 1
+                float inputs:roughness = 0.5
+                token outputs:surface
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+}
+

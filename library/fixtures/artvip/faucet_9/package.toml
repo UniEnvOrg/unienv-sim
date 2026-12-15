@@ -1,0 +1,68 @@
+id = "fixtures/artvip/faucet_9"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_faucet_9.usda" = "intake:fixtures/artvip/faucet_9/source/model_faucet_9.usda"
+"source/resource/material.usda" = "intake:fixtures/artvip/faucet_9/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:fixtures/artvip/faucet_9/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP faucet_9, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 6 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/faucet/faucet_9"
+source_id = "faucet_9"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_faucet_9.usda"]
+scripts_removed = []
+original_sha256 = "5fe3b105ead9fd7747af88138e0d119ebfa61ead61cd72277c43e8fc28e99ef0"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Steel_Stainless.outputs:mdl:displacement", "root/materials/Steel_Stainless.outputs:mdl:surface", "root/materials/Steel_Stainless.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_1/P_ebbc07ae9ab46eec", "root/E_pipe_2/P_58ba0cb75cc26eec", "root/E_switch_3/P_ff3068bd6cf26eec"]
+mdl_paths_removed = ["./NVIDIA/Materials/2023_2_1/Base/Metals/Steel_Stainless.mdl"]
+original_layer_sha256 = ["5fe3b105ead9fd7747af88138e0d119ebfa61ead61cd72277c43e8fc28e99ef0"]
+
+[attribution.mdl_preview_from]
+"root/materials/Steel_Stainless" = "preset:Steel_Stainless"
+
+[attribution.physics]
+mass_kg = 0.7347700236203484
+unclamped_kg = 0.7347700236203484
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 6 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to faucet range [0.3, 5] kg"
+
+[metadata]
+noun = "faucet"
+language_annotations = ["faucet", "slender cylindrical silver faucet with a short horizontal spout"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "slender cylindrical silver faucet with a short horizontal spout"

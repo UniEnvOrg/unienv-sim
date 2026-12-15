@@ -1,0 +1,63 @@
+id = "objects/artvip/basket_22"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_basket_22.usd" = "intake:objects/artvip/basket_22/source/model_basket_22.usd"
+"source/resource/img/ea72eceb226432140f3e1470fdb807b0.png" = "intake:objects/artvip/basket_22/source/resource/img/ea72eceb226432140f3e1470fdb807b0.png"
+"source/resource/material.usd" = "intake:objects/artvip/basket_22/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:objects/artvip/basket_22/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP basket_22, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 30 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/basket/basket_22"
+source_id = "basket_22"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "36136fad09c95ac8d20495f074fa972c6063a623c544fcde6efc5d1ed1ce5a97"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_20/P_1431d1490fe25507", "root/E_bail_handle_01_25/P_eb24f1ef6a3dc50c", "root/E_bail_handle_02_28/P_4a2fc1e766321d0c"]
+
+[attribution.physics]
+mass_kg = 2.3040071393755253
+unclamped_kg = 2.3040071393755253
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 30 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to basket range [0.1, 4] kg"
+
+[metadata]
+noun = "basket"
+language_annotations = ["basket", "yellow shopping basket with slotted sides and black handles"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "yellow shopping basket with slotted sides and black handles"

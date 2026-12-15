@@ -1,0 +1,66 @@
+id = "objects/artvip/desk_lamp_light1"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/light1.usd" = "intake:objects/artvip/desk_lamp_light1/source/light1.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP desk_lamp_light1, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (2 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/desk_lamp/light1"
+source_id = "desk_lamp_light1"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/light1.usd"]
+scripts_removed = []
+original_sha256 = "a1807d1c2cf74ade44f847d0c6222dfbbf0d7b7bb7ed0ff6ac8c52759b803958"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Mi_T3JC_YR_YZ01_01.outputs:mdl:displacement", "root/materials/Mi_T3JC_YR_YZ01_01.outputs:mdl:surface", "root/materials/Mi_T3JC_YR_YZ01_01.outputs:mdl:volume", "root/materials/T_T3JC_YR_YZ01_02.outputs:mdl:displacement", "root/materials/T_T3JC_YR_YZ01_02.outputs:mdl:surface", "root/materials/T_T3JC_YR_YZ01_02.outputs:mdl:volume", "root/materials/Light_5000K.outputs:mdl:displacement", "root/materials/Light_5000K.outputs:mdl:surface", "root/materials/Light_5000K.outputs:mdl:volume"]
+mdl_paths_removed = ["OmniPBR.mdl", "OmniPBR.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Emissives/Light_5000K.mdl"]
+original_layer_sha256 = ["a1807d1c2cf74ade44f847d0c6222dfbbf0d7b7bb7ed0ff6ac8c52759b803958"]
+
+[attribution.mdl_preview_from]
+"root/materials/Mi_T3JC_YR_YZ01_01" = "omnipbr-inputs"
+"root/materials/T_T3JC_YR_YZ01_02" = "omnipbr-inputs"
+"root/materials/Light_5000K" = "preset:Light_5000K"
+
+[attribution.physics]
+mass_kg = 2.198630623561827
+unclamped_kg = 2.198630623561827
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to desk_lamp range [0.3, 8] kg"
+
+[metadata]
+noun = "desk lamp"
+language_annotations = ["desk lamp", "white desk lamp with a jointed horizontal arm and flat rectangular base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "white desk lamp with a jointed horizontal arm and flat rectangular base"

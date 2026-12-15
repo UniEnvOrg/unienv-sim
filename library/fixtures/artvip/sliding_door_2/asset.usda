@@ -1,0 +1,210 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/model_sliding_door_2.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (1, 0, 0, 0)
+    double3 xformOp:translate:uniEnvBase = (0.0030056500000000264, 0.004508499999999999, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "E_door_1_14" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.2576611, 0.000017126069, 0.008025207)
+        float3 physics:diagonalInertia = (0.12576082, 0.14640583, 0.27136603)
+        float physics:mass = 4.1994452
+        quatf physics:principalAxes = (0.5003268, -0.50040364, -0.4995998, -0.49966922)
+
+        over "PrismaticJoint_sliding_door_2_right" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = None
+            float drive:linear:physics:stiffness = None
+            float drive:linear:physics:targetPosition = None
+            uniform token drive:linear:physics:type = None
+        }
+
+        over "P_ad7f716cde545553" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "E_door_2_15" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.24184172, 0.00001751416, 0.0035291095)
+        float3 physics:diagonalInertia = (0.1257459, 0.14640045, 0.27134576)
+        float physics:mass = 4.19926
+        quatf physics:principalAxes = (0.5002683, -0.5003464, -0.4996565, -0.49972838)
+
+        over "PrismaticJoint_sliding_door_2_left" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = None
+            float drive:linear:physics:stiffness = None
+            float drive:linear:physics:targetPosition = None
+            uniform token drive:linear:physics:type = None
+        }
+
+        over "P_ca328b6316871553" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "E_body_1" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.60003525, 0.23831856, 0.358365)
+        float3 physics:diagonalInertia = (2.6350503, 5.9603987, 7.354439)
+        float physics:mass = 36.905254
+        quatf physics:principalAxes = (0.7096901, 0.70451397, -0.0000044418866, -0.0000025533027)
+
+        over "FixedJoint_sliding_door_2_middle" (
+            active = false
+        )
+        {
+        }
+
+        over "E_Component11_7"
+        {
+            over "E_Component13_10"
+            {
+                over "P_d76215b30febd553" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                }
+            }
+
+            over "E_Component10_8"
+            {
+                over "P_60203056df8fd553" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                }
+            }
+
+            over "E_Component12_9"
+            {
+                over "P_f994f9f9a0a7d553" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                }
+            }
+        }
+
+        over "E_Component7_11"
+        {
+            over "P_1f7e479e2b411553" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component9_12"
+        {
+            over "P_d256fb3755a0a153" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component4_13"
+        {
+            over "P_5bbeea94a1efd553" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component_2"
+        {
+            over "P_bd9224928eed842d" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component3_3"
+        {
+            over "P_53737d3ff1ebfc2d" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component2_4"
+        {
+            over "P_43733a8270fd0d53" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component7_5"
+        {
+            over "P_917f1b69f94dd553" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component8_6"
+        {
+            over "P_589df1f713544b53" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.47
+        float physics:restitution = 0
+        float physics:staticFriction = 0.61
+    }
+}
+

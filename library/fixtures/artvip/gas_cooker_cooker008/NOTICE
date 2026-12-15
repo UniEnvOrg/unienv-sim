@@ -1,0 +1,3 @@
+ArtVIP gas_cooker_cooker008, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 15 reflected source colliders baked to link space (lossless).
+Source: https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/gas_cooker/cooker008
+See LICENSE.

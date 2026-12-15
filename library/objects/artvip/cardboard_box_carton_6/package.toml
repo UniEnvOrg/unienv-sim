@@ -1,0 +1,65 @@
+id = "objects/artvip/cardboard_box_carton_6"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_carton_6.usda" = "intake:objects/artvip/cardboard_box_carton_6/source/model_carton_6.usda"
+"source/resource/img/c737dd7ac7d81cc0bb738145bc6c498c.png" = "intake:objects/artvip/cardboard_box_carton_6/source/resource/img/c737dd7ac7d81cc0bb738145bc6c498c.png"
+"source/resource/material.usda" = "intake:objects/artvip/cardboard_box_carton_6/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:objects/artvip/cardboard_box_carton_6/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cardboard_box_carton_6, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 14 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (3 convex pieces). E_leaves_1_2: thin-shell inertia given 2 mm thickness; E_leaves_2_3: thin-shell inertia given 2 mm thickness; E_leaves_3_4: thin-shell inertia given 2 mm thickness; E_leaves_4_5: thin-shell inertia given 2 mm thickness."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/cardboard_box/carton_6"
+source_id = "cardboard_box_carton_6"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "f942ba14e9a2c3fda460e54718866a198eadaffcdfebd914d155628bdc58b304"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/P_d0fd959546acea04", "root/E_leaves_1_2/P_ed081608dc2cd69f", "root/E_leaves_2_3/P_8b5601f875eae9f", "root/E_leaves_3_4/P_2b66a1e65cecd69f", "root/E_leaves_4_5/P_e5f7bc653248d69f"]
+planar_colliders = ["root/E_leaves_2_3/P_8b5601f875eae9f", "root/E_leaves_3_4/P_2b66a1e65cecd69f", "root/E_leaves_4_5/P_e5f7bc653248d69f"]
+
+[attribution.physics]
+mass_kg = 1.956396065172672
+unclamped_kg = 1.956396065172672
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 500 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 3 link pairs whose collision solids intersect at the rest pose: [('E_leaves_1_2', 'E_leaves_3_4'), ('E_leaves_2_3', 'E_leaves_4_5'), ('E_leaves_3_4', 'E_leaves_4_5')]. These parts may pass through each other when moved."
+inertia_notes = ["E_leaves_1_2: thin-shell inertia given 2 mm thickness", "E_leaves_2_3: thin-shell inertia given 2 mm thickness", "E_leaves_3_4: thin-shell inertia given 2 mm thickness", "E_leaves_4_5: thin-shell inertia given 2 mm thickness"]
+collision_basis = "Source SDF collider replaced by 14 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (3 convex pieces)"
+material_class = "cardboard"
+static_friction = 0.55
+dynamic_friction = 0.4
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell cardboard, clamped to cardboard_box range [0.04, 4] kg"
+
+[metadata]
+noun = "cardboard box"
+language_annotations = ["cardboard box", "cube-shaped cardboard box with pale cyan sides in the preview"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "cube-shaped cardboard box with pale cyan sides in the preview"

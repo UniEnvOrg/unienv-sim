@@ -1,0 +1,63 @@
+id = "fixtures/artvip/gas_cooker_cooker008"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_cooker_008.usd" = "intake:fixtures/artvip/gas_cooker_cooker008/source/model_cooker_008.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/gas_cooker_cooker008/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/gas_cooker_cooker008/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP gas_cooker_cooker008, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 15 reflected source colliders baked to link space (lossless)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/gas_cooker/cooker008"
+source_id = "gas_cooker_cooker008"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "a561e7e2feacaf0daa2cef6cf66f772a6017ec4f2d16bccfa2006d5ba90adcea"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_part1_9/E_part2_12/P_36d753d6424ebd6d", "root/E_body_1/E_part1_9/E_part2_13/P_55242fcbe447dd6d", "root/E_body_1/E_part1_9/E_part5_14/P_a3136f14d6779d6d", "root/E_body_1/E_part1_9/E_part5_14/P_3f6bb5fef983896d", "root/E_body_1/E_part1_9/E_part5_14/P_892339277c07456d", "root/E_body_1/E_part1_9/E_part5_14/P_8478a1720d84ad6d", "root/E_body_1/E_part1_9/E_part5_14/P_9d8e23261aa29d6d", "root/E_body_1/E_part3_2/P_a44ffe375fbab0f6", "root/E_body_1/E_part1_3/E_part2_6/P_a14eb5bc466be0f6", "root/E_body_1/E_part1_3/E_part2_7/P_16891a4a7f5530f6", "root/E_body_1/E_part1_3/E_part5_8/P_4d9be5a40d997d6d", "root/E_body_1/E_part1_3/E_part5_8/P_1ebf273baa05b96d", "root/E_body_1/E_part1_3/E_part5_8/P_3d215c9519fb9d6d", "root/E_body_1/E_part1_3/E_part5_8/P_f220ad58b2e44d6d", "root/E_body_1/E_part1_3/E_part5_8/P_4ce3a246a6ba9d6d"]
+reflected_colliders = ["root/E_body_1/E_part1_9/E_part2_12/P_36d753d6424ebd6d", "root/E_body_1/E_part1_9/E_part2_13/P_55242fcbe447dd6d", "root/E_body_1/E_part1_9/E_part5_14/P_a3136f14d6779d6d", "root/E_body_1/E_part1_9/E_part5_14/P_3f6bb5fef983896d", "root/E_body_1/E_part1_9/E_part5_14/P_892339277c07456d", "root/E_body_1/E_part1_9/E_part5_14/P_8478a1720d84ad6d", "root/E_body_1/E_part1_9/E_part5_14/P_9d8e23261aa29d6d", "root/E_body_1/E_part3_2/P_a44ffe375fbab0f6", "root/E_body_1/E_part1_3/E_part2_6/P_a14eb5bc466be0f6", "root/E_body_1/E_part1_3/E_part2_7/P_16891a4a7f5530f6", "root/E_body_1/E_part1_3/E_part5_8/P_4d9be5a40d997d6d", "root/E_body_1/E_part1_3/E_part5_8/P_1ebf273baa05b96d", "root/E_body_1/E_part1_3/E_part5_8/P_3d215c9519fb9d6d", "root/E_body_1/E_part1_3/E_part5_8/P_f220ad58b2e44d6d", "root/E_body_1/E_part1_3/E_part5_8/P_4ce3a246a6ba9d6d"]
+
+[attribution.physics]
+mass_kg = 13.540210776284589
+unclamped_kg = 13.540210776284589
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "15 reflected source colliders baked to link space (lossless)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to gas_cooker range [3, 100] kg"
+
+[metadata]
+noun = "gas cooker"
+language_annotations = ["gas cooker", "two-burner silver gas cooker with pale front knobs"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "two-burner silver gas cooker with pale front knobs"

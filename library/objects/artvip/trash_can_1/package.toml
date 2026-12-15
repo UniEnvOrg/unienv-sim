@@ -1,0 +1,63 @@
+id = "objects/artvip/trash_can_1"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_trash_can_1.usda" = "intake:objects/artvip/trash_can_1/source/model_trash_can_1.usda"
+"source/resource/img/79e7c61bda230edf5fdec47cf7b16a46.png" = "intake:objects/artvip/trash_can_1/source/resource/img/79e7c61bda230edf5fdec47cf7b16a46.png"
+"source/resource/material.usda" = "intake:objects/artvip/trash_can_1/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:objects/artvip/trash_can_1/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP trash_can_1, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 62 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/trash_can/trash_can_1"
+source_id = "trash_can_1"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "828c77184ac3e2166fd899a9bce218549e8e914b2d8f56901a99f10eb8408127"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_2/P_71e191b5c03d4a01", "root/E_body_2/P_a61345497293b67f", "root/E_body_2/P_eb2f5d0e86811e7f", "root/E_cover_1/P_2a5a26cf918af701"]
+
+[attribution.physics]
+mass_kg = 4.762089322460257
+unclamped_kg = 4.762089322460257
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 62 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to trash_can range [0.15, 15] kg"
+
+[metadata]
+noun = "trash can"
+language_annotations = ["trash can", "green trash can with a rounded top and white markings"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "green trash can with a rounded top and white markings"

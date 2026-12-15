@@ -1,0 +1,193 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/model_tongs_9.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (1, 0, 0, 0)
+    double3 xformOp:translate:uniEnvBase = (-0.0004770504533290823, 0.002007799656900764, 0.00014630091791153002)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "E_arm_1_2" (
+        prepend apiSchemas = ["PhysicsFilteredPairsAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.09977293, -0.019936197, -0.006242226)
+        float3 physics:diagonalInertia = (0.0000037694745, 0.0005106399, 0.00051272335)
+        prepend rel physics:filteredPairs = </root/E_arm_2_6>
+        float physics:mass = 0.149283
+        quatf physics:principalAxes = (0.6993471, 0.710118, -0.057518072, -0.057772912)
+
+        over "RevoluteJoint_tongs_9_left" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        over "E_handle_1_3"
+        {
+            over "P_5f7c7318af3c62ea" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+
+            over "P_c2a0e4d9001fa2ea" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_clamp_1_4"
+        {
+            over "P_875dfaf3d543c2ea" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+
+            over "P_8c3dea8eac3f66ea" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_rod_1_5"
+        {
+            over "P_d74f5fd04987c2ea" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+
+            over "P_2e76935affb7c2ea" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+    }
+
+    over "E_arm_2_6" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.09931223, 0.017583566, -0.005792286)
+        float3 physics:diagonalInertia = (0.0000037268287, 0.00050960854, 0.00051166984)
+        float physics:mass = 0.14531967
+        quatf physics:principalAxes = (0.6986277, 0.7121164, 0.049386866, 0.048688117)
+
+        over "RevoluteJoint_tongs_9_right" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        over "E_clamp_2_7"
+        {
+            over "P_56cac960bcacc2ea" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+
+            over "P_8bef03aa6a47c2ea" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_rod_2_8"
+        {
+            over "P_62f0ffcb90ffecea" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_handle_2_9"
+        {
+            over "P_6b5133456951a2ea" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+    }
+
+    over "E_body_1" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.020240689, 0.0034389107, -0.039168242)
+        float3 physics:diagonalInertia = (1.9265318e-7, 0.00000222831, 0.000002292287)
+        float physics:mass = 0.01400221
+        quatf physics:principalAxes = (0.9563238, 0.28172615, 0.068276845, -0.03759621)
+
+        over "FixedJoint" (
+            active = false
+        )
+        {
+        }
+
+        over "P_3b907cf0ef27e9fa" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+
+        over "P_6fff5bccb04a82ea" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+
+        over "P_6460ed45d72722ea" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+}
+
