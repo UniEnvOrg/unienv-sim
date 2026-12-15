@@ -10,6 +10,7 @@ from unienv_sim.assets.importers.usd import _orthogonal, read_stage
 from unienv_sim.assets.repair import inertia_from_collisions
 from unienv_sim.physics.materials import material_class
 from unienv_sim_assets.overlap import apply_home_overlap_filters
+from unienv_sim_assets.publish import frame
 from _molmospaces_surface_mass import estimate
 
 
@@ -23,7 +24,7 @@ def _stand(stage, up, yaw):
     orient = root.AddOrientOp(Geom.XformOp.PrecisionDouble, 'uniEnvStanding')
     orient.Set(rotation)
     root.SetXformOpOrder([orient, *old], root.GetResetXformStack())
-    # Ground actual visible geometry, not guide proxies or stale extentsHints.
+    # Centre XY on visible geometry, not guide proxies or stale extentsHints.
     bounds = Gf.Range3d()
     cache = Geom.XformCache()
     for p in stage.Traverse():
@@ -47,7 +48,7 @@ def _stand(stage, up, yaw):
         raise ValueError('No visible geometry')
     x, y, _ = bounds.GetMidpoint()
     op = root.AddTranslateOp(Geom.XformOp.PrecisionDouble, 'uniEnvBase')
-    op.Set(Gf.Vec3d(-x, -y, -bounds.GetMin()[2]))
+    op.Set(Gf.Vec3d(-x, -y, 0.))
     root.SetXformOpOrder([op, orient, *old], root.GetResetXformStack())
 
 
@@ -240,6 +241,16 @@ def _physics(stage, path, category):
     # Read the composed stage, not the file import which rebases a lone
     # dynamic link onto the model origin. Author SI integrals in link space.
     ir = read_stage(stage)
+    # Ground the lowest enabled collision point at home, including guide
+    # meshes. G13 works in metres; USD translations use stage units. This
+    # rigid translation leaves all local mass integrals and overlaps intact.
+    collisions, _ = frame._new_clouds(ir, frame._home(ir))
+    if not collisions:
+        raise ValueError('no-collider')
+    bottom = min(float(points[:, 2].min()) for points in collisions.values())
+    offset = stage.GetDefaultPrim().GetAttribute('xformOp:translate:uniEnvBase')
+    x, y, _ = offset.Get()
+    offset.Set(Gf.Vec3d(x, y, -bottom / Geom.GetStageMetersPerUnit(stage)))
     parts, result = _distribute(ir, category, path.parent)
     result['collision_filter_basis'] = _home_filters(stage, ir)
     cache = Geom.XformCache()

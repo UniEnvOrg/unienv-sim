@@ -10,7 +10,7 @@ cabinet = { kind = "fixture", noun = "cabinet", material = "laminate", mass_kg_r
 decorativebox = { kind = "object", noun = "decorative box", material = "wood", mass_kg_range = [0.1, 5], shell = true }
 desk = { kind = "fixture", noun = "desk", material = "wood", mass_kg_range = [8, 100], shell = true }
 desk_lamp = { kind = "object", noun = "desk lamp", material = "steel", mass_kg_range = [0.3, 8], shell = true }
-desktop = { kind = "object", noun = "desktop computer", material = "abs", mass_kg_range = [3, 15], shell = true }
+desktop = { kind = "object", noun = "computer monitor", material = "abs", mass_kg_range = [3, 15], shell = true }
 doorway = { kind = "fixture", noun = "doorway", material = "wood", mass_kg_range = [12, 90], shell = true }
 doorway_double = { kind = "fixture", noun = "double doorway", material = "wood", mass_kg_range = [25, 180], shell = true }
 dresser = { kind = "fixture", noun = "dresser", material = "laminate", mass_kg_range = [12, 150], shell = true }

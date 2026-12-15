@@ -301,3 +301,27 @@ def test_bulk_wrapper_filters_only_overlapping_siblings(tmp_path):
     assert after - before == {('left', 'right')}
     assert before <= after
     assert not stage.GetPrimAtPath('/Root/left').HasAPI(Physics.FilteredPairsAPI)
+
+
+def test_bulk_origin_uses_visual_xy_and_lowest_enabled_collider(tmp_path):
+    source = tmp_path / 'source' / 'model.usda'
+    source.parent.mkdir()
+    stage = Usd.Stage.CreateNew(str(source))
+    Geom.SetStageMetersPerUnit(stage, .01)
+    root = Geom.Xform.Define(stage, '/Root').GetPrim()
+    stage.SetDefaultPrim(root)
+    Physics.RigidBodyAPI.Apply(root)
+    for name, x, z in [('visual', 3., 4.), ('guide', 5., 3.), ('disabled', -3., -7.)]:
+        cube = Geom.Cube.Define(stage, f'/Root/{name}')
+        cube.CreateSizeAttr(2.)
+        cube.AddTranslateOp().Set(Gf.Vec3d(x, 2., z))
+        if name != 'visual':
+            cube.CreatePurposeAttr('guide')
+            Physics.CollisionAPI.Apply(cube.GetPrim()).CreateCollisionEnabledAttr(name != 'disabled')
+    stage.GetRootLayer().Save()
+    wrapper = tmp_path / 'asset.usda'
+    category = dict(material='abs', shell=False, mass_kg_range=[.001, 5])
+    bulk.normalize(source, wrapper, category, thor=False, up='Z', yaw=0.)
+    loaded = Usd.Stage.Open(str(wrapper))
+    shift = loaded.GetDefaultPrim().GetAttribute('xformOp:translate:uniEnvBase').Get()
+    assert tuple(shift) == pytest.approx((-3., -2., -2.))
