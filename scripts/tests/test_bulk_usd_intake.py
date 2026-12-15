@@ -272,3 +272,32 @@ def test_mdl_needs_preview(tmp_path):
     stage.DefinePrim('/B', 'Shader').CreateAttribute('info:id', Sdf.ValueTypeNames.Token).Set('UsdPreviewSurface')
     stage.GetRootLayer().Save()
     sources.closure(src)
+
+
+def test_bulk_wrapper_filters_only_overlapping_siblings(tmp_path):
+    from unienv_sim.assets import Asset
+    source = tmp_path / 'source' / 'model.usda'
+    source.parent.mkdir()
+    stage = Usd.Stage.CreateNew(str(source))
+    Geom.SetStageMetersPerUnit(stage, 1.)
+    stage.SetDefaultPrim(Geom.Xform.Define(stage, '/Root').GetPrim())
+    for name in ('base', 'left', 'right'):
+        body = Geom.Xform.Define(stage, '/Root/' + name).GetPrim()
+        Physics.RigidBodyAPI.Apply(body)
+        Physics.CollisionAPI.Apply(Geom.Cube.Define(stage, f'/Root/{name}/box').GetPrim())
+        if name == 'base':
+            Physics.ArticulationRootAPI.Apply(body)
+        else:
+            joint = Physics.RevoluteJoint.Define(stage, f'/Root/{name}_hinge')
+            joint.CreateBody0Rel().SetTargets(['/Root/base'])
+            joint.CreateBody1Rel().SetTargets([body.GetPath()])
+    stage.GetRootLayer().Save()
+    wrapper = tmp_path / 'asset.usda'
+    category = dict(material='abs', shell=False, mass_kg_range=[1, 5])
+    _, physics = bulk.normalize(source, wrapper, category, thor=False, up='Z', yaw=0.)
+    assert "[('left', 'right')]" in physics['collision_filter_basis']
+    before = set(Asset.load(source).intrinsic_ir.collision_filter.exclude_pairs)
+    after = set(Asset.load(wrapper).intrinsic_ir.collision_filter.exclude_pairs)
+    assert after - before == {('left', 'right')}
+    assert before <= after
+    assert not stage.GetPrimAtPath('/Root/left').HasAPI(Physics.FilteredPairsAPI)

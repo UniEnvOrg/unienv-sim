@@ -9,6 +9,7 @@ from unienv_sim.assets._kinematics import quaternion, tensor
 from unienv_sim.assets.importers.usd import _orthogonal, read_stage
 from unienv_sim.assets.repair import inertia_from_collisions
 from unienv_sim.physics.materials import material_class
+from unienv_sim_assets.overlap import apply_home_overlap_filters
 from _molmospaces_surface_mass import estimate
 
 
@@ -223,11 +224,24 @@ def _distribute(ir, category, base):
                         mass_distribution=f'{distribution}; estimate at {density:g} kg/m³, normalized to assembly mass.')
 
 
-def _mass(stage, path, category):
+def _home_filters(stage, ir):
+    _, pairs = apply_home_overlap_filters(ir)
+    paths = {link.name: link.source.element_path for link in ir.links}
+    for a, b in pairs:
+        api = Physics.FilteredPairsAPI.Apply(stage.OverridePrim(paths[a]))
+        api.CreateFilteredPairsRel().AddTarget(paths[b])
+    basis = f'Excluded {len(pairs)} link pairs whose collision solids intersect at the rest pose: {pairs}.'
+    if pairs:
+        basis += ' These parts may pass through each other when moved.'
+    return basis
+
+
+def _physics(stage, path, category):
     # Read the composed stage, not the file import which rebases a lone
     # dynamic link onto the model origin. Author SI integrals in link space.
     ir = read_stage(stage)
     parts, result = _distribute(ir, category, path.parent)
+    result['collision_filter_basis'] = _home_filters(stage, ir)
     cache = Geom.XformCache()
     meters = Geom.GetStageMetersPerUnit(stage)
     kg = Physics.GetStageKilogramsPerUnit(stage)
@@ -290,7 +304,7 @@ def normalize(source, path, category, *, thor, up, yaw):
     material = material_class(category['material'])
     _contact(stage, material)
     layer.Save()
-    physics = _mass(stage, path, category)
+    physics = _physics(stage, path, category)
     layer.Save()
     if stage.GetCompositionErrors():
         raise ValueError('Wrapper composition errors')
