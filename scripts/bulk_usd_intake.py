@@ -63,7 +63,9 @@ def author(directory, package, name, family, category, source, frame, review):
     yaw = float(frame.get('yaw', 0))
     if not math.isfinite(yaw) or up not in ('Y', 'Z'):
         raise ValueError('Invalid frame correction')
-    edits, physics = normalize(source.root, directory / 'asset.usda', category, thor=thor, up=up, yaw=yaw)
+    edits, physics = normalize(source.root, directory / 'asset.usda', category, thor=thor, up=up, yaw=yaw,
+                               mdl_assets=source.mdl_assets)
+    origins = edits.pop('mdl_preview_from', {})
     mass_method = 'shell' if category['shell'] else 'solid'
     physics.update(author='UniEnv', mass_basis=f"bulk estimate: {mass_method} {category['material']}, "
                    f"clamped to {family} range {category['mass_kg_range']} kg")
@@ -86,6 +88,13 @@ def author(directory, package, name, family, category, source, frame, review):
                 raise ValueError('mdl-only: no material fallback')
             edits['mdl_paths_removed'] = source.mdl_paths
             text += 'MDL references removed in favor of UsdPreviewSurface. '
+        if origins:
+            inputs = sum(v == 'omnipbr-inputs' for v in origins.values())
+            defaults = sum(v == 'omniglass-defaults' for v in origins.values())
+            presets = len(origins) - inputs - defaults
+            extra = f', {defaults} from OmniGlass defaults' if defaults else ''
+            text += (f'MDL materials approximated by UsdPreviewSurface ({inputs} from authored OmniPBR/OmniGlass '
+                     f'inputs, {presets} from a UniEnv preset table{extra}). ')
         copyfile(LIBRARY / 'fixtures/artvip/cabinet_4/LICENSE', directory / 'LICENSE')
         notices.append('LICENSE')
         terms = 'See LICENSE.'
@@ -123,9 +132,11 @@ def author(directory, package, name, family, category, source, frame, review):
     _toml(directory / 'package.toml', dict(id=package, version='0.1.0', kind=kind[:-1]), {
         'sources': {'*': 'asset.usda'}, 'frame': dict(up='+z', front='+x', origin='base'),
         'files': files, 'licenses': {'**': license_id}, 'attribution': attribution,
+        **({'attribution.mdl_preview_from': origins} if origins else {}),
         'attribution.physics': physics, 'metadata': dict(noun=noun, language_annotations=annotations),
         'metadata.language_provenance': provenance,
     })
+    return origins
 
 
 def prepare(collection, ids, out, pins=None, reviews=None):
@@ -164,8 +175,10 @@ def prepare(collection, ids, out, pins=None, reviews=None):
                 if collection == 'artvip':
                     from pxr import Usd
                     row['reflected_sites'] = reflected_sites(Usd.Stage.Open(str(source.root)))
-                author(directory, package, raw_name, family, category, source, frames.get(name, {}),
-                       reviews[name] if reviews is not None else None)
+                origins = author(directory, package, raw_name, family, category, source, frames.get(name, {}),
+                                 reviews[name] if reviews is not None else None)
+                if origins:
+                    row['mdl_preview_from'] = origins
                 target.parent.mkdir(parents=True, exist_ok=True)
                 intake.mkdir(parents=True)
                 (directory / 'source').rename(intake / 'source')

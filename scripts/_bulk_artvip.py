@@ -1,29 +1,8 @@
 """ArtVIP-only wrapper edits for portable materials and dynamic collision."""
 import numpy as np
-from pxr import UsdGeom as Geom, UsdPhysics as Physics, UsdShade, Vt
+from pxr import UsdGeom as Geom, UsdPhysics as Physics, Vt
 
 from unienv_sim.assets.importers.usd import _triangles
-
-
-def block_mdl(stage):
-    """A preview on another material is not a fallback for this one."""
-    blocked = []
-    for prim in stage.Traverse():
-        if not prim.IsA(UsdShade.Material):
-            continue
-        material = UsdShade.Material(prim)
-        outputs = [out.GetAttr() for out in material.GetOutputs()
-                   if out.GetBaseName().startswith('mdl:') and out.GetAttr().GetConnections()]
-        if not outputs:
-            continue
-        shader, _, _ = material.ComputeSurfaceSource()
-        if not shader or shader.GetIdAttr().Get() != 'UsdPreviewSurface':
-            raise ValueError(f'mdl-only: {prim.GetPath()}')
-        for attr in outputs:
-            # An explicit empty list, not ClearConnections (which reveals the sublayer).
-            attr.SetConnections([])
-            blocked.append(str(attr.GetPath()))
-    return blocked
 
 
 def reflected_sites(stage):

@@ -1,0 +1,185 @@
+# Approximate linear values for ArtVIP named MDL presets.
+[Clear_Glass]
+diffuseColor = [1, 1, 1]
+metallic = 0
+roughness = 0.0
+opacity = 0.10
+ior = 1.5
+
+[Glazed_Glass]
+diffuseColor = [0.95, 0.97, 1]
+metallic = 0
+roughness = 0.05
+opacity = 0.15
+ior = 1.5
+
+[Tinted_Glass_R02]
+diffuseColor = [0.25, 0.27, 0.28]
+metallic = 0
+roughness = 0.02
+opacity = 0.35
+ior = 1.5
+
+[Tinted_Glass_R25]
+diffuseColor = [0.35, 0.37, 0.38]
+metallic = 0
+roughness = 0.02
+opacity = 0.30
+ior = 1.5
+
+[Frosted_Glass]
+diffuseColor = [0.9, 0.9, 0.9]
+metallic = 0
+roughness = 0.35
+opacity = 0.40
+ior = 1.5
+
+[Steel_Stainless]
+diffuseColor = [0.66, 0.66, 0.66]
+metallic = 1
+roughness = 0.25
+opacity = 1
+
+[Steel_Brushed]
+diffuseColor = [0.62, 0.62, 0.62]
+metallic = 1
+roughness = 0.35
+opacity = 1
+
+[Aluminum_Brushed]
+diffuseColor = [0.91, 0.92, 0.92]
+metallic = 1
+roughness = 0.35
+opacity = 1
+
+[Chrome]
+diffuseColor = [0.55, 0.56, 0.56]
+metallic = 1
+roughness = 0.05
+opacity = 1
+
+[Pristine_Metal_Black_Paint]
+diffuseColor = [0.02, 0.02, 0.02]
+metallic = 0
+roughness = 0.25
+opacity = 1
+
+[Plastic_Black]
+diffuseColor = [0.02, 0.02, 0.02]
+metallic = 0
+roughness = 0.45
+opacity = 1
+
+[Rubber_Black]
+diffuseColor = [0.02, 0.02, 0.02]
+metallic = 0
+roughness = 0.8
+opacity = 1
+
+[Light_5000K]
+diffuseColor = [1, 1, 1]
+metallic = 0
+roughness = 0.5
+opacity = 1
+emissiveColor = [1.0, 0.89, 0.80]
+
+[Aluminum_Anodized]
+diffuseColor = [0.80, 0.81, 0.82]
+metallic = 1
+roughness = 0.30
+opacity = 1
+
+[Aluminum_Anodized_Black]
+diffuseColor = [0.03, 0.03, 0.03]
+metallic = 1
+roughness = 0.30
+opacity = 1
+
+[Iron]
+diffuseColor = [0.53, 0.51, 0.49]
+metallic = 1
+roughness = 0.50
+opacity = 1
+
+[Steel_Carbon]
+diffuseColor = [0.35, 0.35, 0.35]
+metallic = 1
+roughness = 0.40
+opacity = 1
+
+[Metal_Black_Paint]
+diffuseColor = [0.02, 0.02, 0.02]
+metallic = 0
+roughness = 0.40
+opacity = 1
+
+[Plastic]
+diffuseColor = [0.50, 0.50, 0.50]
+metallic = 0
+roughness = 0.40
+opacity = 1
+
+[Plastic_ABS]
+diffuseColor = [0.80, 0.80, 0.78]
+metallic = 0
+roughness = 0.45
+opacity = 1
+
+[Pristine_Fabric_Polyester_Seatbelt]
+diffuseColor = [0.05, 0.05, 0.05]
+metallic = 0
+roughness = 0.80
+opacity = 1
+
+[Ash]
+diffuseColor = [0.60, 0.48, 0.35]
+metallic = 0
+roughness = 0.60
+opacity = 1
+
+[Oak]
+diffuseColor = [0.50, 0.36, 0.22]
+metallic = 0
+roughness = 0.60
+opacity = 1
+
+[Mahogany_Planks]
+diffuseColor = [0.30, 0.12, 0.07]
+metallic = 0
+roughness = 0.55
+opacity = 1
+
+[Dull_Glass]
+diffuseColor = [0.90, 0.90, 0.90]
+metallic = 0
+roughness = 0.20
+opacity = 0.30
+ior = 1.5
+
+[Tinted_Glass]
+diffuseColor = [0.30, 0.32, 0.33]
+metallic = 0
+roughness = 0.02
+opacity = 0.35
+ior = 1.5
+
+[Tinted_Glass_R50]
+diffuseColor = [0.45, 0.47, 0.48]
+metallic = 0
+roughness = 0.02
+opacity = 0.25
+ior = 1.5
+
+[Tinted_Glass_R75]
+diffuseColor = [0.60, 0.62, 0.63]
+metallic = 0
+roughness = 0.02
+opacity = 0.20
+ior = 1.5
+
+[Light_2900K]
+diffuseColor = [1, 1, 1]
+metallic = 0
+roughness = 0.5
+opacity = 1
+emissiveColor = [1.0, 0.66, 0.38]

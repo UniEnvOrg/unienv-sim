@@ -11,7 +11,8 @@ from unienv_sim.assets.repair import inertia_from_collisions
 from unienv_sim.physics.materials import material_class
 from unienv_sim_assets.overlap import apply_home_overlap_filters
 from unienv_sim_assets.publish import frame
-from _bulk_artvip import block_mdl, replace_colliders
+from _bulk_artvip import replace_colliders
+from _bulk_mdl import block_mdl
 from _molmospaces_surface_mass import estimate
 
 
@@ -313,7 +314,7 @@ def _check_colliders(stage):
             raise ValueError(f'no-collider: {p.GetPath()}')
 
 
-def normalize(source, path, category, *, thor, up, yaw):
+def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None):
     original = Usd.Stage.Open(str(source))
     if original.GetCompositionErrors() or not original.GetDefaultPrim():
         raise ValueError('Invalid USD composition or default prim')
@@ -331,7 +332,9 @@ def normalize(source, path, category, *, thor, up, yaw):
     if not thor:
         # Record selectors relative to the USD pseudo-root: absolute paths
         # would be ambiguous with host filesystem paths in attribution.
-        blocked = block_mdl(stage)
+        blocked, origins = block_mdl(stage, source.parent.resolve(), mdl_assets or {})
+        if origins:
+            changes['mdl_preview_from'] = origins
         if blocked:
             changes['blocked_mdl_outputs'] = [p.removeprefix('/') for p in blocked]
         replaced, count, slabs, baked = replace_colliders(stage)
