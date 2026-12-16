@@ -451,6 +451,19 @@ def _literal(asset, key, option, path, *, expected=None, render_only=False):
     return _Source(apply_overrides(ir, asset.overrides)[0], key, option, (((), path),))
 
 
+def _same_except_inertials(old, new, a, b):
+    def stripped(asset, source):
+        ir = asset._at_package_size(source.ir)
+        links = tuple(replace(link, inertial=None) for link in ir.links)
+        return replace_ir(ir, links=links).content_hash()
+
+    try:
+        return stripped(old, a) == stripped(new, b)
+    except (OSError, ValueError):
+        # Leave unavailable sources to the normal per-consumer diagnostics.
+        return False
+
+
 def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTolerances()) -> BumpReport:
     """Compare canonical IR, effective B7 variants, and shared literal source options.
 
@@ -482,16 +495,33 @@ def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTo
     for key in sorted(old.sources.keys() ^ new.sources.keys()):
         findings.append(BumpFinding("revision", key, None, "source key added" if key in new.sources else "source key removed"))
 
+    standalone = old.composition is None and new.composition is None
+    same_render = use_backends and standalone and _same_except_inertials(old, new, a, b)
+    render_findings = None
+
     def compare_consumer(backend, role, variant=None):
+        nonlocal render_findings
         handles = (old.handle(backend, role, variant=variant), new.handle(backend, role, variant=variant))
         keys = tuple(h.source_key for h in handles)
         physics = role == "physics"
-        if old.composition is None and new.composition is None and all(
-                key is None or (physics and key == canonical.key and not handle.ranked and
+        consumer = backend if physics else f"{backend}.{variant}" if variant else f"{backend}:render"
+        if standalone and all(
+                key is None or (key == canonical.key and not handle.ranked and
                                 not asset._joint_map.get(key) and not asset._body_map.get(key))
                 for key, canonical, handle, asset in zip(keys, (a, b), handles, (old, new))):
-            return  # Both select the canonical representations already compared.
-        consumer = backend if physics else f"{backend}.{variant}" if variant else f"{backend}:render"
+            if physics or keys == (None, None):
+                return  # Both select the canonical representations already compared.
+            if same_render:
+                # These consumers would all prepare the same render inputs (possibly
+                # exporting large textures). Compare once, retaining per-consumer
+                # findings, including native-only changes not reflected in the IR.
+                if render_findings is None:
+                    start = len(findings)
+                    compare(a, b, consumer=consumer, physics=False)
+                    render_findings = findings[start:]
+                else:
+                    findings.extend(replace(row, consumer=consumer) for row in render_findings)
+                return
         try:
             compare(_effective(old, handles[0], a), _effective(new, handles[1], b), consumer=consumer, physics=physics)
         except (AssetError, OSError, ImportError, ValueError) as exc:

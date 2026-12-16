@@ -57,3 +57,80 @@ def test_required_bump_version_table(change, rung):
 def test_release_bump_before_validation(finding, pre1):
     assert release_bump(finding, Version.parse("0.3.4")) == pre1
     assert release_bump(finding, Version.parse("1.3.4")) == finding
+
+
+def _canonical_pair(tmp_path, monkeypatch, change):
+    from types import SimpleNamespace
+
+    from unienv_sim.assets.composition import Composition, PartInterface
+    from unienv_sim.plugins.capabilities import RenderCapabilities
+    from unienv_sim.assets.ir import Frame, VisualGeom
+    from unienv_sim.scene.alternatives import Alternative, Alternatives
+    from unienv_sim_assets import bump
+
+    # Two variants plus the default render consumer exercise report replay.
+    monkeypatch.setattr(bump, "_B7", {"mujoco": "unienv-sim-mujoco"})
+    render = SimpleNamespace(asset_targets=(), native_asset_features=frozenset(),
+                             capabilities=RenderCapabilities(renderers=("gl", "filament")))
+
+    def fixture(mass):
+        width = .3 if change == "visual" and mass == 2. else .2
+        visual = VisualGeom("visual", Box((width, .1, .1)))
+        link = Link("base", Inertial(mass, inertia=(.1, .1, .1, 0., 0., 0.)), visuals=(visual,))
+        asset = Asset(AssetIR("example", "base", (link,), ()))
+        if change == "composition":
+            asset._interface = PartInterface("base", {"mount": Frame("mount", "base")})
+            asset = Asset.compose(Composition("part", {"part": asset}, ()), name="assembly")
+        else:
+            # Distinct native bytes should still give a revision finding per renderer.
+            path = tmp_path / f"{mass}.xml"
+            path.write_text(f'<mujoco><worldbody><body><geom size=".1" mass="{mass}"/></body></worldbody></mujoco>')
+            asset._supplied = True
+            asset._canonical_path = path
+            asset._sources = {"*": Alternatives(Alternative(1, path)) if change == "ranked" else path}
+            if change == "mapped":
+                asset._body_map = {"*": {"base": "base"}}
+        asset._backends = {"mujoco": SimpleNamespace(physics=object(), render=render)}
+        return asset
+
+    return fixture(1.), fixture(2.)
+
+
+def test_inertial_only_comparison_preserves_render_findings_without_exports(tmp_path, monkeypatch):
+    from unienv_sim_assets import bump
+
+    pair = _canonical_pair(tmp_path, monkeypatch, "mass")
+    with monkeypatch.context() as slow:
+        slow.setattr(bump, "_same_except_inertials", lambda *args: False)
+        expected = required_bump(*pair)
+    monkeypatch.setattr(bump, "_effective", lambda *args: pytest.fail("prepared a canonical consumer"))
+    changes = bump._changes
+    calls = []
+
+    def count(*args, physics):
+        calls.append(physics)
+        return changes(*args, physics=physics)
+
+    monkeypatch.setattr(bump, "_changes", count)
+    actual = required_bump(*pair)
+    assert actual == expected
+    assert actual.required == "minor"
+    assert calls == [True, False]
+    assert [row.consumer for row in actual.findings if row.consumer] == [
+        "mujoco:render", "mujoco.filament", "mujoco.gl"]
+
+
+@pytest.mark.parametrize("change", ["visual", "ranked", "composition", "mapped"])
+def test_noncanonical_or_changed_views_still_compare_render_consumers(tmp_path, monkeypatch, change):
+    from unienv_sim_assets import bump
+
+    pair = _canonical_pair(tmp_path, monkeypatch, change)
+    roles = []
+
+    def effective(asset, handle, canonical):
+        roles.append(handle.role)
+        return canonical
+
+    monkeypatch.setattr(bump, "_effective", effective)
+    required_bump(*pair)
+    assert roles.count("render") == 6
