@@ -1,0 +1,63 @@
+id = "objects/artvip/clock008"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_clock_008.usd" = "intake:objects/artvip/clock008/source/model_clock_008.usd"
+"source/resource/material.usd" = "intake:objects/artvip/clock008/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/clock008/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP clock008, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 86 CoACD convex pieces. E_pointer_5: thin-shell inertia given 2 mm thickness; E_pointer1_6: thin-shell inertia given 2 mm thickness; E_pointer2_7: thin-shell inertia given 2 mm thickness."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/clock/clock008"
+source_id = "clock008"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "00fcf681061a66f81fe2a271522ce701e269346e9d67b553ae1d20ef0a3b26a1"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_Group_2/P_a5452278139fb02e", "root/E_body_1/E_Group_2/P_fd416112f1189432", "root/E_body_1/E_Group_2/P_61c2e27b06c8d432", "root/E_body_1/E_part_3/P_fe4f04f940a09432", "root/E_body_1/E_cover_4/P_c5db503e0fa69432", "root/E_pointer_5/P_926f3de85b93a032", "root/E_pointer1_6/P_b47b067219269432", "root/E_pointer2_7/P_1dbb57e0b4b24432"]
+
+[attribution.physics]
+mass_kg = 0.1
+unclamped_kg = 0.09069893550667274
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_pointer1_6', 'E_pointer_5')]. These parts may pass through each other when moved."
+inertia_notes = ["E_pointer_5: thin-shell inertia given 2 mm thickness", "E_pointer1_6: thin-shell inertia given 2 mm thickness", "E_pointer2_7: thin-shell inertia given 2 mm thickness"]
+collision_basis = "Source SDF collider replaced by 86 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to clock range [0.1, 5] kg"
+
+[metadata]
+noun = "clock"
+language_annotations = ["clock", "round silver clock on a clear rectangular stand"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "round silver clock on a clear rectangular stand"

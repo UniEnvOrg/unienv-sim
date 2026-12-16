@@ -1,0 +1,65 @@
+id = "fixtures/artvip/gas_cooker_cooker002"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_cooker_002.usd" = "intake:fixtures/artvip/gas_cooker_cooker002/source/model_cooker_002.usd"
+"source/resource/img/80717fe3f5e63ddb77eb000ec22385cc.png" = "intake:fixtures/artvip/gas_cooker_cooker002/source/resource/img/80717fe3f5e63ddb77eb000ec22385cc.png"
+"source/resource/img/dbcf33013fdb51866f043666b7a49f8f.png" = "intake:fixtures/artvip/gas_cooker_cooker002/source/resource/img/dbcf33013fdb51866f043666b7a49f8f.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/gas_cooker_cooker002/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/gas_cooker_cooker002/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP gas_cooker_cooker002, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 6 reflected source colliders baked to link space (lossless). Source non-convex collider replaced by 4 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/gas_cooker/cooker002"
+source_id = "gas_cooker_cooker002"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "c5fe5c5a54228dc5c1dc1889444677a5e8d6bb8b66f3a06519c9721cd49e7c4e"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_Component41_13/P_636c3b125f36bc80", "root/E_body_1/E_Component46_16/P_b0d15a883d96a8f6", "root/E_body_1/E_Component44_3/P_2cdb79cc2c56580", "root/E_body_1/E_Component41_4/P_31f282949ff6bc80", "root/E_body_1/E_Component44_6/P_aa3ef5b1182c3c80", "root/E_body_1/E_Component46_8/P_f321920f47f7f000", "root/E_knob_25/P_e38dd6da6e3ea8f6", "root/E_knob_26/P_ed5d0ebea816a8f6"]
+reflected_colliders = ["root/E_body_1/E_Component41_13/P_636c3b125f36bc80", "root/E_body_1/E_Component46_16/P_b0d15a883d96a8f6", "root/E_body_1/E_Component44_3/P_2cdb79cc2c56580", "root/E_body_1/E_Component41_4/P_31f282949ff6bc80", "root/E_body_1/E_Component44_6/P_aa3ef5b1182c3c80", "root/E_body_1/E_Component46_8/P_f321920f47f7f000"]
+
+[attribution.physics]
+mass_kg = 23.045068123236607
+unclamped_kg = 23.045068123236607
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "6 reflected source colliders baked to link space (lossless). Source non-convex collider replaced by 4 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to gas_cooker range [3, 100] kg"
+
+[metadata]
+noun = "gas cooker"
+language_annotations = ["gas cooker", "silver gas cooktop with two burners, black grates and two white knobs"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "silver gas cooktop with two burners, black grates and two white knobs"

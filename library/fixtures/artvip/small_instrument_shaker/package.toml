@@ -1,0 +1,69 @@
+id = "fixtures/artvip/small_instrument_shaker"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_shaker.usd" = "intake:fixtures/artvip/small_instrument_shaker/source/model_shaker.usd"
+"source/resource/img/5f3ff65e6d5abc392aa5543a190127c5.png" = "intake:fixtures/artvip/small_instrument_shaker/source/resource/img/5f3ff65e6d5abc392aa5543a190127c5.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/small_instrument_shaker/source/resource/material.usd"
+"source/resource/v_69323/link_0.usd" = "intake:fixtures/artvip/small_instrument_shaker/source/resource/v_69323/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP small_instrument_shaker, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (1 from authored OmniPBR/OmniGlass inputs, 0 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 90 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/lab_items/small_instrument/shaker"
+source_id = "small_instrument_shaker"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_shaker.usd"]
+scripts_removed = []
+original_sha256 = "1b3affabaf10c38951969ea8c9f82ffe9d50e9564d178063f9762caab2ee11d0"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/OmniPBR.outputs:mdl:displacement", "root/materials/OmniPBR.outputs:mdl:surface", "root/materials/OmniPBR.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_24380/P_62aa72410917972e", "root/E_part_31305/P_1a9ad7ca0804306", "root/E_part_31305/E_Cylinder001_31308/P_a63e4275b386b97c", "root/E_knob_31306/P_af31bd44395a9128", "root/E_knob1_31307/P_ec61fc04826a449f"]
+mdl_paths_removed = ["OmniPBR.mdl"]
+original_layer_sha256 = ["1b3affabaf10c38951969ea8c9f82ffe9d50e9564d178063f9762caab2ee11d0"]
+
+[attribution.mdl_preview_from]
+"root/materials/OmniPBR" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 18.191019757058196
+unclamped_kg = 18.191019757058196
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 90 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to small_instrument range [0.3, 120] kg"
+
+[metadata]
+noun = "laboratory instrument"
+language_annotations = ["laboratory instrument", "blue platform with a grid of silver holders and two round dials"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "blue platform with a grid of silver holders and two round dials"

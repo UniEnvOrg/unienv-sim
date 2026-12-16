@@ -1,0 +1,63 @@
+id = "objects/artvip/pencil_case"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_pencil case_0.usd" = "intake:objects/artvip/pencil_case/source/model_pencil case_0.usd"
+"source/origin/model_pencil case_0_base.usd" = "intake:objects/artvip/pencil_case/source/origin/model_pencil case_0_base.usd"
+"source/resource/material.usd" = "intake:objects/artvip/pencil_case/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:objects/artvip/pencil_case/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP pencil_case, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 30 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/stationery/pencil_case/pencil%20case"
+source_id = "pencil_case"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "4b919ce27b36347eaae2954307f0f1b322d82de36757d59ccf079075fb4bf040"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_lid_mv_1/P_3e2f0c504548022f", "root/E_lid_mv_1/P_b0ae44e50b73db4b", "root/E_lid_mv_1/P_d620ee703367db4b", "root/E_pencil_case_mv_2/P_3bcfc1d99f67db4b", "root/E_pencil_case_mv_2/P_2ea57e8c1b979b4b"]
+
+[attribution.physics]
+mass_kg = 0.08638209439522984
+unclamped_kg = 0.08638209439522984
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 30 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to pencil_case range [0.02, 0.6] kg"
+
+[metadata]
+noun = "pencil case"
+language_annotations = ["pencil case", "slim gold-toned pencil case with rounded corners"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "slim gold-toned pencil case with rounded corners"

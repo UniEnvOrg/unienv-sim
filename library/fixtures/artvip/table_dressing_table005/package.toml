@@ -1,0 +1,64 @@
+id = "fixtures/artvip/table_dressing_table005"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_dressing_table_005.usd" = "intake:fixtures/artvip/table_dressing_table005/source/model_dressing_table_005.usd"
+"source/resource/img/88f01b06d275eeacffddf00b6ffe0be3.png" = "intake:fixtures/artvip/table_dressing_table005/source/resource/img/88f01b06d275eeacffddf00b6ffe0be3.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_dressing_table005/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/table_dressing_table005/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_dressing_table005, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 27 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 22 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/dressing%20table005"
+source_id = "table_dressing_table005"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "729f24407822666391a7620c5c95906065be75018c6abe8d197b14402754d8f9"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_drawer_1/E_a341459_2/P_ef83f0e09d8b2a65", "root/E_drawer_1/E_a341456_4/P_ad7d0d28335eda65", "root/E_drawer_8/E_a341456_11/P_f769e2a57152b374", "root/E_drawer_8/E_a341459_9/P_3a8b36743edb374", "root/E_door_15/E_leaf_16/P_5bf14101901ab374", "root/E_door_15/E_handle_17/P_5bc7a6e91d32d474", "root/E_drawer_1_18/E_a341292_19/P_7ebf9d645162b374", "root/E_drawer_1_18/E_a341288_20/P_303c18a0ae42b374", "root/E_drawer_1_18/E_a341459_21/P_6baaacb847a3c374", "root/E_drawer_1_18/E_a341456_23/P_c1fae9a1069f374", "root/E_drawer_1_25/E_a341292_26/P_2395815294aecd74", "root/E_drawer_1_25/E_a341288_27/P_484736a79e26a134", "root/E_drawer_1_25/E_a341459_28/P_9efd7f9a5be2b374", "root/E_drawer_1_25/E_a341456_30/P_2649345e6834b374", "root/E_table_32/E_part_34/E_Group_35/P_e9973dbb9f131b74", "root/E_table_32/E_part_34/E_com_36/P_574d0fb7e584e374", "root/E_table_32/E_part_34/E_com_37/P_d2b0c97f5f683374", "root/E_table_32/E_part_34/E_com_38/P_1a4f6a06307db374", "root/E_table_32/E_cabinet_39/E_Group_40/P_957e51b913c9b374", "root/E_table_32/E_cabinet_39/E_shelf_41/P_1f055f29259af374", "root/E_table_32/E_cabinet_39/E_Group_42/P_ff4f6f2eef8d3374", "root/E_table_32/E_cabinet_39/E_Group_43/P_a6a5da57bab9d374", "root/E_table_32/E_cabinet_39/E_Group_44/P_9db3f595b19eb374", "root/E_table_32/E_cabinet_39/E_leg_3_46/P_c68666167fbbbb89", "root/E_table_32/E_leg_47/E_a341371_50/P_873ba258e1588c89", "root/E_mirror_52/E_a341553_53/P_458a9e52b8cc89", "root/E_mirror_52/E_a341555_54/P_321ade1612288c89", "root/E_mirror_52/E_a341554_55/P_93b3ad234c7e4c89", "root/E_mirror_52/E_a341552_56/P_9da5a1382b9e8c89", "root/E_mirror_52/E_a341550_57/P_b32559a4a7928c89", "root/E_mirror_52/E_a341549_58/P_a2d3508533e91289"]
+reflected_colliders = ["root/E_drawer_1/E_a341459_2/P_ef83f0e09d8b2a65", "root/E_drawer_1/E_a341456_4/P_ad7d0d28335eda65", "root/E_drawer_8/E_a341456_11/P_f769e2a57152b374", "root/E_drawer_8/E_a341459_9/P_3a8b36743edb374", "root/E_door_15/E_leaf_16/P_5bf14101901ab374", "root/E_door_15/E_handle_17/P_5bc7a6e91d32d474", "root/E_drawer_1_18/E_a341292_19/P_7ebf9d645162b374", "root/E_drawer_1_18/E_a341288_20/P_303c18a0ae42b374", "root/E_drawer_1_18/E_a341459_21/P_6baaacb847a3c374", "root/E_drawer_1_18/E_a341456_23/P_c1fae9a1069f374", "root/E_drawer_1_25/E_a341292_26/P_2395815294aecd74", "root/E_drawer_1_25/E_a341288_27/P_484736a79e26a134", "root/E_drawer_1_25/E_a341459_28/P_9efd7f9a5be2b374", "root/E_drawer_1_25/E_a341456_30/P_2649345e6834b374", "root/E_table_32/E_part_34/E_Group_35/P_e9973dbb9f131b74", "root/E_table_32/E_cabinet_39/E_Group_40/P_957e51b913c9b374", "root/E_table_32/E_cabinet_39/E_shelf_41/P_1f055f29259af374", "root/E_table_32/E_cabinet_39/E_Group_42/P_ff4f6f2eef8d3374", "root/E_table_32/E_cabinet_39/E_Group_43/P_a6a5da57bab9d374", "root/E_table_32/E_cabinet_39/E_Group_44/P_9db3f595b19eb374", "root/E_table_32/E_cabinet_39/E_leg_3_46/P_c68666167fbbbb89", "root/E_table_32/E_leg_47/E_a341371_50/P_873ba258e1588c89", "root/E_mirror_52/E_a341553_53/P_458a9e52b8cc89", "root/E_mirror_52/E_a341555_54/P_321ade1612288c89", "root/E_mirror_52/E_a341554_55/P_93b3ad234c7e4c89", "root/E_mirror_52/E_a341552_56/P_9da5a1382b9e8c89", "root/E_mirror_52/E_a341550_57/P_b32559a4a7928c89", "root/E_mirror_52/E_a341549_58/P_a2d3508533e91289"]
+
+[attribution.physics]
+mass_kg = 93.07587573476613
+unclamped_kg = 93.07587573476613
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "27 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 22 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "table"
+language_annotations = ["table", "white dressing table with a rounded rectangular mirror and a low brown side unit"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "white dressing table with a rounded rectangular mirror and a low brown side unit"

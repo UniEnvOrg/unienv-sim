@@ -1,0 +1,67 @@
+id = "fixtures/artvip/cabinet_2"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/cabinet_2.usd" = "intake:fixtures/artvip/cabinet_2/source/cabinet_2.usd"
+"source/resource/img/5c497d9e00da966e8c0562622e803278.png" = "intake:fixtures/artvip/cabinet_2/source/resource/img/5c497d9e00da966e8c0562622e803278.png"
+"source/resource/img/a642f24132aca7c168e6b729939a3e5e.png" = "intake:fixtures/artvip/cabinet_2/source/resource/img/a642f24132aca7c168e6b729939a3e5e.png"
+"source/resource/img/e45767d91f070b345bf72c90e8dde386.png" = "intake:fixtures/artvip/cabinet_2/source/resource/img/e45767d91f070b345bf72c90e8dde386.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/cabinet_2/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/cabinet_2/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cabinet_2, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 2 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 30 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/cabinet/cabinet_2"
+source_id = "cabinet_2"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/cabinet_2.usd"]
+scripts_removed = ["./resource/cabinet_control.py"]
+original_sha256 = "7a13473a4504265793475f4a3a2fa458d7cbde47a67dc7271f7c6c6d167beb6c"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_drawer1_1/E_com1_3/P_feb7152d0f273e8d", "root/E_body1_4/E_part4_5/P_3d5302dab1c21e8d", "root/E_body1_4/E_part1_7/P_110d0047ff63de8d", "root/E_body1_4/E_part2_8/P_320862a88da61e8d", "root/E_body1_4/E_part5_9/P_50baf67c2990b68d"]
+reflected_colliders = ["root/E_body1_4/E_part4_5/P_3d5302dab1c21e8d", "root/E_body1_4/E_part1_7/P_110d0047ff63de8d", "root/E_body1_4/E_part2_8/P_320862a88da61e8d", "root/E_body1_4/E_part5_9/P_50baf67c2990b68d"]
+original_layer_sha256 = ["7a13473a4504265793475f4a3a2fa458d7cbde47a67dc7271f7c6c6d167beb6c"]
+
+[attribution.physics]
+mass_kg = 5.5140603441072935
+unclamped_kg = 5.5140603441072935
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "2 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 30 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to cabinet range [5, 150] kg"
+
+[metadata]
+noun = "cabinet"
+language_annotations = ["cabinet", "small grey-brown cabinet with a white veined top and an open shelf"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "small grey-brown cabinet with a white veined top and an open shelf"

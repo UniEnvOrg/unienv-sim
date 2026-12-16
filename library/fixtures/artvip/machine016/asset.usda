@@ -1,0 +1,688 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/model_machine016_0.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (1, 0, 0, 0)
+    double3 xformOp:translate:uniEnvBase = (0.0106503910538569, 0.014040753630551406, 0.000017762957380342698)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "E_knob_37" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-3.917386e-17, 0.0026012058, -2.7014776e-17)
+        float3 physics:diagonalInertia = (0.0000013149075, 0.0000013164204, 0.0000014557315)
+        float physics:mass = 0.02109771
+        quatf physics:principalAxes = (0.49990696, -0.49990696, -0.50009304, -0.50009304)
+
+        over "RevoluteJoint_machine016_middle" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:maxForce = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        over "P_edd618c0e2dd47b7" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "E_knob001_33" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-4.0344255e-17, 7.602414e-17, -1.8209992e-17)
+        float3 physics:diagonalInertia = (4.4703066e-7, 4.471358e-7, 8.173135e-7)
+        float physics:mass = 0.013223785
+        quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+
+        over "RevoluteJoint_machine016_middle1" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:maxForce = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        over "P_79abad4ea9acc7b7" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "E_knob002_32" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-3.9449246e-17, 0.004050722, -7.095658e-18)
+        float3 physics:diagonalInertia = (1.709118e-7, 2.063452e-7, 2.0667483e-7)
+        float physics:mass = 0.007887843
+        quatf physics:principalAxes = (0.48034447, 0.51891154, 0.51891154, 0.48034447)
+
+        over "RevoluteJoint_machine016_middle2" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:maxForce = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        over "P_d39b39901ded39b7" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "E_knob002_29" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-3.948367e-17, 0.004050722, 3.6444515e-18)
+        float3 physics:diagonalInertia = (1.709118e-7, 2.063452e-7, 2.0667483e-7)
+        float physics:mass = 0.007887843
+        quatf physics:principalAxes = (0.48034447, 0.51891154, 0.51891154, 0.48034447)
+
+        over "RevoluteJoint_machine016_middle3" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:maxForce = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        over "P_c412d3715d46c7b7" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "E_Component90_1" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.0051727337, 0.048280947, 0.26816952)
+        float3 physics:diagonalInertia = (0.9678939, 2.1115177, 2.3044422)
+        float physics:mass = 39.781693
+        quatf physics:principalAxes = (0.34873712, -0.6027361, -0.6222483, -0.35762918)
+
+        over "FixedJoint" (
+            active = false
+        )
+        {
+        }
+
+        over "E_Component98_10"
+        {
+            over "P_d7af7dc4539647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component99_11"
+        {
+            over "P_ad914a8a393647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component100_12"
+        {
+            over "P_22ddbf7bb9c8afb7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component100_13"
+        {
+            over "P_5a6e4d60fdb647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component101_14"
+        {
+            over "P_fb8f8c71c48647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component101_15"
+        {
+            over "P_194c1f5ce00597b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component102_16"
+        {
+            over "P_156517e83eb047b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component103_17"
+        {
+            over "P_4b5ddc9d1e570c77" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component104_18"
+        {
+            over "P_2c59514135b04fb7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component105_19"
+        {
+            over "P_400829669c8647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component89_2"
+        {
+            over "P_6067ceaab959eeaa" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component106_20"
+        {
+            over "P_f9519330b2f447b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component107_21"
+        {
+            over "P_e6642d42fbfd77b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_screen_22"
+        {
+            over "P_b361e56541a647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_screen001_23"
+        {
+            over "P_2acd640857dc47b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component110_24"
+        {
+            over "P_3835ec154c3347b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component111_25"
+        {
+            over "P_c80c9c54e6b05937" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component112_26"
+        {
+            over "P_c09295c6388647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component113_27"
+        {
+            over "P_7110ed199f3fc7b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component114_28"
+        {
+            over "P_db3471c442c047b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component91_3"
+        {
+            over "P_5af46c3018466eaa" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component113_30"
+        {
+            over "P_12cf192309f847b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component114_31"
+        {
+            over "P_2f9eee98779087b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component113_34"
+        {
+            over "P_7b9b509ad559c7b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component117_35"
+        {
+            over "P_bd315ddc27a8f7b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component118_36"
+        {
+            over "P_15805fd4c3d777b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component120_38"
+        {
+            over "P_30844f7c848ba7b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component120_39"
+        {
+            over "P_1c27b91fa59647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component92_4"
+        {
+            over "P_840f14e90efae6aa" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component120_40"
+        {
+            over "P_82afa6066dc10bb7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component120_41"
+        {
+            over "P_dfd6f04d72c647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component121_42"
+        {
+            over "P_f588a028cd3d5fb7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component122_43"
+        {
+            over "P_c6850544448647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component123_44"
+        {
+            over "P_3632a3d05a700937" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component124_45"
+        {
+            over "P_8fa0459b2a6c7b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component125_46"
+        {
+            over "P_54f4668a179647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component126_47"
+        {
+            over "P_4218908968da47b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component123_48"
+        {
+            over "P_2828c923420647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component122_49"
+        {
+            over "P_580a52858f61c7b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component93_5"
+        {
+            over "P_9750fec2bd3a6eaa" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component127_50"
+        {
+            over "P_d32df55bb92647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_button_51"
+        {
+            over "P_20ccfbe48647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component127_52"
+        {
+            over "P_17ca3b1f968647b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_button_53"
+        {
+            over "P_4a5feefd9a77c7b7" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component129_54"
+        {
+            over "P_225c8fb9358620cf" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component130_55"
+        {
+            over "P_b3a06622f51620cf" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_knob003_56"
+        {
+            over "E_Group_57"
+            {
+                over "P_4e09abe13f3092cf" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                }
+            }
+
+            over "E_Component132_58"
+            {
+                over "P_53d24318370620cf" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                }
+            }
+
+            over "E_Component133_59"
+            {
+                over "P_aea3c241b08620cf" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                }
+            }
+        }
+
+        over "E_Component94_6"
+        {
+            over "P_4c15453e2c1e6eaa" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component95_7"
+        {
+            over "P_6305cebdf80b1eaa" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component96_8"
+        {
+            over "P_6f97ef2ba9e6aa" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "E_Component97_9"
+        {
+            over "P_902a0a6696716eaa" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+}
+

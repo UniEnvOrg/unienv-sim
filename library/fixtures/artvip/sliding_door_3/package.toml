@@ -1,0 +1,70 @@
+id = "fixtures/artvip/sliding_door_3"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_sliding_door_3.usd" = "intake:fixtures/artvip/sliding_door_3/source/model_sliding_door_3.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/sliding_door_3/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/sliding_door_3/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP sliding_door_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 18 reflected source colliders baked to link space (lossless)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/filing_cabinet/sliding_door/sliding_door_3"
+source_id = "sliding_door_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_sliding_door_3.usd"]
+scripts_removed = []
+original_sha256 = "18d6a80d6855a2eb98143e290fe8b075c9de93665f5261336180cb0aa3f06050"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+disabled_colliders = ["root/E_door_2_9/E_Component54_11/P_8d6a7de1b1ad36df", "root/E_door_2_9/E_Component18_13/P_6f97be8c82045006", "root/E_door_2_9/E_Component18_15/P_b63a734a93605206", "root/E_door_2_9/E_Component55_16/P_a556478c725ebb06", "root/E_door_2_9/E_Component56_18/P_5ba4d34cceca9006", "root/E_door_2_9/handle_right/P_53a20cbdc7135006", "root/E_door_2_9/handle_right/P_9d7bbf36224c5006", "root/E_door_2_9/handle_right/P_83008aa25a424006", "root/E_door_2_9/handle_right/P_93e4b92973e29bdf", "root/E_door_1_19/E_Component56_21/P_5db35a89170a9006", "root/E_door_1_19/E_Component55_23/P_1af83426b15f5006", "root/E_door_1_19/E_Component54_24/P_aa27a9e9bb8d089b", "root/E_door_1_19/E_Component18_25/P_c7340e3098a4b89b", "root/E_door_1_19/E_Component18_28/P_a1bda645fcb289b", "root/E_door_1_19/handle_left/P_b06428754454b006", "root/E_door_1_19/handle_left/P_6d5dc6cc53bb289b", "root/E_door_1_19/handle_left/P_32b248630d1f289b", "root/E_door_1_19/handle_left/P_1f28845148301006"]
+reflected_colliders = ["root/E_door_2_9/E_Component54_11/P_8d6a7de1b1ad36df", "root/E_door_2_9/E_Component18_13/P_6f97be8c82045006", "root/E_door_2_9/E_Component18_15/P_b63a734a93605206", "root/E_door_2_9/E_Component55_16/P_a556478c725ebb06", "root/E_door_2_9/E_Component56_18/P_5ba4d34cceca9006", "root/E_door_2_9/handle_right/P_53a20cbdc7135006", "root/E_door_2_9/handle_right/P_9d7bbf36224c5006", "root/E_door_2_9/handle_right/P_83008aa25a424006", "root/E_door_2_9/handle_right/P_93e4b92973e29bdf", "root/E_door_1_19/E_Component56_21/P_5db35a89170a9006", "root/E_door_1_19/E_Component55_23/P_1af83426b15f5006", "root/E_door_1_19/E_Component54_24/P_aa27a9e9bb8d089b", "root/E_door_1_19/E_Component18_25/P_c7340e3098a4b89b", "root/E_door_1_19/E_Component18_28/P_a1bda645fcb289b", "root/E_door_1_19/handle_left/P_b06428754454b006", "root/E_door_1_19/handle_left/P_6d5dc6cc53bb289b", "root/E_door_1_19/handle_left/P_32b248630d1f289b", "root/E_door_1_19/handle_left/P_1f28845148301006"]
+mdl_paths_removed = ["./NVIDIA/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["18d6a80d6855a2eb98143e290fe8b075c9de93665f5261336180cb0aa3f06050"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 75.367900504311
+unclamped_kg = 75.367900504311
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 2700 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "18 reflected source colliders baked to link space (lossless)"
+material_class = "aluminium"
+static_friction = 0.61
+dynamic_friction = 0.47
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell aluminium, clamped to sliding_door range [10, 180] kg"
+
+[metadata]
+noun = "cabinet"
+part_nouns = { E_door_2_9 = "door", E_door_1_19 = "door" }
+language_annotations = ["cabinet", "grey cabinet with glass sliding doors and two shelves"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "grey cabinet with glass sliding doors and two shelves"

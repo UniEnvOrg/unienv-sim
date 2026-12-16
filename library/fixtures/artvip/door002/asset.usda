@@ -1,0 +1,242 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/model_door.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (1, 0, 0, 0)
+    double3 xformOp:translate:uniEnvBase = (-0.0040784614440917966, -0.01733430074505806, 0.006818986427617073)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "E_door_1"
+    {
+        over "E_door1_2" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.51436335, 0.00003757133, 1.1779238)
+            float3 physics:diagonalInertia = (1.7632737, 8.664573, 10.397157)
+            float physics:mass = 18.97047
+            quatf physics:principalAxes = (0.49774575, -0.49782625, -0.5021694, -0.5022391)
+
+            over "RevoluteJoint_door_middle" (
+                delete apiSchemas = ["PhysicsDriveAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = None
+                float drive:angular:physics:maxForce = None
+                float drive:angular:physics:stiffness = None
+                float drive:angular:physics:targetPosition = None
+                uniform token drive:angular:physics:type = None
+            }
+
+            def Mesh "UniEnvConvex_0004" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                rel material:binding:physics = </root/UniEnvDryContact>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+                point3f[] points = [(-3.2619951e-9, 0.0275, 2.3383), (-3.2619951e-9, -0.0275, 2.3383), (-3.2619951e-9, 0.0275, 0), (-0.9845, 0.0275, 2.3383), (-0.9845, -0.0275, 2.3383), (-3.2619951e-9, -0.0275, 0), (-0.9845, 0.0275, 0), (-0.9845, -0.0275, 0)]
+                uniform token purpose = "guide"
+                uniform token subdivisionScheme = "none"
+            }
+
+            over "E_group_3"
+            {
+                over "P_f65a290ec023fe00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Mesh "UniEnvConvex_0005" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 7, 0, 7, 4, 0, 4, 1, 1, 4, 8, 1, 8, 5, 2, 5, 8, 2, 8, 9, 2, 9, 6, 3, 6, 9, 3, 9, 7, 4, 7, 9, 4, 9, 8]
+                rel material:binding:physics = </root/UniEnvDryContact>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+                point3f[] points = [(-0.8558555, 0.0556521, 1.8928382), (-0.8558555, 0.051649556, 1.8928382), (-0.8558555, 0.0556521, 0.7534382), (-0.8932555, 0.0556521, 1.8928382), (-0.889353, 0.027452098, 1.8928382), (-0.8558555, 0.051649556, 0.7534382), (-0.8932555, 0.0556521, 0.7534382), (-0.8932555, 0.027452098, 1.8928382), (-0.889353, 0.027452098, 0.7534382), (-0.8932555, 0.027452098, 0.7534382)]
+                uniform token purpose = "guide"
+                uniform token subdivisionScheme = "none"
+            }
+
+            over "E_handle_4"
+            {
+                over "P_8a55312ec217fe00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Mesh "UniEnvConvex_0006" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 7, 0, 7, 4, 0, 4, 1, 1, 4, 8, 1, 8, 5, 2, 5, 8, 2, 8, 9, 2, 9, 6, 3, 6, 9, 3, 9, 7, 4, 7, 9, 4, 9, 8]
+                rel material:binding:physics = </root/UniEnvDryContact>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+                point3f[] points = [(-0.8558555, -0.050329454, 1.8931382), (-0.8558555, -0.054332003, 1.8931382), (-0.8558555, -0.050329454, 0.7537382), (-0.889353, -0.026131999, 1.8931382), (-0.8932555, -0.054332003, 1.8931382), (-0.8558555, -0.054332003, 0.7537382), (-0.889353, -0.026131999, 0.7537382), (-0.8932555, -0.026131999, 1.8931382), (-0.8932555, -0.054332003, 0.7537382), (-0.8932555, -0.026131999, 0.7537382)]
+                uniform token purpose = "guide"
+                uniform token subdivisionScheme = "none"
+            }
+
+            over "E_handle1_5"
+            {
+                over "P_c834d8cb1dad7e00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+
+        over "E_body_6" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.549807, 0.04838574, 2.0950108)
+            float3 physics:diagonalInertia = (2.3879898, 9.840978, 12.196155)
+            float physics:mass = 12.749524
+            quatf physics:principalAxes = (0.5003628, -0.49977884, -0.49963778, -0.50022024)
+
+            over "FixedJoint" (
+                active = false
+            )
+            {
+            }
+
+            def Mesh "UniEnvConvex_0000" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                rel material:binding:physics = </root/UniEnvDryContact>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+                point3f[] points = [(-1.049534, 0.010391401, 2.3511193), (-1.049534, 0.0815914, 2.3511193), (-0.050134014, 0.010391401, 2.3511193), (-1.049534, 0.010391401, 2.9511192), (-1.049534, 0.0815914, 2.9511192), (-0.050134014, 0.0815914, 2.3511193), (-0.050134014, 0.010391401, 2.9511192), (-0.050134014, 0.0815914, 2.9511192)]
+                uniform token purpose = "guide"
+                uniform token subdivisionScheme = "none"
+            }
+
+            over "E_panel20_10"
+            {
+                over "P_eced188c719e2e00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Mesh "UniEnvConvex_0001" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                int[] faceVertexIndices = [0, 1, 7, 0, 7, 2, 0, 2, 9, 0, 9, 3, 0, 3, 4, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 14, 1, 14, 7, 2, 7, 15, 2, 15, 8, 2, 8, 9, 3, 9, 17, 3, 17, 10, 3, 10, 11, 3, 11, 4, 4, 11, 12, 4, 12, 5, 5, 12, 6, 6, 13, 22, 6, 22, 14, 6, 12, 13, 7, 14, 15, 8, 15, 23, 8, 23, 16, 8, 16, 9, 9, 16, 17, 10, 17, 25, 10, 25, 18, 10, 18, 19, 10, 19, 11, 11, 19, 20, 11, 20, 12, 12, 20, 21, 12, 21, 13, 13, 21, 34, 13, 34, 22, 14, 22, 23, 14, 23, 15, 16, 23, 35, 16, 35, 24, 16, 24, 25, 16, 25, 17, 18, 25, 39, 18, 39, 26, 18, 26, 19, 19, 26, 27, 19, 27, 28, 19, 28, 29, 19, 29, 30, 19, 30, 20, 20, 30, 31, 20, 31, 32, 20, 32, 33, 20, 33, 21, 21, 33, 43, 21, 43, 34, 22, 34, 35, 22, 35, 23, 24, 36, 37, 24, 37, 38, 24, 38, 39, 24, 39, 25, 24, 35, 45, 24, 45, 36, 26, 39, 38, 26, 38, 27, 27, 38, 46, 27, 46, 40, 27, 40, 28, 28, 40, 41, 28, 41, 31, 28, 31, 30, 28, 30, 29, 31, 41, 32, 32, 41, 47, 32, 47, 42, 32, 42, 43, 32, 43, 33, 34, 43, 35, 35, 43, 42, 35, 42, 44, 35, 44, 45, 36, 45, 44, 36, 44, 37, 37, 44, 47, 37, 47, 46, 37, 46, 38, 40, 46, 47, 40, 47, 41, 42, 47, 44]
+                rel material:binding:physics = </root/UniEnvDryContact>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+                point3f[] points = [(-0.04895509, -0.014028934, 0.014997062), (-0.001044911, -0.014028934, 0.014997062), (-0.04895509, -0.014028934, 2.943003), (-0.06396641, 0.0056510633, 0.014997062), (-0.048373383, -0.0026220551, -0.0044918633), (-0.0016266173, -0.0026220551, -0.0044918633), (0.013966408, 0.0056510633, 0.014997062), (-0.001044911, -0.014028934, 2.943003), (-0.048373383, -0.0026220551, 2.9624918), (-0.06396641, 0.0056510633, 2.943003), (-0.06626901, 0.035233736, 0.014997062), (-0.060419604, 0.035233736, -0.0068189865), (0.010419602, 0.035233736, -0.0068189865), (0.016269008, 0.035233736, 0.014997062), (0.013966408, 0.0056510633, 2.943003), (-0.0016266173, -0.0026220551, 2.9624918), (-0.060419604, 0.035233736, 2.964819), (-0.06626901, 0.035233736, 2.943003), (-0.06626901, 0.064766265, 0.014997062), (-0.060419604, 0.064766265, -0.0068189865), (0.010419602, 0.064766265, -0.0068189865), (0.016269008, 0.064766265, 0.014997062), (0.016269008, 0.035233736, 2.943003), (0.010419602, 0.035233736, 2.964819), (-0.060419604, 0.064766265, 2.964819), (-0.06626901, 0.064766265, 2.943003), (-0.06396641, 0.09434894, 0.014997062), (-0.058100846, 0.10278501, -0.003910215), (-0.0397851, 0.11247459, -0.0044918633), (-0.03749866, 0.092431076, -0.0062371613), (-0.012501341, 0.092431076, -0.0062371613), (-0.0102149015, 0.11247459, -0.0044918633), (0.008100846, 0.10278501, -0.003910215), (0.013966408, 0.09434894, 0.014997062), (0.016269008, 0.064766265, 2.943003), (0.010419602, 0.064766265, 2.964819), (-0.03749866, 0.092431076, 2.9642372), (-0.0397851, 0.11247459, 2.9624918), (-0.058100846, 0.10278501, 2.9619102), (-0.06396641, 0.09434894, 2.943003), (-0.04895509, 0.11402894, 0.014997062), (-0.001044911, 0.11402894, 0.014997062), (0.008100846, 0.10278501, 2.9619102), (0.013966408, 0.09434894, 2.943003), (-0.0102149015, 0.11247459, 2.9624918), (-0.012501341, 0.092431076, 2.9642372), (-0.04895509, 0.11402894, 2.943003), (-0.001044911, 0.11402894, 2.943003)]
+                uniform token purpose = "guide"
+                uniform token subdivisionScheme = "none"
+            }
+
+            over "E_window_frame12_7"
+            {
+                over "P_7580db7e7b403a00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Mesh "UniEnvConvex_0002" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                rel material:binding:physics = </root/UniEnvDryContact>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+                point3f[] points = [(-0.0005103, 0.1000104, 3.0064192), (-0.0005103, 0.1000104, 2.9564192), (-1.0995103, 0.1000104, 3.0064192), (-0.0005103, 0.000010398117, 3.0064192), (-0.0005103, 0.000010398117, 2.9564192), (-1.0995103, 0.1000104, 2.9564192), (-1.0995103, 0.000010398117, 3.0064192), (-1.0995103, 0.000010398117, 2.9564192)]
+                uniform token purpose = "guide"
+                uniform token subdivisionScheme = "none"
+            }
+
+            over "E_window_frame13_8"
+            {
+                over "P_db5bd455d5db6e00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Mesh "UniEnvConvex_0003" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                int[] faceVertexIndices = [0, 1, 7, 0, 7, 2, 0, 2, 9, 0, 9, 3, 0, 3, 4, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 14, 1, 14, 7, 2, 7, 15, 2, 15, 8, 2, 8, 9, 3, 9, 17, 3, 17, 10, 3, 10, 11, 3, 11, 4, 4, 11, 12, 4, 12, 5, 5, 12, 6, 6, 13, 22, 6, 22, 14, 6, 12, 13, 7, 14, 15, 8, 15, 23, 8, 23, 16, 8, 16, 9, 9, 16, 17, 10, 17, 25, 10, 25, 18, 10, 18, 19, 10, 19, 11, 11, 19, 20, 11, 20, 12, 12, 20, 21, 12, 21, 13, 13, 21, 34, 13, 34, 22, 14, 22, 23, 14, 23, 15, 16, 23, 35, 16, 35, 24, 16, 24, 25, 16, 25, 17, 18, 25, 39, 18, 39, 26, 18, 26, 19, 19, 26, 27, 19, 27, 28, 19, 28, 29, 19, 29, 30, 19, 30, 20, 20, 30, 31, 20, 31, 32, 20, 32, 33, 20, 33, 21, 21, 33, 43, 21, 43, 34, 22, 34, 35, 22, 35, 23, 24, 36, 37, 24, 37, 38, 24, 38, 39, 24, 39, 25, 24, 35, 45, 24, 45, 36, 26, 39, 38, 26, 38, 27, 27, 38, 46, 27, 46, 40, 27, 40, 28, 28, 40, 41, 28, 41, 31, 28, 31, 30, 28, 30, 29, 31, 41, 32, 32, 41, 47, 32, 47, 42, 32, 42, 43, 32, 43, 33, 34, 43, 35, 35, 43, 42, 35, 42, 44, 35, 44, 45, 36, 45, 44, 36, 44, 37, 37, 44, 47, 37, 47, 46, 37, 46, 38, 40, 46, 47, 40, 47, 41, 42, 47, 44]
+                rel material:binding:physics = </root/UniEnvDryContact>
+                uniform token physics:approximation = "convexHull"
+                bool physics:collisionEnabled = 1
+                point3f[] points = [(-1.098448, -0.0140290335, 0.013416262), (-1.0505378, -0.0140290335, 0.013416262), (-1.098448, -0.0140290335, 2.941422), (-1.1134593, 0.0056509636, 0.013416262), (-1.0978663, -0.002622155, -0.0060726637), (-1.0511196, -0.002622155, -0.0060726637), (-1.0355265, 0.0056509636, 0.013416262), (-1.0505378, -0.0140290335, 2.941422), (-1.0978663, -0.002622155, 2.960911), (-1.1134593, 0.0056509636, 2.941422), (-1.1157619, 0.035233635, 0.013416262), (-1.1099125, 0.035233635, -0.008399786), (-1.0390733, 0.035233635, -0.008399786), (-1.0332239, 0.035233635, 0.013416262), (-1.0355265, 0.0056509636, 2.941422), (-1.0511196, -0.002622155, 2.960911), (-1.1099125, 0.035233635, 2.9632382), (-1.1157619, 0.035233635, 2.941422), (-1.1157619, 0.06476617, 0.013416262), (-1.1099125, 0.06476617, -0.008399786), (-1.0390733, 0.06476617, -0.008399786), (-1.0332239, 0.06476617, 0.013416262), (-1.0332239, 0.035233635, 2.941422), (-1.0390733, 0.035233635, 2.9632382), (-1.1099125, 0.06476617, 2.9632382), (-1.1157619, 0.06476617, 2.941422), (-1.1134593, 0.09434884, 0.013416262), (-1.1075938, 0.10278491, -0.005491015), (-1.089278, 0.11247449, -0.0060726637), (-1.0869915, 0.09243098, -0.007817961), (-1.0619942, 0.09243098, -0.007817961), (-1.0597078, 0.11247449, -0.0060726637), (-1.0413921, 0.10278491, -0.005491015), (-1.0355265, 0.09434884, 0.013416262), (-1.0332239, 0.06476617, 2.941422), (-1.0390733, 0.06476617, 2.9632382), (-1.0869915, 0.09243098, 2.9626563), (-1.089278, 0.11247449, 2.960911), (-1.1075938, 0.10278491, 2.9603293), (-1.1134593, 0.09434884, 2.941422), (-1.098448, 0.114028834, 0.013416262), (-1.0505378, 0.114028834, 0.013416262), (-1.0413921, 0.10278491, 2.9603293), (-1.0355265, 0.09434884, 2.941422), (-1.0597078, 0.11247449, 2.960911), (-1.0619942, 0.09243098, 2.9626563), (-1.098448, 0.114028834, 2.941422), (-1.0505378, 0.114028834, 2.941422)]
+                uniform token purpose = "guide"
+                uniform token subdivisionScheme = "none"
+            }
+
+            over "E_window_frame12_9"
+            {
+                over "P_e42822adf04ffe00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </root/UniEnvDryContact>
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.5
+    }
+}
+

@@ -1,0 +1,69 @@
+id = "objects/artvip/trash_can_22"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_trash_can_22.usd" = "intake:objects/artvip/trash_can_22/source/model_trash_can_22.usd"
+"source/resource/img/626056d108a21983030e448b752d052d.png" = "intake:objects/artvip/trash_can_22/source/resource/img/626056d108a21983030e448b752d052d.png"
+"source/resource/material.usd" = "intake:objects/artvip/trash_can_22/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:objects/artvip/trash_can_22/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP trash_can_22, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (1 from authored OmniPBR/OmniGlass inputs, 0 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 60 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/trash_can/trash_can_22"
+source_id = "trash_can_22"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_trash_can_22.usd"]
+scripts_removed = []
+original_sha256 = "cabc1d2b834fb3a83f169ddc39d3ec8994639ff8be6a51745bb19f1eb1499ee8"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/OmniPBR.outputs:mdl:displacement", "root/materials/OmniPBR.outputs:mdl:surface", "root/materials/OmniPBR.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_1219/P_75b75e24ca46c755", "root/E_lib_1220/P_d0ad74fae45ce7ab"]
+mdl_paths_removed = ["OmniPBR.mdl"]
+original_layer_sha256 = ["cabc1d2b834fb3a83f169ddc39d3ec8994639ff8be6a51745bb19f1eb1499ee8"]
+
+[attribution.mdl_preview_from]
+"root/materials/OmniPBR" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 13.244694759523016
+unclamped_kg = 13.244694759523016
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 60 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to trash_can range [0.15, 15] kg"
+
+[metadata]
+noun = "trash can"
+language_annotations = ["trash can", "green lidded trash can with a white recycling symbol"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "green lidded trash can with a white recycling symbol"

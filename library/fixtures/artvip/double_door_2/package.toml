@@ -1,0 +1,70 @@
+id = "fixtures/artvip/double_door_2"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_double_door_2.usda" = "intake:fixtures/artvip/double_door_2/source/model_double_door_2.usda"
+"source/resource/material.usda" = "intake:fixtures/artvip/double_door_2/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:fixtures/artvip/double_door_2/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP double_door_2, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 21 reflected source colliders baked to link space (lossless)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/filing_cabinet/double_door/double_door_2"
+source_id = "double_door_2"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_double_door_2.usda"]
+scripts_removed = []
+original_sha256 = "0e6df4ffaf666c5c2734da8baf37b457bb51f17448d738f9d6e3ee8f75d7cd94"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_1/E_Component15_2/P_7d426f1c561b2a06", "root/E_body_1/E_Component14_3/P_435cf7538f53c06", "root/E_body_1/E_Component6_4/P_1ee46ac435522e06", "root/E_body_1/E_Component4_5/P_f90f54570a8c2e06", "root/E_body_1/E_Component4_6/P_fa41c6f658852e06", "root/E_body_1/E_Component6_7/P_b0fb07cbf102ee06", "root/E_body_1/E_Component5_8/P_1f7e50d94c8a2e06", "root/E_door_1_11/E_Component8_12/P_6b43cf8011c27806", "root/E_door_1_11/E_Component8_12/P_64fc8a3d34aefe06", "root/E_door_1_11/E_Component7_14/P_90294a755f722e06", "root/E_door_1_11/E_Component7_15/P_8c6f28096aab9e06", "root/E_door_1_11/E_Component12_16/P_6ab7486f959a3a06", "root/E_door_1_11/E_Component13_17/P_a79e045682890714", "root/E_door_1_11/E_Component_18/P_fb4bfc3ed8838714", "root/E_door_2_19/E_Component10_21/P_1a44d5d3bd4a0714", "root/E_door_3_22/E_Component10_24/P_671524a670e0714", "root/E_door_4_25/E_Component13_27/P_8c1559b27cd60714", "root/E_door_4_25/E_Component_28/P_c1f223a50e9cf14", "root/E_door_4_25/E_Component7_29/P_4616ef4b520c0714", "root/E_door_4_25/E_Component7_30/P_e68975bc51320714", "root/E_door_4_25/E_Component12_31/P_6fb48ac6d135cf14"]
+reflected_colliders = ["root/E_body_1/E_Component15_2/P_7d426f1c561b2a06", "root/E_body_1/E_Component14_3/P_435cf7538f53c06", "root/E_body_1/E_Component6_4/P_1ee46ac435522e06", "root/E_body_1/E_Component4_5/P_f90f54570a8c2e06", "root/E_body_1/E_Component4_6/P_fa41c6f658852e06", "root/E_body_1/E_Component6_7/P_b0fb07cbf102ee06", "root/E_body_1/E_Component5_8/P_1f7e50d94c8a2e06", "root/E_door_1_11/E_Component8_12/P_6b43cf8011c27806", "root/E_door_1_11/E_Component8_12/P_64fc8a3d34aefe06", "root/E_door_1_11/E_Component7_14/P_90294a755f722e06", "root/E_door_1_11/E_Component7_15/P_8c6f28096aab9e06", "root/E_door_1_11/E_Component12_16/P_6ab7486f959a3a06", "root/E_door_1_11/E_Component13_17/P_a79e045682890714", "root/E_door_1_11/E_Component_18/P_fb4bfc3ed8838714", "root/E_door_2_19/E_Component10_21/P_1a44d5d3bd4a0714", "root/E_door_3_22/E_Component10_24/P_671524a670e0714", "root/E_door_4_25/E_Component13_27/P_8c1559b27cd60714", "root/E_door_4_25/E_Component_28/P_c1f223a50e9cf14", "root/E_door_4_25/E_Component7_29/P_4616ef4b520c0714", "root/E_door_4_25/E_Component7_30/P_e68975bc51320714", "root/E_door_4_25/E_Component12_31/P_6fb48ac6d135cf14"]
+mdl_paths_removed = ["./NVIDIA/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["0e6df4ffaf666c5c2734da8baf37b457bb51f17448d738f9d6e3ee8f75d7cd94"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 27.591691439397685
+unclamped_kg = 27.591691439397685
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_door_1_11', 'E_door_2_19')]. These parts may pass through each other when moved."
+collision_basis = "21 reflected source colliders baked to link space (lossless)"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell wood, clamped to double_door range [20, 250] kg"
+
+[metadata]
+noun = "cabinet"
+part_nouns = { E_door_1_11 = "door", E_door_2_19 = "door", E_door_3_22 = "door", E_door_4_25 = "door" }
+language_annotations = ["cabinet", "tall grey cabinet with glass upper doors and solid lower doors"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "tall grey cabinet with glass upper doors and solid lower doors"

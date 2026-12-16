@@ -1,0 +1,74 @@
+id = "objects/artvip/desk_lamp_collected_light3"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/Users/jujux/AppData/Local/Temp/3e43288af7051037/textures/T_BR_01_YRZ_TD03_01.jpg" = "intake:objects/artvip/desk_lamp_collected_light3/source/Users/jujux/AppData/Local/Temp/3e43288af7051037/textures/T_BR_01_YRZ_TD03_01.jpg"
+"source/Users/jujux/AppData/Local/Temp/3e43288af7051037/textures/T_BR_01_YRZ_TD03_02.png" = "intake:objects/artvip/desk_lamp_collected_light3/source/Users/jujux/AppData/Local/Temp/3e43288af7051037/textures/T_BR_01_YRZ_TD03_02.png"
+"source/light3.usd" = "intake:objects/artvip/desk_lamp_collected_light3/source/light3.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP desk_lamp_collected_light3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (5 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source non-convex collider replaced by 2 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (3 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/desk_lamp/Collected_light3"
+source_id = "desk_lamp_collected_light3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/light3.usd"]
+scripts_removed = []
+original_sha256 = "6a1fa13422cb3cf2d43f7e269333eafd834a2d459ba76c342ace366b217055d1"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Mi_BR_01_YRZ_TD03_01.outputs:mdl:displacement", "root/materials/Mi_BR_01_YRZ_TD03_01.outputs:mdl:surface", "root/materials/Mi_BR_01_YRZ_TD03_01.outputs:mdl:volume", "root/materials/Mi_BR_01_YRZ_TD03_02.outputs:mdl:displacement", "root/materials/Mi_BR_01_YRZ_TD03_02.outputs:mdl:surface", "root/materials/Mi_BR_01_YRZ_TD03_02.outputs:mdl:volume", "root/materials/T_BR_01_YRZ_TD03_01.outputs:mdl:displacement", "root/materials/T_BR_01_YRZ_TD03_01.outputs:mdl:surface", "root/materials/T_BR_01_YRZ_TD03_01.outputs:mdl:volume", "root/materials/T_BR_01_YRZ_TD03_02.outputs:mdl:displacement", "root/materials/T_BR_01_YRZ_TD03_02.outputs:mdl:surface", "root/materials/T_BR_01_YRZ_TD03_02.outputs:mdl:volume", "root/materials/Mi_BR_01_YRZ_TD03_034.outputs:mdl:displacement", "root/materials/Mi_BR_01_YRZ_TD03_034.outputs:mdl:surface", "root/materials/Mi_BR_01_YRZ_TD03_034.outputs:mdl:volume", "root/materials/Light_5000K.outputs:mdl:displacement", "root/materials/Light_5000K.outputs:mdl:surface", "root/materials/Light_5000K.outputs:mdl:volume"]
+disabled_colliders = ["root/body/body", "root/body/on_off1/on_off1", "root/body/on_off/on_off", "root/light/light/light"]
+planar_colliders = ["root/body/on_off1/on_off1", "root/body/on_off/on_off", "root/light/light/light"]
+mdl_paths_removed = ["OmniPBR.mdl", "OmniPBR.mdl", "OmniPBR.mdl", "OmniPBR_Opacity.mdl", "OmniPBR.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Emissives/Light_5000K.mdl"]
+original_layer_sha256 = ["6a1fa13422cb3cf2d43f7e269333eafd834a2d459ba76c342ace366b217055d1"]
+
+[attribution.mdl_preview_from]
+"root/materials/Mi_BR_01_YRZ_TD03_01" = "omnipbr-inputs"
+"root/materials/Mi_BR_01_YRZ_TD03_02" = "omnipbr-inputs"
+"root/materials/T_BR_01_YRZ_TD03_01" = "omnipbr-inputs"
+"root/materials/T_BR_01_YRZ_TD03_02" = "omnipbr-inputs"
+"root/materials/Mi_BR_01_YRZ_TD03_034" = "omnipbr-inputs"
+"root/materials/Light_5000K" = "preset:Light_5000K"
+
+[attribution.physics]
+mass_kg = 1.409347578123076
+unclamped_kg = 1.409347578123076
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('body', 'light')]. These parts may pass through each other when moved."
+collision_basis = "Source non-convex collider replaced by 2 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (3 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to desk_lamp range [0.3, 8] kg"
+
+[metadata]
+noun = "desk lamp"
+language_annotations = ["desk lamp", "white desk lamp folded flat over a rectangular base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "white desk lamp folded flat over a rectangular base"

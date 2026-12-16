@@ -1,0 +1,63 @@
+id = "objects/artvip/folder_21"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_folder_21.usd" = "intake:objects/artvip/folder_21/source/model_folder_21.usd"
+"source/resource/img/cb1fa4729d7973885634fc5a31d8d247.png" = "intake:objects/artvip/folder_21/source/resource/img/cb1fa4729d7973885634fc5a31d8d247.png"
+"source/resource/material.usd" = "intake:objects/artvip/folder_21/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:objects/artvip/folder_21/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP folder_21, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 7 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/stationery/folder/folder_21"
+source_id = "folder_21"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "dbd384ead9b6bea9a099daf76b190114e93262dc2640cc0e181fc9fcae1b050d"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/P_885454c8d635e53e", "root/E_body_1/E_part1_6/P_c54a3f2cfd37e63e", "root/E_envelope/P_54d5a8c04de2a8e4", "root/E_envelope/E_part1_1_5/P_c42b63357b414535"]
+
+[attribution.physics]
+mass_kg = 0.38110234695902656
+unclamped_kg = 0.38110234695902656
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 500 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 7 CoACD convex pieces"
+material_class = "cardboard"
+static_friction = 0.55
+dynamic_friction = 0.4
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell cardboard, clamped to folder range [0.03, 1] kg"
+
+[metadata]
+noun = "folder"
+language_annotations = ["folder", "flat brown folder with silver corner protectors"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "flat brown folder with silver corner protectors"

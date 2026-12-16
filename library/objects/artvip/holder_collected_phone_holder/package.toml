@@ -1,0 +1,66 @@
+id = "objects/artvip/holder_collected_phone_holder"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/phone holder.usd" = "intake:objects/artvip/holder_collected_phone_holder/source/phone holder.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP holder_collected_phone_holder, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (1 from authored OmniPBR/OmniGlass inputs, 0 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source non-convex collider replaced by 59 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/holder/Collected_phone%20holder"
+source_id = "holder_collected_phone_holder"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/phone holder.usd"]
+scripts_removed = []
+original_sha256 = "cb5b308ffde46d057d8281eaf0f53c542ee3bb1b820bb1f67c872db7fa3e3f0b"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Mi_BR_01_YRZ_SJZJ01_01.outputs:mdl:displacement", "root/materials/Mi_BR_01_YRZ_SJZJ01_01.outputs:mdl:surface", "root/materials/Mi_BR_01_YRZ_SJZJ01_01.outputs:mdl:volume"]
+disabled_colliders = ["root/body/body", "root/rod/rod", "root/rod/rod1/rod1", "root/clamp1/clamp1", "root/clamp/clamp"]
+mdl_paths_removed = ["OmniPBR.mdl"]
+original_layer_sha256 = ["cb5b308ffde46d057d8281eaf0f53c542ee3bb1b820bb1f67c872db7fa3e3f0b"]
+
+[attribution.mdl_preview_from]
+"root/materials/Mi_BR_01_YRZ_SJZJ01_01" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 1.4947734360965845
+unclamped_kg = 1.4947734360965845
+mass_distribution = "Integrated solid collider volumes; estimate at 2700 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 59 CoACD convex pieces"
+material_class = "aluminium"
+static_friction = 0.61
+dynamic_friction = 0.47
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid aluminium, clamped to holder range [0.03, 3] kg"
+
+[metadata]
+noun = "device holder"
+language_annotations = ["device holder", "black phone holder on a short upright post with a square base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "black phone holder on a short upright post with a square base"

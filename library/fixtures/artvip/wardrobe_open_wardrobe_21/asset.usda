@@ -1,0 +1,168 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/open_wardrobe_21.usdc@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (1, 0, 0, 0)
+    double3 xformOp:translate:uniEnvBase = (-0.02249145694077015, 2.9802322387695312e-8, 1.347029154885604e-7)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "doorA" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.010033098, 0.2481193, -1.110027e-8)
+        float3 physics:diagonalInertia = (0.21705854, 3.1388118, 3.354589)
+        float physics:mass = 9.852937
+        quatf physics:principalAxes = (0.70710665, -0.00035004452, -0.7071067, -0.00035003654)
+
+        over "RevoluteJoint" (
+            active = false
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        def PhysicsRevoluteJoint "doorA_RevoluteJoint" (
+            apiSchemas = None
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </root/body>
+            rel physics:body1 = </root/doorA>
+            float physics:breakForce = inf
+            float physics:breakTorque = inf
+            point3f physics:localPos0 = (0.29000017, -0.5015, 1.0425001)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -90
+            float physics:upperLimit = 0
+        }
+
+        over "__005___1_005_3_1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "doorB" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.0100289695, -0.24821989, -1.0388012e-8)
+        float3 physics:diagonalInertia = (0.21730371, 3.1400707, 3.356092)
+        float physics:mass = 9.856948
+        quatf physics:principalAxes = (0.70710665, 0.00033304948, -0.7071067, 0.00033305757)
+
+        over "RevoluteJoint" (
+            active = false
+            delete apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+        }
+
+        def PhysicsRevoluteJoint "doorB_RevoluteJoint" (
+            apiSchemas = None
+        )
+        {
+            float drive:angular:physics:damping = None
+            float drive:angular:physics:stiffness = None
+            float drive:angular:physics:targetPosition = None
+            uniform token drive:angular:physics:type = None
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </root/body>
+            rel physics:body1 = </root/doorB>
+            float physics:breakForce = inf
+            float physics:breakTorque = inf
+            point3f physics:localPos0 = (0.29000005, 0.50149995, 1.0425001)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 90
+        }
+
+        over "__005___1_005_4_1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+    }
+
+    over "body" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08937775, -2.7890824e-8, 1.0088625)
+        float3 physics:diagonalInertia = (9.997971, 26.92755, 32.842205)
+        float physics:mass = 53.614235
+        quatf physics:principalAxes = (0.70473164, 2.6212277e-8, -0.70947397, 2.7020425e-8)
+
+        over "FixedJoint" (
+            active = false
+        )
+        {
+        }
+
+        over "__005___1_005_1_1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+
+        over "__005___1_005_2_1"
+        {
+            over "__005___1_005_2_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "__005___1_005_2_2"
+        {
+            over "__005___1_005_2_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.45
+    }
+}
+

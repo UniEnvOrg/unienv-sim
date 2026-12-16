@@ -1,0 +1,80 @@
+id = "fixtures/artvip/double_door_5"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/double_door_5.usdc" = "intake:fixtures/artvip/double_door_5/source/double_door_5.usdc"
+"source/textures/Arrows_road_marking_01_diffuse_xtm.png" = "intake:fixtures/artvip/double_door_5/source/textures/Arrows_road_marking_01_diffuse_xtm.png"
+"source/textures/Arrows_road_marking_01_normal_xtm.png" = "intake:fixtures/artvip/double_door_5/source/textures/Arrows_road_marking_01_normal_xtm.png"
+"source/textures/Arrows_road_marking_01_roughness_xtm.png" = "intake:fixtures/artvip/double_door_5/source/textures/Arrows_road_marking_01_roughness_xtm.png"
+"source/textures/concrete_white_diffuse_xtm.jpg" = "intake:fixtures/artvip/double_door_5/source/textures/concrete_white_diffuse_xtm.jpg"
+"source/textures/concrete_white_normal_xtm.jpg" = "intake:fixtures/artvip/double_door_5/source/textures/concrete_white_normal_xtm.jpg"
+"source/textures/concrete_white_specular_xtm.jpg" = "intake:fixtures/artvip/double_door_5/source/textures/concrete_white_specular_xtm.jpg"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP double_door_5, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (1 from authored OmniPBR/OmniGlass inputs, 0 from a UniEnv preset table, 3 from OmniGlass defaults). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/filing_cabinet/double_door/double_door_5"
+source_id = "double_door_5"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/double_door_5.usdc"]
+scripts_removed = []
+original_sha256 = "1cd67d745cc4bc6259cd07a0a6daf3c050872164c06819726981bda0a3abf89f"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/Looks/OmniGlass.outputs:mdl:displacement", "root/Looks/OmniGlass.outputs:mdl:surface", "root/Looks/OmniGlass.outputs:mdl:volume", "root/Looks/OmniGlass_01.outputs:mdl:displacement", "root/Looks/OmniGlass_01.outputs:mdl:surface", "root/Looks/OmniGlass_01.outputs:mdl:volume", "root/Looks/OmniGlass_02.outputs:mdl:displacement", "root/Looks/OmniGlass_02.outputs:mdl:surface", "root/Looks/OmniGlass_02.outputs:mdl:volume", "root/Looks/OmniGlass_03.outputs:mdl:displacement", "root/Looks/OmniGlass_03.outputs:mdl:surface", "root/Looks/OmniGlass_03.outputs:mdl:volume"]
+mdl_paths_removed = ["OmniGlass.mdl", "OmniGlass.mdl", "OmniGlass.mdl", "OmniGlass.mdl"]
+original_layer_sha256 = ["1cd67d745cc4bc6259cd07a0a6daf3c050872164c06819726981bda0a3abf89f"]
+
+[attribution.mdl_preview_from]
+"root/Looks/OmniGlass" = "omnipbr-inputs"
+"root/Looks/OmniGlass_01" = "omniglass-defaults"
+"root/Looks/OmniGlass_02" = "omniglass-defaults"
+"root/Looks/OmniGlass_03" = "omniglass-defaults"
+
+[attribution.renamed_joints]
+"root/doorA/RevoluteJoint" = "doorA_RevoluteJoint"
+"root/doorB/RevoluteJoint" = "doorB_RevoluteJoint"
+"root/doorC/RevoluteJoint" = "doorC_RevoluteJoint"
+"root/doorD/RevoluteJoint" = "doorD_RevoluteJoint"
+
+[attribution.physics]
+mass_kg = 72.02688389542335
+unclamped_kg = 72.02688389542335
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell wood, clamped to double_door range [20, 250] kg"
+
+[metadata]
+noun = "cabinet"
+part_nouns = { doorA = "door", doorB = "door", doorC = "door", doorD = "door" }
+language_annotations = ["cabinet", "tall white cabinet with a pair of plain doors above two smaller panels"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "tall white cabinet with a pair of plain doors above two smaller panels"

@@ -1,0 +1,70 @@
+id = "fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_pull_shoe_cabinet_1.usd" = "intake:fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_1/source/model_pull_shoe_cabinet_1.usd"
+"source/resource/img/49652c579280b0a8551eb5173f89401e.png" = "intake:fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_1/source/resource/img/49652c579280b0a8551eb5173f89401e.png"
+"source/resource/img/d667290de5da9df00f46d8b2962809ee.png" = "intake:fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_1/source/resource/img/d667290de5da9df00f46d8b2962809ee.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_1/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_1/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP shoe_cabinet_pull_shoe_cabinet_1, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 13 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/shoe_cabinet/pull_shoe_cabinet_1"
+source_id = "shoe_cabinet_pull_shoe_cabinet_1"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_pull_shoe_cabinet_1.usd"]
+scripts_removed = []
+original_sha256 = "e28c51e014a452bad18e0761d84eec992abb25fc266a921784477ff82eaf0d4e"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Iron.outputs:mdl:displacement", "root/materials/Iron.outputs:mdl:surface", "root/materials/Iron.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_1/P_be5e284bcf78c1cb", "root/E_drawer_2/E_base_3/P_fc63b3e0def77ac0"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Metals/Iron.mdl"]
+original_layer_sha256 = ["e28c51e014a452bad18e0761d84eec992abb25fc266a921784477ff82eaf0d4e"]
+
+[attribution.mdl_preview_from]
+"root/materials/Iron" = "preset:Iron"
+
+[attribution.physics]
+mass_kg = 22.09072164027272
+unclamped_kg = 22.09072164027272
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 13 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to shoe_cabinet range [3, 100] kg"
+
+[metadata]
+noun = "shoe cabinet"
+language_annotations = ["shoe cabinet", "narrow brown wood-grain shoe cabinet with a curved silver handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "narrow brown wood-grain shoe cabinet with a curved silver handle"

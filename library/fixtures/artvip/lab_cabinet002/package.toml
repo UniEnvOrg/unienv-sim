@@ -1,0 +1,66 @@
+id = "fixtures/artvip/lab_cabinet002"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_lab_cabinet003.usd" = "intake:fixtures/artvip/lab_cabinet002/source/model_lab_cabinet003.usd"
+"source/resource/img/877f390708c33c74fbabd5ea1b887144.png" = "intake:fixtures/artvip/lab_cabinet002/source/resource/img/877f390708c33c74fbabd5ea1b887144.png"
+"source/resource/img/b34614490170b5b5a1196c0c642293a6.png" = "intake:fixtures/artvip/lab_cabinet002/source/resource/img/b34614490170b5b5a1196c0c642293a6.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/lab_cabinet002/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/lab_cabinet002/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP lab_cabinet002, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 7 reflected source colliders baked to link space (lossless). Source planar collider replaced by a 2 mm slab (2 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/lab_items/lab_cabinet/lab_cabinet002"
+source_id = "lab_cabinet002"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "65e527533d822b8604a03b7857f050f29019a5a303a0840394e5c548a4cc56ea"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_doorl1_1/E_ComponentM80_3/P_e42ac655a0007e5f", "root/E_doorl1_1/E_ComponentM7_4/P_a6278c285a334a5f", "root/E_doorl1_1/E_ComponentM7_5/P_222d1d6622887e5f", "root/E_doorl1_1/E_ComponentM6_7/P_4464e962ae4fe05f", "root/E_doorr2_8/E_ComponentM80_10/P_ca5387f461c2376e", "root/E_doorr2_8/E_ComponentM6_13/P_60e88a50d238976e", "root/E_doorr2_8/E_handle_9/P_7e460658df6c7e5f", "root/E_doorr_15/E_shelf_17/P_b1b30dee1fd6576e", "root/E_doorl_18/E_handle_19/P_92e9765d57583084"]
+reflected_colliders = ["root/E_doorl1_1/E_ComponentM7_4/P_a6278c285a334a5f", "root/E_doorl1_1/E_ComponentM7_5/P_222d1d6622887e5f", "root/E_doorl1_1/E_ComponentM6_7/P_4464e962ae4fe05f", "root/E_doorr2_8/E_ComponentM80_10/P_ca5387f461c2376e", "root/E_doorr2_8/E_ComponentM6_13/P_60e88a50d238976e", "root/E_doorr2_8/E_handle_9/P_7e460658df6c7e5f", "root/E_doorr_15/E_shelf_17/P_b1b30dee1fd6576e", "root/E_doorl_18/E_handle_19/P_92e9765d57583084"]
+planar_colliders = ["root/E_doorl1_1/E_ComponentM80_3/P_e42ac655a0007e5f", "root/E_doorr2_8/E_ComponentM80_10/P_ca5387f461c2376e"]
+
+[attribution.physics]
+mass_kg = 287.80905914121695
+unclamped_kg = 287.80905914121695
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "7 reflected source colliders baked to link space (lossless). Source planar collider replaced by a 2 mm slab (2 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to lab_cabinet range [8, 300] kg"
+
+[metadata]
+noun = "laboratory cabinet"
+language_annotations = ["laboratory cabinet", "tall white laboratory cabinet with glass upper doors and solid lower doors"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "tall white laboratory cabinet with glass upper doors and solid lower doors"

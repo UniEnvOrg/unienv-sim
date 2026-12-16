@@ -1,0 +1,71 @@
+id = "fixtures/artvip/wardrobe_open_wardrobe_9"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_open_wardrobe_9.usd" = "intake:fixtures/artvip/wardrobe_open_wardrobe_9/source/model_open_wardrobe_9.usd"
+"source/resource/img/0a1380dc2e15feb15e5b215dd2ae9cfe.png" = "intake:fixtures/artvip/wardrobe_open_wardrobe_9/source/resource/img/0a1380dc2e15feb15e5b215dd2ae9cfe.png"
+"source/resource/img/c83027b355ef587a29659fb941c60f79.png" = "intake:fixtures/artvip/wardrobe_open_wardrobe_9/source/resource/img/c83027b355ef587a29659fb941c60f79.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/wardrobe_open_wardrobe_9/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/wardrobe_open_wardrobe_9/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP wardrobe_open_wardrobe_9, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 2 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 27 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/wardrobe/open_wardrobe_9"
+source_id = "wardrobe_open_wardrobe_9"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_open_wardrobe_9.usd"]
+scripts_removed = []
+original_sha256 = "7c209fc7a925bef53ac7a0b6ff10c579920811fc218e99f37513a676bfb501da"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Plastic.outputs:mdl:displacement", "root/materials/Plastic.outputs:mdl:surface", "root/materials/Plastic.outputs:mdl:volume", "root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+disabled_colliders = ["root/E_door_1_1/P_3d853b0c7bfa7562", "root/E_door_2_2/P_7876dfbab46c9a5f", "root/E_body_3/P_158934f06d7cc65f", "root/E_door_3_4/P_55f9a7f9d4e4ce5f", "root/E_door_3_4/P_f71d34a179452715", "root/E_door_4_5/P_2cde8d21546fb15", "root/E_door_4_5/P_71d88216b1626715"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Plastics/Plastic.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["7c209fc7a925bef53ac7a0b6ff10c579920811fc218e99f37513a676bfb501da"]
+
+[attribution.mdl_preview_from]
+"root/materials/Plastic" = "preset:Plastic"
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 137.5394791199776
+unclamped_kg = 137.5394791199776
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 2 link pairs whose collision solids intersect at the rest pose: [('E_door_2_2', 'E_door_3_4'), ('E_door_3_4', 'E_door_4_5')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 27 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to wardrobe range [20, 300] kg"
+
+[metadata]
+noun = "wardrobe"
+language_annotations = ["wardrobe", "wide white wardrobe with two dark inset panels on the right"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "wide white wardrobe with two dark inset panels on the right"

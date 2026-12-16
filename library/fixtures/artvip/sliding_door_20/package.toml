@@ -1,0 +1,71 @@
+id = "fixtures/artvip/sliding_door_20"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_sliding_door_20.usd" = "intake:fixtures/artvip/sliding_door_20/source/model_sliding_door_20.usd"
+"source/resource/img/6ce2aed0c5ceaaac27237a91163e87ff.png" = "intake:fixtures/artvip/sliding_door_20/source/resource/img/6ce2aed0c5ceaaac27237a91163e87ff.png"
+"source/resource/img/f1f93bb3166c64765be0561f84b93a1c.png" = "intake:fixtures/artvip/sliding_door_20/source/resource/img/f1f93bb3166c64765be0561f84b93a1c.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/sliding_door_20/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:fixtures/artvip/sliding_door_20/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP sliding_door_20, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 10 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/filing_cabinet/sliding_door/sliding_door_20"
+source_id = "sliding_door_20"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_sliding_door_20.usd"]
+scripts_removed = []
+original_sha256 = "31e91e96835767de725295e1b138cbbbda9ba62bc7edce03d65efef4ab63551d"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_3/P_ea646fea39bafc87"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["31e91e96835767de725295e1b138cbbbda9ba62bc7edce03d65efef4ab63551d"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 31.700178065117658
+unclamped_kg = 31.700178065117658
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 2700 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 10 CoACD convex pieces"
+material_class = "aluminium"
+static_friction = 0.61
+dynamic_friction = 0.47
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell aluminium, clamped to sliding_door range [10, 180] kg"
+
+[metadata]
+noun = "cabinet"
+part_nouns = { E_door1_7 = "door", E_door2_8 = "door" }
+language_annotations = ["cabinet", "dark grey cabinet with two sliding doors divided into square panels"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "dark grey cabinet with two sliding doors divided into square panels"

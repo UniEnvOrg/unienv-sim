@@ -1,0 +1,63 @@
+id = "fixtures/artvip/fume_extractor_arm"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_fume_extractor_arm.usd" = "intake:fixtures/artvip/fume_extractor_arm/source/model_fume_extractor_arm.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/fume_extractor_arm/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/fume_extractor_arm/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP fume_extractor_arm, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 3 reflected source colliders baked to link space (lossless)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/lab_items/fume_extractor_arm/fume_extractor_arm"
+source_id = "fume_extractor_arm"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "3a25078010a05bd7dd268c7a5e48f9a14ba84fc15eb6850c0b32fa20ca772dcb"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_leg_09/E_qingmo_6986366_14/P_30901c02dd01c8fc", "root/E_leg1_16/E_qingmo_6986366_19/P_e7bd82d15167447c", "root/E_leg2_23/E_qingmo_6986366_26/P_261cafcbc736747c"]
+reflected_colliders = ["root/E_leg_09/E_qingmo_6986366_14/P_30901c02dd01c8fc", "root/E_leg1_16/E_qingmo_6986366_19/P_e7bd82d15167447c", "root/E_leg2_23/E_qingmo_6986366_26/P_261cafcbc736747c"]
+
+[attribution.physics]
+mass_kg = 6.703850464754709
+unclamped_kg = 6.703850464754709
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 2700 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "3 reflected source colliders baked to link space (lossless)"
+material_class = "aluminium"
+static_friction = 0.61
+dynamic_friction = 0.47
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell aluminium, clamped to fume_extractor_arm range [2, 45] kg"
+
+[metadata]
+noun = "extraction arm"
+language_annotations = ["extraction arm", "white fume extractor arm with a round hood and black pivot caps"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "white fume extractor arm with a round hood and black pivot caps"

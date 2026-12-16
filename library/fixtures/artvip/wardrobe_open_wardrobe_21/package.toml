@@ -1,0 +1,70 @@
+id = "fixtures/artvip/wardrobe_open_wardrobe_21"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/open_wardrobe_21.usdc" = "intake:fixtures/artvip/wardrobe_open_wardrobe_21/source/open_wardrobe_21.usdc"
+"source/textures/Planks06_diffuse_xtm.jpg" = "intake:fixtures/artvip/wardrobe_open_wardrobe_21/source/textures/Planks06_diffuse_xtm.jpg"
+"source/textures/Planks06_metal_xtm.jpg" = "intake:fixtures/artvip/wardrobe_open_wardrobe_21/source/textures/Planks06_metal_xtm.jpg"
+"source/textures/Planks06_normal_xtm.jpg" = "intake:fixtures/artvip/wardrobe_open_wardrobe_21/source/textures/Planks06_normal_xtm.jpg"
+"source/textures/Planks06_roughness_xtm.jpg" = "intake:fixtures/artvip/wardrobe_open_wardrobe_21/source/textures/Planks06_roughness_xtm.jpg"
+"source/textures/concrete_white_diffuse_xtm.jpg" = "intake:fixtures/artvip/wardrobe_open_wardrobe_21/source/textures/concrete_white_diffuse_xtm.jpg"
+"source/textures/concrete_white_normal_xtm.jpg" = "intake:fixtures/artvip/wardrobe_open_wardrobe_21/source/textures/concrete_white_normal_xtm.jpg"
+"source/textures/concrete_white_specular_xtm.jpg" = "intake:fixtures/artvip/wardrobe_open_wardrobe_21/source/textures/concrete_white_specular_xtm.jpg"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP wardrobe_open_wardrobe_21, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/wardrobe/open_wardrobe_21"
+source_id = "wardrobe_open_wardrobe_21"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "79da7ad053f98f2c7eef785af9bc07f7e82ee8d42f7c77aa1f12e8cb7c8157af"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+
+[attribution.renamed_joints]
+"root/doorA/RevoluteJoint" = "doorA_RevoluteJoint"
+"root/doorB/RevoluteJoint" = "doorB_RevoluteJoint"
+
+[attribution.physics]
+mass_kg = 73.32411992782075
+unclamped_kg = 73.32411992782075
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to wardrobe range [20, 300] kg"
+
+[metadata]
+noun = "wardrobe"
+part_nouns = { doorA = "door", doorB = "door" }
+language_annotations = ["wardrobe", "tall white wardrobe with two panelled doors and small centre handles"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "tall white wardrobe with two panelled doors and small centre handles"

@@ -1,0 +1,66 @@
+id = "fixtures/artvip/shoe_cabinet_5"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/shoe_cabinet_5.usdc" = "intake:fixtures/artvip/shoe_cabinet_5/source/shoe_cabinet_5.usdc"
+"source/textures/concrete_white_diffuse_xtm.jpg" = "intake:fixtures/artvip/shoe_cabinet_5/source/textures/concrete_white_diffuse_xtm.jpg"
+"source/textures/concrete_white_normal_xtm.jpg" = "intake:fixtures/artvip/shoe_cabinet_5/source/textures/concrete_white_normal_xtm.jpg"
+"source/textures/concrete_white_specular_xtm.jpg" = "intake:fixtures/artvip/shoe_cabinet_5/source/textures/concrete_white_specular_xtm.jpg"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP shoe_cabinet_5, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/shoe_cabinet/shoe_cabinet_5"
+source_id = "shoe_cabinet_5"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "bc7dc5fbcaa9288c5a73a0c10d40c62aa1b4d4748114b68ab5f0f59aea724d2e"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+
+[attribution.renamed_joints]
+"root/doorA/RevoluteJoint" = "doorA_RevoluteJoint"
+"root/doorB/RevoluteJoint" = "doorB_RevoluteJoint"
+
+[attribution.physics]
+mass_kg = 40.75736305863815
+unclamped_kg = 40.75736305863815
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to shoe_cabinet range [3, 100] kg"
+
+[metadata]
+noun = "shoe cabinet"
+part_nouns = { doorA = "door", doorB = "door" }
+language_annotations = ["shoe cabinet", "slim white shoe cabinet with a plain front and recessed base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "slim white shoe cabinet with a plain front and recessed base"

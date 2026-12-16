@@ -1,0 +1,66 @@
+id = "fixtures/artvip/toilet_closestool_5"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_closestool_5.usda" = "intake:fixtures/artvip/toilet_closestool_5/source/model_closestool_5.usda"
+"source/resource/material.usda" = "intake:fixtures/artvip/toilet_closestool_5/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:fixtures/artvip/toilet_closestool_5/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP toilet_closestool_5, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual geometry retained. Source SDF collider replaced by 64 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/toilet/closestool_5"
+source_id = "toilet_closestool_5"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "25e2889400289c7ce1c18f534f404972df7471ec48b132bee32c523c503b3d0e"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_toiletlid_1/P_22193e6275719470", "root/E_toiletseat_4/P_6dccca1241959370", "root/E_body_5/P_3a140efebf6a2370", "root/E_button_1_03/P_9a0dd7a4f8dd370", "root/E_button_2_04/P_47b4e0213985d370"]
+
+[attribution.renamed_joints]
+"root/E_button_1_03/PrismaticJoint" = "E_button_1_03_PrismaticJoint"
+"root/E_button_2_04/PrismaticJoint" = "E_button_2_04_PrismaticJoint"
+
+[attribution.physics]
+mass_kg = 12.0
+unclamped_kg = 7.616146614949484
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 2300 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_toiletlid_1', 'E_toiletseat_4')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 64 CoACD convex pieces"
+material_class = "ceramic_tile"
+static_friction = 0.6
+dynamic_friction = 0.4
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell ceramic_tile, clamped to toilet range [12, 65] kg"
+
+[metadata]
+noun = "toilet"
+language_annotations = ["toilet", "white toilet with a closed oval lid and a raised rear housing"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "white toilet with a closed oval lid and a raised rear housing"

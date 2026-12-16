@@ -1,0 +1,69 @@
+id = "objects/artvip/pump_bottle_pressure_pump_14"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_pressure_pump_14.usd" = "intake:objects/artvip/pump_bottle_pressure_pump_14/source/model_pressure_pump_14.usd"
+"source/resource/img/76f20c45fad10ac84bf5462ef2f2c2dc.png" = "intake:objects/artvip/pump_bottle_pressure_pump_14/source/resource/img/76f20c45fad10ac84bf5462ef2f2c2dc.png"
+"source/resource/material.usd" = "intake:objects/artvip/pump_bottle_pressure_pump_14/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/pump_bottle_pressure_pump_14/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP pump_bottle_pressure_pump_14, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 118 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/pump_bottle/pressure_pump_14"
+source_id = "pump_bottle_pressure_pump_14"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_pressure_pump_14.usd"]
+scripts_removed = []
+original_sha256 = "baa7dea9135d3a5fea0c0e4fb25647302fd7732dcb47d467c4fbc0cc836e3a83"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Glazed_Glass.outputs:mdl:displacement", "root/materials/Glazed_Glass.outputs:mdl:surface", "root/materials/Glazed_Glass.outputs:mdl:volume"]
+disabled_colliders = ["root/E_pump_1/P_d7fab0e05b28d069", "root/E_body_3/P_2b85e35c5f30a95d", "root/E_body_3/P_f0326f13e2b0a95d", "root/E_body_3/E_cap_2/P_49d26635f5f7295d", "root/E_body_3/E_cap_2/P_145e73afb730a95d"]
+mdl_paths_removed = ["./NVIDIA/Materials/2023_2_1/Base/Glass/Glazed_Glass.mdl"]
+original_layer_sha256 = ["baa7dea9135d3a5fea0c0e4fb25647302fd7732dcb47d467c4fbc0cc836e3a83"]
+
+[attribution.mdl_preview_from]
+"root/materials/Glazed_Glass" = "preset:Glazed_Glass"
+
+[attribution.physics]
+mass_kg = 0.1877306761317341
+unclamped_kg = 0.1877306761317341
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 118 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to pump_bottle range [0.015, 1.5] kg"
+
+[metadata]
+noun = "pump bottle"
+language_annotations = ["pump bottle", "clear round pump bottle with a black top and a white label"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "clear round pump bottle with a black top and a white label"

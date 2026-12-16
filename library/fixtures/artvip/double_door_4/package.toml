@@ -1,0 +1,70 @@
+id = "fixtures/artvip/double_door_4"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_double_door_4.usd" = "intake:fixtures/artvip/double_door_4/source/model_double_door_4.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/double_door_4/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/double_door_4/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP double_door_4, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 26 reflected source colliders baked to link space (lossless)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/filing_cabinet/double_door/double_door_4"
+source_id = "double_door_4"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_double_door_4.usd"]
+scripts_removed = ["./resource/cabinet_control.py"]
+original_sha256 = "be5b62a33e7f7cd26a952772ea9d0853a6e464f815edae130d9fc978c4657dc6"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 6
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_1/E_Component14_10/P_aa1a89c4d85f9ca9", "root/E_body_1/E_Component15_11/P_f6fc88012c729da9", "root/E_body_1/E_Component5_2/P_2afd80030e33c3a8", "root/E_body_1/E_Component4_3/P_172c3556b11fc3a8", "root/E_body_1/E_Component4_4/P_eec81827f1d993a8", "root/E_body_1/E_Component4_5/P_cc3420132aefc3a8", "root/E_body_1/E_Component22_6/P_e4279bf50897c3a8", "root/E_body_1/E_Component19_7/P_4521a895deb39c08", "root/E_body_1/E_Component6_8/P_458367f23591c3a8", "root/E_body_1/E_Component6_9/P_23ec66b0e72455a8", "root/E_door_1_12/handle_1/P_eb7f87301f642ca9", "root/E_door_1_12/handle_1/P_1eea4688ec7f9ca9", "root/E_door_2_15/E_Component17_16/P_f3c28ae252ba5ca9", "root/E_door_2_15/E_Component17_16/P_e1c8562446239ca9", "root/E_door_3_18/handle_5/P_7bcb6813c1ef75b7", "root/E_door_3_18/handle_5/P_75d6c068ce4cab7", "root/E_drawer_2_24/E_Component19_25/P_8102edc2c31469be", "root/E_drawer_2_24/E_Component20_27/P_2599d858d60107cc", "root/E_drawer_2_24/E_Component19_28/P_e701df30636cbfcc", "root/E_drawer_2_24/E_Component19_29/P_42794875b72f27cc", "root/E_drawer_2_24/E_Component4_30/P_64f8e748775727cc", "root/E_drawer_1_31/E_Component20_32/P_2bc816d3d5ef27cc", "root/E_drawer_1_31/E_Component19_33/P_5dfcd07f98433dcc", "root/E_drawer_1_31/E_Component19_34/P_2e273a0679a527cc", "root/E_drawer_1_31/E_Component19_35/P_ce482ee9f5eda7cc", "root/E_drawer_1_31/E_Component4_37/P_43b489c51b7500d3"]
+reflected_colliders = ["root/E_body_1/E_Component14_10/P_aa1a89c4d85f9ca9", "root/E_body_1/E_Component15_11/P_f6fc88012c729da9", "root/E_body_1/E_Component5_2/P_2afd80030e33c3a8", "root/E_body_1/E_Component4_3/P_172c3556b11fc3a8", "root/E_body_1/E_Component4_4/P_eec81827f1d993a8", "root/E_body_1/E_Component4_5/P_cc3420132aefc3a8", "root/E_body_1/E_Component22_6/P_e4279bf50897c3a8", "root/E_body_1/E_Component19_7/P_4521a895deb39c08", "root/E_body_1/E_Component6_8/P_458367f23591c3a8", "root/E_body_1/E_Component6_9/P_23ec66b0e72455a8", "root/E_door_1_12/handle_1/P_eb7f87301f642ca9", "root/E_door_1_12/handle_1/P_1eea4688ec7f9ca9", "root/E_door_2_15/E_Component17_16/P_f3c28ae252ba5ca9", "root/E_door_2_15/E_Component17_16/P_e1c8562446239ca9", "root/E_door_3_18/handle_5/P_7bcb6813c1ef75b7", "root/E_door_3_18/handle_5/P_75d6c068ce4cab7", "root/E_drawer_2_24/E_Component19_25/P_8102edc2c31469be", "root/E_drawer_2_24/E_Component20_27/P_2599d858d60107cc", "root/E_drawer_2_24/E_Component19_28/P_e701df30636cbfcc", "root/E_drawer_2_24/E_Component19_29/P_42794875b72f27cc", "root/E_drawer_2_24/E_Component4_30/P_64f8e748775727cc", "root/E_drawer_1_31/E_Component20_32/P_2bc816d3d5ef27cc", "root/E_drawer_1_31/E_Component19_33/P_5dfcd07f98433dcc", "root/E_drawer_1_31/E_Component19_34/P_2e273a0679a527cc", "root/E_drawer_1_31/E_Component19_35/P_ce482ee9f5eda7cc", "root/E_drawer_1_31/E_Component4_37/P_43b489c51b7500d3"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["be5b62a33e7f7cd26a952772ea9d0853a6e464f815edae130d9fc978c4657dc6"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 30.566939803590586
+unclamped_kg = 30.566939803590586
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "26 reflected source colliders baked to link space (lossless)"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell wood, clamped to double_door range [20, 250] kg"
+
+[metadata]
+noun = "cabinet"
+part_nouns = { E_door_1_12 = "door", E_door_2_15 = "door", E_door_3_18 = "door", E_door_4_21 = "door", E_drawer_2_24 = "drawer", E_drawer_1_31 = "drawer" }
+language_annotations = ["cabinet", "tall white cabinet with glass upper doors, two drawers and solid lower doors"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "tall white cabinet with glass upper doors, two drawers and solid lower doors"

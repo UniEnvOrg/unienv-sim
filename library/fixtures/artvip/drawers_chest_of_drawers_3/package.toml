@@ -1,0 +1,65 @@
+id = "fixtures/artvip/drawers_chest_of_drawers_3"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_chest_of_drawers_3.usd" = "intake:fixtures/artvip/drawers_chest_of_drawers_3/source/model_chest_of_drawers_3.usd"
+"source/resource/img/4fb807ee231b454754e212c7a6033c3a.png" = "intake:fixtures/artvip/drawers_chest_of_drawers_3/source/resource/img/4fb807ee231b454754e212c7a6033c3a.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/drawers_chest_of_drawers_3/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/drawers_chest_of_drawers_3/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP drawers_chest_of_drawers_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 28 reflected source colliders baked to link space (lossless)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/filing_cabinet/drawers/chest_of_drawers_3"
+source_id = "drawers_chest_of_drawers_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_chest_of_drawers_3.usd"]
+scripts_removed = ["./resource/filing_control.py"]
+original_sha256 = "22dffe1ee8bc2cc7b0eff78992df219f5cf3186a79788529b89a7ac0f41e81b0"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_Component42M1_10/P_af3316dbbb32a474", "root/E_body_1/E_Component42M1_13/P_67fb07998cec50ed", "root/E_body_1/E_Component63_15/E_Component19_16/P_1dc3ae5b9e6e50ed", "root/E_body_1/E_Component63_15/E_Component20_18/P_7e66caa8c9350ed", "root/E_body_1/E_Component63_15/E_Component137_22/E_Component79_23/P_df2970128d0fd46d", "root/E_body_1/E_Component63_15/E_Component137_22/E_Component80_24/P_6a6f75931a5f40ed", "root/E_body_1/E_Component63_15/E_Component137_22/E_Component77_25/P_7c64d5345f0f50ed", "root/E_body_1/E_Group_2/E_Component30_6/P_56d606db41b7a474", "root/E_body_1/E_Component65_26/E_Component17_28/P_e28ffd1cb18b90ed", "root/E_body_1/E_Component65_26/E_Component17_30/P_84f4da9d193650ed", "root/E_body_1/E_Component65_26/E_Component17_31/P_b16cae721975b0ed", "root/E_body_1/E_Component65_26/E_Component17_32/P_68a59e53b44c50ed", "root/E_body_1/E_Component62_38/E_Component19_39/P_4356a697bf4d11db", "root/E_body_1/E_Component62_38/E_Component20_41/P_80de8f05f973a9db", "root/E_body_1/E_Component62_38/E_Component136_45/E_Component80_46/P_9886bfde31af29db", "root/E_body_1/E_Component62_38/E_Component136_45/E_Component77_47/P_77f8687d972104db", "root/E_body_1/E_Component62_38/E_Component136_45/E_Component79_48/P_987b31d25892a9db", "root/E_body_1/E_Component64_49/E_Component17_51/P_13df5ace4f0c165b", "root/E_body_1/E_Component64_49/E_Component17_53/P_3d1531199e85165b", "root/E_body_1/E_Component64_49/E_Component17_54/P_a343b00e612c165b", "root/E_body_1/E_Component64_49/E_Component17_55/P_f269fee3724c165b", "root/E_body_1/E_Component42M1_9/P_c520102e37ac6474", "root/E_drawer_2_61/E_Component44_63/P_8e8455261cd1da5b", "root/E_drawer_2_61/E_Component45_64/P_5abb318e5b66165b", "root/E_drawer_1_72/E_Component44_74/P_836913abf92c02d8", "root/E_drawer_1_72/E_Component45_82/P_64f2e2f2a0f92f4f", "root/E_drawer_3_86/E_Component44_87/P_28486bfaf0cbef4f", "root/E_drawer_3_86/E_Component45_88/P_c9d9946fdbe7ef4f"]
+reflected_colliders = ["root/E_body_1/E_Component42M1_10/P_af3316dbbb32a474", "root/E_body_1/E_Component42M1_13/P_67fb07998cec50ed", "root/E_body_1/E_Component63_15/E_Component19_16/P_1dc3ae5b9e6e50ed", "root/E_body_1/E_Component63_15/E_Component20_18/P_7e66caa8c9350ed", "root/E_body_1/E_Component63_15/E_Component137_22/E_Component79_23/P_df2970128d0fd46d", "root/E_body_1/E_Component63_15/E_Component137_22/E_Component80_24/P_6a6f75931a5f40ed", "root/E_body_1/E_Component63_15/E_Component137_22/E_Component77_25/P_7c64d5345f0f50ed", "root/E_body_1/E_Group_2/E_Component30_6/P_56d606db41b7a474", "root/E_body_1/E_Component65_26/E_Component17_28/P_e28ffd1cb18b90ed", "root/E_body_1/E_Component65_26/E_Component17_30/P_84f4da9d193650ed", "root/E_body_1/E_Component65_26/E_Component17_31/P_b16cae721975b0ed", "root/E_body_1/E_Component65_26/E_Component17_32/P_68a59e53b44c50ed", "root/E_body_1/E_Component62_38/E_Component19_39/P_4356a697bf4d11db", "root/E_body_1/E_Component62_38/E_Component20_41/P_80de8f05f973a9db", "root/E_body_1/E_Component62_38/E_Component136_45/E_Component80_46/P_9886bfde31af29db", "root/E_body_1/E_Component62_38/E_Component136_45/E_Component77_47/P_77f8687d972104db", "root/E_body_1/E_Component62_38/E_Component136_45/E_Component79_48/P_987b31d25892a9db", "root/E_body_1/E_Component64_49/E_Component17_51/P_13df5ace4f0c165b", "root/E_body_1/E_Component64_49/E_Component17_53/P_3d1531199e85165b", "root/E_body_1/E_Component64_49/E_Component17_54/P_a343b00e612c165b", "root/E_body_1/E_Component64_49/E_Component17_55/P_f269fee3724c165b", "root/E_body_1/E_Component42M1_9/P_c520102e37ac6474", "root/E_drawer_2_61/E_Component44_63/P_8e8455261cd1da5b", "root/E_drawer_2_61/E_Component45_64/P_5abb318e5b66165b", "root/E_drawer_1_72/E_Component44_74/P_836913abf92c02d8", "root/E_drawer_1_72/E_Component45_82/P_64f2e2f2a0f92f4f", "root/E_drawer_3_86/E_Component44_87/P_28486bfaf0cbef4f", "root/E_drawer_3_86/E_Component45_88/P_c9d9946fdbe7ef4f"]
+original_layer_sha256 = ["22dffe1ee8bc2cc7b0eff78992df219f5cf3186a79788529b89a7ac0f41e81b0"]
+
+[attribution.physics]
+mass_kg = 44.32730858308509
+unclamped_kg = 44.32730858308509
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "28 reflected source colliders baked to link space (lossless)"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to drawers range [3, 150] kg"
+
+[metadata]
+noun = "chest of drawers"
+language_annotations = ["chest of drawers", "white chest of drawers with three brown fronts and dark pulls"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "white chest of drawers with three brown fronts and dark pulls"

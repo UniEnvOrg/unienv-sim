@@ -1,0 +1,63 @@
+id = "objects/artvip/scissors_3"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_scissors_3.usd" = "intake:objects/artvip/scissors_3/source/model_scissors_3.usd"
+"source/resource/material.usd" = "intake:objects/artvip/scissors_3/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/scissors_3/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP scissors_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 123 CoACD convex pieces. E_body_1: thin-shell inertia given 2 mm thickness."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/stationery/scissors/scissors_3"
+source_id = "scissors_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "9091eab25ddf711e02895fcdcd79382d063e550d3a22b4b747445db42e038112"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/P_bde09966c8f52bdd", "root/E_scissors_r_2/handle/P_777b1fec403ef0e4", "root/E_scissors_r_2/handle/P_dff11e0c7cbac4e4", "root/E_scissors_r_2/blade/P_3346df29e7bac4e4", "root/E_scissors_l_3/blade/P_e449b694959ac4e4", "root/E_scissors_l_3/blade/P_4bd92988e39ac4e4", "root/E_scissors_l_3/handle/P_75b3fb11c5aec4e4", "root/E_scissors_l_3/handle/P_ce173274df9ac4e4"]
+
+[attribution.physics]
+mass_kg = 0.2818249280569712
+unclamped_kg = 0.2818249280569712
+mass_distribution = "Integrated solid collider volumes; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_scissors_l_3', 'E_scissors_r_2')]. These parts may pass through each other when moved."
+inertia_notes = ["E_body_1: thin-shell inertia given 2 mm thickness"]
+collision_basis = "Source SDF collider replaced by 123 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid steel, clamped to scissors range [0.01, 0.4] kg"
+
+[metadata]
+noun = "scissors"
+language_annotations = ["scissors", "silver scissors with light blue handles and cream grip inserts"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "silver scissors with light blue handles and cream grip inserts"

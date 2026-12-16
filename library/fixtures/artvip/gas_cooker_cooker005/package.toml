@@ -1,0 +1,64 @@
+id = "fixtures/artvip/gas_cooker_cooker005"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_cooker_005.usd" = "intake:fixtures/artvip/gas_cooker_cooker005/source/model_cooker_005.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/gas_cooker_cooker005/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/gas_cooker_cooker005/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP gas_cooker_cooker005, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 22 reflected source colliders baked to link space (lossless). Source planar collider replaced by a 2 mm slab (2 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/gas_cooker/cooker005"
+source_id = "gas_cooker_cooker005"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "8c12a661d692721d9f5de499a90feaffe65a36ffd7e47999b8edc03233a8057a"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_6/E_Component192_10/P_344166c29add246d", "root/E_body_6/E_Component193_11/P_50307df1cc0e246d", "root/E_body_6/E_Component183_13/P_5e4b9802b73e906d", "root/E_body_6/E_Component192_14/P_6f9eeea905210c6d", "root/E_body_6/E_Component186_16/P_62b770ba830da46d", "root/E_body_6/E_Component193_17/P_572ded6fc3e0346d", "root/E_body_6/E_Component186_20/P_7b5bc572223990e8", "root/E_body_6/E_Component186_21/P_c89ec83eda3b90e8", "root/E_body_6/E_Component183_23/P_baa4f7b5fc3190e8", "root/E_body_6/E_Component186_25/P_caf7453ed6c390e8", "root/E_body_6/E_Component186_31/P_8d294040384484e8", "root/E_body_6/E_Component204_40/P_700f5bd4f8bf58e8", "root/E_body_6/E_Component192_42/P_fc0ca421cf777d66", "root/E_body_6/E_Component192_43/P_dc398dd3956afd66", "root/E_body_6/E_Component186_44/P_9d88664f6a5f7d66", "root/E_body_6/E_Component186_47/P_bbfdd36229257d66", "root/E_body_6/E_Component204_49/P_5632e24c19917d66", "root/E_body_6/E_Component186_53/P_e053f2d051f77d66", "root/E_body_6/E_Component186_55/P_2af089a1c5807366", "root/E_body_6/E_Component183_56/P_e9df91bbe6dfd66", "root/E_body_6/E_Component183_57/P_c9faaf36dae87d66", "root/E_body_6/E_Component183_59/P_30a8de35c5477d66", "root/E_body_6/E_Component183_61/P_52151f797abf7d66", "root/E_body_6/E_Component186_7/P_6cfb69973240e46d"]
+reflected_colliders = ["root/E_body_6/E_Component192_10/P_344166c29add246d", "root/E_body_6/E_Component183_13/P_5e4b9802b73e906d", "root/E_body_6/E_Component192_14/P_6f9eeea905210c6d", "root/E_body_6/E_Component186_16/P_62b770ba830da46d", "root/E_body_6/E_Component186_20/P_7b5bc572223990e8", "root/E_body_6/E_Component186_21/P_c89ec83eda3b90e8", "root/E_body_6/E_Component183_23/P_baa4f7b5fc3190e8", "root/E_body_6/E_Component186_25/P_caf7453ed6c390e8", "root/E_body_6/E_Component186_31/P_8d294040384484e8", "root/E_body_6/E_Component204_40/P_700f5bd4f8bf58e8", "root/E_body_6/E_Component192_42/P_fc0ca421cf777d66", "root/E_body_6/E_Component192_43/P_dc398dd3956afd66", "root/E_body_6/E_Component186_44/P_9d88664f6a5f7d66", "root/E_body_6/E_Component186_47/P_bbfdd36229257d66", "root/E_body_6/E_Component204_49/P_5632e24c19917d66", "root/E_body_6/E_Component186_53/P_e053f2d051f77d66", "root/E_body_6/E_Component186_55/P_2af089a1c5807366", "root/E_body_6/E_Component183_56/P_e9df91bbe6dfd66", "root/E_body_6/E_Component183_57/P_c9faaf36dae87d66", "root/E_body_6/E_Component183_59/P_30a8de35c5477d66", "root/E_body_6/E_Component183_61/P_52151f797abf7d66", "root/E_body_6/E_Component186_7/P_6cfb69973240e46d"]
+planar_colliders = ["root/E_body_6/E_Component193_11/P_50307df1cc0e246d", "root/E_body_6/E_Component193_17/P_572ded6fc3e0346d"]
+
+[attribution.physics]
+mass_kg = 28.47754175667993
+unclamped_kg = 28.47754175667993
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "22 reflected source colliders baked to link space (lossless). Source planar collider replaced by a 2 mm slab (2 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to gas_cooker range [3, 100] kg"
+
+[metadata]
+noun = "gas cooker"
+language_annotations = ["gas cooker", "silver gas cooktop with five burners and black grates"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "silver gas cooktop with five burners and black grates"

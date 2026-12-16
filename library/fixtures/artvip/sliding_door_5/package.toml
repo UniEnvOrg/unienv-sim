@@ -1,0 +1,64 @@
+id = "fixtures/artvip/sliding_door_5"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_sliding_door_5.usd" = "intake:fixtures/artvip/sliding_door_5/source/model_sliding_door_5.usd"
+"source/resource/img/549a903987d11134169878c488e8b13d.png" = "intake:fixtures/artvip/sliding_door_5/source/resource/img/549a903987d11134169878c488e8b13d.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/sliding_door_5/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/sliding_door_5/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP sliding_door_5, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 6 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/filing_cabinet/sliding_door/sliding_door_5"
+source_id = "sliding_door_5"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "4af6b77d0e752f3a6003382d22961965215bc38962b8ac257ecaf664ba702849"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_Component9_12/P_53a6c03b47a21fc6"]
+
+[attribution.physics]
+mass_kg = 45.51621699069298
+unclamped_kg = 45.51621699069298
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 2700 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 6 CoACD convex pieces"
+material_class = "aluminium"
+static_friction = 0.61
+dynamic_friction = 0.47
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell aluminium, clamped to sliding_door range [10, 180] kg"
+
+[metadata]
+noun = "cabinet"
+part_nouns = { E_door_1_15 = "door", E_door_2_17 = "door" }
+language_annotations = ["cabinet", "wide cabinet with a pale wood frame and grey sliding doors"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "wide cabinet with a pale wood frame and grey sliding doors"

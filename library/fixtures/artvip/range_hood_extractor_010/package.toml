@@ -1,0 +1,62 @@
+id = "fixtures/artvip/range_hood_extractor_010"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_extractor_010.usd" = "intake:fixtures/artvip/range_hood_extractor_010/source/model_extractor_010.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/range_hood_extractor_010/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/range_hood_extractor_010/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP range_hood_extractor_010, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 38 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/range_hood/extractor_010"
+source_id = "range_hood_extractor_010"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "cc9808ae133432072ddda720698d9d69543fcaaf35f79283aba405d5ff29517a"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_Component76_2/P_97ac16705531a416", "root/E_body_1/E_Component194_3/E_Component193_4/P_fe67470f47fe6416", "root/E_body_1/E_Component194_3/E_Component195_5/P_2b5eb682f916a416", "root/E_body_1/E_Component311_6/P_caad804346e16416", "root/E_body_1/E_Component8_7/P_47f4ce78e91ba416", "root/E_body_1/E_Component75_8/P_d567d20953a3fc16"]
+
+[attribution.physics]
+mass_kg = 48.63473136026268
+unclamped_kg = 48.63473136026268
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 38 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to range_hood range [5, 60] kg"
+
+[metadata]
+noun = "range hood"
+language_annotations = ["range hood", "silver range hood with a wide flat canopy and rectangular chimney"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "silver range hood with a wide flat canopy and rectangular chimney"
