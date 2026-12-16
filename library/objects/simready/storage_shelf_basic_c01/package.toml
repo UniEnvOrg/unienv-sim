@@ -1,0 +1,61 @@
+id = "objects/simready/storage_shelf_basic_c01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "storage_shelf_basic_c01"
+include = [".metadata/LICENSE.txt", "simready_usd/payloads/MuJoCo/disabled.usda", "simready_usd/payloads/MuJoCo/enabled.usda", "simready_usd/payloads/Newton/disabled.usda", "simready_usd/payloads/Newton/enabled.usda", "simready_usd/payloads/PhysX/disabled.usda", "simready_usd/payloads/PhysX/enabled.usda", "simready_usd/payloads/Physics/physics.usda", "simready_usd/payloads/base.usda", "simready_usd/payloads/geometries.usd", "simready_usd/payloads/instances.usda", "simready_usd/payloads/instances_mujoco.usda", "simready_usd/payloads/instances_newton.usda", "simready_usd/payloads/instances_physx.usda", "simready_usd/sm_storage_shelf_basic_c01_01.usd", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[files]
+"simready_usd/payloads/materials.usda" = "intake:objects/simready/storage_shelf_basic_c01/simready_usd/payloads/materials.usda"
+"textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_0_alb.png" = "intake:objects/simready/storage_shelf_basic_c01/textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_0_alb.png"
+"textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_1_nor.png" = "intake:objects/simready/storage_shelf_basic_c01/textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_1_nor.png"
+"textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_2_orm.png" = "intake:objects/simready/storage_shelf_basic_c01/textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_2_orm.png"
+"textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_3_orm1001.png" = "intake:objects/simready/storage_shelf_basic_c01/textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_3_orm1001.png"
+"udim.usdc" = "intake:objects/simready/storage_shelf_basic_c01/udim.usdc"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_0_alb.png", "textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_1_nor.png", "textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_2_orm.png", "textures/udim_atlas/m_opaque__metal__painted_storage_shelf_basic_c01_3_orm1001.png", "udim.usdc"]
+text = "storage_shelf_basic_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. materials.usda modified: UDIM paths → atlas. UDIM textures (3 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/storage_shelf_basic_c01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/storage_shelf_basic_c01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 80.0
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. shelf_01_obj_00: 80 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "shelving unit"
+noun_aliases = ["storage rack", "shelves"]
+language_annotations = ["shelving unit", "four-tier metal shelving unit", "open storage rack with a yellow frame and four wire mesh shelves"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "Open storage rack with a yellow frame and four wire mesh shelves."

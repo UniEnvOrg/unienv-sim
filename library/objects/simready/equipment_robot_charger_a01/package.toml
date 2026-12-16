@@ -1,0 +1,63 @@
+id = "objects/simready/equipment_robot_charger_a01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "charging station"
+noun_aliases = ["robot charger", "charging dock"]
+language_annotations = ["charging station", "multi-bay robot charging station", "row of four upright chargers linked by dark cables with separate floor plates in front"]
+description = "The source parts are rigidly joined and represented as one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "equipment_robot_charger_a01"
+include = [".metadata/LICENSE.txt", "simready_usd/Textures/t_metal_bronzePolished_a01_tile_nor.png", "simready_usd/Textures/t_metal_bronzePolished_a01_tile_orm.png", "simready_usd/Textures/t_metal_glossy_a01_tile_alb.png", "simready_usd/Textures/t_metal_glossy_a01_tile_nor.png", "simready_usd/Textures/t_metal_glossy_a01_tile_orm.png", "simready_usd/Textures/t_metal_glossy_b01_tile_alb.png", "simready_usd/Textures/t_metal_glossy_b01_tile_nor.png", "simready_usd/Textures/t_metal_glossy_b01_tile_orm.png", "simready_usd/Textures/t_metal_paintedRough_white_a01_tile_nor.png", "simready_usd/Textures/t_metal_paintedRough_white_a01_tile_orm.png", "simready_usd/Textures/t_metal_steel_a01_tile_alb.png", "simready_usd/Textures/t_metal_steel_a01_tile_nor.png", "simready_usd/Textures/t_metal_steel_a01_tile_orm.png", "simready_usd/Textures/t_plastic_glossy_black_a01_tile_nor.png", "simready_usd/Textures/t_plastic_glossy_black_a01_tile_orm.png", "simready_usd/Textures/t_plastic_glossy_white_a01_tile_alb.png", "simready_usd/Textures/t_plastic_glossy_white_a01_tile_nor.png", "simready_usd/Textures/t_plastic_glossy_white_a01_tile_orm.png", "simready_usd/Textures/t_plastic_yellow_a01_tile_alb.png", "simready_usd/Textures/t_plastic_yellow_a01_tile_nor.png", "simready_usd/Textures/t_plastic_yellow_a01_tile_orm.png", "simready_usd/Textures/t_rubber_dirty_black_a01_tile_alb.png", "simready_usd/Textures/t_rubber_dirty_black_a01_tile_nor.png", "simready_usd/Textures/t_rubber_dirty_black_a01_tile_orm.png", "simready_usd/payloads/MuJoCo/disabled.usda", "simready_usd/payloads/MuJoCo/enabled.usda", "simready_usd/payloads/Newton/disabled.usda", "simready_usd/payloads/Newton/enabled.usda", "simready_usd/payloads/PhysX/disabled.usda", "simready_usd/payloads/PhysX/enabled.usda", "simready_usd/payloads/Physics/physics.usda", "simready_usd/payloads/base.usda", "simready_usd/payloads/geometries.usd", "simready_usd/payloads/instances.usda", "simready_usd/payloads/instances_mujoco.usda", "simready_usd/payloads/instances_newton.usda", "simready_usd/payloads/instances_physx.usda", "simready_usd/sm_equipment_robot_charger_a01_01.usd", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[files]
+"simready_usd/payloads/materials.usda" = "intake:objects/simready/equipment_robot_charger_a01/simready_usd/payloads/materials.usda"
+"textures/udim_atlas/m_opaque__metal__copper_equipment_robot_charger_a01_0_alb.png" = "intake:objects/simready/equipment_robot_charger_a01/textures/udim_atlas/m_opaque__metal__copper_equipment_robot_charger_a01_0_alb.png"
+"textures/udim_atlas/m_opaque__metal__copper_equipment_robot_charger_a01_1_nor.png" = "intake:objects/simready/equipment_robot_charger_a01/textures/udim_atlas/m_opaque__metal__copper_equipment_robot_charger_a01_1_nor.png"
+"textures/udim_atlas/m_opaque__metal__copper_equipment_robot_charger_a01_2_orm.png" = "intake:objects/simready/equipment_robot_charger_a01/textures/udim_atlas/m_opaque__metal__copper_equipment_robot_charger_a01_2_orm.png"
+"textures/udim_atlas/m_opaque__plastic__emissive_equipment_robot_charger_a01_1_emi.png" = "intake:objects/simready/equipment_robot_charger_a01/textures/udim_atlas/m_opaque__plastic__emissive_equipment_robot_charger_a01_1_emi.png"
+"textures/udim_atlas/m_trans__glass__equipment_robot_charger_a01_2_rou.png" = "intake:objects/simready/equipment_robot_charger_a01/textures/udim_atlas/m_trans__glass__equipment_robot_charger_a01_2_rou.png"
+"udim.usdc" = "intake:objects/simready/equipment_robot_charger_a01/udim.usdc"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__metal__copper_equipment_robot_charger_a01_0_alb.png", "textures/udim_atlas/m_opaque__metal__copper_equipment_robot_charger_a01_1_nor.png", "textures/udim_atlas/m_opaque__metal__copper_equipment_robot_charger_a01_2_orm.png", "textures/udim_atlas/m_opaque__plastic__emissive_equipment_robot_charger_a01_1_emi.png", "textures/udim_atlas/m_trans__glass__equipment_robot_charger_a01_2_rou.png", "udim.usdc"]
+text = "equipment_robot_charger_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. materials.usda modified: UDIM paths → atlas. UDIM textures (4 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/equipment_robot_charger_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/equipment_robot_charger_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 3533.93835606575
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. glass_01_mesh_00: 14.5797 kg pinned (authored COM and inertia); glass_03_mesh_00: 14.5797 kg pinned (authored COM and inertia); charger_01_mesh_00: 620.12 kg estimated (0.65275956 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__equipment_robot_charger_a01, minimum 0.1 g); used estimate instead of source 223.42 kg (342.3 kg/m³) for open or out-of-range source); glass_02_mesh_00: 14.5797 kg pinned (authored COM and inertia); charger_03_mesh_00: 627.21 kg estimated (0.66021921 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__equipment_robot_charger_a01, minimum 0.1 g); used estimate instead of source 197.8 kg (299.6 kg/m³) for open or out-of-range source); charger_02_mesh_00: 736.11 kg estimated (0.77484964 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__equipment_robot_charger_a01, minimum 0.1 g); used estimate instead of source 222.58 kg (287.3 kg/m³) for open or out-of-range source); tipe_01_mesh_00: 2.46958 kg pinned (authored COM and inertia); charger_04_mesh_00: 602.31 kg estimated (0.63401407 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__equipment_robot_charger_a01, minimum 0.1 g); used estimate instead of source 197.8 kg (312 kg/m³) for open or out-of-range source); glass_04_mesh_00: 14.5797 kg pinned (authored COM and inertia); transformer_01_mesh_00: 887.4 kg estimated (0.93410448 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__equipment_robot_charger_a01, minimum 0.1 g); used estimate instead of source 350.84 kg (375.6 kg/m³) for open or out-of-range source)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "Row of four upright chargers linked by dark cables with separate floor plates in front."

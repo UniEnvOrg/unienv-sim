@@ -1,0 +1,60 @@
+id = "objects/simready/interiorpart_dashboard_panel_assembly_c01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "interiorPart_dashboard_panel_assembly_c01"
+include = [".metadata/LICENSE.txt", "simready_usd/payloads/MuJoCo/disabled.usda", "simready_usd/payloads/MuJoCo/enabled.usda", "simready_usd/payloads/Newton/disabled.usda", "simready_usd/payloads/Newton/enabled.usda", "simready_usd/payloads/PhysX/disabled.usda", "simready_usd/payloads/PhysX/enabled.usda", "simready_usd/payloads/Physics/physics.usda", "simready_usd/payloads/base.usda", "simready_usd/payloads/geometries.usd", "simready_usd/payloads/instances.usda", "simready_usd/payloads/instances_mujoco.usda", "simready_usd/payloads/instances_newton.usda", "simready_usd/payloads/instances_physx.usda", "simready_usd/sm_interiorPart_dashboard_panel_assembly_c01_01.usd", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[files]
+"simready_usd/payloads/materials.usda" = "intake:objects/simready/interiorpart_dashboard_panel_assembly_c01/simready_usd/payloads/materials.usda"
+"textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_0_alb.png" = "intake:objects/simready/interiorpart_dashboard_panel_assembly_c01/textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_0_alb.png"
+"textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_1_nor.png" = "intake:objects/simready/interiorpart_dashboard_panel_assembly_c01/textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_1_nor.png"
+"textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_2_orm.png" = "intake:objects/simready/interiorpart_dashboard_panel_assembly_c01/textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_2_orm.png"
+"udim.usdc" = "intake:objects/simready/interiorpart_dashboard_panel_assembly_c01/udim.usdc"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_0_alb.png", "textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_1_nor.png", "textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_2_orm.png", "udim.usdc"]
+text = "interiorPart_dashboard_panel_assembly_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. materials.usda modified: UDIM paths → atlas. UDIM textures (2 tiles) packed into a single 8192×4096 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/interiorPart_dashboard_panel_assembly_c01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/interiorPart_dashboard_panel_assembly_c01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 147.2
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. dashboard_01_mesh_00: 147.2 kg estimated (0.15494795 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__interiorpart_dashboard_panel_assembly_c01, minimum 0.1 g); used estimate instead of source 12.464 kg (80.44 kg/m³) for open or out-of-range source)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "dashboard"
+noun_aliases = ["dash panel", "instrument panel"]
+language_annotations = ["dashboard", "curved dark dashboard", "long dashboard panel with rectangular vents and a raised hood over the instrument opening"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "Long dashboard panel with rectangular vents and a raised hood over the instrument opening."

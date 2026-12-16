@@ -1,0 +1,44 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady fuelsystem_carburetor_a01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./udim.usdc@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "carburetor_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.0076802904, 0.002534982, 0.06820456)
+            float3 physics:diagonalInertia = (0.0033617308, 0.005187552, 0.00575173)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 1.8287
+            quatf physics:principalAxes = (0.8657357, 0.4986827, -0.014655474, -0.040030107)
+            bool physics:rigidBodyEnabled = 1
+
+            over "carburetor_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+            }
+        }
+    }
+}
+

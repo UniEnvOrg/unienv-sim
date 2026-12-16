@@ -1,0 +1,57 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady environment_fence_c01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./udim.usdc@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "body_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (0.017021414, 0.00004903278, 1.0486763)
+            float3 physics:diagonalInertia = (5.060913, 5.99612, 11.047796)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 15
+            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+            bool physics:rigidBodyEnabled = 1
+
+            over "body_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/body_01_obj_00/VisualMaterials/physics_mat_m_opaque__fabric__environment_fence_c01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/body_01_obj_00/VisualMaterials/physics_mat_m_opaque__fabric__environment_fence_c01>
+                }
+            }
+        }
+    }
+}
+
