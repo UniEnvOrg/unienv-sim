@@ -57,7 +57,8 @@ class _MeshArrays:
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "31"  # recognize the opt-in dry friction hold marker
+    version = "32"  # static texture graphs on ordinary mesh materials
+    _with_friction_hold = "31"
     _with_subset_only_bindings = "30"
     _with_extended_textures = "29"
     _with_zero_area_subset_face = "28"
@@ -301,6 +302,7 @@ class _Reader:
         self.has_zero_area_render_quads = False
         self.has_zero_area_subset_face = False
         self.has_extended_textures = False
+        self.has_mesh_texture_edits = False
         self.has_repeated_fan_corner = False
         self.has_warped_fan_quad = False
         self.has_armature = False
@@ -404,8 +406,9 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if not any(j.friction_hold for j in ordered):
-            version = (USDImporter._with_subset_only_bindings if self.has_subset_only_bindings else
+        if not self.has_mesh_texture_edits:
+            version = (USDImporter._with_friction_hold if any(j.friction_hold for j in ordered) else
+                       USDImporter._with_subset_only_bindings if self.has_subset_only_bindings else
                        USDImporter._with_extended_textures if self.has_extended_textures else
                        USDImporter._with_zero_area_subset_face if self.has_zero_area_subset_face else
                        USDImporter._with_armature if self.has_armature else
@@ -554,6 +557,9 @@ class _Reader:
             if face_materials:
                 visuals = self.material_parts(prim, binding, subsets, visual_shape, visual_ids)
                 self.has_face_materials = True
+            elif mesh and self.portable:
+                visual, material = self.mesh_material(prim, binding, shape)
+                visuals = [(_name(prim), visual, material, prim)]
             else:
                 if subsets:
                     self.loss(prim, "usd_material_subsets", "effective stage readback uses the prim material")
@@ -800,6 +806,39 @@ class _Reader:
                    "Use disjoint face material subsets with a supported UsdPreviewSurface, or use native USD.")
         self.f.check()
 
+    def mesh_material(self, prim, binding, shape):
+        """Read an ordinary mesh binding, keeping the legacy fallback for unsupported graphs."""
+        effective, _ = binding.ComputeBoundMaterial(self.s.Tokens.preview)
+        shader = effective.ComputeSurfaceSource()[0] if effective else None
+        if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
+            return shape, self.material(prim)
+
+        def unsupported(message):
+            self.loss(prim, "usd_texture_transform", message, action="approximated")
+
+        try:
+            usage = self.texture_usage(shader, bool(shape.texcoords), unsupported)
+        except (TypeError, ValueError, AttributeError) as exc:
+            # A mistyped shader input can fail before the graph checks run.
+            unsupported(f"invalid texture graph input: {exc}")
+            usage = None
+        if usage is None:
+            return shape, self.material(prim)
+        uv_scale, zero_packed, extended = usage
+        material = self.material(prim, bound=effective, zero_packed_scalar=zero_packed,
+                                 extended_textures=bool(extended))
+        if zero_packed or effective != binding.ComputeBoundMaterial()[0]:
+            self.has_mesh_texture_edits = True
+        if not extended and uv_scale == 1.:
+            return shape, material
+        # A combined render/collision mesh shares shape. Only change the visual.
+        self.has_mesh_texture_edits = True
+        if extended:
+            material, coords = self.extended_texture_material(shader, material, extended, shape.texcoords)
+        else:
+            coords = np.multiply(shape.texcoords, uv_scale, dtype=np.float64)
+        return replace(shape, texcoords=_tuple_corners(coords)), material
+
     def material_parts(self, prim, binding, subsets, shape, face_ids):
         """Partition the existing oriented triangle stream; never split a collider."""
         family = binding.GetMaterialBindSubsetsFamilyType()
@@ -847,7 +886,8 @@ class _Reader:
                 shader = effective.ComputeSurfaceSource()[0]
                 if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
                     self.subset_error(source, "effective material has no universal UsdPreviewSurface")
-                uv_scale, zero_packed_scalar, extended = self.subset_texture_usage(shader, shape.texcoords is not None, source)
+                uv_scale, zero_packed_scalar, extended = self.texture_usage(
+                    shader, shape.texcoords is not None, lambda message: self.subset_error(source, message))
                 material = self.material(prim, bound=effective, zero_packed_scalar=zero_packed_scalar,
                                          extended_textures=bool(extended))
             # Compact by first use, not by position or original vertex index.
@@ -869,7 +909,7 @@ class _Reader:
             parts.append((label, mesh, material, source))
         return parts
 
-    def subset_texture_usage(self, shader, has_texcoords, source):
+    def texture_usage(self, shader, has_texcoords, error):
         """Preserve the historical fast path; carry exact sampling for other static graphs."""
         channels = {"diffuseColor": {"rgb"}, "normal": {"rgb"}, "emissiveColor": {"rgb"},
                     **dict.fromkeys(("metallic", "roughness", "occlusion", "opacity"), {"r", "g", "b", "a"})}
@@ -889,38 +929,54 @@ class _Reader:
         def node_for(edge):
             return self.s.Shader(edge[0].GetPrim()) if edge else self.s.Shader()
 
+        def reads_st(reader):
+            attr = reader.GetInput("varname")
+            if not attr or attr.GetAttr().ValueMightBeTimeVarying():
+                return False
+            # USD exporters often forward a constant material input such as
+            # inputs:frame:stPrimvarName. Do not follow computed or chained inputs.
+            if attr.HasConnectedSource():
+                edge = attr.GetConnectedSource()
+                if (not edge or edge[2] != self.s.AttributeType.Input
+                        or not edge[0].GetPrim().IsA(self.s.Material)):
+                    return False
+                attr = edge[0].GetInput(edge[1])
+                if not attr or attr.HasConnectedSource() or attr.GetAttr().ValueMightBeTimeVarying():
+                    return False
+            return attr.Get(self.time) == "st"
+
         if value(shader, "useSpecularWorkflow", 0) != 0:
-            self.subset_error(source, "UsdPreviewSurface specular workflow is unsupported")
+            return error("UsdPreviewSurface specular workflow is unsupported")
         samples, packed, scales = {}, {}, set()
         legacy = True
         for attr in shader.GetInputs():
             name = attr.GetBaseName()
             if attr.GetAttr().ValueMightBeTimeVarying():
-                self.subset_error(source, f"time-varying material input {name} is unsupported")
+                return error(f"time-varying material input {name} is unsupported")
             if not attr.HasConnectedSource():
                 continue
             edge = attr.GetConnectedSource()
             node = node_for(edge)
             channel = str(edge[1]) if edge else None
             if not node or node.GetIdAttr().Get() != "UsdUVTexture" or channel not in channels.get(name, ()):
-                self.subset_error(source, f"unsupported UsdPreviewSurface connection for {name}")
+                return error(f"unsupported UsdPreviewSurface connection for {name}")
             if any(a.GetAttr().ValueMightBeTimeVarying() for a in node.GetInputs()):
-                self.subset_error(source, f"time-varying texture controls for {name}")
+                return error(f"time-varying texture controls for {name}")
             fp = value(node, "file", None)
             path = fp.resolvedPath if fp else None
             if fp and fp.path and (not path or not Path(path).is_file()):
-                self.subset_error(source, f"missing resolved texture for {name}")
+                return error(f"missing resolved texture for {name}")
             fallback = None if path else tuple(value(node, "fallback", (0., 0., 0., 1.)))
             default_space = "sRGB" if name in ("diffuseColor", "emissiveColor") else "raw"
             space = value(node, "sourceColorSpace", default_space)
             if space not in ("auto", "raw", "sRGB"):
-                self.subset_error(source, f"unsupported texture color space for {name}")
+                return error(f"unsupported texture color space for {name}")
             if any(value(node, wrap, None) != "repeat" for wrap in ("wrapS", "wrapT")):
-                self.subset_error(source, f"{name} requires explicit repeat wrapping")
+                return error(f"{name} requires explicit repeat wrapping")
             scale, bias = tuple(value(node, "scale", (1.,)*4)), tuple(value(node, "bias", (0.,)*4))
             if (not np.isfinite([scale, bias]).all() or (fallback is not None and not np.isfinite(fallback).all())
                     or any(connection(node, k) for k in ("file", "scale", "bias", "fallback", "wrapS", "wrapT", "sourceColorSpace"))):
-                self.subset_error(source, f"unsupported texture controls for {name}")
+                return error(f"unsupported texture controls for {name}")
             uv_edge = connection(node, "st")
             uv = node_for(uv_edge)
             affine = np.eye(2, 3)
@@ -931,7 +987,7 @@ class _Reader:
                 if (not np.isfinite((sx, sy, dx, dy, degrees)).all() or sx == 0 or sy == 0
                         or any(connection(uv, k) for k in ("scale", "translation", "rotation"))
                         or any(a.GetAttr().ValueMightBeTimeVarying() for a in uv.GetInputs())):
-                    self.subset_error(source, f"unsupported UV transform for {name}")
+                    return error(f"unsupported UV transform for {name}")
                 angle = np.deg2rad(degrees)
                 c, si = np.cos(angle), np.sin(angle)
                 affine = np.array(((sx*c, -sy*si, dx), (sx*si, sy*c, dy)))
@@ -940,9 +996,8 @@ class _Reader:
                 uv_edge = connection(uv, "in")
                 uv = node_for(uv_edge)
             if (not has_texcoords or not uv or uv.GetIdAttr().Get() != "UsdPrimvarReader_float2"
-                    or str(uv_edge[1]) != "result" or value(uv, "varname", None) != "st"
-                    or connection(uv, "varname") or uv.GetInput("varname").GetAttr().ValueMightBeTimeVarying()):
-                self.subset_error(source, f"{name} must use the mesh st primvar")
+                    or str(uv_edge[1]) != "result" or not reads_st(uv)):
+                return error(f"{name} must use the mesh st primvar")
             expected = ((2.,)*4, (-1.,)*4) if name == "normal" else ((1.,)*4, (0.,)*4)
             old_channels = {"metallic": {"b", "r"}, "roughness": {"g", "r"}, "occlusion": {"r"}}
             legacy &= (fallback is None and name != "opacity" and (scale, bias) == expected

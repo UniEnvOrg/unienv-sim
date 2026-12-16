@@ -233,3 +233,68 @@ def test_quarter_turn_preserves_exact_srgb_texels(graph):
     geom, out, _ = load()
     img = baked_samples(out, geom, image)['base_color_texture']
     assert np.array_equal(np.asarray(img), np.rot90(np.asarray(PIXELS)[..., :3], k=-1))
+
+def _import_graph(graph, tmp_path, *, subset=False, interface=False, animated=False, connected=False, **transform):
+    from pxr import Sdf, Usd, UsdPhysics, UsdShade
+
+    add, save = graph
+    add('diffuseColor', 'rgb', pixels=PIXELS, srgb=True, **transform)
+    save()
+    path = tmp_path / 'repro.usda'
+    stage = Usd.Stage.Open(str(path))
+    prim = stage.GetDefaultPrim()
+    material = UsdShade.Material.Get(stage, '/Mat')
+    if not subset:
+        stage.RemovePrim('/Mesh/Finish')
+        UsdShade.MaterialBindingAPI(prim).Bind(material)
+        UsdPhysics.CollisionAPI.Apply(prim)
+    if interface:
+        source = material.CreateInput('frame:stPrimvarName', Sdf.ValueTypeNames.Token)
+        source.Set('st')
+        var = UsdShade.Shader.Get(stage, '/Mat/UV').GetInput('varname')
+        var.GetAttr().Clear()
+        var.ConnectToSource(source)
+    scale = UsdShade.Shader.Get(stage, '/Mat/diffuseColor_xf').GetInput('scale')
+    if animated:
+        scale.Set((1., 1.), 0.)
+        scale.Set((2., 2.), 1.)
+    if connected:
+        source = material.CreateInput('scale', Sdf.ValueTypeNames.Float2)
+        source.Set((2., 2.))
+        scale.ConnectToSource(source)
+    stage.GetRootLayer().Save()
+    return USDImporter().load(path)
+
+
+def test_ordinary_transformed_mesh_keeps_raw_collision_coordinates(graph, tmp_path):
+    result = _import_graph(graph, tmp_path, scale=(.0342, .0342))
+    link, = result.ir.links
+    raw = ((0., 0.), (1., 0.), (0., 1.))
+    assert link.collisions[0].geometry.texcoords == (raw,)
+    np.testing.assert_allclose(link.visuals[0].geometry.texcoords[0], np.multiply(raw, .0342))
+    assert not link.visuals[0].material.texture_samples
+    assert int(result.ir.provenance.importer_version) >= 32
+
+
+@pytest.mark.parametrize('subset', [False, True])
+def test_varname_from_constant_material_interface(graph, tmp_path, subset):
+    result = _import_graph(graph, tmp_path, subset=subset, interface=True, scale=(3., 3.))
+    assert result.ir.links[0].visuals[0].geometry.texcoords[0][1] == (3., 0.)
+
+
+def test_ordinary_transform_has_extended_samples(graph, tmp_path):
+    result = _import_graph(graph, tmp_path, rotate=90., scale=(2., 1.), shift=(.25, 0.))
+    visual, = result.ir.links[0].visuals
+    sample, = visual.material.texture_samples
+    assert sample.uv == pytest.approx((0., -1., .25, 1., 0., 0.))
+    assert visual.geometry.texcoords[0][1] == (2., 0.)
+
+
+@pytest.mark.parametrize('control', ['animated', 'connected'])
+def test_ordinary_unsupported_control_uses_raw_st_and_warns_once(graph, tmp_path, control):
+    result = _import_graph(graph, tmp_path, scale=(2., 2.), **{control: True})
+    loss, = [e for e in result.loss.entries if e.feature == 'usd_texture_transform']
+    assert 'UV transform' in loss.detail
+    visual, = result.ir.links[0].visuals
+    assert visual.geometry.texcoords[0] == ((0., 0.), (1., 0.), (0., 1.))
+    assert visual.material.base_color_texture == 'diffuseColor.png'
