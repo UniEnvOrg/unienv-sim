@@ -397,6 +397,29 @@ def test_artvip_mdl_requires_fallback_on_same_material(tmp_path, monkeypatch):
     assert tuple(shader.GetInput('emissiveColor').Get()) == pytest.approx((1., .66, .38))
 
 
+def test_a2_single_hull_for_closed_near_convex_only(monkeypatch):
+    import numpy as np
+    import trimesh
+    import _bulk_artvip as a2
+
+    called = []
+    monkeypatch.setattr(a2, '_pieces', lambda mesh: called.append(mesh) or [])
+    stats = {}
+    cylinder = trimesh.creation.cylinder(radius=.02, height=.1)
+    hull, = a2._a2_hulls(cylinder, stats)
+    assert hull.is_convex and hull.volume == pytest.approx(cylinder.volume)
+    elbow = trimesh.creation.extrude_triangulation(
+        np.array([[0, 0], [3, 0], [3, 1], [1, 1], [1, 3], [0, 3]], dtype=float),
+        np.array([[0, 1, 2], [0, 2, 3], [0, 3, 5], [3, 4, 5]]), height=1.)
+    assert elbow.is_volume and elbow.convex_hull.volume > 1.1 * elbow.volume
+    a2._a2_hulls(elbow, stats)
+    shell = cylinder.copy()
+    shell.update_faces(np.arange(len(shell.faces) - 1))
+    assert not shell.is_watertight
+    a2._a2_hulls(shell, stats)
+    assert called == [elbow, shell] and stats['convex_shortcuts'] == 1
+
+
 def test_artvip_nested_dynamic_collider_only():
     pytest.importorskip('coacd')
     import numpy as np

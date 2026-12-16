@@ -544,6 +544,7 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
             # Keep measurements from processed parts even if a later
             # part fails volume validation or decomposition.
             if report is not None:
+                report['convex_shortcuts'] = stats.get('convex_shortcuts', 0)
                 report.update(stats)
         changes.update(stats)
         if replaced:
@@ -563,7 +564,10 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
             basis.append(f'{lossless} reflected source colliders baked to link space (lossless)')
         # A reflected collider that also needs a slab or decomposition
         # is counted only by the corresponding lossy operation.
-        decomposed = count - planar - lossless
+        shortcuts = stats.get('convex_shortcuts', 0)
+        if shortcuts:
+            basis.append(f'Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): {shortcuts}')
+        decomposed = count - planar - lossless - shortcuts
         if decomposed:
             modes = {mode for path, mode in replaced.items() if path not in slabs and not baked.get(path)}
             kind = 'SDF' if modes == {'sdf'} else 'non-convex'

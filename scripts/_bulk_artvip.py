@@ -161,6 +161,18 @@ def _collider(mesh, link, cache, approx, stats):
     return [(shape, reflected and shape.is_convex)], False, reflected
 
 
+def _a2_hulls(shape, stats):
+    """Use a single hull for a closed solid with at most 10% extra volume."""
+    # _collider has already repaired winding. Open shells don't have a
+    # meaningful signed volume, even when it happens to match the hull.
+    if shape.is_volume:
+        hull = shape.convex_hull
+        if hull.is_volume and hull.volume <= 1.10 * shape.volume:
+            stats['convex_shortcuts'] = stats.get('convex_shortcuts', 0) + 1
+            return [hull]
+    return _pieces(shape)
+
+
 def _pieces(shape):
     import coacd
     import trimesh
@@ -208,8 +220,10 @@ def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None):
     replaced, slabs, baked = {}, {}, {}
     for prim, link, approx, parts, planar, reflected in pending:
         start = count
+        # Planar slabs (A3) retain their own concavity policy.
         hulls = (hull for shape, convex in parts
-                 for hull in ([shape.convex_hull] if convex else _pieces(shape)))
+                 for hull in ([shape.convex_hull] if convex else
+                              _pieces(shape) if planar else _a2_hulls(shape, stats)))
         for hull in hulls:
             path = link.GetPath().AppendChild(f'UniEnvConvex_{count:04d}')
             if stage.GetPrimAtPath(path):
