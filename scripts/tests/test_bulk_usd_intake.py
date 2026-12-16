@@ -16,7 +16,7 @@ from pxr import Gf, Sdf, Usd, UsdGeom as Geom, UsdPhysics as Physics, UsdUtils
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _bulk_usd_sources as sources
 import bulk_usd_intake as bulk
-from _bulk_usd_wrapper import _check_colliders, _orient_joints, _passive
+from _bulk_usd_wrapper import _check_colliders, _orient_joints, _passive, _unique_joint_names
 sys.path.pop(0)
 
 
@@ -638,3 +638,43 @@ def test_omni_texture_rebased_to_wrapper_and_preserves_tint(tmp_path):
     assert tex.GetInput('file').Get().resolvedPath == str(image)
     assert tuple(tex.GetInput('scale').Get()) == pytest.approx((.1, .4, .2, 1.))
     assert shader.GetInput('opacity').Get() == pytest.approx(.3)
+
+
+def test_unique_joint_names_in_wrapper():
+    source = Usd.Stage.CreateInMemory()
+    Geom.Xform.Define(source, '/root/base')
+    for door in ('doorA', 'doorB'):
+        body = Geom.Xform.Define(source, '/root/' + door)
+        hinge = Physics.RevoluteJoint.Define(source, body.GetPath().AppendChild('RevoluteJoint'))
+        hinge.CreateAxisAttr('Y')
+        hinge.CreateLowerLimitAttr(-20.)
+        hinge.CreateUpperLimitAttr(90.)
+        hinge.CreateBody0Rel().SetTargets(['/root/base'])
+        hinge.CreateBody1Rel().SetTargets([body.GetPath()])
+        hinge.CreateLocalPos0Attr(Gf.Vec3f(1., 2., 3.))
+        hinge.CreateLocalRot1Attr(Gf.Quatf(.5, .5, .5, .5))
+        hinge.GetPrim().SetCustomDataByKey('label', door)
+        Physics.LimitAPI.Apply(hinge.GetPrim(), 'rotY').CreateHighAttr(60.)
+    wrapper = Usd.Stage.CreateInMemory()
+    wrapper.GetRootLayer().subLayerPaths = [source.GetRootLayer().identifier]
+    wrapper.GetPrimAtPath('/root/doorA/RevoluteJoint').GetAttribute('physics:upperLimit').Set(75.)
+    assert _unique_joint_names(wrapper) == {
+        'root/doorA/RevoluteJoint': 'doorA_RevoluteJoint',
+        'root/doorB/RevoluteJoint': 'doorB_RevoluteJoint',
+    }
+    for door in ('doorA', 'doorB'):
+        parent = f'/root/{door}/'
+        assert not wrapper.GetPrimAtPath(parent + 'RevoluteJoint').IsActive()
+        prim = wrapper.GetPrimAtPath(parent + door + '_RevoluteJoint')
+        hinge = Physics.RevoluteJoint(prim)
+        assert hinge and hinge.GetAxisAttr().Get() == 'Y'
+        assert hinge.GetLowerLimitAttr().Get() == -20.
+        assert hinge.GetUpperLimitAttr().Get() == (75. if door == 'doorA' else 90.)
+        assert hinge.GetBody0Rel().GetTargets() == [Sdf.Path('/root/base')]
+        assert hinge.GetBody1Rel().GetTargets() == [Sdf.Path('/root/' + door)]
+        assert hinge.GetLocalPos0Attr().Get() == Gf.Vec3f(1., 2., 3.)
+        assert hinge.GetLocalRot1Attr().Get() == Gf.Quatf(.5, .5, .5, .5)
+        assert prim.GetCustomDataByKey('label') == door
+        assert prim.HasAPI(Physics.LimitAPI, 'rotY')
+        assert Physics.LimitAPI(prim, 'rotY').GetHighAttr().Get() == 60.
+    assert not _unique_joint_names(wrapper)
