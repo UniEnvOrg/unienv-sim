@@ -12,7 +12,7 @@ from urllib.parse import quote
 import numpy as np
 from pxr import Ar, Sdf, UsdGeom as Geom, UsdPhysics as Physics
 
-from _bulk_artvip import author_hull, collision_topology
+from _bulk_artvip import author_hull, collision_topology, unbacked_slabs
 from _bulk_mdl import OMNI
 from _bulk_usd_sources import Source, USD, closure, download, local_path, scrub
 from _warehouse_mdl import parse_wrapper
@@ -166,69 +166,9 @@ def _atlas(source):
         source.atlas = result['attribution']
 
 
-def _mesh_data(prim, cache):
-    mesh = Geom.Mesh(prim)
-    matrix = np.asarray(cache.GetLocalToWorldTransform(prim))
-    points, counts, indices = collision_topology(mesh)
-    return points @ matrix[:3, :3] + matrix[3, :3], counts, indices
-
-
-def _projected_area(data, origin, basis, band):
-    """Project the part of an authored collision surface inside the decal band."""
-    import shapely
-    import trimesh
-    from unienv_sim.assets.importers.usd import _triangles
-    vertices, counts, indices = data
-    points = (vertices - origin) @ basis.T
-    if (counts == 3).all():
-        faces = indices.reshape(-1, 3)
-    else:
-        faces = []
-        for polygon in np.split(indices, np.cumsum(counts)[:-1]):
-            triangles = _triangles(points[polygon])
-            if not triangles:
-                raise ValueError('Invalid Warehouse collision polygon')
-            faces.extend(polygon[triangles])
-    if band:
-        surface = trimesh.Trimesh(points, faces, process=False)
-        for sign in (-1, 1):
-            surface = surface.slice_plane([0, 0, sign * band], [0, 0, -sign])
-            if not len(surface.faces):
-                return shapely.Polygon()
-        points, faces = surface.vertices, surface.faces
-    polygons = shapely.polygons(points[:, :2][np.asarray(faces)])
-    return shapely.union_all(polygons[shapely.area(polygons) > 0], grid_size=1e-6)
-
-
 def planar_colliders(stage, stats):
-    """Single-body Warehouse roots only; compare whole patches, not just corners."""
-    cache = Geom.XformCache()
-    active = {p: _mesh_data(p, cache) for p in stage.Traverse()
-              if p.IsA(Geom.Mesh) and p.HasAPI(Physics.CollisionAPI)
-              and Physics.CollisionAPI(p).GetCollisionEnabledAttr().Get()}
-    planar = {}
-    for prim, (points, _, indices) in active.items():
-        used = points[np.unique(indices)]
-        center = used.mean(0)
-        shifted = used - center
-        basis = np.linalg.svd(shifted, full_matrices=False)[2]
-        if len(basis) == 3 and np.max(np.abs(shifted @ basis[2])) <= 1e-6:
-            planar[prim] = center, basis
-    slabs = set()
-    for prim, (center, basis) in planar.items():
-        patch = _projected_area(active[prim], center, basis, 0.)
-        for other, data in active.items():
-            if other in planar:
-                continue  # A backing must itself remain solid.
-            backing = _projected_area(data, center, basis, .002)
-            if not patch.is_empty and backing.buffer(1e-6).covers(patch):
-                Physics.CollisionAPI(prim).CreateCollisionEnabledAttr(False)
-                stats.setdefault('backed_planar_colliders', []).append(
-                    f'{str(prim.GetPath())[1:]} backed by {str(other.GetPath())[1:]}')
-                break
-        else:
-            slabs.add(prim)
-    return slabs
+    """Warehouse roots have a single body."""
+    return unbacked_slabs(stage.Traverse(), stats, Geom.XformCache())
 
 
 def marker_hulls(stage, stats):

@@ -1,4 +1,6 @@
 """Bulk USD wrapper edits for portable materials and dynamic collision."""
+from collections import defaultdict
+
 import numpy as np
 from pxr import UsdGeom as Geom, UsdPhysics as Physics, Vt
 
@@ -206,46 +208,192 @@ def author_hull(stage, link, index, hull):
     Physics.MeshCollisionAPI.Apply(piece.GetPrim()).CreateApproximationAttr('convexHull')
 
 
+def _mesh_data(prim, cache):
+    mesh = Geom.Mesh(prim)
+    matrix = np.asarray(cache.GetLocalToWorldTransform(prim))
+    points, counts, indices = collision_topology(mesh)
+    world = points @ matrix[:3, :3] + matrix[3, :3]
+    return world * Geom.GetStageMetersPerUnit(prim.GetStage()), counts, indices
+
+
+def _projected_area(data, origin, basis, band):
+    """Project the part of an authored collision surface inside the decal band."""
+    import shapely
+    import trimesh
+    vertices, counts, indices = data
+    points = (vertices - origin) @ basis.T
+    if (counts == 3).all():
+        faces = indices.reshape(-1, 3)
+    else:
+        faces = []
+        for polygon in np.split(indices, np.cumsum(counts)[:-1]):
+            triangles = _triangles(points[polygon])
+            if not triangles:
+                raise ValueError('Invalid collision polygon')
+            faces.extend(polygon[triangles])
+    if band:
+        surface = trimesh.Trimesh(points, faces, process=False)
+        for sign in (-1, 1):
+            surface = surface.slice_plane([0, 0, sign * band], [0, 0, -sign])
+            if not len(surface.faces):
+                return shapely.Polygon()
+        points, faces = surface.vertices, surface.faces
+    polygons = shapely.polygons(points[:, :2][np.asarray(faces)])
+    return shapely.union_all(polygons[shapely.area(polygons) > 0], grid_size=1e-6)
+
+
+def unbacked_slabs(prims, stats, cache):
+    """Disable only planar patches covered by one solid on this body."""
+    active = {p: _mesh_data(p, cache) for p in prims
+              if p.IsA(Geom.Mesh) and p.HasAPI(Physics.CollisionAPI)
+              and Physics.CollisionAPI(p).GetCollisionEnabledAttr().Get()}
+    planar = {}
+    for prim, (points, _, indices) in active.items():
+        used = points[np.unique(indices)]
+        center = used.mean(0)
+        shifted = used - center
+        basis = np.linalg.svd(shifted, full_matrices=False)[2]
+        if len(basis) == 3 and np.max(np.abs(shifted @ basis[2])) <= 1e-6:
+            planar[prim] = center, basis
+    slabs = set()
+    for prim, (center, basis) in planar.items():
+        patch = _projected_area(active[prim], center, basis, 0.)
+        for other, data in active.items():
+            if other in planar:
+                continue  # A backing must itself remain solid.
+            backing = _projected_area(data, center, basis, .002)
+            if not patch.is_empty and backing.buffer(1e-6).covers(patch):
+                Physics.CollisionAPI(prim).CreateCollisionEnabledAttr(False)
+                stats.setdefault('backed_planar_colliders', []).append(
+                    f'{str(prim.GetPath())[1:]} backed by {str(other.GetPath())[1:]}')
+                break
+        else:
+            slabs.add(prim)
+    return slabs
+
+
+def _budget_hull(shape):
+    """Inscribed approximation preserving extrema; grow toward the worst missed plane."""
+    import trimesh
+    from scipy.spatial import ConvexHull
+    hull = shape.convex_hull
+    if len(hull.vertices) > 48:
+        vertices = np.asarray(hull.vertices)
+        chosen = np.unique([vertices.argmin(0), vertices.argmax(0)]).tolist()
+        # Ties at the six extrema can leave a coplanar seed.
+        delta = vertices - vertices[chosen[0]]
+        while np.linalg.matrix_rank(delta[chosen]) < 3:
+            span = delta[chosen]
+            residual = delta - delta @ np.linalg.pinv(span) @ span
+            chosen.append(np.linalg.norm(residual, axis=1).argmax())
+        while len(chosen) < 48:
+            planes = ConvexHull(vertices[chosen]).equations
+            gap = (vertices @ planes[:, :3].T + planes[:, 3]).max(axis=1)
+            gap[chosen] = -np.inf
+            chosen.append(gap.argmax())
+        hull = trimesh.points.PointCloud(vertices[chosen]).convex_hull
+    if not hull.is_volume:
+        raise ValueError('Non-solid budget hull')
+    return hull
+
+
+def _budget(link, active, parts, stats, cache):
+    """Count *all* shapes on a body, including colliders passed through unchanged."""
+    total = len(active) - len({prim for prim, *_ in parts}) + sum(len(row[-1]) for row in parts)
+    if total <= 256:
+        return
+    if any(planar for _, _, planar, _ in parts):
+        unbacked_slabs(active, stats, cache)
+    linear = np.asarray(cache.GetLocalToWorldTransform(link))[:3, :3]
+    scale = np.linalg.norm(linear, axis=1) * Geom.GetStageMetersPerUnit(link.GetStage())
+    candidates = []
+    dropped = 0
+    for prim, shape, planar, hulls in parts:
+        if not Physics.CollisionAPI(prim).GetCollisionEnabledAttr().Get():
+            total -= len(hulls)
+            hulls.clear()
+            continue
+        extent = (np.ptp(shape.vertices, axis=0) * scale).max()
+        if planar and extent < .020:
+            total -= len(hulls)
+            hulls.clear()
+            dropped += 1
+        elif not planar and len(hulls) > 1:
+            candidates.append((extent, prim, shape, hulls))
+    notes = []
+    if dropped:
+        notes.append(f'{dropped} planar slab components under 20 mm on {link.GetName()} dropped '
+                     'to meet the per-link budget')
+    simplified = 0
+    largest = 0.
+    for extent, prim, shape, hulls in sorted(candidates, key=lambda row: row[0]):
+        if total <= 240:
+            break
+        total -= len(hulls) - 1
+        hulls[:] = [_budget_hull(shape)]
+        stats.setdefault('budget_hulls', []).append(str(prim.GetPath())[1:])
+        simplified += 1
+        largest = extent
+    if simplified:
+        notes.append(f'{simplified} small collider meshes on {link.GetName()} simplified to single hulls '
+                     f'to meet the per-link budget (largest simplified: {largest * 1000:.1f} mm)')
+    if notes:
+        stats.setdefault('budget_notes', []).extend(notes)
+    if not 0 < total <= 240:
+        raise ValueError(f'Cannot meet per-link collider budget on {link.GetPath()}: {total} pieces')
+
+
 def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None):
     if stats is None:
         stats = {}
     cache = Geom.XformCache()
     pending = []
+    active = defaultdict(list)
+    by_link = defaultdict(list)
     for prim in stage.Traverse():
-        if not (prim.IsA(Geom.Mesh) and prim.HasAPI(Physics.CollisionAPI)
-                and Physics.CollisionAPI(prim).GetCollisionEnabledAttr().Get()):
+        if not (prim.HasAPI(Physics.CollisionAPI) and Physics.CollisionAPI(prim).GetCollisionEnabledAttr().Get()):
             continue
         link = prim
         while link and not link.HasAPI(Physics.RigidBodyAPI):
             link = link.GetParent()
-        if not link:
-            if prim not in static_slabs:
+        static = not link
+        if static:
+            if not static_frame and prim not in static_slabs:
                 continue
             link = static_frame or stage.GetDefaultPrim()
         else:
             body = Physics.RigidBodyAPI(link)
             if not body.GetRigidBodyEnabledAttr().Get() or body.GetKinematicEnabledAttr().Get():
                 continue
+        active[link].append(prim)
+        if not prim.IsA(Geom.Mesh) or (static and prim not in static_slabs):
+            continue
         approx = prim.GetAttribute('physics:approximation').Get() or 'none'
         result = _collider(Geom.Mesh(prim), link, cache, approx, stats)
         if result is not None:
-            pending.append((prim, link, approx, *result))
+            parts, planar, reflected = result
+            groups = []
+            for shape, convex in parts:
+                hulls = [shape.convex_hull] if convex else list(
+                    _pieces(shape, stats) if planar else _a2_hulls(shape, stats))
+                groups.append(hulls)
+                by_link[link].append((prim, shape, planar, hulls))
+            pending.append((prim, link, approx, groups, planar, reflected, parts[0][1]))
+    for link, prims in active.items():
+        _budget(link, prims, by_link[link], stats, cache)
     count = 0
     replaced, slabs, baked = {}, {}, {}
-    for prim, link, approx, parts, planar, reflected in pending:
+    for prim, link, approx, groups, planar, reflected, convex in pending:
         start = count
-        # Planar slabs (A3) retain their own concavity policy.
-        hulls = (hull for shape, convex in parts
-                 for hull in ([shape.convex_hull] if convex else
-                              _pieces(shape, stats) if planar else _a2_hulls(shape, stats)))
-        for hull in hulls:
-            author_hull(stage, link, count, hull)
-            count += 1
+        for hulls in groups:
+            for hull in hulls:
+                author_hull(stage, link, count, hull)
+                count += 1
         Physics.CollisionAPI(prim).CreateCollisionEnabledAttr(False)
         path = str(prim.GetPath())
         replaced[path] = approx
         if planar:
             slabs[path] = count - start
         if reflected:
-            baked[path] = not planar and parts[0][1]
+            baked[path] = not planar and convex
     return replaced, count, slabs, baked

@@ -837,3 +837,66 @@ def test_a2_coacd_cache_report_is_not_attribution(tmp_path, monkeypatch):
         assert report['convex_shortcuts'] == 0
     assert len(calls) == 1
     assert (tmp_path / 'wrapper0.usda').read_bytes() == (tmp_path / 'wrapper1.usda').read_bytes()
+
+
+def test_link_budget_simplifies_smallest_first(monkeypatch):
+    import _bulk_artvip as av
+    trimesh = pytest.importorskip('trimesh')
+    stage = Usd.Stage.CreateInMemory()
+    Geom.SetStageMetersPerUnit(stage, .01)
+    body = Geom.Xform.Define(stage, '/Body')
+    Physics.RigidBodyAPI.Apply(body.GetPrim())
+    # Use known decompositions instead of timing a large CoACD run. Even
+    # a single unmodified collider matters: 8 * 32 is just within budget.
+    Physics.CollisionAPI.Apply(Geom.Cube.Define(stage, '/Body/original').GetPrim())
+    for i in reversed(range(1, 9)):
+        shape = trimesh.creation.icosphere(subdivisions=2, radius=i)
+        mesh = Geom.Mesh.Define(stage, f'/Body/p{i}')
+        mesh.CreatePointsAttr(shape.vertices.tolist())
+        mesh.CreateFaceVertexCountsAttr([3] * len(shape.faces))
+        mesh.CreateFaceVertexIndicesAttr(shape.faces.ravel().tolist())
+        Physics.CollisionAPI.Apply(mesh.GetPrim())
+    monkeypatch.setattr(av, '_a2_hulls', lambda shape, stats: [shape] * 32)
+    stats = {}
+    _, n, _, _ = av.replace_colliders(stage, stats=stats)
+    assert n == 7 * 32 + 1
+    assert stats['budget_hulls'] == ['Body/p1']
+    assert '20.0 mm' in stats['budget_notes'][0]
+    small = Geom.Mesh.Get(stage, f'/Body/UniEnvConvex_{n - 1:04d}')
+    assert len(small.GetPointsAttr().Get()) == 48
+
+
+def test_link_budget_drops_only_tiny_slab_components():
+    import _bulk_artvip as av
+    stage = Usd.Stage.CreateInMemory()
+    Geom.SetStageMetersPerUnit(stage, 1.)
+    body = Geom.Xform.Define(stage, '/Body')
+    Physics.RigidBodyAPI.Apply(body.GetPrim())
+    mesh = Geom.Mesh.Define(stage, '/Body/decal')
+    # A larger patch and tiny text on the very same source mesh.
+    pts = [(0., 0., 0.), (.05, 0., 0.), (0., .04, 0.)]
+    for i in range(20):
+        x = .1 + .01 * i
+        pts.extend([(x, 0., 0.), (x + .004, 0., 0.), (x, .002, 0.)])
+    mesh.CreatePointsAttr(pts)
+    mesh.CreateFaceVertexCountsAttr([3] * 21)
+    mesh.CreateFaceVertexIndicesAttr(list(range(len(pts))))
+    Physics.CollisionAPI.Apply(mesh.GetPrim())
+    for i in range(236):
+        Physics.CollisionAPI.Apply(Geom.Cube.Define(stage, f'/Body/c{i}').GetPrim())
+    stats = {}
+    _, n, slabs, _ = av.replace_colliders(stage, stats=stats)
+    assert n == 1 and slabs == {'/Body/decal': 1}
+    assert '20 planar slab components' in stats['budget_notes'][0]
+    assert 'budget_hulls' not in stats
+
+
+def test_link_budget_cannot_drop_solids():
+    from _bulk_artvip import replace_colliders
+    stage = Usd.Stage.CreateInMemory()
+    body = Geom.Xform.Define(stage, '/Body')
+    Physics.RigidBodyAPI.Apply(body.GetPrim())
+    for i in range(257):
+        Physics.CollisionAPI.Apply(Geom.Cube.Define(stage, f'/Body/c{i}').GetPrim())
+    with pytest.raises(ValueError, match='per-link collider budget'):
+        replace_colliders(stage)

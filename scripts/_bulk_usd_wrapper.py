@@ -549,7 +549,8 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
                     from _bulk_warehouse import planar_colliders
                     static_slabs = planar_colliders(stage, stats)
                 replaced, count, slabs, baked = replace_colliders(
-                    stage, stats=stats, static_slabs=static_slabs, static_frame=placement)
+                    stage, stats=stats, static_slabs=static_slabs,
+                    static_frame=placement if static else None)
         finally:
             # Keep measurements from processed parts even if a later
             # part fails volume validation or decomposition.
@@ -570,8 +571,8 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
     if 'marker_hulls' in changes:
         physics['collision_basis'] = ('Collision simplified to one convex hull per pen and one for the holder '
                                       '(source has 74 collider meshes)')
-    if count:
-        basis = []
+    if count or changes.get('budget_notes'):
+        basis = list(stats.get('budget_notes', ()))
         planar = sum(slabs.values())
         if baked:
             changes['reflected_colliders'] = [p.removeprefix('/') for p in baked]
@@ -583,13 +584,13 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
         shortcuts = stats.get('convex_shortcuts', 0)
         if shortcuts:
             basis.append(f'Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): {shortcuts}')
-        decomposed = count - planar - lossless - shortcuts
+        decomposed = count - planar - lossless - shortcuts - len(stats.get('budget_hulls', ()))
         if decomposed:
             modes = {mode for path, mode in replaced.items() if path not in slabs and not baked.get(path)}
             kind = 'SDF' if modes == {'sdf'} else 'non-convex'
             basis.append(f'Source {kind} collider replaced by {decomposed} CoACD convex pieces')
-        if slabs:
-            changes['planar_colliders'] = [p.removeprefix('/') for p in slabs]
+        if planar:
+            changes['planar_colliders'] = [p.removeprefix('/') for p, n in slabs.items() if n]
             unit = 'piece' if planar == 1 else 'pieces'
             basis.append(f'Source planar collider replaced by a 2 mm slab ({planar} convex {unit})')
         physics['collision_basis'] = '. '.join(basis)

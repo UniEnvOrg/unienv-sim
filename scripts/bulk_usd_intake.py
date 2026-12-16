@@ -145,6 +145,8 @@ def author(directory, package, name, family, category, source, frame, review, *,
     if collection != 'warehouse':
         text += ('UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, '
                  'inertia and dry contact. ')
+    if collection != 'warehouse' and edits.get('backed_planar_colliders'):
+        text += 'Planar decal collider disabled; backing panel collider retained. '
     if renamed:
         text += 'Wrapper edits: duplicate joint names made unique. '
     if 'disabled_colliders' in edits:
