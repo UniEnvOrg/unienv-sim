@@ -8,7 +8,7 @@ APPEARANCE = frozenset({
     "alpha_mode", "emissive_exposure", "material", "mdl_material", "mesh_colors", "texture", "texture_alpha_unused",
     "texture_emissive_layer", "texture_coordinates", "texture_orm_packing", "texture_resolution", "texture_transform",
     "visual_mesh_quality", "texture_quality", "usd_display_color", "usd_material_subsets", "usd_mesh_attributes", "usd_shader", "usd_texture",
-    "usd_texture_transform", "usd_zero_area_visual_face", "visual_proxy",
+    "usd_nonsimple_visual_quad", "usd_texture_transform", "usd_zero_area_visual_face", "visual_proxy",
     "background", "camera", "camera_intrinsics", "camera_clipping", "dome", "dome.layout", "dome.visibility",
     "light", "lighting_alternatives", "skin", "splat", "gltf_scenes",
 })

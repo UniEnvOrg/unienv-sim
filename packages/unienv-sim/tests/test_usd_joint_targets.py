@@ -261,6 +261,16 @@ def test_reflected_revolute_body_matches_usd_at_home_and_after_quarter_turn():
             actual = np.asarray(geom.geometry.vertices) @ world[:3, :3].T + world[:3, 3]
             np.testing.assert_allclose(actual, points, atol=1e-6)
 
+    # Adding a crossed visual quad selects v34 even with a reflected endpoint.
+    quad = G.Mesh.Define(stage, '/Tool/Parent/Quad')
+    quad.CreateSubdivisionSchemeAttr('none')
+    quad.CreatePointsAttr([(0, 0, 0), (1, 1, 0), (0, 1, 0), (1, 0, 0)])
+    quad.CreateFaceVertexCountsAttr([4])
+    quad.CreateFaceVertexIndicesAttr([0, 1, 2, 3])
+    updated = read_stage(stage)
+    assert updated.provenance.importer_version == '34'
+    np.testing.assert_allclose(matrix(link_pose_map(updated)['Child']), home, atol=1e-6)
+
 
 @pytest.mark.parametrize('disabled_joint', [False, True])
 def test_isolated_reflection_keeps_previous_ir(monkeypatch, disabled_joint):

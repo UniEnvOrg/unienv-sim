@@ -58,6 +58,7 @@ class _MeshArrays:
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
     version = "33"  # USD factorisation of reflected joint endpoints
+    _with_nonsimple_fan_quad = "34"  # Includes v33 reflected endpoints and v32 texture edits.
     _with_mesh_texture_edits = "32"
     _with_friction_hold = "31"
     _with_subset_only_bindings = "30"
@@ -332,6 +333,7 @@ class _Reader:
         self.has_mesh_texture_edits = False
         self.has_repeated_fan_corner = False
         self.has_warped_fan_quad = False
+        self.has_nonsimple_fan_quad = False
         self.has_armature = False
         p, g = self.p, self.g
         named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
@@ -438,7 +440,9 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if not reflected_endpoints:
+        if self.has_nonsimple_fan_quad:
+            version = USDImporter._with_nonsimple_fan_quad
+        elif not reflected_endpoints:
             version = (USDImporter._with_mesh_texture_edits if self.has_mesh_texture_edits else
                        USDImporter._with_friction_hold if any(j.friction_hold for j in ordered) else
                        USDImporter._with_subset_only_bindings if self.has_subset_only_bindings else
@@ -816,6 +820,27 @@ class _Reader:
                     valid[split:out.stop] = False
                     self.has_repeated_fan_corner = True
                     continue
+            if (triangles is None and polygonal and collision_exact is None and len(points) == 4
+                    and np.isfinite(points).all() and not _collinear(points)):
+                # A crossed or folded ring may have zero projected area even
+                # when Hydra draws both halves. Preserve its fan corner UVs.
+                edges = points[1:] - points[0]
+                areas = .5 * np.linalg.norm(np.cross(edges[:-1], edges[1:]), axis=1)
+                eps_area = np.ptp(points, axis=0).max() ** 2 * 1e-14
+                fan = np.array(((0, 1, 2), (0, 2, 3)))[areas > eps_area]
+                if not len(fan):
+                    valid[out] = False
+                    self.has_zero_area_render_quads = True
+                    continue
+                split = out.start + len(fan)
+                corners[out.start:split] = start + fan
+                valid[split:out.stop] = False
+                self.has_nonsimple_fan_quad = True
+                self.f.loss("USD_NONSIMPLE_VISUAL_QUAD", "usd_nonsimple_visual_quad",
+                            f"face {face} is a non-simple quad (folded, crossed or near-degenerate) "
+                            "and was drawn with the OpenUSD fan triangulation", _loc(prim),
+                            "Triangulate the visual quad at the source.", action="approximated")
+                continue
             if triangles is None:
                 if face_materials and collision_exact is None and _collinear(points):
                     self.has_zero_area_subset_face = True

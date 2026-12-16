@@ -740,15 +740,13 @@ def test_usd_material_subset_preserves_visible_triangle_of_collapsed_quad(tmp_pa
         UsdShade.MaterialBindingAPI.Apply(subset.GetPrim()).Bind(material)
     stage.GetRootLayer().Save()
 
-    if expected is None:
-        with pytest.raises(AssetError, match="face 0 cannot be triangulated"):
-            get_importer("usd").load(path)
-        return
     result = get_importer("usd").load(path)
     by_color = {g.material.base_color: g.geometry for link in result.ir.links for g in link.visuals}
-    assert by_color[(1., 0., 0., 1.)].texcoords == (tuple(uv[i] for i in expected),)
+    red = ((0, 1, 2), (0, 2, 3)) if expected is None else (expected,)
+    assert by_color[(1., 0., 0., 1.)].texcoords == tuple(tuple(uv[i] for i in face) for face in red)
     assert by_color[(0., 0., 1., 1.)].texcoords == (tuple(uv[4:]),)
-    assert result.ir.provenance.importer_version == "21"
+    assert result.ir.provenance.importer_version == ("34" if expected is None else "21")
+    assert ("usd_nonsimple_visual_quad" in result.loss.features()) == (expected is None)
     assert not any(loss.feature == "usd_mesh_face" for loss in result.loss.entries)
 
 
@@ -892,10 +890,73 @@ def test_usd_warped_render_quad_keeps_native_fan_when_axis_projection_collapses(
     UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, 'faceVarying').Set(uv)
     stage.GetRootLayer().Save()
     imported = get_importer('usd').load(path)
+    assert imported.ir.provenance.importer_version == '26'
     visual, = imported.ir.links[0].visuals
     assert visual.geometry.faces == ((0,1,2),(0,2,3))
     assert visual.geometry.texcoords == ((uv[0],uv[1],uv[2]),(uv[0],uv[2],uv[3]))
     assert not any(loss.feature == 'usd_mesh_face' for loss in imported.loss.entries)
+
+
+def _import_usd_quad(tmp_path, points, *, collider=False):
+    pytest.importorskip("pxr")
+    from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+
+    path = tmp_path / "quad.usda"
+    stage = Usd.Stage.CreateNew(str(path))
+    UsdGeom.SetStageUpAxis(stage, "Z")
+    UsdGeom.SetStageMetersPerUnit(stage, 1.)
+    mesh = UsdGeom.Mesh.Define(stage, "/Mesh")
+    mesh.CreateSubdivisionSchemeAttr("none")
+    mesh.CreatePointsAttr([*points, (0, 0, 0), (1, 0, 0), (0, 1, 0)])
+    mesh.CreateFaceVertexCountsAttr([4, 3])
+    mesh.CreateFaceVertexIndicesAttr(list(range(7)))
+    st = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, "faceVarying")
+    st.Set([(float(i), .5) for i in range(7)])
+    if collider:
+        UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
+    stage.GetRootLayer().Save()
+    return get_importer("usd").load(path)
+
+
+@pytest.mark.parametrize("points", [
+    # A fold with perpendicular fan triangles.
+    [(-.74056685, 1.03096747, 1.19030523), (-.74056685, 1.03016734, 1.18950522),
+     (-.74056685, 1.03096747, 1.18950522), (-.741366863, 1.03096747, 1.18950522)],
+    # A 30 nm edge disappears in the dominant projection, but not in 3D.
+    [(-.00550761912, -.071134761, .804585099), (-.00578817958, -.0711347908, .804710746),
+     (-.00581263518, -.071134761, .804711401), (-.00581263518, -.0711347908, .804711401)],
+    # A planar bow tie with a vanishing signed area.
+    [(-.0010380185, -.00194046029, .00521957362), (-.000521432259, -.00194046029, .00529617304),
+     (-.000521413167, -.00194046029, .00529617304), (-.00103803759, -.00194046029, .00521957362)],
+], ids=["fold", "short_edge", "bow_tie"])
+def test_usd_nonsimple_visual_quad_uses_openusd_fan(tmp_path, points):
+    result = _import_usd_quad(tmp_path, points)
+    visual, = result.ir.links[0].visuals
+    assert result.ir.provenance.importer_version == "34"
+    assert visual.geometry.faces == ((0, 1, 2), (0, 2, 3), (4, 5, 6))
+    assert visual.geometry.texcoords == tuple(tuple((i, .5) for i in f) for f in visual.geometry.faces)
+    loss, = [e for e in result.loss.entries if e.feature == "usd_nonsimple_visual_quad"]
+    assert loss.category == "approximated" and "face 0" in loss.detail
+    assert sum(d.code == "USD_NONSIMPLE_VISUAL_QUAD" for d in result.diagnostics) == 1
+    assert "usd_mesh_face" not in result.loss.features()
+
+
+@pytest.mark.parametrize("points,collider,version,faces", [
+    ([(0, 0, 0), (1, 0, 0), (0, 0, 0), (0, 1, 0)], False, "24", ()),
+    ([(1, 0, 0), (0, 0, 1), (0, 0, 0), (0, 1e-15, 0)], False, "34", ((0, 1, 2),)),
+    ([(0, 0, 0), (1, 1, 0), (0, 1, 0), (1, 0, 0)], True, "19", ()),
+    ([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], False, "19", ((3, 0, 1), (1, 2, 3))),
+], ids=["empty_fan", "tiny_second_triangle", "collider", "ordinary"])
+def test_usd_fan_filters_only_nonsimple_visual_quads(tmp_path, points, collider, version, faces):
+    result = _import_usd_quad(tmp_path, points, collider=collider)
+    visual, = result.ir.links[0].visuals
+    assert result.ir.provenance.importer_version == version
+    assert visual.geometry.faces == (*faces, (4, 5, 6))
+    if collider:
+        collision, = result.ir.links[0].collisions
+        assert collision.geometry.faces == ((4, 5, 6),)
+    assert ("usd_mesh_face" in result.loss.features()) == collider
+    assert ("usd_nonsimple_visual_quad" in result.loss.features()) == (version == "34")
 
 
 def test_usd_material_subset_omits_collinear_face_without_reassigning_uvs(tmp_path):
@@ -922,6 +983,7 @@ def test_usd_material_subset_omits_collinear_face_without_reassigning_uvs(tmp_pa
     stage.GetRootLayer().Save()
 
     result = get_importer('usd').load(path)
+    assert result.ir.provenance.importer_version == '28'
     visual, = [g for link in result.ir.links for g in link.visuals]
     assert visual.material.name == 'Finish'
     assert visual.geometry.texcoords == (tuple(uv[4:]),)
