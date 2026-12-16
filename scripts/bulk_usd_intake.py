@@ -25,7 +25,7 @@ from unienv_sim.assets.convert import AssetError
 from _bulk_artvip import reflected_sites
 from _bulk_usd_sources import ArtVIP, Pins, Thor
 from _bulk_usd_wrapper import normalize
-from _bulk_warehouse import Warehouse, REPO, package_name
+from _bulk_warehouse import Warehouse, WarehouseSource, REPO, package_name
 
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parent / 'library'
@@ -59,7 +59,7 @@ def _toml(path, identity, sections):
 
 def author(directory, package, name, family, category, source, frame, review, *, report=None):
     kind, collection, _ = package.split('/')
-    if collection == 'simready':
+    if isinstance(source, WarehouseSource):
         collection = 'warehouse'
     thor = collection == 'molmospaces'
     up = frame.get('up', 'Y' if thor else 'Z')
@@ -89,6 +89,11 @@ def author(directory, package, name, family, category, source, frame, review, *,
                 'UniEnv authored a standing wrapper, inertia and dry contact. ')
         if edits['source_meters_per_unit'] == .01:
             text += 'Units normalised to metres in the wrapper (0.01 scale); source layers unchanged by unit conversion. '
+        if source.scale != 1.:
+            extent = edits['source_longest_side_m']
+            text += (f'Source authored at {1 / source.scale:g}× real size ({extent:.3g} m longest side); '
+                     f'scaled {source.scale:g} in the wrapper. ')
+            edits['source_scale_correction'] = source.scale
         if kind == 'objects':
             text += 'Enabled rigid body dynamics. '
         if physics.get('source_mass_used'):
@@ -159,7 +164,7 @@ def author(directory, package, name, family, category, source, frame, review, *,
                        original_sha256=source.original_sha256, **edits)
     if source.modified_sha256:
         attribution['original_layer_sha256'] = source.modified_sha256
-    noun = category['noun']
+    noun = source.noun if isinstance(source, WarehouseSource) and source.noun else category['noun']
     annotations = [noun]
     provenance = dict(source='category', basis=f'{collection}: {family}')
     if review is not None:

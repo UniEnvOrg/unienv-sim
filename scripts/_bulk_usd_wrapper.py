@@ -16,18 +16,19 @@ from _bulk_mdl import block_mdl
 from _molmospaces_surface_mass import estimate
 
 
-def _warehouse_units(original, stage, placement):
+def _warehouse_units(original, stage, placement, correction=1.):
     """The native IsaacLab loader requires metres. Never rescale source files."""
     unit = Geom.GetStageMetersPerUnit(original)
-    if unit == 1.:
+    if unit not in (.01, 1.) or correction not in (.1, 1.):
+        raise ValueError(f'Unexpected Warehouse units or correction: {unit}, {correction}')
+    factor = unit * correction
+    if factor == 1.:
         return
-    if unit != .01:
-        raise ValueError(f'Unexpected Warehouse units: {unit}')
     Geom.SetStageMetersPerUnit(stage, 1.)
     root = Geom.Xformable(placement)
     old = root.GetOrderedXformOps()
     scale = root.AddScaleOp(Geom.XformOp.PrecisionDouble, 'uniEnvMeters')
-    scale.Set(Gf.Vec3d(unit))
+    scale.Set(Gf.Vec3d(factor))
     root.SetXformOpOrder([scale, *old], root.GetResetXformStack())
     # Compare every mesh in SI before applying A5 yaw or grounding. Also
     # catches resetXformStack descendants that would bypass the unit op.
@@ -37,7 +38,7 @@ def _warehouse_units(original, stage, placement):
             continue
         wrapped = stage.GetPrimAtPath(prim.GetPath().ReplacePrefix(
             original.GetDefaultPrim().GetPath(), placement.GetPath()))
-        src = np.asarray(before.GetLocalToWorldTransform(prim))[:, :3] * unit
+        src = np.asarray(before.GetLocalToWorldTransform(prim))[:, :3] * factor
         dst = np.asarray(after.GetLocalToWorldTransform(wrapped))[:, :3]
         if not np.allclose(src, dst, rtol=1e-8, atol=1e-9):
             raise ValueError(f'Warehouse metric transform mismatch: {prim.GetPath()}')
@@ -79,6 +80,7 @@ def _stand(stage, up, yaw, placement=None):
     op = root.AddTranslateOp(Geom.XformOp.PrecisionDouble, 'uniEnvBase')
     op.Set(Gf.Vec3d(-x, -y, 0.))
     root.SetXformOpOrder([op, orient, *old], root.GetResetXformStack())
+    return max(bounds.GetSize()) * Geom.GetStageMetersPerUnit(stage)
 
 
 def _passive(stage):
@@ -491,8 +493,8 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
     Geom.SetStageMetersPerUnit(stage, Geom.GetStageMetersPerUnit(original))
     Physics.SetStageKilogramsPerUnit(stage, Physics.GetStageKilogramsPerUnit(original))
     if warehouse is not None:
-        _warehouse_units(original, stage, placement)
-    _stand(stage, up, yaw, placement)
+        _warehouse_units(original, stage, placement, warehouse.scale)
+    extent_m = _stand(stage, up, yaw, placement)
     changes = dict(source_up=up, yaw_deg=yaw, drives_removed=_passive(stage))
     changes.update(_orient_joints(stage, thor))
     renamed = _unique_joint_names(stage)
@@ -501,6 +503,8 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
     count = 0
     if warehouse is not None:
         changes['source_meters_per_unit'] = Geom.GetStageMetersPerUnit(original)
+        if warehouse.scale != 1.:
+            changes['source_longest_side_m'] = extent_m / warehouse.scale
     dynamic = warehouse is not None and category['kind'] == 'object'
     if warehouse is not None:
         if any(p.HasAPI(Physics.RigidBodyAPI) or p.IsA(Physics.Joint) for p in stage.Traverse()):

@@ -9,5 +9,22 @@
 sm_cleaning_bottle_spray_a01_simready_01 = { yaw = 90 }
 sm_convertiblesteelhandtruck_a02_red_01_physics = { yaw = 90 }
 sm_rackspecificationtable_a01_01_physics = { yaw = 90 }
+sm_rackspecificationtable_a03_01_physics = { yaw = 90 }
+sm_rackspecificationtable_a04_01_physics = { yaw = 90 }
+sm_rackspecificationtable_a06_01_physics = { yaw = 90 }
 # The paint name, not the barcode, faces +Y in source.
 sm_paint_container_jar_blue_b01_simready_01 = { yaw = -90 }
+sm_paint_container_jar_green_b01_simready_01 = { yaw = -90 }
+sm_paint_container_jar_peach_b01_simready_01 = { yaw = -90 }
+sm_paint_container_jar_yellow_b01_simready_01 = { yaw = -90 }
+sm_paint_container_jar_green_c01_simready_01 = { yaw = -90 }
+sm_paint_container_jar_peach_c01_simready_01 = { yaw = -90 }
+sm_paint_container_jar_pink_c01_simready_01 = { yaw = -90 }
+# Cap or working end along canonical +X, as reviewed on the source meshes.
+sm_paint_container_tube_a02_simready_01 = { yaw = -90 }
+sm_paint_container_tube_b02_simready_01 = { yaw = -90 }
+sm_paint_container_tube_c01_simready_01 = { yaw = -90 }
+sm_tool_cutting_boxcutter_a01_simready_01 = { yaw = 90 }
+sm_tool_cutting_scissors_a01_simready_01 = { yaw = -90 }
+# The marker case's branded broad face points towards source -Y.
+sm_stationery_markers_alcohol_a01_simready_01 = { yaw = 90 }

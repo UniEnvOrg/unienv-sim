@@ -110,9 +110,10 @@ def test_density_bounds():
     assert not _density_screen(10, 0, 'steel')
 
 
-def test_centimetre_reference_scaled_once():
+@pytest.mark.parametrize(('unit', 'correction'), [(.01, 1.), (1., .1)])
+def test_reference_scaled_once(unit, correction):
     source = Usd.Stage.CreateInMemory()
-    UsdGeom.SetStageMetersPerUnit(source, .01)
+    UsdGeom.SetStageMetersPerUnit(source, unit)
     root = UsdGeom.Xform.Define(source, '/Root')
     root.AddTranslateOp().Set((100, 0, 0))
     source.SetDefaultPrim(root.GetPrim())
@@ -121,14 +122,15 @@ def test_centimetre_reference_scaled_once():
     wrapper = Usd.Stage.CreateInMemory()
     placement = UsdGeom.Xform.Define(wrapper, '/Link/Source').GetPrim()
     placement.GetReferences().AddReference(source.GetRootLayer().identifier)
-    _warehouse_units(source, wrapper, placement)
+    _warehouse_units(source, wrapper, placement, correction)
     assert UsdGeom.GetStageMetersPerUnit(wrapper) == 1.
-    assert UsdGeom.GetStageMetersPerUnit(source) == .01
+    assert UsdGeom.GetStageMetersPerUnit(source) == unit
     assert len(root.GetOrderedXformOps()) == 1
     point = wrapper.GetPrimAtPath('/Link/Source/P')
     matrix = UsdGeom.XformCache().GetLocalToWorldTransform(point)
-    assert list(matrix.ExtractTranslation()) == pytest.approx([1., .5, 0.])
-    assert matrix[2][2] == pytest.approx(.01)
+    factor = unit * correction
+    assert list(matrix.ExtractTranslation()) == pytest.approx([100 * factor, 50 * factor, 0.])
+    assert matrix[2][2] == pytest.approx(factor)
 
 
 @pytest.mark.parametrize('dynamic', [True, False])

@@ -134,6 +134,8 @@ class WarehouseSource(Source):
     removed: dict = field(default_factory=dict)
     hashes: list = field(default_factory=list)
     atlas: str = ''
+    scale: float = 1.
+    noun: str = ''
 
 
 def _atlas(source):
@@ -270,6 +272,10 @@ class Warehouse:
         folder = folder.resolve()
         src = WarehouseSource(folder / root.name, f'{BASE}/blob/{REV}/' + quote(str(root)), '',
                               csv_mass=float(mass) if mass else None)
+        if name == 'sm_tool_cutting_boxcutter_a01_simready_01':
+            src.scale = .1  # reviewed 1.642 m -> 164 mm
+        if name == 'sm_stationery_markers_alcohol_a01_simready_01':
+            src.noun = 'marker set'
         tiled = set()
 
         def read(path):
