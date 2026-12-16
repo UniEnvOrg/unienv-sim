@@ -412,7 +412,9 @@ def _mujoco(world, entity):
                 row = m.geom_dataid[i]
                 start = m.mesh_vertadr[row]
                 mesh = m.mesh_vert[start:start + m.mesh_vertnum[row]]
-            geoms[n].append(geometry(kind, m.geom_pos[i], m.geom_quat[i], size=m.geom_size[i], vertices=mesh))
+            shape = geometry(kind, m.geom_pos[i], m.geom_quat[i], size=m.geom_size[i], vertices=mesh)
+            shape['native_name'] = mj.mj_id2name(m, mj.mjtObj.mjOBJ_GEOM, i)
+            geoms[n].append(shape)
     excluded = {int(sig) for sig in m.exclude_signature}
     parent = bool(m.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT))
 

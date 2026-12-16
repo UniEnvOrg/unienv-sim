@@ -846,6 +846,26 @@ def _correspondence_cost(u, v, shape_u=None, shape_v=None):
     return cost
 
 
+def _named_collider_pairs(names, native):
+    """Mutually unique MJCF export names on one link, before any slots are removed."""
+    rows = [(j, row['native_name']) for j, row in enumerate(native) if row.get('native_name')]
+    if not rows:
+        return
+    from .exporters.mjcf import collision_name_pattern
+
+    # A decomposition can repeat a suffix, and a geom name can itself
+    # contain collision_<index>_. Count matches in *both* directions.
+    matches = []
+    for i, name in enumerate(names):
+        pattern = collision_name_pattern(name)
+        matches.extend((i, j) for j, raw in rows if pattern.fullmatch(raw))
+    by_slot = Counter(i for i, _ in matches)
+    by_row = Counter(j for _, j in matches)
+    for i, j in matches:
+        if by_slot[i] == by_row[j] == 1:
+            yield i, j
+
+
 def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_explicit_pairs=None):
     canonical_pairs = ()
     if asset is not None and 'explicit_pairs' in model:
@@ -926,6 +946,10 @@ def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_expli
                     canonical_slots[slots[sdf_id[1]]] = j
             elif 'canonical_slot' in shape:
                 canonical_slots[shape['canonical_slot']] = j
+        reserved = set(canonical_slots.values())
+        for i, j in _named_collider_pairs((geom.name for _, geom, _ in expected), native):
+            if i not in canonical_slots and j not in reserved:
+                canonical_slots[i] = j
         decided = [(i, canonical_slots[i]) for i in range(len(expected)) if i in canonical_slots]
         used_i, used_j = ({i for i, _ in decided}, {j for _, j in decided})
         unmatched_i = [i for i in range(len(want)) if i not in used_i]

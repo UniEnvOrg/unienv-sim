@@ -23,6 +23,11 @@ from .primitives import Output, collision_groups_exclude, groups_for
 from ._mesh import collision_mesh, geometry, image, material, material_color, visuals
 
 
+def collision_name_pattern(geom_name: str) -> re.Pattern[str]:
+    """Match add_asset's collision_<index>_<geom> with an optional scene prefix."""
+    return re.compile(r"^(?P<prefix>.*)collision_\d+_" + re.escape(geom_name) + r"$")
+
+
 class MJCFExporter:
     target = "mjcf"
     version = "29"  # declare sRGB color layers and linear data layers

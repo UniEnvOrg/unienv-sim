@@ -65,3 +65,81 @@ def test_dense_canonical_and_sparse_native_lid_pieces_are_not_swapped():
         assert [order[j] for j in cols] == [0, 1]
     flat = _brace(1.)
     assert _hull_shape(None) is None and _hull_shape(flat)[1] == 0. and _hull_shape(flat)[0] is flat
+
+
+def _door_report(named):
+    from unienv_sim import Pose
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, Joint, Link
+    from unienv_sim.assets._loaded_model import geometry
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _collisions
+
+    # The native hulls have an extra point just off the middle of a 2 m edge.
+    # Nearest-corner distance penalizes the *right* match by ~111 mm, while
+    # the offset between panels makes the wrong pair skip the corner term.
+    links, geoms = [], {}
+    for door in ('left', 'right'):
+        expected, rows = [], []
+        for i, (name, depth) in enumerate([('trim[0]', .006), ('panel', .003)]):
+            pose = Pose((0., i * .014, 0.))
+            box = Box((2., .2, depth))
+            expected.append(CollisionGeom(name, box, origin=pose))
+            corners = _corners((-1., -.1, -depth/2), (1., .1, depth/2))
+            hull = np.vstack((corners, [0., .1000001, depth/2]))
+            row = geometry('mesh', pose.position, pose.quat, vertices=hull)
+            if named:
+                row['native_name'] = f'__entity0:collision_{i}_{name}'
+            rows.append(row)
+        links.append(Link(door, collisions=tuple(expected)))
+        geoms[door] = rows if door == 'left' else rows[::-1]
+    ir = AssetIR('wardrobe', 'left', tuple(links), (Joint('weld', 'fixed', 'left', 'right'),))
+    audit = Audit('mujoco', ir, ParityTolerances())
+    _collisions(audit, {'geoms': geoms}, seed=0)
+    return audit.result()['checks']
+
+
+def test_mjcf_names_prevent_both_door_swaps_regardless_of_row_order():
+    geometric, named = _door_report(False), _door_report(True)
+    for metric in ('collision_geometry.volume', 'collision_geometry.signed_distance'):
+        assert geometric[metric] == {'failed': 4}
+        assert named[metric] == {'passed': 4}
+
+
+def test_only_mutually_unique_mjcf_names_claim_slots():
+    from unienv_sim.assets.loaded_parity import _named_collider_pairs
+
+    def pairs(names, rows):
+        return list(_named_collider_pairs(names, [{'native_name': raw} for raw in rows]))
+
+    assert pairs(['a', 'b'], [None, 'foreign_b']) == []
+    assert pairs(['a.b'], ['collision_1_axb', 'collision_2_a.b_extra']) == []
+    assert pairs(['a', 'a'], ['collision_2_a']) == []
+    assert pairs(['a', 'collision_2_a'], ['prefix:collision_1_collision_2_a']) == []
+    # A convex decomposition emits several pieces with the same IR suffix.
+    assert pairs(['a', 'b'], ['collision_1_a', 'collision_2_a', 'collision_3_b']) == [(1, 2)]
+
+
+def test_unidentified_and_shared_names_fall_back_but_slots_take_priority(monkeypatch):
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, Link, loaded_parity
+    from unienv_sim.assets._loaded_model import geometry
+
+    ir = AssetIR('door', 'root', (Link('root', collisions=(CollisionGeom('a', Box((1., 1., 1.))),
+                                                         CollisionGeom('b', Box((2., 2., 2.))))),), ())
+    calls = []
+    cost = loaded_parity._correspondence_cost
+
+    def record(*args):
+        calls.append(1)
+        return cost(*args)
+
+    monkeypatch.setattr(loaded_parity, '_correspondence_cost', record)
+    for names, explicit in [((None, 'raw'), False), (('collision_1_a', 'collision_2_a'), False),
+                            (('collision_1_a', 'collision_2_b'), True)]:
+        rows = [dict(geometry('box', (0., 0., 0.), (1., 0., 0., 0.), size=(r, r, r)), native_name=name)
+                for name, r in zip(names, (1., .5))]
+        if explicit:
+            rows[0]['canonical_slot'] = 1
+        calls.clear()
+        audit = loaded_parity.Audit('mujoco', ir, loaded_parity.ParityTolerances())
+        loaded_parity._collisions(audit, {'geoms': {'root': rows}}, seed=0)
+        assert audit.result()['checks']['collision_geometry.volume'] == {'passed': 2}
+        assert len(calls) == (1 if explicit else 4)
