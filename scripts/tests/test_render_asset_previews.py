@@ -532,6 +532,19 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
     assert json.loads(files["still"].with_suffix(".json").read_text())["ref"] == ref
     assert rap.render_one(ref, route, store, None)["skipped"] == ["motion", "still"]
 
+    # A pre-fix motion at epoch 6 must not occupy the corrected static or motion paths.
+    ir.provenance = types.SimpleNamespace(importer="usd", importer_version="32")
+    monkeypatch.setattr(rap, "discover", lambda: [package])
+    for still_only, epoch in ((True, 7), (False, 8)):
+        assert rap.plan(route, store, still_only=still_only)[0][1]
+        assert rap.render_one(ref, route, store, None, still_only=still_only)["written"]
+        assert rap.plan(route, store, still_only=still_only) == [(ref, [])]
+        receipt = json.loads((rap.render_dir(store / key, route, epoch=epoch) / "still.json").read_bytes())
+        assert receipt["usd_texture_transform"] == "ordinary-v1" and receipt["render_epoch"] == epoch
+    assert "usd_texture_transform" not in json.loads(files["still"].with_suffix(".json").read_bytes())
+    _, proof = rap._simulated_media(store / key, route, None, key, rap._committed)
+    assert proof["render_epoch"] == 8 and proof["usd_texture_transform"] == "ordinary-v1"
+
 
 def _scratch_output(folder, writer):
     folder.mkdir(parents=True, exist_ok=True)
@@ -1073,6 +1086,20 @@ def test_refresh_stills_only_advances_verified_static_class(tmp_path, monkeypatc
     assert card['media']['frame'] == {'still': 'frame pin'}
     assert card['media'][klass]['render_epoch'] == provenance['render_epoch']
 
+    # A previously current static class must advance only on a proven transform.
+    epoch = provenance['render_epoch'] + 2
+    corrected = rap.render_dir(store / DIGEST, route, kind, epoch=epoch) / 'still.webp'
+    corrected.parent.mkdir(parents=True)
+    corrected.write_bytes(b'corrected still')
+    proof = {'render_epoch': epoch, 'usd_texture_transform': 'ordinary-v1'}
+    corrected.with_suffix('.json').write_text(json.dumps({**provenance, **proof}))
+    record.write_text(json.dumps({**legacy, 'render_epoch': provenance['render_epoch']}))
+    plan = rap.export_docs(store, live=True, dry_run=True, **refresh)
+    assert plan['replaced'] == [folder]
+    assert proof.items() <= card['media'][klass].items()
+    corrected.unlink()
+    corrected.with_suffix('.json').unlink()
+
     record.write_text(json.dumps({**legacy, 'motion': True}))
     plan = rap.export_docs(store, live=True, dry_run=True, **refresh)
     assert not plan['replaced']  # paired motion is untouched by a still-only request
@@ -1553,3 +1580,42 @@ def test_alias_card_reuses_exact_design_still_and_links_variants(tmp_path, listi
     assert copy['render_key'] == original['render_key'] == DIGEST and copy['digest'] != DIGEST
     media, = copy['media'].values()
     assert files[media['still']] == paths['still'] and media['motion'] is None
+
+
+@pytest.mark.parametrize('route,step', [('mujoco.gl', 2), ('mujoco.filament', 2), (rap.FRAME, 1), (OVRTX, 0)])
+def test_ordinary_transform_epoch_is_an_exact_usd_proof(tmp_path, route, step):
+    from types import SimpleNamespace
+
+    def producer(importer, version):
+        provenance = SimpleNamespace(importer=importer, importer_version=version)
+        return rap._transformed_asset(SimpleNamespace(ir=SimpleNamespace(provenance=provenance)), route)
+
+    assert producer('usd', '32') == bool(step)
+    assert not producer('usd', '31') and not producer('usd', '33') and not producer('mjcf', '32')
+    root = tmp_path / DIGEST
+    legacy = rap.render_epoch(route, 'object', render_key=DIGEST)
+    current = rap.render_epoch(route, 'object', render_key=DIGEST, transformed=True)
+    assert current == legacy + step
+    if not step:
+        return
+    roots = [(root, rap._committed)]
+    assert rap._store_epoch(roots, route, 'object', DIGEST) == (legacy, {})
+    still = rap.render_dir(root, route, epoch=current) / 'still.webp'
+    still.parent.mkdir(parents=True)
+    still.write_bytes(b'proof required')
+    receipt = {'renderer': route, 'content_hash': DIGEST, 'render_epoch': current,
+               'usd_texture_transform': 'ordinary-v1', 'motion_version': rap.MOTION_VERSION}
+    for invalid in ({'renderer': OVRTX}, {'content_hash': 'b' * 64}, {'render_epoch': legacy},
+                    {'usd_texture_transform': None}, {'usd_texture_transform': 'unreviewed'}):
+        still.with_suffix('.json').write_text(json.dumps({**receipt, **invalid}))
+        with pytest.raises(ValueError, match='invalid transformed USD receipt'):
+            rap._store_epoch(roots, route, 'object', DIGEST)
+    still.with_suffix('.json').write_text(json.dumps(receipt))
+    epoch, edits = rap._store_epoch(roots, route, 'object', DIGEST)
+    assert epoch == current
+    entry = {'render_key': DIGEST, 'motion': None, 'note': '', **edits}
+    record = rap._record(entry, route, 'object')
+    assert record['usd_texture_transform'] == 'ordinary-v1' and record['render_epoch'] == current
+    assert rap._epoch_bump(rap._identity(DIGEST, route, 'object'), entry, route,
+                           {'digest': DIGEST, 'render_key': DIGEST, 'kind': 'object'}, DIGEST)
+    assert rap._remote_identity(record, DIGEST, route, 'object', None)['render_epoch'] == current
