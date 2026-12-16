@@ -100,6 +100,49 @@ def _weld(stage, bodies, joints, roles):
             f"({main.name}): {', '.join(labels)}. Payload items are not separable in this package.")
 
 
+def _fix_locked(stage, joint, lower):
+    """Freeze a scalar joint in its authored pose, not its zero-coordinate pose."""
+    prim = joint.GetPrim()
+    axis = "XYZ".index(prim.GetAttribute("physics:axis").Get())
+    cache = UsdGeom.XformCache()
+
+    def frame(rel, pos, rot):
+        targets = rel.GetForwardedTargets()
+        if len(targets) != 1 or not stage.GetPrimAtPath(targets[0]):
+            raise ValueError(f"Expected one body target on {rel.GetPath()}")
+        xf = cache.GetLocalToWorldTransform(stage.GetPrimAtPath(targets[0]))
+        q = _rotation(xf)
+        point = xf.Transform(Gf.Vec3d(pos.Get()))
+        return point, q * Gf.Quatd(rot.Get()).GetNormalized(), xf, q
+
+    x, a, _, _ = frame(joint.GetBody0Rel(), joint.GetLocalPos0Attr(), joint.GetLocalRot0Attr())
+    y, b, child, rotation = frame(joint.GetBody1Rel(), joint.GetLocalPos1Attr(), joint.GetLocalRot1Attr())
+    delta = np.array(a.GetInverse().Transform(y - x))
+    # Project the shortest relative rotation vector onto the joint axis.
+    relative = (a.GetInverse() * b).GetNormalized()
+    if relative.GetReal() < 0:
+        relative = -relative
+    v = np.array(relative.GetImaginary())
+    norm = np.linalg.norm(v)
+    if norm:
+        v *= 2 * math.atan2(norm, relative.GetReal()) / norm
+    if prim.IsA(UsdPhysics.RevoluteJoint):
+        value, unit = math.degrees(v[axis]), "deg"
+        v[axis] = 0
+    else:
+        value, unit = delta[axis], "m"
+        delta[axis] = 0
+    if np.linalg.norm(delta) > 1e-4 or np.linalg.norm(v) > 1e-6:
+        raise ValueError(f"Misaligned locked joint: {prim.GetPath()}")
+    # A fixed joint has no scalar offset. Express the parent anchor in the
+    # child's actual frame, including any permitted axial displacement.
+    joint.GetLocalPos1Attr().Set(Gf.Vec3f(child.GetInverse().Transform(x)))
+    joint.GetLocalRot1Attr().Set(Gf.Quatf((rotation.GetInverse() * a).GetNormalized()))
+    prim.SetTypeName("PhysicsFixedJoint")
+    return (f"Joint {prim.GetName()} had zero-width limits; represented as fixed "
+            f"(authored {value:.8g} {unit}, lower limit {lower:g} {unit}).")
+
+
 def recover(source: Path, *, roles: dict[str, str] | None = None,
             fix_locked: bool = False, omit_breaks: bool = False) -> str:
     """Write a sibling recovery.usda and return the required attribution text.
@@ -140,10 +183,7 @@ def recover(source: Path, *, roles: dict[str, str] | None = None,
             lo = prim.GetAttribute("physics:lowerLimit").Get()
             hi = prim.GetAttribute("physics:upperLimit").Get()
             if lo == hi and math.isfinite(lo):
-                # The authored pose already encodes the locked position. Keep
-                # both endpoints and anchors rather than moving the child.
-                prim.SetTypeName("PhysicsFixedJoint")
-                notes.append(f"Joint {prim.GetName()} had zero-width limits; represented as fixed.")
+                notes.append(_fix_locked(stage, joint, lo))
     if roles is not None:
         notes.append(_weld(stage, bodies, joints, roles))
     if not notes:

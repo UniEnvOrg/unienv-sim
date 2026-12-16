@@ -50,20 +50,50 @@ def test_weld_disjoint_bodies_preserves_authored_world_pose_and_mass(tmp_path):
     np.testing.assert_allclose(np.asarray(anchor * before[parent]), np.asarray(before[child]), atol=1e-6)
 
 
-@pytest.mark.parametrize("kind", [P.RevoluteJoint, P.PrismaticJoint])
-def test_locked_joint_is_fixed_without_moving_child(tmp_path, kind):
+@pytest.mark.parametrize("kind, limit", [(P.RevoluteJoint, 30), (P.PrismaticJoint, 0.4)])
+def test_locked_joint_is_fixed_without_moving_child(tmp_path, kind, limit):
     path, stage = _source(tmp_path)
+    parent = stage.GetPrimAtPath("/Root/Trolley")
+    child = stage.GetPrimAtPath("/Root/Bin")
+    parent.GetAttribute("xformOp:translate").Set((0, 0, 0))
+    parent.GetAttribute("xformOp:rotateXYZ").Set((0, 0, 0))
+    child.GetAttribute("xformOp:translate").Set((0, 0, limit if kind == P.PrismaticJoint else 0))
+    child.GetAttribute("xformOp:rotateXYZ").Set((0, 0, limit if kind == P.RevoluteJoint else 0))
     joint = kind.Define(stage, "/Root/locked")
-    joint.CreateBody0Rel().SetTargets(["/Root/Trolley"])
-    joint.CreateBody1Rel().SetTargets(["/Root/Bin"])
-    joint.CreateLowerLimitAttr(0)
-    joint.CreateUpperLimitAttr(0)
+    joint.CreateBody0Rel().SetTargets([parent.GetPath()])
+    joint.CreateBody1Rel().SetTargets([child.GetPath()])
+    joint.CreateAxisAttr("Z")
+    joint.CreateLowerLimitAttr(limit)
+    joint.CreateUpperLimitAttr(limit)
     stage.GetRootLayer().Save()
-    assert "locked had zero-width limits" in recover(path, fix_locked=True)
+    note = recover(path, fix_locked=True)
+    assert "locked had zero-width limits" in note and f"authored {limit}" in note
     out = Usd.Stage.Open(str(tmp_path / "recovery.usda"))
     fixed = P.FixedJoint.Get(out, joint.GetPath())
     assert fixed and fixed.GetBody1Rel().GetTargets() == joint.GetBody1Rel().GetTargets()
     assert _matrices(out) == _matrices(stage)
+    anchor = Gf.Matrix4d(1).SetRotate(Gf.Quatd(fixed.GetLocalRot1Attr().Get()))
+    anchor.SetTranslateOnly(Gf.Vec3d(fixed.GetLocalPos1Attr().Get()))
+    np.testing.assert_allclose(np.asarray(anchor * _matrices(out)[child.GetPath()]), np.eye(4), atol=1e-6)
+
+
+@pytest.mark.parametrize("offset, angle", [(0.001, 0), (0, 10)])
+def test_misaligned_locked_joint_is_held(tmp_path, offset, angle):
+    path, stage = _source(tmp_path)
+    joint = P.RevoluteJoint.Define(stage, "/Root/locked")
+    for name, x, degrees in [("Bin", offset, angle), ("Trolley", 0, 0)]:
+        body = stage.GetPrimAtPath("/Root/" + name)
+        body.GetAttribute("xformOp:translate").Set((x, 0, 0))
+        body.GetAttribute("xformOp:rotateXYZ").Set((degrees, 0, 0))
+    joint.CreateBody0Rel().SetTargets(["/Root/Trolley"])
+    joint.CreateBody1Rel().SetTargets(["/Root/Bin"])
+    joint.CreateAxisAttr("Z")
+    joint.CreateLowerLimitAttr(0)
+    joint.CreateUpperLimitAttr(0)
+    stage.GetRootLayer().Save()
+    with pytest.raises(ValueError, match="Misaligned"):
+        recover(path, fix_locked=True)
+    assert not (tmp_path / "recovery.usda").exists()
 
 
 def test_break_thresholds_only(tmp_path):
