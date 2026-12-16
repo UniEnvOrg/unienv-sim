@@ -12,6 +12,31 @@ import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
 
 
+# Reviewed opt-in paths, keyed by pinned SimReady source folder.
+FORKLIFT_ANCHORS = {
+    "vehicle_forklift_red_b01": (
+        "/RootNode/Joints/joint_sm_switch1_b01_joint_00",
+        "/RootNode/Joints/joint_sm_switch2_b01_joint_00",
+        "/RootNode/Joints/joint_sm_switch3_b01_joint_00",
+        "/RootNode/Joints/joint_sm_switch4_b01_joint_00",
+        "/RootNode/Joints/joint_sm_button1_b01_joint_00",
+        "/RootNode/Joints/joint_sm_button2_b01_joint_00",
+        "/RootNode/Joints/joint_sm_button3_b01_joint_00",
+        "/RootNode/Joints/joint_sm_button4_b01_joint_00",
+    ),
+    "vehicle_forklift_blue_c01": (
+        "/RootNode/Joints/joint_sm_seat_head_top_c01_joint_00",
+        "/RootNode/Joints/joint_sm_seatbelt_lock_button_c01_joint_00",
+    ),
+    "vehicle_forklift_red_c01": (
+        "/RootNode/Joints/joint_sm_seat_head_top_c01_joint_00",
+        "/RootNode/Joints/joint_sm_seatbelt_lock_button_c01_joint_00",
+        "/RootNode/Joints/joint_sm_seat_head_c01_joint_00",
+        "/RootNode/Joints/joint_sm_brake_button_c01_joint_00",
+    ),
+}
+
+
 def _groups(stage, bodies, joints):
     """Return rooted components of a forest; targets can be meshes below bodies."""
     parent = {}
@@ -100,8 +125,8 @@ def _weld(stage, bodies, joints, roles):
             f"({main.name}): {', '.join(labels)}. Payload items are not separable in this package.")
 
 
-def _fix_locked(stage, joint, lower):
-    """Freeze a scalar joint in its authored pose, not its zero-coordinate pose."""
+def _align(stage, joint, lower, upper):
+    """Make the authored pose coordinate zero by changing only the child frame."""
     prim = joint.GetPrim()
     axis = "XYZ".index(prim.GetAttribute("physics:axis").Get())
     cache = UsdGeom.XformCache()
@@ -126,29 +151,46 @@ def _fix_locked(stage, joint, lower):
     norm = np.linalg.norm(v)
     if norm:
         v *= 2 * math.atan2(norm, relative.GetReal()) / norm
+    if not np.isfinite(delta).all() or not np.isfinite(v).all():
+        raise ValueError(f"Nonfinite joint frame: {prim.GetPath()}")
+    angle = math.degrees(np.linalg.norm(v))
+    about = math.degrees(v[axis])
+    off = math.degrees(np.linalg.norm(np.delete(v, axis)))
+    gap = np.linalg.norm(delta) * UsdGeom.GetStageMetersPerUnit(stage) * 1000
     if prim.IsA(UsdPhysics.RevoluteJoint):
         value, unit = math.degrees(v[axis]), "deg"
         v[axis] = 0
     else:
         value, unit = delta[axis], "m"
         delta[axis] = 0
-    if np.linalg.norm(delta) > 1e-4 or np.linalg.norm(v) > 1e-6:
+    if lower == upper and (np.linalg.norm(delta) > 1e-4 or np.linalg.norm(v) > 1e-6):
         raise ValueError(f"Misaligned locked joint: {prim.GetPath()}")
-    # A fixed joint has no scalar offset. Express the parent anchor in the
-    # child's actual frame, including any permitted axial displacement.
+    if lower != upper and (not lower <= 0 <= upper or gap > 10):
+        raise ValueError(f"Unsafe reviewed anchor correction: {prim.GetPath()}")
     joint.GetLocalPos1Attr().Set(Gf.Vec3f(child.GetInverse().Transform(x)))
     joint.GetLocalRot1Attr().Set(Gf.Quatf((rotation.GetInverse() * a).GetNormalized()))
+    if lower != upper:
+        note = (f"Joint {prim.GetName()}: child frame re-expressed from parent frame; "
+                f"source frames differed by {angle:.6g}° (about-axis {about:.6g}°, off-axis {off:.6g}°), "
+                f"{gap:.6g} mm; authored body pose kept.")
+        if unit == "deg" and not lower <= value <= upper:
+            note += (f" Source authored angle {value:.6g}° was outside the original "
+                     f"[{lower:.6g}°, {upper:.6g}°] limits, which are unchanged.")
+        return note
     prim.SetTypeName("PhysicsFixedJoint")
     return (f"Joint {prim.GetName()} had zero-width limits; represented as fixed "
             f"(authored {value:.8g} {unit}, lower limit {lower:g} {unit}).")
 
 
 def recover(source: Path, *, roles: dict[str, str] | None = None,
-            fix_locked: bool = False, omit_breaks: bool = False) -> str:
+            fix_locked: bool = False, omit_breaks: bool = False,
+            align_joints: tuple[str, ...] = ()) -> str:
     """Write a sibling recovery.usda and return the required attribution text.
 
     Pass reviewed roles keyed by loose root prim name to enable welding. Only
-    enable the other two policies for sources reviewed for those repairs.
+    enable other policies for sources reviewed for those repairs. Explicit
+    absolute USD paths in align_joints denote moving joints reviewed to start
+    at zero; do not infer this list from the magnitude of a mismatch.
     """
     dest = source.with_name("recovery.usda")
     if dest.exists():
@@ -163,6 +205,7 @@ def recover(source: Path, *, roles: dict[str, str] | None = None,
     UsdGeom.SetStageMetersPerUnit(stage, UsdGeom.GetStageMetersPerUnit(native))
     UsdPhysics.SetStageKilogramsPerUnit(stage, UsdPhysics.GetStageKilogramsPerUnit(native))
     bodies, joints, notes = {}, [], []
+    pending = set(align_joints)
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
         if prim.HasAPI(UsdPhysics.RigidBodyAPI):
             bodies[prim.GetPath()] = prim
@@ -179,11 +222,17 @@ def recover(source: Path, *, roles: dict[str, str] | None = None,
                 for attr in finite:
                     attr.Set(math.inf)
                 notes.append(f"Joint {prim.GetName()}: breakForce/breakTorque not represented.")
-        if fix_locked and (prim.IsA(UsdPhysics.RevoluteJoint) or prim.IsA(UsdPhysics.PrismaticJoint)):
+        if prim.IsA(UsdPhysics.RevoluteJoint) or prim.IsA(UsdPhysics.PrismaticJoint):
             lo = prim.GetAttribute("physics:lowerLimit").Get()
             hi = prim.GetAttribute("physics:upperLimit").Get()
-            if lo == hi and math.isfinite(lo):
-                notes.append(_fix_locked(stage, joint, lo))
+            path = str(prim.GetPath())
+            if fix_locked and lo == hi and math.isfinite(lo):
+                notes.append(_align(stage, joint, lo, hi))
+            elif lo < hi and path in pending:
+                notes.append(_align(stage, joint, lo, hi))
+                pending.remove(path)
+    if pending:
+        raise ValueError(f"Unmatched reviewed moving joints: {sorted(pending)}")
     if roles is not None:
         notes.append(_weld(stage, bodies, joints, roles))
     if not notes:

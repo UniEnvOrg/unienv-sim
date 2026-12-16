@@ -123,3 +123,33 @@ def test_larger_group_wins_even_when_its_bounds_are_smaller(tmp_path):
     weld = P.FixedJoint.Get(out, "/Root/weld_Trolley")
     assert weld.GetBody0Rel().GetTargets() == [parent.GetPath()]
     assert P.RevoluteJoint.Get(out, hinge.GetPath())
+
+
+def test_reviewed_hinge_reexpresses_child_anchor_only(tmp_path):
+    path, stage = _source(tmp_path)
+    hinge = P.RevoluteJoint.Define(stage, "/Root/switch")
+    hinge.CreateBody0Rel().SetTargets(["/Root/Trolley"])
+    hinge.CreateBody1Rel().SetTargets(["/Root/Bin"])
+    hinge.CreateAxisAttr("X")
+    hinge.CreateLowerLimitAttr(-0.262)
+    hinge.CreateUpperLimitAttr(0.262)
+    for name, angle in [("Trolley", 0), ("Bin", 20)]:
+        body = stage.GetPrimAtPath("/Root/" + name)
+        body.GetAttribute("xformOp:translate").Set((0, 0, 0))
+        body.GetAttribute("xformOp:rotateXYZ").Set((angle, 0, 0))
+    stage.GetRootLayer().Save()
+    with pytest.raises(ValueError, match="Unmatched"):
+        recover(path, align_joints=("/Root/unreviewed",))
+    note = recover(path, align_joints=("/Root/switch",))
+    assert "about-axis 20°, off-axis 0°" in note and "outside" in note
+    out = Usd.Stage.Open(str(tmp_path / "recovery.usda"))
+    fixed = P.RevoluteJoint.Get(out, hinge.GetPath())
+    assert fixed and fixed.GetAxisAttr().Get() == "X"
+    assert fixed.GetUpperLimitAttr().Get() == hinge.GetUpperLimitAttr().Get()
+    assert fixed.GetLowerLimitAttr().Get() == hinge.GetLowerLimitAttr().Get()
+    assert fixed.GetLocalPos0Attr().Get() == hinge.GetLocalPos0Attr().Get()
+    assert fixed.GetLocalRot0Attr().Get() == hinge.GetLocalRot0Attr().Get()
+    assert _matrices(out) == _matrices(stage)
+    anchor = Gf.Matrix4d(1).SetRotate(Gf.Quatd(fixed.GetLocalRot1Attr().Get()))
+    child, = fixed.GetBody1Rel().GetTargets()
+    np.testing.assert_allclose(np.asarray(anchor * _matrices(out)[child]), np.eye(4), atol=1e-6)
