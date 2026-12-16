@@ -1,0 +1,75 @@
+id = "objects/artvip/notebook"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_notebook_0.usd" = "intake:objects/artvip/notebook/source/model_notebook_0.usd"
+"source/origin/model_notebook_0_base.usd" = "intake:objects/artvip/notebook/source/origin/model_notebook_0_base.usd"
+"source/resource/img/1b526ca213d84e3398eb94c9340d421f.png" = "intake:objects/artvip/notebook/source/resource/img/1b526ca213d84e3398eb94c9340d421f.png"
+"source/resource/img/640eda2dc3a7767339e1e02cb0e7f2bc.png" = "intake:objects/artvip/notebook/source/resource/img/640eda2dc3a7767339e1e02cb0e7f2bc.png"
+"source/resource/img/815a4509e6ffa89acf64dc6e44052c3d.png" = "intake:objects/artvip/notebook/source/resource/img/815a4509e6ffa89acf64dc6e44052c3d.png"
+"source/resource/img/b83ce46de34c538969d0c818d176b3f0.png" = "intake:objects/artvip/notebook/source/resource/img/b83ce46de34c538969d0c818d176b3f0.png"
+"source/resource/material.usd" = "intake:objects/artvip/notebook/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:objects/artvip/notebook/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP notebook, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 20 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/stationery/notebook/notebook"
+source_id = "notebook"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "9483361d43cd6b16dc736e49c86204d3dcb1841d4b6e31a2ba804bdbec65b6bd"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 2
+slab_filled_area_m2 = 2.700999999999188e-09
+slab_notes = ["separated touching rings (1 µm)"]
+disabled_colliders = ["root/E_notebook_mv_1/P_d6263362669da0d7", "root/E_notebook_mv_1/P_cdc88c4c46c58780", "root/E_notebook_mv_1/P_8f5951b3b9e74780", "root/E_cover_mv_2/P_3542c2250d0c6780", "root/E_cover_mv_2/P_f1db06abf2d19780", "root/E_cover_mv_2/P_cbe1386cf5168780", "root/E_cover_mv_2/P_50dfa4cccdbfc780"]
+planar_colliders = ["root/E_cover_mv_2/P_50dfa4cccdbfc780"]
+
+[attribution.physics]
+mass_kg = 0.34773074133254284
+unclamped_kg = 0.34773074133254284
+mass_distribution = "Integrated solid collider volumes; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 20 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "paper"
+static_friction = 0.5
+dynamic_friction = 0.35
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid paper, clamped to notebook range [0.03, 2] kg"
+
+[metadata]
+noun = "notebook"
+language_annotations = ["notebook", "A blue spiral notebook with white lettering on its cover."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A blue spiral notebook with white lettering on its cover."

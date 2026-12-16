@@ -1,0 +1,72 @@
+id = "objects/artvip/cardboard_box_carton_5"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_carton_5.usd" = "intake:objects/artvip/cardboard_box_carton_5/source/model_carton_5.usd"
+"source/resource/img/cefee0cb11d8c7b802b1696bfed6b288.png" = "intake:objects/artvip/cardboard_box_carton_5/source/resource/img/cefee0cb11d8c7b802b1696bfed6b288.png"
+"source/resource/img/d9fb871f0f6587c70a67b010713e850e.png" = "intake:objects/artvip/cardboard_box_carton_5/source/resource/img/d9fb871f0f6587c70a67b010713e850e.png"
+"source/resource/material.usd" = "intake:objects/artvip/cardboard_box_carton_5/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/cardboard_box_carton_5/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cardboard_box_carton_5, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 25 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (4 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/cardboard_box/carton_5"
+source_id = "cardboard_box_carton_5"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "163adc81ed7af060032ccb460e6b2b4e23cead52222398bed6211e779f9b7b22"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+joint_anchor_corrections = ["joint RevoluteJoint_carton_5_down child anchor re-expressed from parent pivot; source mismatch 1.6394 mm / 0°"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_body_1/P_c81e897df293c1cc", "root/E_body_1/P_192ce18eee638736"]
+planar_colliders = ["root/E_body_1/P_c81e897df293c1cc"]
+
+[attribution.physics]
+mass_kg = 2.114108418470606
+unclamped_kg = 2.114108418470606
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 500 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 4 link pairs whose collision solids intersect at the rest pose: [('E_leaves_1_2', 'E_leaves_2_3'), ('E_leaves_1_2', 'E_leaves_4_5'), ('E_leaves_2_3', 'E_leaves_3_4'), ('E_leaves_3_4', 'E_leaves_4_5')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 25 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (4 convex pieces)"
+material_class = "cardboard"
+static_friction = 0.55
+dynamic_friction = 0.4
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell cardboard, clamped to cardboard_box range [0.04, 4] kg"
+
+[metadata]
+noun = "cardboard box"
+language_annotations = ["cardboard box", "A brown cardboard box with a raised crease down the middle of the top flaps."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A brown cardboard box with a raised crease down the middle of the top flaps."

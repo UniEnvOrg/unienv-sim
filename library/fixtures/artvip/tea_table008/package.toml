@@ -1,0 +1,71 @@
+id = "fixtures/artvip/tea_table008"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_tea_table_002.usd" = "intake:fixtures/artvip/tea_table008/source/model_tea_table_002.usd"
+"source/resource/img/7247524b70da3d7292da5ffd4a9c3c3f.png" = "intake:fixtures/artvip/tea_table008/source/resource/img/7247524b70da3d7292da5ffd4a9c3c3f.png"
+"source/resource/img/c79f1cf5dc9f1d7fa6895e3d13afc583.png" = "intake:fixtures/artvip/tea_table008/source/resource/img/c79f1cf5dc9f1d7fa6895e3d13afc583.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/tea_table008/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/tea_table008/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP tea_table008, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 180 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/tea_table/tea%20table008"
+source_id = "tea_table008"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "ea156a7e5a2b8a851fd8be73572b94887752f3ca2aad6c6ef8b92957c59a117e"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_tea_table_1/E_Component502_2/P_b8d1a6e681cc53fb", "root/E_tea_table_1/E_Component503_3/P_d15b5fa685b6957b", "root/E_tea_table_1/E_Component582_4/P_f29fc8dcbb28f97b", "root/E_drawer_9/E_com_2_10/P_6823d6952d84f97b", "root/E_drawer_9/E_com_1_11/P_5a5505e3833cf97b", "root/E_drawer_9/E_handle_12/P_e2f68c49a194f97b", "root/E_drawer1_13/E_com_2_14/P_e983b3aaa97c577b", "root/E_drawer1_13/E_handle_15/P_837c6ce494a3f97b", "root/E_drawer1_13/E_com_1_16/P_66510b3ff7fd797b", "root/E_drawer1_17/E_com_2_18/P_3a8f2f767284f97b", "root/E_drawer1_17/E_handle_19/P_474d45bf9d25d97b", "root/E_drawer1_17/E_com_1_20/P_5cb5a5707284f97b", "root/E_drawer_5/E_com_2_6/P_bcdaa1971510d7b", "root/E_drawer_5/E_com_1_7/P_b9cb264a07c7f97b", "root/E_drawer_5/E_handle_8/P_7f39e6975ef1b77b"]
+planar_colliders = ["root/E_tea_table_1/E_Component503_3/P_d15b5fa685b6957b"]
+
+[attribution.physics]
+mass_kg = 14.257316367788816
+unclamped_kg = 14.257316367788816
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 180 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to tea_table range [2, 80] kg"
+
+[metadata]
+noun = "coffee table"
+language_annotations = ["coffee table", "low coffee table with a pale stone top and a dark rectangular frame"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "low coffee table with a pale stone top and a dark rectangular frame"

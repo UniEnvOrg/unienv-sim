@@ -1,0 +1,63 @@
+id = "fixtures/artvip/table_fan_electric_fan_6"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_electric_fan_6.usda" = "intake:fixtures/artvip/table_fan_electric_fan_6/source/model_electric_fan_6.usda"
+"source/resource/img/585add46c5e5fa3538f0b7495bf30a80.png" = "intake:fixtures/artvip/table_fan_electric_fan_6/source/resource/img/585add46c5e5fa3538f0b7495bf30a80.png"
+"source/resource/material.usda" = "intake:fixtures/artvip/table_fan_electric_fan_6/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:fixtures/artvip/table_fan_electric_fan_6/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_fan_electric_fan_6, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 165 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/table%20fan/electric_fan_6"
+source_id = "table_fan_electric_fan_6"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "92e87dd5c461edd49bf22adac9c61f026041a58d946ff2ef568b0cf526c3ca80"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_fan_blade_1/P_f2a0ce87105a974a", "root/E_fan_blade_1/P_31521fff522c305a", "root/E_fan_blade_1/P_8bda17f62c2c305a", "root/E_body_2/P_5d70c902ecae54da", "root/E_body_2/P_ee288ee73c8c305a", "root/E_body_2/P_c418afc755a6305a", "root/E_cover/P_e458153db5ac305a", "root/E_cover/P_e7ed95c611ec305a", "root/E_cover/P_41660506f16bc85a", "root/E_cover/P_ca4bc0a7084bf05a"]
+
+[attribution.physics]
+mass_kg = 1.8486444272517297
+unclamped_kg = 1.8486444272517297
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 165 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to table_fan range [0.3, 8] kg"
+
+[metadata]
+noun = "table fan"
+language_annotations = ["table fan", "white table fan with a circular grille on a short pedestal"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "white table fan with a circular grille on a short pedestal"

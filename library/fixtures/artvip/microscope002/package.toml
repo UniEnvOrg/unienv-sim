@@ -1,0 +1,75 @@
+id = "fixtures/artvip/microscope002"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_microscope002.usd" = "intake:fixtures/artvip/microscope002/source/model_microscope002.usd"
+"source/resource/img/2a3cb308cb9a6d25749be4aeb602def4.png" = "intake:fixtures/artvip/microscope002/source/resource/img/2a3cb308cb9a6d25749be4aeb602def4.png"
+"source/resource/img/4f0a5145be31470f196a88950f7db276.png" = "intake:fixtures/artvip/microscope002/source/resource/img/4f0a5145be31470f196a88950f7db276.png"
+"source/resource/img/877f390708c33c74fbabd5ea1b887144.png" = "intake:fixtures/artvip/microscope002/source/resource/img/877f390708c33c74fbabd5ea1b887144.png"
+"source/resource/img/afada5b2b11ca0d7953eede883249973.png" = "intake:fixtures/artvip/microscope002/source/resource/img/afada5b2b11ca0d7953eede883249973.png"
+"source/resource/img/f424710cc2a0dd715e7a6a927a909b29.png" = "intake:fixtures/artvip/microscope002/source/resource/img/f424710cc2a0dd715e7a6a927a909b29.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/microscope002/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/microscope002/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP microscope002, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 9 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 61 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (17 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/lab_items/microscope/microscope002"
+source_id = "microscope002"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "30ed2b222c619aaa0cd5c92d432204f26dfecf7bc8700af1ad7dc6e7a1420368"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_lens_1/E_part_28/E_ComponentM23_31/P_b2e020f7fe872172", "root/E_lens_1/E_part_57/E_ComponentM23_60/P_8f483f51dccdfa8e", "root/E_lens_1/E_part_62/E_ComponentM23_66/P_6cefa9103d8c6ca3", "root/E_knob_91/E_ComponentM36_93/P_832e349519d1869d", "root/E_knob_91/E_ComponentM36_93/P_205ec3535d05e59d", "root/E_body_135/E_part_143/E_ComponentM19_145/P_8e2ad2433ef1aaed", "root/E_body_135/E_part_143/E_ComponentM19_146/P_1a912dd4dfb1aaed", "root/E_body_135/E_part_143/E_ComponentM18_147/P_ac1d140aecf1aaed", "root/E_body_135/E_part_143/E_ComponentM18_148/P_9646d08ab4b2aaed", "root/E_body_135/E_part_149/P_1212a98684cdf0a0", "root/E_body_135/E_part_150/E_ComponentM18_152/P_205157888b7182e0", "root/E_body_135/E_ComponentM20_164/P_21cf7b077badcbe4", "root/E_body_135/E_ComponentM20_165/P_42d9768ad90bdbe4", "root/E_body_135/E_ComponentM37_166/P_98365038e7c35be4", "root/E_body_135/E_ComponentM5_169/P_4d45d93cb6f15be4", "root/E_body_135/E_ComponentM38_170/P_cbaebae0a3615be4", "root/E_body_135/E_ComponentM38_170/P_3f9057c79467f3e4", "root/E_body_135/E_ComponentM38_171/P_962ce0aa64ae5be4", "root/E_body_135/E_ComponentM28_175/P_14d6a93e106db4e8"]
+reflected_colliders = ["root/E_body_135/E_part_143/E_ComponentM19_145/P_8e2ad2433ef1aaed", "root/E_body_135/E_part_143/E_ComponentM19_146/P_1a912dd4dfb1aaed", "root/E_body_135/E_part_143/E_ComponentM18_147/P_ac1d140aecf1aaed", "root/E_body_135/E_part_143/E_ComponentM18_148/P_9646d08ab4b2aaed", "root/E_body_135/E_part_150/E_ComponentM18_152/P_205157888b7182e0", "root/E_body_135/E_ComponentM20_164/P_21cf7b077badcbe4", "root/E_body_135/E_ComponentM37_166/P_98365038e7c35be4", "root/E_body_135/E_ComponentM5_169/P_4d45d93cb6f15be4", "root/E_body_135/E_ComponentM38_170/P_cbaebae0a3615be4", "root/E_body_135/E_ComponentM38_170/P_3f9057c79467f3e4", "root/E_body_135/E_ComponentM28_175/P_14d6a93e106db4e8"]
+planar_colliders = ["root/E_lens_1/E_part_28/E_ComponentM23_31/P_b2e020f7fe872172", "root/E_lens_1/E_part_57/E_ComponentM23_60/P_8f483f51dccdfa8e", "root/E_lens_1/E_part_62/E_ComponentM23_66/P_6cefa9103d8c6ca3", "root/E_knob_91/E_ComponentM36_93/P_832e349519d1869d", "root/E_knob_91/E_ComponentM36_93/P_205ec3535d05e59d", "root/E_body_135/E_part_149/P_1212a98684cdf0a0", "root/E_body_135/E_ComponentM38_170/P_3f9057c79467f3e4", "root/E_body_135/E_ComponentM38_171/P_962ce0aa64ae5be4"]
+
+[attribution.physics]
+mass_kg = 3.3177477469729806
+unclamped_kg = 3.3177477469729806
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 2700 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "9 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 61 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (17 convex pieces)"
+material_class = "aluminium"
+static_friction = 0.61
+dynamic_friction = 0.47
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell aluminium, clamped to microscope range [0.5, 30] kg"
+
+[metadata]
+noun = "microscope"
+language_annotations = ["microscope", "A white microscope with twin black eyepieces and a dark specimen stage."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A white microscope with twin black eyepieces and a dark specimen stage."

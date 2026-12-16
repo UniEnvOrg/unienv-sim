@@ -1,0 +1,64 @@
+id = "fixtures/artvip/television004"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_television004_0.usd" = "intake:fixtures/artvip/television004/source/model_television004_0.usd"
+"source/resource/img/b878000bf3f8ffe7c55e8fdfda43c3bf.png" = "intake:fixtures/artvip/television004/source/resource/img/b878000bf3f8ffe7c55e8fdfda43c3bf.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/television004/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/television004/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP television004, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 61 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/television/television004"
+source_id = "television004"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "fae53368c4f55f11910bdd1ac612aa64119c1e3153291bb344f246735006fd04"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_button_1/P_b2eb5e30173c296f", "root/E_body_10/P_bd6b6bf2bd29196f", "root/E_screen_2/E_Group_3/P_5578c9be35eff96f", "root/E_screen_2/E_Group_3/P_b42a755e1aea996f", "root/E_screen_2/E_handle_1_4/P_e87988d05b0f96f", "root/E_screen_2/E_handle_2_5/P_5f50c0f1b48c196f", "root/E_screen_2/E_bracket_6/E_Group_7/P_b60862e0b524196f", "root/E_screen_2/E_bracket_6/E_link_1_8/P_e738dcad225196f", "root/E_screen_2/E_bracket_6/E_link_9/P_ad32adc01eaa696f"]
+reflected_colliders = ["root/E_screen_2/E_bracket_6/E_link_1_8/P_e738dcad225196f"]
+
+[attribution.physics]
+mass_kg = 3.251601949839742
+unclamped_kg = 3.251601949839742
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 61 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to television range [1, 60] kg"
+
+[metadata]
+noun = "television"
+language_annotations = ["television", "A thin dark television angled downwards on a long overhead mounting pole."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A thin dark television angled downwards on a long overhead mounting pole."

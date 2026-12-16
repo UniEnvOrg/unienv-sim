@@ -1,0 +1,63 @@
+id = "objects/artvip/desk_lamp010"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_desk_lamp_010.usd" = "intake:objects/artvip/desk_lamp010/source/model_desk_lamp_010.usd"
+"source/resource/img/7bb97930d641f69eea4b51f22b955e68.png" = "intake:objects/artvip/desk_lamp010/source/resource/img/7bb97930d641f69eea4b51f22b955e68.png"
+"source/resource/material.usd" = "intake:objects/artvip/desk_lamp010/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/desk_lamp010/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP desk_lamp010, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 123 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/desk_lamp/desk%20lamp010"
+source_id = "desk_lamp010"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "bbc72672159bf73653430c106340890d19d3a2efc5932fbe1c8463b9ca37dcf8"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_part_3/P_940c3fa38d6ca45c", "root/E_body_1/E_pole_4/P_202109f4ed8a9c5c", "root/E_body_1/E_part1_5/P_abad2defddbca45c", "root/E_pole2_7/E_head_8/E_part3_11/P_bbf7e0ddacc9d8d4", "root/E_pole2_7/E_head_8/E_light_9/E_light_10/P_9d0b2ac794d490d4", "root/E_pole2_7/E_head_8/E_light_9/P_10dfd159673f0d4", "root/E_pole2_7/E_pole1_12/P_be818bb0710a1cd4", "root/E_pole2_7/E_pole1_12/P_75042334ed7190d4", "root/E_knob_6/P_f9dd25595366045c"]
+
+[attribution.physics]
+mass_kg = 0.7451589958471344
+unclamped_kg = 0.7451589958471344
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 123 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to desk_lamp range [0.3, 8] kg"
+
+[metadata]
+noun = "desk lamp"
+language_annotations = ["desk lamp", "A beige desk lamp with a cylindrical shade, angled stem and round black base."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A beige desk lamp with a cylindrical shade, angled stem and round black base."

@@ -1,0 +1,68 @@
+id = "objects/artvip/mop_11"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_mop_11.usd" = "intake:objects/artvip/mop_11/source/model_mop_11.usd"
+"source/resource/material.usd" = "intake:objects/artvip/mop_11/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/mop_11/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP mop_11, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 180 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/mop/mop_11"
+source_id = "mop_11"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_mop_11.usd"]
+scripts_removed = []
+original_sha256 = "40e92e9bc3cea4a215daf8a55318a6bb87e5596933d290fdd9f8f19fa4db8041"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Tinted_Glass_R50.outputs:mdl:displacement", "root/materials/Tinted_Glass_R50.outputs:mdl:surface", "root/materials/Tinted_Glass_R50.outputs:mdl:volume"]
+disabled_colliders = ["root/E_head_1/E_part_16_2/P_97573b86ff24834b", "root/E_head_1/E_part_15_3/P_3ccc92a8769e834b", "root/E_head_1/E_part_17_4/P_b803f01f2086834b", "root/E_handel_6/E_part_9_10/P_649d69b943a28fbc", "root/E_handel_6/E_part_10_11/P_3ee509b258b374bc", "root/E_handel_6/E_part_10_11/P_75765cbb92c9afbc", "root/E_handel_6/E_part_12_12/P_ed5a515a62a66fbc", "root/E_handel_6/E_part_8_7/P_97706bdaa6204fbc", "root/E_body_13/E_part_2_14/P_999b1a2152c66fbc", "root/E_body_13/E_part_6_15/P_72c2f8a67ec66fbc", "root/E_body_13/E_part_1_16/P_c657770ed1685c36", "root/E_body_13/E_part_4_17/P_722d24ec338e5c36", "root/E_body_13/E_part_5_18/P_280955a722ae5c36", "root/E_body_13/E_part_3_19/P_359d5f1603a35c36", "root/E_axle_5/P_2060d3365ef7efbc", "root/E_press_9/P_d2a7b0c4b021efbc"]
+mdl_paths_removed = ["./NVIDIA/Materials/2023_2_1/Base/Glass/Tinted_Glass_R50.mdl"]
+original_layer_sha256 = ["40e92e9bc3cea4a215daf8a55318a6bb87e5596933d290fdd9f8f19fa4db8041"]
+
+[attribution.mdl_preview_from]
+"root/materials/Tinted_Glass_R50" = "preset:Tinted_Glass_R50"
+
+[attribution.physics]
+mass_kg = 4.0
+unclamped_kg = 4.053291833839433
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 2700 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 180 CoACD convex pieces"
+material_class = "aluminium"
+static_friction = 0.61
+dynamic_friction = 0.47
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell aluminium, clamped to mop range [0.2, 4] kg"
+
+[metadata]
+noun = "mop"
+language_annotations = ["mop", "red flat mop with a curved grip and a white handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "red flat mop with a curved grip and a white handle"

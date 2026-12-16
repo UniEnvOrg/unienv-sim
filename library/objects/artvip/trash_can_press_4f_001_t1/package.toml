@@ -1,0 +1,64 @@
+id = "objects/artvip/trash_can_press_4f_001_t1"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/resource/img/2110c73b17f57a6f5df2d66bc2c31b44.png" = "intake:objects/artvip/trash_can_press_4f_001_t1/source/resource/img/2110c73b17f57a6f5df2d66bc2c31b44.png"
+"source/resource/material.usd" = "intake:objects/artvip/trash_can_press_4f_001_t1/source/resource/material.usd"
+"source/resource/v_69323/link_0.usd" = "intake:objects/artvip/trash_can_press_4f_001_t1/source/resource/v_69323/link_0.usd"
+"source/trash_can_press_4f_001_T1.usd" = "intake:objects/artvip/trash_can_press_4f_001_t1/source/trash_can_press_4f_001_T1.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP trash_can_press_4f_001_T1, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 115 CoACD convex pieces. E_button_1_60: thin-shell inertia given 2 mm thickness."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/trash_can/trash_can_press_4f_001_T1"
+source_id = "trash_can_press_4f_001_T1"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "25c2c4687b5b20a9a94c8e1e05378a41493d00c1966d54f24c32a96981661ba7"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_8/P_340312b82b050f7b", "root/E_body_8/E_part03_14/P_c50a696a3b96caeb", "root/E_body_8/E_part04_19/P_21c84f5108d111eb", "root/E_body_8/E_part01_37/P_d4b40f4f0b9afbf9", "root/E_body_8/E_part05_50/P_10aeb45999dbe349", "root/E_body_8/E_part02_56/P_a29272e4556e1487", "root/E_lid_43/P_d30c8eefa697fb6", "root/E_button_1_60/P_62b829b656473624"]
+
+[attribution.physics]
+mass_kg = 0.36695392440461216
+unclamped_kg = 0.36695392440461216
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+inertia_notes = ["E_button_1_60: thin-shell inertia given 2 mm thickness"]
+collision_basis = "Source SDF collider replaced by 115 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to trash_can range [0.15, 15] kg"
+
+[metadata]
+noun = "trash can"
+language_annotations = ["trash can", "A small cream trash can with a rounded square lid and a narrow dark rim."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A small cream trash can with a rounded square lid and a narrow dark rim."

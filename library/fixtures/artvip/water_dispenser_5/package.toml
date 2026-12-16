@@ -1,0 +1,63 @@
+id = "fixtures/artvip/water_dispenser_5"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_water_dispenser_5.usd" = "intake:fixtures/artvip/water_dispenser_5/source/model_water_dispenser_5.usd"
+"source/resource/img/e897265157e65b3976925f5187e93051.png" = "intake:fixtures/artvip/water_dispenser_5/source/resource/img/e897265157e65b3976925f5187e93051.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/water_dispenser_5/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/water_dispenser_5/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP water_dispenser_5, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 150 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/water%20dispenser/water_dispenser_5"
+source_id = "water_dispenser_5"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "da1241fb7e57dae4cc34081477fa6e268f70c828a3d4e24ee9b87b230f9d6d3c"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_door_2/P_39f743ce13e69d48", "root/E_cold_3/P_15e1b11ecdbd0d48", "root/E_hothothot_4/P_12e3de7b08e90d48", "root/E_body_7/E_Group_8/P_26d5a7cfbcd98d48", "root/E_body_7/E_Group_8/P_2784ce2dcb154548", "root/E_body_7/E_Group_8/P_fe5441a8a5ec1d48", "root/E_body_7/E_outlet_cold_6/P_ae168b1fa2e50d48", "root/E_body_7/E_outlet_cold_6/P_491509f286a58d48", "root/E_body_7/E_outlet_cold_6/P_d6f72c6ea952e348", "root/E_body_7/E_outlet_hot_5/P_61fd01a2c05ae548", "root/E_body_7/E_outlet_hot_5/P_8f416ee911a90d48", "root/E_body_7/E_outlet_hot_5/P_5784e81aaf890d48", "root/E_water_02/P_102fab10a780a0c8", "root/E_water_02/P_e7ef12097f13a0d5", "root/E_water_02/P_7453785886015548"]
+
+[attribution.physics]
+mass_kg = 60.0
+unclamped_kg = 68.81700597628961
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 150 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to water_dispenser range [4, 60] kg"
+
+[metadata]
+noun = "water dispenser"
+language_annotations = ["water dispenser", "white floor-standing water dispenser topped by a large blue bottle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "white floor-standing water dispenser topped by a large blue bottle"

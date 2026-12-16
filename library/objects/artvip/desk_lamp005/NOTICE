@@ -1,0 +1,3 @@
+ArtVIP desk_lamp005, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 131 CoACD convex pieces.
+Source: https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/desk_lamp/desk%20lamp005
+See LICENSE.

@@ -1,0 +1,63 @@
+id = "objects/artvip/trash_can_steping_dustbin_20"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_steping_dustbin_20.usd" = "intake:objects/artvip/trash_can_steping_dustbin_20/source/model_steping_dustbin_20.usd"
+"source/resource/material.usd" = "intake:objects/artvip/trash_can_steping_dustbin_20/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:objects/artvip/trash_can_steping_dustbin_20/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP trash_can_steping_dustbin_20, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 190 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/trash_can/steping_dustbin_20"
+source_id = "trash_can_steping_dustbin_20"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_steping_dustbin_20.usd"]
+scripts_removed = ["./resource/trashcan_control.py"]
+original_sha256 = "bbae8310cf67038e9bf0e8ecf22c1adcc6a8940a32cd2cb4a2174754cf4c8054"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_13/P_f0344ee96455501", "root/E_body_13/E_part2_12/P_b17473adb678100", "root/E_body_13/E_part3_14/P_148f669eaab9192", "root/E_body_13/E_part5_24/P_da3b5c926103b733", "root/E_handle_16/P_16a85063c1645dfc", "root/E_pedal_17/P_e3b671ddaabed701", "root/E_pedal_17/E_part2_1_18/P_cadbca0a6e497e5a", "root/E_lid_21/P_ceded9b5217b0360", "root/E_lid_21/E_part1_1_19/P_2565ab3e7b736f06", "root/E_lid_21/E_part1_2_20/P_793302293f09bf06"]
+original_layer_sha256 = ["bbae8310cf67038e9bf0e8ecf22c1adcc6a8940a32cd2cb4a2174754cf4c8054"]
+
+[attribution.physics]
+mass_kg = 1.1203374045270669
+unclamped_kg = 1.1203374045270669
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 190 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to trash_can range [0.15, 15] kg"
+
+[metadata]
+noun = "trash can"
+language_annotations = ["trash can", "white cylindrical trash can with a dark foot pedal"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "white cylindrical trash can with a dark foot pedal"

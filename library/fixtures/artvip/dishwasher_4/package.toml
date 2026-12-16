@@ -1,0 +1,75 @@
+id = "fixtures/artvip/dishwasher_4"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_dishwasher_4.usda" = "intake:fixtures/artvip/dishwasher_4/source/model_dishwasher_4.usda"
+"source/resource/img/19d45214e7dfce713d92f8d574a45765.png" = "intake:fixtures/artvip/dishwasher_4/source/resource/img/19d45214e7dfce713d92f8d574a45765.png"
+"source/resource/img/3e68fb9702e6e02782e7cd3a96e5d6f2.png" = "intake:fixtures/artvip/dishwasher_4/source/resource/img/3e68fb9702e6e02782e7cd3a96e5d6f2.png"
+"source/resource/img/5c497d9e00da966e8c0562622e803278.png" = "intake:fixtures/artvip/dishwasher_4/source/resource/img/5c497d9e00da966e8c0562622e803278.png"
+"source/resource/material.usda" = "intake:fixtures/artvip/dishwasher_4/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:fixtures/artvip/dishwasher_4/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP dishwasher_4, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual geometry retained. Source SDF collider replaced by 127 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/dishwasher/dishwasher_4"
+source_id = "dishwasher_4"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_dishwasher_4.usda"]
+scripts_removed = []
+original_sha256 = "7fb86550a141cea7626196804b9cd039cbe2701c7eb761fa39b9f6caf883e1da"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_1/P_5c0d15eb4121092c", "root/E_body_1/P_3d3a1a6761a351d1", "root/E_body_1/P_8c15e9fa734e49d1", "root/E_body_1/P_62bd3bd3254f51d1", "root/E_body_1/P_210dda7c091e91d1", "root/E_body_1/P_eb3fb8a7b69751d1", "root/E_body_1/P_af4284b9af6951d1", "root/E_door_4/P_783545d3f3e92540", "root/E_door_4/P_87dee12186f2b40", "root/E_door_4/P_2d993bfe7cf3120", "root/E_door_4/P_9e82870f035b2b40", "root/E_door_4/handle/P_e5f96d207c0aab40", "root/E_shelf_2_04/P_f40b19191607cbd1", "root/E_shelf_2_04/P_7412bbd6b8d64b40", "root/E_shelf_03/P_abcb57f3251b51d1"]
+mdl_paths_removed = ["./NVIDIA/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["7fb86550a141cea7626196804b9cd039cbe2701c7eb761fa39b9f6caf883e1da"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.renamed_joints]
+"root/E_shelf_03/PrismaticJoint" = "E_shelf_03_PrismaticJoint"
+"root/E_shelf_2_04/PrismaticJoint" = "E_shelf_2_04_PrismaticJoint"
+
+[attribution.physics]
+mass_kg = 34.52538416833998
+unclamped_kg = 34.52538416833998
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_door_4', 'E_shelf_03')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 127 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to dishwasher range [10, 80] kg"
+
+[metadata]
+noun = "dishwasher"
+language_annotations = ["dishwasher", "silver dishwasher with a black upper control strip and a horizontal handle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "silver dishwasher with a black upper control strip and a horizontal handle"

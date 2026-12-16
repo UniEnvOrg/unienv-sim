@@ -1,0 +1,67 @@
+id = "fixtures/artvip/cabinet_collected_s1_2"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/S1_2.usdc" = "intake:fixtures/artvip/cabinet_collected_s1_2/source/S1_2.usdc"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cabinet_collected_s1_2, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 3 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/cabinet/Collected_S1_2"
+source_id = "cabinet_collected_s1_2"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/S1_2.usdc"]
+scripts_removed = []
+original_sha256 = "2b8a5a44014aeae9d1113fe4ff34709e36aefd190a01e622a2b5e465b1b5a616"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+articulation_root = "articulation root authored on root/S1_2__body"
+blocked_mdl_outputs = ["root/Looks/Ash.outputs:mdl:displacement", "root/Looks/Ash.outputs:mdl:surface", "root/Looks/Ash.outputs:mdl:volume", "root/Looks/Mahogany_Planks.outputs:mdl:displacement", "root/Looks/Mahogany_Planks.outputs:mdl:surface", "root/Looks/Mahogany_Planks.outputs:mdl:volume", "root/Looks/Metal_Black_Paint.outputs:mdl:displacement", "root/Looks/Metal_Black_Paint.outputs:mdl:surface", "root/Looks/Metal_Black_Paint.outputs:mdl:volume"]
+mdl_paths_removed = ["./omniverse-content-production.s3.us-west-2.amazonaws.com/Materials/2023_2_1/Base/Wood/Ash.mdl", "./omniverse-content-production.s3.us-west-2.amazonaws.com/Materials/2023_2_1/Base/Wood/Mahogany_Planks.mdl", "./omniverse-content-production.s3.us-west-2.amazonaws.com/Materials/2023_2_1/Automotive/Imperfect/Metal/Metal_Black_Paint.mdl"]
+original_layer_sha256 = ["2b8a5a44014aeae9d1113fe4ff34709e36aefd190a01e622a2b5e465b1b5a616"]
+
+[attribution.mdl_preview_from]
+"root/Looks/Ash" = "preset:Ash"
+"root/Looks/Mahogany_Planks" = "preset:Mahogany_Planks"
+"root/Looks/Metal_Black_Paint" = "preset:Metal_Black_Paint"
+
+[attribution.physics]
+mass_kg = 7.46562760551608
+unclamped_kg = 7.46562760551608
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to cabinet range [5, 150] kg"
+
+[metadata]
+noun = "cabinet"
+language_annotations = ["cabinet", "A low beige cabinet with a broad black pull handle on its single drawer."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A low beige cabinet with a broad black pull handle on its single drawer."

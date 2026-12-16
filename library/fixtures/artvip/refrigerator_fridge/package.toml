@@ -1,0 +1,80 @@
+id = "fixtures/artvip/refrigerator_fridge"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_fridge.usd" = "intake:fixtures/artvip/refrigerator_fridge/source/model_fridge.usd"
+"source/resource/img/77bb7e13f95488b9bba205f61774cfac.png" = "intake:fixtures/artvip/refrigerator_fridge/source/resource/img/77bb7e13f95488b9bba205f61774cfac.png"
+"source/resource/img/85e802b65576ab52c15d2ad699874710.png" = "intake:fixtures/artvip/refrigerator_fridge/source/resource/img/85e802b65576ab52c15d2ad699874710.png"
+"source/resource/img/ba71f64c7269bdc410f2b92f325c6388.png" = "intake:fixtures/artvip/refrigerator_fridge/source/resource/img/ba71f64c7269bdc410f2b92f325c6388.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/refrigerator_fridge/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:fixtures/artvip/refrigerator_fridge/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP refrigerator_fridge, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 2 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 250 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (7 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/refrigerator/fridge"
+source_id = "refrigerator_fridge"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_fridge.usd"]
+scripts_removed = []
+original_sha256 = "051e9029cd3fbc6b9bccfe04c155f907e29d83a89835a3ca667316c7ba93e0cd"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+joint_anchor_corrections = ["joint PrismaticJoint_fridge_down2 child anchor re-expressed from parent pivot; source mismatch 0.000636404 mm / 0.000116547°", "joint PrismaticJoint_fridge_down1 child anchor re-expressed from parent pivot; source mismatch 0.000495581 mm / 0.000116547°", "joint RevoluteJoint_fridge_left child anchor re-expressed from parent pivot; source mismatch 0.000444199 mm / 0.000116547°", "joint RevoluteJoint_fridge_right child anchor re-expressed from parent pivot; source mismatch 0.000474664 mm / 0.000116547°"]
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume", "root/materials/Light_2900K.outputs:mdl:displacement", "root/materials/Light_2900K.outputs:mdl:surface", "root/materials/Light_2900K.outputs:mdl:volume"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/fridge_E_body_61/E_light_196/P_ea9b7d660397dc9", "root/fridge_E_body_61/E_board05_243/P_87f741a5b9cf43e3", "root/fridge_E_body_61/E_board05_243/E_05_205/P_52d20b3a81e27a53", "root/fridge_E_body_61/E_board10_242/P_b6fb35189bfc5f4c", "root/fridge_E_body_61/E_board10_242/E_10_206/P_8d9554e33448a8fa", "root/fridge_E_body_61/E_board09_244/P_33b78d7536369d84", "root/fridge_E_body_61/E_board09_244/E_09_207/P_a0fb790f163789df", "root/fridge_E_body_61/E_board08_246/P_2b40eb3ad11e4b84", "root/fridge_E_body_61/E_board08_246/E_08_208/P_f864bc527cf74b84", "root/fridge_E_body_61/E_board07_248/P_d233b1eacb7a72c8", "root/fridge_E_body_61/E_board07_248/E_07_209/P_df521f0c2d7cb84", "root/fridge_E_body_61/E_board06_250/P_3d3086fc2767f2c8", "root/fridge_E_body_61/E_board06_250/E_06_210/P_371e483b1da010c8", "root/fridge_E_body_61/E_board01_251/P_9046b05fa94bc7a9", "root/fridge_E_body_61/E_board01_251/E_01_211/P_c34e94e48b78a7a9", "root/fridge_E_body_61/E_board02_249/P_6f291e48e0f880f4", "root/fridge_E_body_61/E_board02_249/E_02_212/P_c0c952728ead10f4", "root/fridge_E_body_61/E_board03_247/P_aabc82de1f1040f4", "root/fridge_E_body_61/E_board03_247/E_03_213/P_df66205d2e7880f4", "root/fridge_E_body_61/E_board04_245/P_473fbb53956148e3", "root/fridge_E_body_61/E_board04_245/E_04_214/P_ba44358c3821c3e3", "root/fridge_E_body_61/E_10_240/P_474dd258b06738fa", "root/fridge_E_body_61/E_09_262/P_b6d42e5b1a5f38fa", "root/fridge_E_body_61/E_08_263/P_c00cc3f9803c126b", "root/fridge_E_body_61/E_07_264/P_5fb7ef95aae6126b", "root/fridge_E_body_61/E_06_265/P_e20c2e0f312126b", "root/fridge_E_body_61/E_05_266/P_efb8c3fa9b96eb73", "root/fridge_E_body_61/E_04_267/P_d8507552cefec49e", "root/fridge_E_body_61/E_03_269/P_87fbaa1ceb7f049e", "root/fridge_E_body_61/E_02_270/P_8fb2d52bd603cdba", "root/fridge_E_body_61/E_01_272/P_ad0fdcaddc5e9dba", "root/fridge_E_body_61/E_Meshes05_62/P_649ec28eb16af5a7", "root/fridge_E_body_61/E_Meshes01_63/P_3524257baa8ceba", "root/fridge_E_body_61/E_Meshes02_64/P_4f12c0fd3a95aeba", "root/fridge_E_body_61/E_Meshes04_72/P_c7a7decf96399cba", "root/fridge_E_Rightdrawer_58/P_fb29892b36beadba", "root/fridge_E_Leftdrawer_54/P_6d4ef8dc9bb17942", "root/fridge_E_Leftdoor_84/E_Meshes02_92/P_16d308333fdd06dd", "root/fridge_E_Leftdoor_84/E_Meshes09_231/P_ceaf30ed606a06dd", "root/fridge_E_Leftdoor_84/E_Meshes06_199/P_dc84f3bc002693ef", "root/fridge_E_Leftdoor_84/E_Meshes07_229/P_954e1994d3a9aa9f", "root/fridge_E_Leftdoor_84/E_Meshes08_230/P_1988edc45a11d3cf", "root/fridge_E_Leftdoor_84/E_Meshes01_85/P_ed4c9a5176a54b8", "root/fridge_E_Leftdoor_84/E_Meshes05_86/P_2ae59ff69405c3ca", "root/fridge_E_Leftdoor_84/E_Meshes04_89/P_efe0c597e25f3dca", "root/fridge_E_Leftdoor_84/E_Meshes03_91/P_4d6f5d84f652edca", "root/fridge_E_Rightdoor_73/E_Meshes03_80/P_265337e41e197399", "root/fridge_E_Rightdoor_73/E_Meshes05_164/P_76e0d7ab2e8e9cc2", "root/fridge_E_Rightdoor_73/E_Meshes07_237/P_7347d00680fef5a7", "root/fridge_E_Rightdoor_73/E_Meshes07_165/P_6cdcee5d845c65c2", "root/fridge_E_Rightdoor_73/E_Meshes08_232/P_979d4badb60e3593", "root/fridge_E_Rightdoor_73/E_label_166/P_78688ece7f955cc2", "root/fridge_E_Rightdoor_73/E_logo_167/P_c8182fe665e21cc2", "root/fridge_E_Rightdoor_73/E_Meshes06_187/P_37460360e6e914c2", "root/fridge_E_Rightdoor_73/E_Meshes09_236/P_9b5476083668f5a7", "root/fridge_E_Rightdoor_73/E_Meshes10_238/P_94598b6d10991f93", "root/fridge_E_Rightdoor_73/E_Meshes02_78/P_9d9263c0c580701f", "root/fridge_E_Rightdoor_73/E_Meshes04_82/P_2d14bd2b0c0ec399"]
+planar_colliders = ["root/fridge_E_body_61/E_light_196/P_ea9b7d660397dc9", "root/fridge_E_body_61/E_Meshes04_72/P_c7a7decf96399cba", "root/fridge_E_Rightdoor_73/E_Meshes03_80/P_265337e41e197399", "root/fridge_E_Rightdoor_73/E_label_166/P_78688ece7f955cc2"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Emissives/Light_2900K.mdl"]
+original_layer_sha256 = ["051e9029cd3fbc6b9bccfe04c155f907e29d83a89835a3ca667316c7ba93e0cd"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+"root/materials/Light_2900K" = "preset:Light_2900K"
+
+[attribution.physics]
+mass_kg = 180.0
+unclamped_kg = 425.1896164768197
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('fridge_E_Leftdoor_84', 'fridge_E_Rightdoor_73')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 250 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (7 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to refrigerator range [20, 180] kg"
+
+[metadata]
+noun = "refrigerator"
+language_annotations = ["refrigerator", "A dark grey refrigerator with two tall doors and a dispenser on the right."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A dark grey refrigerator with two tall doors and a dispenser on the right."

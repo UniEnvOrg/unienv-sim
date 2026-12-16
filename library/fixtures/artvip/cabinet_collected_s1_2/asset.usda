@@ -1,0 +1,234 @@
+#usda 1.0
+(
+    defaultPrim = "root"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/S1_2.usdc@
+    ]
+    upAxis = "Z"
+)
+
+over "root"
+{
+    quatd xformOp:orient:uniEnvStanding = (1, 0, 0, 0)
+    double3 xformOp:translate:uniEnvBase = (-0.017001114785671234, -2.9802322387695312e-8, 0.00013399217277765274)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
+
+    over "S1_2_drawer" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.12846515, -4.54174e-8, -0.03409255)
+        float3 physics:diagonalInertia = (0.047907967, 0.06492145, 0.09379045)
+        float physics:mass = 3.213352
+        quatf physics:principalAxes = (0.033057123, 0.7063335, 0.70633376, 0.03305713)
+
+        over "PrismaticJoint" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = None
+            float drive:linear:physics:stiffness = None
+            float drive:linear:physics:targetPosition = None
+            uniform token drive:linear:physics:type = None
+        }
+
+        over "S1_2___005_1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+
+        over "S1_2___007_1"
+        {
+            over "S1_2___007_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "S1_2___007_2"
+        {
+            over "S1_2___007_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "S1_2___006_1"
+        {
+            over "S1_2___006_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "S1_2___009_1"
+        {
+            over "S1_2___009_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "S1_2___004_1"
+        {
+            over "S1_2___004_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "S1_2___008_1"
+        {
+            over "S1_2___008_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+    }
+
+    over "S1_2__body" (
+        prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.024057534, 3.1948324e-9, 0.09986595)
+        float3 physics:diagonalInertia = (0.06785127, 0.11259017, 0.1257488)
+        float physics:mass = 4.2522755
+        quatf physics:principalAxes = (0.0000011934249, 0.70710665, 0.7071069, 0.0000012507727)
+
+        over "FixedJoint" (
+            active = false
+        )
+        {
+        }
+
+        over "S1_2___001_1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </root/UniEnvDryContact>
+        }
+
+        over "S1_2___003_1"
+        {
+            over "S1_2___003_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "S1_2___002_1"
+        {
+            over "S1_2___002_1" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "S1_2___002_2"
+        {
+            over "S1_2___002_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+
+        over "S1_2___001_2"
+        {
+            over "S1_2___001_2" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </root/UniEnvDryContact>
+            }
+        }
+    }
+
+    over "Looks"
+    {
+        over "Ash"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </root/Looks/Ash/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.6, 0.48, 0.35)
+                float inputs:metallic = 0
+                float inputs:opacity = 1
+                float inputs:roughness = 0.6
+                token outputs:surface
+            }
+        }
+
+        over "Mahogany_Planks"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </root/Looks/Mahogany_Planks/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.3, 0.12, 0.07)
+                float inputs:metallic = 0
+                float inputs:opacity = 1
+                float inputs:roughness = 0.55
+                token outputs:surface
+            }
+        }
+
+        over "Metal_Black_Paint"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </root/Looks/Metal_Black_Paint/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.02, 0.02, 0.02)
+                float inputs:metallic = 0
+                float inputs:opacity = 1
+                float inputs:roughness = 0.4
+                token outputs:surface
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.45
+    }
+}
+

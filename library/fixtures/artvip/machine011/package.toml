@@ -1,0 +1,70 @@
+id = "fixtures/artvip/machine011"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_machine011_0.usd" = "intake:fixtures/artvip/machine011/source/model_machine011_0.usd"
+"source/resource/img/bc7ddf166a9a9658c247b3c086960790.png" = "intake:fixtures/artvip/machine011/source/resource/img/bc7ddf166a9a9658c247b3c086960790.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/machine011/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/machine011/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP machine011, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source planar collider replaced by a 2 mm slab (86 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/machine/machine011"
+source_id = "machine011"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "481d8de70ccc9311df507c6789a835ba287354922f746ab7ba9fa310118600ad"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 2
+slab_dropped_area_m2 = 8.466499999999687e-09
+slab_filled_holes = 6
+slab_filled_area_m2 = 1.8564000000049836e-08
+disabled_colliders = ["root/E_body_1/E_keyboard_3/P_ab7ce118d315363e"]
+planar_colliders = ["root/E_body_1/E_keyboard_3/P_ab7ce118d315363e"]
+
+[attribution.physics]
+mass_kg = 466.53638347892263
+unclamped_kg = 466.53638347892263
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source planar collider replaced by a 2 mm slab (86 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to machine range [30, 15000] kg"
+
+[metadata]
+noun = "industrial machine"
+language_annotations = ["industrial machine", "A white industrial machine with a pair of dark front panels, blue trim and a stack light."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A white industrial machine with a pair of dark front panels, blue trim and a stack light."

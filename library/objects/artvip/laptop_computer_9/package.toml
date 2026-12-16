@@ -1,0 +1,71 @@
+id = "objects/artvip/laptop_computer_9"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_computer_9.usd" = "intake:objects/artvip/laptop_computer_9/source/model_computer_9.usd"
+"source/resource/img/18c93ae8fc20d972508941b6b33d5501.png" = "intake:objects/artvip/laptop_computer_9/source/resource/img/18c93ae8fc20d972508941b6b33d5501.png"
+"source/resource/img/90f4fa946fc6a4c4878739260b1a0321.png" = "intake:objects/artvip/laptop_computer_9/source/resource/img/90f4fa946fc6a4c4878739260b1a0321.png"
+"source/resource/material.usd" = "intake:objects/artvip/laptop_computer_9/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/laptop_computer_9/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP laptop_computer_9, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 58 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (6 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/laptop/computer_9"
+source_id = "laptop_computer_9"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "90f5c409329af3a5ff9219b706dd53808a2bfeb09c98c234f0b3a10a5c230b96"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 1
+slab_filled_area_m2 = 4.840000000004823e-10
+disabled_colliders = ["root/E_body_1/E_Group_2/P_1e5d57b88817687f", "root/E_body_1/E_Group_2/P_14642a3a360c107f", "root/E_body_1/E_Group_2/P_5ed99b1c4c47687f", "root/E_body_1/E_keyboard_3/P_8dde13f8c6c4547f", "root/E_body_1/E_keyboard_3/P_7a7cc6daf657687f", "root/E_body_1/E_keyboard_3/P_32dc8237d0f0687f", "root/E_body_1/E_foot_mat_4/P_c97dfd96654f687f", "root/E_displayer_5/screen/P_eeb48f6c1dbce87f", "root/E_displayer_5/lid/P_74e9628836e5b87f", "root/E_displayer_5/lid/P_1b5d16155170687f", "root/E_displayer_5/lid/P_a3edd5af057687f", "root/E_displayer_5/lid/P_d0d77947399b37bf"]
+planar_colliders = ["root/E_body_1/E_keyboard_3/P_32dc8237d0f0687f", "root/E_displayer_5/screen/P_eeb48f6c1dbce87f", "root/E_displayer_5/lid/P_a3edd5af057687f"]
+
+[attribution.physics]
+mass_kg = 2.0379711877410167
+unclamped_kg = 2.0379711877410167
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 2700 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 58 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (6 convex pieces)"
+material_class = "aluminium"
+static_friction = 0.61
+dynamic_friction = 0.47
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell aluminium, clamped to laptop range [0.6, 4] kg"
+
+[metadata]
+noun = "laptop"
+language_annotations = ["laptop", "A silver laptop with a rounded lid and a black emblem at the centre."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A silver laptop with a rounded lid and a black emblem at the centre."

@@ -1,0 +1,72 @@
+id = "fixtures/artvip/cutter_sawmill"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_sawmill_0.usd" = "intake:fixtures/artvip/cutter_sawmill/source/model_sawmill_0.usd"
+"source/origin/model_sawmill_0_base.usd" = "intake:fixtures/artvip/cutter_sawmill/source/origin/model_sawmill_0_base.usd"
+"source/resource/img/877f390708c33c74fbabd5ea1b887144.png" = "intake:fixtures/artvip/cutter_sawmill/source/resource/img/877f390708c33c74fbabd5ea1b887144.png"
+"source/resource/img/fecc0d2fbc78825b095eb61c99486bc3.png" = "intake:fixtures/artvip/cutter_sawmill/source/resource/img/fecc0d2fbc78825b095eb61c99486bc3.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/cutter_sawmill/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/cutter_sawmill/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cutter_sawmill, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 278 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (16 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/cutter/sawmill"
+source_id = "cutter_sawmill"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "407beddd248ce2b2f38f31811b93a0e129fbaaafabeca644c67f23fe50b9eee2"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_saw_blade_mv_1/E_link_mv_2/P_812ed0bc668c91dd", "root/E_saw_blade_mv_1/E_link_mv_2/P_748b0c32da741dd", "root/E_saw_blade_mv_1/E_saw_blade1_mv_3/P_b97e9af40ee911dd", "root/E_saw_blade_mv_1/E_saw_blade1_mv_3/P_12595061868591dd", "root/E_saw_blade_mv_1/E_saw_blade1_mv_3/P_269ed6a555ef91dd", "root/E_saw_blade_mv_1/E_saw_blade1_mv_3/P_43d3b11426f91dd", "root/E_saw_blade_mv_1/E_saw_blade1_mv_3/P_25c8b84964b279dd", "root/E_body_mv_4/E_Group_mv_5/P_b4fca5bd5f6f11dd", "root/E_body_mv_4/E_Group_mv_5/P_ed714a01817111dd", "root/E_body_mv_4/E_Group_mv_5/P_f86dbe2de3ecf1dd", "root/E_body_mv_4/E_Group_mv_5/P_b34ee89859f91dd", "root/E_body_mv_4/E_Group_mv_5/P_340815a53aef91dd", "root/E_body_mv_4/E_component_mv_6/P_7bdecf93eb2f91dd", "root/E_body_mv_4/E_component_mv_6/P_469b3cca066f91dd", "root/E_body_mv_4/E_component_mv_6/P_7e86f53893ef91dd", "root/E_body_mv_4/E_handle_mv_7/P_800a36a0136f91dd", "root/E_body_mv_4/E_handle1_mv_8/P_5a4430c92d4f225d", "root/E_button_mv_9/P_d521ace102ff91dd"]
+planar_colliders = ["root/E_saw_blade_mv_1/E_saw_blade1_mv_3/P_43d3b11426f91dd", "root/E_body_mv_4/E_component_mv_6/P_7e86f53893ef91dd"]
+
+[attribution.physics]
+mass_kg = 4.499033682918551
+unclamped_kg = 4.499033682918551
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 278 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (16 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to cutter range [2, 500] kg"
+
+[metadata]
+noun = "circular saw"
+language_annotations = ["circular saw", "A teal circular saw with a dark toothed blade and two black handles."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A teal circular saw with a dark toothed blade and two black handles."

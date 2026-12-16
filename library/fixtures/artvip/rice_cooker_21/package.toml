@@ -1,0 +1,65 @@
+id = "fixtures/artvip/rice_cooker_21"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_rice_cooker_21.usd" = "intake:fixtures/artvip/rice_cooker_21/source/model_rice_cooker_21.usd"
+"source/resource/img/541d0ff4e5a94a028408cbbb7f4ebd3a.png" = "intake:fixtures/artvip/rice_cooker_21/source/resource/img/541d0ff4e5a94a028408cbbb7f4ebd3a.png"
+"source/resource/img/79f3bb18b58185638ae4a0084876140e.png" = "intake:fixtures/artvip/rice_cooker_21/source/resource/img/79f3bb18b58185638ae4a0084876140e.png"
+"source/resource/img/cefa2c811922c50c40568b06363d6a67.png" = "intake:fixtures/artvip/rice_cooker_21/source/resource/img/cefa2c811922c50c40568b06363d6a67.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/rice_cooker_21/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:fixtures/artvip/rice_cooker_21/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP rice_cooker_21, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 227 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/rice%20cooker/rice_cooker_21"
+source_id = "rice_cooker_21"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "543c0fa07645cab6bf4cc4e4e76acfa17507b89a62343eadb847c55b74ab833a"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_13/P_25ffc875eec50958", "root/E_body_13/E_part3_11/P_c26d00025e419e26", "root/E_body_13/E_part1_15/P_5ee100534a318ab3", "root/E_body_13/plate/P_e4ece86a96c1c50b", "root/handle/P_2ea745316641737c", "root/lid/P_6c646b7e2b22361b", "root/lid/E_part1_1_5/P_744ddfd32da6902", "root/lid/E_part1_4_6/P_8e6d8c72fb3dd880", "root/lid/E_part1_3_8/P_49cd3ba29ba97880", "root/liner/P_47ee37cb80e15fb3", "root/button/P_bab431383a6563f5"]
+
+[attribution.physics]
+mass_kg = 12.0
+unclamped_kg = 19.53725590281557
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('lid', 'liner')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 227 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to rice_cooker range [1, 12] kg"
+
+[metadata]
+noun = "rice cooker"
+language_annotations = ["rice cooker", "cream and black rice cooker with a front dial and side handles"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "cream and black rice cooker with a front dial and side handles"

@@ -1,0 +1,68 @@
+id = "fixtures/artvip/small_instrument_centrifuge001"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/D/实验室/实验室/USD/centrifuge001/resource/material.usd" = "intake:fixtures/artvip/small_instrument_centrifuge001/source/D/实验室/实验室/USD/centrifuge001/resource/material.usd"
+"source/D/实验室/实验室/USD/centrifuge001/resource/v_0/link_0.usd" = "intake:fixtures/artvip/small_instrument_centrifuge001/source/D/实验室/实验室/USD/centrifuge001/resource/v_0/link_0.usd"
+"source/model_centrifuge001.usd" = "intake:fixtures/artvip/small_instrument_centrifuge001/source/model_centrifuge001.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP small_instrument_centrifuge001, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 274 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/lab_items/small_instrument/centrifuge001"
+source_id = "small_instrument_centrifuge001"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_centrifuge001.usd"]
+scripts_removed = []
+original_sha256 = "30095f144523065c7e17b8d73f06c9f057cfa588f245958d5fc0d885fcf33747"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+disabled_colliders = ["root/E_lid_1/P_20542f72c87f0a72", "root/E_body_3/E_part1_5/E_part_10/P_2fff45fdc653a3a8", "root/E_body_3/E_part1_5/E_part_10/P_8d5eaafa7934c068", "root/E_body_3/E_part1_5/E_part_6/P_6b2f4b6c6ed6d70f", "root/E_body_3/E_part1_5/E_part_6/P_56945e376a07a3a8", "root/E_body_3/E_part1_5/E_plug_7/P_16efa8d7142663a8", "root/E_body_3/E_part1_5/E_plug_7/P_42cb3b87064ddba8", "root/E_body_3/E_part1_5/E_part_8/P_6b2a132bf02d63a8", "root/E_body_3/E_part1_5/E_part_9/P_934fd5cc948ee3a8", "root/E_body_3/E_wire_4/P_7e47478bfb82f70f", "root/E_part001_11/E_Group_12/P_cc20471787f993a8", "root/E_part001_11/E_part_85/P_cffb2b95e46dc634", "root/E_knob_2/P_51054690f1f7970f"]
+mdl_paths_removed = ["./omniverse-content-production.s3.us-west-2.amazonaws.com/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["30095f144523065c7e17b8d73f06c9f057cfa588f245958d5fc0d885fcf33747"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 3.4746660675576746
+unclamped_kg = 3.4746660675576746
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 274 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to small_instrument range [0.3, 120] kg"
+
+[metadata]
+noun = "centrifuge"
+language_annotations = ["centrifuge", "white tabletop centrifuge with a clear open lid"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "white tabletop centrifuge with a clear open lid"

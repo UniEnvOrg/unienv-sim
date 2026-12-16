@@ -1,0 +1,72 @@
+id = "fixtures/artvip/cash_register"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_cashregister.usd" = "intake:fixtures/artvip/cash_register/source/model_cashregister.usd"
+"source/resource/img/33b61dd0db3d86178b3deae111576520.png" = "intake:fixtures/artvip/cash_register/source/resource/img/33b61dd0db3d86178b3deae111576520.png"
+"source/resource/img/54a739689292439db001ca0ae5fcf8d9.png" = "intake:fixtures/artvip/cash_register/source/resource/img/54a739689292439db001ca0ae5fcf8d9.png"
+"source/resource/img/e6bae8d58e78bf7a31497a631038b182.png" = "intake:fixtures/artvip/cash_register/source/resource/img/e6bae8d58e78bf7a31497a631038b182.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/cash_register/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/cash_register/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cash_register, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 122 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (14 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/cash_register/cash%20register"
+source_id = "cash_register"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "97cc16e5b1a623481aae750214a578ab84ef4ee9191403b5c24d7404d908e365"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 10
+slab_filled_area_m2 = 3.9615000000039256e-08
+disabled_colliders = ["root/E_button_1/P_e38733d78c8483e7", "root/E_screen1_7/E_screen_10/P_88ac0b27a15b83e7", "root/E_screen1_7/E_part_8/P_82204166fe0423e7", "root/E_screen1_7/E_part_8/P_b934a18a24f583e7", "root/E_screen1_7/E_part_8/P_d3c33457172d83e7", "root/E_screen1_7/E_part_8/P_fb3c7880401d83e7", "root/E_screen1_7/E_part_9/P_16428ddcddd83e7", "root/E_body_2/E_part_3/P_b52909d7720217e7", "root/E_body_2/E_part_3/P_4ca04f0c2199f7e7", "root/E_body_2/E_part_4/P_f3511ba95bdd83e7", "root/E_body_2/E_part_4/P_a7f7df19326b67e7", "root/E_body_2/E_part_4/P_c5a4b84d9706a7e7", "root/E_body_2/E_part_4/P_59c97835132d83e7", "root/E_body_2/E_part_5/P_87be9575865a6be7", "root/E_body_2/E_part_5/P_837d79b39bc183e7", "root/E_body_2/E_screen_6/P_ff4f9ee9d4fbc3e7"]
+planar_colliders = ["root/E_screen1_7/E_part_8/P_82204166fe0423e7", "root/E_screen1_7/E_part_8/P_b934a18a24f583e7", "root/E_screen1_7/E_part_8/P_fb3c7880401d83e7", "root/E_body_2/E_part_4/P_f3511ba95bdd83e7", "root/E_body_2/E_part_4/P_a7f7df19326b67e7", "root/E_body_2/E_part_4/P_59c97835132d83e7"]
+
+[attribution.physics]
+mass_kg = 2.1780419471091492
+unclamped_kg = 2.1780419471091492
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 122 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (14 convex pieces)"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to cash_register range [1, 20] kg"
+
+[metadata]
+noun = "cash register"
+language_annotations = ["cash register", "A white cash register with a large tilted touchscreen and a compact base."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A white cash register with a large tilted touchscreen and a compact base."

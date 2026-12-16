@@ -1,0 +1,67 @@
+id = "fixtures/artvip/agv_03"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_AGV2.usd" = "intake:fixtures/artvip/agv_03/source/model_AGV2.usd"
+"source/resource/img/003440ba71251bf59fb9577fa09f5ec1.png" = "intake:fixtures/artvip/agv_03/source/resource/img/003440ba71251bf59fb9577fa09f5ec1.png"
+"source/resource/img/51006ccd577dfbbd9a28764ecee4592e.png" = "intake:fixtures/artvip/agv_03/source/resource/img/51006ccd577dfbbd9a28764ecee4592e.png"
+"source/resource/img/a64cd6e053be4c9abe7423127a5f5393.png" = "intake:fixtures/artvip/agv_03/source/resource/img/a64cd6e053be4c9abe7423127a5f5393.png"
+"source/resource/img/ae7540844f7c4b35457dcb6a38dd32d9.png" = "intake:fixtures/artvip/agv_03/source/resource/img/ae7540844f7c4b35457dcb6a38dd32d9.png"
+"source/resource/img/cde83f2fae31a90f2fca00f558c88b6d.png" = "intake:fixtures/artvip/agv_03/source/resource/img/cde83f2fae31a90f2fca00f558c88b6d.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/agv_03/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/agv_03/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP AGV_03, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 198 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/agv/AGV_03"
+source_id = "AGV_03"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "a16b82cf70ab7ca95411e3783a90ea51ed289a2a2c7aa43a7b7ad9b33095e5b6"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_Component7_10/P_73f8fa21e98790cd", "root/E_body_1/E_Component10_2/P_1da976f594d430cd", "root/E_body_1/E_Component12_3/P_781bee22623fe2cd", "root/E_body_1/E_Component9_4/P_ec49d562bccb0cd", "root/E_body_1/E_Component4_5/P_20705fd8801e98cd", "root/E_body_1/E_Component5_6/P_47eab7c4a7adc8cd", "root/E_body_1/E_Component_7/P_7aee42b1675030cd", "root/E_body_1/E_Component6_8/P_3ea278be561830cd", "root/E_body_1/E_Component3M1_9/P_b101a0befbe830cd", "root/E_button1_11/P_961716358c830cd", "root/E_button2_12/P_f54217a3d7dab0cd", "root/E_wheel_13/P_969d4af92752c8cd", "root/E_wheel2_14/P_c6be8ee2174770cd", "root/E_wheel_15/P_297577a4b34fb0cd", "root/E_wheel2_16/P_be26c664bced00cd", "root/E_wheel2_17/P_3aa6cee7642b70cd", "root/E_wheel2_18/P_6b312d0717fa02cd"]
+
+[attribution.physics]
+mass_kg = 30.0
+unclamped_kg = 29.31626637379419
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 198 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to agv range [30, 1500] kg"
+
+[metadata]
+noun = "automated guided vehicle"
+language_annotations = ["automated guided vehicle", "low blue automated guided vehicle with a circular metal platform"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "low blue automated guided vehicle with a circular metal platform"

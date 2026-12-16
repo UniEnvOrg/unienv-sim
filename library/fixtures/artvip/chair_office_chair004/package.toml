@@ -1,0 +1,62 @@
+id = "fixtures/artvip/chair_office_chair004"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model office chair001.usd" = "intake:fixtures/artvip/chair_office_chair004/source/model office chair001.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/chair_office_chair004/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/chair_office_chair004/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP chair_office_chair004, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 322 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/chair/office%20chair004"
+source_id = "chair_office_chair004"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "893c58183354a25be87e6e9b48c18e67a6af1496bd48d3287a5fb77161d6b8c9"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 12
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_pole_2/P_5a3d3452ec74dd7a", "root/E_body_1/E_link6_3/P_831f986cb62b157a", "root/E_seat_4/E_armrest_10/P_e5ea912bea870218", "root/E_seat_4/E_armrest_10/P_b50fd2e7d9470218", "root/E_seat_4/E_Component146_5/P_39a0c03de8e2357a", "root/E_seat_4/E_pole1_6/P_4a82b02de2670218", "root/E_seat_4/E_Component167_7/P_c51759a957d20218", "root/E_seat_4/E_link8_8/P_74f723526816c218", "root/E_seat_4/E_armrest1_9/P_84e9657667070218", "root/E_seat_4/E_armrest1_9/P_3077868f9ed70218", "root/E_link2_11/P_5b9833a79fb04218", "root/E_link2_15/P_2356262478190218", "root/E_link2_19/P_17e9214a3230218", "root/E_link2_23/P_2f27eedd8f470218", "root/E_link2_27/P_f74dfcadcaeca18", "root/E_knob_31/E_Component148_32/P_140b55cad6af0218", "root/E_knob_31/E_pole2_33/P_33bd29f902d03af8"]
+
+[attribution.physics]
+mass_kg = 23.702881044438136
+unclamped_kg = 23.702881044438136
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 322 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to chair range [2, 30] kg"
+
+[metadata]
+noun = "office chair"
+language_annotations = ["office chair", "black office chair with curved arms and a silver wheeled base"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "black office chair with curved arms and a silver wheeled base"

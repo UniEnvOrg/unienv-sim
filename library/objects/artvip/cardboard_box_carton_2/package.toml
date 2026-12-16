@@ -1,0 +1,75 @@
+id = "objects/artvip/cardboard_box_carton_2"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_carton_2.usd" = "intake:objects/artvip/cardboard_box_carton_2/source/model_carton_2.usd"
+"source/resource/img/243b98696fefafa2edc5a236373d6b30.png" = "intake:objects/artvip/cardboard_box_carton_2/source/resource/img/243b98696fefafa2edc5a236373d6b30.png"
+"source/resource/img/43c5ab0f4cb12a275f89138ee0c6feba.png" = "intake:objects/artvip/cardboard_box_carton_2/source/resource/img/43c5ab0f4cb12a275f89138ee0c6feba.png"
+"source/resource/img/70adfd08e849e68a39449626da0c6eba.png" = "intake:objects/artvip/cardboard_box_carton_2/source/resource/img/70adfd08e849e68a39449626da0c6eba.png"
+"source/resource/img/c9310a9fe05e3e4dcad1fd7f704d1cad.png" = "intake:objects/artvip/cardboard_box_carton_2/source/resource/img/c9310a9fe05e3e4dcad1fd7f704d1cad.png"
+"source/resource/img/fbb35d4fb217f230ff7f1d2a64510ce5.png" = "intake:objects/artvip/cardboard_box_carton_2/source/resource/img/fbb35d4fb217f230ff7f1d2a64510ce5.png"
+"source/resource/material.usd" = "intake:objects/artvip/cardboard_box_carton_2/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/cardboard_box_carton_2/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cardboard_box_carton_2, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source non-convex collider replaced by 12 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/cardboard_box/carton_2"
+source_id = "cardboard_box_carton_2"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "fe6e1ef44fb3f082ad9956339dc248b7eb5953003c8a304da0bec5c57a3b70db"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+joint_anchor_corrections = ["joint RevoluteJoint_carton_2_down child anchor re-expressed from parent pivot; source mismatch 2.47845 mm / 0°", "joint RevoluteJoint_carton_2_up child anchor re-expressed from parent pivot; source mismatch 1.68 mm / 0°"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_body_1/P_c10d668339165865", "root/E_body_1/P_439f9c1faf4d84c9", "root/E_leaves_1_2/P_37130a7b47904c9"]
+planar_colliders = ["root/E_leaves_1_2/P_37130a7b47904c9"]
+
+[attribution.physics]
+mass_kg = 2.510246425019657
+unclamped_kg = 2.510246425019657
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 500 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 5 link pairs whose collision solids intersect at the rest pose: [('E_leaves_1_2', 'E_leaves_2_3'), ('E_leaves_1_2', 'E_leaves_3_4'), ('E_leaves_1_2', 'E_leaves_4_5'), ('E_leaves_2_3', 'E_leaves_4_5'), ('E_leaves_3_4', 'E_leaves_4_5')]. These parts may pass through each other when moved."
+collision_basis = "Source non-convex collider replaced by 12 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "cardboard"
+static_friction = 0.55
+dynamic_friction = 0.4
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell cardboard, clamped to cardboard_box range [0.04, 4] kg"
+
+[metadata]
+noun = "cardboard box"
+language_annotations = ["cardboard box", "A brown cardboard box with shipping symbols on the sides and a raised top flap."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A brown cardboard box with shipping symbols on the sides and a raised top flap."

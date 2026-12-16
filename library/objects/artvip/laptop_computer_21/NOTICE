@@ -1,0 +1,3 @@
+ArtVIP laptop_computer_21, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source planar collider replaced by a 2 mm slab (6 convex pieces).
+Source: https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/laptop/computer_21
+See LICENSE.

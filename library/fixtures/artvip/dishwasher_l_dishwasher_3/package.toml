@@ -1,0 +1,66 @@
+id = "fixtures/artvip/dishwasher_l_dishwasher_3"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_l_dishwasher_3.usda" = "intake:fixtures/artvip/dishwasher_l_dishwasher_3/source/model_l_dishwasher_3.usda"
+"source/resource/img/1735d74bc2a9c15c57ab75648107f73c.png" = "intake:fixtures/artvip/dishwasher_l_dishwasher_3/source/resource/img/1735d74bc2a9c15c57ab75648107f73c.png"
+"source/resource/img/525890862a5b0a0a4bb0679b6f3733e8.png" = "intake:fixtures/artvip/dishwasher_l_dishwasher_3/source/resource/img/525890862a5b0a0a4bb0679b6f3733e8.png"
+"source/resource/img/55046af30434f5546a0208e96580a38a.png" = "intake:fixtures/artvip/dishwasher_l_dishwasher_3/source/resource/img/55046af30434f5546a0208e96580a38a.png"
+"source/resource/material.usda" = "intake:fixtures/artvip/dishwasher_l_dishwasher_3/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:fixtures/artvip/dishwasher_l_dishwasher_3/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP dishwasher_l_dishwasher_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 128 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/dishwasher/l_dishwasher_3"
+source_id = "dishwasher_l_dishwasher_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_l_dishwasher_3.usda"]
+scripts_removed = ["./resource/dishwasher_control.py"]
+original_sha256 = "41e118dae17f009997887972cd86f15f4465fca81c2fbee20cde57cd476d160d"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_drawer_1/P_9832e2b326899c31", "root/E_drawer_1/P_eae32ccf23c99c31", "root/E_drawer_1/P_b736f0dec225a831", "root/E_drawer_1/handle_down/P_4eb6b3bc8de1ab2f", "root/E_drawer_1_2/P_8e6a674612299c31", "root/E_drawer_1_2/P_74638489b09b1c31", "root/E_drawer_1_2/P_c32589777b95dc31", "root/E_drawer_1_2/handle_up/P_3f84772a29a8fc31", "root/E_body_3/P_4e88c243afd99c31", "root/E_body_3/P_70ab8558be6f9c31", "root/E_body_3/P_8aeaf522bd3edc31", "root/E_body_3/P_4c9d6f374764bc31", "root/E_body_3/P_4138fbc820599c31"]
+original_layer_sha256 = ["41e118dae17f009997887972cd86f15f4465fca81c2fbee20cde57cd476d160d"]
+
+[attribution.physics]
+mass_kg = 80.0
+unclamped_kg = 104.00018129147867
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_drawer_1', 'E_drawer_1_2')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 128 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to dishwasher range [10, 80] kg"
+
+[metadata]
+noun = "dishwasher"
+language_annotations = ["dishwasher", "black double-drawer dishwasher with silver sides"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "black double-drawer dishwasher with silver sides"

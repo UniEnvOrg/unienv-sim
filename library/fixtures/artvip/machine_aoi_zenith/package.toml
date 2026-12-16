@@ -1,0 +1,70 @@
+id = "fixtures/artvip/machine_aoi_zenith"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_AO_Zenith_0.usd" = "intake:fixtures/artvip/machine_aoi_zenith/source/model_AO_Zenith_0.usd"
+"source/resource/img/bc7ddf166a9a9658c247b3c086960790.png" = "intake:fixtures/artvip/machine_aoi_zenith/source/resource/img/bc7ddf166a9a9658c247b3c086960790.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/machine_aoi_zenith/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/machine_aoi_zenith/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP machine_aoi_zenith, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 140 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (87 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/machine/AOI_Zenith"
+source_id = "machine_aoi_zenith"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "b8877544176f2740ffba9a7062603641c8ee7c566b1c5f1e7fca819d2069e27b"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 2
+slab_dropped_area_m2 = 8.466499999999687e-09
+slab_filled_holes = 7
+slab_filled_area_m2 = 1.6347999999967368e-08
+disabled_colliders = ["root/E_AOIMZenithM002_1/E_Group_2/P_f6e94e5a86f39473", "root/E_AOIMZenithM002_1/E_Group_2/P_67bc344db2019473", "root/E_AOIMZenithM002_1/E_Group_2/P_6b597eae49d99473", "root/E_AOIMZenithM002_1/E_Group_2/P_173ba6251c548473", "root/E_AOIMZenithM002_1/E_Group_2/P_cab69bab88839473", "root/E_AOIMZenithM002_1/E_Group_2/P_f42351687b521473", "root/E_AOIMZenithM002_1/E_Group_2/P_c7c9dbf82acd9473", "root/E_AOIMZenithM002_1/E_Group_2/P_a92a7cbe6597f473", "root/E_AOIMZenithM002_1/E_Group_2/P_695f5b68f9ecd873", "root/E_AOIMZenithM002_1/E_Group_2/P_b4949fa13477473", "root/E_AOIMZenithM002_1/E_Group_2/P_33b2f82dc70198b3", "root/E_AOIMZenithM002_1/E_Group_2/P_6a1f6efd791cd473", "root/E_AOIMZenithM002_1/E_Group_2/P_1d118e2b30d5e473", "root/E_AOIMZenithM002_1/E_Group_2/P_8aefafdd32d99473", "root/E_AOIMZenithM002_1/E_leg_3/P_f7e588fcc1225473", "root/E_leg001_4/P_ccd722fd8e399473", "root/E_leg002_5/E_Group_6/P_205426806bb99c73", "root/E_leg002_5/E_Group_6/P_c6e62d23d1fb85b3", "root/E_leg002_5/E_Group_6/P_e160d512b4359473", "root/E_leg002_5/E_mouse_7/P_99080d5449319473", "root/E_leg002_5/E_mouse_7/P_59918d3658a3b473", "root/E_leg002_5/E_keyboard_8/P_138a7f404cb99473", "root/E_leg002_5/E_keyboard_8/P_8da6ef5a9c189473"]
+planar_colliders = ["root/E_AOIMZenithM002_1/E_Group_2/P_67bc344db2019473", "root/E_leg002_5/E_Group_6/P_c6e62d23d1fb85b3", "root/E_leg002_5/E_keyboard_8/P_8da6ef5a9c189473"]
+
+[attribution.physics]
+mass_kg = 320.9809872586238
+unclamped_kg = 320.9809872586238
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 140 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (87 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to machine range [30, 15000] kg"
+
+[metadata]
+noun = "industrial machine"
+language_annotations = ["industrial machine", "A tall grey industrial machine with a screen and keyboard at the front and a stack light on top."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A tall grey industrial machine with a screen and keyboard at the front and a stack light on top."

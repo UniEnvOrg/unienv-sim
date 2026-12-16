@@ -1,0 +1,64 @@
+id = "fixtures/artvip/display_chiller"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_displaychiller.usd" = "intake:fixtures/artvip/display_chiller/source/model_displaychiller.usd"
+"source/resource/img/6cde97488945bd4aab867b15f1bfeebd.png" = "intake:fixtures/artvip/display_chiller/source/resource/img/6cde97488945bd4aab867b15f1bfeebd.png"
+"source/resource/img/7cb60bc12967f916eee1af3c89512bd7.png" = "intake:fixtures/artvip/display_chiller/source/resource/img/7cb60bc12967f916eee1af3c89512bd7.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/display_chiller/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/display_chiller/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP display_chiller, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 80 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/display_chiller/display%20chiller"
+source_id = "display_chiller"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "9708f1bcaf4e07e757f129fb08aefbd7ded719629fdf53965da0009d92f8eb3e"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_door_1/E_Group_2/P_219d8ae214e27ad9", "root/E_door_1/E_Group_2/P_9fd5c7c025e7cad9", "root/E_door_1/E_handle_3/P_183690e30ca0dad9", "root/E_body_7/E_shelf_10/P_9deee4c9d70bdad9", "root/E_body_7/E_part_11/P_d63f9ffb904fdad9", "root/E_body_7/E_part_11/P_3182df9badbbab59", "root/E_body_7/E_part_11/P_bbd14950b5f3c774", "root/E_body_7/E_part_11/P_47718a0a6bd6c774", "root/E_body_7/E_part1_12/P_685e2525056b2774", "root/E_body_7/E_part3_14/P_718ee63f97cd4f74", "root/E_body_7/E_part4_15/P_d38f0d918ccc8b74", "root/E_body_7/E_part5_16/P_cfdcee09a82aa174", "root/E_body_7/E_shelf_8/P_56de288f850bdad9", "root/E_body_7/E_shelf_9/P_fca40d888d73dad9", "root/E_door1_4/E_Group_5/P_7836b4f5f0bd7159", "root/E_door1_4/E_Group_5/P_6225a1f0032f12d9", "root/E_door1_4/E_handle1_6/P_60c2845dfd33dad9"]
+
+[attribution.physics]
+mass_kg = 70.13884587604367
+unclamped_kg = 70.13884587604367
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_door1_4', 'E_door_1')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 80 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to display_chiller range [30, 300] kg"
+
+[metadata]
+noun = "display chiller"
+language_annotations = ["display chiller", "curved glass display chiller with a black base and several shelves"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "curved glass display chiller with a black base and several shelves"

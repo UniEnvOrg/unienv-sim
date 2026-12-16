@@ -1,0 +1,69 @@
+id = "objects/artvip/sound003"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_sound003.usd" = "intake:objects/artvip/sound003/source/model_sound003.usd"
+"source/resource/material.usd" = "intake:objects/artvip/sound003/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:objects/artvip/sound003/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP sound003, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 160 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/sound/sound003"
+source_id = "sound003"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "acf488926dee8a53bf49ab339f68a65f6145870a5a055a825242a1c147fceeab"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_body_1/P_d17bf5dd37fa7108", "root/E_body_1/P_a2b9bfde7936278c", "root/E_body_1/P_3f9fe4496e79878c", "root/E_body_1/P_9b53e42e23a0a78c", "root/E_body_1/P_197e70230688878c", "root/E_body_1/P_2599c3399c0f5f60", "root/E_knob_2/P_6462eb453c6f5f60", "root/E_knob_2/P_83c2ba49e5ef5f60", "root/E_knob_2/P_754f090b71c8df60", "root/E_button_3/P_ecbb1e830ecf0760"]
+planar_colliders = ["root/E_knob_2/P_754f090b71c8df60"]
+
+[attribution.physics]
+mass_kg = 0.5984561010488029
+unclamped_kg = 0.5984561010488029
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 160 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to sound range [0.1, 20] kg"
+
+[metadata]
+noun = "speaker"
+language_annotations = ["speaker", "A small black speaker with two circular drivers, a low control knob and a rear support."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A small black speaker with two circular drivers, a low control knob and a rear support."

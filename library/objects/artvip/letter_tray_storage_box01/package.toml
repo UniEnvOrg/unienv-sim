@@ -1,0 +1,65 @@
+id = "objects/artvip/letter_tray_storage_box01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_Storage box01.usd" = "intake:objects/artvip/letter_tray_storage_box01/source/model_Storage box01.usd"
+"source/resource/img/73ecb122bf1bd59f21b0d82b76fada1c.png" = "intake:objects/artvip/letter_tray_storage_box01/source/resource/img/73ecb122bf1bd59f21b0d82b76fada1c.png"
+"source/resource/img/ebeca3735fd69c802c885c1df6ab1590.png" = "intake:objects/artvip/letter_tray_storage_box01/source/resource/img/ebeca3735fd69c802c885c1df6ab1590.png"
+"source/resource/material.usd" = "intake:objects/artvip/letter_tray_storage_box01/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:objects/artvip/letter_tray_storage_box01/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP letter_tray_storage_box01, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 78 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/stationery/letter_tray/Storage%20box01"
+source_id = "letter_tray_storage_box01"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "467156cbb584ce51434ff417b23ee347f00f0525cee762b1d98feb80e0e4afc2"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+joint_anchor_corrections = ["joint PrismaticJoint_Storage_box01_up child anchor re-expressed from parent pivot; source mismatch 1.1655 mm / 0°", "joint PrismaticJoint_Storage_box01_up1 child anchor re-expressed from parent pivot; source mismatch 2.4007 mm / 0°", "joint PrismaticJoint_Storage_box01_down child anchor re-expressed from parent pivot; source mismatch 2.0152 mm / 0°"]
+disabled_colliders = ["root/E_body_12/P_2e459d2323956a4c", "root/E_body_12/E_parts01_16/P_c9802ba25b024361", "root/E_tray01_58/P_770fd37d7a8f0361", "root/E_tray02_71/P_c77637f71afa9c74", "root/E_tray03_72/P_83b7532625fa9c74", "root/E_tray04_73/P_812e71ec801eadf4"]
+
+[attribution.physics]
+mass_kg = 3.0
+unclamped_kg = 4.918372925272335
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 78 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to letter_tray range [0.08, 3] kg"
+
+[metadata]
+noun = "letter tray"
+language_annotations = ["letter tray", "A white letter tray with four stacked compartments in a rounded rectangular housing."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A white letter tray with four stacked compartments in a rounded rectangular housing."

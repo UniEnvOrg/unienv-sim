@@ -1,0 +1,72 @@
+id = "fixtures/artvip/washing_machine_rolling_washer_6"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_rolling_washer_6.usd" = "intake:fixtures/artvip/washing_machine_rolling_washer_6/source/model_rolling_washer_6.usd"
+"source/resource/img/2f4b6e85d99a1e217fd4119c602050d5.png" = "intake:fixtures/artvip/washing_machine_rolling_washer_6/source/resource/img/2f4b6e85d99a1e217fd4119c602050d5.png"
+"source/resource/img/922519ac642a216ef58157d3a713fa62.png" = "intake:fixtures/artvip/washing_machine_rolling_washer_6/source/resource/img/922519ac642a216ef58157d3a713fa62.png"
+"source/resource/img/9a5f32f93eb0c108a64c275fdbac4b38.png" = "intake:fixtures/artvip/washing_machine_rolling_washer_6/source/resource/img/9a5f32f93eb0c108a64c275fdbac4b38.png"
+"source/resource/img/c0d122f32f3f7e3f93488693efa37b63.png" = "intake:fixtures/artvip/washing_machine_rolling_washer_6/source/resource/img/c0d122f32f3f7e3f93488693efa37b63.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/washing_machine_rolling_washer_6/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/washing_machine_rolling_washer_6/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP washing_machine_rolling_washer_6, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 181 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/washing_machine/rolling_washer_6"
+source_id = "washing_machine_rolling_washer_6"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_rolling_washer_6.usd"]
+scripts_removed = []
+original_sha256 = "11c6e73fb8d1cdafdf0e4bc597f1d7cc63016d6f7668df2326c1e3044d2a0a4a"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+disabled_colliders = ["root/E_door_1_1/P_73dce49dbc9fd17e", "root/E_door_1_1/P_3c14b0aef2d717e", "root/E_body_3/E_dryer_7/P_b4b89181324d3323", "root/E_body_3/E_dryer_7/P_536203601b214a23", "root/E_body_3/E_dryer_7/P_fbd1ef28c2e2ea23", "root/E_body_3/E_dryer_7/P_7e0031f1b835e451", "root/E_body_3/E_dryer_7/P_8f9a35d3d6523651", "root/E_roller_1_5/P_d1f4af1b43024a23", "root/E_switch_1_6/P_3814ac7f1f214a23", "root/E_switch_1_6/P_81f16ca9e1454223"]
+mdl_paths_removed = ["./NVIDIA/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["11c6e73fb8d1cdafdf0e4bc597f1d7cc63016d6f7668df2326c1e3044d2a0a4a"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 62.24197210788333
+unclamped_kg = 62.24197210788333
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 181 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to washing_machine range [25, 130] kg"
+
+[metadata]
+noun = "washing machine"
+language_annotations = ["washing machine", "white washing machine with a large round front door and fluted side panel"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "white washing machine with a large round front door and fluted side panel"

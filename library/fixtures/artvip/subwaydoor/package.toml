@@ -1,0 +1,74 @@
+id = "fixtures/artvip/subwaydoor"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_subwaydoor.usd" = "intake:fixtures/artvip/subwaydoor/source/model_subwaydoor.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/subwaydoor/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/subwaydoor/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP subwaydoor, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual geometry retained. Source planar collider replaced by a 2 mm slab (170 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/subway/subwaydoor"
+source_id = "subwaydoor"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "a1d1a795254646a22760d4925132fee4d29ab30fd9fbb7c93bad456198219871"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 22
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+joint_anchor_corrections = ["joint PrismaticJoint_subwaydoor_left child anchor re-expressed from parent pivot; source mismatch 0.000110903 mm / 0°", "joint PrismaticJoint_subwaydoor_right child anchor re-expressed from parent pivot; source mismatch 0.0010564 mm / 0°", "joint PrismaticJoint_subwaydoor_right2 child anchor re-expressed from parent pivot; source mismatch 0.0010188 mm / 0°", "joint PrismaticJoint_subwaydoor_left1 child anchor re-expressed from parent pivot; source mismatch 0.000873291 mm / 0°", "joint PrismaticJoint_subwaydoor_right3 child anchor re-expressed from parent pivot; source mismatch 0.000110354 mm / 0°", "joint PrismaticJoint_subwaydoor_right4 child anchor re-expressed from parent pivot; source mismatch 0.000103274 mm / 0°", "joint PrismaticJoint_subwaydoor_right5 child anchor re-expressed from parent pivot; source mismatch 0.00162915 mm / 0°", "joint PrismaticJoint_subwaydoor_left2 child anchor re-expressed from parent pivot; source mismatch 0.00178882 mm / 0°", "joint PrismaticJoint_subwaydoor_right6 child anchor re-expressed from parent pivot; source mismatch 0.000190461 mm / 0°", "joint PrismaticJoint_subwaydoor_left3 child anchor re-expressed from parent pivot; source mismatch 0.000110354 mm / 0°", "joint PrismaticJoint_subwaydoor_left4 child anchor re-expressed from parent pivot; source mismatch 0.00141553 mm / 0°", "joint PrismaticJoint_subwaydoor_left5 child anchor re-expressed from parent pivot; source mismatch 0.000286378 mm / 0°", "joint PrismaticJoint_subwaydoor_left6 child anchor re-expressed from parent pivot; source mismatch 0.000332154 mm / 0°", "joint PrismaticJoint_subwaydoor_left7 child anchor re-expressed from parent pivot; source mismatch 0.0005 mm / 0°", "joint PrismaticJoint_subwaydoor_right7 child anchor re-expressed from parent pivot; source mismatch 0.00127002 mm / 0°", "joint E_doorl_68_PrismaticJoint_subwaydoor_left8 child anchor re-expressed from parent pivot; source mismatch 0.000469483 mm / 0°", "joint PrismaticJoint_subwaydoor_right8 child anchor re-expressed from parent pivot; source mismatch 0.000454224 mm / 0°", "joint E_doorl_78_PrismaticJoint_subwaydoor_left8 child anchor re-expressed from parent pivot; source mismatch 0.000102724 mm / 0°", "joint PrismaticJoint_subwaydoor_left9 child anchor re-expressed from parent pivot; source mismatch 0.000206269 mm / 0°"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_fence12_1/E_fence_9/E_Group_10/P_37e2aff1dc153736", "root/E_fence12_1/E_fence_9/E_Group_10/P_ae006dd508a40736", "root/E_fence12_1/E_fence_13/E_Group_14/P_1cf0a01fd0b0b3cf", "root/E_fence12_1/E_fence_13/E_Group_14/P_9e274d5ed95ab3cf", "root/E_fence12_1/E_Group_2/P_7037756a8d08c736", "root/E_fence12_1/E_fence_20/E_Group_21/P_feac2febe07b3cf", "root/E_fence12_1/E_fence_20/E_Group_21/P_74fd51f0950e73cf", "root/E_fence12_1/E_fence_24/E_Group_25/P_c4ea6fb76d4eb3cf", "root/E_fence12_1/E_fence_24/E_Group_25/P_f04c7cef57d613cf", "root/E_fence12_1/E_fence_28/E_Group_29/P_adb51dad4e6b4768", "root/E_fence12_1/E_fence_28/E_Group_29/P_ea3f88bc4fb76ae8", "root/E_fence12_1/E_fence1_33/E_com_35/P_7332baecc26d1868", "root/E_fence12_1/E_fence1_33/E_com_36/P_13651144c6fa068", "root/E_fence12_1/E_fence_4/E_Group_5/P_ada4562d94c0c736", "root/E_fence12_1/E_fence_4/E_Group_5/P_6e5e06a04070c736", "root/E_fence12_1/E_fence_41/E_Group_42/P_3082d4574b286d02", "root/E_fence12_1/E_fence_41/E_Group_42/P_7820e1b9e1125f02", "root/E_fence12_1/E_fence_46/E_Group_47/P_7bf6bd8189564d02", "root/E_fence12_1/E_fence_46/E_Group_47/P_da24cea7d9268d02", "root/E_fence12_1/E_fence_50/E_Group_51/P_be8bc94adc8c8482", "root/E_fence12_1/E_fence_50/E_Group_51/P_df7771b8bf5c4d02", "root/E_fence12_1/E_fence2_56/E_pt1_60/E_pt_61/P_86c8845a9601599b", "root/E_fence12_1/E_fence2_56/E_pt2_62/E_pt_63/P_8a07c8fbf87c799b", "root/E_fence12_1/E_fence11_64/E_Group_65/P_af764454ac2b799b", "root/E_fence12_1/E_fence11_64/E_Group_65/P_1ee5de270f10b99b", "root/E_doorl_98/E_Group_99/P_fa2dc763193052cd", "root/E_doorl_98/E_Group_99/P_16731e8eb7dbd2cd", "root/E_doorr_103/E_Group_104/P_124be2f4939d0367", "root/E_doorr_103/E_Group_104/P_fdfbb6c8e7a7ff67", "root/E_doorr_103/E_Component1079M_107/P_d12d23f673047767", "root/E_doorr_108/E_Group_109/P_61d1556d184c3f67", "root/E_doorr_108/E_Group_109/P_ae98577ad3f03f67", "root/E_doorr_108/E_Component1079M_112/P_1ab0bf925b802bff", "root/E_doorr_113/E_Group_114/P_48951efb5c202bff", "root/E_doorr_113/E_Group_114/P_2ce307b4b08eebff", "root/E_doorr_113/E_Component1079M_117/P_e2efe7babb542bff", "root/E_doorl_118/E_Group_119/P_944f6204d1b92bff", "root/E_doorl_118/E_Group_119/P_834b8a314dc42bff", "root/E_doorr_123/E_Group_124/P_81c1a268a4a02bff", "root/E_doorr_123/E_Group_124/P_1c56310b91b6bbff", "root/E_doorr_123/E_Component1079M_127/P_f52c93fe40282bff", "root/E_doorr_128/E_Group_129/P_f366ca32cc422bff", "root/E_doorr_128/E_Group_129/P_3c491b33a146d5ff", "root/E_doorr_128/E_Component1079M_132/P_c02eb4ec964febff", "root/E_doorr_133/E_Group_134/P_bb178729b5212bff", "root/E_doorr_133/E_Group_134/P_f9d8dce4d43d3ff", "root/E_doorr_133/E_Component1079M_137/P_e4177ccd1b9ccbff", "root/E_doorl_138/E_Group_139/P_cb0534773f9c6bff", "root/E_doorl_138/E_Group_139/P_ff2e560c66cc32bf", "root/E_doorr_143/E_Group_144/P_da98cbf275140ce7", "root/E_doorr_143/E_Group_144/P_81a5a4b88acaace7", "root/E_doorr_143/E_Component1079M_147/P_ce0dc810e6550ce7", "root/E_doorl_148/E_Group_149/P_51c2b4db3c334ee7", "root/E_doorl_148/E_Group_149/P_f9911e9dff1984e7", "root/E_doorl_153/E_Group_154/P_83bc508073f004e7", "root/E_doorl_153/E_Group_154/P_4334382a901804e7", "root/E_doorl_158/E_Group_159/P_f1f1daf2f3eff143", "root/E_doorl_158/E_Group_159/P_4675e5936084ad43", "root/E_doorl_163/E_Group_164/P_d71e69a83e259143", "root/E_doorl_163/E_Group_164/P_2200a8560e93943", "root/E_doorl_168/E_Group_169/P_7ad3135722ddf143", "root/E_doorl_168/E_Group_169/P_5581c9e250543143", "root/E_doorr_173/E_Group_174/P_9dae9474b200ddd", "root/E_doorr_173/E_Group_174/P_9ad024a04b1e6ddd", "root/E_doorr_173/E_Component1079M_177/P_ed8136a244b6ddd", "root/E_doorl_68/E_Group_69/P_12f603babb17599b", "root/E_doorl_68/E_Group_69/P_bae1b6a23608799b", "root/E_doorr_73/E_Group_74/P_885672335b5c7e33", "root/E_doorr_73/E_Group_74/P_d915d6bd57fa6633", "root/E_doorr_73/E_Component1079M_77/P_52b6d9040fd26633", "root/E_doorl_78/E_Group_79/P_920181999450633", "root/E_doorl_78/E_Group_79/P_886b82bce2e86633", "root/E_doorl_83/E_Group_84/P_4194e70d4b11a633", "root/E_doorl_83/E_Group_84/P_406bcdd4cce98633", "root/E_doorr_88/E_Group_89/P_a32f2654bed1d2cd", "root/E_doorr_88/E_Group_89/P_ab8f2141cf652cd", "root/E_doorr_88/E_Component1079M_92/P_3614a573c1bee2cd", "root/E_doorr_93/E_Group_94/P_6b05dec743b452cd", "root/E_doorr_93/E_Group_94/P_34b648ee45d992cd", "root/E_doorr_93/E_Component1079M_97/P_e05c50fe9ac392cd"]
+planar_colliders = ["root/E_fence12_1/E_fence_9/E_Group_10/P_37e2aff1dc153736", "root/E_fence12_1/E_fence_9/E_Group_10/P_ae006dd508a40736", "root/E_fence12_1/E_fence_13/E_Group_14/P_1cf0a01fd0b0b3cf", "root/E_fence12_1/E_fence_13/E_Group_14/P_9e274d5ed95ab3cf", "root/E_fence12_1/E_Group_2/P_7037756a8d08c736", "root/E_fence12_1/E_fence_20/E_Group_21/P_feac2febe07b3cf", "root/E_fence12_1/E_fence_20/E_Group_21/P_74fd51f0950e73cf", "root/E_fence12_1/E_fence_24/E_Group_25/P_c4ea6fb76d4eb3cf", "root/E_fence12_1/E_fence_24/E_Group_25/P_f04c7cef57d613cf", "root/E_fence12_1/E_fence_28/E_Group_29/P_adb51dad4e6b4768", "root/E_fence12_1/E_fence_28/E_Group_29/P_ea3f88bc4fb76ae8", "root/E_fence12_1/E_fence1_33/E_com_35/P_7332baecc26d1868", "root/E_fence12_1/E_fence1_33/E_com_36/P_13651144c6fa068", "root/E_fence12_1/E_fence_4/E_Group_5/P_ada4562d94c0c736", "root/E_fence12_1/E_fence_4/E_Group_5/P_6e5e06a04070c736", "root/E_fence12_1/E_fence_41/E_Group_42/P_3082d4574b286d02", "root/E_fence12_1/E_fence_41/E_Group_42/P_7820e1b9e1125f02", "root/E_fence12_1/E_fence_46/E_Group_47/P_7bf6bd8189564d02", "root/E_fence12_1/E_fence_46/E_Group_47/P_da24cea7d9268d02", "root/E_fence12_1/E_fence_50/E_Group_51/P_be8bc94adc8c8482", "root/E_fence12_1/E_fence_50/E_Group_51/P_df7771b8bf5c4d02", "root/E_fence12_1/E_fence2_56/E_pt1_60/E_pt_61/P_86c8845a9601599b", "root/E_fence12_1/E_fence2_56/E_pt2_62/E_pt_63/P_8a07c8fbf87c799b", "root/E_fence12_1/E_fence11_64/E_Group_65/P_af764454ac2b799b", "root/E_fence12_1/E_fence11_64/E_Group_65/P_1ee5de270f10b99b", "root/E_doorl_98/E_Group_99/P_fa2dc763193052cd", "root/E_doorl_98/E_Group_99/P_16731e8eb7dbd2cd", "root/E_doorr_103/E_Group_104/P_124be2f4939d0367", "root/E_doorr_103/E_Group_104/P_fdfbb6c8e7a7ff67", "root/E_doorr_103/E_Component1079M_107/P_d12d23f673047767", "root/E_doorr_108/E_Group_109/P_61d1556d184c3f67", "root/E_doorr_108/E_Group_109/P_ae98577ad3f03f67", "root/E_doorr_108/E_Component1079M_112/P_1ab0bf925b802bff", "root/E_doorr_113/E_Group_114/P_48951efb5c202bff", "root/E_doorr_113/E_Group_114/P_2ce307b4b08eebff", "root/E_doorr_113/E_Component1079M_117/P_e2efe7babb542bff", "root/E_doorl_118/E_Group_119/P_944f6204d1b92bff", "root/E_doorl_118/E_Group_119/P_834b8a314dc42bff", "root/E_doorr_123/E_Group_124/P_81c1a268a4a02bff", "root/E_doorr_123/E_Group_124/P_1c56310b91b6bbff", "root/E_doorr_123/E_Component1079M_127/P_f52c93fe40282bff", "root/E_doorr_128/E_Group_129/P_f366ca32cc422bff", "root/E_doorr_128/E_Group_129/P_3c491b33a146d5ff", "root/E_doorr_128/E_Component1079M_132/P_c02eb4ec964febff", "root/E_doorr_133/E_Group_134/P_bb178729b5212bff", "root/E_doorr_133/E_Group_134/P_f9d8dce4d43d3ff", "root/E_doorr_133/E_Component1079M_137/P_e4177ccd1b9ccbff", "root/E_doorl_138/E_Group_139/P_cb0534773f9c6bff", "root/E_doorl_138/E_Group_139/P_ff2e560c66cc32bf", "root/E_doorr_143/E_Group_144/P_da98cbf275140ce7", "root/E_doorr_143/E_Group_144/P_81a5a4b88acaace7", "root/E_doorr_143/E_Component1079M_147/P_ce0dc810e6550ce7", "root/E_doorl_148/E_Group_149/P_51c2b4db3c334ee7", "root/E_doorl_148/E_Group_149/P_f9911e9dff1984e7", "root/E_doorl_153/E_Group_154/P_83bc508073f004e7", "root/E_doorl_153/E_Group_154/P_4334382a901804e7", "root/E_doorl_158/E_Group_159/P_f1f1daf2f3eff143", "root/E_doorl_158/E_Group_159/P_4675e5936084ad43", "root/E_doorl_163/E_Group_164/P_d71e69a83e259143", "root/E_doorl_163/E_Group_164/P_2200a8560e93943", "root/E_doorl_168/E_Group_169/P_7ad3135722ddf143", "root/E_doorl_168/E_Group_169/P_5581c9e250543143", "root/E_doorr_173/E_Group_174/P_9dae9474b200ddd", "root/E_doorr_173/E_Group_174/P_9ad024a04b1e6ddd", "root/E_doorr_173/E_Component1079M_177/P_ed8136a244b6ddd", "root/E_doorl_68/E_Group_69/P_12f603babb17599b", "root/E_doorl_68/E_Group_69/P_bae1b6a23608799b", "root/E_doorr_73/E_Group_74/P_885672335b5c7e33", "root/E_doorr_73/E_Group_74/P_d915d6bd57fa6633", "root/E_doorr_73/E_Component1079M_77/P_52b6d9040fd26633", "root/E_doorl_78/E_Group_79/P_920181999450633", "root/E_doorl_78/E_Group_79/P_886b82bce2e86633", "root/E_doorl_83/E_Group_84/P_4194e70d4b11a633", "root/E_doorl_83/E_Group_84/P_406bcdd4cce98633", "root/E_doorr_88/E_Group_89/P_a32f2654bed1d2cd", "root/E_doorr_88/E_Group_89/P_ab8f2141cf652cd", "root/E_doorr_88/E_Component1079M_92/P_3614a573c1bee2cd", "root/E_doorr_93/E_Group_94/P_6b05dec743b452cd", "root/E_doorr_93/E_Group_94/P_34b648ee45d992cd", "root/E_doorr_93/E_Component1079M_97/P_e05c50fe9ac392cd"]
+
+[attribution.renamed_joints]
+"root/E_doorl_68/PrismaticJoint_subwaydoor_left8" = "E_doorl_68_PrismaticJoint_subwaydoor_left8"
+"root/E_doorl_78/PrismaticJoint_subwaydoor_left8" = "E_doorl_78_PrismaticJoint_subwaydoor_left8"
+
+[attribution.physics]
+mass_kg = 2895.57841882267
+unclamped_kg = 2895.57841882267
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source planar collider replaced by a 2 mm slab (170 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to subway range [50, 50000] kg"
+
+[metadata]
+noun = "platform screen doors"
+language_annotations = ["platform screen doors", "A long row of platform screen doors with dark glass and narrow dividing posts."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A long row of platform screen doors with dark glass and narrow dividing posts."

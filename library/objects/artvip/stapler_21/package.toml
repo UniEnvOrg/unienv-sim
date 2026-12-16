@@ -1,0 +1,62 @@
+id = "objects/artvip/stapler_21"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_stapler_21.usd" = "intake:objects/artvip/stapler_21/source/model_stapler_21.usd"
+"source/resource/material.usd" = "intake:objects/artvip/stapler_21/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:objects/artvip/stapler_21/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP stapler_21, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 46 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/stationery/stapler/stapler_21"
+source_id = "stapler_21"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "72cf1c23a4e81cc22489cc021a0f0bdca322dfbc1fea2d89027fb50b57b7fa25"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/P_e5b50a766281a912", "root/E_body_1/E_part1_2/P_db17e2c503e7758a", "root/E_body_1/E_part2_3/P_ab7bc2ac34865cc2", "root/stapler_needle/E_part_1_5/P_56ba1eace29e30e4", "root/stapler_needle/E_part_5_6/P_120cd217595f4c27", "root/stapler_needle/P_4e0cdbd2306e3ff2", "root/shell/E_part_2_7/P_3a15f42923cdf4eb", "root/shell/E_part_1_8/P_eceba8b12e9c8888", "root/shell/P_dca8a3c833154888"]
+
+[attribution.physics]
+mass_kg = 1.0
+unclamped_kg = 1.0888729225587312
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_body_1', 'shell')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 46 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to stapler range [0.02, 1] kg"
+
+[metadata]
+noun = "stapler"
+language_annotations = ["stapler", "A light blue and silver stapler with a rounded top and an elongated base."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A light blue and silver stapler with a rounded top and an elongated base."

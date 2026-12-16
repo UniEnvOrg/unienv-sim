@@ -1,0 +1,62 @@
+id = "fixtures/artvip/wardrobe_open_wardrobe_5"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_open_wardrobe_5.usd" = "intake:fixtures/artvip/wardrobe_open_wardrobe_5/source/model_open_wardrobe_5.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/wardrobe_open_wardrobe_5/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/wardrobe_open_wardrobe_5/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP wardrobe_open_wardrobe_5, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 76 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/wardrobe/open_wardrobe_5"
+source_id = "wardrobe_open_wardrobe_5"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "4b0ffb9a500ea2f543694ea575b88dd52a17a301d497ae8be749bfac79255122"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/P_c1348c5941aa8043", "root/E_body_1/P_21706e2515f65911", "root/E_door_1_2/door_1/P_e18b06550ec13911", "root/E_door_1_2/handle_1/P_7e82fb182dc05911", "root/E_door_2_3/door_2/P_18ecc013e4ac5911", "root/E_door_2_3/handle_2/P_c3fcd6b648fa5911", "root/E_door_3_4/door_3/P_fafc7cc2d9981911", "root/E_door_3_4/handle_3/P_ee7b74ea992a5911", "root/E_door_4_5/door_4/P_d40de9c7abaa5911", "root/E_door_4_5/handle_4/P_136cb98a72898511"]
+
+[attribution.physics]
+mass_kg = 217.40448414268724
+unclamped_kg = 217.40448414268724
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 76 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to wardrobe range [20, 300] kg"
+
+[metadata]
+noun = "wardrobe"
+language_annotations = ["wardrobe", "wide green wardrobe with white paneled doors and gold handles"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "wide green wardrobe with white paneled doors and gold handles"

@@ -1,0 +1,71 @@
+id = "fixtures/artvip/table_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_table_1.usd" = "intake:fixtures/artvip/table_1/source/model_table_1.usd"
+"source/resource/img/01f672adbaeb39dee6c617f9e9d4e127.png" = "intake:fixtures/artvip/table_1/source/resource/img/01f672adbaeb39dee6c617f9e9d4e127.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_1/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/table_1/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_1, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 2 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 50 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/table_1"
+source_id = "table_1"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_table_1.usd"]
+scripts_removed = ["./resource/table_control.py"]
+original_sha256 = "ebaf2819e97722a9507b1eceda33ec105f0a23504c41d296be0f37ff1c631108"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Pristine_Metal_Black_Paint.outputs:mdl:displacement", "root/materials/Pristine_Metal_Black_Paint.outputs:mdl:surface", "root/materials/Pristine_Metal_Black_Paint.outputs:mdl:volume", "root/materials/Plastic_ABS.outputs:mdl:displacement", "root/materials/Plastic_ABS.outputs:mdl:surface", "root/materials/Plastic_ABS.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_1/E_part1_2/P_6d276fd2113aa06e", "root/E_body_1/E_part2_3/P_643f8d87c8bfe86e", "root/E_body_1/E_part3_4/P_bc63815cdf2f06e", "root/E_body_1/E_part4_5/P_64a29a7e3f29586e", "root/E_drawer1_6/P_ed4948949990036e", "root/E_drawer1_6/P_73aa08e082fcc978", "root/E_drawer1_6/handle/P_e2ab0f067232f06e", "root/E_drawer2_7/P_b4a21f91fcfca178", "root/E_drawer2_7/P_def5a15710b2c978", "root/E_drawer2_7/handle/P_ac44be90acdf1778"]
+reflected_colliders = ["root/E_body_1/E_part1_2/P_6d276fd2113aa06e"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Automotive/Pristine/Metal/Pristine_Metal_Black_Paint.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Plastics/Plastic_ABS.mdl"]
+original_layer_sha256 = ["ebaf2819e97722a9507b1eceda33ec105f0a23504c41d296be0f37ff1c631108"]
+
+[attribution.mdl_preview_from]
+"root/materials/Pristine_Metal_Black_Paint" = "preset:Pristine_Metal_Black_Paint"
+"root/materials/Plastic_ABS" = "preset:Plastic_ABS"
+
+[attribution.physics]
+mass_kg = 22.215187032182182
+unclamped_kg = 22.215187032182182
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 50 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "table"
+language_annotations = ["table", "A table with a brown rectangular top, a small drawer underneath and white metal legs."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A table with a brown rectangular top, a small drawer underneath and white metal legs."

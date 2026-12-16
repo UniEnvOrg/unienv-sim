@@ -1,0 +1,73 @@
+id = "objects/artvip/toolbox_drawer_kit_7"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_drawer_kit_7.usd" = "intake:objects/artvip/toolbox_drawer_kit_7/source/model_drawer_kit_7.usd"
+"source/resource/material.usd" = "intake:objects/artvip/toolbox_drawer_kit_7/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/toolbox_drawer_kit_7/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP toolbox_drawer_kit_7, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual geometry retained. Source SDF collider replaced by 41 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/toolbox/drawer_kit_7"
+source_id = "toolbox_drawer_kit_7"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_drawer_kit_7.usd"]
+scripts_removed = []
+original_sha256 = "5d22a4497151919b76eb7c8408e8ae698381f1a68d632fedca8c7caaf13471e4"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+joint_anchor_corrections = ["joint E_drawer_3_1_PrismaticJoint_drawer_kit_7_middle child anchor re-expressed from parent pivot; source mismatch 0.0151695 mm / 0°", "joint E_drawer_2_4_PrismaticJoint_drawer_kit_7_middle child anchor re-expressed from parent pivot; source mismatch 0.0151695 mm / 0°", "joint PrismaticJoint_drawer_kit_7_up child anchor re-expressed from parent pivot; source mismatch 0.0151695 mm / 0°"]
+blocked_mdl_outputs = ["root/materials/Tinted_Glass_R75.outputs:mdl:displacement", "root/materials/Tinted_Glass_R75.outputs:mdl:surface", "root/materials/Tinted_Glass_R75.outputs:mdl:volume"]
+disabled_colliders = ["root/E_bodyM1_10/E_part1_11/P_f618454df50db6df", "root/E_door_1_12/P_d5b3e8e9bdcd5edf", "root/E_door_2_13/E_handle_14/P_c38b9eb033780edf", "root/E_door_2_13/E_door_15/P_1c18747dad48fedf", "root/E_drawer_3_1/E_Component18_2/P_40a3bf025f95edf", "root/E_drawer_3_1/E_Component20_3/P_dece84621fab5edf", "root/E_drawer_2_4/E_Component18_5/P_1aedf6e44501dedf", "root/E_drawer_2_4/E_Component20_6/P_451ff20b21095edf", "root/E_drawer_1_7/E_Component18_8/P_b677853f0c7ebedf", "root/E_drawer_1_7/E_Component20_9/P_2a56629990815edf"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Tinted_Glass_R75.mdl"]
+original_layer_sha256 = ["5d22a4497151919b76eb7c8408e8ae698381f1a68d632fedca8c7caaf13471e4"]
+
+[attribution.mdl_preview_from]
+"root/materials/Tinted_Glass_R75" = "preset:Tinted_Glass_R75"
+
+[attribution.renamed_joints]
+"root/E_drawer_2_4/PrismaticJoint_drawer_kit_7_middle" = "E_drawer_2_4_PrismaticJoint_drawer_kit_7_middle"
+"root/E_drawer_3_1/PrismaticJoint_drawer_kit_7_middle" = "E_drawer_3_1_PrismaticJoint_drawer_kit_7_middle"
+
+[attribution.physics]
+mass_kg = 5.726765430671208
+unclamped_kg = 5.726765430671208
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 41 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to toolbox range [0.2, 12] kg"
+
+[metadata]
+noun = "toolbox"
+language_annotations = ["toolbox", "A dark grey toolbox with a rectangular case and three drawers behind a translucent front."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A dark grey toolbox with a rectangular case and three drawers behind a translucent front."

@@ -1,0 +1,73 @@
+id = "fixtures/artvip/table_2"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_table_2.usd" = "intake:fixtures/artvip/table_2/source/model_table_2.usd"
+"source/resource/img/74a656938fb387d47355353900c5c31e.png" = "intake:fixtures/artvip/table_2/source/resource/img/74a656938fb387d47355353900c5c31e.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_2/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/table_2/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_2, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 4 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 33 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/table_2"
+source_id = "table_2"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_table_2.usd"]
+scripts_removed = ["./resource/table_control.py"]
+original_sha256 = "3a870638059fdb93307dae12f2be1f81a9d02d88936610c2408ab760878cd869"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Pristine_Fabric_Polyester_Seatbelt.outputs:mdl:displacement", "root/materials/Pristine_Fabric_Polyester_Seatbelt.outputs:mdl:surface", "root/materials/Pristine_Fabric_Polyester_Seatbelt.outputs:mdl:volume", "root/materials/Pristine_Metal_Black_Paint.outputs:mdl:displacement", "root/materials/Pristine_Metal_Black_Paint.outputs:mdl:surface", "root/materials/Pristine_Metal_Black_Paint.outputs:mdl:volume", "root/materials/Pristine_Metal_Black_Paint_01.outputs:mdl:displacement", "root/materials/Pristine_Metal_Black_Paint_01.outputs:mdl:surface", "root/materials/Pristine_Metal_Black_Paint_01.outputs:mdl:volume", "root/materials/Plastic_ABS.outputs:mdl:displacement", "root/materials/Plastic_ABS.outputs:mdl:surface", "root/materials/Plastic_ABS.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_1/E_Group_2/P_fd2b34b870161616", "root/E_body_1/E_part1_3/P_35097a74aa871616", "root/E_body_1/E_part2_4/P_a386bbb55293d616", "root/E_body_1/E_part_5/P_dc39c3fda61e1616", "root/E_drawer2_6/P_7872ef9146151616", "root/E_drawer2_6/P_94b4de1c8b9e1616", "root/E_drawer2_6/handle/P_18da4308344f1616", "root/E_drawer2_7/P_48035e0f104d1616", "root/E_drawer2_7/P_44e80fb13b2e1616", "root/E_drawer2_7/handle/P_9214e2faca4a1616", "root/E_drawer2_8/P_fb2ef02f2ed9616", "root/E_drawer2_8/P_c4a5313183407616", "root/E_drawer2_8/handle/P_a159d49bd2de1616"]
+reflected_colliders = ["root/E_body_1/E_part_5/P_dc39c3fda61e1616"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Automotive/Pristine/Fabric/Pristine_Fabric_Polyester_Seatbelt.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Automotive/Pristine/Metal/Pristine_Metal_Black_Paint.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Automotive/Pristine/Metal/Pristine_Metal_Black_Paint.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Plastics/Plastic_ABS.mdl"]
+original_layer_sha256 = ["3a870638059fdb93307dae12f2be1f81a9d02d88936610c2408ab760878cd869"]
+
+[attribution.mdl_preview_from]
+"root/materials/Pristine_Fabric_Polyester_Seatbelt" = "preset:Pristine_Fabric_Polyester_Seatbelt"
+"root/materials/Pristine_Metal_Black_Paint" = "preset:Pristine_Metal_Black_Paint"
+"root/materials/Pristine_Metal_Black_Paint_01" = "preset:Pristine_Metal_Black_Paint"
+"root/materials/Plastic_ABS" = "preset:Plastic_ABS"
+
+[attribution.physics]
+mass_kg = 33.591732582817215
+unclamped_kg = 33.591732582817215
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 33 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "desk"
+language_annotations = ["desk", "brown desk with white drawer fronts and a thin white metal frame"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "brown desk with white drawer fronts and a thin white metal frame"

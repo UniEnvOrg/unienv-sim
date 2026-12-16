@@ -1,0 +1,72 @@
+id = "fixtures/artvip/oven_3"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/oven_2.usd" = "intake:fixtures/artvip/oven_3/source/oven_2.usd"
+"source/resource/img/b5438c25905693520be7b48998be40a7.png" = "intake:fixtures/artvip/oven_3/source/resource/img/b5438c25905693520be7b48998be40a7.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/oven_3/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:fixtures/artvip/oven_3/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP oven_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source non-convex collider replaced by 62 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (177 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/oven/oven_3"
+source_id = "oven_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "6b2bc9536fbe05af465235afbe451e18160d642acc8fce229f1b8118e52162cf"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+articulation_root = "articulation root authored on root/E_body_178"
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 2
+slab_filled_area_m2 = 2.1050000000010174e-10
+slab_notes = ["separated touching rings (1 µm)"]
+disabled_colliders = ["root/E_body_178/P_66f15d0b0e088086", "root/E_body_178/E_Innershell_180/P_155c98d830401395", "root/E_door_191/P_f445a6bd92c08865", "root/E_door_191/E_button_195/P_bb836833f003a86"]
+planar_colliders = ["root/E_door_191/E_button_195/P_bb836833f003a86"]
+
+[attribution.physics]
+mass_kg = 39.00992561887019
+unclamped_kg = 39.00992561887019
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 62 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (177 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to oven range [4, 80] kg"
+
+[metadata]
+noun = "oven"
+language_annotations = ["oven", "A compact white oven with a dark square window and a single dial below it."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "A compact white oven with a dark square window and a single dial below it."

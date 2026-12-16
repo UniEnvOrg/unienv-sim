@@ -1,0 +1,63 @@
+id = "fixtures/artvip/cabinet_12"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_cabinet_12.usda" = "intake:fixtures/artvip/cabinet_12/source/model_cabinet_12.usda"
+"source/resource/material.usda" = "intake:fixtures/artvip/cabinet_12/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:fixtures/artvip/cabinet_12/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cabinet_12, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 4 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 105 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/cabinet/cabinet_12"
+source_id = "cabinet_12"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "1f678b4b1da71f2a684490e4a5cad27d4b9edc4d205afa543a4da01be3d83b31"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_drawer1_1/E_Group_2/P_69f1e1ecc3f968ba", "root/E_drawer1_1/E_board_3/P_f9cbe983789568ba", "root/E_body_10/E_drawer1_11/E_Group_12/P_623ff72975df68ba", "root/E_body_10/E_drawer1_11/E_board_13/P_c57354cc133648ba", "root/E_body_10/E_drawer1_14/E_Group_15/P_83976fd17320e8ba", "root/E_body_10/E_drawer1_14/E_board_16/P_687a7e93bc492b4a", "root/E_body_10/E_axis_17/P_f0645e16563de8ba", "root/E_body_10/E_wheel_18/P_bc193bdf571768ba", "root/E_body_10/E_wheel1_19/P_c525c7fc593368ba", "root/E_body_10/E_wheel2_20/P_75f6a676d57568ba", "root/E_body_10/E_wheel3_21/P_a1ac6874844368ba", "root/E_drawer1_4/E_Group_5/P_e387f8448fcc66ba", "root/E_drawer1_4/E_board_6/P_77dce2a989ec28ba", "root/E_drawer1_7/E_Group_8/P_e303b5f1ff51b6ba", "root/E_drawer1_7/E_board_9/P_ab140bd546a7813a"]
+reflected_colliders = ["root/E_body_10/E_wheel_18/P_bc193bdf571768ba", "root/E_body_10/E_wheel1_19/P_c525c7fc593368ba", "root/E_body_10/E_wheel2_20/P_75f6a676d57568ba", "root/E_body_10/E_wheel3_21/P_a1ac6874844368ba"]
+
+[attribution.physics]
+mass_kg = 17.75853959347774
+unclamped_kg = 17.75853959347774
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "4 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 105 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to cabinet range [5, 150] kg"
+
+[metadata]
+noun = "cabinet"
+language_annotations = ["cabinet", "green rolling cabinet with stacked swivel trays"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "green rolling cabinet with stacked swivel trays"
