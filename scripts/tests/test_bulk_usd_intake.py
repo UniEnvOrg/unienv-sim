@@ -1130,3 +1130,38 @@ def test_single_anchor_layer_byte_identical():
     old.GetPrimAtPath('/root/anchor').SetActive(False)
     assert _orient_joints(new, False) == dict(world_anchors=1, collapsed_datums=0, joints_swapped=0)
     assert old.GetRootLayer().ExportToString() == new.GetRootLayer().ExportToString()
+
+
+def test_loose_weld_filters_entire_fixed_island_only(tmp_path):
+    pytest.importorskip('mujoco')
+    from unienv_sim.assets import get_exporter
+    from unienv_sim.assets.importers.usd import read_stage
+
+    stage = _anchored_pair('E_Teapot_01_93', scale=(1., 1., 1.))
+    Geom.SetStageUpAxis(stage, Geom.Tokens.z)
+    Geom.SetStageMetersPerUnit(stage, 1.)
+    for part, kind in [('shelf', Physics.FixedJoint), ('door', Physics.RevoluteJoint)]:
+        child = Geom.Xform.Define(stage, '/root/' + part)
+        Physics.RigidBodyAPI.Apply(child.GetPrim())
+        joint = kind.Define(stage, '/root/joint_' + part)
+        joint.CreateBody0Rel().SetTargets(['/root/main'])
+        joint.CreateBody1Rel().SetTargets([child.GetPath()])
+        joint.CreateLocalPos1Attr(Gf.Vec3f(2, 0, 1))
+        joint.CreateLocalRot1Attr(Gf.Quatf(Gf.Rotation(Gf.Vec3d.ZAxis(), 90.).GetQuat()))
+    for part in ('main', 'shelf', 'door', 'E_Teapot_01_93'):
+        cube = Geom.Cube.Define(stage, f'/root/{part}/shape')
+        Physics.CollisionAPI.Apply(cube.GetPrim())
+    original = Physics.FilteredPairsAPI.Apply(stage.GetPrimAtPath('/root/shelf'))
+    original.CreateFilteredPairsRel().SetTargets(['/root/main'])
+    edits = _orient_joints(stage, False, artvip_id='water_dispenser')
+    assert 'Collisions between welded E_Teapot_01_93' in edits['assembly_notes'][1]
+    rel = Physics.FilteredPairsAPI(stage.GetPrimAtPath('/root/E_Teapot_01_93')).GetFilteredPairsRel()
+    assert rel.GetTargets() == [Sdf.Path('/root/main'), Sdf.Path('/root/shelf')]
+    assert original.GetFilteredPairsRel().GetTargets() == [Sdf.Path('/root/main')]
+    exporter = get_exporter('mjcf')
+    result = exporter.export(read_stage(stage), tmp_path / 'filtered')
+    assert not any(e.feature == 'collision_welded_island' for e in result.loss.entries)
+    rel.ClearTargets(True)
+    control = exporter.export(read_stage(stage), tmp_path / 'control')
+    assert any(e.feature == 'collision_welded_island' and e.item == 'E_Teapot_01_93/shelf'
+               for e in control.loss.entries)

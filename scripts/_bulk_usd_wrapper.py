@@ -184,6 +184,27 @@ def _assembly_recovery():
     return module
 
 
+def _filter_welded_islands(stage, recovery, bodies, loose):
+    # MuJoCo suppresses contacts within an entire fixed-joint island,
+    # not just between a parent and its direct fixed child. Match that
+    # for each new weld, leaving all original-original pairs alone.
+    fixed = []
+    for prim in stage.Traverse():
+        if prim.IsA(Physics.FixedJoint):
+            joint = Physics.Joint(prim)
+            if joint.GetJointEnabledAttr().Get() and all(_body(joint, i).GetTargets() for i in (0, 1)):
+                fixed.append(joint)
+    for island in recovery._groups(stage, bodies, fixed).values():
+        paths = {p.GetPath() for p in island}
+        for path in sorted(loose & paths):
+            api = Physics.FilteredPairsAPI.Apply(bodies[path])
+            rel = api.CreateFilteredPairsRel()
+            for other in sorted(paths - {path}):
+                rel.AddTarget(other)
+            yield (f'Collisions between welded {path.name} and the other bodies of its '
+                   'welded island filtered, as for one rigid part')
+
+
 def _connect_artvip(stage, original, roles):
     """Preserve world joints of secondary components before removing the base anchor."""
     bodies = {p.GetPath(): p for p in stage.Traverse()
@@ -231,8 +252,12 @@ def _connect_artvip(stage, original, roles):
         kind = j.GetPrim().GetTypeName().removeprefix('Physics').removesuffix('Joint').lower()
         notes.append(f'World {kind or "generic"} joint {str(j.GetPath())[1:]} re-anchored to '
                      f'{str(main)[1:]} at its authored world frame')
-    if len(groups) > 1 and len(recovery._groups(stage, bodies, joints)) > 1:
-        notes.append(recovery._weld(stage, bodies, joints, roles))
+    if len(groups) > 1:
+        groups = recovery._groups(stage, bodies, joints)
+        if len(groups) > 1:
+            loose = set(groups) - {recovery._main(groups)}
+            notes.append(recovery._weld(stage, bodies, joints, roles))
+            notes.extend(_filter_welded_islands(stage, recovery, bodies, loose))
     return notes, swapped
 
 
