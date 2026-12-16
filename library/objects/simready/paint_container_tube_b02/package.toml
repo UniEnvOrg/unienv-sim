@@ -1,0 +1,71 @@
+id = "objects/simready/paint_container_tube_b02"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Textures/T_paint_container_tube_a4_albedo.png" = "intake:objects/simready/paint_container_tube_b02/source/Textures/T_paint_container_tube_a4_albedo.png"
+"source/Textures/T_paint_container_tube_a4_normal.png" = "intake:objects/simready/paint_container_tube_b02/source/Textures/T_paint_container_tube_a4_normal.png"
+"source/Textures/T_paint_container_tube_a4_orm.png" = "intake:objects/simready/paint_container_tube_b02/source/Textures/T_paint_container_tube_a4_orm.png"
+"source/sm_paint_container_tube_b02_simready_01.usd" = "intake:objects/simready/paint_container_tube_b02/source/sm_paint_container_tube_b02_simready_01.usd"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Enabled rigid body dynamics. Estimated mass. Source physics material references an online library not covered by the dataset; default contact material used. MDL references removed; materials approximated by UsdPreviewSurface. Original visual geometry retained. Source non-convex collider replaced by 11 CoACD convex pieces."
+source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/HandManipulation/paint_container_tube_a/sm_paint_container_tube_b02_simready_01.usd"
+source_id = "sm_paint_container_tube_b02_simready_01"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/README.md"
+modified = ["asset.usda", "source/sm_paint_container_tube_b02_simready_01.usd"]
+scripts_removed = []
+original_sha256 = "e8eddcf86e27eb54315d761845cb47b36beebb66cb31606da19c5032ac7c75e5"
+source_up = "Z"
+yaw_deg = -90.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+source_meters_per_unit = 1.0
+blocked_mdl_outputs = ["RootNode/Materials/opaque__metal__paint_container_tube_red_a.outputs:mdl:displacement", "RootNode/Materials/opaque__metal__paint_container_tube_red_a.outputs:mdl:surface", "RootNode/Materials/opaque__metal__paint_container_tube_red_a.outputs:mdl:volume"]
+disabled_colliders = ["RootNode/Geometry/sm_paint_container_tube_b01_01/sm_paint_container_tube_b01_01"]
+removed_physics_references = ["RootNode/Materials/physics_metal: omniverse://simready.ov.nvidia.com/NVIDIA/Assets/simready_content/materials/physics/physics_metal.usda"]
+layer_sha256 = ["sm_paint_container_tube_b02_simready_01.usd: e8eddcf86e27eb54315d761845cb47b36beebb66cb31606da19c5032ac7c75e5 -> 3a015fd3b9a4df8628bdc6e2a7fe2d22442dac761e90161e1f5432e0287f5728"]
+mdl_paths_removed = ["OmniPBR.mdl"]
+original_layer_sha256 = ["e8eddcf86e27eb54315d761845cb47b36beebb66cb31606da19c5032ac7c75e5"]
+
+[attribution.mdl_preview_from]
+"RootNode/Materials/opaque__metal__paint_container_tube_red_a" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 0.014347368679183604
+unclamped_kg = 0.014347368679183604
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 11 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to paint_tube range [0.005, 0.3] kg"
+
+[metadata]
+noun = "paint tube"
+language_annotations = ["paint tube", "flattened white paint tube with red stripes and a red ring around the opening"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "flattened white paint tube with red stripes and a red ring around the opening"

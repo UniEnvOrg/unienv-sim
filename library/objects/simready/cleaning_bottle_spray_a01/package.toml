@@ -1,0 +1,71 @@
+id = "objects/simready/cleaning_bottle_spray_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Textures/T_cleaning_bottle_spray_albedo.png" = "intake:objects/simready/cleaning_bottle_spray_a01/source/Textures/T_cleaning_bottle_spray_albedo.png"
+"source/Textures/T_cleaning_bottle_spray_normal.png" = "intake:objects/simready/cleaning_bottle_spray_a01/source/Textures/T_cleaning_bottle_spray_normal.png"
+"source/Textures/T_cleaning_bottle_spray_orm.png" = "intake:objects/simready/cleaning_bottle_spray_a01/source/Textures/T_cleaning_bottle_spray_orm.png"
+"source/sm_cleaning_bottle_spray_a01_simready_01.usd" = "intake:objects/simready/cleaning_bottle_spray_a01/source/sm_cleaning_bottle_spray_a01_simready_01.usd"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Enabled rigid body dynamics. Estimated mass. Source physics material references an online library not covered by the dataset; default contact material used. MDL references removed; materials approximated by UsdPreviewSurface. Original visual geometry retained. Source non-convex collider replaced by 73 CoACD convex pieces."
+source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/HandManipulation/cleaning_bottle_spray_a/sm_cleaning_bottle_spray_a01_simready_01.usd"
+source_id = "sm_cleaning_bottle_spray_a01_simready_01"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/README.md"
+modified = ["asset.usda", "source/sm_cleaning_bottle_spray_a01_simready_01.usd"]
+scripts_removed = []
+original_sha256 = "dbcf550724c21da0247699b79469ce620fb98bc910ea2de5dc3829497cf9ec74"
+source_up = "Z"
+yaw_deg = 90.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+source_meters_per_unit = 1.0
+blocked_mdl_outputs = ["RootNode/Materials/opaque__plastic__cleaning_bottle_spray_a.outputs:mdl:displacement", "RootNode/Materials/opaque__plastic__cleaning_bottle_spray_a.outputs:mdl:surface", "RootNode/Materials/opaque__plastic__cleaning_bottle_spray_a.outputs:mdl:volume"]
+disabled_colliders = ["RootNode/Geometry/sm_cleaning_bottle_spray_a01_01/sm_cleaning_bottle_spray_a01_body_01", "RootNode/Geometry/sm_cleaning_bottle_spray_a01_01/sm_cleaning_bottle_spray_a01_spray_01", "RootNode/Geometry/sm_cleaning_bottle_spray_a01_01/sm_cleaning_bottle_spray_a01_hanlde_01", "RootNode/Geometry/sm_cleaning_bottle_spray_a01_01/sm_cleaning_bottle_spray_a01_tube_01"]
+removed_physics_references = ["RootNode/Materials/physics_plastic: omniverse://simready.ov.nvidia.com/NVIDIA/Assets/simready_content/materials/physics/physics_plastic.usda"]
+layer_sha256 = ["sm_cleaning_bottle_spray_a01_simready_01.usd: dbcf550724c21da0247699b79469ce620fb98bc910ea2de5dc3829497cf9ec74 -> 921f7a502ffcbe5704cac1bd6e629395c3f3a5c0c92cc4dd1fec306b564dfb88"]
+mdl_paths_removed = ["OmniPBR.mdl"]
+original_layer_sha256 = ["dbcf550724c21da0247699b79469ce620fb98bc910ea2de5dc3829497cf9ec74"]
+
+[attribution.mdl_preview_from]
+"RootNode/Materials/opaque__plastic__cleaning_bottle_spray_a" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 0.16300963597691093
+unclamped_kg = 0.16300963597691093
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 73 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to spray_bottle range [0.03, 1.5] kg"
+
+[metadata]
+noun = "spray bottle"
+language_annotations = ["spray bottle", "plastic spray bottle with a trigger handle and a projecting nozzle"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "plastic spray bottle with a trigger handle and a projecting nozzle"

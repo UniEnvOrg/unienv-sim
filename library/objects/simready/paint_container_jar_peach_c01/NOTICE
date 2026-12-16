@@ -1,0 +1,3 @@
+NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Enabled rigid body dynamics. Estimated mass. Source physics material references an online library not covered by the dataset; default contact material used. MDL references removed; materials approximated by UsdPreviewSurface. Original visual geometry retained. Source non-convex collider replaced by 73 CoACD convex pieces.
+Source: https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/HandManipulation/paint_container_jar_c/sm_paint_container_jar_peach_c01_simready_01.usd
+https://creativecommons.org/licenses/by/4.0/legalcode.en

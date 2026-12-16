@@ -1,0 +1,3 @@
+NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Units normalised to metres in the wrapper (0.01 scale); source layers unchanged by unit conversion. CSV mass. Planar decal collider disabled; backing panel collider retained. MDL references removed; materials approximated by UsdPreviewSurface. Original visual and remaining collider geometry retained.
+Source: https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/sm_rackspecificationtable_a01_01/sm_rackspecificationtable_a01_01_physics.usd
+https://creativecommons.org/licenses/by/4.0/legalcode.en

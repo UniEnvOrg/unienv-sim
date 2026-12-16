@@ -1,0 +1,217 @@
+#usda 1.0
+(
+    defaultPrim = "UniEnv"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "UniEnv" (
+    prepend apiSchemas = ["PhysicsMassAPI"]
+    customData = {
+        bool unienvSimLink = 1
+        bool unienvSimSceneRoot = 1
+    }
+    displayName = "UniEnv"
+)
+{
+    point3f physics:centerOfMass = (-0.0023261816, -7.503681e-7, 0.32500204)
+    float3 physics:diagonalInertia = (0.17678154, 0.41821614, 0.59497654)
+    float physics:mass = 5
+    quatf physics:principalAxes = (0.50002044, 0.49997953, 0.5000205, 0.4999795)
+
+    def Xform "Source" (
+        prepend references = @./source/sm_rackspecificationtable_a01_01_physics.usd@
+    )
+    {
+        quatd xformOp:orient:uniEnvStanding = (0.7071067811865476, 0, 0, 0.7071067811865475)
+        double3 xformOp:scale:uniEnvMeters = (0.01, 0.01, 0.01)
+        double3 xformOp:translate:uniEnvBase = (-0.004343723751449142, -0.49999999999999994, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding", "xformOp:scale:uniEnvMeters", "xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+
+        over "Materials"
+        {
+            over "opaque__metal__glossy_rackspecificationtable_a"
+            {
+                token outputs:mdl:displacement.connect = None
+                token outputs:mdl:surface.connect = None
+                token outputs:mdl:volume.connect = None
+                token outputs:surface.connect = </UniEnv/Source/Materials/opaque__metal__glossy_rackspecificationtable_a/UniEnvPreview.outputs:surface>
+
+                def Shader "UniEnvPreview"
+                {
+                    uniform token info:id = "UsdPreviewSurface"
+                    color3f inputs:diffuseColor = (1, 1, 1)
+                    color3f inputs:diffuseColor.connect = </UniEnv/Source/Materials/opaque__metal__glossy_rackspecificationtable_a/UniEnvTexture_diffuseColor.outputs:rgb>
+                    color3f inputs:emissiveColor = (0, 0, 0)
+                    float inputs:metallic = 0
+                    normal3f inputs:normal.connect = </UniEnv/Source/Materials/opaque__metal__glossy_rackspecificationtable_a/UniEnvTexture_normal.outputs:rgb>
+                    float inputs:opacity = 1
+                    float inputs:roughness = 0.5
+                    token outputs:surface
+                }
+
+                def Shader "UniEnvUV"
+                {
+                    uniform token info:id = "UsdPrimvarReader_float2"
+                    token inputs:varname = "st"
+                    float2 outputs:result
+                }
+
+                def Shader "UniEnvTexture_diffuseColor"
+                {
+                    uniform token info:id = "UsdUVTexture"
+                    asset inputs:file = @./source/materials/textures/Metal_Glossy_A/T_Metal_Glossy_A_Albedo_1.png@
+                    float4 inputs:scale = (1, 1, 1, 1)
+                    token inputs:sourceColorSpace = "sRGB"
+                    float2 inputs:st.connect = </UniEnv/Source/Materials/opaque__metal__glossy_rackspecificationtable_a/UniEnvUV.outputs:result>
+                    float3 outputs:rgb
+                }
+
+                def Shader "UniEnvTexture_normal"
+                {
+                    uniform token info:id = "UsdUVTexture"
+                    float4 inputs:bias = (-1, -1, -1, 0)
+                    asset inputs:file = @./source/materials/textures/Metal_Glossy_A/T_Metal_Glossy_A_Normal_1.png@
+                    float4 inputs:scale = (2, 2, 2, 1)
+                    token inputs:sourceColorSpace = "raw"
+                    float2 inputs:st.connect = </UniEnv/Source/Materials/opaque__metal__glossy_rackspecificationtable_a/UniEnvUV.outputs:result>
+                    float3 outputs:rgb
+                }
+            }
+
+            over "opaque__metal__painted_gray_rackspecificationtable_a"
+            {
+                token outputs:mdl:displacement.connect = None
+                token outputs:mdl:surface.connect = None
+                token outputs:mdl:volume.connect = None
+                token outputs:surface.connect = </UniEnv/Source/Materials/opaque__metal__painted_gray_rackspecificationtable_a/UniEnvPreview.outputs:surface>
+
+                def Shader "UniEnvPreview"
+                {
+                    uniform token info:id = "UsdPreviewSurface"
+                    color3f inputs:diffuseColor = (0.15057915, 0.15057765, 0.15057765)
+                    color3f inputs:diffuseColor.connect = </UniEnv/Source/Materials/opaque__metal__painted_gray_rackspecificationtable_a/UniEnvTexture_diffuseColor.outputs:rgb>
+                    color3f inputs:emissiveColor = (0, 0, 0)
+                    float inputs:metallic = 0
+                    normal3f inputs:normal.connect = </UniEnv/Source/Materials/opaque__metal__painted_gray_rackspecificationtable_a/UniEnvTexture_normal.outputs:rgb>
+                    float inputs:opacity = 1
+                    float inputs:roughness = 0.5
+                    token outputs:surface
+                }
+
+                def Shader "UniEnvUV"
+                {
+                    uniform token info:id = "UsdPrimvarReader_float2"
+                    token inputs:varname = "st"
+                    float2 outputs:result
+                }
+
+                def Shader "UniEnvTexture_diffuseColor"
+                {
+                    uniform token info:id = "UsdUVTexture"
+                    asset inputs:file = @./source/materials/textures/MetalPainted_White_Glossy_A/T_MetalPainted_White_Glossy_A_Albedo.png@
+                    float4 inputs:scale = (0.15057915, 0.15057765, 0.15057765, 1)
+                    token inputs:sourceColorSpace = "sRGB"
+                    float2 inputs:st.connect = </UniEnv/Source/Materials/opaque__metal__painted_gray_rackspecificationtable_a/UniEnvUV.outputs:result>
+                    float3 outputs:rgb
+                }
+
+                def Shader "UniEnvTexture_normal"
+                {
+                    uniform token info:id = "UsdUVTexture"
+                    float4 inputs:bias = (-1, -1, -1, 0)
+                    asset inputs:file = @./source/materials/textures/MetalPainted_White_Glossy_A/T_MetalPainted_White_Glossy_A_Normal.png@
+                    float4 inputs:scale = (2, 2, 2, 1)
+                    token inputs:sourceColorSpace = "raw"
+                    float2 inputs:st.connect = </UniEnv/Source/Materials/opaque__metal__painted_gray_rackspecificationtable_a/UniEnvUV.outputs:result>
+                    float3 outputs:rgb
+                }
+            }
+
+            over "opaque__paper__decal_01_rackspecificationtable_a"
+            {
+                token outputs:mdl:displacement.connect = None
+                token outputs:mdl:surface.connect = None
+                token outputs:mdl:volume.connect = None
+                token outputs:surface.connect = </UniEnv/Source/Materials/opaque__paper__decal_01_rackspecificationtable_a/UniEnvPreview.outputs:surface>
+
+                def Shader "UniEnvPreview"
+                {
+                    uniform token info:id = "UsdPreviewSurface"
+                    color3f inputs:diffuseColor = (1, 1, 1)
+                    color3f inputs:diffuseColor.connect = </UniEnv/Source/Materials/opaque__paper__decal_01_rackspecificationtable_a/UniEnvTexture_diffuseColor.outputs:rgb>
+                    color3f inputs:emissiveColor = (0, 0, 0)
+                    float inputs:metallic = 0
+                    normal3f inputs:normal.connect = </UniEnv/Source/Materials/opaque__paper__decal_01_rackspecificationtable_a/UniEnvTexture_normal.outputs:rgb>
+                    float inputs:opacity = 1
+                    float inputs:roughness = 0.5
+                    token outputs:surface
+                }
+
+                def Shader "UniEnvUV"
+                {
+                    uniform token info:id = "UsdPrimvarReader_float2"
+                    token inputs:varname = "st"
+                    float2 outputs:result
+                }
+
+                def Shader "UniEnvTexture_diffuseColor"
+                {
+                    uniform token info:id = "UsdUVTexture"
+                    asset inputs:file = @./source/materials/textures/t_rackspecificationtable_a01_decal01_albedo.png@
+                    float4 inputs:scale = (1, 1, 1, 1)
+                    token inputs:sourceColorSpace = "sRGB"
+                    float2 inputs:st.connect = </UniEnv/Source/Materials/opaque__paper__decal_01_rackspecificationtable_a/UniEnvUV.outputs:result>
+                    float3 outputs:rgb
+                }
+
+                def Shader "UniEnvTexture_normal"
+                {
+                    uniform token info:id = "UsdUVTexture"
+                    float4 inputs:bias = (-1, -1, -1, 0)
+                    asset inputs:file = @./source/materials/textures/t_rackspecificationtable_a01_decal01_normal.png@
+                    float4 inputs:scale = (2, 2, 2, 1)
+                    token inputs:sourceColorSpace = "raw"
+                    float2 inputs:st.connect = </UniEnv/Source/Materials/opaque__paper__decal_01_rackspecificationtable_a/UniEnvUV.outputs:result>
+                    float3 outputs:rgb
+                }
+            }
+        }
+
+        over "Geometry"
+        {
+            over "opaque__paper__decal_01_rackspecificationtable_a" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </UniEnv/UniEnvDryContact>
+                bool physics:collisionEnabled = 0
+            }
+
+            over "opaque__metal__painted_gray_rackspecificationtable_a" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </UniEnv/UniEnvDryContact>
+            }
+
+            over "opaque__metal__glossy_rackspecificationtable_a" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </UniEnv/UniEnvDryContact>
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.4
+    }
+}
+

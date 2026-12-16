@@ -1,0 +1,434 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./source/SM_ConvertibleSteelHandTruck_A02_Red_01_physics.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode" (
+    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    customData = {
+        bool unienvSimLink = 1
+    }
+    displayName = "RootNode"
+)
+{
+    point3f physics:centerOfMass = (0.043327857, 43.417675, 29.092987)
+    float3 physics:diagonalInertia = (1.1063874, 3.6681645, 4.0753098)
+    float physics:mass = 15
+    quatf physics:principalAxes = (0.43618047, 0.55708134, 0.4330145, 0.5584849)
+    bool physics:rigidBodyEnabled = 1
+    quatd xformOp:orient:uniEnvStanding = (0.7071067811865476, 0, 0, 0.7071067811865475)
+    double3 xformOp:scale:uniEnvMeters = (0.01, 0.01, 0.01)
+    double3 xformOp:translate:uniEnvBase = (0.5342261743545532, -0.000016937255859383882, 0.0011170324683189392)
+    uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding", "xformOp:scale:uniEnvMeters", "xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+
+    over "Materials"
+    {
+        over "Metal_Painted_Red_A"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </RootNode/Materials/Metal_Painted_Red_A/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.7908046, 0.05737179, 0.014543557)
+                color3f inputs:diffuseColor.connect = </RootNode/Materials/Metal_Painted_Red_A/UniEnvTexture_diffuseColor.outputs:rgb>
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </RootNode/Materials/Metal_Painted_Red_A/UniEnvTexture_normal.outputs:rgb>
+                float inputs:opacity = 1
+                float inputs:roughness = 0.5
+                token outputs:surface
+            }
+
+            def Shader "UniEnvUV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "UniEnvTexture_diffuseColor"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @./source/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_Albedo.png@
+                float4 inputs:scale = (0.7908046, 0.05737179, 0.014543557, 1)
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </RootNode/Materials/Metal_Painted_Red_A/UniEnvUV.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "UniEnvTexture_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @./source/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_Normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </RootNode/Materials/Metal_Painted_Red_A/UniEnvUV.outputs:result>
+                float3 outputs:rgb
+            }
+        }
+
+        over "Plastic_Red_A"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </RootNode/Materials/Plastic_Red_A/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.2680115, 0.053293347, 0.053293347)
+                color3f inputs:diffuseColor.connect = </RootNode/Materials/Plastic_Red_A/UniEnvTexture_diffuseColor.outputs:rgb>
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </RootNode/Materials/Plastic_Red_A/UniEnvTexture_normal.outputs:rgb>
+                float inputs:opacity = 1
+                float inputs:roughness = 0.5
+                token outputs:surface
+            }
+
+            def Shader "UniEnvUV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "UniEnvTexture_diffuseColor"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @./source/materials/textures/Plastic_Red_A/T_Plastic_Red_A_Albedo.png@
+                float4 inputs:scale = (0.2680115, 0.053293347, 0.053293347, 1)
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </RootNode/Materials/Plastic_Red_A/UniEnvUV.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "UniEnvTexture_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @./source/materials/textures/Plastic_Red_A/T_Plastic_Red_A_Normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </RootNode/Materials/Plastic_Red_A/UniEnvUV.outputs:result>
+                float3 outputs:rgb
+            }
+        }
+
+        over "Steel_A"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </RootNode/Materials/Steel_A/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.99999, 0.9999926, 1)
+                color3f inputs:diffuseColor.connect = </RootNode/Materials/Steel_A/UniEnvTexture_diffuseColor.outputs:rgb>
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </RootNode/Materials/Steel_A/UniEnvTexture_normal.outputs:rgb>
+                float inputs:opacity = 1
+                float inputs:roughness = 0.83
+                token outputs:surface
+            }
+
+            def Shader "UniEnvUV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "UniEnvTexture_diffuseColor"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @./source/materials/textures/Steel_A/T_Steel_A1_Albedo.png@
+                float4 inputs:scale = (0.99999, 0.9999926, 1, 1)
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </RootNode/Materials/Steel_A/UniEnvUV.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "UniEnvTexture_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @./source/materials/textures/Steel_A/T_Steel_A1_Normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </RootNode/Materials/Steel_A/UniEnvUV.outputs:result>
+                float3 outputs:rgb
+            }
+        }
+
+        over "M_ConvertibleSteelHandTruck_Sticker"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </RootNode/Materials/M_ConvertibleSteelHandTruck_Sticker/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (1, 1, 1)
+                color3f inputs:diffuseColor.connect = </RootNode/Materials/M_ConvertibleSteelHandTruck_Sticker/UniEnvTexture_diffuseColor.outputs:rgb>
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                float inputs:opacity = 1
+                float inputs:roughness = 0.5
+                token outputs:surface
+            }
+
+            def Shader "UniEnvUV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "UniEnvTexture_diffuseColor"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @./source/materials/textures/T_ConvertibleSteelHandTruck_A01_Stickers_Albedo.png@
+                float4 inputs:scale = (1, 1, 1, 1)
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </RootNode/Materials/M_ConvertibleSteelHandTruck_Sticker/UniEnvUV.outputs:result>
+                float3 outputs:rgb
+            }
+        }
+
+        over "RubberWheelTrackPack_A"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </RootNode/Materials/RubberWheelTrackPack_A/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (1, 1, 1)
+                color3f inputs:diffuseColor.connect = </RootNode/Materials/RubberWheelTrackPack_A/UniEnvTexture_diffuseColor.outputs:rgb>
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0.9
+                float inputs:opacity = 1
+                float inputs:roughness = 0.06
+                token outputs:surface
+            }
+
+            def Shader "UniEnvUV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "UniEnvTexture_diffuseColor"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @./source/materials/textures/T_RubberWheelTrackPack_A1_Albedo.png@
+                float4 inputs:scale = (1, 1, 1, 1)
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </RootNode/Materials/RubberWheelTrackPack_A/UniEnvUV.outputs:result>
+                float3 outputs:rgb
+            }
+        }
+
+        over "Plastic_Glossy_White_A_01"
+        {
+            token outputs:mdl:displacement.connect = None
+            token outputs:mdl:surface.connect = None
+            token outputs:mdl:volume.connect = None
+            token outputs:surface.connect = </RootNode/Materials/Plastic_Glossy_White_A_01/UniEnvPreview.outputs:surface>
+
+            def Shader "UniEnvPreview"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (1, 0.9894271, 0.9111969)
+                color3f inputs:diffuseColor.connect = </RootNode/Materials/Plastic_Glossy_White_A_01/UniEnvTexture_diffuseColor.outputs:rgb>
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </RootNode/Materials/Plastic_Glossy_White_A_01/UniEnvTexture_normal.outputs:rgb>
+                float inputs:opacity = 1
+                float inputs:roughness = 0.5
+                token outputs:surface
+            }
+
+            def Shader "UniEnvUV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "UniEnvTexture_diffuseColor"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @./source/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_Albedo.png@
+                float4 inputs:scale = (1, 0.9894271, 0.9111969, 1)
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </RootNode/Materials/Plastic_Glossy_White_A_01/UniEnvUV.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "UniEnvTexture_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @./source/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_Normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </RootNode/Materials/Plastic_Glossy_White_A_01/UniEnvUV.outputs:result>
+                float3 outputs:rgb
+            }
+        }
+    }
+
+    def Material "UniEnvDryContact" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.6
+    }
+
+    over "Geometry"
+    {
+        over "SM_ConvertibleSteelHandTruck_Body_A02_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "SM_ConvertibleSteelHandTruck_WheelRFixing_A02_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "SM_ConvertibleSteelHandTruck_WheelLFixing_A02_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "SM_ConvertibleSteelHandTruck_TubeR_A02_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "SM_ConvertibleSteelHandTruck_TubeL_A02_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "SM_ConvertibleSteelHandTruck_Sticker1_A02_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "SM_ConvertibleSteelHandTruck_Spring_A02_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "SM_ConvertibleSteelHandTruck_Hand_A02_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "M_ConvertibleSteelHandTruck_A01_Metal" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "M_ConvertibleSteelHandTruck_A01_BluePaint" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "Steel_A" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "RubberWheelTrackPack_A" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "M_ConvertibleSteelHandTruck_Sticker" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "M_ConvertibleSteelHandTruck_A01_WheelRubber" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "M_ConvertibleSteelHandTruck_A01_SmallWheelInner" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "M_ConvertibleSteelHandTruck_A01_WheelRubber_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+
+        over "M_ConvertibleSteelHandTruck_A01_SmallWheelInner_01" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </RootNode/UniEnvDryContact>
+        }
+    }
+}
+

@@ -1,0 +1,74 @@
+id = "objects/simready/tool_cutting_boxcutter_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Textures/t_tool_cutting_boxcutter_a_albedo.png" = "intake:objects/simready/tool_cutting_boxcutter_a01/source/Textures/t_tool_cutting_boxcutter_a_albedo.png"
+"source/Textures/t_tool_cutting_boxcutter_a_normal.png" = "intake:objects/simready/tool_cutting_boxcutter_a01/source/Textures/t_tool_cutting_boxcutter_a_normal.png"
+"source/Textures/t_tool_cutting_boxcutter_a_orm.png" = "intake:objects/simready/tool_cutting_boxcutter_a01/source/Textures/t_tool_cutting_boxcutter_a_orm.png"
+"source/sm_tool_cutting_boxcutter_a01_simready_01.usd" = "intake:objects/simready/tool_cutting_boxcutter_a01/source/sm_tool_cutting_boxcutter_a01_simready_01.usd"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Source authored at 10× real size (1.64 m longest side); scaled 0.1 in the wrapper. Enabled rigid body dynamics. Estimated mass. Source physics material references an online library not covered by the dataset; default contact material used. MDL references removed; materials approximated by UsdPreviewSurface. Original visual geometry retained. Source non-convex collider replaced by 28 CoACD convex pieces."
+source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/HandManipulation/tool_cutting_boxcutter_a/sm_tool_cutting_boxcutter_a01_simready_01.usd"
+source_id = "sm_tool_cutting_boxcutter_a01_simready_01"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/README.md"
+modified = ["asset.usda", "source/sm_tool_cutting_boxcutter_a01_simready_01.usd"]
+scripts_removed = []
+original_sha256 = "993693fa7dbaafa794d3728e9749f8627d4435464b19f7b6b17f945e7653d4ca"
+source_up = "Z"
+yaw_deg = 90.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+source_meters_per_unit = 1.0
+source_longest_side_m = 1.6421861684137744
+blocked_mdl_outputs = ["RootNode/Materials/opaque__metal__unique_boxcutter_a.outputs:mdl:displacement", "RootNode/Materials/opaque__metal__unique_boxcutter_a.outputs:mdl:surface", "RootNode/Materials/opaque__metal__unique_boxcutter_a.outputs:mdl:volume", "RootNode/Materials/opaque__plastic__unique_boxcutter_a.outputs:mdl:displacement", "RootNode/Materials/opaque__plastic__unique_boxcutter_a.outputs:mdl:surface", "RootNode/Materials/opaque__plastic__unique_boxcutter_a.outputs:mdl:volume"]
+disabled_colliders = ["RootNode/Geometry/sm_tool_cutting_boxcutter_a01_01/sm_cutting_a01_01/sm_cutting_a01_blade_01", "RootNode/Geometry/sm_tool_cutting_boxcutter_a01_01/sm_cutting_a01_01/sm_cutting_a01_body_01", "RootNode/Geometry/sm_tool_cutting_boxcutter_a01_01/sm_tool_cutting_boxcutter_a01_rail_01", "RootNode/Geometry/sm_tool_cutting_boxcutter_a01_01/sm_tool_cutting_boxcutter_a01_hadle_01"]
+source_scale_correction = 0.1
+removed_physics_references = ["RootNode/Materials/physics_metal: omniverse://simready.ov.nvidia.com/NVIDIA/Assets/simready_content/materials/physics/physics_metal.usda", "RootNode/Materials/physics_plastic: omniverse://simready.ov.nvidia.com/NVIDIA/Assets/simready_content/materials/physics/physics_plastic.usda"]
+layer_sha256 = ["sm_tool_cutting_boxcutter_a01_simready_01.usd: 993693fa7dbaafa794d3728e9749f8627d4435464b19f7b6b17f945e7653d4ca -> 2f3834abb5b627b7de2aaf20d935e1774e3c1cda589684d8387cb735aa0073be"]
+mdl_paths_removed = ["OmniPBR.mdl", "OmniPBR.mdl"]
+original_layer_sha256 = ["993693fa7dbaafa794d3728e9749f8627d4435464b19f7b6b17f945e7653d4ca"]
+
+[attribution.mdl_preview_from]
+"RootNode/Materials/opaque__metal__unique_boxcutter_a" = "omnipbr-inputs"
+"RootNode/Materials/opaque__plastic__unique_boxcutter_a" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 0.024411081443975868
+unclamped_kg = 0.024411081443975868
+mass_distribution = "Integrated solid collider volumes; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 28 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid abs, clamped to cutting_tool range [0.01, 0.5] kg"
+
+[metadata]
+noun = "box cutter"
+language_annotations = ["box cutter", "white box cutter with a black grip and a gold-coloured blade"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "white box cutter with a black grip and a gold-coloured blade"

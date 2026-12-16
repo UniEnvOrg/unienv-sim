@@ -1,0 +1,81 @@
+id = "fixtures/simready/rack_specification_table_a04"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/materials/textures/MetalPainted_White_Glossy_A/T_MetalPainted_White_Glossy_A_Albedo.png" = "intake:fixtures/simready/rack_specification_table_a04/source/materials/textures/MetalPainted_White_Glossy_A/T_MetalPainted_White_Glossy_A_Albedo.png"
+"source/materials/textures/MetalPainted_White_Glossy_A/T_MetalPainted_White_Glossy_A_Normal.png" = "intake:fixtures/simready/rack_specification_table_a04/source/materials/textures/MetalPainted_White_Glossy_A/T_MetalPainted_White_Glossy_A_Normal.png"
+"source/materials/textures/MetalPainted_White_Glossy_A/T_MetalPainted_White_Glossy_A_ORM.png" = "intake:fixtures/simready/rack_specification_table_a04/source/materials/textures/MetalPainted_White_Glossy_A/T_MetalPainted_White_Glossy_A_ORM.png"
+"source/materials/textures/Metal_Glossy_A/T_Metal_Glossy_A_Albedo_1.png" = "intake:fixtures/simready/rack_specification_table_a04/source/materials/textures/Metal_Glossy_A/T_Metal_Glossy_A_Albedo_1.png"
+"source/materials/textures/Metal_Glossy_A/T_Metal_Glossy_A_Normal_1.png" = "intake:fixtures/simready/rack_specification_table_a04/source/materials/textures/Metal_Glossy_A/T_Metal_Glossy_A_Normal_1.png"
+"source/materials/textures/Metal_Glossy_A/T_Metal_Glossy_A_ORM_1.png" = "intake:fixtures/simready/rack_specification_table_a04/source/materials/textures/Metal_Glossy_A/T_Metal_Glossy_A_ORM_1.png"
+"source/materials/textures/t_rackspecificationtable_a01_decal04_albedo.png" = "intake:fixtures/simready/rack_specification_table_a04/source/materials/textures/t_rackspecificationtable_a01_decal04_albedo.png"
+"source/materials/textures/t_rackspecificationtable_a01_decal04_normal.png" = "intake:fixtures/simready/rack_specification_table_a04/source/materials/textures/t_rackspecificationtable_a01_decal04_normal.png"
+"source/materials/textures/t_rackspecificationtable_a01_decal04_orm.png" = "intake:fixtures/simready/rack_specification_table_a04/source/materials/textures/t_rackspecificationtable_a01_decal04_orm.png"
+"source/sm_rackspecificationtable_a04_01.usd" = "intake:fixtures/simready/rack_specification_table_a04/source/sm_rackspecificationtable_a04_01.usd"
+"source/sm_rackspecificationtable_a04_01_physics.usd" = "intake:fixtures/simready/rack_specification_table_a04/source/sm_rackspecificationtable_a04_01_physics.usd"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Units normalised to metres in the wrapper (0.01 scale); source layers unchanged by unit conversion. CSV mass. Planar decal collider disabled; backing panel collider retained. MDL references removed; materials approximated by UsdPreviewSurface. Original visual and remaining collider geometry retained."
+source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/sm_rackspecificationtable_a04_01/sm_rackspecificationtable_a04_01_physics.usd"
+source_id = "sm_rackspecificationtable_a04_01_physics"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/README.md"
+modified = ["asset.usda", "source/sm_rackspecificationtable_a04_01.usd"]
+scripts_removed = []
+original_sha256 = "3916ab8f0c57714db4cdbdc73b9c17779ebb1e6f3cff66df64baedf9182b232e"
+source_up = "Z"
+yaw_deg = 90.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+source_meters_per_unit = 0.01
+blocked_mdl_outputs = ["UniEnv/Source/Materials/opaque__metal__glossy_rackspecificationtable_a.outputs:mdl:displacement", "UniEnv/Source/Materials/opaque__metal__glossy_rackspecificationtable_a.outputs:mdl:surface", "UniEnv/Source/Materials/opaque__metal__glossy_rackspecificationtable_a.outputs:mdl:volume", "UniEnv/Source/Materials/opaque__metal__painted_gray_rackspecificationtable_a.outputs:mdl:displacement", "UniEnv/Source/Materials/opaque__metal__painted_gray_rackspecificationtable_a.outputs:mdl:surface", "UniEnv/Source/Materials/opaque__metal__painted_gray_rackspecificationtable_a.outputs:mdl:volume", "UniEnv/Source/Materials/opaque__paper__decal_04_rackspecificationtable_a.outputs:mdl:displacement", "UniEnv/Source/Materials/opaque__paper__decal_04_rackspecificationtable_a.outputs:mdl:surface", "UniEnv/Source/Materials/opaque__paper__decal_04_rackspecificationtable_a.outputs:mdl:volume"]
+backed_planar_colliders = ["UniEnv/Source/Geometry/opaque__paper__decal_04_rackspecificationtable_a backed by UniEnv/Source/Geometry/opaque__metal__painted_gray_rackspecificationtable_a"]
+layer_sha256 = ["sm_rackspecificationtable_a04_01.usd: 361ce3e4e583f8d966508d76ec9ce905860e6d906caf2eec66a57588c6283cc7 -> 2be8083601df71275401e34e1dc1a6fc083df11f72b394d8f7dc61dc94c4d782"]
+mdl_paths_removed = ["./materials/Metal_Glossy_A.mdl", "./materials/MetalPainted_White_Glossy_A.mdl", "OmniPBR.mdl"]
+original_layer_sha256 = ["361ce3e4e583f8d966508d76ec9ce905860e6d906caf2eec66a57588c6283cc7"]
+
+[attribution.mdl_preview_from]
+"UniEnv/Source/Materials/opaque__metal__glossy_rackspecificationtable_a" = "omnipbr-wrapper"
+"UniEnv/Source/Materials/opaque__metal__painted_gray_rackspecificationtable_a" = "omnipbr-wrapper"
+"UniEnv/Source/Materials/opaque__paper__decal_04_rackspecificationtable_a" = "omnipbr-inputs"
+
+[attribution.physics]
+source_mass_kg = 2.0
+hull_volume_m3 = 0.006505755081897092
+source_mass_used = true
+mass_kg = 2.0
+unclamped_kg = 4.106531337650552
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "Warehouse CSV, screened against summed convex hull volume"
+
+[metadata]
+noun = "specification sign"
+language_annotations = ["specification sign", "white rack specification sign with dimensioned line drawings of blue uprights"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "white rack specification sign with dimensioned line drawings of blue uprights"

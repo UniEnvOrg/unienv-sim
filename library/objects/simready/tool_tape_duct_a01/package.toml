@@ -1,0 +1,73 @@
+id = "objects/simready/tool_tape_duct_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Textures/t_tool_duct_a_BaseColor.png" = "intake:objects/simready/tool_tape_duct_a01/source/Textures/t_tool_duct_a_BaseColor.png"
+"source/Textures/t_tool_duct_a_Metallic.png" = "intake:objects/simready/tool_tape_duct_a01/source/Textures/t_tool_duct_a_Metallic.png"
+"source/Textures/t_tool_duct_a_Normal.png" = "intake:objects/simready/tool_tape_duct_a01/source/Textures/t_tool_duct_a_Normal.png"
+"source/Textures/t_tool_duct_a_Roughness.png" = "intake:objects/simready/tool_tape_duct_a01/source/Textures/t_tool_duct_a_Roughness.png"
+"source/sm_tool_tape_duct_a01_simready_01.usd" = "intake:objects/simready/tool_tape_duct_a01/source/sm_tool_tape_duct_a01_simready_01.usd"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Enabled rigid body dynamics. Estimated mass. Source physics material references an online library not covered by the dataset; default contact material used. MDL references removed; materials approximated by UsdPreviewSurface. Original visual geometry retained. Source non-convex collider replaced by 46 CoACD convex pieces."
+source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/HandManipulation/tool_tape_duct_a/sm_tool_tape_duct_a01_simready_01.usd"
+source_id = "sm_tool_tape_duct_a01_simready_01"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/README.md"
+modified = ["asset.usda", "source/sm_tool_tape_duct_a01_simready_01.usd"]
+scripts_removed = []
+original_sha256 = "6e2b3ba3f3d8619034a9e38e2f2981a80c47d6ea5ae095ca2cb25f8ef8f12860"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+source_meters_per_unit = 1.0
+blocked_mdl_outputs = ["RootNode/Materials/opaque__plastic__unique_tape_duct_a_body.outputs:mdl:displacement", "RootNode/Materials/opaque__plastic__unique_tape_duct_a_body.outputs:mdl:surface", "RootNode/Materials/opaque__plastic__unique_tape_duct_a_body.outputs:mdl:volume", "RootNode/Materials/opaque__paper__unique_tape_duct_a_tape.outputs:mdl:displacement", "RootNode/Materials/opaque__paper__unique_tape_duct_a_tape.outputs:mdl:surface", "RootNode/Materials/opaque__paper__unique_tape_duct_a_tape.outputs:mdl:volume"]
+disabled_colliders = ["RootNode/Geometry/sm_tool_tape_duct_a01_01/sm_tool_tape_duct_a01_tape_01", "RootNode/Geometry/sm_tool_tape_duct_a01_01/sm_tool_tape_duct_a01_body_01"]
+removed_physics_references = ["RootNode/Materials/physics_cardboard: omniverse://simready.ov.nvidia.com/NVIDIA/Assets/simready_content/materials/physics/physics_cardboard.usda", "RootNode/Materials/physics_plastic: omniverse://simready.ov.nvidia.com/NVIDIA/Assets/simready_content/materials/physics/physics_plastic.usda"]
+layer_sha256 = ["sm_tool_tape_duct_a01_simready_01.usd: 6e2b3ba3f3d8619034a9e38e2f2981a80c47d6ea5ae095ca2cb25f8ef8f12860 -> a68bc33ff1381fd9e57c049ee9925cb9a34815b59339a33872937145660d1e33"]
+mdl_paths_removed = ["OmniPBR.mdl", "OmniPBR.mdl"]
+original_layer_sha256 = ["6e2b3ba3f3d8619034a9e38e2f2981a80c47d6ea5ae095ca2cb25f8ef8f12860"]
+
+[attribution.mdl_preview_from]
+"RootNode/Materials/opaque__plastic__unique_tape_duct_a_body" = "omnipbr-inputs"
+"RootNode/Materials/opaque__paper__unique_tape_duct_a_tape" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 0.03975725231596674
+unclamped_kg = 0.03975725231596674
+mass_distribution = "Integrated solid collider volumes; estimate at 300 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 46 CoACD convex pieces"
+material_class = "fabric"
+static_friction = 0.65
+dynamic_friction = 0.5
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid fabric, clamped to duct_tape range [0.02, 1] kg"
+
+[metadata]
+noun = "duct tape"
+language_annotations = ["duct tape", "roll of off-white duct tape with a red plastic core"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "roll of off-white duct tape with a red plastic core"

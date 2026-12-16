@@ -1,0 +1,71 @@
+id = "objects/simready/stationery_tacks_cork_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Textures/t_stationery_tacks_cork_a_albedo.png" = "intake:objects/simready/stationery_tacks_cork_a01/source/Textures/t_stationery_tacks_cork_a_albedo.png"
+"source/Textures/t_stationery_tacks_cork_a_normal.png" = "intake:objects/simready/stationery_tacks_cork_a01/source/Textures/t_stationery_tacks_cork_a_normal.png"
+"source/Textures/t_stationery_tacks_cork_a_orm.png" = "intake:objects/simready/stationery_tacks_cork_a01/source/Textures/t_stationery_tacks_cork_a_orm.png"
+"source/sm_stationery_tacks_cork_a01_simready_01.usd" = "intake:objects/simready/stationery_tacks_cork_a01/source/sm_stationery_tacks_cork_a01_simready_01.usd"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Enabled rigid body dynamics. Estimated mass. Source physics material references an online library not covered by the dataset; default contact material used. MDL references removed; materials approximated by UsdPreviewSurface. Original visual geometry retained. Source non-convex collider replaced by 9 CoACD convex pieces."
+source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/HandManipulation/stationery_tacks_cork_a/sm_stationery_tacks_cork_a01_simready_01.usd"
+source_id = "sm_stationery_tacks_cork_a01_simready_01"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/README.md"
+modified = ["asset.usda", "source/sm_stationery_tacks_cork_a01_simready_01.usd"]
+scripts_removed = []
+original_sha256 = "ff08b126e192188969ec3c4fd0c1653177da8ca4372989ec7aaa051c9812f6ce"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+source_meters_per_unit = 1.0
+blocked_mdl_outputs = ["RootNode/Materials/opaque__wood__unique_stationery_tacks_cork_a.outputs:mdl:displacement", "RootNode/Materials/opaque__wood__unique_stationery_tacks_cork_a.outputs:mdl:surface", "RootNode/Materials/opaque__wood__unique_stationery_tacks_cork_a.outputs:mdl:volume"]
+disabled_colliders = ["RootNode/Geometry/sm_stationery_tacks_cork_a01_01/sm_stationery_tacks_cork_a01_01"]
+removed_physics_references = ["RootNode/Materials/physics_wood: omniverse://simready.ov.nvidia.com/NVIDIA/Assets/simready_content/materials/physics/physics_wood.usda"]
+layer_sha256 = ["sm_stationery_tacks_cork_a01_simready_01.usd: ff08b126e192188969ec3c4fd0c1653177da8ca4372989ec7aaa051c9812f6ce -> 1d67f2bd6ec06a37a178b545071c036f15afd5b43a6356709b959906238a5016"]
+mdl_paths_removed = ["OmniPBR.mdl"]
+original_layer_sha256 = ["ff08b126e192188969ec3c4fd0c1653177da8ca4372989ec7aaa051c9812f6ce"]
+
+[attribution.mdl_preview_from]
+"RootNode/Materials/opaque__wood__unique_stationery_tacks_cork_a" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 0.006617623650261297
+unclamped_kg = 0.006617623650261297
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 9 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to cork range [0.001, 0.2] kg"
+
+[metadata]
+noun = "cork"
+language_annotations = ["cork", "speckled tan cork with a mushroom-shaped head and a tapered waist"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "speckled tan cork with a mushroom-shaped head and a tapered waist"

@@ -1,0 +1,89 @@
+id = "objects/simready/convertible_steel_hand_truck_a02_red"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/SM_ConvertibleSteelHandTruck_A02_Red_01.usd" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/SM_ConvertibleSteelHandTruck_A02_Red_01.usd"
+"source/SM_ConvertibleSteelHandTruck_A02_Red_01_physics.usd" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/SM_ConvertibleSteelHandTruck_A02_Red_01_physics.usd"
+"source/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_Albedo.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_Albedo.png"
+"source/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_Normal.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_Normal.png"
+"source/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_ORM.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_ORM.png"
+"source/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_Albedo.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_Albedo.png"
+"source/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_Normal.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_Normal.png"
+"source/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_ORM.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_ORM.png"
+"source/materials/textures/Plastic_Red_A/T_Plastic_Red_A_Albedo.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Plastic_Red_A/T_Plastic_Red_A_Albedo.png"
+"source/materials/textures/Plastic_Red_A/T_Plastic_Red_A_Normal.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Plastic_Red_A/T_Plastic_Red_A_Normal.png"
+"source/materials/textures/Plastic_Red_A/T_Plastic_Red_A_ORM.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Plastic_Red_A/T_Plastic_Red_A_ORM.png"
+"source/materials/textures/Steel_A/T_Steel_A1_Albedo.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Steel_A/T_Steel_A1_Albedo.png"
+"source/materials/textures/Steel_A/T_Steel_A1_Normal.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Steel_A/T_Steel_A1_Normal.png"
+"source/materials/textures/Steel_A/T_Steel_A1_ORM.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/Steel_A/T_Steel_A1_ORM.png"
+"source/materials/textures/T_ConvertibleSteelHandTruck_A01_Stickers_Albedo.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/T_ConvertibleSteelHandTruck_A01_Stickers_Albedo.png"
+"source/materials/textures/T_RubberWheelTrackPack_A1_Albedo.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/T_RubberWheelTrackPack_A1_Albedo.png"
+"source/materials/textures/T_RubberWheelTrackPack_A1_Roughness.png" = "intake:objects/simready/convertible_steel_hand_truck_a02_red/source/materials/textures/T_RubberWheelTrackPack_A1_Roughness.png"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Units normalised to metres in the wrapper (0.01 scale); source layers unchanged by unit conversion. Enabled rigid body dynamics. CSV mass. MDL references removed; materials approximated by UsdPreviewSurface. Original visual and collider geometry retained."
+source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/SM_ConvertibleSteelHandTruck_A02_Red_01_physics.usd"
+source_id = "sm_convertiblesteelhandtruck_a02_red_01_physics"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/README.md"
+modified = ["asset.usda", "source/SM_ConvertibleSteelHandTruck_A02_Red_01.usd"]
+scripts_removed = []
+original_sha256 = "399b328d1626fc47ae8d036022f9103df319f2483a9344b64ab7a0091c55da28"
+source_up = "Z"
+yaw_deg = 90.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+source_meters_per_unit = 0.01
+blocked_mdl_outputs = ["RootNode/Materials/Metal_Painted_Red_A.outputs:mdl:displacement", "RootNode/Materials/Metal_Painted_Red_A.outputs:mdl:surface", "RootNode/Materials/Metal_Painted_Red_A.outputs:mdl:volume", "RootNode/Materials/Plastic_Red_A.outputs:mdl:displacement", "RootNode/Materials/Plastic_Red_A.outputs:mdl:surface", "RootNode/Materials/Plastic_Red_A.outputs:mdl:volume", "RootNode/Materials/Steel_A.outputs:mdl:displacement", "RootNode/Materials/Steel_A.outputs:mdl:surface", "RootNode/Materials/Steel_A.outputs:mdl:volume", "RootNode/Materials/M_ConvertibleSteelHandTruck_Sticker.outputs:mdl:displacement", "RootNode/Materials/M_ConvertibleSteelHandTruck_Sticker.outputs:mdl:surface", "RootNode/Materials/M_ConvertibleSteelHandTruck_Sticker.outputs:mdl:volume", "RootNode/Materials/RubberWheelTrackPack_A.outputs:mdl:displacement", "RootNode/Materials/RubberWheelTrackPack_A.outputs:mdl:surface", "RootNode/Materials/RubberWheelTrackPack_A.outputs:mdl:volume", "RootNode/Materials/Plastic_Glossy_White_A_01.outputs:mdl:displacement", "RootNode/Materials/Plastic_Glossy_White_A_01.outputs:mdl:surface", "RootNode/Materials/Plastic_Glossy_White_A_01.outputs:mdl:volume"]
+layer_sha256 = ["SM_ConvertibleSteelHandTruck_A02_Red_01.usd: 5c18da13b8574590c62c2b2396f307ce090bee1ef9817a79d9f0fc2d593b0faa -> 55adee11185a957beffab514fa9fe0cee0497c4460b941da2a260fe76deee61e"]
+mdl_paths_removed = ["./materials/Metal_Painted_Green_A.mdl", "./materials/Plastic_Red_A.mdl", "./materials/Steel_A.mdl", "OmniPBR.mdl", "OmniPBR.mdl", "./materials/Plastic_Glossy_White_A.mdl"]
+original_layer_sha256 = ["5c18da13b8574590c62c2b2396f307ce090bee1ef9817a79d9f0fc2d593b0faa"]
+
+[attribution.mdl_preview_from]
+"RootNode/Materials/Metal_Painted_Red_A" = "omnipbr-wrapper"
+"RootNode/Materials/Plastic_Red_A" = "omnipbr-wrapper"
+"RootNode/Materials/Steel_A" = "omnipbr-wrapper"
+"RootNode/Materials/M_ConvertibleSteelHandTruck_Sticker" = "omnipbr-inputs"
+"RootNode/Materials/RubberWheelTrackPack_A" = "omnipbr-inputs"
+"RootNode/Materials/Plastic_Glossy_White_A_01" = "omnipbr-wrapper"
+
+[attribution.physics]
+source_mass_kg = 15.0
+hull_volume_m3 = 0.1853775014445405
+source_mass_used = true
+mass_kg = 15.0
+unclamped_kg = 25.322227045465517
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "Warehouse CSV, screened against summed convex hull volume"
+
+[metadata]
+noun = "hand truck"
+language_annotations = ["hand truck", "hand truck with a dark red metal frame, a tall loop handle and black wheels"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "hand truck with a dark red metal frame, a tall loop handle and black wheels"

@@ -1,0 +1,72 @@
+id = "objects/simready/paint_container_jar_peach_b01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Textures/T_paint_container_jar_b4_albedo.png" = "intake:objects/simready/paint_container_jar_peach_b01/source/Textures/T_paint_container_jar_b4_albedo.png"
+"source/Textures/T_paint_container_jar_b4_normal.png" = "intake:objects/simready/paint_container_jar_peach_b01/source/Textures/T_paint_container_jar_b4_normal.png"
+"source/Textures/T_paint_container_jar_b4_orm.png" = "intake:objects/simready/paint_container_jar_peach_b01/source/Textures/T_paint_container_jar_b4_orm.png"
+"source/sm_paint_container_jar_peach_b01_simready_01.usd" = "intake:objects/simready/paint_container_jar_peach_b01/source/sm_paint_container_jar_peach_b01_simready_01.usd"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Enabled rigid body dynamics. Estimated mass. Source physics material references an online library not covered by the dataset; default contact material used. MDL references removed; materials approximated by UsdPreviewSurface. Original visual geometry retained. Source non-convex collider replaced by 72 CoACD convex pieces."
+source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/HandManipulation/paint_container_jar_b/sm_paint_container_jar_peach_b01_simready_01.usd"
+source_id = "sm_paint_container_jar_peach_b01_simready_01"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/README.md"
+modified = ["asset.usda", "source/sm_paint_container_jar_peach_b01_simready_01.usd"]
+scripts_removed = []
+original_sha256 = "90e9924feac87abfe67a045eb1f894fcad98a41f6cfc3d77b7d77777822d3075"
+source_up = "Z"
+yaw_deg = -90.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+source_meters_per_unit = 1.0
+blocked_mdl_outputs = ["RootNode/Materials/opaque__paper__paint_container_jar_b4.outputs:mdl:displacement", "RootNode/Materials/opaque__paper__paint_container_jar_b4.outputs:mdl:surface", "RootNode/Materials/opaque__paper__paint_container_jar_b4.outputs:mdl:volume", "RootNode/Materials/opaque__plastic__paint_container_jar_b4.outputs:mdl:displacement", "RootNode/Materials/opaque__plastic__paint_container_jar_b4.outputs:mdl:surface", "RootNode/Materials/opaque__plastic__paint_container_jar_b4.outputs:mdl:volume"]
+disabled_colliders = ["RootNode/Geometry/sm_paint_container_jar_b04_01/sm_paint_container_jar_b04_lid_01", "RootNode/Geometry/sm_paint_container_jar_b04_01/sm_paint_container_jar_b04_label_01", "RootNode/Geometry/sm_paint_container_jar_b04_01/sm_paint_container_jar_b04_body_01"]
+removed_physics_references = ["RootNode/Materials/physics_cardboard: omniverse://simready.ov.nvidia.com/NVIDIA/Assets/simready_content/materials/physics/physics_cardboard.usda", "RootNode/Materials/physics_plastic: omniverse://simready.ov.nvidia.com/NVIDIA/Assets/simready_content/materials/physics/physics_plastic.usda"]
+layer_sha256 = ["sm_paint_container_jar_peach_b01_simready_01.usd: 90e9924feac87abfe67a045eb1f894fcad98a41f6cfc3d77b7d77777822d3075 -> 4b3746fbcf8b72d41fc4756e893adb820fa4d082db5b5d01b08fbb3a8399d8cd"]
+mdl_paths_removed = ["OmniPBR.mdl", "OmniPBR.mdl"]
+original_layer_sha256 = ["90e9924feac87abfe67a045eb1f894fcad98a41f6cfc3d77b7d77777822d3075"]
+
+[attribution.mdl_preview_from]
+"RootNode/Materials/opaque__paper__paint_container_jar_b4" = "omnipbr-inputs"
+"RootNode/Materials/opaque__plastic__paint_container_jar_b4" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 0.0929608946431374
+unclamped_kg = 0.0929608946431374
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 72 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to acrylic_paint range [0.01, 0.5] kg"
+
+[metadata]
+noun = "paint jar"
+language_annotations = ["paint jar", "peach paint jar with a pink smear on its black screw lid"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "peach paint jar with a pink smear on its black screw lid"

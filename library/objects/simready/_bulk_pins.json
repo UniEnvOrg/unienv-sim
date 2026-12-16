@@ -1,0 +1,361 @@
+{
+  "files": {
+    "Props/general/HandManipulation/cleaning_bottle_spray_a/Textures/T_cleaning_bottle_spray_albedo.png": {
+      "sha256": "f9b26750e54e8b7fa25da15a724cf4b933af3697a59b54239adb020eaecb145e",
+      "size": 11773047
+    },
+    "Props/general/HandManipulation/cleaning_bottle_spray_a/Textures/T_cleaning_bottle_spray_normal.png": {
+      "sha256": "7ca933c37171af213dfcacd95311867c365c9b1c9ec09563a96ade3a0ba04aa0",
+      "size": 18239492
+    },
+    "Props/general/HandManipulation/cleaning_bottle_spray_a/Textures/T_cleaning_bottle_spray_orm.png": {
+      "sha256": "8817880295636dec1025f90199e2fa9718a6b672d697223cdd9e1cfacb4ce181",
+      "size": 15661636
+    },
+    "Props/general/HandManipulation/cleaning_bottle_spray_a/sm_cleaning_bottle_spray_a01_simready_01.usd": {
+      "sha256": "dbcf550724c21da0247699b79469ce620fb98bc910ea2de5dc3829497cf9ec74",
+      "size": 2585456
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b1_albedo.png": {
+      "sha256": "09669535944f778ba6606e14262d88c32aaef3cdb7ad619ff0ae48ffabecb582",
+      "size": 2362928
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b1_normal.png": {
+      "sha256": "c7b6106ab05d037b6072de0f16429891b1958e056a6d162b16fa10abcf811ab9",
+      "size": 3155239
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b1_orm.png": {
+      "sha256": "000ebb3b7e58322a437668127b58e774415f4470b8cfd0aa1812e02067aee9df",
+      "size": 3217512
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b2_albedo.png": {
+      "sha256": "c67ca8fedcc63f7f5424c962a0f10530e987a9b28befaac4ec9d997142372067",
+      "size": 2090053
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b2_normal.png": {
+      "sha256": "c5f360b110caecd221187fbdbe6b5351c1a50981deeb26199b52425d8d8bbba5",
+      "size": 3215739
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b2_orm.png": {
+      "sha256": "f912bca75e7b2ce5efb229335a542d4135ada5f133a6d4e0b165c5eac4c20d44",
+      "size": 3197486
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b3_albedo.png": {
+      "sha256": "f6f4c207bcfe427b93fbf44b8f8cfa6088301280c21d3a0dd158851c9071d6ee",
+      "size": 1968433
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b3_normal.png": {
+      "sha256": "d01bfd60fe068c14cce8219f9a7f4b6e8e1c2acd2675d5a2e4d9ab9ef0505627",
+      "size": 3155240
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b3_orm.png": {
+      "sha256": "10007c6f11f47526b629c7e2e16a8c8bdadb16a2454bd2745b977d56b633bc0f",
+      "size": 3217510
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b4_albedo.png": {
+      "sha256": "471c64c38db2773e91e9744927bb6c9235ba657f5eb1c96591afedb673249ee6",
+      "size": 1703116
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b4_normal.png": {
+      "sha256": "9852aa4bb9d5f7f93049879cfcc185b3a0849f6210b8f8dec17abea0a2350fb0",
+      "size": 3167091
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/Textures/T_paint_container_jar_b4_orm.png": {
+      "sha256": "e24f966f265c87914e9ff1ce7cf38636bc15b4c6d3d73238dfa4e134049141bc",
+      "size": 3197090
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/sm_paint_container_jar_blue_b01_simready_01.usd": {
+      "sha256": "fdc0b79cc1506b904d235237c8722e34b7ecbdf4c30e6f1cd17b8e7d46aaabc9",
+      "size": 828737
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/sm_paint_container_jar_green_b01_simready_01.usd": {
+      "sha256": "96a2e0d3387ab448f3a2d23a60a63bfceb487cb8973a8b32684dc88360fdbce8",
+      "size": 828013
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/sm_paint_container_jar_peach_b01_simready_01.usd": {
+      "sha256": "90e9924feac87abfe67a045eb1f894fcad98a41f6cfc3d77b7d77777822d3075",
+      "size": 828015
+    },
+    "Props/general/HandManipulation/paint_container_jar_b/sm_paint_container_jar_yellow_b01_simready_01.usd": {
+      "sha256": "ebb9b866ff5e64449623bf633540ed036af69e8c3ecf5ac59dbc0850bad05e3b",
+      "size": 828008
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/Textures/T_paint_container_jar_c2_albedo.png": {
+      "sha256": "3be597f1cfed78b456717afa1afd42ac727e533df5eb16395550d87f490f8440",
+      "size": 1782187
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/Textures/T_paint_container_jar_c2_normal.png": {
+      "sha256": "dc901bcafa3912fcffd9d67fe6d6f82d962fbe03357a4e77a878bfa47c47006e",
+      "size": 3231590
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/Textures/T_paint_container_jar_c2_orm.png": {
+      "sha256": "f2d6a505ed6d23cd29a3424a62f8059092b985e5c05077b272554b56ae81dbf3",
+      "size": 3231915
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/Textures/T_paint_container_jar_c3_albedo.png": {
+      "sha256": "f8a0f5cf31c35cf4742dfd41856dd56481947cb5d4a9236e174bf5a5e5bd85b9",
+      "size": 2386928
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/Textures/T_paint_container_jar_c3_normal.png": {
+      "sha256": "443c7123b5a57aee6dc3084ae1f2dc69519bbebdd2e8adbe6171fdc6a4ac8eac",
+      "size": 3237801
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/Textures/T_paint_container_jar_c3_orm.png": {
+      "sha256": "f8c508e34e99ea3513e28cfbf64feb42145c47628cd97bce923be754e434cf1b",
+      "size": 3233689
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/Textures/T_paint_container_jar_c4_albedo.png": {
+      "sha256": "a650c42e88a9b1c1a8d95c81c94fde2316ef1f011e755039a9ff5a96f11c3a19",
+      "size": 2007239
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/Textures/T_paint_container_jar_c4_normal.png": {
+      "sha256": "92c0bb254ad08596a9c9d4f7d7baf0508673bf17f6844ce3139e7a9c8755ed79",
+      "size": 3420241
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/Textures/T_paint_container_jar_c4_orm.png": {
+      "sha256": "cb9dfb682b82e95e9742d841a5bc89a70ac6590baec554e6f7b66eac1679cd8e",
+      "size": 3249111
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/sm_paint_container_jar_green_c01_simready_01.usd": {
+      "sha256": "c06be624c06b0aa3695a5309065970ef2c111e6ee48664d18833fa935336b1cb",
+      "size": 1428968
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/sm_paint_container_jar_peach_c01_simready_01.usd": {
+      "sha256": "cef82c5c2aaa72373207cdbffc31b83446413cabc777472e6f535c7ae34d046b",
+      "size": 1428971
+    },
+    "Props/general/HandManipulation/paint_container_jar_c/sm_paint_container_jar_pink_c01_simready_01.usd": {
+      "sha256": "5be1008c11e1e854e387a003ddba14e588c8192dd13d098e9107bf4c0e345287",
+      "size": 1428969
+    },
+    "Props/general/HandManipulation/paint_container_tube_a/Textures/T_paint_container_tube_a3_albedo.png": {
+      "sha256": "f4bf3bc56d60ccde5503f546ff7158067453d52c53acfdc21a2dd4ab722f902b",
+      "size": 5052157
+    },
+    "Props/general/HandManipulation/paint_container_tube_a/Textures/T_paint_container_tube_a3_metal.png": {
+      "sha256": "a5069af5fa99204bbb985ba392c6f4159c14aea43541963f7d1458271a7ab72f",
+      "size": 1580869
+    },
+    "Props/general/HandManipulation/paint_container_tube_a/Textures/T_paint_container_tube_a3_normal.png": {
+      "sha256": "14487f6e391cf238a4ed775ff81e24139007f45cf20a8f7e1dc8c02aaa8c9806",
+      "size": 4825093
+    },
+    "Props/general/HandManipulation/paint_container_tube_a/Textures/T_paint_container_tube_a3_rough.png": {
+      "sha256": "8a85c29d95b0a8f5e97401ac969b8d7ecec49de4cf04700d0b21df56812fc9ff",
+      "size": 3324844
+    },
+    "Props/general/HandManipulation/paint_container_tube_a/Textures/T_paint_container_tube_a4_albedo.png": {
+      "sha256": "6eb6a2ab4616920791f5fb173e904c6aa13dec060d7878e1ed3bc3e399f0b1d2",
+      "size": 4781962
+    },
+    "Props/general/HandManipulation/paint_container_tube_a/Textures/T_paint_container_tube_a4_normal.png": {
+      "sha256": "5de1c2be797ca33e7b759dfde694ee92997268bb0c1c0cb7a64d2ac2b34b51c3",
+      "size": 4982925
+    },
+    "Props/general/HandManipulation/paint_container_tube_a/Textures/T_paint_container_tube_a4_orm.png": {
+      "sha256": "9d956e462df6e710801799727975e7d50241a2b51c98e27c9f64aa865c2e7116",
+      "size": 4424728
+    },
+    "Props/general/HandManipulation/paint_container_tube_a/sm_paint_container_tube_a02_simready_01.usd": {
+      "sha256": "b4ee105b49e528e9bfda4c3c7f645fcc7970e5832eca1ef213eeae3029612f33",
+      "size": 891274
+    },
+    "Props/general/HandManipulation/paint_container_tube_a/sm_paint_container_tube_b02_simready_01.usd": {
+      "sha256": "e8eddcf86e27eb54315d761845cb47b36beebb66cb31606da19c5032ac7c75e5",
+      "size": 947695
+    },
+    "Props/general/HandManipulation/paint_container_tube_a/sm_paint_container_tube_c01_simready_01.usd": {
+      "sha256": "246abc11620c3a06e1409d101c5cc100bca61739cfeb618f67f1cbdf9c6392f4",
+      "size": 1828461
+    },
+    "Props/general/HandManipulation/stationery_markers_alcohol_a/Textures/t_stationery_markers_alcohol_albedo.png": {
+      "sha256": "5415e63b6989415e02ef4c1c3eb08e961475fac6c92e91f97f72717c8f92b555",
+      "size": 2953372
+    },
+    "Props/general/HandManipulation/stationery_markers_alcohol_a/Textures/t_stationery_markers_alcohol_color_albedo.png": {
+      "sha256": "9a031b966c076062b3fc80d4ac524136e60d3883ec730ce239a95af7b78e3d95",
+      "size": 3259296
+    },
+    "Props/general/HandManipulation/stationery_markers_alcohol_a/Textures/t_stationery_markers_alcohol_color_normal.png": {
+      "sha256": "762502be82fa93a915299e4a8651b8677cf8f0102c32be84924b809da34f14da",
+      "size": 9223287
+    },
+    "Props/general/HandManipulation/stationery_markers_alcohol_a/Textures/t_stationery_markers_alcohol_color_orm.png": {
+      "sha256": "6a0049c1420f42ee2927c4eb6c7eb489abef1f920c3d3dd24ac88beb999148b3",
+      "size": 6451643
+    },
+    "Props/general/HandManipulation/stationery_markers_alcohol_a/Textures/t_stationery_markers_alcohol_normal.png": {
+      "sha256": "04d015334cc561bbbb21ecbf97cac6495b5e380bc90c33b27cb62748d9cdace3",
+      "size": 9207327
+    },
+    "Props/general/HandManipulation/stationery_markers_alcohol_a/Textures/t_stationery_markers_alcohol_orm.png": {
+      "sha256": "4b91b3822ee3c4377c26a29f596a0160e4d290190f5db9d40c166c0b96c1c899",
+      "size": 13560848
+    },
+    "Props/general/HandManipulation/stationery_markers_alcohol_a/sm_stationery_markers_alcohol_forest_green_a01_simready_01.usd": {
+      "sha256": "ee7f540492b5f12ba879167b5f4bf5ea0a3898a22613d264e116d7936d690eb8",
+      "size": 3034325
+    },
+    "Props/general/HandManipulation/stationery_markers_alcohol_a/sm_stationery_markers_alcohol_light_blue_a01_simready_01.usd": {
+      "sha256": "2677e2e9d6e2a71aaaaede7bf32088f0a8b610b1e569c5470581109a87c6345a",
+      "size": 3034946
+    },
+    "Props/general/HandManipulation/stationery_tacks_cork_a/Textures/t_stationery_tacks_cork_a_albedo.png": {
+      "sha256": "4570f5cc6ec002fb45634f20b7a599917f3652983f8e7794e9aa3a238aeaf3f1",
+      "size": 18590427
+    },
+    "Props/general/HandManipulation/stationery_tacks_cork_a/Textures/t_stationery_tacks_cork_a_normal.png": {
+      "sha256": "ea6ca5f68dfbf974f0b6fbcb53f1395280e0ec3784d6ddb7eb239b71f4b6c480",
+      "size": 22228996
+    },
+    "Props/general/HandManipulation/stationery_tacks_cork_a/Textures/t_stationery_tacks_cork_a_orm.png": {
+      "sha256": "6bfb9a51d9a85bf39682ee609fb1b8e156d8bcf653a2a60cd903bcb63a4fb547",
+      "size": 5052027
+    },
+    "Props/general/HandManipulation/stationery_tacks_cork_a/sm_stationery_tacks_cork_a01_simready_01.usd": {
+      "sha256": "ff08b126e192188969ec3c4fd0c1653177da8ca4372989ec7aaa051c9812f6ce",
+      "size": 2693098
+    },
+    "Props/general/HandManipulation/tool_cutting_boxcutter_a/Textures/t_tool_cutting_boxcutter_a_albedo.png": {
+      "sha256": "cf72febc33b145fcb3d8f9168f6cb6b9ae391361ac4c2c8ac7e50234ef1d8364",
+      "size": 4775127
+    },
+    "Props/general/HandManipulation/tool_cutting_boxcutter_a/Textures/t_tool_cutting_boxcutter_a_normal.png": {
+      "sha256": "9d478e356b688155f0ec6cce3625ff032e272e60fb8d6a459e4de3d8b1ca6925",
+      "size": 15805753
+    },
+    "Props/general/HandManipulation/tool_cutting_boxcutter_a/Textures/t_tool_cutting_boxcutter_a_orm.png": {
+      "sha256": "6be781def34c2c3cb9c7c3836f6e8322b8a0968f4bd076618f2b43d7bd3ca195",
+      "size": 16631562
+    },
+    "Props/general/HandManipulation/tool_cutting_boxcutter_a/sm_tool_cutting_boxcutter_a01_simready_01.usd": {
+      "sha256": "993693fa7dbaafa794d3728e9749f8627d4435464b19f7b6b17f945e7653d4ca",
+      "size": 9566233
+    },
+    "Props/general/HandManipulation/tool_cutting_scissors_a/Textures/t_tool_cutting_scissors_a_albedo.png": {
+      "sha256": "4ba478ecb99911a7b354735df197589355c6d8fe52f0d5841a7a24535aefb805",
+      "size": 13599219
+    },
+    "Props/general/HandManipulation/tool_cutting_scissors_a/Textures/t_tool_cutting_scissors_a_normal.png": {
+      "sha256": "2ae8db4a734ab9ba0719ee850328eb6c1b78e6c3faf49ed043d79386579fe841",
+      "size": 16713884
+    },
+    "Props/general/HandManipulation/tool_cutting_scissors_a/Textures/t_tool_cutting_scissors_a_orm.png": {
+      "sha256": "bc25dba821acb633d568e9ae9d8818321e37d33e21a5c60d8384cf9f4416d4ca",
+      "size": 9918639
+    },
+    "Props/general/HandManipulation/tool_cutting_scissors_a/sm_tool_cutting_scissors_a01_simready_01.usd": {
+      "sha256": "ddcca1125bd696a390a939610009f156d19a5b7b068ce125773ca00c0ccd4cba",
+      "size": 3914448
+    },
+    "Props/general/HandManipulation/tool_tape_duct_a/Textures/t_tool_duct_a_BaseColor.png": {
+      "sha256": "9c3503ff93dbfcca3e6a21bdfe6829bf47e059bd2f00e8c6683ca51dfdf6754c",
+      "size": 3319538
+    },
+    "Props/general/HandManipulation/tool_tape_duct_a/Textures/t_tool_duct_a_Metallic.png": {
+      "sha256": "345f5c148fa7cc4135fab7dee02c33182dd73976b07ac0c210ee7d7b8d39a53e",
+      "size": 55763
+    },
+    "Props/general/HandManipulation/tool_tape_duct_a/Textures/t_tool_duct_a_Normal.png": {
+      "sha256": "de3ea3aaea519f4698990b061ee0d7ce2921f3dc0dde9f20ad7df445a75c1535",
+      "size": 4057677
+    },
+    "Props/general/HandManipulation/tool_tape_duct_a/Textures/t_tool_duct_a_Roughness.png": {
+      "sha256": "5b4842a46311d2e3c70ba4e50ca8b85c8891591a8b08c899f7b7d9f9b6ddc93b",
+      "size": 780602
+    },
+    "Props/general/HandManipulation/tool_tape_duct_a/sm_tool_tape_duct_a01_simready_01.usd": {
+      "sha256": "6e2b3ba3f3d8619034a9e38e2f2981a80c47d6ea5ae095ca2cb25f8ef8f12860",
+      "size": 33145729
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/SM_ConvertibleSteelHandTruck_A02_Red_01.usd": {
+      "sha256": "5c18da13b8574590c62c2b2396f307ce090bee1ef9817a79d9f0fc2d593b0faa",
+      "size": 611987
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/SM_ConvertibleSteelHandTruck_A02_Red_01_physics.usd": {
+      "sha256": "399b328d1626fc47ae8d036022f9103df319f2483a9344b64ab7a0091c55da28",
+      "size": 1434
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/Metal_Painted_Green_A.mdl": {
+      "sha256": "96e06d2b89e1c1c28ae00233d3f2640b590c50447904af8d5378a336d7144d0e",
+      "size": 1744
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/Plastic_Glossy_White_A.mdl": {
+      "sha256": "ac328a9e00f92a2c42a93a1d1b41ff2e27bd57d02fef607c62069d80f6285b9c",
+      "size": 1751
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/Plastic_Red_A.mdl": {
+      "sha256": "e0cd271ce6970aaeddf2c9e56ba63b00742fb8529af530bef66b2c86958ce2eb",
+      "size": 770
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/Steel_A.mdl": {
+      "sha256": "49e6711f02070cfad4acfeb3042fbcbf005be11adb7232f27f53c88d6d258366",
+      "size": 544
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_Albedo.png": {
+      "sha256": "c88e03ea5284be3989e55ac977062383d07d183be9672964290462e702882333",
+      "size": 690135
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_Normal.png": {
+      "sha256": "a001ffcd31a697ac009ff366110cb02b8d1aa7ceeb077e779235c246b10811d2",
+      "size": 587465
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Metal_Painted_Green_A/T_Metal_Painted_Green_A_ORM.png": {
+      "sha256": "cf7d5669e412eaa65a1606b5fdc9795eb83e5862b1388ac3d2cb646b65234a2f",
+      "size": 561943
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_Albedo.png": {
+      "sha256": "59e069a0a014f9d6ef72f84064a530e3ef846b124d029c5827ae24500cc5f165",
+      "size": 250944
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_Normal.png": {
+      "sha256": "43822bd5794bdd3f88fd23b7bc51cb964fe790816ce42ec05894239f9850286e",
+      "size": 589251
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Plastic_Glossy_White_A/T_Plastic_Glossy_White_A_ORM.png": {
+      "sha256": "bcfca209c1dfadea93972b27a7d11d84366679f90e0e26bc6152f3e4abe281ac",
+      "size": 3063120
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Plastic_Red_A/T_Plastic_Red_A_Albedo.png": {
+      "sha256": "c8af027c9cff90234ea5334eabbfb4b574d6ec2a36c22259f0afc820b0552911",
+      "size": 850620
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Plastic_Red_A/T_Plastic_Red_A_Normal.png": {
+      "sha256": "34c66c4b64c4d47c40a4b89840230e4ababafe43b7392b791e94b1d475191ade",
+      "size": 908932
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Plastic_Red_A/T_Plastic_Red_A_ORM.png": {
+      "sha256": "a1cb7b517cc83561550c70f1ab5b4ead593400f28c67efa6b00e60c97c0ab104",
+      "size": 783627
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Steel_A/T_Steel_A1_Albedo.png": {
+      "sha256": "e0719e8c3c19fb31c4254b93d671939be59ba9e0b55409608b502cea17d0c834",
+      "size": 1088183
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Steel_A/T_Steel_A1_Normal.png": {
+      "sha256": "e77d827725cac762bc9e6d8c5b169c9dd5ca1ac7ea80ce3bb8849f0f2dcb2a7b",
+      "size": 596312
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/Steel_A/T_Steel_A1_ORM.png": {
+      "sha256": "39b0ec860ba5e5f945787792c90f1d03382dba4188db3b6a2c4fbe0c46de89d3",
+      "size": 898809
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/T_ConvertibleSteelHandTruck_A01_Stickers_Albedo.png": {
+      "sha256": "c7bc42474733e7d73ce6fe4a146a282d14fdb92852ac573071956d1d1389d883",
+      "size": 181336
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/T_RubberWheelTrackPack_A1_Albedo.png": {
+      "sha256": "67dfad8923b0e9c63d5fda184451e21148d53a29603edc12c40f20a6ea5f998d",
+      "size": 984707
+    },
+    "Props/general/SM_ConvertibleSteelHandTruck_A02_Red_01/materials/textures/T_RubberWheelTrackPack_A1_Roughness.png": {
+      "sha256": "b9d2e4e792e25fa6748c6b5f15271ec2bf01128524769ce47ceb46a74139125b",
+      "size": 839034
+    },
+    "physical_ai_simready_warehouse_01.csv": {
+      "sha256": "f2bda7a5e6b1e80e5ce588ce678ec381fe4819b76250e28ca9c01860ca7d73c8",
+      "size": 323411
+    }
+  },
+  "revision": "c7fe115cb79c7ddbd0532630d7768b5736b0ecc4"
+}
